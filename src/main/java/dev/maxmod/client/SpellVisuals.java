@@ -2186,10 +2186,10 @@ public final class SpellVisuals {
             case GATE_PORTAL -> gateRift(pose,out,start,visual, tick+time%1);
             case DIVINE_CHARGE -> {
                 double r=.24+.10*Math.abs(visual.scale());boolean hakai=visual.scale()>1,base=visual.scale()<0;
-                int dark=base?0x14103e:hakai?0x210d38:0x451033,hot=base?0x9b91ff:hakai?0xb76afc:0xff7ebd;
+                int dark=base?0x14103e:hakai?0x210d38:0x451033,hot=base?0xded9ff:hakai?0xb76afc:0xff7ebd;
                 energyOrb(pose,out,start,r,time,dark,hot,fade);
                 for(int k=0;k<4;k++){double a=k*Math.TAU/4+time*.09;Vec3 x=side.scale(Math.cos(a)).add(up.scale(Math.sin(a))),y=forward.cross(x);ring(pose,out,start,x,y,forward,r*(1.35+k*.12),shade(hot,fade*.44f));}
-                for(int k=0;k<8;k++){double a=k*2.39996+time*.13;Vec3 d=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));Vec3 at=start.add(d.scale(r*(1.5+.22*Math.sin(time*.3+k))));strand(pose,out,at,start.add(d.scale(r*.7)),forward,.024,.005,shade(0xffd6eb,fade*.85f));}
+                for(int k=0;k<8;k++){double a=k*2.39996+time*.13;Vec3 d=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));Vec3 at=start.add(d.scale(r*(1.5+.22*Math.sin(time*.3+k))));strand(pose,out,at,start.add(d.scale(r*.7)),forward,.024,.005,shade(base?0xd8d4ff:0xffd6eb,fade*.85f));}
             }
             case HAKAI_IMPACT -> {
                 double progress=Math.clamp(time/28d,0,1),radius=.45+progress*1.25;
@@ -2253,43 +2253,24 @@ public final class SpellVisuals {
         }
     }
     private static void roseAura(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale){
-        // No enclosing shells: separately rooted, tapered 3D flame tongues leave gaps at every height.
-        double reveal=Math.clamp((time+2)/18d,.15,1);
-        boolean distant=feet.lengthSqr()>36*36;
-        for(int layer=0;layer<3;layer++){
-            int count=distant? (layer==0?6:layer==1?7:8) : (layer==0?9:layer==1?12:15);
-            int rows=distant?12:22,sides=8;
-            double radius=(layer==0?.38:layer==1?.62:.82)*scale;
-            double maxH=(layer==0?1.85:layer==1?2.55:3.28)*scale;
-            for(int i=0;i<count;i++){
-                double seed=i*2.399963+layer*1.12,phase=time*(.12+layer*.045)+seed;
-                double a0=seed+layer*.19;
-                double h=maxH*(.54+.40*(.5+.5*Math.sin(phase))+.09*Math.sin(seed*3.2))*reveal;
-                double baseY=(layer==0?.18+(i%3)*.26:layer==1?.06:.03)*scale;
-                double width=(layer==0?.105:layer==1?.21:.18)*scale*(.75+.25*Math.sin(seed*2.1));
-                for(int y=0;y<rows;y++)for(int x=0;x<sides;x++)for(int k=0;k<4;k++){
-                    double t=(y+(k>=2?1:0))/(double)rows,u=(x+(k==1||k==2?1:0))/(double)sides;
-                    double a=a0+.24*t*Math.sin(phase*.7)+.12*Math.sin(t*10+phase);
-                    double r=radius*(.84+.32*Math.sin(t*Math.PI*.82)+.24*t)+.10*scale*Math.sin(t*8+phase)*t;
-                    double taper=Math.pow(Math.max(0,1-t),.72)*Math.min(1,.20+t*7);
-                    double az=u*Math.TAU;
-                    Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a)),tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
-                    Vec3 point=feet.add(radial.scale(r)).add(0,baseY+h*t,0)
-                            .add(tangent.scale(Math.cos(az)*width*taper)).add(radial.scale(Math.sin(az)*width*.46*taper));
-                    float alpha=(float)(fade*(layer==0?.88:layer==1?.78:.72)*Math.min(1,t*8+.1));
-                    int color=layer==0?0xffd2e5:layer==1?0xb74478:0x43213f;
-                    // Map cross-section to a continuous repeating mask, keeping both faces legible.
-                    out.vertex(point,shade(color,alpha),(float)(.5+.5*Math.cos(az)),(float)t);
-                }
-            }
-        }
-        // Sparse drifting motes, not a continuous cylinder of colored glass.
-        for(int i=0;i<(distant?8:22);i++){
-            double seed=i*2.399963,t=(time*.047+i*.137)%1,a=seed+.31*t;
-            double r=scale*(.58+.54*t),h=scale*(.22+2.8*t);
-            Vec3 p=feet.add(Math.cos(a)*r,h,Math.sin(a)*r);
-            strand(pose,out,p,p.add(.045*Math.cos(a),.09+.18*t,.045*Math.sin(a)),new Vec3(-Math.sin(a),0,Math.cos(a)),.012*scale,.001,shade(0xffd2e5,fade*.80f*(float)Math.sin(Math.PI*t)));
-        }
+        // One camera-facing animated sprite per observer; coordinates are already camera-relative.
+        // Anchor the bottom to the feet, keep the plane on the far side of the wearer, and
+        // retain the existing terrain/entity depth test. No closed surface or front curtain.
+        Vec3 toward=feet.add(0,1.10*scale,0).scale(-1).normalize();
+        if(toward.lengthSqr()<.001)toward=new Vec3(0,0,1);
+        Vec3 right=Y.cross(toward).normalize();
+        if(right.lengthSqr()<.001)right=new Vec3(1,0,0);
+        Vec3 up=toward.cross(right).normalize();
+        Vec3 horizontal=new Vec3(toward.x,0,toward.z).normalize();
+        double reveal=Math.clamp((time+2)/12d,.12,1);
+        double half=1.18*scale*(.8+.2*reveal),height=3.02*scale*(.65+.35*reveal);
+        Vec3 bottom=feet.subtract(horizontal.scale(.68*scale)).add(0,.035*scale,0);
+        Vec3 top=bottom.add(up.scale(height));
+        int tint=shade(0xffffff,fade);
+        out.vertex(bottom.subtract(right.scale(half)),tint,0,0);
+        out.vertex(bottom.add(right.scale(half)),tint,1,0);
+        out.vertex(top.add(right.scale(half)),tint,1,1);
+        out.vertex(top.subtract(right.scale(half)),tint,0,1);
     }
     private static void divineCrescent(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){
         Vec3 axis=side.scale(.82).add(up.scale(.57)).normalize(),normal=forward.cross(axis).normalize();double reach=a.distanceTo(b),size=Math.min(2.4,reach*.45)*Math.max(.8,scale);

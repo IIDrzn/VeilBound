@@ -176,6 +176,7 @@ final class SpellbookScreen extends MatrixScreen {
 
     private static boolean visibleIn(Spell spell,Spell.Category category) {
         return !spell.retired() && spell != Spell.SENBONZAKURA_KAGEYOSHI
+                && spell != Spell.BLACK_INFERNAL_MANIFESTATION
                 && (dev.maxmod.PlayerClass.ENABLED || spell.category != Spell.Category.CLASS)
                 && spell.displayCategory() == category && MagicClient.knows(spell);
     }

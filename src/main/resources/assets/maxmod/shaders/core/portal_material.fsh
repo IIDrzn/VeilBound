@@ -128,7 +128,7 @@ vec4 riftDepth(vec2 projected) {
 }
 #endif
 
-#if defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON) || defined(BLACK_KI_BASE) || defined(ROSE_FLAME)
+#if defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON) || defined(BLACK_KI_BASE)
 // Five separate animated depth samples; normalized explicit UVs for primary
 // surfaces, vertex color encodes dark body / intermediate / bright edge roles.
 vec4 divineDepth(vec2 projected) {
@@ -162,20 +162,6 @@ vec4 divineDepth(vec2 projected) {
     ink = vec3(.012,.008,.047);
     pigment = vec3(.22,.16,.63);
     peak = vec3(.83,.84,1.0);
-#elif defined(ROSE_FLAME)
-    // Continuous tongue UV: u across the lobe, v up its length.
-    float h=clamp(uv.y,0.0,1.0);
-    float rim=abs(uv.x-.5)*2.0;
-    float breakup=smoothstep(.23+h*.20,.65,field*.72+structural*.40);
-    float filament=smoothstep(.47,.86,structural*.75+middle*.35);
-    float edge=1.0-smoothstep(.62,1.0,rim);
-    float tip=1.0-smoothstep(.78,1.0,h);
-    vec3 purple=vec3(.16,.018,.38),magenta=vec3(.75,.036,.39);
-    vec3 rose=mix(purple,magenta,smoothstep(.22,.85,field));
-    rose=mix(rose,vec3(1.0,.50,.77),filament*.78);
-    rose=mix(rose,vec3(1.0,.89,.96),pow(filament,5.0)*smoothstep(.64,1.0,role)*.86);
-    float alphaFlame=surfaceColor.a*edge*tip*breakup;
-    return vec4(mix(vec3(.035,.006,.078),rose,.66+.34*field),alphaFlame);
 #elif defined(HAKAI_DEPTH)
     ink = vec3(.014,.005,.034);
     pigment = vec3(.32,.09,.62);
@@ -222,11 +208,59 @@ vec4 waterSprite(sampler2D sprite, float ticksPerFrame) {
 }
 #endif
 
+#ifdef ROSE_FLAME
+// Procedural 2D animated sprite. The silhouette is a union of hand-shaped,
+// independently moving tapered flame tongues, never a radial/egg mask.
+vec4 roseSprite() {
+    vec2 p=vec2(surfaceUV.x*2.0-1.0,surfaceUV.y);
+    float clock=GameTime*1200.0;
+    float aa=max(fwidth(p.x)*1.15,.004);
+    float outer=0.0,mid=0.0,inner=0.0,edgeLight=0.0;
+    for(int i=0;i<11;i++){
+        float k=float(i),seed=k*2.399963;
+        float root=(k-5.0)*.125;
+        float side=root<0.0?-1.0:1.0;
+        float phase=clock*(5.0+mod(k,3.0)*.47)+seed;
+        float start=.012+mod(k,3.0)*.027;
+        float h=.43+.42*(1.0-abs(root)/.78)+.13*sin(phase)+.08*cos(seed*2.1);
+        h=clamp(h,.31,.985);
+        float t=(p.y-start)/h, u=clamp(t,0.0,1.0);
+        float bend=side*(.17*u+.12*u*u)+.072*sin(u*7.0+phase)*u+.035*sin(u*17.0-phase*1.2)*u;
+        float center=root+bend;
+        float width=(.115+.045*sin(seed*1.7))*pow(max(0.0,1.0-u),.66)
+                *(.73+.27*sin(u*13.0-phase*.6));
+        float d=abs(p.x-center);
+        float vertical=smoothstep(0.0,.05,t)*(1.0-smoothstep(.91,1.0,t));
+        float a=(1.0-smoothstep(width-aa,width+aa,d))*vertical;
+        float b=(1.0-smoothstep(width*.58-aa,width*.58+aa,d))*vertical;
+        float core=(1.0-smoothstep(width*.23-aa,width*.23+aa,d))*vertical;
+        float stream=.5+.5*sin(u*28.0-clock*11.0+seed+p.x*13.0);
+        outer=max(outer,a);
+        mid=max(mid,b*(.57+.43*stream));
+        inner=max(inner,core*pow(stream,3.0));
+        edgeLight=max(edgeLight,max(0.0,a-b)*pow(stream,7.0));
+    }
+    // Narrow independent hot streaks travel upward through the flame silhouettes.
+    float streak=texture(Sampler1,fract(vec2(p.x*2.8,p.y*1.4-clock*.38))).r;
+    float fine=smoothstep(.57,.91,streak)*mid;
+    vec3 color=mix(vec3(.13,.008,.34),vec3(.45,.012,.66),outer);
+    color=mix(color,vec3(.91,.025,.30),mid*.93);
+    color=mix(color,vec3(1.0,.26,.60),clamp(inner*.77+fine*.34+edgeLight*.22,0.0,1.0));
+    color=mix(color,vec3(1.0,.92,.97),clamp(pow(inner,4.0)*.92+pow(fine,4.0)*.54,0.0,1.0));
+    // Only the illustrated flames have opacity. No rectangular background.
+    float alpha=outer*(.76+.24*max(mid,inner))*surfaceColor.a;
+    if(alpha<.012)discard;
+    return vec4(color,alpha);
+}
+#endif
+
 void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
-#ifdef DIVERGENT_FIST
+#ifdef ROSE_FLAME
+    vec4 color = roseSprite();
+#elif defined(DIVERGENT_FIST)
     vec4 color = fistFlame(projected);
-#elif defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON) || defined(BLACK_KI_BASE) || defined(ROSE_FLAME)
+#elif defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON) || defined(BLACK_KI_BASE)
     vec4 color = divineDepth(projected);
 #elif defined(MUGETSU_WAVE)
     vec2 travel = rayTravel(surfaceUV);
