@@ -251,6 +251,7 @@ public final class SpellVisuals {
             case BLUE_ORB, DANKU_WALL, DRAGON_CHARGE, WATER_CAGE, SWAP_DECOY -> 9;
             case DRAGON_STRIKE -> 24;
             case FIST_PULSE -> 10;
+            case STYLE_CURSED_CONTACT -> visual.scale()>=5?12:7;
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
@@ -1314,6 +1315,36 @@ public final class SpellVisuals {
                 double radius = visual.scale() * (.35 + time * .11);
                 ring(pose, out, start, side, up, forward, radius, shade(0x9cdfff, fade));
                 ring(pose, out, start, forward, side, up, radius * .77, shade(0xf5fcff, fade));
+            }
+            case STYLE_CURSED_CONTACT -> {
+                int step=Math.clamp(Math.round(visual.scale())-1,0,4);
+                double t=Math.clamp(time/(step==4?12f:7f),0,1);
+                double expand=1-Math.pow(1-t,3);
+                double size=(step==4?.95:step==3?.69:step==2?.48:step==1?.59:.39);
+                // Dense dark silhouette with an emissive blue inner stroke.
+                int spokes=step==4?13:7;
+                for(int i=0;i<spokes;i++){
+                    double a=i*Math.TAU/spokes+step*.78+Math.sin(i*2.7)*.16;
+                    Vec3 radial=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                    Vec3 tangent=side.scale(-Math.sin(a)).add(up.scale(Math.cos(a)));
+                    double r=size*(.25+.85*expand)*(.82+.2*Math.sin(i*3.7));
+                    Vec3 from=start.add(radial.scale(r*.11));
+                    Vec3 bend=start.add(radial.scale(r*.62)).add(tangent.scale(r*.12));
+                    Vec3 tip=start.add(radial.scale(r)).add(forward.scale(.18*r));
+                    double width=size*(.14-.07*t);
+                    strand(pose,out,from,bend,forward,width,width*.55,shade(0x080e21,fade));
+                    strand(pose,out,bend,tip,forward,width*.55,0,shade(0x080e21,fade));
+                    strand(pose,out,from,bend,forward,width*.27,width*.14,shade(0x429dff,fade));
+                    strand(pose,out,bend,tip,forward,width*.14,0,shade(0xa3eaff,fade));
+                }
+                if(step==1||step==3||step==4){
+                    Vec3 plane=step==1?forward:side;
+                    Vec3 cross=step==1?side:up;
+                    ring(pose,out,start,plane,cross,plane.cross(cross).normalize(),
+                            size*(.40+expand),shade(0x8fd5ff,fade*.52f));
+                    if(step==4)ring(pose,out,start,side,up,forward,
+                            size*(.70+expand*1.2),shade(0x5c92df,fade*.42f));
+                }
             }
             case DIVERGENT_HIT -> {
                 float profile = visual.scale();

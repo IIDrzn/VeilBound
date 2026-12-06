@@ -103,7 +103,17 @@ final class FightingStyles {
         State s=STATES.get(p);
         if(s==null||s.level!=p.level()||s.attemptTick!=p.level().getGameTime()
                 ||s.target!=e.getEntity()||s.source!=e.getSource())return;
-        s.next=(s.step+1)%3;s.chainUntil=s.readyAt+CHAIN_WINDOW;s.source=null;s.target=null;
+        int step=s.step;
+        s.next=(step+1)%s.active.steps();s.chainUntil=s.readyAt+CHAIN_WINDOW;
+        if(s.active==FightingStyle.CURSED_ENERGY){
+            LivingEntity victim=s.target;
+            Vec3 at=victim.getBoundingBox().getCenter();
+            Vec3 dir=at.subtract(p.getEyePosition()).normalize();
+            if(dir.lengthSqr()<.001)dir=p.getLookAngle();
+            at=at.subtract(dir.scale(victim.getBbWidth()*.46));
+            MagicNetwork.effect(p,MagicNetwork.Effect.STYLE_CURSED_CONTACT,at,at.add(dir),step+1);
+        }
+        s.source=null;s.target=null;
     }
     static void interrupt(ServerPlayer p){
         State s=STATES.get(p);

@@ -591,7 +591,7 @@ public final class MagicClient {
             return;
         }
         var style=dev.maxmod.FightingStyle.byId(strike.id());
-        if(style!=null&&strike.step()>=0&&strike.step()<3&&strike.ticks()>0&&strike.ticks()<=40)
+        if(style!=null&&strike.step()>=0&&strike.step()<style.steps()&&strike.ticks()>0&&strike.ticks()<=40)
             STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1));
     }
     public static StylePose stylePose(int id,float partial){
@@ -600,7 +600,12 @@ public final class MagicClient {
         if(level==null||pose==null)return null;
         double now=level.getGameTime()+partial;
         float progress=Mth.clamp((float)((now-pose.start())/pose.ticks()),0,1);
-        float weight=Mth.clamp(progress*8,0,1)*Mth.clamp((1-progress)*4,0,1);
+        // Cursed strikes arrive in a shared fighting stance; preserve the
+        // stance through a linked chain while easing into/out of locomotion.
+        float enter=pose.style()==dev.maxmod.FightingStyle.CURSED_ENERGY?2f:1.25f;
+        float exit=pose.style()==dev.maxmod.FightingStyle.CURSED_ENERGY?2f:pose.ticks()*.25f;
+        float weight=Mth.clamp((float)(now-pose.start())/enter,0,1)
+                *Mth.clamp((float)(pose.start()+pose.ticks()-now)/exit,0,1);
         if(pose.canceled()>=0)weight*=Mth.clamp((float)(1-(now-pose.canceled())/2),0,1);
         if(progress>=1||pose.canceled()>=0&&now-pose.canceled()>=2){STYLE_ANIMATIONS.remove(id);return null;}
         return new StylePose(pose.style(),pose.step(),progress,weight*weight*(3-2*weight));
