@@ -116,3 +116,7 @@ Next: implement Ransōtengai server-side movement compensation and animated spir
 ## 0.72.38 — Kamehameha charge visual correction
 - User screenshot at 100% charge shows star-like lobes, cross particles and competing gray sphere. KI_CHARGE now has a separate circular blue-white artwork domain with restrained interior animation, no radial rays, small spatial support core and no legacy external orbit rings/surface sphere. Removed non-disc charge ELECTRIC_SPARK emission and held opacity through ordinary three-tick refresh. Existing Spirit Ball, disk and accepted Black Kamehameha art paths unchanged. Gameplay unchanged.
 - Source checkpoint; build and rendered verification pending. Sprite depth offset and brightness provisional.
+
+## 0.72.39 — Angle-adaptive ordinary Ki beam prototype
+- User requests 2D art at favorable angles and 3D only at unfavorable angles, like the hybrid aura. Ordinary KI_BEAM/SWEEP_BEAM now share a camera-relative axial blend: full volume at 0–15 degrees, smoothly transitioning to full art at 45 degrees and above. Symmetric for both beam ends. All existing competing geometry/flow passes use that weight, skip zero support; art skipped at zero art weight. Shared visible beam reach eliminates startup mismatch between the two renderers.
+- No shader, gameplay, charge, Black Kamehameha or other effect changes. New thresholds provisional; actual perceived crossfade, near-axis camera behavior, first-person visibility and compilation remain unverified. Source checkpoint only.

@@ -1086,7 +1086,9 @@ public final class SpellVisuals {
         Vec3 side = Y.cross(forward).normalize();
         if (side.lengthSqr() < 0.1) side = new Vec3(1, 0, 0);
         Vec3 up = forward.cross(side).normalize();
-        out.opacityScale(AnimeArtVisuals.supportWeight(visual.effect()));
+        float support=AnimeArtVisuals.supportWeight(visual.effect(),start,end,time);
+        if(AnimeArtVisuals.adaptiveBeam(visual.effect())&&support<=.002f)return;
+        out.opacityScale(support);
         switch (visual.effect()) {
             case WIND_UPDRAFT, JET_STREAM_END, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION -> { }
             case METAL_SWORD -> {
@@ -4438,7 +4440,7 @@ public final class SpellVisuals {
         double width = (ki ? scale > 0 ? scale : 1.12 : .58 * Math.max(1, Math.abs(scale))) * Math.sqrt(fade);
         int bright = ki ? 0x81afff : dual && scale >= 0 ? 0xffa02d : 0xff364f;
         int core = 0xffffff;
-        Vec3 tip = sustained ? end : start.lerp(end, Mth.clamp(.15 + time * .48, 0, 1));
+        Vec3 tip = sustained ? end : start.lerp(end, ki?AnimeArtVisuals.kiBeamReach(time):Mth.clamp(.15 + time * .48, 0, 1));
         if (!ki && !sustained) {
             float ignition = Mth.clamp(1 - time / 5, 0, 1);
             solidOrb(pose, out, start.add(forward.scale(.22)), width * (.46 + ignition * .30),

@@ -91,3 +91,10 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Quick and full-power Kamehameha charge is a compact round blue-white energy ball, no star shape, orbit rings or pixel-cross spark particles. Bright center, moving internal currents, circular edge; artwork dominant.
 - [ ] Charge grows smoothly and stays visible at full charge; correct attachment in first/third person and orbit; no visible gray overlapping sphere.
 - [ ] Release, both Black Kamehameha variants, Spirit Ball and Destructo Disc regressions; no server balance changes. Record build and user visual acceptance.
+
+## Batch 0.72.39 — directional beam prototype
+- [ ] Ordinary quick/full Kamehameha from broadside: artwork only, no competing orbit rings or legacy mesh.
+- [ ] View along the beam toward either caster or target: continuous 3D beam volume visible, no edge-on vanishing or floating tip sprite.
+- [ ] Rotate around the beam, including diagonals and above/below: smooth blend without flicker, harsh pop, detached art or double-brightness.
+- [ ] Charge/release, quick/full, sweeping, first/third person, moving observer and multiplayer: aligned origin, growth and extent. Verify performance and both accepted Black Kamehameha variants unchanged.
+- [ ] Record build and actual visual acceptance; extend to other directional effects only after prototype feedback.

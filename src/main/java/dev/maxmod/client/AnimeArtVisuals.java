@@ -37,6 +37,29 @@ final class AnimeArtVisuals {
             default -> 1;
         };
     }
+    static boolean adaptiveBeam(MagicNetwork.Effect e){
+        return e==MagicNetwork.Effect.KI_BEAM||e==MagicNetwork.Effect.SWEEP_BEAM;
+    }
+    static double kiBeamReach(float age){
+        return clamp(.15+age*.48,0,1);
+    }
+    /** Camera-relative endpoints of the visible beam. Zero degrees is along
+     * either end of the axis; 90 is broadside. Both passes share this weight. */
+    static float beamVolumeWeight(Vec3 start,Vec3 tip){
+        Vec3 delta=tip.subtract(start);
+        if(delta.lengthSqr()<1e-8)return 1;
+        Vec3 midpoint=start.lerp(tip,.5);
+        // A camera exactly at the midpoint or inside the axis has no stable
+        // sprite basis. Use volume at that singularity.
+        if(midpoint.lengthSqr()<1e-8)return 1;
+        double sine=delta.normalize().cross(midpoint.normalize()).length();
+        double x=clamp((sine-Math.sin(Math.toRadians(15)))/
+                (Math.sin(Math.toRadians(45))-Math.sin(Math.toRadians(15))),0,1);
+        return (float)(1-x*x*(3-2*x));
+    }
+    static float supportWeight(MagicNetwork.Effect e,Vec3 start,Vec3 end,float age){
+        return adaptiveBeam(e)?beamVolumeWeight(start,start.lerp(end,kiBeamReach(age))):supportWeight(e);
+    }
     static void submit(SubmitNodeCollector collector,PoseStack stack,Vec3 camera,List<SpellMaterials.Surface> all){
         var selected=all.stream().filter(s->supports(s.effect().effect())&&s.opacity()>0).toList();
         if(selected.isEmpty())return;
@@ -186,10 +209,14 @@ final class AnimeArtVisuals {
                 boolean ki=v.effect()==MagicNetwork.Effect.KI_BEAM||v.effect()==MagicNetwork.Effect.SWEEP_BEAM;
                 boolean gran=v.effect()==MagicNetwork.Effect.GRAN_CERO,dual=v.effect()==MagicNetwork.Effect.CERO_DOBLE;
                 boolean special=v.effect()==MagicNetwork.Effect.SPECIAL_BEAM;
-                double reach=dual&&scale!=0?1:gran?clamp(.18+age/4d,0,1):special?clamp((age+1)/4d,0,1):clamp(.15+age*.48,0,1);
+                double reach=ki?kiBeamReach(age):dual&&scale!=0?1:gran?clamp(.18+age/4d,0,1):special?clamp((age+1)/4d,0,1):clamp(.15+age*.48,0,1);
                 double r=gran?(.35+(Math.max(.35,scale)-.35)*reach):ki?(scale>0?scale:1.12):special?.57:.58*Math.max(1,size);
                 int rgb=gran?0x54c5ff:ki?0x81afff:special?0xffc24e:dual&&scale>=0?0xffa02d:0xff364f;
-                beam(out,start,start.lerp(end,reach),r*(gran?1:Math.sqrt(fade)),tint(rgb,fade),gran,special?PIERCE:BEAM);
+                Vec3 tip=start.lerp(end,reach);
+                float art=ki?1-beamVolumeWeight(start,tip):1;
+                // Do not submit the longitudinal sheet at unfavorable angles.
+                // Its former circular tip billboard is not needed for adaptive Ki.
+                if(art>.002f)beam(out,start,tip,r*(gran?1:Math.sqrt(fade)),tint(rgb,fade*art),gran,special?PIERCE:BEAM);
             }
             case HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,CURSED_SWAP,TRANSMISSION_ECHO -> {
                 Vec3 forward=end.subtract(start).normalize(),right=side(forward),up=forward.cross(right).normalize();

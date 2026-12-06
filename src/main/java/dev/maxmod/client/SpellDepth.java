@@ -95,14 +95,15 @@ final class SpellDepth {
         if (start.distanceToSqr(end) < .001 || surface.opacity() < .015) return;
         var effect = surface.effect();
         float age = surface.age(), fade = surface.opacity();
-        float support = AnimeArtVisuals.supportWeight(effect.effect());
+        float support = AnimeArtVisuals.supportWeight(effect.effect(),start,end,age);
+        if(AnimeArtVisuals.adaptiveBeam(effect.effect())&&support<=.002f)return;
         boolean whip = effect.effect() == MagicNetwork.Effect.BLACK_WHIP;
         boolean gran = effect.effect() == MagicNetwork.Effect.GRAN_CERO;
         boolean vasto = effect.effect() == MagicNetwork.Effect.VASTO_CERO;
         boolean ki = effect.effect() == MagicNetwork.Effect.KI_BEAM || effect.effect() == MagicNetwork.Effect.SWEEP_BEAM;
         boolean dual = effect.effect() == MagicNetwork.Effect.CERO_DOBLE;
         boolean sustained = dual && effect.scale() != 0;
-        double reach = whip || sustained ? 1 : gran ? .18 + age / 4 : vasto ? .18 + age * .29 : .27 + age * .56;
+        double reach = ki ? AnimeArtVisuals.kiBeamReach(age) : whip || sustained ? 1 : gran ? .18 + age / 4 : vasto ? .18 + age * .29 : .27 + age * .56;
         reach = Math.clamp(reach, 0, 1);
         Vec3 tip = start.lerp(end, reach);
         if (whip) {
@@ -126,7 +127,7 @@ final class SpellDepth {
         double distance = Math.min(start.lengthSqr(), tip.lengthSqr());
         int sides = ki ? 16 : Math.max(8, dev.maxmod.HollowBalance.beamSides() / (distance > 1024 ? 2 : 1));
         cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .52,
-                color(0xffffff, Math.min(1f, fade * 1.85f) * (support<1?.55f:1)), 0, 2);
+                color(0xffffff, Math.min(1f, fade * 1.85f) * (ki?support:(support<1?.55f:1))), 0, 2);
         if (!ki) {
             cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .73,
                     color(gran ? 0x24598f : dual && effect.scale() >= 0 ? 0x8d310e : 0x66102b, fade * .83f * support),
