@@ -13,7 +13,7 @@ public final class GuardPose {
         boolean armed=!player.getMainHandItem().isEmpty();
         ModelPart main=player.getMainArm()==HumanoidArm.RIGHT?right:left;
         ModelPart off=main==right?left:right;
-        float side=main==right?1:-1,breath=Mth.sin(age*.18f)*.025f;
+        float side=main==right?1:-1,breath=Mth.sin(age*Mth.TWO_PI/50f)*.025f;
         body.xRot=Mth.lerp(weight,body.xRot,.14f);
         body.yRot=Mth.lerp(weight,body.yRot,side*(armed?-.23f:-.10f));
         head.xRot+=weight*.055f;
