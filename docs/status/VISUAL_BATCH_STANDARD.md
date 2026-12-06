@@ -130,3 +130,12 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Flash Step, Sonido, Reishi Step, Bringer Light and Reverse Heal: artwork reads as movement/healing rather than generic beam.
 - [ ] Final Explosion, boss nova, Susanoo slam, earth burst, fist pulse and badge parry: correct pressure front, transparent interior; physical models and blocks unchanged.
 - [ ] Recheck 0.72.42 and previous accepted effects; build and report visual feedback before combat rework.
+
+## Batch 0.72.44
+- [ ] Reject heavy impact frames: prior contact effects restored, Black Flash unchanged.
+- [ ] Tornado funnel/head/Mega Wind charge match 0.72.41 legacy rendering; no new art overlay.
+- [ ] SSJ golden-white upward pointed flame, bright center, readable player and overhead blend.
+- [ ] Normal/black Super Nova round sun during charge/travel; no orbit/star silhouette; fireball and lava unaffected.
+- [ ] Final Explosion charge aura and circular expanding pressure waves; no rejected impact frame; original gameplay radius/time.
+- [ ] Repeated Cleave/Dismantle cuts visibly vary, deterministic between observers, no gameplay changes.
+- [ ] Before Veil awakening: eye/finger/mask cannot confer new states and are not consumed. After awakening: normal item acquisition/activation and mastery; existing states retained, creative works.

@@ -45,6 +45,10 @@ final class StarterQuest {
     }
     private static int phase(ServerPlayer p){return state(p).getIntOr("phase",DORMANT);}
     static boolean allowed(ServerPlayer p){return phase(p)==UNLOCKED;}
+    static boolean curseAccess(ServerPlayer p){
+        if(p.isCreative()||allowed(p))return true;
+        message(p,"curse_locked");return false;
+    }
     private static long now(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}
     private static void message(ServerPlayer p,String key,Object... args){p.sendSystemMessage(Component.translatable("message.maxmod.starter."+key,args),true);}
     private static int remaining(ServerPlayer p){return (int)Math.max(0,Math.min(RETRY_TICKS,state(p).getLongOr("retry_at",0)-now(p)));}

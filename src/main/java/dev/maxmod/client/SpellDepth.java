@@ -17,7 +17,7 @@ final class SpellDepth {
     static void submit(SubmitNodeCollector collector, PoseStack stack, Vec3 camera, List<SpellMaterials.Surface> effects) {
         var flows = effects.stream().filter(surface -> switch (surface.effect().effect()) {
             case BLUE_ORB, REVERSAL_WAVE, CERO, CERO_DOBLE, GRAN_CERO, VASTO_CERO, KI_BEAM, SWEEP_BEAM, BLACK_WHIP,
-                    FINAL_EXPLOSION_CHARGE, REBIRTH_RITUAL, REBIRTH_RISE, QUINCY_ASCENSION, QUINCY_RISE -> true;
+                    REBIRTH_RITUAL, REBIRTH_RISE, QUINCY_ASCENSION, QUINCY_RISE -> true;
             default -> false;
         }).toList();
         if (!flows.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.FLOW, (pose, out) -> {

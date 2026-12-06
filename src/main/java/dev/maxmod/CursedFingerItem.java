@@ -18,6 +18,7 @@ final class CursedFingerItem extends Item {
             server.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.curse.occupied"), true);
             return InteractionResult.FAIL;
         }
+        if(player instanceof ServerPlayer server&&!StarterQuest.curseAccess(server))return InteractionResult.FAIL;
         return super.use(level, player, hand);
     }
 

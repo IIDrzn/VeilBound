@@ -12,7 +12,7 @@ final class AnimeArtVisuals {
     private static final float FLASH=32, CHARGE=40, IMPACT=48, BEAM=56, SLASH=64,
             DISC=72, SPECIAL=80, CROSS=88, WARP=96, CUT=104, DESTRUCTION=112, PURPLE=120, SPIRIT=128, CERO_ORB=136, PIERCE=144, PURPLE_IMPACT=152, KI_CHARGE_ART=160,
             DIVERGENCE=168, CURSED_STRIKE=176, HAMON_IMPACT=184, SPIRIT_BURST=192, GOLD_IMPACT=200, TOUCH_IMPACT=208, WIND_ART=216, ELECTRIC_ART=224, FIRE_ART=232, BLOOD_ART=240,
-            WIND_ORB=248, STORM_ART=256, BOLT_ART=264, PLASMA_ART=272, WIND_COLUMN=280, FIRE_COLUMN=288, WAVE_ART=296, STEAM_ART=304, ATTRACTION=312, REPULSION=320, SPEED_ART=328, HEAL_ART=336, EXPLOSION_FRONT=344, DARK_CRESCENT=352;
+            WIND_ORB=248, STORM_ART=256, BOLT_ART=264, PLASMA_ART=272, WIND_COLUMN=280, FIRE_COLUMN=288, WAVE_ART=296, STEAM_ART=304, ATTRACTION=312, REPULSION=320, SPEED_ART=328, HEAL_ART=336, EXPLOSION_FRONT=344, DARK_CRESCENT=352, FINAL_AURA=360, ROUND_PRESSURE=368, NOVA_SUN=376;
     private AnimeArtVisuals(){}
     private static int tint(int rgb,double a){return ((int)(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
     private static double clamp(double n,double a,double b){return Math.clamp(n,a,b);}
@@ -24,8 +24,7 @@ final class AnimeArtVisuals {
                 KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM,KI_DISK,
                 HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,
                 CURSED_SWAP,TRANSMISSION_ECHO,GETSUGA_ARC,GOD_SPLIT,
-                DIVERGENT_HIT,HAMON_PUNCH,SPIRIT_IMPACT,BANKAI_GOLD_IMPACT,TOUCH_BLAST,
-                WIND_FUNNEL,WIND_HEAD,MEGA_WIND_CHARGE,WIND_PRESSURE_SPHERE,WIND_GUST,WIND_UPDRAFT,
+                FINAL_EXPLOSION_CHARGE,WIND_PRESSURE_SPHERE,WIND_GUST,WIND_UPDRAFT,
                 CHIDORI_THRUST,LIGHTNING_FLIGHT,RAIGO_ORB,RAIGO_FALL,RAIGO_WAVE,
                 FIREBALL_SHELL,ELEMENTAL_ORB,ELEMENTAL_BURST,FUGA_IMPACT,FUGA_ARROW,
                 KI_BLAST,BALA,BLOOD_BEAM,VASTO_CERO,ZOLTRAAK_BOLT,QUINCY_ARROW,
@@ -117,10 +116,6 @@ final class AnimeArtVisuals {
             Vec3 forward=end.subtract(start).normalize();
             return planeVolumeWeight(slashCenter(start,end,age,god),forward.cross(slashAxis(forward,god)));
         }
-        // A brief camera-facing contact burst has no bad viewing angle.
-        // Preserve the small physical first hit and target-attached anticipation.
-        if(e==MagicNetwork.Effect.DIVERGENT_HIT)
-            return visual.scale()<0 || (visual.scale()>=1&&visual.scale()<10)?0:1;
         if(e==MagicNetwork.Effect.BANKAI_CRIMSON_BEAM)return visual.scale()<.5?.25f:beamVolumeWeight(start,end);
         if(e==MagicNetwork.Effect.GETSUGA_WAVE){
             var wave=waveShape(visual,start,end,age);
@@ -132,20 +127,20 @@ final class AnimeArtVisuals {
             return planeVolumeWeight(start.lerp(end,clamp((age+1)/6d,0,1)),dir.cross(axis));
         }
         if(e==MagicNetwork.Effect.ELEMENTAL_ORB&&visual.scale()>0&&visual.scale()<=1)return 1;
-        if(e==MagicNetwork.Effect.WIND_FUNNEL||e==MagicNetwork.Effect.WIND_HEAD||e==MagicNetwork.Effect.WIND_UPDRAFT||e==MagicNetwork.Effect.MEGA_WIND_CHARGE){
+        if(e==MagicNetwork.Effect.ELEMENTAL_ORB&&Math.abs(visual.scale())==4)return .10f;
+        if(e==MagicNetwork.Effect.WIND_UPDRAFT){
             Vec3 tip=windTip(visual,start,end);
             return beamVolumeWeight(start,tip);
         }
         if(e==MagicNetwork.Effect.FUGA_IMPACT)
             return .20f+.80f*beamVolumeWeight(start,start.add(0,Math.max(.2,31*clamp(age/13d,0,1)),0));
         return switch(e){
-            case HAMON_PUNCH -> .10f;
+            case FINAL_EXPLOSION_CHARGE -> .12f;
             case KI_BLAST,BALA,FIREBALL_SHELL,ELEMENTAL_ORB,BLUE_ORB,REVERSAL_WAVE,PURPLE_FLIGHT,CRIMSON_ORB -> .12f;
             case CROSS_FANG,CURSED_SLASH,FLASH,SONIDO,REISHI_STEP,BRINGER_LIGHT,REVERSE_HEAL,FIST_PULSE,BADGE_PARRY,BANKAI_GOLD_SHOT -> .22f;
             case FINAL_EXPLOSION_WAVE,BOSS_NOVA,SUSANOO_SLAM,EARTH_BURST -> .38f;
             case WIND_PRESSURE_SPHERE,WIND_GUST,RAIGO_ORB,RAIGO_FALL,RAIGO_WAVE,ELEMENTAL_BURST,STEAM_CLOUD,STEAM_PRESSURE -> .23f;
             case CHIDORI_THRUST,LIGHTNING_FLIGHT,ZOLTRAAK_BOLT,QUINCY_ARROW,GRAVITY_TETHER,FUGA_ARROW,CLEAVE_CONTACT -> .25f;
-            case SPIRIT_IMPACT,BANKAI_GOLD_IMPACT,TOUCH_BLAST -> .22f;
             default -> supportWeight(e);
         };
     }
@@ -239,6 +234,29 @@ final class AnimeArtVisuals {
         quad(out,start.subtract(across.scale(root)),start.add(across.scale(root)),
             end.add(across.scale(tip)),end.subtract(across.scale(tip)),color,domain);
     }
+    record Cut(Vec3 at,Vec3 axis,Vec3 cross,double length,double width,float opacity){}
+    static List<Cut> curseCuts(MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade){
+        Vec3 dir=end.subtract(start).normalize(),right=side(dir),up=dir.cross(right).normalize();
+        if(up.lengthSqr()<.001)return List.of();
+        boolean cleave=v.effect()==MagicNetwork.Effect.CLEAVE_CONTACT;
+        long seed=31L*v.start().hashCode()+v.end().hashCode()*131L+v.source();
+        java.util.Random rng=new java.util.Random(seed);
+        int variant=rng.nextInt(4),count=cleave?3+variant:1+(variant==3?2:variant%2);
+        double size=Math.max(.15,Math.abs(v.scale()));
+        Vec3 base=start.subtract(dir.scale(cleave?.22:.42));
+        var result=new java.util.ArrayList<Cut>();
+        double baseAngle=-.68+rng.nextDouble()*1.36;
+        for(int i=0;i<count;i++){
+            double angle=baseAngle+(cleave&&i%2==1?Math.PI*.52:0)+(rng.nextDouble()-.5)*.36;
+            Vec3 axis=right.scale(Math.cos(angle)).add(up.scale(Math.sin(angle))).normalize(),cross=dir.cross(axis).normalize();
+            double offset=(i-(count-1)*.5)*size*(cleave?.27:.35);
+            double len=size*(i==0?1.05:.53+rng.nextDouble()*.43);
+            double width=(cleave?.085:.12)*(.75+rng.nextDouble()*.65);
+            float f=fade*(float)clamp((age+1-i*.65)/1.4,0,1);
+            if(f>.002f)result.add(new Cut(base.add(cross.scale(offset)).add(up.scale((rng.nextDouble()-.5)*size*.22)),axis,cross,len,width,f));
+        }
+        return result;
+    }
     private static void straightCut(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 up,double length,double width,int color){
         plane(out,center,up.scale(width),axis.scale(length),color,CUT);
     }
@@ -251,7 +269,7 @@ final class AnimeArtVisuals {
             case SAIYAN_AURA,SAIYAN_CHARGE -> {
                 double strength=v.effect()==MagicNetwork.Effect.SAIYAN_AURA?1:clamp(scale,.1,2);
                 RoseAuraVisuals.worldProfile(out,start,age,Math.min(1,fade*1.8f),SpellVisuals.auraSize(v),
-                    .76+.32*strength,1.65+1.38*strength,.95,8);
+                    1.03+.37*strength,2.03+1.66*strength,1.16,8);
             }
             case LEGENDARY_AURA,LEGENDARY_RISE -> {
                 boolean entry=v.effect()==MagicNetwork.Effect.LEGENDARY_RISE;
@@ -264,43 +282,7 @@ final class AnimeArtVisuals {
                 RoseAuraVisuals.worldProfile(out,start,age,Math.min(.86f,fade*1.5f),entry?.58+.42*Math.min(1,age/46d):1,
                     1.00,2.70,.94,24);
             }
-            case DIVERGENT_HIT -> {
-                // Negative = immediate cursed reinforcement; 1..9 = delayed
-                // Divergent Fist. Never render the anticipation/cancel packets
-                // as additional hits. Keep ordinary initial contact unchanged.
-                if(scale>=10||(scale>=0&&scale<1))return;
-                boolean cursed=scale<0;
-                double p=clamp(age/(cursed?16d:15d),0,1);
-                double burst=1-Math.pow(1-clamp((age+1)/4d,0,1),2.4);
-                double r=Math.abs(scale)*(.28+.83*burst+.15*p);
-                Vec3 toward=start.scale(-1).normalize();
-                // UV Y retains full [0,1] and a separate impact phase is
-                // encoded by the alpha envelope and geometry, not wall-clock alone.
-                Vec3 n=toward,dir=end.subtract(start).normalize();
-                Vec3 x=dir.subtract(n.scale(dir.dot(n))).normalize();
-                if(x.lengthSqr()<.001)x=side(n);
-                Vec3 y=n.cross(x).normalize();
-                Vec3 at=start.add(toward.scale(.05));
-                plane(out,at,x.scale(r*(1.13+.30*p)),y.scale(r*(.98-.28*p)),
-                    tint(cursed?0xe23158:0x64b5ff,fade*Math.pow(1-p,.65)),cursed?CURSED_STRIKE:DIVERGENCE);
-            }
-            case HAMON_PUNCH -> {
-                double r=.36+Math.min(age,6)*.12;
-                billboard(out,start.lerp(end,.88),r,tint(0xffd15d,fade),HAMON_IMPACT);
-            }
-            case SPIRIT_IMPACT -> {
-                double r=(.65+Math.min(age*.16,3.8))*Math.max(1,distance/2.6);
-                billboard(out,start.add(0,.32,0),r*1.15,tint(0x6aeaff,fade*.93),SPIRIT_BURST);
-            }
-            case BANKAI_GOLD_IMPACT -> {
-                double r=Math.max(.3,scale),p=clamp((age+1)/12d,0,1);
-                billboard(out,start.add(0,r*.18,0),r*(.26+.94*p),tint(0xffbc49,fade),GOLD_IMPACT);
-            }
-            case TOUCH_BLAST -> {
-                double r=Math.max(.3,Math.abs(scale))*clamp((age+1)/10d,.1,1);
-                billboard(out,start.add(0,.45,0),r*1.18,tint(0xe84a87,fade),TOUCH_IMPACT);
-            }
-            case WIND_FUNNEL,WIND_HEAD,MEGA_WIND_CHARGE,WIND_UPDRAFT -> {
+            case WIND_UPDRAFT -> {
                 Vec3 tip=windTip(v,start,end);double r=v.effect()==MagicNetwork.Effect.MEGA_WIND_CHARGE?.6+4*size:size;
                 float art=1-supportWeight(v,start,end,age,fade);
                 boolean narrow=scale<0||v.effect()==MagicNetwork.Effect.WIND_UPDRAFT;
@@ -333,7 +315,9 @@ final class AnimeArtVisuals {
                 if(v.effect()==MagicNetwork.Effect.ELEMENTAL_ORB&&scale>0&&scale<=1)return;
                 Vec3 at=v.effect()==MagicNetwork.Effect.FIREBALL_SHELL?start.lerp(end,Math.min(1,age)):start;
                 double r=v.effect()==MagicNetwork.Effect.FIREBALL_SHELL?Math.max(.4,size)*.64:Math.max(.1,distance)*1.25;
-                billboard(out,at,r,tint(scale<0?0xa15cea:scale==3?0xf14a20:0xff852d,fade),FIRE_ART);
+                boolean nova=v.effect()==MagicNetwork.Effect.ELEMENTAL_ORB&&Math.abs(scale)==4;
+                billboard(out,at,nova?Math.max(.1,distance)*1.18:r,
+                    tint(scale<0?0xa15cea:scale==3?0xf14a20:0xff852d,fade),nova?NOVA_SUN:FIRE_ART);
             }
             case ELEMENTAL_BURST -> {
                 double r=size*clamp((age+1)/28d,.07,1);
@@ -373,14 +357,8 @@ final class AnimeArtVisuals {
                 sheet(out,a,b,r,r*.55,tint(gravity?0xa985ff:0x8adfff,fade),gravity?ELECTRIC_ART:BOLT_ART);
             }
             case CLEAVE_CONTACT -> {
-                Vec3 dir=end.subtract(start).normalize(),right=side(dir),up=dir.cross(right).normalize();
-                if(up.lengthSqr()<.001)return;
-                Vec3 at=start.subtract(dir.scale(.22));
-                for(int sign:new int[]{-1,1}){
-                    Vec3 axis=right.add(up.scale(.92*sign)).normalize(),cross=dir.cross(axis).normalize();
-                    for(int j=-1;j<=1;j++)straightCut(out,at.add(cross.scale(j*size*.45)),axis,cross,
-                        size*(j==0?.89:.67),.10,tint(0xff8297,fade));
-                }
+                for(Cut cut:curseCuts(v,start,end,age,fade))straightCut(out,cut.at(),cut.axis(),cut.cross(),
+                    cut.length(),cut.width(),tint(0xff8297,cut.opacity()));
             }
             case BLUE_ORB -> billboard(out,start,Math.max(.35,size)*1.27,tint(0x4aaaff,fade),ATTRACTION);
             case REVERSAL_WAVE -> {
@@ -390,7 +368,7 @@ final class AnimeArtVisuals {
                     Vec3 at=start.lerp(end,.075).add(side(dir).scale(.20*(1-t))).lerp(end,t);
                     billboard(out,at,(.19+Math.min(age,1.8)*.11)*1.52,tint(0xff354e,fade),REPULSION);
                 }else if(scale>=0){
-                    billboard(out,end,(.5+(age-dev.maxmod.Spell.RED_ORB_FLIGHT)*.185)*1.12,tint(0xff4760,fade),TOUCH_IMPACT);
+                    billboard(out,end,(.5+(age-dev.maxmod.Spell.RED_ORB_FLIGHT)*.185)*1.12,tint(0xff4760,fade),ROUND_PRESSURE);
                 }
             }
             case PURPLE_FLIGHT -> {
@@ -404,7 +382,7 @@ final class AnimeArtVisuals {
                 sheet(out,end.subtract(dir.scale(3.3)),end,.39,.60,tint(0xffc65b,fade),BOLT_ART);
             }
             case BANKAI_CRIMSON_BEAM -> {
-                if(scale<.5){billboard(out,start,1.42,tint(0xff536e,fade),TOUCH_IMPACT);return;}
+                if(scale<.5){billboard(out,start,1.42,tint(0xff536e,fade),ROUND_PRESSURE);return;}
                 float art=1-supportWeight(v,start,end,age,fade);
                 if(art>.002f)sheet(out,start,end,.78*scale,.59*scale,tint(0xe62d4f,fade*art),BLOOD_ART);
             }
@@ -463,11 +441,28 @@ final class AnimeArtVisuals {
                 double r=badge?.53+age*(scale>.5?.083:.024):size*(.35+age*.11);
                 billboard(out,at,r*1.24,tint(badge?0x8af3dc:0xace7ff,fade),WIND_ART);
             }
+            case FINAL_EXPLOSION_CHARGE -> {
+                double p=clamp(scale,0,1),body=SpellVisuals.auraSize(v);
+                RoseAuraVisuals.worldProfile(out,start,age,Math.min(1,fade*1.7f),body,
+                    1.13+1.22*p,3.35+4.7*p,1.35+2.2*p,FINAL_AURA);
+                for(int i=0;i<3;i++){
+                    double phase=(age*.074+i/3d)%1,rad=(1.5+p*3.4)*body*(.37+.75*phase);
+                    plane(out,start.add(0,.08+phase*.8*p,0),new Vec3(rad*1.12,0,0),new Vec3(0,0,rad*1.12),
+                        tint(0xffd46b,fade*Math.sin(Math.PI*phase)*(.35+.55*p)),ROUND_PRESSURE);
+                }
+            }
             case FINAL_EXPLOSION_WAVE -> {
                 double r=Math.min(size,1+age/dev.maxmod.Spell.FINAL_EXPLOSION_RING_TICKS);
                 float f=(float)(1-clamp((age-size*dev.maxmod.Spell.FINAL_EXPLOSION_RING_TICKS)/28d,0,1));
-                if(r>.1)billboard(out,start,r*1.14,tint(0xffd66c,f),EXPLOSION_FRONT);
-                if(age<14)billboard(out,start,Math.min(r,2.7+age*.21)*1.2,tint(0xffde8c,1-age/14d),GOLD_IMPACT);
+                if(r>.1){
+                    billboard(out,start,r*1.14,tint(0xffd66c,f),ROUND_PRESSURE);
+                    for(int i=0;i<3;i++){
+                        double wave=Math.min(size,1+Math.max(0,age-i*7)/dev.maxmod.Spell.FINAL_EXPLOSION_RING_TICKS);
+                        if(age>=i*7)plane(out,start.add(0,.12+i*.10,0),new Vec3(wave*1.12,0,0),new Vec3(0,0,wave*1.12),
+                            tint(i==0?0xfff3b4:0xffbf53,f*(.87-i*.20)),ROUND_PRESSURE);
+                    }
+                }
+                if(age<9)billboard(out,start,Math.min(r,2.7+age*.21)*1.18,tint(0xffe69b,1-age/9d),NOVA_SUN);
             }
             case BOSS_NOVA,SUSANOO_SLAM,EARTH_BURST -> {
                 boolean boss=v.effect()==MagicNetwork.Effect.BOSS_NOVA,earth=v.effect()==MagicNetwork.Effect.EARTH_BURST;
@@ -552,11 +547,9 @@ final class AnimeArtVisuals {
             }
             case HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,CURSED_SWAP,TRANSMISSION_ECHO -> {
                 Vec3 forward=end.subtract(start).normalize(),right=side(forward),up=forward.cross(right).normalize();
-                if(v.effect()==MagicNetwork.Effect.DISMANTLE_IMPACT&&up.lengthSqr()>.001){
-                    Vec3 line=right.add(up.scale(.54)).normalize(),cross=forward.cross(line).normalize();
-                    Vec3 face=start.subtract(forward.scale(.42));
-                    straightCut(out,face.add(up.scale(.18)),line,cross,size,.19,tint(0xff9da8,fade));
-                    straightCut(out,face.add(up.scale(-.38)),line,cross,size*.73,.14,tint(0xff8297,fade*.80));
+                if(v.effect()==MagicNetwork.Effect.DISMANTLE_IMPACT){
+                    for(Cut cut:curseCuts(v,start,end,age,fade))straightCut(out,cut.at(),cut.axis(),cut.cross(),
+                        cut.length(),cut.width(),tint(0xff9da8,cut.opacity()));
                     return;
                 }
                 int rgb=switch(v.effect()){

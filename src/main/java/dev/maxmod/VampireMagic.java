@@ -67,7 +67,7 @@ final class VampireMagic {
     }
 
     static boolean awaken(ServerPlayer player) {
-        if (PlayerCurse.occupied(player)) return false;
+        if (PlayerCurse.occupied(player)||!StarterQuest.curseAccess(player)) return false;
         var tag = saved(player, true);
         tag.putBoolean(VAMPIRE, true);
         tag.putInt(BLOOD, 12);

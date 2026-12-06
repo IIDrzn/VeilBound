@@ -1535,7 +1535,7 @@ public final class SpellVisuals {
                 double size = auraSize(visual);
                 rayBurst(pose, out, start.add(0, size, 0), time, (5 + time * .24) * size, 34, 0x46081f, 0xff4b72, fade);
             }
-            case FINAL_EXPLOSION_CHARGE -> explosionCharge(pose, out, start, time, visual.scale(), auraSize(visual));
+            case FINAL_EXPLOSION_CHARGE -> { } // Hybrid aura and pressure artwork own charge.
             case FINAL_EXPLOSION_WAVE -> explosionWave(pose, out, start, time, visual.scale());
             case QUINCY_BOW -> spiritBow(pose, out, start, forward, side, up, visual.scale());
             case QUINCY_ARROW -> {
@@ -1631,6 +1631,10 @@ public final class SpellVisuals {
                 }
             }
             case ELEMENTAL_ORB -> {
+                if(Math.abs(visual.scale())==4){
+                    solidOrb(pose,out,start,start.distanceTo(end)*.45,false,shade(visual.scale()<0?0x442260:0xffbc44,fade));
+                    break;
+                }
                 boolean rock = visual.scale() > 0 && visual.scale() <= 1;
                 int edge = rock ? 0x7e634f : visual.scale() < 0 ? 0x7b4a90 : 0xff3115;
                 int core = rock ? 0xb09269 : visual.scale() < 0 ? 0x251727 : visual.scale() == 3 ? 0xb83917 : 0xff661d;
@@ -2001,22 +2005,9 @@ public final class SpellVisuals {
                 Vec3 diagonal = side.add(up.scale(.54)).normalize();
                 scoringCut(pose, out, cut, diagonal, spread, .071, fade);
             }
-            case DISMANTLE_IMPACT -> {
-                Vec3 line = side.add(up.scale(.54)).normalize();
-                Vec3 face = start.subtract(forward.scale(.42));
-                scoringCut(pose, out, face.add(up.scale(.18)), line, visual.scale(), .056, fade);
-                scoringCut(pose, out, face.add(up.scale(-.38)), line, visual.scale() * .73, .037, fade * .76f);
-            }
-            case CLEAVE_CONTACT -> {
-                for (int axis = -1; axis <= 1; axis += 2) {
-                    Vec3 blade = side.add(up.scale(.92 * axis)).normalize();
-                    Vec3 cross = forward.cross(blade);
-                    for (int cut = -1; cut <= 1; cut++) {
-                        double size = visual.scale();
-                        scoringCut(pose, out, start.subtract(forward.scale(.22)).add(cross.scale(cut * size * .45)),
-                                blade, size * (cut == 0 ? .89 : .67), .043, fade);
-                    }
-                }
+            case DISMANTLE_IMPACT,CLEAVE_CONTACT -> {
+                for(var cut:AnimeArtVisuals.curseCuts(visual,start,end,time,fade))
+                    scoringCut(pose,out,cut.at(),cut.axis(),cut.length(),cut.width()*.45,cut.opacity());
             }
             case CURSE_TAKEOVER -> {
                 Vec3 x = new Vec3(1, 0, 0), z = new Vec3(0, 0, 1);

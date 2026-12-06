@@ -388,9 +388,9 @@ final class ElementalMagic {
         double size = size(spell, Math.round(elapsed * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.CASTING_SPEED))) * state.chargeScale;
         Vec3 at = focus(player, spell, size);
         boolean startsAsRock = spell == Spell.ROCK_THROW || spell == Spell.LAVA_THROW && elapsed < 12;
-        float tint = startsAsRock ? 1 : state.chargeBlack ? -2 : spell == Spell.LAVA_THROW ? 3 : 2;
+        float tint = spell==Spell.SUPER_NOVA?(state.chargeBlack?-4:4):startsAsRock ? 1 : state.chargeBlack ? -2 : spell == Spell.LAVA_THROW ? 3 : 2;
         fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, at, at.add(size, 0, 0), tint);
-        if (!startsAsRock) particles(state.level, at, state.chargeBlack, size * .36, 8);
+        if (!startsAsRock && spell!=Spell.SUPER_NOVA) particles(state.level, at, state.chargeBlack, size * .36, 8);
     }
 
     private static Vec3 focus(ServerPlayer player, Spell spell, double radius) {
@@ -438,7 +438,7 @@ final class ElementalMagic {
             impact = true;
             break;
         }
-        float tint = bolt.spell() == Spell.ROCK_THROW ? 1 : bolt.black() ? -2 : bolt.spell() == Spell.LAVA_THROW ? 3 : 2;
+        float tint = bolt.spell()==Spell.SUPER_NOVA?(bolt.black()?-4:4):bolt.spell() == Spell.ROCK_THROW ? 1 : bolt.black() ? -2 : bolt.spell() == Spell.LAVA_THROW ? 3 : 2;
         fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, point, point.add(bolt.radius(), 0, 0), tint);
         if (!impact) return new Bolt(bolt.spell(), end, bolt.velocity(), bolt.black(), bolt.life() - 1,
                 bolt.radius(), bolt.focused(), bolt.sizeScale(), bolt.damageScale(), bolt.awakened(),bolt.contact());

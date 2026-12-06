@@ -44,7 +44,7 @@ final class SpellMaterials {
         var flames = surfaces.stream().filter(surface -> switch (surface.effect().effect()) {
             case FLAME_CONE, FLAME_SLASH, FLAME_TRAIL, FIREBALL_SHELL, FIRE_BODY, INFERNAL_BODY, BLACK_BURN,
                     ELEMENTAL_BURST, NOVA_RING, FIRE_PALM_RING, BLACK_FLAME_FIELD, FIRE_CRESCENT, FIRE_AVATAR_RISE -> true;
-            case ELEMENTAL_ORB -> Math.abs(surface.effect().scale()) > 1;
+            case ELEMENTAL_ORB -> Math.abs(surface.effect().scale()) > 1 && Math.abs(surface.effect().scale()) != 4;
             default -> false;
         }).toList();
         if (!flames.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.FLAME, (pose, out) -> {

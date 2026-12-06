@@ -240,9 +240,9 @@ vec4 roseSprite() {
     vec3 crimson=vec3(.52,.008,.11),magenta=vec3(.86,.022,.35);
     vec3 whiteRose=vec3(1.0,.79,.96);
     vec3 darkBase=vec3(.19,.004,.048),flare=vec3(1.0,.20,.53);
-    if(profile==1.0) {
-        darkBase=vec3(.29,.12,.008);crimson=vec3(.72,.34,.012);magenta=vec3(1.0,.69,.035);
-        violet=vec3(.95,.63,.09);hotViolet=vec3(1.0,.92,.48);whiteRose=vec3(1.0,1.0,.89);flare=vec3(1.0,.82,.24);
+    if(profile==1.0 || profile==45.0) {
+        darkBase=vec3(.72,.44,.025);crimson=vec3(.95,.70,.045);magenta=vec3(1.0,.87,.16);
+        violet=vec3(1.0,.91,.38);hotViolet=vec3(1.0,.99,.79);whiteRose=vec3(1.0,1.0,.96);flare=vec3(1.0,.97,.48);
     } else if(profile==2.0) {
         darkBase=vec3(.025,.16,.008);crimson=vec3(.15,.49,.015);magenta=vec3(.44,.91,.045);
         violet=vec3(.28,.75,.04);hotViolet=vec3(.80,1.0,.32);whiteRose=vec3(.98,1.0,.80);flare=vec3(.73,1.0,.18);
@@ -252,7 +252,7 @@ vec4 roseSprite() {
     }
     vec3 color=vec3(0.0);
     float alpha=0.0;
-    if(profile>=4.0){
+    if(profile>=4.0 && profile!=45.0){
         float shape=profile-4.0;
         vec2 q=uv*2.0-1.0;
         float r=length(q),theta=atan(q.y,q.x+.0001);
@@ -275,6 +275,24 @@ vec4 roseSprite() {
             color=mix(vec3(.009,.003,.012),vec3(.96,.018,.075),hot);
             color=mix(color,vec3(1.0,.50,.53),pow(hot,6.0)*flicker*.66);
             alpha=max((1.0-smoothstep(.10,.27,r))*.90,max(rays,hot*.95));
+        } else if(shape>=41.5){ // Round pressure front or dense circular sun
+            if(shape<42.5){
+                float contour=.82+.007*sin(theta*11.0+clock*2.0);
+                float rim=1.0-smoothstep(.018,.115,abs(r-contour));
+                float second=1.0-smoothstep(.014,.060,abs(r-(contour-.14)));
+                color=mix(tint,vec3(1.0,.98,.87),pow(rim,4.0)*.82);
+                alpha=max(rim*(.74+.26*flicker),second*.26);
+            }else{
+                float contour=.84+.005*sin(theta*7.0+clock*2.4);
+                float edgeAA=max(.003,fwidth(r));
+                float body=1.0-smoothstep(contour-edgeAA,contour+edgeAA,r);
+                float interior=1.0-smoothstep(.12,.82,r);
+                bool dark=tint.b>tint.r;
+                float current=roseTurbulence(q*7.2+vec2(clock*.28,-clock*.54));
+                color=mix(dark?vec3(.10,.018,.23):vec3(.95,.22,.025),tint,.35+.65*current);
+                color=mix(color,dark?vec3(.92,.73,1.0):vec3(1.0,1.0,.76),interior*.91);
+                alpha=body;
+            }
         } else if(shape>=22.5){ // Dedicated elemental/spiritual animated art domains
             float longitudinal=uv.y;
             float across=abs(q.x);
@@ -587,9 +605,15 @@ vec4 roseSprite() {
         float width=max(.055,envelope+sideWaves+(n-.5)*.19*(1.0-.50*y));
         float crest=.98-.42*pow(abs(p.x),.85)+.050*sin(p.x*19.0+clock*3.4)
                     +.035*sin(p.x*31.0-clock*4.6)+(detail-.5)*.09;
-        if(profile==1.0){
-            width*=.92+.12*pow(abs(sin(y*34.0-clock*4.5)),3.0);
-            crest=.96-.49*abs(p.x)+.10*pow(abs(sin(p.x*17.0-clock*2.1)),3.0);
+        if(profile==1.0 || profile==45.0){
+            // Tall sharp upward tongues: irregular pointed side lobes and
+            // separate peaks, instead of Rosé's single cone contour.
+            float power=profile==45.0?1.0:0.0;
+            float saw=pow(1.0-abs(2.0*fract(y*5.4+sign(p.x)*.27-clock*.43)-1.0),.67);
+            width=.40+.26*sin(y*3.14159)+.26*saw+.09*(n-.5);
+            width*=1.0-.56*smoothstep(.78,1.0,y);
+            float teeth=pow(1.0-abs(2.0*fract(p.x*3.8+clock*.13)-1.0),.62);
+            crest=.75+.19*teeth+.06*(detail-.5)-.13*abs(p.x)+.045*power;
         }else if(profile==2.0){
             width=min(.91,width*1.12+.10*sin(y*14.0-clock*3.6));
             crest=.93-.29*abs(p.x)+.08*sin(p.x*13.0+clock*3.0);
@@ -615,6 +639,11 @@ vec4 roseSprite() {
         float bodyClear=mix(.52,1.0,smoothstep(.14,.63,abs(p.x)));
         alpha=silhouette*bodyClear*(.64+.30*flow);
         if(profile==3.0)alpha*=.53+.38*flow;
+        if(profile==1.0||profile==45.0){
+            float innerLight=smoothstep(.025,.34,d);
+            color=mix(color,whiteRose,innerLight*(.72+.23*flow));
+            alpha=silhouette*mix(.42,1.0,smoothstep(.12,.56,abs(p.x)))*(.82+.18*flow);
+        }
     } else if(mode<1.5) {
         vec2 q=uv*2.0-1.0;
         float r=length(q);

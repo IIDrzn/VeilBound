@@ -90,7 +90,7 @@ final class CursedMagic {
     }
 
     static boolean inflict(ServerPlayer player) {
-        if (PlayerCurse.occupied(player)) return false;
+        if (PlayerCurse.occupied(player)||!StarterQuest.curseAccess(player)) return false;
         var tag = saved(player);
         tag.putBoolean(CURSE, true);
         tag.putLong(NEXT, time(player) + 20 * 60 * 20);
@@ -173,7 +173,7 @@ final class CursedMagic {
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.DISMANTLE);
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
                 Vec3 at = target.getBoundingBox().getCenter();
-                MagicNetwork.effect(player, MagicNetwork.Effect.DISMANTLE_IMPACT, at, at.add(direction),
+                MagicNetwork.effect(player, MagicNetwork.Effect.DISMANTLE_IMPACT, at, at.add(direction.yRot((player.getRandom().nextFloat()-.5f)*.42f).xRot((player.getRandom().nextFloat()-.5f)*.32f)),
                         Math.clamp(target.getBbHeight() * .65f, .5f, 2.7f));
             }
         }

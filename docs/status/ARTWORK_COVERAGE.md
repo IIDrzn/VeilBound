@@ -96,3 +96,6 @@ Physical weapons, armor, Kagune and other appendages, wings, summons, dragons, p
 - Unmapped energy stages and mixed-profile events: Mugetsu, Hollow attack arcs and entry/aura, elemental body and awakening effects, Fire Crescent and flame trails, wind step/Jet Stream, Kirin and Thunder entry, temporal fields and time-stop, spiritual Bankai releases and Quincy ascension, gravity sovereign, spatial fields, Fuga charge and final explosion charge, and any other existing effects whose artwork does not yet satisfy the individual blueprint.
 - Hand/model-specific effects and art-versus-volume choices must be assessed on their existing paths, not blanket overlaid.
 - Build and actual in-game user acceptance outstanding for 0.72.42–43. Coverage count is renderer event types, not number of verified skills. Combat rework deferred; Better Combat compatibility data does not install the mod.
+
+## 0.72.44 amendment
+The prior count/list is historical. Heavy contact impact frames (DIVERGENT_HIT, HAMON_PUNCH, SPIRIT_IMPACT, BANKAI_GOLD_IMPACT, TOUCH_BLAST) and tornado funnel/head/Mega Wind charge artwork are removed per user direction. FINAL_EXPLOSION_CHARGE added. Accepted Black Flash remains. Pressure fronts are explicitly approved, not impact frames.
