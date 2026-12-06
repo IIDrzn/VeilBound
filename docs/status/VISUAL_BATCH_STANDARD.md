@@ -139,3 +139,9 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Final Explosion charge aura and circular expanding pressure waves; no rejected impact frame; original gameplay radius/time.
 - [ ] Repeated Cleave/Dismantle cuts visibly vary, deterministic between observers, no gameplay changes.
 - [ ] Before Veil awakening: eye/finger/mask cannot confer new states and are not consumed. After awakening: normal item acquisition/activation and mastery; existing states retained, creative works.
+
+## Batch 0.72.45 — combat controls
+- [ ] Left Alt dodge and H block rebindable; no vanilla Q/F conflicts; GUI/focus release. Basic dodge works with directional input and stops at walls. No invulnerability or fall damage bypass.
+- [ ] Dodge tab: select learned Flash Step, Sonido or Bringer Light; right-click returns to Basic Dodge. Mastery/alternate and native cooldowns retained; no extra normal cast slot or new item ID. Verify relog/death and existing presets.
+- [ ] Directional steps in combat; verify closed domains, curtains, collision, cooldown and second-step restrictions. Test other casts and original dash bindings.
+- [ ] Hold block: frontal eligible damage reduction, rear/environment unaffected, no attack/cast while guarding. Verify tendril guard, shield, logout and focus/GUI release. No perfect guard, dodge immunity or Better Combat integration claims.

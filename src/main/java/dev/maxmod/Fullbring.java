@@ -266,9 +266,9 @@ final class Fullbring {
 
     private static boolean step(ServerPlayer player, boolean rebound) {
         boolean airborne = !player.onGround();
-        if (UtilityMagic.combatTagged(player) || player.isPassenger() || player.isFallFlying()) return false;
+        if (UtilityMagic.combatTagged(player)&&!CombatControls.castingDodge(player) || player.isPassenger() || player.isFallFlying()) return false;
         Vec3 start = player.position();
-        Vec3 aim = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 aim = CombatControls.castingDodge(player)?CombatControls.direction(player):Vec3.directionFromRotation(0, player.getYRot());
         if (rebound) {
             Vec3 eyes = player.getEyePosition();
             var block = AdvancedMagic.traceBlock(player, eyes, eyes.add(aim.scale(2.6)));
@@ -280,6 +280,7 @@ final class Fullbring {
         Vec3 shift = AdvancedMagic.stepOffset(player, aim, (rebound ? 5.5 : 5) + Spellbook.rank(player, Spell.BRINGER_LIGHT) * .5);
         if (shift.lengthSqr() < .25) return false;
         Vec3 end = start.add(shift);
+        if(CombatControls.castingDodge(player)&&!CombatControls.pathAllowed(player,end))return false;
         var event = NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player, player.level(), end.x, end.y, end.z));
         if (event.isCanceled() || event.getTarget().distanceToSqr(end) > .0001) return false;
         if (rebound) {

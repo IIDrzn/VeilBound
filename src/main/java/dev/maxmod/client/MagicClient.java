@@ -35,6 +35,11 @@ public final class MagicClient {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(MaxMod.id("magic"));
     private static final KeyMapping BOOK = key("spellbook", GLFW.GLFW_KEY_B);
     private static final KeyMapping LOCK = key("lock_target", GLFW.GLFW_KEY_Z);
+    private static final KeyMapping DODGE = key("dodge",GLFW.GLFW_KEY_LEFT_ALT);
+    private static final KeyMapping BLOCK = key("block",GLFW.GLFW_KEY_H);
+    private static int dodgeChoice=-1;
+    private static boolean dodgeAlternate,dodgeHeld,blockSent;
+    private static long blockRefresh;
     private static final KeyMapping PENDANT_BOW = key("pendant_bow", GLFW.GLFW_KEY_U);
     private static final KeyMapping BANKAI_ALTERNATE = key("bankai_alternate", GLFW.GLFW_KEY_UNKNOWN);
     static final KeyMapping[] KEYS = {
@@ -183,6 +188,7 @@ public final class MagicClient {
         if(event.isUseItem()&&game.level.dimension()==dev.maxmod.SpacePlanets.LEVEL&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND&&game.player.getMainHandItem().isEmpty()){
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.PlanetClick());event.setCanceled(true);event.setSwingHand(true);return;
         }
+        if(event.isAttack()&&BLOCK.isDown()){event.setCanceled(true);event.setSwingHand(false);return;}
         if (event.isAttack() && BankaiRelicLayer.active(game.player.getId())
                 && dev.maxmod.BankaiMedallionItem.sustained(game.player.getMainHandItem())) {
             send(MagicNetwork.Control.BANKAI_SWING);
@@ -270,6 +276,8 @@ public final class MagicClient {
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(BOOK);
         event.register(LOCK);
+        event.register(DODGE);
+        event.register(BLOCK);
         event.register(PENDANT_BOW);
         event.register(BANKAI_ALTERNATE);
         for (KeyMapping key : KEYS) event.register(key);
@@ -294,6 +302,7 @@ public final class MagicClient {
             game.setScreenAndShow(null);
         }
         long now = game.level.getGameTime();
+        tickDefense(game,now);
         CAJA_BOUNDS.values().removeIf(expiry -> expiry <= now);
         if (consumePress(BANKAI_ALTERNATE) && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
             send(MagicNetwork.Control.BANKAI_ALTERNATE);
@@ -393,6 +402,38 @@ public final class MagicClient {
         }
     }
 
+    private static void tickDefense(Minecraft game,long now){
+        boolean active=game.gui.screen()==null&&game.isWindowActive()&&game.player.isAlive()
+            &&!game.player.isSpectator()&&!motionLocked();
+        boolean pressed=consumePress(DODGE);
+        boolean guard=active&&BLOCK.isDown();
+        if(pressed&&!dodgeHeld&&active){
+            if(blockSent)sendDefense(MagicNetwork.DefenseAction.RELEASE,0,0);
+            blockSent=false;
+            int controls=(game.options.keyUp.isDown()?1:0)|(game.options.keyDown.isDown()?2:0)
+                |(game.options.keyLeft.isDown()?4:0)|(game.options.keyRight.isDown()?8:0);
+            sendDefense(MagicNetwork.DefenseAction.DODGE,0,controls);
+        }else if(guard!=blockSent||guard&&now>=blockRefresh){
+            sendDefense(guard?MagicNetwork.DefenseAction.GUARD:MagicNetwork.DefenseAction.RELEASE,0,0);
+            blockSent=guard;blockRefresh=now+5;
+        }
+        dodgeHeld=DODGE.isDown();
+    }
+    private static void sendDefense(MagicNetwork.DefenseAction action,int value,int controls){
+        if(Minecraft.getInstance().getConnection()!=null)
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.DefenseInput(action,value,controls));
+    }
+    public static void receive(MagicNetwork.DodgeSelection choice){
+        updateLevel(Minecraft.getInstance());
+        dodgeChoice=choice.spell();dodgeAlternate=choice.alternate();
+    }
+    static Spell dodgeSpell(){Spell spell=Spell.byIndex(dodgeChoice);return spell!=null&&knows(spell)?spell:null;}
+    static boolean dodgeAlternate(){return dodgeAlternate;}
+    static String dodgeLabel(){return DODGE.getTranslatedKeyMessage().getString();}
+    static boolean isDodgeKey(net.minecraft.client.input.KeyEvent event){return DODGE.matches(event);}
+    static void chooseDodge(Spell spell,boolean alternate){
+        sendDefense(MagicNetwork.DefenseAction.SELECT,spell==null?-1:spell.ordinal(),alternate?1:0);
+    }
     private static boolean consumePress(KeyMapping key) {
         boolean pressed = false;
         while (key.consumeClick()) pressed = true;
@@ -414,7 +455,7 @@ public final class MagicClient {
             send(MagicNetwork.Control.JUMP);
         exitBatHeld = exitBat;
         jumpHeld = jumping;
-        boolean guarding = controls && game.options.keyUse.isDown();
+        boolean guarding = controls && (game.options.keyUse.isDown()||BLOCK.isDown());
         if (guarding != guardSent || guarding && now >= refreshGuardAt) {
             send(guarding ? MagicNetwork.Control.GUARD : MagicNetwork.Control.LOWER_GUARD);
             guardSent = guarding;
@@ -565,6 +606,7 @@ public final class MagicClient {
             GargantaRenderer.clear();
         }
         if (game.level == null || currentLevel == null) {
+            dodgeChoice=-1;dodgeAlternate=false;blockSent=false;dodgeHeld=false;blockRefresh=0;
             favored = null;
             vowKind = null;
             vampireBlood = -1;

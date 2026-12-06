@@ -550,6 +550,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static Spell bound(ServerPlayer player, int slot) {
+        if(slot==Spell.SLOT_COUNT)return CombatControls.selected(player);
         if (slot < 0 || slot >= Spell.SLOT_COUNT || BindingVow.locked(player, slot)) return null;
         CompoundTag book = data(player);
         String id = bindings(book).getStringOr("slot" + slot, "");
@@ -562,6 +563,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
 
     static boolean equipped(ServerPlayer player, Spell spell) {
         if (!knows(player, spell)) return false;
+        if(spell.movementDash()&&CombatControls.selected(player)==spell)return true;
         var slots = bindings(data(player));
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
             if (!BindingVow.locked(player, slot) && slots.getStringOr("slot" + slot, "").equals(spell.id)) return true;
@@ -570,11 +572,13 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static boolean alternate(ServerPlayer player, int slot) {
+        if(slot==Spell.SLOT_COUNT)return CombatControls.alternate(player);
         Spell spell = bound(player, slot);
         return bindings(data(player)).getBooleanOr("alternate" + slot, false) && canBind(player, spell, true);
     }
 
     static boolean alternateEquipped(ServerPlayer player, Spell spell) {
+        if(spell!=null&&CombatControls.selected(player)==spell&&CombatControls.alternate(player))return true;
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
             if (bound(player, slot) == spell && alternate(player, slot)) return true;
         }
@@ -582,6 +586,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static boolean standardEquipped(ServerPlayer player, Spell spell) {
+        if(spell!=null&&CombatControls.selected(player)==spell&&!CombatControls.alternate(player))return true;
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
             if (bound(player, slot) == spell && !alternate(player, slot)) return true;
         }
@@ -670,7 +675,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         return true;
     }
 
-    private static boolean canBind(ServerPlayer player, Spell spell, boolean alternate) {
+    static boolean canBind(ServerPlayer player, Spell spell, boolean alternate) {
         if (spell == Spell.CENTIPEDE && alternate && spell.disciplineMasteryRank(masteryCredits(player, spell)) < 5)
             return false;
         return spell != null && !spell.passive() && knows(player, spell)
@@ -806,6 +811,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
                 ClassProgress.level(player), ClassProgress.xp(player), favored == null ? -1 : favored.ordinal(), vow == null ? -1 : vow.ordinal(),
                 "", "", trialMask(player), RitualDiscovery.discoveries(player),
                 DisciplineStages.snapshot(player, book), enabledPassives, Dangai.hudTicks(player), Dangai.restorationPending(player)));
+        CombatControls.sync(player);
         MatrixRecords.progression(player, learned, mastery);
         FireProgression.sync(player);
         BloodVitality.sync(player);

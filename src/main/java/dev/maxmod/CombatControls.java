@@ -1,0 +1,118 @@
+package dev.maxmod;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Dedicated input and selection. Existing cast pipeline owns learned dash mechanics. */
+final class CombatControls {
+    private static final String CHOICE="combat_dodge",ALT="combat_dodge_alternate";
+    private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
+    private static final class State {
+        ServerLevel level;long guardUntil,readyAt,lastDodge=Long.MIN_VALUE;
+        boolean casting;int controls;
+    }
+    private CombatControls(){}
+    private static State state(ServerPlayer p){
+        State s=STATES.computeIfAbsent(p,k->new State());
+        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.casting=false;}
+        return s;
+    }
+    static Spell selected(ServerPlayer p){
+        if(!StarterQuest.allowed(p))return null;
+        String id=Spellbook.data(p).getStringOr(CHOICE,"");
+        for(Spell spell:Spell.values())if(spell.movementDash()&&spell.id.equals(id)&&Spellbook.knows(p,spell))return spell;
+        return null;
+    }
+    static boolean alternate(ServerPlayer p){
+        Spell spell=selected(p);
+        return spell!=null&&Spellbook.data(p).getBooleanOr(ALT,false)&&Spellbook.canBind(p,spell,true);
+    }
+    static void sync(ServerPlayer p){
+        Spell spell=selected(p);
+        PacketDistributor.sendToPlayer(p,new MagicNetwork.DodgeSelection(spell==null?-1:spell.ordinal(),alternate(p)));
+    }
+    private static boolean valid(ServerPlayer p){
+        return p.isAlive()&&!p.isSpectator()&&!p.isSleeping()&&!CombatClashes.busy(p)
+            &&!ClosedDomains.locked(p)&&!ClosedDomains.forming(p)&&!TemporalMagic.locked(p)
+            &&!CursedMagic.taken(p)&&!VampireMagic.bat(p)&&!HollowRebirth.entering(p);
+    }
+    static boolean guarding(ServerPlayer p){
+        State s=STATES.get(p);
+        return s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()&&valid(p);
+    }
+    static boolean castingDodge(ServerPlayer p){
+        State s=STATES.get(p);return s!=null&&s.level==p.level()&&s.casting;
+    }
+    static Vec3 direction(ServerPlayer p){
+        int bits=state(p).controls;
+        Vec3 forward=Vec3.directionFromRotation(0,p.getYRot()),right=new Vec3(-forward.z,0,forward.x);
+        Vec3 dir=forward.scale(((bits&1)!=0?1:0)-((bits&2)!=0?1:0))
+            .add(right.scale(((bits&8)!=0?1:0)-((bits&4)!=0?1:0))).normalize();
+        return dir.lengthSqr()<.01?forward.scale(-1):dir;
+    }
+    static boolean pathAllowed(ServerPlayer p,Vec3 end){
+        return !CurtainVeils.deniesMovement(p.level(),p.position(),end)&&!CurtainVeils.noMagic(p.level(),end)
+            &&ClosedDomains.barrier(p.level(),p.position(),end)==null;
+    }
+    static boolean approve(ServerPlayer p,Vec3 end){
+        return pathAllowed(p,end)&&UtilityMagic.approveAirTeleport(p,end);
+    }
+    static void input(ServerPlayer p,MagicNetwork.DefenseInput input){
+        State s=state(p);long now=p.level().getGameTime();
+        if(input.action()==MagicNetwork.DefenseAction.RELEASE){s.guardUntil=0;return;}
+        if(!valid(p))return;
+        switch(input.action()){
+            case SELECT -> {
+                if(!StarterQuest.allowed(p))return;
+                Spell spell=Spell.byIndex(input.value());boolean alt=(input.controls()&1)!=0;
+                var book=Spellbook.data(p);
+                if(input.value()==-1){book.remove(CHOICE);book.remove(ALT);}
+                else if(spell!=null&&spell.movementDash()&&Spellbook.canBind(p,spell,alt)){
+                    book.putString(CHOICE,spell.id);book.putBoolean(ALT,alt);
+                }else return;
+                MagicCasting.prunePreset(p);sync(p);
+            }
+            case GUARD -> {
+                if(MagicCasting.relicAvailable(p)&&!p.isUsingItem())s.guardUntil=now+12;
+            }
+            case DODGE -> {
+                if(s.lastDodge==now||s.readyAt>now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p))return;
+                s.lastDodge=now;s.guardUntil=0;s.controls=input.controls()&15;
+                Spell spell=selected(p);Vec3 from=p.position();
+                if(spell!=null){
+                    s.casting=true;
+                    try{MagicCasting.cast(p,Spell.SLOT_COUNT,s.controls);}
+                    finally{s.casting=false;}
+                    if(from.distanceToSqr(p.position())>.01)s.readyAt=now+5;
+                }else{
+                    Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
+                    if(end.distanceToSqr(from)<.25||!approve(p,end))return;
+                    p.teleportTo(end.x,end.y,end.z);
+                    s.readyAt=now+20;
+                }
+            }
+            case RELEASE -> {}
+        }
+    }
+    static void attack(AttackEntityEvent e){
+        if(e.getEntity() instanceof ServerPlayer p&&guarding(p))e.setCanceled(true);
+    }
+    static void damage(LivingIncomingDamageEvent e){
+        if(e.isCanceled()||e.getAmount()<=0||!(e.getEntity() instanceof ServerPlayer p)||!guarding(p)
+            ||p.isUsingItem()||BloodMagic.active(p)||e.getSource().is(DamageTypeTags.BYPASSES_SHIELD)
+            ||e.getSource().getEntity()==null||e.getSource().getSourcePosition()==null)return;
+        Vec3 incoming=e.getSource().getSourcePosition().subtract(p.position()).multiply(1,0,1).normalize();
+        if(incoming.dot(Vec3.directionFromRotation(0,p.getYRot()))>.35)e.setAmount(e.getAmount()*.40f);
+    }
+    static void logout(PlayerEvent.PlayerLoggedOutEvent e){
+        if(e.getEntity() instanceof ServerPlayer p)STATES.remove(p);
+    }
+}

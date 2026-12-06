@@ -88,7 +88,7 @@ final class HuecoMagic {
     }
 
     private static boolean sonido(ServerPlayer player, int control) {
-        if (UtilityMagic.combatTagged(player)) {
+        if (UtilityMagic.combatTagged(player)&&!CombatControls.castingDodge(player)) {
             player.sendSystemMessage(Component.translatable("message.maxmod.utility.combat"), true);
             return false;
         }
@@ -99,11 +99,13 @@ final class HuecoMagic {
         int strafe = ((control & 8) != 0 ? 1 : 0) - ((control & 4) != 0 ? 1 : 0);
         Vec3 direction = forward.scale(forwardScale).add(right.scale(strafe)).normalize();
         if (direction.lengthSqr() < .01) direction = forward;
+        if(CombatControls.castingDodge(player))direction=CombatControls.direction(player);
         Vec3 start = player.position();
         var profile = HollowProgression.profile(player);
         Vec3 shift = AdvancedMagic.stepOffset(player, direction, (int) Math.round(6 * profile.modifier(SONIDO_DISTANCE)));
         Vec3 end = start.add(shift);
         if (shift.lengthSqr() < .25) return false;
+        if(CombatControls.castingDodge(player)&&!CombatControls.pathAllowed(player,end))return false;
         var event = NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player, player.level(), end.x, end.y, end.z));
         if (event.isCanceled() || event.getTarget().distanceToSqr(end) > .0001) return false;
         player.teleportTo(end.x, end.y, end.z);

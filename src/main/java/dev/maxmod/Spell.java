@@ -326,12 +326,13 @@ public enum Spell {
             case KI_FLIGHT, DIVINE_ENERGY_SCYTHE -> Category.TOGGLES;
             case THE_WORLD -> Category.ULTIMATES;
             case SPEED_DEMON -> Category.UTILITY;
+            case FLASH_STEP, SONIDO, BRINGER_LIGHT -> Category.DODGE;
             default -> category;
         };
     }
 
     public enum Category {
-        COMBAT("Combat"), UTILITY("Utility"), TOGGLES("Toggles"), FORMS("Forms"), ULTIMATES("Ultimates"), PASSIVES("Passives"), CLASS("Class");
+        COMBAT("Combat"), UTILITY("Utility"), TOGGLES("Toggles"), FORMS("Forms"), ULTIMATES("Ultimates"), PASSIVES("Passives"), CLASS("Class"), DODGE("Dodge");
 
         public final String label;
 

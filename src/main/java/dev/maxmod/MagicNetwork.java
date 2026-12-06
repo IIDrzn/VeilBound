@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("80");
+        var registrar = event.registrar("81");
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
@@ -93,6 +93,12 @@ public final class MagicNetwork {
         });
         registrar.playToClient(Journal.TYPE, Journal.CODEC, (journal, context) -> {
             if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.RitualJournalScreen.open(journal.discoveries());
+        });
+        registrar.playToServer(DefenseInput.TYPE,DefenseInput.CODEC,(input,context)->{
+            if(context.player() instanceof ServerPlayer player)CombatControls.input(player,input);
+        });
+        registrar.playToClient(DodgeSelection.TYPE,DodgeSelection.CODEC,(choice,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(choice);
         });
         registrar.playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
             if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)
@@ -568,6 +574,21 @@ public final class MagicNetwork {
         @Override public Type<Sensed> type() { return TYPE; }
     }
 
+    public enum DefenseAction { DODGE, GUARD, RELEASE, SELECT }
+    public record DefenseInput(DefenseAction action,int value,int controls) implements CustomPacketPayload {
+        static final Type<DefenseInput> TYPE=MagicNetwork.type("defense_input");
+        static final StreamCodec<FriendlyByteBuf,DefenseInput> CODEC=StreamCodec.of(
+            (buf,input)->buf.writeEnum(input.action).writeVarInt(input.value).writeByte(input.controls),
+            buf->new DefenseInput(buf.readEnum(DefenseAction.class),buf.readVarInt(),buf.readUnsignedByte()&15));
+        @Override public Type<DefenseInput> type(){return TYPE;}
+    }
+    public record DodgeSelection(int spell,boolean alternate) implements CustomPacketPayload {
+        static final Type<DodgeSelection> TYPE=MagicNetwork.type("dodge_selection");
+        static final StreamCodec<FriendlyByteBuf,DodgeSelection> CODEC=StreamCodec.of(
+            (buf,choice)->buf.writeVarInt(choice.spell).writeBoolean(choice.alternate),
+            buf->new DodgeSelection(buf.readVarInt(),buf.readBoolean()));
+        @Override public Type<DodgeSelection> type(){return TYPE;}
+    }
     public record CombatInput(Control control) implements CustomPacketPayload {
         static final Type<CombatInput> TYPE = MagicNetwork.type("combat_input");
         static final StreamCodec<FriendlyByteBuf, CombatInput> CODEC = StreamCodec.of(

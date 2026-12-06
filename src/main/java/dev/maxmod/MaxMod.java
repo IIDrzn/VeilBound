@@ -637,6 +637,8 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(BloodMagic::villagerDrops);
         NeoForge.EVENT_BUS.addListener(BloodMagic::strike);
         NeoForge.EVENT_BUS.addListener(BloodMagic::damage);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,CombatControls::damage);
+        NeoForge.EVENT_BUS.addListener(CombatControls::logout);
         NeoForge.EVENT_BUS.addListener(BloodMagic::tendrilMelee);
         NeoForge.EVENT_BUS.addListener(BloodMagic::safeLanding);
         NeoForge.EVENT_BUS.addListener(KiMagic::landing);
@@ -654,6 +656,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, DivineCombat::melee);
         NeoForge.EVENT_BUS.addListener(DivineCombat::incoming);
         NeoForge.EVENT_BUS.addListener(DivineCombat::logout);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, CombatControls::attack);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, CombatMelee::attack);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ExpansionMagic::trackMelee);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ExpansionMagic::reinforceMelee);

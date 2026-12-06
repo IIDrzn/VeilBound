@@ -120,6 +120,8 @@ final class MagicCasting {
     }
 
     static void cast(ServerPlayer player, int slot, int controls) {
+        if(slot==Spell.SLOT_COUNT&&!CombatControls.castingDodge(player))return;
+        if(CombatControls.guarding(player))return;
         if(CombatClashes.input(player,slot))return;
         if (ClosedDomains.locked(player) || BankaiRelics.busy(player) || BloodTechniques.blooming(player)) return;
         Spell spell = Spellbook.bound(player, slot);

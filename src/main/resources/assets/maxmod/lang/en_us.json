@@ -845,5 +845,7 @@
   "item.maxmod.black_kamehameha_spell": "Black Kamehameha",
   "item.maxmod.super_saiyan_rose_spell": "Super Saiyan Rosé",
   "item.maxmod.divine_energy_scythe_spell": "Divine Energy Scythe",
-  "item.maxmod.divine_rift_spell": "Divine Rift"
+  "item.maxmod.divine_rift_spell": "Divine Rift",
+  "key.maxmod.dodge": "Dodge",
+  "key.maxmod.block": "Block"
 }

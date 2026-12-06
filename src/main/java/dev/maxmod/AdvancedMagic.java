@@ -98,12 +98,14 @@ final class AdvancedMagic {
         ServerLevel level = caster.level();
         Vec3 start = caster.position();
         Vec3 horizontal = Vec3.directionFromRotation(0, caster.getYRot());
-        Vec3 offset = stepOffset(caster, caster.onGround() ? horizontal : caster.getLookAngle(), range);
-        if (offset.lengthSqr() < 0.25 && !caster.onGround() && caster.getXRot() > 0) {
+        Vec3 aim=CombatControls.castingDodge(caster)?CombatControls.direction(caster):caster.onGround()?horizontal:caster.getLookAngle();
+        Vec3 offset = stepOffset(caster, aim, range);
+        if (offset.lengthSqr() < 0.25 && !CombatControls.castingDodge(caster) && !caster.onGround() && caster.getXRot() > 0) {
             offset = stepOffset(caster, horizontal, range);
         }
         if (offset.lengthSqr() < 0.25) return false;
         Vec3 end = start.add(offset);
+        if(CombatControls.castingDodge(caster)&&!CombatControls.approve(caster,end))return false;
         caster.teleportTo(end.x, end.y, end.z);
         MagicNetwork.effect(caster, MagicNetwork.Effect.FLASH, start, end,
                 Dangai.active(caster) ? -2 : SoulReaperShikai.bankai(caster) ? -1 : 0);

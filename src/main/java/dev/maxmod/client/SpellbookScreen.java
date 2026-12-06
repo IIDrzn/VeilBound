@@ -40,6 +40,8 @@ final class SpellbookScreen extends MatrixScreen {
     private Spell selected;
     private boolean selectedAlternate;
     private Entry castMode;
+    private Entry dodgeSlot;
+    private final Entry[] normalSlots=new Entry[Spell.SLOT_COUNT];
     private int page = lastPage;
     private Entry previousPage;
     private Entry nextPage;
@@ -226,6 +228,10 @@ final class SpellbookScreen extends MatrixScreen {
         if (dragging && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             dragging = false;
             int localX = (int) Math.floor(event.x() - left - 13);
+            if(dragged&&category==Spell.Category.DODGE&&localX>=0&&localX<270&&event.y()>=top+174&&event.y()<top+198){
+                if(draggedSpell!=null&&draggedSpell.movementDash())MagicClient.chooseDodge(draggedSpell,draggedAlternate);
+                return true;
+            }
             if (dragged && localX >= 0 && localX < 55 * Spell.SLOT_COUNT && localX % 55 < 50
                     && event.y() >= top + 174 && event.y() < top + 198 && !MagicClient.vowBlocks(localX / 55))
                 MagicClient.bind(localX / 55, draggedSpell, draggedAlternate);
@@ -247,7 +253,7 @@ final class SpellbookScreen extends MatrixScreen {
     }
 
     private void addCategoryTabs() {
-        int count = dev.maxmod.PlayerClass.ENABLED ? 5 : 4;
+        int count = dev.maxmod.PlayerClass.ENABLED ? 6 : 5;
         int index = 0;
         for (Spell.Category tab : Spell.Category.values()) {
             if (!dev.maxmod.PlayerClass.ENABLED && tab == Spell.Category.CLASS) continue;
@@ -380,6 +386,7 @@ final class SpellbookScreen extends MatrixScreen {
                 castMode.setTooltip(Tooltip.create(Component.literal(label + " · " + detail + "\nStandard and alternate casts can use separate keys.")));
             } else selectedAlternate = false;
         }
+        updateDodgeSlots();
         if (previousPage != null) previousPage.active = page > 0;
         if (nextPage != null) nextPage.active = page + 1 < pageCount();
         if (previousPage != null) previousPage.visible = pageCount() > 1;
@@ -422,7 +429,7 @@ final class SpellbookScreen extends MatrixScreen {
             int slot = i;
             int x = left + 13 + i * 55;
             int y = top + 174;
-            addRenderableWidget(new Entry(x, y, 50, 24, Component.literal("Cast slot " + MagicClient.label(slot)),
+            normalSlots[i]=addRenderableWidget(new Entry(x, y, 50, 24, Component.literal("Cast slot " + MagicClient.label(slot)),
                     button -> assign(slot)) {
                 @Override
                 protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
@@ -446,9 +453,35 @@ final class SpellbookScreen extends MatrixScreen {
                 }
             });
         }
+        dodgeSlot=addRenderableWidget(new Entry(left+13,top+174,270,24,Component.literal("Dodge slot"),button->{
+            if(selected!=null&&selected.movementDash()&&MagicClient.knows(selected))
+                MagicClient.chooseDodge(selected,selectedAlternate);
+        }){
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float tick){
+                control(g,getX(),getY(),getWidth(),getHeight(),active,isHoveredOrFocused());
+                Spell bound=MagicClient.dodgeSpell();
+                String name=bound==null?"Basic Dodge":MagicClient.spellName(bound).getString()+(MagicClient.dodgeAlternate()?" · Alt":"");
+                g.text(font,MagicClient.dodgeLabel()+" · "+name,getX()+7,getY()+8,PAPER,false);
+                if(bound!=null)g.item(MagicClient.icon(bound),getX()+getWidth()-22,getY()+4);
+            }
+            @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick){
+                if(event.button()==GLFW.GLFW_MOUSE_BUTTON_RIGHT&&isMouseOver(event.x(),event.y())){
+                    MagicClient.chooseDodge(null,false);return true;
+                }
+                return super.mouseClicked(event,doubleClick);
+            }
+        });
+        dodgeSlot.setTooltip(Tooltip.create(Component.literal("Select a learned dodge and click to equip. Right-click for Basic Dodge.")));
+        updateDodgeSlots();
+    }
+    private void updateDodgeSlots(){
+        boolean dodge=category==Spell.Category.DODGE;
+        for(Entry entry:normalSlots)if(entry!=null)entry.visible=!dodge;
+        if(dodgeSlot!=null)dodgeSlot.visible=dodge;
     }
 
     private void assign(int slot) {
+        if(category==Spell.Category.DODGE){if(selected!=null&&selected.movementDash())MagicClient.chooseDodge(selected,selectedAlternate);return;}
         if (selected != null && !selected.passive() && MagicClient.knows(selected) && !MagicClient.vowBlocks(slot))
             MagicClient.bind(slot, selected, selectedAlternate);
     }
@@ -463,6 +496,9 @@ final class SpellbookScreen extends MatrixScreen {
         if (MagicClient.isBookKey(event)) {
             onClose();
             return true;
+        }
+        if(selected!=null&&category==Spell.Category.DODGE&&MagicClient.isDodgeKey(event)){
+            MagicClient.chooseDodge(selected,selectedAlternate);return true;
         }
         if (selected != null) {
             for (int i = 0; i < Spell.SLOT_COUNT; i++) {
