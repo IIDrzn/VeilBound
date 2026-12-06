@@ -6,10 +6,11 @@ import java.util.List;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.phys.Vec3;
 
-/** Typed supplementary animated artwork. Physical shapes remain in the original renderers. */
+/** Primary anime artwork for energy effects. Legacy spatial geometry supports the art. */
 final class AnimeArtVisuals {
     private static final Vec3 UP=new Vec3(0,1,0);
-    private static final float FLASH=32, CHARGE=40, IMPACT=48, BEAM=56, SLASH=64;
+    private static final float FLASH=32, CHARGE=40, IMPACT=48, BEAM=56, SLASH=64,
+            DISC=72, SPECIAL=80, CROSS=88, WARP=96, CUT=104, DESTRUCTION=112, PURPLE=120, SPIRIT=128, CERO_ORB=136, PIERCE=144, PURPLE_IMPACT=152;
     private AnimeArtVisuals(){}
     private static int tint(int rgb,double a){return ((int)(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
     private static double clamp(double n,double a,double b){return Math.clamp(n,a,b);}
@@ -18,10 +19,22 @@ final class AnimeArtVisuals {
             case SAIYAN_AURA,SAIYAN_CHARGE,LEGENDARY_AURA,LEGENDARY_RISE,INSTINCT_AURA,INSTINCT_RISE,
                 BLACK_FLASH_BURST,KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,GRAN_CHARGE,SPECIAL_CHARGE,
                 DISK_CHARGE,HOLLOW_PURPLE_CHARGE,CROSS_CHARGE,
-                KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,
+                KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM,KI_DISK,
                 HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,
                 CURSED_SWAP,TRANSMISSION_ECHO,GETSUGA_ARC,GOD_SPLIT -> true;
             default -> false;
+        };
+    }
+    // Scale all vertices (including originally opaque cores) in legacy energy
+    // geometry. Do not alter lifecycle time, geometry extent or gameplay state.
+    static float supportWeight(MagicNetwork.Effect e){
+        return switch(e){
+            case KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,GRAN_CHARGE,SPECIAL_CHARGE,DISK_CHARGE,KI_DISK,
+                 HOLLOW_PURPLE_CHARGE,CROSS_CHARGE -> .30f;
+            case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM -> .32f;
+            case HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,
+                 CURSED_SWAP,TRANSMISSION_ECHO,GETSUGA_ARC,GOD_SPLIT -> .30f;
+            default -> 1;
         };
     }
     static void submit(SubmitNodeCollector collector,PoseStack stack,Vec3 camera,List<SpellMaterials.Surface> all){
@@ -41,22 +54,52 @@ final class AnimeArtVisuals {
         Vec3 x=side(n).scale(radius),y=n.cross(x.normalize()).scale(radius);
         quad(out,center.subtract(x).subtract(y),center.add(x).subtract(y),center.add(x).add(y),center.subtract(x).add(y),color,domain);
     }
-    private static void beam(SpellSurfaces.Writer out,Vec3 start,Vec3 end,double width,int color,boolean cone){
+    private static void plane(SpellSurfaces.Writer out,Vec3 center,Vec3 x,Vec3 y,int color,float domain){
+        quad(out,center.subtract(x).subtract(y),center.add(x).subtract(y),center.add(x).add(y),center.subtract(x).add(y),color,domain);
+    }
+    private static void beam(SpellSurfaces.Writer out,Vec3 start,Vec3 end,double width,int color,boolean cone,float domain){
         Vec3 axis=end.subtract(start).normalize();if(axis.lengthSqr()<.001)return;
-        Vec3 view=start.lerp(end,.5).scale(-1).normalize(),across=axis.cross(view).normalize();
-        if(across.lengthSqr()<.001)return;
-        Vec3 x=across.scale(cone?Math.min(width*1.55,.60):width*1.55),y=across.scale(width*1.55);
-        quad(out,start.subtract(x),start.add(x),end.add(y),end.subtract(y),color,BEAM);
+        Vec3 view=start.lerp(end,.5).scale(-1).normalize(),across=axis.cross(view);
+        double projected=across.length();
+        if(projected<.08){
+            // The observer is looking along the actual beam. A luminous cap
+            // and the original volumetric core prevent edge-on disappearance.
+            billboard(out,end,width*1.24,color,domain==PIERCE?SPECIAL:CHARGE);
+            return;
+        }
+        across=across.normalize();
+        // The primary continuous art follows the beam axis and its real taper.
+        // Segment UVs preserve a single longitudinal texture, not separate tiles.
+        for(int i=0;i<24;i++)for(int k=0;k<4;k++){
+            double t=(i+(k>=2?1:0))/24d;
+            boolean right=k==1||k==2;
+            double cap=Math.sqrt(Math.max(.015,1-Math.pow(Math.max(0,(t-.90)/.10),2)));
+            double r=cone?SpellVisuals.granRadius(width,t):width*(.42+.58*Math.min(1,t*4))*cap;
+            Vec3 p=start.lerp(end,t).add(across.scale((right?1:-1)*r*1.36));
+            out.vertex(p,color,domain+(right?1:0),(float)t);
+        }
     }
     private static void slash(SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 axis,double length,double bend,double width,int color){
         Vec3 normal=forward.cross(axis).normalize();
-        for(int i=0;i<28;i++)for(int k=0;k<4;k++){
-            double t=(i+(k>=2?1:0))/28d,x=t*2-1;
-            boolean edge=k==1||k==2;
-            Vec3 p=center.add(axis.scale(x*length)).subtract(forward.scale(x*x*length*bend))
-                .add(normal.scale(.055)).add(forward.scale((edge?1:-1)*width*Math.max(.1,1-x*x)));
-            out.vertex(p,color,SLASH+(edge?1:0),(float)t);
+        Vec3 view=center.scale(-1).normalize();
+        // Two thin curved art surfaces, the second visible only at steep
+        // obliquity; keep the strike path fixed in world space.
+        double facing=Math.abs(normal.dot(view));
+        for(int pass=0;pass<2;pass++){
+            if(pass==1&&facing>.65)continue;
+            int rgba=pass==0?color:tint(color&0xffffff,(color>>>24)/255d*(1-facing)*.70);
+            Vec3 edgeAxis=pass==0?forward:normal;
+            for(int i=0;i<32;i++)for(int k=0;k<4;k++){
+                double t=(i+(k>=2?1:0))/32d,x=t*2-1;
+                boolean edge=k==1||k==2;
+                Vec3 p=center.add(axis.scale(x*length)).subtract(forward.scale(x*x*length*bend))
+                    .add(edgeAxis.scale((edge?1:-1)*width*Math.pow(Math.max(.01,1-x*x),.65)));
+                out.vertex(p,rgba,SLASH+(edge?1:0),(float)t);
+            }
         }
+    }
+    private static void straightCut(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 up,double length,double width,int color){
+        plane(out,center,up.scale(width),axis.scale(length),color,CUT);
     }
     private static void draw(SpellSurfaces.Writer out,Vec3 camera,SpellMaterials.Surface s){
         var v=s.effect();Vec3 start=v.start().subtract(camera),end=v.end().subtract(camera);
@@ -67,50 +110,104 @@ final class AnimeArtVisuals {
             case SAIYAN_AURA,SAIYAN_CHARGE -> {
                 double strength=v.effect()==MagicNetwork.Effect.SAIYAN_AURA?1:clamp(scale,.1,2);
                 RoseAuraVisuals.worldProfile(out,start,age,Math.min(1,fade*1.8f),SpellVisuals.auraSize(v),
-                    .79+.39*strength,1.58+1.42*strength,.98,8);
+                    .76+.32*strength,1.65+1.38*strength,.95,8);
             }
             case LEGENDARY_AURA,LEGENDARY_RISE -> {
                 boolean entry=v.effect()==MagicNetwork.Effect.LEGENDARY_RISE;
                 double stage=clamp(entry?.42+Math.min(1,age/75d)*1.08:.76+scale*.086,.3,4);
                 RoseAuraVisuals.worldProfile(out,start,age,entry?(float)Math.min(.78,.13+age*.009):Math.min(1,fade*1.8f),
-                    SpellVisuals.auraSize(v),stage*1.30,stage*2.85,stage*1.18,16);
+                    SpellVisuals.auraSize(v),stage*1.23,stage*2.96,stage*1.18,16);
             }
             case INSTINCT_AURA,INSTINCT_RISE -> {
                 boolean entry=v.effect()==MagicNetwork.Effect.INSTINCT_RISE;
                 RoseAuraVisuals.worldProfile(out,start,age,Math.min(.86f,fade*1.5f),entry?.58+.42*Math.min(1,age/46d):1,
-                    1.02,2.62,.94,24);
+                    1.00,2.70,.94,24);
             }
             case BLACK_FLASH_BURST -> billboard(out,start,.72+Math.min(age,12)*.13,
                     tint(0xff3045,fade*dev.maxmod.CurseBalance.flashIntensity()*(1-clamp(age/21d,0,1)*.60)),FLASH);
-            case KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,GRAN_CHARGE,SPECIAL_CHARGE,DISK_CHARGE,HOLLOW_PURPLE_CHARGE,CROSS_CHARGE -> {
+            case KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,GRAN_CHARGE,SPECIAL_CHARGE,DISK_CHARGE,KI_DISK,HOLLOW_PURPLE_CHARGE,CROSS_CHARGE -> {
+                Vec3 forward=end.subtract(start).normalize(),right=side(forward),up=forward.cross(right).normalize();
+                if(v.effect()==MagicNetwork.Effect.HOLLOW_PURPLE_CHARGE){
+                    // Preserve separate Blue/Red and the authored merge timing.
+                    boolean direct=scale==dev.maxmod.Spell.DIRECT_PURPLE_RADIUS;
+                    boolean nuke=scale>dev.maxmod.Spell.HOLLOW_PURPLE_RADIUS;
+                    if(!direct&&age<dev.maxmod.Spell.RED_ORB_FLIGHT)return;
+                    double p=direct?clamp(age/dev.maxmod.Spell.DIRECT_PURPLE_WINDUP,0,1):
+                        clamp((age-dev.maxmod.Spell.RED_ORB_FLIGHT)/(double)((nuke?dev.maxmod.Spell.HOLLOW_NUKE_WINDUP:dev.maxmod.Spell.HOLLOW_PURPLE_WINDUP)-dev.maxmod.Spell.RED_ORB_FLIGHT),0,1);
+                    double join=direct?clamp((p-.15)/.60,0,1):p; if(direct)join=join*join*(3-2*join);
+                    Vec3 axis=direct?right:right.scale(Math.cos(p*Math.TAU+.55)).add(up.scale(Math.sin(p*Math.TAU+.55)));
+                    double orbit=direct?1.12*(1-join)+.045:(nuke?8:4.6)*Math.pow(1-p,1.1);
+                    double separate=direct?1-join:1-p*.65;
+                    if(separate>.03){
+                        Vec3 blue=start.add(axis.scale(orbit)),red=start.subtract(axis.scale(orbit));
+                        if(direct){blue=blue.add(up.scale(.18*(1-join)));red=red.subtract(up.scale(.18*(1-join)));}
+                        billboard(out,blue,.43,tint(0x489aff,fade*separate),CHARGE);
+                        billboard(out,red,.43,tint(0xff3155,fade*separate),CHARGE);
+                    }
+                    double core=direct?.13+.74*join:.32+(nuke?4.56:2.28)*p;
+                    billboard(out,start,core*1.48,tint(0xab64ff,fade*(direct?.55+.45*join:1)),PURPLE);
+                    return;
+                }
+                if(v.effect()==MagicNetwork.Effect.DISK_CHARGE||v.effect()==MagicNetwork.Effect.KI_DISK){
+                    // Keep the disk in its real horizontal plane, not a camera-facing sphere.
+                    Vec3 at=v.effect()==MagicNetwork.Effect.DISK_CHARGE?start:start.lerp(end,clamp((1-fade)*7,0,1));
+                    double r=Math.max(.23,scale)*1.14;
+                    plane(out,at.add(0,.027,0),new Vec3(r,0,0),new Vec3(0,0,r),tint(0xffce49,fade),DISC);
+                    return;
+                }
                 int rgb=switch(v.effect()){
-                    case CERO_CHARGE -> 0xff3249;case GRAN_CHARGE -> 0x59caff;case HOLLOW_PURPLE_CHARGE -> 0xb379ff;
-                    case CROSS_CHARGE -> 0x84ffdb;case DISK_CHARGE -> 0xffe070;case SPECIAL_CHARGE -> 0xffdc92;default -> 0x87cdff;
-                };
-                double r=clamp(distance,.18,1.65);
-                if(v.effect()==MagicNetwork.Effect.DISK_CHARGE||v.effect()==MagicNetwork.Effect.HOLLOW_PURPLE_CHARGE)r=clamp(size,.22,1.65);
-                billboard(out,start,r*1.55,tint(rgb,fade*.49),CHARGE);
-            }
-            case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO -> {
-                boolean ki=v.effect()==MagicNetwork.Effect.KI_BEAM||v.effect()==MagicNetwork.Effect.SWEEP_BEAM;
-                boolean gran=v.effect()==MagicNetwork.Effect.GRAN_CERO,dual=v.effect()==MagicNetwork.Effect.CERO_DOBLE;
-                double reach=dual&&scale!=0?1:gran?clamp(.18+age/4d,0,1):clamp(.15+age*.48,0,1);
-                double r=gran?(.35+(Math.max(.35,scale)-.35)*reach):ki?(scale>0?scale:1.12):.58*Math.max(1,size);
-                int rgb=gran?0x54c5ff:ki?0x81afff:dual&&scale>=0?0xffa02d:0xff364f;
-                beam(out,start,start.lerp(end,reach),r*Math.sqrt(fade),tint(rgb,fade*.42),gran);
-            }
-            case HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,CURSED_SWAP,TRANSMISSION_ECHO -> {
-                int rgb=switch(v.effect()){
-                    case HAKAI_IMPACT -> 0xb46cff;case HOLLOW_PURPLE_IMPACT -> 0xab70ff;case DISMANTLE_IMPACT -> 0xff8b9f;
-                    case CURSED_SWAP -> 0xab92ff;case TRANSMISSION_ECHO -> 0xffedbf;default -> scale<0?0xd9edf0:0xb8a7ff;
+                    case CERO_CHARGE -> scale==1?0xffa044:0xff3652;
+                    case GRAN_CHARGE -> 0x59caff; case CROSS_CHARGE -> 0x84ffdb;
+                    case SPECIAL_CHARGE -> 0xffdc92;default -> 0x87cdff;
                 };
                 double r=switch(v.effect()){
-                    case HAKAI_IMPACT -> .45+Math.min(age/28d,1)*1.25;
-                    case HOLLOW_PURPLE_IMPACT -> Math.min(size,3.5)*(.24+.76*clamp(age/18d,0,1));
-                    case PROJECTILE_CONTACT -> size*(.38+clamp(age/18d,0,1));
-                    default -> .38+Math.min(age,10)*.07;
+                    case SPECIAL_CHARGE -> Math.max(.16,.14+scale*.28)*1.65;
+                    case CROSS_CHARGE -> Math.max(.22,.22+scale*.66)*1.20;
+                    case GRAN_CHARGE -> Math.max(.13,distance)*1.70;
+                    default -> Math.max(.12,distance)*1.43;
                 };
-                billboard(out,start,clamp(r,.20,4.5),tint(rgb,fade*.52),IMPACT);
+                float domain=switch(v.effect()){
+                    case SPIRIT_ORB -> SPIRIT;case CERO_CHARGE,GRAN_CHARGE -> CERO_ORB;
+                    case SPECIAL_CHARGE -> SPECIAL;case CROSS_CHARGE -> CROSS;default -> CHARGE;
+                };
+                Vec3 at=v.effect()==MagicNetwork.Effect.CROSS_CHARGE?start.add(forward.scale(.85)):start;
+                billboard(out,at,clamp(r,.16,10),tint(rgb,fade*.98),domain);
+            }
+            case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM -> {
+                boolean ki=v.effect()==MagicNetwork.Effect.KI_BEAM||v.effect()==MagicNetwork.Effect.SWEEP_BEAM;
+                boolean gran=v.effect()==MagicNetwork.Effect.GRAN_CERO,dual=v.effect()==MagicNetwork.Effect.CERO_DOBLE;
+                boolean special=v.effect()==MagicNetwork.Effect.SPECIAL_BEAM;
+                double reach=dual&&scale!=0?1:gran?clamp(.18+age/4d,0,1):special?clamp((age+1)/4d,0,1):clamp(.15+age*.48,0,1);
+                double r=gran?(.35+(Math.max(.35,scale)-.35)*reach):ki?(scale>0?scale:1.12):special?.57:.58*Math.max(1,size);
+                int rgb=gran?0x54c5ff:ki?0x81afff:special?0xffc24e:dual&&scale>=0?0xffa02d:0xff364f;
+                beam(out,start,start.lerp(end,reach),r*(gran?1:Math.sqrt(fade)),tint(rgb,fade),gran,special?PIERCE:BEAM);
+            }
+            case HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,CURSED_SWAP,TRANSMISSION_ECHO -> {
+                Vec3 forward=end.subtract(start).normalize(),right=side(forward),up=forward.cross(right).normalize();
+                if(v.effect()==MagicNetwork.Effect.DISMANTLE_IMPACT&&up.lengthSqr()>.001){
+                    Vec3 line=right.add(up.scale(.54)).normalize(),cross=forward.cross(line).normalize();
+                    Vec3 face=start.subtract(forward.scale(.42));
+                    straightCut(out,face.add(up.scale(.18)),line,cross,size,.19,tint(0xff9da8,fade));
+                    straightCut(out,face.add(up.scale(-.38)),line,cross,size*.73,.14,tint(0xff8297,fade*.80));
+                    return;
+                }
+                int rgb=switch(v.effect()){
+                    case HAKAI_IMPACT -> 0xb46cff;case HOLLOW_PURPLE_IMPACT -> 0xab70ff;
+                    case DISMANTLE_IMPACT -> 0xff8b9f;case CURSED_SWAP -> 0xab92ff;
+                    case TRANSMISSION_ECHO -> 0xffedbf;default -> scale<0?0xd9edf0:0xb8a7ff;
+                };
+                double r=switch(v.effect()){
+                    case HAKAI_IMPACT -> .66+Math.min(age/28d,1)*1.45;
+                    case HOLLOW_PURPLE_IMPACT -> size*(.11+.89*(1-Math.pow(1-clamp(age/(scale<0?24d:31d),0,1),2.4)));
+                    case PROJECTILE_CONTACT -> size*(.38+clamp(age/18d,0,1));
+                    case CURSED_SWAP -> scale<0?.16+.88*(1-clamp(age/8d,0,1)):.16+.94*clamp(age/8d,0,1);
+                    default -> .54+Math.min(age,10)*.045;
+                };
+                float domain=switch(v.effect()){
+                    case HAKAI_IMPACT -> DESTRUCTION;case HOLLOW_PURPLE_IMPACT -> PURPLE_IMPACT;
+                    case CURSED_SWAP,TRANSMISSION_ECHO -> WARP;default -> IMPACT;
+                };
+                billboard(out,start,clamp(r,.20,32),tint(rgb,fade*.98),domain);
             }
             case GETSUGA_ARC,GOD_SPLIT -> {
                 Vec3 forward=end.subtract(start).normalize();if(forward.lengthSqr()<.001)return;
@@ -121,7 +218,8 @@ final class AnimeArtVisuals {
                 double power=scale==0?1:scale< -4?-scale-4:scale<= -3?-scale-2:Math.abs(scale);
                 double length=god?Math.min(2.4,distance*.45)*Math.max(.8,scale):(1.14+travel*.5)*power;
                 int rgb=god?0xf65fa7:scale< -4?0xd9dbea:scale<0?0xf24468:0x83cbff;
-                slash(out,start.lerp(end,travel),forward,axis,length,god?.92:1.42,.16*Math.max(.5,power),tint(rgb,fade*.66));
+                slash(out,start.lerp(end,travel),forward,axis,length,god?.92:1.42,
+                    god?length*.23:.32*Math.max(.5,power),tint(rgb,fade));
             }
             default -> {}
         }

@@ -131,6 +131,8 @@ enum SpellSurfaces {
         private final float time;
         private final int light;
         private int count, face;
+        private float opacityScale = 1;
+        void opacityScale(float value) { opacityScale = Math.clamp(value,0,1); }
 
         Writer(PoseStack.Pose pose, VertexConsumer output, float time) {
             this(pose, output, time, 0xf000f0);
@@ -152,7 +154,7 @@ enum SpellSurfaces {
         private void vertex(Vec3 point, int color, float texU, float texV, boolean mapped) {
             us[count]=texU;vs[count]=texV;explicit[count]=mapped;
             quad[count] = point;
-            colors[count++] = color;
+            colors[count++] = (color & 0xffffff) | ((int)((color >>> 24)*opacityScale) << 24);
             if (count < 4) return;
             count = 0;
             Vec3 across = quad[1].subtract(quad[0]), along = quad[3].subtract(quad[0]);

@@ -338,7 +338,7 @@ final class SpellMaterials {
         var effect = surface.effect;
         var start = effect.start().subtract(camera);
         var end = effect.end().subtract(camera);
-        float alpha = surface.opacity;
+        float alpha = surface.opacity * AnimeArtVisuals.supportWeight(effect.effect());
         if (alpha < .06 || start.lengthSqr() > 150 * 150 && end.lengthSqr() > 150 * 150) return;
         float time = surface.age;
         double range = start.distanceTo(end);

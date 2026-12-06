@@ -69,3 +69,20 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Ki, Cero/Doble/Gran Rey beam fringes follow real beam axis; both Black Kamehameha variants unchanged.
 - [ ] Hakai, projectile contact, Hollow Purple, Dismantle, cursed swap, transmission impacts; no detached or opaque discs.
 - [ ] Getsuga and God Split edge art follows physical slash. Verify build and screenshot/video feedback. No forced aura on physical forms.
+
+## User acceptance — 0.72.36
+- Pass (12): Rosé seam/shape/angle; Black Flash artwork/impact/dissipation; Ki angle and cancellation; both Black Kamehameha, Divergent Fist, seam and performance regressions.
+- Polish (3): Super Saiyan, Legendary and Ultra Instinct artwork.
+- Rework (9): all four charge groups and all five release/impact groups. User requires 2D art to be primary, 3D support.
+
+## Batch 0.72.37 — artwork-first acceptance
+- [ ] Rosé and Black Flash unchanged; accepted Black Kamehameha and Divergent Fist unchanged.
+- [ ] Super Saiyan, Legendary, Instinct: revised proportions; existing steep-angle blend and cancellation preserved.
+- [ ] Kamehameha / Spirit Ball: recognizable filled animated charge art, not a faint halo; 3D supports depth.
+- [ ] Cero / Gran Rey / Doble: charge colors and complete beam silhouette, no dominant old shell; test front, side, end-on.
+- [ ] Destructo Disc: rotating serrated sprite in actual horizontal plane, visible depth edge; Special Beam Cannon: distinct charge and spiral beam.
+- [ ] Hollow Purple: separate red/blue convergence, central purple charge, impact; Cross Fang: intersecting charge art.
+- [ ] Hakai: dark eroding center and violet perimeter; projectile contacts remain readable.
+- [ ] Getsuga/God Split: filled animated crescent edge at correct angle/path; Dismantle: narrow scoring art rather than radial burst.
+- [ ] Boogie Woogie / Instant Transmission: short stylized distortion at correct location; no lasting effect.
+- [ ] Build, first/third person, orbit, multiplayer, collision/terrain, overlapping effects and FPS. Report visual acceptance separately.

@@ -275,36 +275,103 @@ vec4 roseSprite() {
             color=mix(vec3(.009,.003,.012),vec3(.96,.018,.075),hot);
             color=mix(color,vec3(1.0,.50,.53),pow(hot,6.0)*flicker*.66);
             alpha=max((1.0-smoothstep(.10,.27,r))*.90,max(rays,hot*.95));
-        } else if(shape<1.5){ // open-centered gathering halo
-            float contour=.64+.07*sin(theta*7.0+clock*3.7)+.08*(flicker-.5);
-            float annulus=1.0-smoothstep(.045,.21,abs(r-contour));
-            float streams=smoothstep(.24,.73,flicker);
-            color=mix(tint*.20,tint,streams);
-            color=mix(color,vec3(1.0),pow(streams,5.0)*.58);
-            alpha=annulus*(.35+.60*streams)*(1.0-smoothstep(.90,1.0,r));
-        } else if(shape<2.5){ // irregular radial impact front
-            float jag=.70+.12*sin(theta*9.0+clock*.7)+.09*sin(theta*17.0);
-            float front=1.0-smoothstep(.025,.13,abs(r-jag));
-            float splinters=pow(max(0.0,.5+.5*sin(theta*13.0+flicker*2.5)),10.0);
-            float streak=splinters*smoothstep(.22,.44,r)*(1.0-smoothstep(.73,.96,r));
-            color=mix(tint*.32,tint,clamp(front+streak,0.0,1.0));
-            color=mix(color,vec3(1.0),pow(front,5.0)*.70);
-            alpha=max(front*.72,streak*.88)*(1.0-smoothstep(.90,1.0,r));
-        } else if(shape<3.5){ // world-axis beam fringe, open core
+        } else if(shape<1.5 || (shape>=10.5&&shape<13.5)){ // primary charged energy artwork
+            bool purple=shape>=10.5&&shape<11.5,spirit=shape>=11.5&&shape<12.5,cero=shape>=12.5;
+            float turn=theta+clock*(cero?3.8:purple?2.5:1.8);
+            float flow=roseTurbulence(vec2(turn*2.3,r*7.4-clock*2.3));
+            float boundary=.67+.11*sin(turn*(cero?7.0:5.0))+.08*(flicker-.5);
+            float silhouette=1.0-smoothstep(boundary-.045,boundary+.075,r);
+            float body=1.0-smoothstep(.16,.61,r);
+            float channel=pow(.5+.5*sin(turn*3.0+r*18.0+flow*3.4),4.0);
+            float rays=pow(.5+.5*sin(turn*(spirit?13.0:8.0)+r*8.0),10.0)*smoothstep(.49,.67,r)*(1.0-smoothstep(.83,.98,r));
+            vec3 dark=purple?vec3(.025,.002,.075):tint*.18;
+            vec3 plasma=mix(dark,tint,.35+.65*flow);
+            vec3 core=purple?mix(dark,tint,channel*.58):mix(tint,vec3(1.0),body*.93+channel*.07);
+            color=mix(plasma,core,.42+.58*body);
+            color=mix(color,vec3(1.0,.96,1.0),channel*(purple?.34:.72)*smoothstep(.12,.6,r));
+            if(spirit)color=mix(color,vec3(.84,.98,1.0),body*.74);
+            alpha=max(silhouette*(purple?.91:.98),rays*.80);
+        } else if(shape<2.5 || shape>14.5){ // complete impact burst, branching outward fronts
+            bool purple=shape>14.5;
+            float jag=.69+.12*sin(theta*9.0+clock*.7)+.09*sin(theta*17.0);
+            float mass=1.0-smoothstep(jag-.08,jag+.10,r);
+            float front=1.0-smoothstep(.03,.15,abs(r-jag*.84));
+            float splinters=pow(max(0.0,.5+.5*sin(theta*13.0+flicker*2.5)),8.0);
+            float streak=splinters*smoothstep(.13,.35,r)*(1.0-smoothstep(.77,.99,r));
+            float turbulence=smoothstep(.24,.78,flicker);
+            vec3 base=mix(tint*.12,tint,turbulence);
+            color=mix(base,vec3(1.0,.94,1.0),pow(front,4.0)*.81+pow(1.0-smoothstep(.0,.48,r),3.0)*.17);
+            if(purple)color=mix(vec3(.045,.005,.12),color,.30+.70*max(front,turbulence));
+            alpha=max(mass*(.62+.31*turbulence),streak*.87);
+        } else if(shape<3.5){ // longitudinal beam artwork: actual core and jagged edge
             float across=abs(q.x);
-            float edge=.62+.11*sin(uv.y*51.0-clock*8.2)+.09*(flicker-.5);
-            float sheath=1.0-smoothstep(.025,.23,abs(across-edge));
+            float edge=.78+.10*sin(uv.y*51.0-clock*8.2)+.09*(flicker-.5);
+            float mass=1.0-smoothstep(edge-.035,edge+.10,across);
+            float core=1.0-smoothstep(.22,.63,across);
             float flow=smoothstep(.29,.80,flicker);
-            color=mix(tint*.22,tint,flow);
-            color=mix(color,vec3(1.0),pow(flow,5.0)*.52);
-            alpha=sheath*(.38+.59*flow)*smoothstep(.0,.055,uv.y)*(1.0-smoothstep(.90,1.0,uv.y));
-        } else { // curved slash edge art
-            float edge=.42+.12*sin(uv.y*33.0-clock*5.2);
-            float mask=(1.0-smoothstep(.04,.29,abs(abs(q.x)-edge)))*sin(uv.y*3.14159265);
+            color=mix(tint*.30,tint,.44+.56*flow);
+            color=mix(color,vec3(1.0,.98,1.0),core*.96);
+            alpha=mass*(.90+.10*flow)*smoothstep(.0,.035,uv.y)*(1.0-smoothstep(.96,1.0,uv.y));
+        } else if(shape<4.5){ // filled crescent blade: crisp edge and dark trailing body
+            float across=abs(q.x);
+            float edge=.78+.12*sin(uv.y*33.0-clock*5.2);
+            float mask=(1.0-smoothstep(edge-.06,edge+.06,across))*pow(max(0.0,sin(uv.y*3.14159265)),.30);
             float flow=smoothstep(.27,.86,flicker);
-            color=mix(tint*.18,tint,flow);
-            color=mix(color,vec3(1.0),pow(flow,4.0)*.66);
-            alpha=mask*(.42+.58*flow);
+            float core=1.0-smoothstep(.14,.53,across);
+            color=mix(tint*.16,tint,.45+.55*flow);
+            color=mix(color,vec3(1.0,.95,1.0),core*.83+pow(flow,6.0)*.12);
+            alpha=mask*(.87+.13*flow);
+        } else if(shape<5.5){ // rotating serrated disk, not a spherical glow
+            float turn=theta-clock*4.2;
+            float tooth=.85+.075*pow(abs(sin(turn*12.0)),4.0);
+            float face=1.0-smoothstep(tooth-.025,tooth+.015,r);
+            float spiral=.5+.5*sin(turn*5.0-r*24.0);
+            float edge=smoothstep(.62,.80,r);
+            color=mix(vec3(1.0,.95,.57),vec3(1.0,.46,.035),edge*.84);
+            color=mix(color,vec3(1.0,1.0,.92),pow(spiral,5.0)*.68);
+            alpha=face;
+        } else if(shape<6.5){ // concentrated Special Beam Cannon charge
+            float arms=pow(.5+.5*sin(theta*2.0+r*12.0-clock*6.0),9.0);
+            float core=1.0-smoothstep(.11,.44,r);
+            color=mix(vec3(.60,.13,.98),vec3(1.0,.94,.47),core);
+            color=mix(color,vec3(1.0,1.0,.91),pow(core,4.0));
+            alpha=max(core,arms*smoothstep(.18,.36,r)*(1.0-smoothstep(.77,.96,r)));
+        } else if(shape<7.5){ // Cross Fang charging, intersecting blade light
+            float d=min(abs(q.x+q.y),abs(q.x-q.y));
+            float cross=1.0-smoothstep(.05,.18,d);
+            float core=1.0-smoothstep(.09,.32,r);
+            color=mix(tint*.23,tint,cross);color=mix(color,vec3(.94,1.0,.98),core);
+            alpha=max(core,cross*(1.0-smoothstep(.64,.94,r)));
+        } else if(shape<8.5){ // spatial displacement: stretched torn silhouette
+            float x=abs(q.x+.14*sin(q.y*13.0-clock*5.0));
+            float shards=pow(.5+.5*sin(q.y*41.0+clock*4.5+flicker*4.0),8.0);
+            float mass=(1.0-smoothstep(.12,.49,x))*(1.0-smoothstep(.63,.98,abs(q.y)));
+            color=mix(tint*.08,tint,shards);color=mix(color,vec3(1.0),pow(shards,6.0)*.68);
+            alpha=mass*(.32+.68*shards);
+        } else if(shape<9.5){ // narrow, directional Dismantle scoring art
+            float d=abs(q.x+.06*sin(q.y*21.0));
+            float blade=1.0-smoothstep(.045,.30,d);
+            color=mix(vec3(.09,.015,.04),tint,blade);
+            color=mix(color,vec3(1.0,.96,.96),pow(blade,5.0)*.88);
+            alpha=(1.0-smoothstep(.10,.67,d))*pow(max(0.0,1.0-abs(q.y)),.36);
+        } else if(shape<10.5){ // Hakai: fractured dark center, eroding violet perimeter
+            float boundary=.61+.11*sin(theta*7.0-clock*3.0)+.09*(flicker-.5);
+            float mass=1.0-smoothstep(boundary-.05,boundary+.07,r);
+            float erode=smoothstep(.30,.74,flicker);
+            float edge=1.0-smoothstep(.03,.19,abs(r-boundary));
+            color=mix(vec3(.012,.002,.037),tint,edge*.86+erode*.12);
+            color=mix(color,vec3(.92,.75,1.0),pow(edge,5.0)*erode*.65);
+            alpha=max(mass*(.67+.33*erode),edge*.68);
+        } else if(shape<11.5){ // reserved depth artwork fallback
+            color=tint;alpha=0.0;
+        } else { // Special Beam Cannon release: white-gold central ray with violet helix
+            float across=abs(q.x);
+            float core=1.0-smoothstep(.09,.29,across);
+            float spiral=abs(q.x-.62*sin(uv.y*56.0-clock*8.0));
+            float coil=1.0-smoothstep(.05,.20,spiral);
+            color=mix(vec3(.67,.20,1.0),vec3(1.0,.86,.29),core);
+            color=mix(color,vec3(1.0,1.0,.89),pow(core,4.0));
+            alpha=max(core,coil*.95)*smoothstep(.0,.025,uv.y)*(1.0-smoothstep(.97,1.0,uv.y));
         }
         float border=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
         alpha*=smoothstep(.004,.025,border)*surfaceColor.a;

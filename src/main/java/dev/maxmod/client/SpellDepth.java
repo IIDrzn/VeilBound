@@ -95,6 +95,7 @@ final class SpellDepth {
         if (start.distanceToSqr(end) < .001 || surface.opacity() < .015) return;
         var effect = surface.effect();
         float age = surface.age(), fade = surface.opacity();
+        float support = AnimeArtVisuals.supportWeight(effect.effect());
         boolean whip = effect.effect() == MagicNetwork.Effect.BLACK_WHIP;
         boolean gran = effect.effect() == MagicNetwork.Effect.GRAN_CERO;
         boolean vasto = effect.effect() == MagicNetwork.Effect.VASTO_CERO;
@@ -125,18 +126,18 @@ final class SpellDepth {
         double distance = Math.min(start.lengthSqr(), tip.lengthSqr());
         int sides = ki ? 16 : Math.max(8, dev.maxmod.HollowBalance.beamSides() / (distance > 1024 ? 2 : 1));
         cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .52,
-                color(0xffffff, Math.min(1f, fade * 1.85f)), 0, 2);
+                color(0xffffff, Math.min(1f, fade * 1.85f) * (support<1?.55f:1)), 0, 2);
         if (!ki) {
             cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .73,
-                    color(gran ? 0x24598f : dual && effect.scale() >= 0 ? 0x8d310e : 0x66102b, fade * .83f),
+                    color(gran ? 0x24598f : dual && effect.scale() >= 0 ? 0x8d310e : 0x66102b, fade * .83f * support),
                     -age * .29f, 0);
             cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * 1.45,
-                    color(hue, fade * .23f), age * .23f, 0);
+                    color(hue, fade * .23f * support), age * .23f, 0);
         }
         cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .84,
-                color(plasma, Math.min(.92f, fade * 1.24f)), age * .24f, 0);
+                color(plasma, Math.min(.92f, fade * 1.24f) * support), age * .24f, 0);
         cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * (1.08 + .05 * Math.sin(t * 19 - age * .54)),
-                color(hue, fade * .63f), age * .42f, 0);
+                color(hue, fade * .63f * support), age * .42f, 0);
     }
 
     private static double roundedTip(double t) {
