@@ -261,9 +261,34 @@ public final class MagicClient {
         beam |= event.getEntity().level().getGameTime() < chargeLockUntil;
         boolean kneeling = event.getEntity().onGround() && centipedeKneel(event.getEntity().getId(),
                 event.getEntity().level().getGameTime()) > .04;
-        if (!beam && !kneeling && !motionLocked() && event.getEntity().level().getGameTime() >= voidUntil) return;
         var input = event.getInput();
-        ((dev.maxmod.mixin.ClientInputAccessor) input).maxmod$setMoveVector(net.minecraft.world.phys.Vec2.ZERO);
+        var access=(dev.maxmod.mixin.ClientInputAccessor)input;
+        if (!beam && !kneeling && !motionLocked() && event.getEntity().level().getGameTime() >= voidUntil) {
+            var game=Minecraft.getInstance();
+            if(event.getEntity()==game.player&&ownsLockLook()&&!game.player.isPassenger()
+                    &&!game.player.isFallFlying()&&!game.player.isVisuallySwimming()){
+                var raw=access.maxmod$getMoveVector();
+                var target=lockedTarget(game);
+                var relative=lockRelative(game,target,1f);
+                if(relative.horizontalDistance()>.1){
+                    double yaw=LockLookSmoothing.yaw(relative.x,relative.z);
+                    // Input is +X left / +Y forward. Re-express the intended
+                    // target-space direction in the player's current local axes.
+                    double angle=Math.toRadians(LockLookSmoothing.wrap(yaw-game.player.getYRot()));
+                    double c=Math.cos(angle),s=Math.sin(angle);
+                    access.maxmod$setMoveVector(new net.minecraft.world.phys.Vec2(
+                            (float)(raw.x*c-raw.y*s),(float)(raw.x*s+raw.y*c)));
+                    orbitStrafe=raw.x;orbitForward=raw.y;
+                    orbitInputTick=game.level.getGameTime();
+                    orbitInputTarget=target;
+                    return;
+                }
+            }
+            clearOrbitInput();
+            return;
+        }
+        clearOrbitInput();
+        access.maxmod$setMoveVector(net.minecraft.world.phys.Vec2.ZERO);
         var keys = input.keyPresses;
         input.keyPresses = new net.minecraft.world.entity.player.Input(false, false, false, false, false, keys.shift(), false);
     }
@@ -504,40 +529,72 @@ public final class MagicClient {
         var game=Minecraft.getInstance();
         return game.level!=null&&game.player!=null&&game.player.isAlive()&&game.gui.screen()==null
                 &&game.isWindowActive()&&!game.player.isSpectator()&&!motionLocked()
-                &&previousClashCamera==null&&lockedTarget(game)!=null;
-    }
-    private static float lockStep(float current,float target,boolean pitch){
-        float error=Mth.wrapDegrees(target-current),abs=Math.abs(error);
-        // Small residual motion is damped; large turns after a blink catch up
-        // rapidly. Do not write previous-frame rotation: vanilla interpolates it.
-        if(abs<.12f)return current;
-        float gain=Mth.lerp(Mth.clamp((abs-3f)/65f,0,1),.26f,.82f);
-        float step=Mth.clamp(error*gain,pitch?-40f:-72f,pitch?40f:72f);
-        return current+step;
+                &&starterUnlocked()&&previousClashCamera==null
+                &&(clashStatus==null||game.level.getGameTime()-clashReceived>12)
+                &&lockedTarget(game)!=null;
     }
     public record LockLook(float yaw,float pitch) {}
     private static LivingEntity renderedLockTarget;
     private static net.minecraft.client.player.LocalPlayer renderedLockPlayer;
     private static long lockFrameNanos,lockAcquiredNanos;
     private static LockLook renderedLockLook;
+    private static double orbitYawRate,orbitPitchRate;
+    private static float orbitBodyYaw,orbitVisualStrafe,orbitVisualForward;
+    private static float orbitStrafe,orbitForward;
+    private static long orbitInputTick=Long.MIN_VALUE;
+    private static LivingEntity orbitInputTarget;
+
+    private static void clearOrbitInput(){
+        orbitStrafe=0;orbitForward=0;orbitInputTick=Long.MIN_VALUE;orbitInputTarget=null;
+    }
+
+    private static boolean orbitInputValid(Minecraft game,LivingEntity target){
+        return orbitInputTarget==target&&game.level.getGameTime()-orbitInputTick>=0
+                &&game.level.getGameTime()-orbitInputTick<=1;
+    }
 
     private static void clearRenderedLock(){
         renderedLockTarget=null;renderedLockPlayer=null;renderedLockLook=null;
         lockFrameNanos=0;lockAcquiredNanos=0;
+        orbitYawRate=orbitPitchRate=0;
+        orbitVisualStrafe=orbitVisualForward=0;
+        clearOrbitInput();
     }
 
-    private static LockLook lockAim(Minecraft game,LivingEntity target,float partial){
-        // Translate the existing aim point by the interpolated entity displacement,
-        // retaining its bounding-box/eye offset and rotated-gravity semantics.
+    private static Vec3 lockRelative(Minecraft game,LivingEntity target,float partial){
         Vec3 aim=target.getBoundingBox().getCenter()
                 .add(target.getPosition(partial).subtract(target.position()))
                 .add(0,target.getBbHeight()*.22,0).subtract(game.player.getEyePosition(partial));
-        aim=dev.maxmod.RotatedGravity.toLocal(aim,((dev.maxmod.RotatedGravity)game.player).veilBound$gravityAxis());
+        return dev.maxmod.RotatedGravity.toLocal(aim,((dev.maxmod.RotatedGravity)game.player).veilBound$gravityAxis());
+    }
+
+    private static LockLook lockAim(Minecraft game,LivingEntity target,float partial){
+        Vec3 aim=lockRelative(game,target,partial);
         if(aim.lengthSqr()<1e-8)return new LockLook(game.player.getYRot(),game.player.getXRot());
-        float yaw=aim.horizontalDistance()<1e-5?game.player.getYRot():
-                (float)(Math.atan2(aim.z,aim.x)*Mth.RAD_TO_DEG-90);
+        float yaw=aim.horizontalDistance()<1e-5?game.player.getYRot():(float)LockLookSmoothing.yaw(aim.x,aim.z);
         float pitch=(float)(-Math.atan2(aim.y,aim.horizontalDistance())*Mth.RAD_TO_DEG);
         return new LockLook(yaw,pitch);
+    }
+
+    private static Vec3 orbitVelocity(Minecraft game,LivingEntity entity){
+        // Actual displacement, not post-friction deltaMovement. Exclude large
+        // position discontinuities (teleports) from velocity feedforward.
+        Vec3 delta=entity.getPosition(1f).subtract(entity.getPosition(0f));
+        if(delta.lengthSqr()>4)return Vec3.ZERO;
+        return dev.maxmod.RotatedGravity.toLocal(delta.scale(20),
+                ((dev.maxmod.RotatedGravity)game.player).veilBound$gravityAxis());
+    }
+
+    public record OrbitPose(float bodyYaw,float lookYaw,float strafe,float forward){}
+    public static OrbitPose orbitPose(int id){
+        var game=Minecraft.getInstance();
+        if(game.player==null||id!=game.player.getId()||!ownsLockLook()
+                ||renderedLockLook==null||renderedLockPlayer!=game.player
+                ||renderedLockTarget!=lockedTarget(game)||MagicClient.pose(id)!=null
+                ||clashPose(id)!=null||game.player.isPassenger()||game.player.isFallFlying()
+                ||game.player.isVisuallySwimming()||dodge(id,0)!=0
+                ||gravityAxis(id)!=null)return null;
+        return new OrbitPose(orbitBodyYaw,renderedLockLook.yaw(),orbitVisualStrafe,orbitVisualForward);
     }
 
     /** Render-only look sample; do not write entity history or send packets from the renderer. */
@@ -550,16 +607,48 @@ public final class MagicClient {
                 ||now-lockFrameNanos>250_000_000L){
             renderedLockPlayer=game.player;renderedLockTarget=target;
             renderedLockLook=new LockLook(game.player.getViewYRot(partial),game.player.getViewXRot(partial));
+            orbitBodyYaw=renderedLockLook.yaw();
+            orbitYawRate=orbitPitchRate=0;orbitVisualStrafe=orbitVisualForward=0;
             lockAcquiredNanos=now;lockFrameNanos=now;
             return renderedLockLook;
         }
         double dt=Math.clamp((now-lockFrameNanos)*1e-9,0,.05);
         double acquisition=Math.clamp((now-lockAcquiredNanos)/180_000_000.0,0,1);
-        double tau=(.180+(.080-.180)*acquisition)/Math.log(10);
+        Vec3 relative=lockRelative(game,target,partial);
+        Vec3 selfVelocity=orbitVelocity(game,game.player);
+        Vec3 targetVelocity=orbitVelocity(game,target);
+        Vec3 relativeVelocity=targetVelocity.subtract(selfVelocity);
+        boolean validInput=orbitInputValid(game,target)&&!game.player.isPassenger();
+        float strafe=validInput?orbitStrafe:0,forward=validInput?orbitForward:0;
+        // Raw A/D can release between ticks; never keep commanding a pan
+        // after release. Actual residual motion still contributes.
+        if(!game.options.keyLeft.isDown()&&!game.options.keyRight.isDown())strafe=0;
+        if(!game.options.keyUp.isDown()&&!game.options.keyDown.isDown())forward=0;
+        double radius=Math.max(.55,relative.horizontalDistance());
+        double observedYaw=LockLookSmoothing.yawRate(relative.x,relative.z,relativeVelocity.x,relativeVelocity.z);
+        double targetYaw=LockLookSmoothing.yawRate(relative.x,relative.z,targetVelocity.x,targetVelocity.z);
+        // Predict the requested tangent before the next position update.
+        // Use measured movement speed where possible; walls suppress intent.
+        double speed=selfVelocity.horizontalDistance();
+        double commandSpeed=game.player.horizontalCollision?0:Math.max(speed,
+                Math.min(2.0,game.player.getSpeed()*20.0));
+        double commandYaw=targetYaw+Math.toDegrees(strafe*commandSpeed/radius);
+        double requestedYaw=Math.abs(strafe)>.01&&!game.player.horizontalCollision
+                ?observedYaw*.85+commandYaw*.15:observedYaw;
+        double requestedPitch=LockLookSmoothing.pitchRate(relative.x,relative.y,relative.z,
+                relativeVelocity.x,relativeVelocity.y,relativeVelocity.z);
+        orbitYawRate=LockLookSmoothing.rate(orbitYawRate,requestedYaw,dt);
+        orbitPitchRate=LockLookSmoothing.rate(orbitPitchRate,requestedPitch,dt);
+        orbitVisualStrafe=(float)LockLookSmoothing.approach(orbitVisualStrafe,strafe,dt,.06);
+        orbitVisualForward=(float)LockLookSmoothing.approach(orbitVisualForward,forward,dt,.06);
+        boolean moving=Math.abs(orbitYawRate)>2||Math.abs(strafe)>.01||Math.abs(orbitPitchRate)>2;
+        double tracking=moving?.055:.080;
+        double tau=(.180+(tracking-.180)*acquisition)/Math.log(10);
         LockLook aim=lockAim(game,target,partial);
         renderedLockLook=new LockLook(
-                LockLookSmoothing.step(renderedLockLook.yaw(),aim.yaw(),dt,tau),
-                Mth.clamp(LockLookSmoothing.step(renderedLockLook.pitch(),aim.pitch(),dt,tau),-90f,90f));
+                LockLookSmoothing.steer(renderedLockLook.yaw(),aim.yaw(),orbitYawRate,dt,tau,moving?.05:.25),
+                Mth.clamp(LockLookSmoothing.steer(renderedLockLook.pitch(),aim.pitch(),orbitPitchRate,dt,tau,moving?.05:.25),-90f,90f));
+        orbitBodyYaw=LockLookSmoothing.steer(orbitBodyYaw,aim.yaw(),orbitYawRate,dt,.120/Math.log(10),.05);
         lockFrameNanos=now;
         return renderedLockLook;
     }
@@ -567,17 +656,11 @@ public final class MagicClient {
     private static void faceLockedTarget(Minecraft game) {
         if(!ownsLockLook()){clearRenderedLock();return;}
         LivingEntity target=lockedTarget(game);
-        // Gameplay orientation follows the same look sample on ticks only.
-        // Retain the old bounded tick fallback if the world is not rendering.
-        LockLook look=renderedLockPlayer==game.player&&renderedLockTarget==target
-                &&System.nanoTime()-lockFrameNanos<100_000_000L?renderedLockLook:null;
-        if(look==null){
-            LockLook aim=lockAim(game,target,1f);
-            look=new LockLook(lockStep(game.player.getYRot(),aim.yaw(),false),
-                    lockStep(game.player.getXRot(),aim.pitch(),true));
-        }
-        game.player.setYRot(game.player.getYRot()+Mth.wrapDegrees(look.yaw()-game.player.getYRot()));
-        game.player.setXRot(Mth.clamp(look.pitch(),-90f,90f));
+        // Gameplay aim is geometric and tick-owned, never fed back from the
+        // smoothed camera. Movement remaps independently to the same target.
+        LockLook aim=lockAim(game,target,1f);
+        game.player.setYRot(game.player.getYRot()+Mth.wrapDegrees(aim.yaw()-game.player.getYRot()));
+        game.player.setXRot(Mth.clamp(aim.pitch(),-90f,90f));
     }
 
     private record Dodge(long start, float side) {}

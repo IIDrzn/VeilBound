@@ -33,6 +33,18 @@ abstract class HumanoidModelMixin {
         if(game.level==null||!(game.level.getEntity(avatar.id) instanceof Player player)
                 ||player.isPassenger()||MagicClient.clashPose(avatar.id)!=null
                 ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0)return;
+        var orbit=MagicClient.orbitPose(avatar.id);
+        if(orbit!=null){
+            head.yRot=Mth.clamp(Mth.wrapDegrees(orbit.lookYaw()-orbit.bodyYaw())*Mth.DEG_TO_RAD,-1.4f,1.4f);
+            // Directional combat gait retains vanilla limb timing and blends
+            // lateral weight transfer and retreat without a new pose reset.
+            float lateral=orbit.strafe(),retreat=Math.max(0,-orbit.forward());
+            float gait=Math.min(1f,Math.abs(leftLeg.xRot)+Math.abs(rightLeg.xRot));
+            float sway=lateral*gait*.13f;
+            body.zRot+=sway*.35f;
+            leftLeg.zRot+=sway;rightLeg.zRot+=sway;
+            leftLeg.xRot*=1-1.6f*retreat;rightLeg.xRot*=1-1.6f*retreat;
+        }
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
         if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
     }
