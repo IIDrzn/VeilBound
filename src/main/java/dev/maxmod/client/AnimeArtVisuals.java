@@ -10,7 +10,8 @@ import net.minecraft.world.phys.Vec3;
 final class AnimeArtVisuals {
     private static final Vec3 UP=new Vec3(0,1,0);
     private static final float FLASH=32, CHARGE=40, IMPACT=48, BEAM=56, SLASH=64,
-            DISC=72, SPECIAL=80, CROSS=88, WARP=96, CUT=104, DESTRUCTION=112, PURPLE=120, SPIRIT=128, CERO_ORB=136, PIERCE=144, PURPLE_IMPACT=152, KI_CHARGE_ART=160;
+            DISC=72, SPECIAL=80, CROSS=88, WARP=96, CUT=104, DESTRUCTION=112, PURPLE=120, SPIRIT=128, CERO_ORB=136, PIERCE=144, PURPLE_IMPACT=152, KI_CHARGE_ART=160,
+            DIVERGENCE=168, CURSED_STRIKE=176, HAMON_IMPACT=184, SPIRIT_BURST=192, GOLD_IMPACT=200, TOUCH_IMPACT=208;
     private AnimeArtVisuals(){}
     private static int tint(int rgb,double a){return ((int)(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
     private static double clamp(double n,double a,double b){return Math.clamp(n,a,b);}
@@ -21,7 +22,8 @@ final class AnimeArtVisuals {
                 DISK_CHARGE,HOLLOW_PURPLE_CHARGE,CROSS_CHARGE,
                 KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM,KI_DISK,
                 HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,
-                CURSED_SWAP,TRANSMISSION_ECHO,GETSUGA_ARC,GOD_SPLIT -> true;
+                CURSED_SWAP,TRANSMISSION_ECHO,GETSUGA_ARC,GOD_SPLIT,
+                DIVERGENT_HIT,HAMON_PUNCH,SPIRIT_IMPACT,BANKAI_GOLD_IMPACT,TOUCH_BLAST -> true;
             default -> false;
         };
     }
@@ -104,7 +106,15 @@ final class AnimeArtVisuals {
             Vec3 forward=end.subtract(start).normalize();
             return planeVolumeWeight(slashCenter(start,end,age,god),forward.cross(slashAxis(forward,god)));
         }
-        return supportWeight(e);
+        // A brief camera-facing contact burst has no bad viewing angle.
+        // Preserve the small physical first hit and target-attached anticipation.
+        if(e==MagicNetwork.Effect.DIVERGENT_HIT)
+            return visual.scale()<0 || (visual.scale()>=1&&visual.scale()<10)?0:1;
+        return switch(e){
+            case HAMON_PUNCH -> .10f;
+            case SPIRIT_IMPACT,BANKAI_GOLD_IMPACT,TOUCH_BLAST -> .22f;
+            default -> supportWeight(e);
+        };
     }
     static void submit(SubmitNodeCollector collector,PoseStack stack,Vec3 camera,List<SpellMaterials.Surface> all){
         var selected=all.stream().filter(s->supports(s.effect().effect())&&s.opacity()>0).toList();
@@ -188,6 +198,35 @@ final class AnimeArtVisuals {
                 boolean entry=v.effect()==MagicNetwork.Effect.INSTINCT_RISE;
                 RoseAuraVisuals.worldProfile(out,start,age,Math.min(.86f,fade*1.5f),entry?.58+.42*Math.min(1,age/46d):1,
                     1.00,2.70,.94,24);
+            }
+            case DIVERGENT_HIT -> {
+                // Negative = immediate cursed reinforcement; 1..9 = delayed
+                // Divergent Fist. Never render the anticipation/cancel packets
+                // as additional hits. Keep ordinary initial contact unchanged.
+                if(scale>=10||(scale>=0&&scale<1))return;
+                boolean cursed=scale<0;
+                double p=clamp(age/(cursed?16d:15d),0,1);
+                double burst=1-Math.pow(1-p,3);
+                double r=Math.abs(scale)*(.34+1.18*burst);
+                Vec3 toward=start.scale(-1).normalize();
+                billboard(out,start.add(toward.scale(.035)),r,
+                        tint(cursed?0xe23158:0x64b5ff,fade),cursed?CURSED_STRIKE:DIVERGENCE);
+            }
+            case HAMON_PUNCH -> {
+                double r=.36+Math.min(age,6)*.12;
+                billboard(out,start.lerp(end,.88),r,tint(0xffd15d,fade),HAMON_IMPACT);
+            }
+            case SPIRIT_IMPACT -> {
+                double r=(.65+Math.min(age*.16,3.8))*Math.max(1,distance/2.6);
+                billboard(out,start.add(0,.32,0),r*1.15,tint(0x6aeaff,fade*.93),SPIRIT_BURST);
+            }
+            case BANKAI_GOLD_IMPACT -> {
+                double r=Math.max(.3,scale),p=clamp((age+1)/12d,0,1);
+                billboard(out,start.add(0,r*.18,0),r*(.26+.94*p),tint(0xffbc49,fade),GOLD_IMPACT);
+            }
+            case TOUCH_BLAST -> {
+                double r=Math.max(.3,Math.abs(scale))*clamp((age+1)/10d,.1,1);
+                billboard(out,start.add(0,.45,0),r*1.18,tint(0xe84a87,fade),TOUCH_IMPACT);
             }
             case BLACK_FLASH_BURST -> billboard(out,start,.72+Math.min(age,12)*.13,
                     tint(0xff3045,fade*dev.maxmod.CurseBalance.flashIntensity()*(1-clamp(age/21d,0,1)*.60)),FLASH);

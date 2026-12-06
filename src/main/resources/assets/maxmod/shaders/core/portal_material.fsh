@@ -275,6 +275,56 @@ vec4 roseSprite() {
             color=mix(vec3(.009,.003,.012),vec3(.96,.018,.075),hot);
             color=mix(color,vec3(1.0,.50,.53),pow(hot,6.0)*flicker*.66);
             alpha=max((1.0-smoothstep(.10,.27,r))*.90,max(rays,hot*.95));
+        } else if(shape>=16.5){ // Artwork-first melee and heavy impact profiles
+            // Each authored silhouette is a short burst, not a sustained aura.
+            bool cursed=shape>=17.5&&shape<18.5;
+            bool divergent=shape<17.5;
+            bool hamon=shape>=18.5&&shape<19.5;
+            bool spirit=shape>=19.5&&shape<20.5;
+            bool gold=shape>=20.5&&shape<21.5;
+            float rays=0.0,edges=0.0;
+            int count=divergent?13:cursed?8:hamon?7:spirit?11:gold?14:9;
+            for(int i=0;i<14;i++){
+                if(i>=count)break;
+                float k=float(i),seed=k*2.399963;
+                float a=seed+(cursed?.24:.11)*sin(k*4.1);
+                vec2 dir=vec2(cos(a),sin(a));
+                float along=dot(q,dir),across=dot(q,vec2(-dir.y,dir.x));
+                float reach=.53+.39*roseHash(vec2(k,shape));
+                float u=clamp(along/reach,0.0,1.0);
+                float bend=(cursed?.13:.075)*sin(u*6.1+seed)*u
+                           +(cursed?.052:.024)*sin(u*17.0+clock*3.0+seed);
+                float width=(cursed?.12:hamon?.055:.083)*pow(max(0.0,1.0-u),.58);
+                float span=smoothstep(.04,.18,along)*(1.0-smoothstep(.90,1.0,u));
+                float d=abs(across-bend);
+                rays=max(rays,(1.0-smoothstep(width*.75,width+.019,d))*span);
+                edges=max(edges,(1.0-smoothstep(.012,.035,abs(d-width*.72)))*span);
+            }
+            float lobe=.34+.07*sin(theta*7.0)+.045*(flicker-.5);
+            float mass=1.0-smoothstep(lobe-.04,lobe+.065,r);
+            float arcR=hamon?.61:spirit?.78:gold?.72:.66;
+            float arc=(1.0-smoothstep(.018,.064,abs(r-arcR-.05*sin(theta*5.0+clock*.8))))
+                     *smoothstep(.20,.72,.5+.5*sin(theta*(hamon?3.0:5.0)+1.1));
+            float streak=smoothstep(.38,.86,flicker);
+            if(divergent||cursed){
+                // Dense near-black pressure core; bright blue for delayed
+                // divergence, crimson for immediate cursed reinforcement.
+                vec3 dark=cursed?vec3(.028,.004,.011):vec3(.009,.021,.055);
+                color=mix(dark,tint,clamp(edges*.88+arc*.68+streak*.18,0.0,1.0));
+                color=mix(color,cursed?vec3(1.0,.48,.58):vec3(.75,.92,1.0),
+                          pow(edges,5.0)*.66+pow(arc,5.0)*.32);
+                alpha=max(mass*.92,max(rays,arc*.70));
+            }else{
+                // Hamon: gold arcs; spiritual impact: pale cyan pressure;
+                // Bankai: incandescent gold fragments; explosive touch:
+                // compact magenta/orange blast rather than a plain ring.
+                vec3 dark=hamon?vec3(.30,.13,.009):spirit?vec3(.025,.18,.24):
+                          gold?vec3(.34,.105,.008):vec3(.26,.018,.085);
+                float center=1.0-smoothstep(.05,.31,r);
+                color=mix(dark,tint,.32+.68*streak);
+                color=mix(color,vec3(1.0,.96,.83),clamp(center*.83+pow(edges,4.0)*.71+arc*.64,0.0,1.0));
+                alpha=max(mass*(hamon?.58:.88),max(rays*.90,arc*.87));
+            }
         } else if(shape>15.5){ // Kamehameha: compact, round, concentrated energy
             float radius=.82;
             float contour=radius+.010*sin(theta*5.0+clock*3.5)+.007*sin(theta*11.0-clock*4.8);

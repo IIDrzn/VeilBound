@@ -1087,7 +1087,7 @@ public final class SpellVisuals {
         if (side.lengthSqr() < 0.1) side = new Vec3(1, 0, 0);
         Vec3 up = forward.cross(side).normalize();
         float support=AnimeArtVisuals.supportWeight(visual,start,end,time,fade);
-        if(AnimeArtVisuals.adaptive(visual.effect())&&support<=.002f)return;
+        if(support<=.002f)return;
         out.opacityScale(support);
         switch (visual.effect()) {
             case WIND_UPDRAFT, JET_STREAM_END, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION -> { }

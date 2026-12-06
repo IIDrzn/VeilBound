@@ -12,6 +12,10 @@ final class CombatMelee {
     static void attack(AttackEntityEvent e){
         if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||REPLAY.contains(p)||!(e.getTarget() instanceof LivingEntity target))return;
         if(CombatClashes.busy(p)){e.setCanceled(true);return;}
+        // Better Combat owns its native attack/combo context. Delaying and
+        // replaying Player.attack later loses that context (including offhand).
+        // Keep native hit/damage listeners; only bypass this optional queue.
+        if(net.neoforged.fml.ModList.get().isLoaded("bettercombat"))return;
         if(!CombatInteractionBalance.enabled()||!CombatInteractionBalance.linesEnabled()||!CombatInteractionBalance.clashesEnabled())return;
         if(!CombatClashes.valid(p,p.level())||!CombatInteractions.hostile(p,target)||!AdvancedMagic.canHit(p,target)||!p.hasLineOfSight(target))return;
         if(BloodMagic.active(p)||BankaiRelics.active(p)||HollowRebirth.active(p)||EyeMagic.manifested(p))return;

@@ -106,3 +106,10 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Getsuga (including dark/Hollow/Dangai variants) and God Split: primary curved artwork when face visible; existing thick slash and connected cutting edge fallback edge-on; correct diagonal, travel and impact timing.
 - [ ] Destructo Disc: horizontal serrated art from above/below; thin 3D edge from level angle, smooth blend; verify charge and flight separately.
 - [ ] Ordinary Kamehameha/sweep, Rosé, Black Flash, Divergent Fist and both Black Kamehameha variants remain unchanged. Check near-camera views, multiplayer, FPS and build.
+
+## Batch 0.72.41 — heavy contact effects and Better Combat initial compatibility
+- [ ] Divergent Fist: ordinary first impact remains subtle; target anticipation remains; delayed blue-black burst is primary 2D artwork, no old orb/rings; immediate cursed reinforcement is distinct crimson-black; cancel/miss does not create a second hit.
+- [ ] Hamon Overdrive contact: short gold rays and arc; spiritual impact, Bankai gold impact and Explosive Touch use distinct cyan/gold/magenta animated art with modest spatial support. Correct scale, timing, terrain occlusion and no quad borders.
+- [ ] Black Flash and attached fist visuals remain unchanged; Rosé and beam regression checks.
+- [ ] Without Better Combat: standard melee/clash behavior and relic ownership unchanged.
+- [ ] With Better Combat 3.2.2+26.2 NeoForge and required dependencies: Asauchi/Shikai/Bankai/Dangai combos and animation, no double or missing damage; test offhand, cooldown, divergent first/delayed hit, cursed reinforcement and Black Flash; verify skill casting and spell clashes. Native melee-clash queue intentionally bypassed when mod loaded. Record actual mod versions and log issues.
