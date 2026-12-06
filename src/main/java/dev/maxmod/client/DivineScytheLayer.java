@@ -56,24 +56,24 @@ public final class DivineScytheLayer extends RenderLayer<AvatarRenderState,Playe
         Spell spell=cast!=null&&cast.phase()==MagicNetwork.CastPhase.CHARGE?cast.spell():null;
         boolean blade=main&&charge>0&&spell==Spell.GOD_SPLIT_CUT;
         boolean sphere=main&&charge>0&&(spell==Spell.HAKAI||spell==Spell.DIVINE_RIFT);
-        boolean beam=charge>0&&spell==Spell.BLACK_KAMEHAMEHA;
+        boolean beam=charge!=0&&spell==Spell.BLACK_KAMEHAMEHA;
         if(rose<=0&&!blade&&!sphere&&!beam)return;
         stack.pushPose();arm.translateAndRotate(stack);
-        SpellGeometry.submit(collector,stack,spell==Spell.HAKAI&&sphere?PortalMaterials.HAKAI:PortalMaterials.DIVINE,(pose,vertices)->{
+        SpellGeometry.submit(collector,stack,spell==Spell.HAKAI&&sphere?PortalMaterials.HAKAI:beam&&charge<0?PortalMaterials.BLACK_KI_BASE:PortalMaterials.DIVINE,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,0);
-            if(rose>0||beam)handShell(out,time,Math.max(rose*.42f,beam?.74f:0));
+            if(rose>0||beam)handShell(out,time,Math.max(rose*.42f,beam?.74f:0),beam&&charge<0);
             if(blade)handBlade(out,Math.clamp((now-cast.start()+1)/5f,.18f,1));
             if(sphere)chargeOrb(out,time,spell==Spell.HAKAI?.22:.16);
         });
         stack.popPose();
     }
     private static int tint(int rgb,double alpha){return ((int)(255*Math.clamp(alpha,0,1))<<24)|(rgb&0xffffff);}
-    private static void handShell(SpellSurfaces.Writer out,float time,float strength){
+    private static void handShell(SpellSurfaces.Writer out,float time,float strength,boolean base){
         for(int shell=0;shell<2;shell++)for(int y=0;y<10;y++)for(int x=0;x<20;x++)for(int k=0;k<4;k++){
             double t=(y+(k>=2?1:0))/10d,a=(x+(k==1||k==2?1:0))*Math.TAU/20;
             double r=(.135+shell*.025)*(1+.08*Math.sin(a*3+t*9-time*.15));
             double alpha=strength*Math.sin(Math.PI*t)*(.72-shell*.24);
-            out.vertex(new Vec3(r*Math.cos(a),.32+t*.29,r*Math.sin(a)),tint(shell==0?0x43213f:0xee76a9,alpha),(float)(a/Math.TAU),(float)t);
+            out.vertex(new Vec3(r*Math.cos(a),.32+t*.29,r*Math.sin(a)),tint(base?(shell==0?0x171044:0xb1a6ff):(shell==0?0x43213f:0xee76a9),alpha),(float)(a/Math.TAU),(float)t);
         }
     }
     private static void handBlade(SpellSurfaces.Writer out,float growth){

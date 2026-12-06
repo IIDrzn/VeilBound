@@ -320,6 +320,16 @@ public enum Spell {
         this.description = description;
     }
 
+    /** UI grouping only: do not change mechanical form, cooldown or accessory rules. */
+    public Category displayCategory() {
+        return switch (this) {
+            case KI_FLIGHT, DIVINE_ENERGY_SCYTHE -> Category.TOGGLES;
+            case THE_WORLD -> Category.ULTIMATES;
+            case SPEED_DEMON -> Category.UTILITY;
+            default -> category;
+        };
+    }
+
     public enum Category {
         COMBAT("Combat"), UTILITY("Utility"), TOGGLES("Toggles"), FORMS("Forms"), ULTIMATES("Ultimates"), PASSIVES("Passives"), CLASS("Class");
 

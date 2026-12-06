@@ -2185,8 +2185,8 @@ public final class SpellVisuals {
             case DRAGON_WISH -> {if(visual.scale()>2.5f)superDragon(pose,out,start,time,fade);else wishDragon(pose,out,start,time,fade,visual.scale()>1.5f);}
             case GATE_PORTAL -> gateRift(pose,out,start,visual, tick+time%1);
             case DIVINE_CHARGE -> {
-                double r=.24+.10*visual.scale();boolean hakai=visual.scale()>1;
-                int dark=hakai?0x210d38:0x451033,hot=hakai?0xb76afc:0xff7ebd;
+                double r=.24+.10*Math.abs(visual.scale());boolean hakai=visual.scale()>1,base=visual.scale()<0;
+                int dark=base?0x14103e:hakai?0x210d38:0x451033,hot=base?0x9b91ff:hakai?0xb76afc:0xff7ebd;
                 energyOrb(pose,out,start,r,time,dark,hot,fade);
                 for(int k=0;k<4;k++){double a=k*Math.TAU/4+time*.09;Vec3 x=side.scale(Math.cos(a)).add(up.scale(Math.sin(a))),y=forward.cross(x);ring(pose,out,start,x,y,forward,r*(1.35+k*.12),shade(hot,fade*.44f));}
                 for(int k=0;k<8;k++){double a=k*2.39996+time*.13;Vec3 d=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));Vec3 at=start.add(d.scale(r*(1.5+.22*Math.sin(time*.3+k))));strand(pose,out,at,start.add(d.scale(r*.7)),forward,.024,.005,shade(0xffd6eb,fade*.85f));}
@@ -2199,13 +2199,28 @@ public final class SpellVisuals {
             }
             case GOD_SPLIT -> divineCrescent(out,start,end,forward,side,up,time,fade,visual.scale());
             case BLACK_KI_BEAM -> {
-                double r=Math.max(.15,visual.scale()),reach=Math.min(1,(time+1)/4d);Vec3 tip=start.lerp(end,reach);
-                smoothBeam(out,start,tip,side,up,r*1.30,time,0x4a103b,fade*.38f,.12);
-                smoothBeam(out,start,tip,side,up,r,time,0xac2c78,fade*.94f,.09);
-                smoothBeam(out,start,tip,side,up,r*.62,time,0xf05fac,fade*.92f,.055);
-                smoothBeam(out,start,tip,side,up,r*.24,time,0xffe3ef,fade,0);
-                for(int k=0;k<4;k++){Vec3 prev=null;for(int i=0;i<=54;i++){double t=i/54d,a=t*Math.TAU*4-time*.4+k*Math.TAU/4;Vec3 radial=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));Vec3 next=start.lerp(tip,t).add(radial.scale(r*(1.04+.08*Math.sin(t*25-time*.3))));if(prev!=null)strand(pose,out,prev,next,radial,.035,.035,shade(0xffabd7,fade*.76f));prev=next;}}
-                if(reach>=1)energyOrb(pose,out,tip,r*.60,time,0x641446,0xffb1d9,fade*.78f);
+                boolean rose=visual.scale()>0;
+                double r=Math.max(.15,Math.abs(visual.scale())),reach=Math.min(1,(time+1)/4d);
+                Vec3 tip=start.lerp(end,reach);
+                int dark=rose?0x4a103b:0x171044,mid=rose?0xcf307d:0x5545b4,bright=rose?0xff71bc:0xb1a6ff,white=rose?0xffe7f4:0xf2efff;
+                smoothBeam(out,start,tip,side,up,r*1.26,time,dark,fade*.53f,.10);
+                smoothBeam(out,start,tip,side,up,r,time,mid,fade*.96f,.075);
+                smoothBeam(out,start,tip,side,up,r*.76,time,bright,fade,.035);
+                smoothBeam(out,start,tip,side,up,r*.51,time,white,fade,0);
+                // Rosé is a ragged, forward-streaming flame sheath; base is concentrated violet light.
+                int streams=rose?10:4;
+                for(int k=0;k<streams;k++){
+                    Vec3 prev=null;
+                    for(int i=0;i<=48;i++){
+                        double t=i/48d,a=t*Math.TAU*(rose?2.2:3.0)-time*(rose?.61:.24)+k*Math.TAU/streams;
+                        Vec3 radial=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                        double rr=r*(1.04+(rose?.19:.045)*Math.sin(t*(rose?35:21)-time*.55+k));
+                        Vec3 next=start.lerp(tip,t).add(radial.scale(rr));
+                        if(prev!=null)strand(pose,out,prev,next,radial,rose?.065:.026,.006,shade(bright,fade*.78f));
+                        prev=next;
+                    }
+                }
+                if(reach>=1)energyOrb(pose,out,tip,r*.78,time,dark,white,fade*.86f);
             }
             case ROSE_AURA -> roseAura(pose,out,start,time,fade,Math.max(.75,start.distanceTo(end)/2.8));
             case DIVINE_SCYTHE -> { } // Actual hand-mounted geometry is submitted by DivineScytheLayer.
@@ -2238,38 +2253,42 @@ public final class SpellVisuals {
         }
     }
     private static void roseAura(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale){
-        // Narrow, asymmetrical pressure silhouette. Keep the player's face and skin visible.
-        double width=.70*scale,height=2.76*scale;
-        double reveal=Math.clamp((time+2)/20d,.12,1);
-        width*=.72+.28*reveal;
-        height*=.65+.35*reveal;
-        int steps=feet.lengthSqr()>36*36?20:32,rows=16;
-        for(int shell=0;shell<3;shell++)for(int y=0;y<rows;y++)for(int x=0;x<steps;x++)for(int k=0;k<4;k++){
-            double t=(y+(k>=2?1:0))/(double)rows,a=(x+(k==1||k==2?1:0))*Math.TAU/steps;
-            double shape=Math.sqrt(Math.min(1,t*8))*Math.pow(1-t,.37);
-            double fold=.10*Math.sin(a*5+t*8-time*.14)+.07*Math.sin(a*9-t*13+time*.22+shell*1.8);
-            double r=width*(.78+shell*.115)*shape*(1+fold);
-            double h=height*t*(.96+.06*Math.sin(a*3+time*.07)*t);
-            float opacity=(float)(fade*Math.pow(Math.sin(Math.PI*t),.8)*(.37-shell*.09));
-            int color=shell==0?0x43213f:shell==1?0xb74478:0xee76a9;
-            out.vertex(feet.add(Math.cos(a)*r,h-.035,Math.sin(a)*r),shade(color,opacity),(float)(a/Math.TAU),(float)t);
-        }
-        // Seven separate folded ribbons, with tapered geometry and independently drifting masks.
-        for(int i=0;i<7;i++){
-            double angle=i*2.399963+time*.012,phase=time*.12+i*1.91;
-            double h=height*(.80+.16*Math.sin(phase)),baseR=width*(.88+.10*Math.sin(phase*.7));
-            for(int j=0;j<24;j++)for(int k=0;k<4;k++){
-                double t=(j+(k>=2?1:0))/24d,edge=k==1||k==2?1:-1;
-                double a=angle+.46*t+.14*Math.sin(t*5+phase),r=baseR*(.92+.26*Math.sin(Math.PI*t))*(1-.53*t*t);
-                Vec3 tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
-                double w=.125*scale*Math.pow(Math.sin(Math.PI*t),.75);
-                float alpha=(float)(fade*Math.sin(Math.PI*t)*(.72+.14*Math.sin(phase+t*4)));
-                Vec3 point=feet.add(Math.cos(a)*r,h*t,Math.sin(a)*r).add(tangent.scale(w*edge));
-                out.vertex(point,shade(edge>0?0xffd2e5:0x43213f,alpha),(float)((edge+1)*.5),(float)(t*1.8+i*.17));
+        // No enclosing shells: separately rooted, tapered 3D flame tongues leave gaps at every height.
+        double reveal=Math.clamp((time+2)/18d,.15,1);
+        boolean distant=feet.lengthSqr()>36*36;
+        for(int layer=0;layer<3;layer++){
+            int count=distant? (layer==0?6:layer==1?7:8) : (layer==0?9:layer==1?12:15);
+            int rows=distant?12:22,sides=8;
+            double radius=(layer==0?.38:layer==1?.62:.82)*scale;
+            double maxH=(layer==0?1.85:layer==1?2.55:3.28)*scale;
+            for(int i=0;i<count;i++){
+                double seed=i*2.399963+layer*1.12,phase=time*(.12+layer*.045)+seed;
+                double a0=seed+layer*.19;
+                double h=maxH*(.54+.40*(.5+.5*Math.sin(phase))+.09*Math.sin(seed*3.2))*reveal;
+                double baseY=(layer==0?.18+(i%3)*.26:layer==1?.06:.03)*scale;
+                double width=(layer==0?.105:layer==1?.21:.18)*scale*(.75+.25*Math.sin(seed*2.1));
+                for(int y=0;y<rows;y++)for(int x=0;x<sides;x++)for(int k=0;k<4;k++){
+                    double t=(y+(k>=2?1:0))/(double)rows,u=(x+(k==1||k==2?1:0))/(double)sides;
+                    double a=a0+.24*t*Math.sin(phase*.7)+.12*Math.sin(t*10+phase);
+                    double r=radius*(.84+.32*Math.sin(t*Math.PI*.82)+.24*t)+.10*scale*Math.sin(t*8+phase)*t;
+                    double taper=Math.pow(Math.max(0,1-t),.72)*Math.min(1,.20+t*7);
+                    double az=u*Math.TAU;
+                    Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a)),tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
+                    Vec3 point=feet.add(radial.scale(r)).add(0,baseY+h*t,0)
+                            .add(tangent.scale(Math.cos(az)*width*taper)).add(radial.scale(Math.sin(az)*width*.46*taper));
+                    float alpha=(float)(fade*(layer==0?.88:layer==1?.78:.72)*Math.min(1,t*8+.1));
+                    int color=layer==0?0xffd2e5:layer==1?0xb74478:0x43213f;
+                    // Map cross-section to a continuous repeating mask, keeping both faces legible.
+                    out.vertex(point,shade(color,alpha),(float)(.5+.5*Math.cos(az)),(float)t);
+                }
             }
-            double drift=(time*.031+i*.147)%1,a=angle+.30*drift;
-            Vec3 p=feet.add(Math.cos(a)*width*(1.12-.4*drift),height*drift,Math.sin(a)*width*(1.12-.4*drift));
-            strand(pose,out,p,p.add(0,.15+.16*drift,0),new Vec3(-Math.sin(a),0,Math.cos(a)),.014*scale,.002,shade(0xffd2e5,fade*.68f*(float)Math.sin(drift*Math.PI)));
+        }
+        // Sparse drifting motes, not a continuous cylinder of colored glass.
+        for(int i=0;i<(distant?8:22);i++){
+            double seed=i*2.399963,t=(time*.047+i*.137)%1,a=seed+.31*t;
+            double r=scale*(.58+.54*t),h=scale*(.22+2.8*t);
+            Vec3 p=feet.add(Math.cos(a)*r,h,Math.sin(a)*r);
+            strand(pose,out,p,p.add(.045*Math.cos(a),.09+.18*t,.045*Math.sin(a)),new Vec3(-Math.sin(a),0,Math.cos(a)),.012*scale,.001,shade(0xffd2e5,fade*.80f*(float)Math.sin(Math.PI*t)));
         }
     }
     private static void divineCrescent(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){

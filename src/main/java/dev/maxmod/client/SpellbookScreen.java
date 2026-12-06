@@ -22,6 +22,7 @@ final class SpellbookScreen extends MatrixScreen {
     private static final int SPELLS_PER_PAGE = 5;
     private static Spell.Category lastCategory = Spell.Category.COMBAT;
     private static String lastFilter;
+    private static final java.util.EnumMap<Spell.Category,String> SECTION_FILTERS = new java.util.EnumMap<>(Spell.Category.class);
     private static int lastPage;
     private Spell.Category category;
     private final FilterDropdown<String> dropdown = new FilterDropdown<>(value -> value == null
@@ -54,14 +55,15 @@ final class SpellbookScreen extends MatrixScreen {
             default -> lastCategory;
         };
         if (section != MatrixNavigation.Section.TECHNIQUES) page = 0;
+        filter = SECTION_FILTERS.get(category);
         spells = spellsFor(category, filter);
     }
 
     @Override
     protected void init() {
         super.init();
-        if (!java.util.Objects.equals(filter,lastFilter)) {
-            filter=lastFilter;page=0;selected=null;selectedAlternate=false;
+        if (!java.util.Objects.equals(filter,SECTION_FILTERS.get(category))) {
+            filter=SECTION_FILTERS.get(category);page=0;selected=null;selectedAlternate=false;
         }
         dropdown.close();
         dragging = dragged = false;
@@ -167,13 +169,19 @@ final class SpellbookScreen extends MatrixScreen {
     }
 
     private java.util.List<String> filters() {
-        return Arrays.stream(Spell.values()).filter(spell -> !spell.retired() && MagicClient.knows(spell))
+        return Arrays.stream(Spell.values()).filter(spell -> visibleIn(spell, category))
                 .flatMap(spell -> java.util.stream.Stream.of(spell.school().label, spell.element().label))
                 .distinct().sorted().toList();
     }
 
+    private static boolean visibleIn(Spell spell,Spell.Category category) {
+        return !spell.retired() && spell != Spell.SENBONZAKURA_KAGEYOSHI
+                && (dev.maxmod.PlayerClass.ENABLED || spell.category != Spell.Category.CLASS)
+                && spell.displayCategory() == category && MagicClient.knows(spell);
+    }
+
     private static Spell[] spellsFor(Spell.Category category, String filter) {
-        return Arrays.stream(Spell.values()).filter(spell -> spell.category == category && spell != Spell.BLACK_INFERNAL_MANIFESTATION && MagicClient.knows(spell))
+        return Arrays.stream(Spell.values()).filter(spell -> visibleIn(spell,category))
                 .filter(spell -> filter == null || filter.equals(spell.school().label) || filter.equals(spell.element().label))
                 .sorted(Comparator.comparing(spell -> spell.tier)).toArray(Spell[]::new);
     }
@@ -226,7 +234,8 @@ final class SpellbookScreen extends MatrixScreen {
 
     private void selectFilter(String value) {
         filter = value;
-        lastFilter = value;
+        if(value==null)SECTION_FILTERS.remove(category);else SECTION_FILTERS.put(category,value);
+        if(section==MatrixNavigation.Section.TECHNIQUES)lastFilter=value;
         page = 0;
         selected = null;
         refreshRows();
@@ -248,6 +257,8 @@ final class SpellbookScreen extends MatrixScreen {
             int y = top + 25;
             addRenderableWidget(new Entry(x, y, tabWidth, 17, Component.literal(tab.label), button -> {
                 category = tab;
+                filter = SECTION_FILTERS.get(tab);
+                dropdown.close();
                 page = 0;
                 selected = null;
                 refreshRows();
@@ -334,7 +345,7 @@ final class SpellbookScreen extends MatrixScreen {
             lastFilter = filter;
             lastPage = page;
         }
-        if (selected != null && !MagicClient.knows(selected)) selected = null;
+        if (selected != null && (!visibleIn(selected,category) || !Arrays.asList(spells).contains(selected))) {selected = null;selectedAlternate=false;}
         for (int i = 0; i < rows.length; i++) {
             Spell spell = spellAt(i);
             Entry row = rows[i];

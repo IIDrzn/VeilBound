@@ -128,7 +128,7 @@ vec4 riftDepth(vec2 projected) {
 }
 #endif
 
-#if defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON)
+#if defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON) || defined(BLACK_KI_BASE) || defined(ROSE_FLAME)
 // Five separate animated depth samples; normalized explicit UVs for primary
 // surfaces, vertex color encodes dark body / intermediate / bright edge roles.
 vec4 divineDepth(vec2 projected) {
@@ -158,7 +158,25 @@ vec4 divineDepth(vec2 projected) {
     vec3 pigment = vec3(.46,.075,.28);
     vec3 peak = vec3(1.0,.60,.82);
     float alpha = surfaceColor.a;
-#ifdef HAKAI_DEPTH
+#ifdef BLACK_KI_BASE
+    ink = vec3(.012,.008,.047);
+    pigment = vec3(.22,.16,.63);
+    peak = vec3(.83,.84,1.0);
+#elif defined(ROSE_FLAME)
+    // Continuous tongue UV: u across the lobe, v up its length.
+    float h=clamp(uv.y,0.0,1.0);
+    float rim=abs(uv.x-.5)*2.0;
+    float breakup=smoothstep(.23+h*.20,.65,field*.72+structural*.40);
+    float filament=smoothstep(.47,.86,structural*.75+middle*.35);
+    float edge=1.0-smoothstep(.62,1.0,rim);
+    float tip=1.0-smoothstep(.78,1.0,h);
+    vec3 purple=vec3(.16,.018,.38),magenta=vec3(.75,.036,.39);
+    vec3 rose=mix(purple,magenta,smoothstep(.22,.85,field));
+    rose=mix(rose,vec3(1.0,.50,.77),filament*.78);
+    rose=mix(rose,vec3(1.0,.89,.96),pow(filament,5.0)*smoothstep(.64,1.0,role)*.86);
+    float alphaFlame=surfaceColor.a*edge*tip*breakup;
+    return vec4(mix(vec3(.035,.006,.078),rose,.66+.34*field),alphaFlame);
+#elif defined(HAKAI_DEPTH)
     ink = vec3(.014,.005,.034);
     pigment = vec3(.32,.09,.62);
     peak = vec3(.83,.53,1.0);
@@ -208,7 +226,7 @@ void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
 #ifdef DIVERGENT_FIST
     vec4 color = fistFlame(projected);
-#elif defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON)
+#elif defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON) || defined(BLACK_KI_BASE) || defined(ROSE_FLAME)
     vec4 color = divineDepth(projected);
 #elif defined(MUGETSU_WAVE)
     vec2 travel = rayTravel(surfaceUV);

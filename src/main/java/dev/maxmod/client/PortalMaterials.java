@@ -37,6 +37,10 @@ final class PortalMaterials {
     private static final RenderPipeline WIND_PIPELINE = pipeline("wind_pressure", "WIND_PRESSURE", false);
     private static final RenderPipeline RIFT_PIPELINE = pipeline("spell_rift", "RIFT_DEPTH", false);
 
+    private static final RenderPipeline BLACK_KI_BASE_PIPELINE = pipeline("black_ki_base", "BLACK_KI_BASE", false);
+    private static final RenderPipeline ROSE_FLAME_PIPELINE = pipeline("rose_flame", "ROSE_FLAME", false);
+    static final RenderType BLACK_KI_BASE = layer("black_ki_base", BLACK_KI_BASE_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/current", false);
+    static final RenderType ROSE_FLAME = layer("rose_flame", ROSE_FLAME_PIPELINE, "effect/surfaces/ember", "effect/surfaces/current", false);
     private static final RenderPipeline DIVINE_PIPELINE = pipeline("divine_current", "DIVINE_CURRENT", false);
     private static final RenderPipeline DIVINE_RIFT_PIPELINE = pipeline("divine_rift", "DIVINE_RIFT", false);
     private static final RenderPipeline HAKAI_PIPELINE = pipeline("hakai_depth", "HAKAI_DEPTH", false);
@@ -125,6 +129,8 @@ final class PortalMaterials {
         event.registerPipeline(STEAM_PIPELINE);
         event.registerPipeline(WATER_PIPELINE);
         event.registerPipeline(RIFT_PIPELINE);
+        event.registerPipeline(BLACK_KI_BASE_PIPELINE);
+        event.registerPipeline(ROSE_FLAME_PIPELINE);
         event.registerPipeline(DIVINE_PIPELINE);
         event.registerPipeline(DIVINE_RIFT_PIPELINE);
         event.registerPipeline(HAKAI_PIPELINE);
