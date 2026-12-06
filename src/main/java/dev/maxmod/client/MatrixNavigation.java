@@ -7,6 +7,7 @@ final class MatrixNavigation {
     enum Section {
         OVERVIEW("Overview", "◉"),
         TECHNIQUES("Techniques", "✦"),
+        FIGHTING_STYLE("Fighting Style", "✊"),
         LOADOUTS("Loadouts", "▤"),
         PASSIVES("Passives", "◆"),
         FORMS("Forms", "▲"),
@@ -67,6 +68,7 @@ final class MatrixNavigation {
             case OVERVIEW -> new MatrixOverviewScreen(this);
             case TECHNIQUES, PASSIVES, FORMS -> new SpellbookScreen(this, section);
             case LOADOUTS -> new MatrixLoadoutsScreen(this);
+            case FIGHTING_STYLE -> new FightingStyleScreen(this);
             case VOWS -> new BindingVowScreen(this);
             case CODEX -> new VeilCodexScreen(this);
             case RITUALS -> new RitualJournalScreen(this);

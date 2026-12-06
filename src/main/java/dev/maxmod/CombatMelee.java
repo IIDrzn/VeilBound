@@ -9,6 +9,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 /** Queue only eligible opposing supernatural melee; preserve the native attack event/damage pipeline. */
 final class CombatMelee {
     private static final Set<ServerPlayer> REPLAY=Collections.newSetFromMap(new WeakHashMap<>());
+    static boolean replaying(ServerPlayer player){return REPLAY.contains(player);}
     static void attack(AttackEntityEvent e){
         if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||REPLAY.contains(p)||!(e.getTarget() instanceof LivingEntity target))return;
         if(CombatClashes.busy(p)){e.setCanceled(true);return;}

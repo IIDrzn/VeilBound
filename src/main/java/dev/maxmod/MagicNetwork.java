@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("82");
+        var registrar = event.registrar("83");
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
@@ -93,6 +93,15 @@ public final class MagicNetwork {
         });
         registrar.playToClient(Journal.TYPE, Journal.CODEC, (journal, context) -> {
             if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.RitualJournalScreen.open(journal.discoveries());
+        });
+        registrar.playToServer(StyleChoice.TYPE,StyleChoice.CODEC,(choice,context)->{
+            if(context.player() instanceof ServerPlayer p)FightingStyles.select(p,choice.id());
+        });
+        registrar.playToClient(StyleSelection.TYPE,StyleSelection.CODEC,(choice,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(choice);
+        });
+        registrar.playToClient(StyleStrike.TYPE,StyleStrike.CODEC,(strike,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(strike);
         });
         registrar.playToServer(DefenseInput.TYPE,DefenseInput.CODEC,(input,context)->{
             if(context.player() instanceof ServerPlayer player)CombatControls.input(player,input);
@@ -575,6 +584,26 @@ public final class MagicNetwork {
                     return new Sensed(buffer.readVarIntArray(channel == Sense.PESQUISA ? 65536 : 10), channel);
                 });
         @Override public Type<Sensed> type() { return TYPE; }
+    }
+
+    public record StyleChoice(String id) implements CustomPacketPayload {
+        static final Type<StyleChoice> TYPE=MagicNetwork.type("style_choice");
+        static final StreamCodec<FriendlyByteBuf,StyleChoice> CODEC=StreamCodec.of(
+            (b,p)->b.writeUtf(p.id,32),b->new StyleChoice(b.readUtf(32)));
+        @Override public Type<StyleChoice> type(){return TYPE;}
+    }
+    public record StyleSelection(String id) implements CustomPacketPayload {
+        static final Type<StyleSelection> TYPE=MagicNetwork.type("style_selection");
+        static final StreamCodec<FriendlyByteBuf,StyleSelection> CODEC=StreamCodec.of(
+            (b,p)->b.writeUtf(p.id,32),b->new StyleSelection(b.readUtf(32)));
+        @Override public Type<StyleSelection> type(){return TYPE;}
+    }
+    public record StyleStrike(int entityId,String id,int step,int ticks) implements CustomPacketPayload {
+        static final Type<StyleStrike> TYPE=MagicNetwork.type("style_strike");
+        static final StreamCodec<FriendlyByteBuf,StyleStrike> CODEC=StreamCodec.of(
+            (b,p)->b.writeVarInt(p.entityId).writeUtf(p.id,32).writeVarInt(p.step).writeVarInt(p.ticks),
+            b->new StyleStrike(b.readVarInt(),b.readUtf(32),b.readVarInt(),b.readVarInt()));
+        @Override public Type<StyleStrike> type(){return TYPE;}
     }
 
     public enum DefenseAction { DODGE, GUARD, RELEASE, SELECT }

@@ -15,6 +15,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class GameRendererMixin {
     @Shadow @Final private CrossFrameResourcePool resourcePool;
 
+    // Walking bob rotates the view after Camera alignment and makes a
+    // geometrically locked target oscillate around a fixed reticle.
+    // Preserve the player's normal video option and hurt effects.
+    @Inject(method="bobView",at=@At("HEAD"),cancellable=true)
+    private void veilBound$stableLockView(CallbackInfo callback){
+        var game=net.minecraft.client.Minecraft.getInstance();
+        if(dev.maxmod.client.MagicClient.ownsLockLook()
+                &&game.options.getCameraType()==net.minecraft.client.CameraType.FIRST_PERSON)callback.cancel();
+    }
+
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void maxmod$centipedeVision(DeltaTracker time, CallbackInfo callback) {
         CentipedeScreen.render(time.getGameTimeDeltaPartialTick(false), resourcePool);

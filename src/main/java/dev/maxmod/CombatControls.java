@@ -38,6 +38,7 @@ final class CombatControls {
     static void sync(ServerPlayer p){
         Spell spell=selected(p);
         PacketDistributor.sendToPlayer(p,new MagicNetwork.DodgeSelection(spell==null?-1:spell.ordinal(),alternate(p)));
+        FightingStyles.sync(p);
     }
     private static boolean valid(ServerPlayer p){
         return p.isAlive()&&!p.isSpectator()&&!p.isSleeping()&&!CombatClashes.busy(p)
@@ -97,11 +98,13 @@ final class CombatControls {
             }
             case GUARD -> {
                 if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()){
+                    FightingStyles.interrupt(p);
                     s.guardUntil=now+12;publish(p,s,true);
                 }
             }
             case DODGE -> {
                 if(s.lastDodge==now||s.readyAt>now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p))return;
+                FightingStyles.interrupt(p);
                 s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&15;
                 Spell spell=selected(p);Vec3 from=p.position();
                 if(spell!=null){

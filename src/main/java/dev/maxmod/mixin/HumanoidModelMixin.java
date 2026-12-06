@@ -26,6 +26,22 @@ abstract class HumanoidModelMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void maxmod$castPose(net.minecraft.client.renderer.entity.state.HumanoidRenderState state, CallbackInfo callback) {
+        maxmod$abilityPose(state);
+        if(!(state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar)
+                ||state.isFallFlying||state.isVisuallySwimming)return;
+        var game=net.minecraft.client.Minecraft.getInstance();
+        if(game.level==null||!(game.level.getEntity(avatar.id) instanceof Player player)
+                ||player.isPassenger()||MagicClient.clashPose(avatar.id)!=null
+                ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0)return;
+        var strike=MagicClient.stylePose(avatar.id,avatar.partialTick);
+        if(strike!=null&&MagicClient.pose(avatar.id)==null&&player.getMainHandItem().isEmpty()
+                &&player.getOffhandItem().isEmpty())
+            dev.maxmod.client.FightingStylePose.apply(player,strike,body,head,rightArm,leftArm,rightLeg,leftLeg);
+        float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
+        if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
+    }
+
+    private void maxmod$abilityPose(net.minecraft.client.renderer.entity.state.HumanoidRenderState state) {
         if (!(state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar)
                 || state.isFallFlying || state.isVisuallySwimming) return;
         var game = net.minecraft.client.Minecraft.getInstance();
@@ -50,11 +66,6 @@ abstract class HumanoidModelMixin {
         float dodge = MagicClient.dodge(avatar.id, Mth.frac(state.ageInTicks));
         if (dodge != 0) {
             dev.maxmod.client.InstinctDodgePose.apply(dodge, body, head, rightArm, leftArm, rightLeg, leftLeg);
-            return;
-        }
-        float guard=MagicClient.guardBlend(avatar.id,Mth.frac(state.ageInTicks));
-        if(guard>.002f&&!player.isPassenger()){
-            dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
             return;
         }
         if (dev.maxmod.client.BankaiRelicLayer.poseRaikoben(avatar.id, state.bodyRot,

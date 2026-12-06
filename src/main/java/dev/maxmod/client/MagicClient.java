@@ -261,8 +261,14 @@ public final class MagicClient {
         beam |= event.getEntity().level().getGameTime() < chargeLockUntil;
         boolean kneeling = event.getEntity().onGround() && centipedeKneel(event.getEntity().getId(),
                 event.getEntity().level().getGameTime()) > .04;
-        if (!beam && !kneeling && !motionLocked() && event.getEntity().level().getGameTime() >= voidUntil) return;
         var input = event.getInput();
+        if (!beam && !kneeling && !motionLocked() && event.getEntity().level().getGameTime() >= voidUntil) {
+            var game=Minecraft.getInstance();
+            // Align once BEFORE vanilla movement consumes yaw. A/D then use
+            // vanilla tangential movement naturally; no second input remapping.
+            if(event.getEntity()==game.player&&ownsLockLook())faceLockedTarget(game);
+            return;
+        }
         ((dev.maxmod.mixin.ClientInputAccessor) input).maxmod$setMoveVector(net.minecraft.world.phys.Vec2.ZERO);
         var keys = input.keyPresses;
         input.keyPresses = new net.minecraft.world.entity.player.Input(false, false, false, false, false, keys.shift(), false);
@@ -318,6 +324,8 @@ public final class MagicClient {
         if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
                 || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
             releasePendant();
+        STYLE_ANIMATIONS.entrySet().removeIf(entry->now>entry.getValue().start()+entry.getValue().ticks()+3
+                ||game.level.getEntity(entry.getKey())==null);
         GUARDS.entrySet().removeIf(entry->entry.getValue().blend(now)<=0&&now>entry.getValue().changed()+5
                 ||game.level.getEntity(entry.getKey())==null&&now>entry.getValue().expires()+5);
         CLASH_POSES.entrySet().removeIf(entry -> now < entry.getValue().received() || now - entry.getValue().received() > 12
@@ -373,7 +381,6 @@ public final class MagicClient {
         if (consumePress(LOCK) && !lockHeld) send(MagicNetwork.Control.LOCK);
         lockHeld = LOCK.isDown();
         if (consumePress(PENDANT_BOW) && bowSlot == -1) startPendant(PENDANT_BOW);
-        faceLockedTarget(game);
         if (BOOK.consumeClick()) {
             MatrixNavigation.open(MatrixNavigation.Section.TECHNIQUES);
             return;
@@ -496,44 +503,118 @@ public final class MagicClient {
     }
 
     private static LivingEntity lockedTarget(Minecraft game) {
-        return game.level.getEntity(targetId) instanceof LivingEntity target && target.isAlive() ? target : null;
+        return game.level != null && game.level.getEntity(targetId) instanceof LivingEntity target && target.isAlive() ? target : null;
     }
 
     /** Let target lock own the look axes, instead of fighting mouse input each tick. */
     public static boolean ownsLockLook(){
         var game=Minecraft.getInstance();
         return game.level!=null&&game.player!=null&&game.player.isAlive()&&game.gui.screen()==null
-                &&!motionLocked()&&lockedTarget(game)!=null;
+                &&game.isWindowActive()&&!game.player.isSpectator()&&!game.player.isSleeping()
+                &&!game.player.isPassenger()&&!game.player.isFallFlying()&&!motionLocked()
+                &&starterUnlocked()&&previousClashCamera==null
+                &&(clashStatus==null||game.level.getGameTime()-clashReceived>12)
+                &&lockedTarget(game)!=null;
     }
-    private static float lockStep(float current,float target,boolean pitch){
-        float error=Mth.wrapDegrees(target-current),abs=Math.abs(error);
-        // Small residual motion is damped; large turns after a blink catch up
-        // rapidly. Do not write previous-frame rotation: vanilla interpolates it.
-        if(abs<.12f)return current;
-        float gain=Mth.lerp(Mth.clamp((abs-3f)/65f,0,1),.26f,.82f);
-        float step=Mth.clamp(error*gain,pitch?-40f:-72f,pitch?40f:72f);
-        return current+step;
+    public record LockLook(float yaw,float pitch) {}
+    private static LivingEntity renderedLockTarget;
+    private static net.minecraft.client.player.LocalPlayer renderedLockPlayer;
+    private static long lockAcquiredNanos;
+    private static float lockInitialYawOffset,lockInitialPitchOffset;
+
+    public static void clearRenderedLock(){
+        renderedLockTarget=null;renderedLockPlayer=null;lockAcquiredNanos=0;
+        lockInitialYawOffset=lockInitialPitchOffset=0;
     }
+
+    private static LockLook lockAim(Minecraft game,LivingEntity target,float partial,Vec3 origin){
+        // Use the same entity interpolation as the world renderer and the
+        // actual camera origin (including the vanilla eye-height interpolation).
+        Vec3 aim=target.getBoundingBox().getCenter()
+                .add(target.getPosition(partial).subtract(target.position()))
+                .add(0,target.getBbHeight()*.22,0).subtract(origin);
+        aim=dev.maxmod.RotatedGravity.toLocal(aim,((dev.maxmod.RotatedGravity)game.player).veilBound$gravityAxis());
+        float yaw=aim.horizontalDistance()<1e-5?game.player.getYRot():(float)LockLookSmoothing.yaw(aim.x,aim.z);
+        float pitch=aim.lengthSqr()<1e-8?game.player.getXRot():
+                (float)-Math.toDegrees(Math.atan2(aim.y,aim.horizontalDistance()));
+        return new LockLook(yaw,pitch);
+    }
+
+    /** Exact geometric tracking after a one-time acquisition blend. */
+    public static LockLook renderLockedLook(float partial,Vec3 origin,float vanillaYaw,float vanillaPitch){
+        var game=Minecraft.getInstance();
+        if(!ownsLockLook()){clearRenderedLock();return null;}
+        LivingEntity target=lockedTarget(game);
+        LockLook aim=lockAim(game,target,partial,origin);
+        long now=System.nanoTime();
+        if(renderedLockPlayer!=game.player||renderedLockTarget!=target){
+            renderedLockPlayer=game.player;renderedLockTarget=target;lockAcquiredNanos=now;
+            lockInitialYawOffset=(float)LockLookSmoothing.wrap(vanillaYaw-aim.yaw());
+            lockInitialPitchOffset=vanillaPitch-aim.pitch();
+        }
+        double remaining=LockLookSmoothing.acquisitionRemaining((now-lockAcquiredNanos)*1e-9,.18);
+        // No previous-frame angle, velocity, lead or dead zone. A stationary
+        // target remains at one screen direction during every orbit frame.
+        return new LockLook(aim.yaw()+(float)(lockInitialYawOffset*remaining),
+                Mth.clamp(aim.pitch()+(float)(lockInitialPitchOffset*remaining),-90f,90f));
+    }
+
     private static void faceLockedTarget(Minecraft game) {
-        LivingEntity target = lockedTarget(game);
-        if (target == null || !game.player.isAlive()) return;
-        Vec3 aim = target.getBoundingBox().getCenter().add(0, target.getBbHeight() * .22, 0).subtract(game.player.getEyePosition());
-        aim = dev.maxmod.RotatedGravity.toLocal(aim, ((dev.maxmod.RotatedGravity) game.player).veilBound$gravityAxis());
-        float yaw = (float) (Math.atan2(aim.z, aim.x) * Mth.RAD_TO_DEG - 90);
-        float pitch = (float) (-Math.atan2(aim.y, aim.horizontalDistance()) * Mth.RAD_TO_DEG);
-        game.player.setYRot(lockStep(game.player.getYRot(),yaw,false));
-        game.player.setXRot(Mth.clamp(lockStep(game.player.getXRot(),pitch,true),-90f,90f));
+        if(!ownsLockLook())return;
+        LivingEntity target=lockedTarget(game);
+        LockLook aim=lockAim(game,target,1f,game.player.getEyePosition());
+        game.player.setYRot(game.player.getYRot()+Mth.wrapDegrees(aim.yaw()-game.player.getYRot()));
+        game.player.setXRot(Mth.clamp(aim.pitch(),-90f,90f));
+    }
+
+    private static dev.maxmod.FightingStyle fightingStyle=dev.maxmod.FightingStyle.UNARMED;
+    private record StyleAnimation(dev.maxmod.FightingStyle style,int step,double start,int ticks,double canceled){}
+    private static final Map<Integer,StyleAnimation> STYLE_ANIMATIONS=new HashMap<>();
+    public record StylePose(dev.maxmod.FightingStyle style,int step,float progress,float weight){}
+    static dev.maxmod.FightingStyle fightingStyle(){return fightingStyle;}
+    static void chooseStyle(dev.maxmod.FightingStyle style){
+        if(Minecraft.getInstance().getConnection()!=null)
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.StyleChoice(style.id));
+    }
+    public static void receive(MagicNetwork.StyleSelection choice){
+        updateLevel(Minecraft.getInstance());
+        var style=dev.maxmod.FightingStyle.byId(choice.id());
+        if(style!=null)fightingStyle=style;
+    }
+    public static void receive(MagicNetwork.StyleStrike strike){
+        var game=Minecraft.getInstance();updateLevel(game);if(game.level==null)return;
+        double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var old=STYLE_ANIMATIONS.get(strike.entityId());
+        if(strike.ticks()==0){
+            if(old!=null&&old.canceled()<0)STYLE_ANIMATIONS.put(strike.entityId(),
+                    new StyleAnimation(old.style(),old.step(),old.start(),old.ticks(),now));
+            return;
+        }
+        var style=dev.maxmod.FightingStyle.byId(strike.id());
+        if(style!=null&&strike.step()>=0&&strike.step()<3&&strike.ticks()>0&&strike.ticks()<=40)
+            STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1));
+    }
+    public static StylePose stylePose(int id,float partial){
+        var level=Minecraft.getInstance().level;
+        var pose=STYLE_ANIMATIONS.get(id);
+        if(level==null||pose==null)return null;
+        double now=level.getGameTime()+partial;
+        float progress=Mth.clamp((float)((now-pose.start())/pose.ticks()),0,1);
+        float weight=Mth.clamp(progress*8,0,1)*Mth.clamp((1-progress)*4,0,1);
+        if(pose.canceled()>=0)weight*=Mth.clamp((float)(1-(now-pose.canceled())/2),0,1);
+        if(progress>=1||pose.canceled()>=0&&now-pose.canceled()>=2){STYLE_ANIMATIONS.remove(id);return null;}
+        return new StylePose(pose.style(),pose.step(),progress,weight*weight*(3-2*weight));
     }
 
     private record Dodge(long start, float side) {}
     private static final java.util.Map<Integer, Dodge> DODGES = new java.util.HashMap<>();
-    private record Guard(float from,long changed,long expires,boolean raised){
+    private record Guard(float from,double changed,long expires,boolean raised){
         float blend(double now){
-            double t=Math.clamp((now-changed)/(raised?3.0:4.0),0,1);
+            double t=Math.clamp((now-changed)/(raised?3.0:3.6),0,1);
             float weight=(float)(t*t*(3-2*t));
             float value=Mth.lerp(weight,from,raised?1f:0f);
             if(raised&&now>expires){
-                double fade=Math.clamp((now-expires)/4,0,1);
+                double fade=Math.clamp((now-expires)/3.6,0,1);
                 value*=(float)(1-fade*fade*(3-2*fade));
             }
             return value;
@@ -546,14 +627,15 @@ public final class MagicClient {
     }
     public static void receive(MagicNetwork.GuardState packet){
         var game=Minecraft.getInstance();updateLevel(game);if(game.level==null)return;
-        long now=game.level.getGameTime();
+        long tick=game.level.getGameTime();
+        double now=tick+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Guard old=GUARDS.get(packet.entityId());
         boolean raised=packet.ticks()>0;
         if(old!=null&&old.raised()==raised&&(!raised||old.expires()>now)){
-            if(raised)GUARDS.put(packet.entityId(),new Guard(old.from(),old.changed(),now+packet.ticks(),true));
+            if(raised)GUARDS.put(packet.entityId(),new Guard(old.from(),old.changed(),tick+packet.ticks(),true));
             return;
         }
-        GUARDS.put(packet.entityId(),new Guard(old==null?0:old.blend(now),now,now+packet.ticks(),raised));
+        GUARDS.put(packet.entityId(),new Guard(old==null?0:old.blend(now),now,tick+packet.ticks(),raised));
     }
     private static final java.util.Map<Integer, Long> BATS = new java.util.HashMap<>();
     private static final java.util.Map<Integer, Long> SHADOWS = new java.util.HashMap<>();
@@ -687,7 +769,10 @@ public final class MagicClient {
             preset = 0;
         }
         DODGES.clear();
+        STYLE_ANIMATIONS.clear();
+        if(game.level==null||currentLevel==null)fightingStyle=dev.maxmod.FightingStyle.UNARMED;
         GUARDS.clear();
+        clearRenderedLock();
         BATS.clear();
         SHADOWS.clear();
         SHADOW_ENTRY.clear();
@@ -1264,6 +1349,7 @@ public final class MagicClient {
     }
 
     public static void receive(MagicNetwork.LockedTarget target) {
+        if(targetId!=target.entityId())clearRenderedLock();
         targetId = target.entityId();
     }
 
