@@ -61,7 +61,8 @@ final class SpellDepth {
         Vec3 center = blue ? start : start.lerp(end, Math.clamp(.075 + (age - 1.8) / 4 * .925, .075, 1));
         int core = blue ? 0x3ca6ff : 0xff334e;
         int halo = blue ? 0x409afa : 0xed1637;
-        float opacity = blue ? .80f : .80f * Math.min(1, surface.opacity() * 1.5f);
+        float opacity = (blue ? .80f : .80f * Math.min(1, surface.opacity() * 1.5f))
+                *AnimeArtVisuals.supportWeight(surface.effect(),start,end,age,surface.opacity());
         double direction = blue ? -1 : 1;
         int layers = dev.maxmod.CurseBalance.spatialLayers();
         if (layers >= 2) sphere(pose, out, center, radius * .49, age * direction * .19,

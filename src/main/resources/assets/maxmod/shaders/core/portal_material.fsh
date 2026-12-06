@@ -356,11 +356,47 @@ vec4 roseSprite() {
                 float edge=1.0-smoothstep(.015,.11,abs(r-wave));
                 color=mix(tint,vec3(1.0,.97,1.0),pow(edge,4.0)*.75);
                 alpha=edge*(.54+.46*flow);
-            }else{ // Steam: broken soft pressure clouds with translucent interior
+            }else if(shape<34.5){ // Steam: broken soft pressure clouds with translucent interior
                 float contour=.73+.13*sin(theta*5.0+flow*4.0);
                 float body=1.0-smoothstep(contour-.16,contour+.13,r);
                 color=mix(tint*.65,vec3(.98,1.0,1.0),flow);
                 alpha=body*smoothstep(.15,.78,flow)*.79;
+            }else if(shape<36.5){ // Blue attraction and Red repulsion: opposite animated flow
+                bool blue=shape<35.5;
+                float direction=blue?1.0:-1.0;
+                float body=1.0-smoothstep(.72,.85,r);
+                float twist=theta*4.0+direction*r*12.0+clock*direction*4.5;
+                float channel=pow(.5+.5*sin(twist+flow*2.1),5.0);
+                float core=1.0-smoothstep(.12,.58,r);
+                float ring=1.0-smoothstep(.025,.12,abs(r-.67));
+                color=mix(blue?vec3(.014,.045,.25):vec3(.30,.005,.028),tint,flow*.64+channel*.36);
+                color=mix(color,vec3(.97,.98,1.0),core*.91+ring*channel*.07);
+                alpha=max(body*(.84+.16*channel),ring*.70);
+            }else if(shape<37.5){ // Longitudinal speed strokes: no solid ribbon
+                float lanes=pow(.5+.5*sin(q.x*25.0+flow*2.0),10.0);
+                float lengthMask=smoothstep(.0,.09,uv.y)*(1.0-smoothstep(.78,1.0,uv.y));
+                color=mix(tint*.36,vec3(.95,1.0,1.0),lanes);
+                alpha=lanes*lengthMask*(1.0-smoothstep(.7,.98,across))*(.42+.58*flow);
+            }else if(shape<38.5){ // Healing: gentle interwoven upward currents
+                float path=abs(q.x-.32*sin(uv.y*12.0-clock*2.0));
+                float curl=1.0-smoothstep(.02,.13,path);
+                float other=1.0-smoothstep(.02,.14,abs(q.x+.32*sin(uv.y*12.0-clock*2.0)));
+                float mask=1.0-smoothstep(.72,.95,r);
+                color=mix(tint*.62,vec3(.93,1.0,.97),max(curl,other));
+                alpha=mask*max(curl,other)*(.48+.52*flow);
+            }else if(shape<39.5){ // Expanding explosion front: transparent interior
+                float contour=.82+.045*sin(theta*17.0+clock*1.5);
+                float rim=1.0-smoothstep(.025,.15,abs(r-contour));
+                float arcs=pow(.5+.5*sin(theta*9.0+flow*2.0),3.0);
+                color=mix(tint*.55,vec3(1.0,.98,.83),rim*(.65+.35*arcs));
+                alpha=rim*(.56+.44*flow);
+            }else{ // Dark Getsuga: opaque ink body and disciplined luminous rim
+                float edge=.79+.065*sin(uv.y*38.0-clock*3.8);
+                float silhouette=(1.0-smoothstep(edge-.035,edge+.035,across))*pow(max(0.0,sin(uv.y*3.14159265)),.32);
+                float rim=1.0-smoothstep(.035,.14,abs(across-edge+.08));
+                color=mix(vec3(.008,.006,.016),tint,clamp(rim*.96+flow*.09,0.0,1.0));
+                color=mix(color,vec3(.98,.97,1.0),pow(rim,7.0)*.30);
+                alpha=silhouette;
             }
         } else if(shape>=16.5){ // Artwork-first melee and heavy impact profiles
             // Each authored silhouette is a short burst, not a sustained aura.

@@ -122,3 +122,11 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Ki Blast/Bala round projectiles, Blood Beam, Vasto Cero, Zoltraak, Quincy arrow, Gravity Tether and Cleave: correct direction, timing, shape and palette; no visible seam.
 - [ ] Steam cloud/pressure: translucent broken cloud art; physical liquid and construct rendering unaffected.
 - [ ] Build, first/third person, unfavorable angles, overlapping effects, FPS and previously accepted effects. Combat rework deferred.
+
+## Batch 0.72.43 — additional energy artwork
+- [ ] Blue attraction and Red repulsion have opposite internal currents, proper travel and no extra Red impact during Purple combo; Purple projectile remains distinct.
+- [ ] Crimson orb, Bankai gold shot/crimson beam and full-power Getsuga (base/Bankai/Dangai) retain original shape, timing and color, with correct end-on fallback where applicable.
+- [ ] Crescent Fang, Cross Fang and Cursed Slash: correct paths/planes and clean artwork, no doubled trails.
+- [ ] Flash Step, Sonido, Reishi Step, Bringer Light and Reverse Heal: artwork reads as movement/healing rather than generic beam.
+- [ ] Final Explosion, boss nova, Susanoo slam, earth burst, fist pulse and badge parry: correct pressure front, transparent interior; physical models and blocks unchanged.
+- [ ] Recheck 0.72.42 and previous accepted effects; build and report visual feedback before combat rework.
