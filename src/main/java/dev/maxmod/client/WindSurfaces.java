@@ -38,6 +38,8 @@ final class WindSurfaces {
         double radius = Math.abs(effect.scale());
         if (distance > 144 + radius) return;
         int steps = distance < 32 ? 28 : distance < 72 ? 18 : 10;
+        surface=AnimeArtVisuals.supportSurface(surface,camera);
+        if(surface.opacity()<.002f)return;
         float time = surface.age();
         int alpha = Math.clamp((int)(surface.opacity() * 155), 0, 255);
         int color = (alpha << 24) | (steam(effect.effect()) ? 0xffffff : 0xa8e4ea);

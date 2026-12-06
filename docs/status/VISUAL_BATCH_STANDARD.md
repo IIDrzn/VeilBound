@@ -113,3 +113,12 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Black Flash and attached fist visuals remain unchanged; Rosé and beam regression checks.
 - [ ] Without Better Combat: standard melee/clash behavior and relic ownership unchanged.
 - [ ] With Better Combat 3.2.2+26.2 NeoForge and required dependencies: Asauchi/Shikai/Bankai/Dangai combos and animation, no double or missing damage; test offhand, cooldown, divergent first/delayed hit, cursed reinforcement and Black Flash; verify skill casting and spell clashes. Native melee-clash queue intentionally bypassed when mod loaded. Record actual mod versions and log issues.
+
+## Batch 0.72.42 — elemental and spiritual artwork expansion
+- [ ] Divergent/cursed impacts: asymmetric directional hit silhouette, shorter expansion and fade, no uniform starburst or old 3D orb. First contact and anticipation unchanged; Black Flash unchanged.
+- [ ] Wind funnel/head/updraft/Mega Wind: animated helical artwork at side angles, spatial currents at end-on angles; wind pressure sphere and gust airy, not solid.
+- [ ] Chidori thrust, lightning flight, Raigo charge/fall/wave: bright electrical channels, dark storm core, correctly timed pressure front. Hand-attached charge unchanged.
+- [ ] Fireball, non-rock elemental orbs, fire burst, Fuga arrow and impact: coherent flame art, preserve physical rock and actual area geometry.
+- [ ] Ki Blast/Bala round projectiles, Blood Beam, Vasto Cero, Zoltraak, Quincy arrow, Gravity Tether and Cleave: correct direction, timing, shape and palette; no visible seam.
+- [ ] Steam cloud/pressure: translucent broken cloud art; physical liquid and construct rendering unaffected.
+- [ ] Build, first/third person, unfavorable angles, overlapping effects, FPS and previously accepted effects. Combat rework deferred.

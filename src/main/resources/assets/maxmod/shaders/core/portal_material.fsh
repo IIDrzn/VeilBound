@@ -275,6 +275,93 @@ vec4 roseSprite() {
             color=mix(vec3(.009,.003,.012),vec3(.96,.018,.075),hot);
             color=mix(color,vec3(1.0,.50,.53),pow(hot,6.0)*flicker*.66);
             alpha=max((1.0-smoothstep(.10,.27,r))*.90,max(rays,hot*.95));
+        } else if(shape>=22.5){ // Dedicated elemental/spiritual animated art domains
+            float longitudinal=uv.y;
+            float across=abs(q.x);
+            float flow=roseTurbulence(vec2(q.x*4.8,uv.y*7.4-clock*2.1));
+            if(shape<23.5){ // Wind gust: layered sweeping curved pressure strokes
+                float bend=r+.12*sin(theta*3.0+clock*2.1);
+                float front=1.0-smoothstep(.018,.14,abs(bend-.66));
+                float secondary=1.0-smoothstep(.012,.09,abs(bend-.40));
+                float cut=smoothstep(.14,.72,.5+.5*sin(theta*2.0+clock*.55));
+                color=mix(tint*.40,vec3(.94,1.0,1.0),flow);
+                alpha=max(front,secondary*.65)*cut;
+            }else if(shape<24.5){ // Lightning: bright broken central channel and unequal forks
+                float z=.20*sin(uv.y*35.0+clock*7.0)+.10*sin(uv.y*79.0-clock*4.1);
+                float d=abs(q.x-z);
+                float core=1.0-smoothstep(.018,.095,d);
+                float halo=1.0-smoothstep(.07,.30,d);
+                float branch=0.0;
+                for(int i=0;i<4;i++){
+                    float a=.17+float(i)*.20;
+                    float t=(uv.y-a)/.26;
+                    float gate=smoothstep(0.0,.12,t)*(1.0-smoothstep(.8,1.0,t));
+                    float side=mod(float(i),2.0)*2.0-1.0;
+                    branch=max(branch,(1.0-smoothstep(.018,.075,abs(q.x-z-side*clamp(t,0.0,1.0)*.65)))*gate);
+                }
+                color=mix(tint*.48,vec3(.95,.99,1.0),max(core,branch*.65));
+                alpha=max(core,max(halo*.64,branch*.91))*smoothstep(0.0,.03,uv.y)*(1.0-smoothstep(.95,1.0,uv.y));
+            }else if(shape<25.5){ // Fire mass: irregular tongues with dense animated interior
+                float contour=.70+.11*sin(theta*5.0+flow*4.0)+.06*sin(theta*11.0-clock*4.1);
+                float body=1.0-smoothstep(contour-.035,contour+.09,r);
+                float inner=1.0-smoothstep(.10,.62,r);
+                float hot=smoothstep(.38,.80,flow);
+                bool dark=tint.b>tint.r;
+                color=mix(dark?vec3(.055,.008,.10):vec3(.39,.028,.005),tint,.38+.62*hot);
+                color=mix(color,dark?vec3(.86,.61,1.0):vec3(1.0,.93,.55),inner*.85+pow(hot,6.0)*.12);
+                alpha=body*(.81+.19*hot);
+            }else if(shape<26.5){ // Blood beam: dense wine-red body, narrow pale filaments
+                float edge=.70+.08*sin(uv.y*42.0-clock*5.0+flow);
+                float core=1.0-smoothstep(.04,.26,abs(q.x-.14*sin(uv.y*29.0-clock*3.0)));
+                color=mix(vec3(.10,.006,.034),tint,.30+.70*flow);
+                color=mix(color,vec3(1.0,.67,.74),core*.83);
+                alpha=(1.0-smoothstep(edge-.03,edge+.06,across))*smoothstep(0.0,.04,uv.y)*(1.0-smoothstep(.94,1.0,uv.y));
+            }else if(shape<27.5){ // Compressed air: transparent curved internal bands, not a solid sphere
+                float contour=1.0-smoothstep(.78,.95,r);
+                float bands=1.0-smoothstep(.13,.41,abs(sin(q.y*12.0+q.x*q.x*5.0-clock*3.1+flow*1.3)));
+                color=mix(tint*.43,vec3(.94,1.0,1.0),bands);
+                alpha=contour*max(bands*.77,(1.0-smoothstep(.03,.13,abs(r-.76)))*.52);
+            }else if(shape<28.5){ // Storm core: dark blue pressure with interior lightning
+                float body=1.0-smoothstep(.77,.92,r);
+                float arc=1.0-smoothstep(.035,.14,abs(sin(theta*4.0+r*12.0+flow*3.0-clock*2.9)));
+                float center=1.0-smoothstep(.07,.46,r);
+                color=mix(vec3(.023,.035,.15),tint,flow*.52);
+                color=mix(color,vec3(.91,.98,1.0),max(arc*.84,center));
+                alpha=body*(.82+.18*arc);
+            }else if(shape<29.5){ // Thin spiritual bolt / arrow: controlled continuous core
+                float core=1.0-smoothstep(.06,.31,across);
+                float edge=1.0-smoothstep(.56,.91,across);
+                color=mix(tint*.45,tint,flow);color=mix(color,vec3(.94,1.0,1.0),core);
+                alpha=edge*smoothstep(0.0,.06,uv.y)*(1.0-smoothstep(.91,1.0,uv.y));
+            }else if(shape<30.5){ // Compact round projectile: no star rays
+                float body=1.0-smoothstep(.79,.84,r),core=1.0-smoothstep(.14,.74,r);
+                color=mix(tint*.67,tint,flow);color=mix(color,vec3(1.0,.96,.97),core*.92);
+                alpha=body;
+            }else if(shape<31.5){ // Wind column: broad helical strokes with open air between them
+                float band=abs(sin(uv.y*26.0+q.x*4.3-clock*3.4+flow*.65));
+                float layer=1.0-smoothstep(.14,.53,band);
+                float edge=1.0-smoothstep(.72,.99,across);
+                color=mix(tint*.53,vec3(.95,1.0,1.0),layer*.84);
+                alpha=edge*layer*(.63+.37*flow)*smoothstep(0.0,.035,uv.y)*(1.0-smoothstep(.94,1.0,uv.y));
+            }else if(shape<32.5){ // Fire column: upward-advection flame shape
+                float width=.67+.14*sin(uv.y*24.0-clock*4.0)+.13*(flow-.5);
+                float body=1.0-smoothstep(width-.055,width+.09,across);
+                float hot=1.0-smoothstep(.09,.60,across)*(.62+.38*flow);
+                bool dark=tint.b>tint.r;
+                color=mix(dark?vec3(.045,.008,.075):vec3(.36,.026,.006),tint,.42+.58*flow);
+                color=mix(color,dark?vec3(.90,.72,1.0):vec3(1.0,.94,.61),hot*.88);
+                alpha=body*smoothstep(0.0,.04,uv.y)*(1.0-smoothstep(.91,1.0,uv.y));
+            }else if(shape<33.5){ // Actual planar shock front, open center
+                float wave=.79+.045*sin(theta*13.0+clock*3.8)+.025*sin(theta*29.0-clock*3.0);
+                float edge=1.0-smoothstep(.015,.11,abs(r-wave));
+                color=mix(tint,vec3(1.0,.97,1.0),pow(edge,4.0)*.75);
+                alpha=edge*(.54+.46*flow);
+            }else{ // Steam: broken soft pressure clouds with translucent interior
+                float contour=.73+.13*sin(theta*5.0+flow*4.0);
+                float body=1.0-smoothstep(contour-.16,contour+.13,r);
+                color=mix(tint*.65,vec3(.98,1.0,1.0),flow);
+                alpha=body*smoothstep(.15,.78,flow)*.79;
+            }
         } else if(shape>=16.5){ // Artwork-first melee and heavy impact profiles
             // Each authored silhouette is a short burst, not a sustained aura.
             bool cursed=shape>=17.5&&shape<18.5;
@@ -283,18 +370,20 @@ vec4 roseSprite() {
             bool spirit=shape>=19.5&&shape<20.5;
             bool gold=shape>=20.5&&shape<21.5;
             float rays=0.0,edges=0.0;
-            int count=divergent?13:cursed?8:hamon?7:spirit?11:gold?14:9;
+            int count=divergent?7:cursed?5:hamon?7:spirit?11:gold?14:9;
             for(int i=0;i<14;i++){
                 if(i>=count)break;
                 float k=float(i),seed=k*2.399963;
                 float a=seed+(cursed?.24:.11)*sin(k*4.1);
+                if(divergent||cursed)a=(k-float(count-1)*.5)*.57+.22*sin(k*3.7);
                 vec2 dir=vec2(cos(a),sin(a));
                 float along=dot(q,dir),across=dot(q,vec2(-dir.y,dir.x));
                 float reach=.53+.39*roseHash(vec2(k,shape));
+                if(divergent||cursed)reach*=.74+.26*cos(a);
                 float u=clamp(along/reach,0.0,1.0);
                 float bend=(cursed?.13:.075)*sin(u*6.1+seed)*u
                            +(cursed?.052:.024)*sin(u*17.0+clock*3.0+seed);
-                float width=(cursed?.12:hamon?.055:.083)*pow(max(0.0,1.0-u),.58);
+                float width=(cursed?.22:divergent?.16:hamon?.055:.083)*pow(max(0.0,1.0-u),.75);
                 float span=smoothstep(.04,.18,along)*(1.0-smoothstep(.90,1.0,u));
                 float d=abs(across-bend);
                 rays=max(rays,(1.0-smoothstep(width*.75,width+.019,d))*span);
@@ -313,7 +402,11 @@ vec4 roseSprite() {
                 color=mix(dark,tint,clamp(edges*.88+arc*.68+streak*.18,0.0,1.0));
                 color=mix(color,cursed?vec3(1.0,.48,.58):vec3(.75,.92,1.0),
                           pow(edges,5.0)*.66+pow(arc,5.0)*.32);
-                alpha=max(mass*.92,max(rays,arc*.70));
+                float sweep=1.0-smoothstep(.06,.20,abs(length(vec2(q.x*.86,q.y*1.25))-.57-.08*sin(theta*3.0)));
+                float wake=sweep*smoothstep(-.72,.55,q.x)*smoothstep(.19,.76,streak);
+                color=mix(color,tint,wake*.68);
+                alpha=max(mass*.82,max(rays,max(wake*.68,arc*.34)));
+                alpha*=.78+.22*streak;
             }else{
                 // Hamon: gold arcs; spiritual impact: pale cyan pressure;
                 // Bankai: incandescent gold fragments; explosive touch:

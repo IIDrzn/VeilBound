@@ -62,6 +62,8 @@ final class SpellMaterials {
     private static void flamePlumes(PoseStack.Pose pose, VertexConsumer out, Surface surface, Vec3 camera) {
         Vec3 start = surface.effect().start().subtract(camera), end = surface.effect().end().subtract(camera);
         if (start.lengthSqr() > 150 * 150 && end.lengthSqr() > 150 * 150) return;
+        surface=AnimeArtVisuals.supportSurface(surface,camera);
+        if(surface.opacity()<.002f)return;
         var effect = surface.effect().effect();
         float clock = surface.age();
         if (effect == MagicNetwork.Effect.FIRE_AVATAR_RISE) {
