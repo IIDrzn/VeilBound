@@ -51,10 +51,23 @@ public final class CursedComboAnimation {
         Key[] keys=TRACKS[Math.clamp(step,0,TRACKS.length-1)];
         int i=0;while(i+1<keys.length-1&&progress>keys[i+1].time())i++;
         Key a=keys[i],b=keys[i+1];
-        float t=ease((progress-a.time())/(b.time()-a.time()));
+        float span=b.time()-a.time();
+        float t=Mth.clamp((progress-a.time())/span,0,1),t2=t*t,t3=t2*t;
         float[] v=new float[18];
-        for(int j=0;j<v.length;j++)v[j]=Mth.lerp(t,a.pose()[j],b.pose()[j]);
+        for(int j=0;j<v.length;j++){
+            float va=a.pose()[j],vb=b.pose()[j];
+            // Monotone cubic Hermite: carry velocity across neighboring keys,
+            // stop only at true extrema, and avoid angular overshoot.
+            float d=(vb-va)/span;
+            float prev=i==0?0:(va-keys[i-1].pose()[j])/(a.time()-keys[i-1].time());
+            float next=i+2>=keys.length?0:(keys[i+2].pose()[j]-vb)/(keys[i+2].time()-b.time());
+            float ma=tangent(prev,d)*span,mb=tangent(d,next)*span;
+            v[j]=(2*t3-3*t2+1)*va+(t3-2*t2+t)*ma+(-2*t3+3*t2)*vb+(t3-t2)*mb;
+        }
         return v;
+    }
+    private static float tangent(float a,float b){
+        return a*b<=0?0:2*a*b/(a+b);
     }
     private static void part(ModelPart limb,float[] v,int i,float side,float w){
         limb.xRot=Mth.lerp(w,limb.xRot,v[i]);
@@ -94,7 +107,7 @@ public final class CursedComboAnimation {
         if(p.step()==3){
             // 360-degree visual-only turn; weight fades without an abrupt angle reset.
             float turn=ease((t-.10f)/.62f);
-            float angle=w>.999f?turn*360f:Mth.wrapDegrees(turn*360f)*w;
+            float angle=w>=.999999f?turn*360f:Mth.wrapDegrees(turn*360f)*w;
             stack.mulPose(Axis.YP.rotationDegrees(side*angle));
             stack.translate(0,.10*rise,0);
         }
