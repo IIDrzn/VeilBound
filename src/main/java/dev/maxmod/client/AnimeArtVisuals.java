@@ -253,7 +253,8 @@ final class AnimeArtVisuals {
             double len=size*(i==0?1.05:.53+rng.nextDouble()*.43);
             double width=(cleave?.085:.12)*(.75+rng.nextDouble()*.65);
             float f=fade*(float)clamp((age+1-i*.65)/1.4,0,1);
-            if(f>.002f)result.add(new Cut(base.add(cross.scale(offset)).add(up.scale((rng.nextDouble()-.5)*size*.22)),axis,cross,len,width,f));
+            double vertical=(rng.nextDouble()-.5)*size*.22;
+            if(f>.002f)result.add(new Cut(base.add(cross.scale(offset)).add(up.scale(vertical)),axis,cross,len,width,f));
         }
         return result;
     }
