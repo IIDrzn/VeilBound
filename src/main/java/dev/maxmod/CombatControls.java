@@ -17,12 +17,12 @@ final class CombatControls {
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State {
         ServerLevel level;long guardUntil,readyAt,lastDodge=Long.MIN_VALUE;
-        boolean casting;int controls;
+        boolean casting,guardPublished;int controls;
     }
     private CombatControls(){}
     private static State state(ServerPlayer p){
         State s=STATES.computeIfAbsent(p,k->new State());
-        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.casting=false;}
+        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.casting=false;s.guardPublished=false;}
         return s;
     }
     static Spell selected(ServerPlayer p){
@@ -46,7 +46,22 @@ final class CombatControls {
     }
     static boolean guarding(ServerPlayer p){
         State s=STATES.get(p);
-        return s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()&&valid(p);
+        return s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()&&valid(p)&&!p.isUsingItem();
+    }
+    private static void publish(ServerPlayer p,State s,boolean raised){
+        s.guardPublished=raised;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.GuardState(p.getId(),
+            raised?(int)Math.max(0,s.guardUntil-p.level().getGameTime()):0));
+    }
+    static void tick(ServerPlayer p){
+        State s=STATES.get(p);if(s==null||s.level!=p.level())return;
+        if(s.guardPublished&&!guarding(p)){s.guardUntil=0;publish(p,s,false);}
+    }
+    static void startTracking(PlayerEvent.StartTracking event){
+        if(event.getEntity() instanceof ServerPlayer viewer&&event.getTarget() instanceof ServerPlayer p&&guarding(p)){
+            State s=STATES.get(p);
+            PacketDistributor.sendToPlayer(viewer,new MagicNetwork.GuardState(p.getId(),(int)Math.max(0,s.guardUntil-p.level().getGameTime())));
+        }
     }
     static boolean castingDodge(ServerPlayer p){
         State s=STATES.get(p);return s!=null&&s.level==p.level()&&s.casting;
@@ -67,7 +82,7 @@ final class CombatControls {
     }
     static void input(ServerPlayer p,MagicNetwork.DefenseInput input){
         State s=state(p);long now=p.level().getGameTime();
-        if(input.action()==MagicNetwork.DefenseAction.RELEASE){s.guardUntil=0;return;}
+        if(input.action()==MagicNetwork.DefenseAction.RELEASE){s.guardUntil=0;if(s.guardPublished)publish(p,s,false);return;}
         if(!valid(p))return;
         switch(input.action()){
             case SELECT -> {
@@ -81,11 +96,13 @@ final class CombatControls {
                 MagicCasting.prunePreset(p);sync(p);
             }
             case GUARD -> {
-                if(MagicCasting.relicAvailable(p)&&!p.isUsingItem())s.guardUntil=now+12;
+                if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()){
+                    s.guardUntil=now+12;publish(p,s,true);
+                }
             }
             case DODGE -> {
                 if(s.lastDodge==now||s.readyAt>now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p))return;
-                s.lastDodge=now;s.guardUntil=0;s.controls=input.controls()&15;
+                s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&15;
                 Spell spell=selected(p);Vec3 from=p.position();
                 if(spell!=null){
                     s.casting=true;

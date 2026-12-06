@@ -26,6 +26,7 @@
     "GameRendererMixin",
     "PlayerRendererMixin",
     "ZangetsuHeldHandMixin",
+    "GuardHandMixin",
     "LockedClientPlayerMixin",
     "LockedCameraMixin",
     "StoppedClientLevelMixin",

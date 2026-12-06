@@ -1193,6 +1193,7 @@ final class MagicCasting {
         WindTechniques.tick(level);
         var animeReady = new java.util.HashSet<ServerPlayer>();
         for (ServerPlayer player : level.players()) {
+            CombatControls.tick(player);
             DivineCombat.tick(player);
             GravityShrine.tick(player);
             EyeMagic.progressionTick(player);

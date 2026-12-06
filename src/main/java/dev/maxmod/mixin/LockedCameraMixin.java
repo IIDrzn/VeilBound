@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LockedCameraMixin {
     @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
     private void maxmod$stopCamera(double x, double y, CallbackInfo ci) {
-        if ((Object) this == Minecraft.getInstance().player && MagicClient.timeLocked()) ci.cancel();
+        if ((Object) this == Minecraft.getInstance().player && (MagicClient.timeLocked() || MagicClient.ownsLockLook())) ci.cancel();
     }
 }
 

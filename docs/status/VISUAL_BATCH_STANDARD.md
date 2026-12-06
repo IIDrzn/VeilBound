@@ -145,3 +145,9 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Dodge tab: select learned Flash Step, Sonido or Bringer Light; right-click returns to Basic Dodge. Mastery/alternate and native cooldowns retained; no extra normal cast slot or new item ID. Verify relog/death and existing presets.
 - [ ] Directional steps in combat; verify closed domains, curtains, collision, cooldown and second-step restrictions. Test other casts and original dash bindings.
 - [ ] Hold block: frontal eligible damage reduction, rear/environment unaffected, no attack/cast while guarding. Verify tendril guard, shield, logout and focus/GUI release. No perfect guard, dodge immunity or Better Combat integration claims.
+
+## Batch 0.72.46 — fluid camera and block pose
+- [ ] Lock on stationary dummy: mouse movement no longer fights auto-facing; small corrections stable; unlock restores manual control.
+- [ ] Strafe, move close and Flash Step/Sonido/Bringer Light around target: rapid rotation catches up without oscillation; check first/third person, crossing ±180°, lock loss and rotated gravity.
+- [ ] Block animation: raise both arms unarmed, held weapon guard, left/right-handed, first/third person; natural entry/exit, stable on refresh, walking allowed; does not obscure center excessively.
+- [ ] Remote observer sees pose and late tracking; release, dodge, item use, death, dimension/focus change clear guard. Check tendril, shield, ability and clash precedence; previous control tests still pass. Build and renderer verification separate.

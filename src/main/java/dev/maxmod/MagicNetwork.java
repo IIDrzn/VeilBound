@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("81");
+        var registrar = event.registrar("82");
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
@@ -96,6 +96,9 @@ public final class MagicNetwork {
         });
         registrar.playToServer(DefenseInput.TYPE,DefenseInput.CODEC,(input,context)->{
             if(context.player() instanceof ServerPlayer player)CombatControls.input(player,input);
+        });
+        registrar.playToClient(GuardState.TYPE,GuardState.CODEC,(guard,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(guard);
         });
         registrar.playToClient(DodgeSelection.TYPE,DodgeSelection.CODEC,(choice,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(choice);
@@ -581,6 +584,13 @@ public final class MagicNetwork {
             (buf,input)->buf.writeEnum(input.action).writeVarInt(input.value).writeByte(input.controls),
             buf->new DefenseInput(buf.readEnum(DefenseAction.class),buf.readVarInt(),buf.readUnsignedByte()&15));
         @Override public Type<DefenseInput> type(){return TYPE;}
+    }
+    public record GuardState(int entityId,int ticks) implements CustomPacketPayload {
+        static final Type<GuardState> TYPE=MagicNetwork.type("guard_state");
+        static final StreamCodec<FriendlyByteBuf,GuardState> CODEC=StreamCodec.of(
+            (buf,state)->buf.writeVarInt(state.entityId).writeVarInt(state.ticks),
+            buf->new GuardState(buf.readVarInt(),buf.readVarInt()));
+        @Override public Type<GuardState> type(){return TYPE;}
     }
     public record DodgeSelection(int spell,boolean alternate) implements CustomPacketPayload {
         static final Type<DodgeSelection> TYPE=MagicNetwork.type("dodge_selection");

@@ -318,6 +318,8 @@ public final class MagicClient {
         if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
                 || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
             releasePendant();
+        GUARDS.entrySet().removeIf(entry->entry.getValue().blend(now)<=0&&now>entry.getValue().changed()+5
+                ||game.level.getEntity(entry.getKey())==null&&now>entry.getValue().expires()+5);
         CLASH_POSES.entrySet().removeIf(entry -> now < entry.getValue().received() || now - entry.getValue().received() > 12
                 || !(game.level.getEntity(entry.getKey()) instanceof net.minecraft.world.entity.player.Player p) || !p.isAlive());
         POSES.entrySet().removeIf(entry -> now - entry.getValue().start >= entry.getValue().duration()
@@ -497,6 +499,21 @@ public final class MagicClient {
         return game.level.getEntity(targetId) instanceof LivingEntity target && target.isAlive() ? target : null;
     }
 
+    /** Let target lock own the look axes, instead of fighting mouse input each tick. */
+    public static boolean ownsLockLook(){
+        var game=Minecraft.getInstance();
+        return game.level!=null&&game.player!=null&&game.player.isAlive()&&game.gui.screen()==null
+                &&!motionLocked()&&lockedTarget(game)!=null;
+    }
+    private static float lockStep(float current,float target,boolean pitch){
+        float error=Mth.wrapDegrees(target-current),abs=Math.abs(error);
+        // Small residual motion is damped; large turns after a blink catch up
+        // rapidly. Do not write previous-frame rotation: vanilla interpolates it.
+        if(abs<.12f)return current;
+        float gain=Mth.lerp(Mth.clamp((abs-3f)/65f,0,1),.26f,.82f);
+        float step=Mth.clamp(error*gain,pitch?-40f:-72f,pitch?40f:72f);
+        return current+step;
+    }
     private static void faceLockedTarget(Minecraft game) {
         LivingEntity target = lockedTarget(game);
         if (target == null || !game.player.isAlive()) return;
@@ -504,12 +521,40 @@ public final class MagicClient {
         aim = dev.maxmod.RotatedGravity.toLocal(aim, ((dev.maxmod.RotatedGravity) game.player).veilBound$gravityAxis());
         float yaw = (float) (Math.atan2(aim.z, aim.x) * Mth.RAD_TO_DEG - 90);
         float pitch = (float) (-Math.atan2(aim.y, aim.horizontalDistance()) * Mth.RAD_TO_DEG);
-        game.player.setYRot(Mth.approachDegrees(game.player.getYRot(), yaw, 32));
-        game.player.setXRot(Mth.approachDegrees(game.player.getXRot(), pitch, 25));
+        game.player.setYRot(lockStep(game.player.getYRot(),yaw,false));
+        game.player.setXRot(Mth.clamp(lockStep(game.player.getXRot(),pitch,true),-90f,90f));
     }
 
     private record Dodge(long start, float side) {}
     private static final java.util.Map<Integer, Dodge> DODGES = new java.util.HashMap<>();
+    private record Guard(float from,long changed,long expires,boolean raised){
+        float blend(double now){
+            double t=Math.clamp((now-changed)/(raised?3.0:4.0),0,1);
+            float weight=(float)(t*t*(3-2*t));
+            float value=Mth.lerp(weight,from,raised?1f:0f);
+            if(raised&&now>expires){
+                double fade=Math.clamp((now-expires)/4,0,1);
+                value*=(float)(1-fade*fade*(3-2*fade));
+            }
+            return value;
+        }
+    }
+    private static final java.util.Map<Integer,Guard> GUARDS=new java.util.HashMap<>();
+    public static float guardBlend(int id,float partial){
+        var level=Minecraft.getInstance().level;Guard guard=GUARDS.get(id);
+        return level==null||guard==null?0:guard.blend(level.getGameTime()+partial);
+    }
+    public static void receive(MagicNetwork.GuardState packet){
+        var game=Minecraft.getInstance();updateLevel(game);if(game.level==null)return;
+        long now=game.level.getGameTime();
+        Guard old=GUARDS.get(packet.entityId());
+        boolean raised=packet.ticks()>0;
+        if(old!=null&&old.raised()==raised&&(!raised||old.expires()>now)){
+            if(raised)GUARDS.put(packet.entityId(),new Guard(old.from(),old.changed(),now+packet.ticks(),true));
+            return;
+        }
+        GUARDS.put(packet.entityId(),new Guard(old==null?0:old.blend(now),now,now+packet.ticks(),raised));
+    }
     private static final java.util.Map<Integer, Long> BATS = new java.util.HashMap<>();
     private static final java.util.Map<Integer, Long> SHADOWS = new java.util.HashMap<>();
     private static final java.util.Map<Integer, Long> SHADOW_ENTRY = new java.util.HashMap<>();
@@ -642,6 +687,7 @@ public final class MagicClient {
             preset = 0;
         }
         DODGES.clear();
+        GUARDS.clear();
         BATS.clear();
         SHADOWS.clear();
         SHADOW_ENTRY.clear();

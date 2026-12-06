@@ -52,6 +52,11 @@ abstract class HumanoidModelMixin {
             dev.maxmod.client.InstinctDodgePose.apply(dodge, body, head, rightArm, leftArm, rightLeg, leftLeg);
             return;
         }
+        float guard=MagicClient.guardBlend(avatar.id,Mth.frac(state.ageInTicks));
+        if(guard>.002f&&!player.isPassenger()){
+            dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
+            return;
+        }
         if (dev.maxmod.client.BankaiRelicLayer.poseRaikoben(avatar.id, state.bodyRot,
                 state.ageInTicks, rightArm)) return;
         if (MagicClient.flameShield(avatar.id) != 0) {
@@ -501,7 +506,7 @@ abstract class HumanoidModelMixin {
                         off.xRot = Mth.lerp(blend, off.xRot, -.72f - drive * .20f);
                         body.yRot = Mth.lerp(blend, body.yRot, sign * .24f * drive);
                     }
-                    case UTILITY, CLASS -> {
+                    case UTILITY, CLASS, DODGE -> {
                         main.xRot = Mth.lerp(blend, main.xRot, -.93f - drive * .72f + aim * .35f);
                         main.zRot = Mth.lerp(blend, main.zRot, sign * .28f);
                         off.xRot = Mth.lerp(blend, off.xRot, -.34f);
