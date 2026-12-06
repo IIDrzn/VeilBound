@@ -2150,7 +2150,8 @@ public final class SpellVisuals {
                 }
             }
             case SUPER_PLANET -> {
-                // Smooth gold globe; identical material on every planet.
+                if (visual.source() == dev.maxmod.SpacePlanets.EARTH_VISUAL) { earthGlobe(pose,out,start,visual.scale(),tick+time%1); break; }
+                // Smooth gold globe; identical material on every collectible planet.
                 int rows=48,columns=64;double radius=visual.scale();
                 for(int y=0;y<rows;y++)for(int x=0;x<columns;x++){
                     double a=(x+.5)*Math.TAU/columns,lat=Math.PI*((y+.5)/rows-.5);
@@ -3597,6 +3598,30 @@ public final class SpellVisuals {
         }
     }
 
+    // World-space Earth surface: shaded oceans, procedural continents, moving cloud patterns and limb tint.
+    private static void earthGlobe(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 center,double radius,double clock){
+        int rows=48,cols=96;
+        Vec3 sun=new Vec3(-.55,.72,.42).normalize();
+        for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){
+            for(int corner=0;corner<4;corner++){
+                int xx=x+(corner==1||corner==2?1:0),yy=y+(corner>=2?1:0);
+                Vec3 point=spherePoint(center,radius,xx,yy,cols,rows),n=point.subtract(center).normalize();
+                double land=Math.sin(n.x*9+n.z*5)+Math.cos(n.y*12-n.z*7)+.46*Math.sin(n.x*23+n.y*18-n.z*11)+.21*Math.cos(n.z*38+n.x*17);
+                int base=land>.57?(land>1.4?0x8b9a64:0x427c50):0x174c99;
+                if(Math.abs(n.y)>.88)base=0xd4e3ea;
+                double cloud=Math.sin(n.x*19+n.z*23+clock*.002)+Math.cos(n.y*27-n.z*13)+.36*Math.sin(n.x*48+n.y*31);
+                float opacity=(float)Math.clamp((cloud-1.08)*.55,0,.72);
+                base=net.minecraft.util.ARGB.srgbLerp(opacity,base,0xe4edf5)&0xffffff;
+                double light=.10+.90*Math.max(0,n.dot(sun));
+                Vec3 cameraDirection=center.scale(-1).normalize();
+                double limb=Math.pow(1-Math.abs(n.dot(cameraDirection)),4)*.35;
+                int red=(int)Math.clamp(((base>>16)&255)*light+limb*33,0,255);
+                int green=(int)Math.clamp(((base>>8)&255)*light+limb*87,0,255);
+                int blue=(int)Math.clamp((base&255)*light+limb*180,0,255);
+                vertex(pose,out,point,0xff000000|red<<16|green<<8|blue);
+            }
+        }
+    }
     private static Vec3 spherePoint(Vec3 center, double radius, int x, int y, int columns, int layers) {
         double latitude = Math.PI * ((double) y / layers - .5);
         double azimuth = Math.TAU * x / columns;

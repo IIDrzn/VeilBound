@@ -34,7 +34,7 @@ public enum Spell {
     NEGACION("negacion", 0xf0ca8f, Tier.B, Category.UTILITY, 380, "Soften projectiles from hostile mobs."),
     CAJA_NEGACION("caja_negacion", 0x9a6bde, Tier.A, Category.COMBAT, 340, "Seal a lesser hostile mob in a dark pocket for 10 seconds."),
     GARGANTA_ECHO("garganta_echo", 0xbcacff, Tier.D, Category.UTILITY, 50, "Trace a private bearing to Hueco Mundo's return gate."),
-    KI_FLIGHT("ki_flight", 0x98efff, Tier.A, Category.UTILITY, 440, "Glide, then recast to descend. Hold sneak to brake at M2 and hover at M3. Fly straight up to the Overworld build limit to reach Space."),
+    KI_FLIGHT("ki_flight", 0x98efff, Tier.A, Category.UTILITY, 440, "Glide, then recast to descend. Hold sneak to brake at M2 and hover at M3. M5 normal flight has unlimited duration. Fly straight up to the Overworld build limit to reach Space."),
     SOLAR_FLARE("solar_flare", 0xffffff, Tier.A, Category.COMBAT, 280, "Disorient nearby hostile mobs with white light."),
     KAMEHAMEHA("kamehameha", 0x83c4ff, Tier.S, Category.ULTIMATES, 420, "Charge at your right hip. Recast to fire."),
     KI_BLAST("ki_blast", 0xffc676, Tier.B, Category.COMBAT, 58, "Fire a quick concentrated burst of ki."),

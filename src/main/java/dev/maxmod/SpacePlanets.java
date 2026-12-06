@@ -2,6 +2,9 @@ package dev.maxmod;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -21,6 +24,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class SpacePlanets {
     public static final ResourceKey<Level> LEVEL=ResourceKey.create(Registries.DIMENSION,MaxMod.id("space"));
     static final int REGION=4096, RADIUS=128, VIEW=2048;
+    // Reserved negative source ID outside the collectible planet ID range; sent only to its owner.
+    public static final int EARTH_VISUAL = Integer.MIN_VALUE;
+    private static final int EARTH_RADIUS = 96, EARTH_OFFSET = 512;
     static final long RESPAWN_MS=24L*60*60*1000;
     private static final SavedDataType<World> STORE=new SavedDataType<>(MaxMod.id("super_dragon_balls"),World::new,CompoundTag.CODEC.xmap(World::load,World::save));
     private static final class World extends SavedData {
@@ -46,26 +52,73 @@ public final class SpacePlanets {
         if(p.level().dimension()!=Level.OVERWORLD || !allowed(p) || !StarterQuest.allowed(p))return false;
         if(!travel(p))return false;
         var ex=ExtrasData.get(p);var back=ex.getCompoundOrEmpty("space_return");back.putBoolean("ki_entry",true);ex.put("space_return",back);
-        say(p,"You reached Space. Descend to the lower boundary to return to Earth.");return true;
+        return true;
     }
     static boolean travel(ServerPlayer p){
         if(!allowed(p)||p.level().dimension()==DimensionalGates.LEVEL)return false;var level=p.level();var ex=ExtrasData.get(p);
         if(level.dimension()==LEVEL){var back=ex.getCompoundOrEmpty("space_return");var id=Identifier.tryParse(back.getStringOr("dimension","minecraft:overworld"));var target=id==null?null:level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION,id));if(target==null)target=level.getServer().overworld();
             Vec3 at=back.contains("x")?new Vec3(back.getDoubleOr("x",0),back.getDoubleOr("y",100),back.getDoubleOr("z",0)):Vec3.atBottomCenterOf(target.getRespawnData().pos().above());
-            target.getChunk(BlockPos.containing(at));if(!target.noCollision(p,p.getBoundingBox().move(at.subtract(p.position())))){say(p,"Return point is blocked. Clear it before returning.");return false;}
+            Vec3 safe=safeReturn(p,target,at);if(safe==null){say(p,"No safe solid landing found. Remain in Space and try again.");return false;}at=safe;
             if(!p.teleportTo(target,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false))return false;restore(p);ex.remove("space_return");p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
-            if(back.getBooleanOr("ki_entry",false)&&!p.isCreative()&&!p.isSpectator())p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,2400,0,false,false,false));
             return true;
         }
         var dest=level.getServer().getLevel(LEVEL);if(dest==null)return false;var back=new CompoundTag();back.putString("dimension",level.dimension().identifier().toString());back.putDouble("x",p.getX());back.putDouble("y",p.getY());back.putDouble("z",p.getZ());back.putBoolean("mayfly",p.getAbilities().mayfly);back.putBoolean("flying",p.getAbilities().flying);back.putFloat("speed",p.getAbilities().getFlyingSpeed());ex.put("space_return",back);
-        Vec3 at=new Vec3(p.getX(),128,p.getZ());if(!p.teleportTo(dest,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){ex.remove("space_return");return false;}flight(p);say(p,"Space: flight available. Use the gateway to return.");return true;
+        Vec3 at=new Vec3(p.getX(),128,p.getZ());if(!p.teleportTo(dest,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){ex.remove("space_return");return false;}flight(p);sendEarth(p,earth(p));say(p,"Space: fly to the blue Earth to return safely.");return true;
+    }
+    // Earth is an owner-relative world-space object; the background never moves it.
+    private static Vec3 earth(ServerPlayer p){
+        var back=ExtrasData.get(p).getCompoundOrEmpty("space_return");
+        double x=back.getDoubleOr("x",0),z=back.getDoubleOr("z",0);
+        Vec3 center=new Vec3(x,128,z+EARTH_OFFSET);
+        if(!p.level().getWorldBorder().isWithinBounds(BlockPos.containing(center)))center=new Vec3(x,128,z-EARTH_OFFSET);
+        return center;
+    }
+    private static void sendEarth(ServerPlayer p,Vec3 center){
+        PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,center,center.add(0,1,0),EARTH_VISUAL,EARTH_RADIUS));
+    }
+    private static Vec3 safeReturn(ServerPlayer p,ServerLevel home,Vec3 origin){
+        int x=BlockPos.containing(origin).getX(),z=BlockPos.containing(origin).getZ();
+        Vec3 exact=safeColumn(p,home,x,z,origin.x,origin.z);
+        if(exact!=null)return exact;
+        // Keep exact X/Z whenever safe. Search nearby dry, solid surfaces only if the column cannot be used.
+        for(int r=1;r<=16;r++)for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++){
+            if(Math.max(Math.abs(dx),Math.abs(dz))!=r)continue;
+            Vec3 at=safeColumn(p,home,x+dx,z+dz,x+dx+.5,z+dz+.5);
+            if(at!=null)return at;
+        }
+        BlockPos spawn=home.getRespawnData().pos();
+        for(int r=0;r<=16;r++)for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++){
+            if(Math.max(Math.abs(dx),Math.abs(dz))!=r)continue;
+            Vec3 at=safeColumn(p,home,spawn.getX()+dx,spawn.getZ()+dz,spawn.getX()+dx+.5,spawn.getZ()+dz+.5);
+            if(at!=null)return at;
+        }
+        return null;
+    }
+    private static Vec3 safeColumn(ServerPlayer p,ServerLevel home,int x,int z,double px,double pz){
+        BlockPos column=new BlockPos(x,0,z);
+        if(!home.getWorldBorder().isWithinBounds(column))return null;
+        home.getChunk(column);
+        int top=home.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+        // Do not teleport into underground caves or underwater cavities.
+        for(int y=top;y<=Math.min(top+3,home.getMaxY()-2);y++){
+            BlockPos feet=new BlockPos(x,y,z),floor=feet.below();
+            if(!home.isInWorldBounds(feet.above())||!home.getFluidState(feet).isEmpty()||!home.getFluidState(feet.above()).isEmpty())continue;
+            var ground=home.getBlockState(floor);
+            if(!ground.isFaceSturdy(home,floor,Direction.UP)||!home.getFluidState(floor).isEmpty()
+                    ||ground.is(Blocks.MAGMA_BLOCK)||ground.is(Blocks.CACTUS)||ground.is(Blocks.CAMPFIRE)||ground.is(Blocks.SOUL_CAMPFIRE)
+                    ||ground.is(Blocks.POWDER_SNOW)||ground.is(Blocks.SWEET_BERRY_BUSH))continue;
+            if(!home.getBlockState(feet).isAir()||!home.getBlockState(feet.above()).isAir())continue;
+            Vec3 at=new Vec3(px,y,pz);
+            if(home.noCollision(p,p.getBoundingBox().move(at.subtract(p.position()))))return at;
+        }
+        return null;
     }
     private static void flight(ServerPlayer p){var a=p.getAbilities();if(!a.mayfly||!a.flying){a.mayfly=true;a.flying=true;p.onUpdateAbilities();}p.resetFallDistance();}
     private static void restore(ServerPlayer p){var back=ExtrasData.get(p).getCompoundOrEmpty("space_return");if(!back.contains("dimension"))return;var a=p.getAbilities();if(!p.isCreative()&&!p.isSpectator()){a.mayfly=back.getBooleanOr("mayfly",false);a.flying=a.mayfly&&back.getBooleanOr("flying",false);a.setFlyingSpeed(back.getFloatOr("speed",.05f));p.onUpdateAbilities();}p.resetFallDistance();}
     static void tick(PlayerTickEvent.Post e){if(!(e.getEntity() instanceof ServerPlayer p))return;if(p.level().dimension()!=LEVEL){if(ExtrasData.get(p).contains("space_return")){restore(p);ExtrasData.get(p).remove("space_return");}KiMagic.ascendToSpace(p);return;}if(!p.isAlive()||p.isSpectator())return;
-        flight(p);if(p.getY()<=2&&ExtrasData.get(p).getCompoundOrEmpty("space_return").getBooleanOr("ki_entry",false)&&p.getDeltaMovement().y<-.01&&travel(p))return;
+        flight(p);Vec3 earth=earth(p);if(p.position().distanceToSqr(earth)<=EARTH_RADIUS*EARTH_RADIUS&&p.tickCount%20==0&&travel(p))return;
         if(p.getY()<1||p.getY()>255){p.teleportTo(p.level(),p.getX(),Math.clamp(p.getY(),2,254),p.getZ(),Set.of(),p.getYRot(),p.getXRot(),false);p.setDeltaMovement(Vec3.ZERO);}
-        if(p.tickCount%20!=0)return;for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
+        if(p.tickCount%20!=0)return;sendEarth(p,earth);for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
     }
     private static void send(ServerPlayer p,Planet a,float scale){PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,a.center,a.center.add(0,1,0),a.visual,scale));}
     static void collect(ServerPlayer p){

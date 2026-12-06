@@ -124,18 +124,7 @@ public final class PlanetSky implements CustomSkyboxRenderer {
             if(i%97==0)r*=2.4;
             body(mesh,view,a,e,r,c,false);
         }
-        // Distant curved world, shaded by a single directional light. Pure sky geometry.
-        Vec3 axis=direction(-1.16,-.68),center=axis.scale(96),right=new Vec3(0,1,0).cross(axis).normalize(),up=axis.cross(right);
-        for(int ring=0;ring<20;ring++)for(int j=0;j<96;j++){
-            for(int k=0;k<4;k++){
-                double r=(ring+(k>=2?1:0))/20d,a=(j+(k==1||k==2?1:0))*Math.TAU/96;
-                double x=r*Math.cos(a),y=r*Math.sin(a),z=Math.sqrt(Math.max(0,1-r*r));
-                double sun=Math.max(.06,.30*x+.70*y+.55*z);double continent=Math.sin(x*11+y*7)+Math.cos(y*13-x*6)+.45*Math.sin(x*24-y*17);
-                int raw=continent>.55?0x548b6f:0x285caa;if(continent<-.95&&y>.15)raw=0xa3c8d9;
-                double rim=Math.pow(r,15);int red=(int)Math.min(255,((raw>>16)&255)*sun+rim*35),green=(int)Math.min(255,((raw>>8)&255)*sun+rim*75),blue=(int)Math.min(255,(raw&255)*sun+rim*110);
-                vertex(mesh,view,center.add(right.scale(x*20)).add(up.scale(y*20)).subtract(axis.scale(z*3)),red<<16|green<<8|blue);
-            }
-        }
+        // Earth is rendered in world space by SpacePlanets/SpellVisuals, not in the skybox.
     }
 
     private static Vec3 direction(double azimuth, double elevation) {

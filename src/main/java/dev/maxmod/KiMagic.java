@@ -18,7 +18,9 @@ public final class KiMagic {
 
     private KiMagic() {}
 
-    private record Flight(ServerLevel level, Vec3 origin, long start, int duration, boolean overdrive, int rank) {}
+    private record Flight(ServerLevel level, Vec3 origin, long start, int duration, boolean overdrive, int rank) {
+        boolean expired(long now) { return duration >= 0 && now - start >= duration; }
+    }
 
     static boolean beginFlight(ServerPlayer player) { return beginFlight(player, false); }
 
@@ -30,7 +32,8 @@ public final class KiMagic {
         if (GravityShrine.restricted(player) || player.isPassenger() || player.isFallFlying() || player.isInWater()) return false;
         DESCENTS.remove(player);
         FLIGHTS.put(player, new Flight(player.level(), player.position(), player.level().getGameTime(),
-                overdrive ? 160 : Spellbook.duration(player, Spell.KI_FLIGHT, Spell.KI_FLIGHT_TICKS),
+                overdrive ? 160 : Spell.KI_FLIGHT.disciplineMasteryRank(Spellbook.masteryCredits(player, Spell.KI_FLIGHT)) >= 5
+                        ? -1 : Spellbook.duration(player, Spell.KI_FLIGHT, Spell.KI_FLIGHT_TICKS),
                 overdrive, Spellbook.rank(player, Spell.KI_FLIGHT)));
         Vec3 look = player.getLookAngle();
         player.setDeltaMovement(look.x * .46, player.onGround() ? .58 : Math.max(.14, look.y * .46), look.z * .46);
@@ -78,7 +81,7 @@ public final class KiMagic {
     static boolean ascendToSpace(ServerPlayer player) {
         Flight flight=FLIGHTS.get(player);
         if(flight==null||flight.level!=player.level()||!maintainsGlide(player)||GravityShrine.restricted(player)
-                ||player.level().getGameTime()-flight.start>=flight.duration||player.level().dimension()!=net.minecraft.world.level.Level.OVERWORLD
+                ||flight.expired(player.level().getGameTime())||player.level().dimension()!=net.minecraft.world.level.Level.OVERWORLD
                 ||player.getY()<player.level().getMaxY()-1||player.getLookAngle().y<=.82||player.getDeltaMovement().y<=0)return false;
         boolean practiced=player.position().distanceToSqr(flight.origin)>=32*32;
         if(!SpacePlanets.ascend(player))return false;
@@ -99,7 +102,7 @@ public final class KiMagic {
             return;
         }
         long elapsed = player.level().getGameTime() - flight.start;
-        if (GravityShrine.restricted(player) || elapsed >= flight.duration || player.isPassenger() || player.isInWater() || player.onGround() && elapsed > 6
+        if (GravityShrine.restricted(player) || flight.expired(player.level().getGameTime()) || player.isPassenger() || player.isInWater() || player.onGround() && elapsed > 6
                 || UtilityMagic.combatTagged(player)) {
             endFlight(player);
             return;
