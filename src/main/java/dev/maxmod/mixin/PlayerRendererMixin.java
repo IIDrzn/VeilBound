@@ -66,9 +66,6 @@ abstract class PlayerRendererMixin {
             stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yaw - targetYaw));
             return;
         }
-        var orbit=MagicClient.orbitPose(state.id);
-        if(orbit!=null)stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(
-                net.minecraft.util.Mth.wrapDegrees(yaw-orbit.bodyYaw())));
         var pose = MagicClient.pose(state.id);
         if (pose != null && pose.spell() == dev.maxmod.Spell.CERO_DOBLE
                 && pose.phase() == dev.maxmod.MagicNetwork.CastPhase.CHANNEL) {
