@@ -46,10 +46,16 @@ abstract class GuardHandMixin {
             SubmitNodeCollector collector,int light,CallbackInfo ci){
         pose.pushPose();
         float w=veilBound$guardWeight(player,partial);
-        if(w<=0)return;
         HumanoidArm arm=hand==InteractionHand.MAIN_HAND?player.getMainArm():
                 player.getMainArm()==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT;
-        veilBound$guardTransform(pose,arm,item.isEmpty(),w);
+        if(w>0)veilBound$guardTransform(pose,arm,item.isEmpty(),w);
+        if(item.isEmpty()&&player.getMainHandItem().isEmpty()&&player.getOffhandItem().isEmpty()
+                &&!player.isUsingItem()&&!player.isFallFlying()&&!player.isPassenger()
+                &&MagicClient.clashPose(player.getId())==null&&MagicClient.pose(player.getId())==null
+                &&MagicClient.dodge(player.getId(),partial)==0){
+            var strike=MagicClient.stylePose(player.getId(),partial);
+            if(strike!=null)dev.maxmod.client.FightingStylePose.hand(pose,strike,arm==player.getMainArm(),arm,1-w);
+        }
     }
 
     @Inject(method="submitArmWithItem",at=@At("RETURN"))
@@ -65,11 +71,17 @@ abstract class GuardHandMixin {
     private void veilBound$emptyGuardHand(float partial,PoseStack pose,SubmitNodeCollector collector,
             LocalPlayer player,int light,CallbackInfo ci){
         float w=veilBound$guardWeight(player,partial);
-        if(w<=0||!player.getOffhandItem().isEmpty())return;
+        var strike=MagicClient.stylePose(player.getId(),partial);
+        if(player.isInvisible()||player.isUsingItem()||player.isFallFlying()||player.isPassenger()
+                ||!player.getMainHandItem().isEmpty()||MagicClient.clashPose(player.getId())!=null
+                ||MagicClient.pose(player.getId())!=null||MagicClient.dodge(player.getId(),partial)!=0)strike=null;
+        float show=Math.max(w,strike==null?0:strike.weight());
+        if(show<=0||!player.getOffhandItem().isEmpty())return;
         HumanoidArm arm=player.getMainArm()==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT;
         pose.pushPose();
-        pose.translate(0,-1.35*(1-w),0);
-        veilBound$guardTransform(pose,arm,true,w);
+        pose.translate(0,-1.35*(1-show),0);
+        if(w>0)veilBound$guardTransform(pose,arm,true,w);
+        if(strike!=null)dev.maxmod.client.FightingStylePose.hand(pose,strike,false,arm,1-w);
         renderPlayerArm(pose,collector,light,0,0,arm);
         pose.popPose();
     }

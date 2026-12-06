@@ -918,6 +918,8 @@ final class MagicCasting {
     static void playPose(ServerPlayer player, Spell spell, MagicNetwork.CastPhase phase, int elapsed) {
         if (phase == MagicNetwork.CastPhase.RELEASE || phase == MagicNetwork.CastPhase.CANCEL
                 || phase == MagicNetwork.CastPhase.CHANNEL) AccessoryEffects.endWindup(player, spell);
+        if(spell!=Spell.BLACK_FLASH&&(phase==MagicNetwork.CastPhase.START||phase==MagicNetwork.CastPhase.CHARGE
+                ||phase==MagicNetwork.CastPhase.CHANNEL||phase==MagicNetwork.CastPhase.RELEASE))FightingStyles.interrupt(player);
         SpellReplay.pose(player, spell, phase);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
                 new MagicNetwork.Cast(player.getId(), spell.ordinal(), phase, elapsed));
@@ -1194,6 +1196,7 @@ final class MagicCasting {
         var animeReady = new java.util.HashSet<ServerPlayer>();
         for (ServerPlayer player : level.players()) {
             CombatControls.tick(player);
+            FightingStyles.tick(player);
             DivineCombat.tick(player);
             GravityShrine.tick(player);
             EyeMagic.progressionTick(player);

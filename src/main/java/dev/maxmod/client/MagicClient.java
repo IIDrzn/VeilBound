@@ -324,6 +324,8 @@ public final class MagicClient {
         if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
                 || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
             releasePendant();
+        STYLE_ANIMATIONS.entrySet().removeIf(entry->now>entry.getValue().start()+entry.getValue().ticks()+3
+                ||game.level.getEntity(entry.getKey())==null);
         GUARDS.entrySet().removeIf(entry->entry.getValue().blend(now)<=0&&now>entry.getValue().changed()+5
                 ||game.level.getEntity(entry.getKey())==null&&now>entry.getValue().expires()+5);
         CLASH_POSES.entrySet().removeIf(entry -> now < entry.getValue().received() || now - entry.getValue().received() > 12
@@ -565,6 +567,45 @@ public final class MagicClient {
         game.player.setXRot(Mth.clamp(aim.pitch(),-90f,90f));
     }
 
+    private static dev.maxmod.FightingStyle fightingStyle=dev.maxmod.FightingStyle.UNARMED;
+    private record StyleAnimation(dev.maxmod.FightingStyle style,int step,double start,int ticks,double canceled){}
+    private static final Map<Integer,StyleAnimation> STYLE_ANIMATIONS=new HashMap<>();
+    public record StylePose(dev.maxmod.FightingStyle style,int step,float progress,float weight){}
+    static dev.maxmod.FightingStyle fightingStyle(){return fightingStyle;}
+    static void chooseStyle(dev.maxmod.FightingStyle style){
+        if(Minecraft.getInstance().getConnection()!=null)
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.StyleChoice(style.id));
+    }
+    public static void receive(MagicNetwork.StyleSelection choice){
+        updateLevel(Minecraft.getInstance());
+        var style=dev.maxmod.FightingStyle.byId(choice.id());
+        if(style!=null)fightingStyle=style;
+    }
+    public static void receive(MagicNetwork.StyleStrike strike){
+        var game=Minecraft.getInstance();updateLevel(game);if(game.level==null)return;
+        double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var old=STYLE_ANIMATIONS.get(strike.entityId());
+        if(strike.ticks()==0){
+            if(old!=null&&old.canceled()<0)STYLE_ANIMATIONS.put(strike.entityId(),
+                    new StyleAnimation(old.style(),old.step(),old.start(),old.ticks(),now));
+            return;
+        }
+        var style=dev.maxmod.FightingStyle.byId(strike.id());
+        if(style!=null&&strike.step()>=0&&strike.step()<3&&strike.ticks()>0&&strike.ticks()<=40)
+            STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1));
+    }
+    public static StylePose stylePose(int id,float partial){
+        var level=Minecraft.getInstance().level;
+        var pose=STYLE_ANIMATIONS.get(id);
+        if(level==null||pose==null)return null;
+        double now=level.getGameTime()+partial;
+        float progress=Mth.clamp((float)((now-pose.start())/pose.ticks()),0,1);
+        float weight=Mth.clamp(progress*8,0,1)*Mth.clamp((1-progress)*4,0,1);
+        if(pose.canceled()>=0)weight*=Mth.clamp((float)(1-(now-pose.canceled())/2),0,1);
+        if(progress>=1||pose.canceled()>=0&&now-pose.canceled()>=2){STYLE_ANIMATIONS.remove(id);return null;}
+        return new StylePose(pose.style(),pose.step(),progress,weight*weight*(3-2*weight));
+    }
+
     private record Dodge(long start, float side) {}
     private static final java.util.Map<Integer, Dodge> DODGES = new java.util.HashMap<>();
     private record Guard(float from,double changed,long expires,boolean raised){
@@ -728,6 +769,8 @@ public final class MagicClient {
             preset = 0;
         }
         DODGES.clear();
+        STYLE_ANIMATIONS.clear();
+        if(game.level==null||currentLevel==null)fightingStyle=dev.maxmod.FightingStyle.UNARMED;
         GUARDS.clear();
         clearRenderedLock();
         BATS.clear();
