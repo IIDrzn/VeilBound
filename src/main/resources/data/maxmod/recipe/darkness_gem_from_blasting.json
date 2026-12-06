@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": "maxmod:darkness_ore",
+  "result": {
+    "id": "maxmod:darkness_gem",
+    "count": 1
+  },
+  "experience": 0.7,
+  "cookingtime": 100
+}

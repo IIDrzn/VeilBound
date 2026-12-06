@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:wind_gem",
+    "maxmod:earth_gem",
+    "maxmod:reversal_red_spell"
+  ],
+  "result": {
+    "id": "maxmod:repel_all_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:fire_gem",
+    {
+      "items": "minecraft:potion",
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:swiftness"
+        }
+      },
+      "neoforge:ingredient_type": "neoforge:components"
+    }
+  ],
+  "result": {
+    "id": "maxmod:speed_demon_spell",
+    "count": 1
+  }
+}

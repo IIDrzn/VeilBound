@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#maxmod:super_nova_scrolls",
+    "maxmod:fire_gem",
+    "maxmod:fire_gem",
+    "minecraft:nether_star"
+  ],
+  "result": {
+    "id": "maxmod:super_nova_spell",
+    "count": 1
+  }
+}

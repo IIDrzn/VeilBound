@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:fire_gem",
+    "maxmod:water_gem",
+    "maxmod:water_gem"
+  ],
+  "result": {
+    "id": "maxmod:steam_beam_spell",
+    "count": 1
+  }
+}

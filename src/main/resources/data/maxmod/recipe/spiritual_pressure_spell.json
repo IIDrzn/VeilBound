@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:increase_gravity_spell",
+    "maxmod:spirit_gem",
+    "minecraft:obsidian"
+  ],
+  "result": {
+    "id": "maxmod:spiritual_pressure_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:earth_gem",
+    "maxmod:lava_gem",
+    "minecraft:blast_furnace"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:ore_smelt_spell",
+    "count": 1
+  }
+}

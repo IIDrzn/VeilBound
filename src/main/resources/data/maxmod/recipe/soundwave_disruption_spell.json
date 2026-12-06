@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:air_gust_spell",
+    "maxmod:air_fist_spell",
+    "minecraft:amethyst_shard",
+    "#minecraft:wool"
+  ],
+  "result": {
+    "id": "maxmod:soundwave_disruption_spell",
+    "count": 1
+  }
+}

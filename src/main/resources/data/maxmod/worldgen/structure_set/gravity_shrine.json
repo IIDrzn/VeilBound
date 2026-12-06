@@ -1,0 +1,19 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:gravity_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 48,
+    "separation": 14,
+    "salt": 80671251,
+    "spread_type": "linear",
+    "exclusion_zone": {
+      "other_set": "minecraft:end_cities",
+      "chunk_count": 4
+    }
+  }
+}

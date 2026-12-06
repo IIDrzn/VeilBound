@@ -1,0 +1,163 @@
+package dev.maxmod;
+
+import java.util.List;
+import java.util.ArrayList;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+
+final class ChalkRitual {
+    private static final List<BlockPos> RING = perimeter(1);
+    private static final List<BlockPos> LARGE_RING = perimeter(2);
+
+    private ChalkRitual() {}
+
+    private enum Effect { SCROLL, HARVEST, RAIN, SENTRY, WAYSTONE, HOLY_WATER }
+    private record Offering(Effect effect, Spell spell, BlockState block, ItemEntity item) {}
+
+    private static List<BlockPos> perimeter(int radius) {
+        List<BlockPos> marks = new ArrayList<>();
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                if (Math.max(Math.abs(x), Math.abs(z)) == radius) marks.add(new BlockPos(x, 0, z));
+            }
+        }
+        return List.copyOf(marks);
+    }
+
+    /** Returns true when a complete circle should keep waiting for an offering. */
+    static boolean tryCircle(ServerLevel level, BlockPos center) {
+        return tryCircle(level, center, 1);
+    }
+
+    static boolean tryCircle(ServerLevel level, BlockPos center, int radius) {
+        var ring = (radius == 1 ? RING : LARGE_RING).stream().map(center::offset).toList();
+        if (!(level.getBlockEntity(ring.getFirst()) instanceof RitualChalkBlock.Mark corner) || corner.owner == null)
+            return false;
+        if (!sameCircle(level, ring, corner.owner)) return false;
+        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(corner.owner);
+        Vec3 at = Vec3.atBottomCenterOf(center);
+        if (owner == null || owner.level() != level || !owner.isAlive() || owner.isSpectator()
+                || !owner.mayBuild() || owner.distanceToSqr(at) > 10 * 10) return true;
+
+        Offering offering = offering(level, owner, center, radius);
+        if (offering == null) return true;
+        if (!allowed(level, owner, center) || ring.stream().anyMatch(pos -> !allowed(level, owner, pos))) return true;
+        if (!sameCircle(level, ring, owner.getUUID()) || !present(level, center, offering)) return true;
+
+        ItemEntity result = null;
+        if (offering.effect() == Effect.SCROLL || offering.effect() == Effect.HOLY_WATER) {
+            ItemStack output = offering.effect() == Effect.HOLY_WATER ? new ItemStack(MaxMod.HOLY_WATER.get())
+                    : new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(offering.spell().id + "_spell")));
+            result = new ItemEntity(level, at.x, at.y + .25, at.z, output);
+            result.setDeltaMovement(0, .12, 0);
+            result.setDefaultPickUpDelay();
+            if (!level.addFreshEntity(result)) return true;
+            if (!sameCircle(level, ring, owner.getUUID()) || !present(level, center, offering)) {
+                result.discard();
+                return true;
+            }
+        } else if (offering.effect() == Effect.SENTRY || offering.effect() == Effect.WAYSTONE) {
+            if (!RitualSealBlock.create(owner, center, offering.effect() == Effect.WAYSTONE)) return true;
+        }
+
+        if (offering.item() == null) {
+            // removeBlock preserves a block's fluid state, so remove a source explicitly.
+            if (!level.setBlockAndUpdate(center, Blocks.AIR.defaultBlockState())) {
+                if (result != null) result.discard();
+                return true;
+            }
+        } else {
+            offering.item().getItem().shrink(1);
+            if (offering.item().getItem().isEmpty()) offering.item().discard();
+        }
+        for (BlockPos mark : ring) level.removeBlock(mark, false);
+        switch (offering.effect()) {
+            case HARVEST -> RitualEffects.harvest(owner, center);
+            case RAIN -> RitualEffects.rain(owner, center);
+            default -> { }
+        }
+        discovery(offering).record(owner);
+        MagicNetwork.effect(owner, MagicNetwork.Effect.RITUAL_FLASH, at.add(0, .15, 0), at.add(0, 9, 0));
+        level.playSound(null, center, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, .9f, 1.12f);
+        level.playSound(null, center, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.25f, .81f);
+        return false;
+    }
+
+    private static RitualDiscovery discovery(Offering offering) {
+        return switch (offering.effect()) {
+            case HARVEST -> RitualDiscovery.HARVEST;
+            case RAIN -> RitualDiscovery.RAIN;
+            case SENTRY -> RitualDiscovery.SENTRY;
+            case WAYSTONE -> RitualDiscovery.WAYSTONE;
+            case HOLY_WATER -> RitualDiscovery.HOLY_WATER;
+            case SCROLL -> switch (offering.spell()) {
+                case LAVA_SUMMON -> RitualDiscovery.LAVA;
+                case WATER_SUMMON -> RitualDiscovery.WATER;
+                case GUIDING_LIGHT -> RitualDiscovery.LIGHT;
+                case TILL_THE_WORLD -> RitualDiscovery.TILL;
+                default -> throw new IllegalStateException("Untracked chalk ritual " + offering.spell());
+            };
+        };
+    }
+
+    private static boolean sameCircle(ServerLevel level, List<BlockPos> marks, java.util.UUID owner) {
+        return marks.stream().allMatch(pos -> level.getBlockEntity(pos) instanceof RitualChalkBlock.Mark mark
+                && owner.equals(mark.owner) && level.getBlockState(pos).canSurvive(level, pos));
+    }
+
+    private static boolean allowed(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        return level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(player, pos)
+                && !NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, level.getBlockState(pos), player)).isCanceled();
+    }
+
+    private static boolean present(ServerLevel level, BlockPos center, Offering offering) {
+        return level.getBlockState(center) == offering.block()
+                && (offering.item() == null || offering.item().isAlive() && kind(offering.item().getItem()) == offering.effect()
+                && new AABB(center).inflate(0, .08, 0).contains(offering.item().position()));
+    }
+
+    private static Offering offering(ServerLevel level, ServerPlayer player, BlockPos center, int radius) {
+        BlockState state = level.getBlockState(center);
+        if (radius == 2) {
+            if (state.is(Blocks.WATER) && state.getFluidState().isSource()) return new Offering(Effect.RAIN, null, state, null);
+            return null;
+        }
+        if (state.is(Blocks.LAVA) && state.getFluidState().isSource()) return new Offering(Effect.SCROLL, Spell.LAVA_SUMMON, state, null);
+        if (state.is(Blocks.WATER) && state.getFluidState().isSource()) return new Offering(Effect.SCROLL, Spell.WATER_SUMMON, state, null);
+        if (state.is(Blocks.TORCH)) return new Offering(Effect.SCROLL, Spell.GUIDING_LIGHT, state, null);
+        if (state.is(Blocks.HAY_BLOCK)) return new Offering(Effect.HARVEST, null, state, null);
+        if (!state.isAir()) return null;
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(0, .08, 0),
+                entity -> entity.isAlive() && kind(entity.getItem()) != null
+                        && (entity.getOwner() == null || entity.getOwner() == player))) {
+            if (!new AABB(center).inflate(0, .08, 0).contains(item.position())) continue;
+            Effect effect = kind(item.getItem());
+            return new Offering(effect, effect == Effect.SCROLL ? Spell.TILL_THE_WORLD : null, state, item);
+        }
+        return null;
+    }
+
+    private static Effect kind(ItemStack item) {
+        if (item.is(ItemTags.HOES)) return Effect.SCROLL;
+        if (item.is(Items.AMETHYST_SHARD)) return Effect.SENTRY;
+        if (item.is(Items.COMPASS)) return Effect.WAYSTONE;
+        var potion = item.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        if (item.is(Items.POTION) && potion != null && potion.is(net.minecraft.world.item.alchemy.Potions.WATER))
+            return Effect.HOLY_WATER;
+        return null;
+    }
+}

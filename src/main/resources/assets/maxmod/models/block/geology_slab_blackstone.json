@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "top": "minecraft:block/blackstone",
+    "bottom": "minecraft:block/blackstone",
+    "side": "minecraft:block/blackstone"
+  },
+  "parent": "minecraft:block/slab"
+}

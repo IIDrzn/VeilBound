@@ -1,0 +1,81 @@
+package dev.maxmod.client;
+
+import java.util.EnumMap;
+import net.minecraft.client.Minecraft;
+
+final class MatrixNavigation {
+    enum Section {
+        OVERVIEW("Overview", "◉"),
+        TECHNIQUES("Techniques", "✦"),
+        LOADOUTS("Loadouts", "▤"),
+        PASSIVES("Passives", "◆"),
+        FORMS("Forms", "▲"),
+        VOWS("Binding Vows", "◇"),
+        TITLES("Titles", "♜"),
+        ACCESSORIES("Accessories", "⊕"),
+        RELICS("Relics", "✣"),
+        CODEX("Veil Codex", "≡"),
+        ARCHIVE("Veil Archive", "▣"),
+        RITUALS("Rituals", "✧"),
+        QUESTS("Quests", "⚑"),
+        HISTORY("History", "◷"),
+        REWARDS("Rewards", "✦"),
+        SETTINGS("Settings", "⚙");
+
+        final String label;
+        final String icon;
+
+        Section(String label, String icon) {
+            this.label = label;
+            this.icon = icon;
+        }
+    }
+
+    private final EnumMap<Section, MatrixScreen> screens = new EnumMap<>(Section.class);
+    private Integer ritualSnapshot;
+
+    static void open(Section section) { new MatrixNavigation().show(section); }
+
+    static void openRituals(int discoveries) {
+        var minecraft = Minecraft.getInstance();
+        var navigation = minecraft.gui.screen() instanceof MatrixScreen current ? current.navigation : new MatrixNavigation();
+        navigation.ritualSnapshot = discoveries;
+        navigation.show(Section.RITUALS);
+    }
+
+    int rituals() { return ritualSnapshot == null ? MagicClient.ritualDiscoveries : ritualSnapshot | MagicClient.ritualDiscoveries; }
+
+    void openTechnique(dev.maxmod.Spell spell) {
+        if(!MagicClient.starterUnlocked())return;
+        show(Section.CODEX);
+        ((VeilCodexScreen) screens.get(Section.CODEX)).openTechnique(spell);
+    }
+
+    void show(Section section) {
+        if(!MagicClient.starterUnlocked())return;
+        var minecraft = Minecraft.getInstance();
+        var page = screens.computeIfAbsent(section, this::create);
+        if (minecraft.gui.screen() != page) {
+            minecraft.setScreenAndShow(page);
+            if (section == Section.LOADOUTS) MatrixLoadoutsScreen.refreshSaved();
+            if (page instanceof MatrixStorageScreen storage) storage.open();
+        }
+    }
+
+    private MatrixScreen create(Section section) {
+        return switch (section) {
+            case OVERVIEW -> new MatrixOverviewScreen(this);
+            case TECHNIQUES, PASSIVES, FORMS -> new SpellbookScreen(this, section);
+            case LOADOUTS -> new MatrixLoadoutsScreen(this);
+            case VOWS -> new BindingVowScreen(this);
+            case CODEX -> new VeilCodexScreen(this);
+            case RITUALS -> new RitualJournalScreen(this);
+            case ACCESSORIES -> new MatrixStorageScreen(this, section, dev.maxmod.MatrixStorage.Vault.ACCESSORIES);
+            case RELICS -> new MatrixStorageScreen(this, section, dev.maxmod.MatrixStorage.Vault.RELICS);
+            case REWARDS -> new MatrixStorageScreen(this, section, dev.maxmod.MatrixStorage.Vault.REWARDS);
+            case QUESTS -> new MatrixCollectionScreen(this, section);
+            case ARCHIVE, TITLES, HISTORY -> new MatrixRecordsScreen(this, section);
+            case SETTINGS -> new MatrixSettingsScreen(this);
+        };
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:darkness_gem",
+    "maxmod:darkness_gem",
+    "maxmod:blood_gem",
+    "maxmod:blood_gem"
+  ],
+  "result": {
+    "id": "maxmod:hollowfication_spell",
+    "count": 1
+  }
+}

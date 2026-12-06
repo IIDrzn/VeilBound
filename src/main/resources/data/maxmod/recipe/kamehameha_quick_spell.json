@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:ki_blast_spell",
+    "maxmod:ki_crystal",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:kamehameha_quick_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "maxmod:rock_throw_spell",
+    "count": 1
+  },
+  "category": "misc",
+  "key": {
+    "S": "minecraft:stone",
+    "W": "maxmod:mud_wall_spell"
+  },
+  "pattern": [
+    "SSS",
+    "SWS",
+    "SSS"
+  ]
+}

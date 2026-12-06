@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:updraft_spell",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:stone_walk_spell",
+    "count": 1
+  }
+}

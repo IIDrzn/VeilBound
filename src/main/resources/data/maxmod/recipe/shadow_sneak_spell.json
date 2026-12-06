@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:darkness_gem",
+    "maxmod:wind_gem",
+    "minecraft:charcoal"
+  ],
+  "result": {
+    "id": "maxmod:shadow_sneak_spell",
+    "count": 1
+  }
+}

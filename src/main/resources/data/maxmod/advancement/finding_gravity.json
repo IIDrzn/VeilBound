@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": {"id": "minecraft:obsidian"},
+    "title": "Finding Gravity",
+    "description": "Discover the force that governs even the emptiness between worlds.",
+    "background": "minecraft:block/obsidian",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "discover": {"trigger": "minecraft:impossible"}
+  }
+}

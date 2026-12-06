@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:iron_ingot",
+    "minecraft:iron_ingot",
+    "minecraft:amethyst_shard",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:quincy_cross",
+    "count": 1
+  }
+}

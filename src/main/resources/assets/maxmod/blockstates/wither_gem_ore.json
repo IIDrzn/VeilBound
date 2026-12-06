@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "maxmod:block/wither_gem_ore"
+    }
+  }
+}

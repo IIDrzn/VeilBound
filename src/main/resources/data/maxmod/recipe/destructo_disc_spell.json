@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:vanguard_badge",
+    "maxmod:ki_crystal",
+    "maxmod:wind_gem"
+  ],
+  "result": {
+    "id": "maxmod:destructo_disc_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:water_gem",
+    "maxmod:water_gem",
+    "maxmod:water_gem",
+    "maxmod:water_gem",
+    "minecraft:prismarine_crystals"
+  ],
+  "result": {
+    "id": "maxmod:water_tentacles_spell",
+    "count": 1
+  }
+}

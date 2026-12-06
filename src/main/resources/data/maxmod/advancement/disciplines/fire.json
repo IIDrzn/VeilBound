@@ -1,0 +1,23 @@
+{
+  "parent": "maxmod:disciplines/start",
+  "display": {
+    "icon": {
+      "id": "maxmod:fireball_spell"
+    },
+    "title": {
+      "text": "First Flame"
+    },
+    "description": {
+      "text": "Learn Fireball. Land hits on hostile mobs to train toward Fire Palm and Flame Shield."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "learn": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

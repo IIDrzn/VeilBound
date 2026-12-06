@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "discover": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "maxmod:fire_gem" }] }
+    }
+  },
+  "rewards": { "recipes": ["maxmod:waylight_spell"] }
+}

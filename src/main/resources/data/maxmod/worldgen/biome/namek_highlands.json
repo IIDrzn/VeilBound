@@ -1,0 +1,40 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.86,
+  "downfall": 0.4,
+  "spawners": {
+    "monster": [
+      {
+        "type": "maxmod:frieza_scout",
+        "weight": 68,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": [],
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "maxmod:namek_stone_spire"
+    ],
+    []
+  ],
+  "effects": {
+    "water_color": "#51b991"
+  },
+  "attributes": {
+    "minecraft:visual/fog_color": "#88dfba",
+    "minecraft:visual/sky_color": "#56b791",
+    "minecraft:visual/water_fog_color": "#125545"
+  }
+}

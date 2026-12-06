@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:flash_step_spell",
+    "minecraft:blaze_rod"
+  ],
+  "result": {
+    "id": "maxmod:flame_mirage_spell",
+    "count": 1
+  }
+}

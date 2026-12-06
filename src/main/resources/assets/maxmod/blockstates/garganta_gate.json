@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,return_gate=true": {
+      "model": "maxmod:block/garganta_return"
+    },
+    "facing=north,return_gate=false": {
+      "model": "maxmod:block/garganta_gate"
+    },
+    "facing=east,return_gate=true": {
+      "model": "maxmod:block/garganta_return",
+      "y": 90
+    },
+    "facing=east,return_gate=false": {
+      "model": "maxmod:block/garganta_gate",
+      "y": 90
+    },
+    "facing=south,return_gate=true": {
+      "model": "maxmod:block/garganta_return",
+      "y": 180
+    },
+    "facing=south,return_gate=false": {
+      "model": "maxmod:block/garganta_gate",
+      "y": 180
+    },
+    "facing=west,return_gate=true": {
+      "model": "maxmod:block/garganta_return",
+      "y": 270
+    },
+    "facing=west,return_gate=false": {
+      "model": "maxmod:block/garganta_gate",
+      "y": 270
+    }
+  }
+}

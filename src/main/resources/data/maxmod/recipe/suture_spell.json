@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:water_gem",
+    "maxmod:earth_gem",
+    "minecraft:honey_bottle"
+  ],
+  "result": {
+    "id": "maxmod:suture_spell"
+  }
+}

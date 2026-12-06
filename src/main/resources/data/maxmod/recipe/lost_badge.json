@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["minecraft:copper_ingot", "minecraft:echo_shard", "maxmod:spirit_gem"],
+  "result": {"id": "maxmod:lost_badge", "count": 1}
+}

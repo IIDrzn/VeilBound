@@ -1,0 +1,112 @@
+{
+  "variants": {
+    "lit=false,site=lantern_crypt": {
+      "model": "maxmod:block/trial_altar_lantern_crypt"
+    },
+    "lit=true,site=lantern_crypt": {
+      "model": "maxmod:block/trial_altar_lantern_crypt_lit"
+    },
+    "lit=false,site=tidevault": {
+      "model": "maxmod:block/trial_altar_tidevault"
+    },
+    "lit=true,site=tidevault": {
+      "model": "maxmod:block/trial_altar_tidevault_lit"
+    },
+    "lit=false,site=windshorn_spire": {
+      "model": "maxmod:block/trial_altar_windshorn_spire"
+    },
+    "lit=true,site=windshorn_spire": {
+      "model": "maxmod:block/trial_altar_windshorn_spire_lit"
+    },
+    "lit=false,site=briar_archive": {
+      "model": "maxmod:block/trial_altar_briar_archive"
+    },
+    "lit=true,site=briar_archive": {
+      "model": "maxmod:block/trial_altar_briar_archive_lit"
+    },
+    "lit=false,site=menos_forest": {
+      "model": "maxmod:block/trial_altar_menos_forest"
+    },
+    "lit=true,site=menos_forest": {
+      "model": "maxmod:block/trial_altar_menos_forest_lit"
+    },
+    "lit=false,site=adjuchas_grounds": {
+      "model": "maxmod:block/trial_altar_adjuchas_grounds"
+    },
+    "lit=true,site=adjuchas_grounds": {
+      "model": "maxmod:block/trial_altar_adjuchas_grounds_lit"
+    },
+    "lit=false,site=las_noches": {
+      "model": "maxmod:block/trial_altar_las_noches"
+    },
+    "lit=true,site=las_noches": {
+      "model": "maxmod:block/trial_altar_las_noches_lit"
+    },
+    "lit=false,site=elder_sanctuary": {
+      "model": "maxmod:block/trial_altar_elder_sanctuary"
+    },
+    "lit=true,site=elder_sanctuary": {
+      "model": "maxmod:block/trial_altar_elder_sanctuary_lit"
+    },
+    "lit=false,site=vanguard_landing": {
+      "model": "maxmod:block/trial_altar_vanguard_landing"
+    },
+    "lit=true,site=vanguard_landing": {
+      "model": "maxmod:block/trial_altar_vanguard_landing_lit"
+    },
+    "lit=false,site=frieza_flagship": {
+      "model": "maxmod:block/trial_altar_frieza_flagship"
+    },
+    "lit=true,site=frieza_flagship": {
+      "model": "maxmod:block/trial_altar_frieza_flagship_lit"
+    },
+    "lit=false,site=centipede_nest": {
+      "model": "maxmod:block/trial_altar_centipede_nest"
+    },
+    "lit=true,site=centipede_nest": {
+      "model": "maxmod:block/trial_altar_centipede_nest_lit"
+    },
+    "lit=false,site=reishi_chapel": {
+      "model": "maxmod:block/trial_altar_briar_archive"
+    },
+    "lit=true,site=reishi_chapel": {
+      "model": "maxmod:block/trial_altar_briar_archive_lit"
+    },
+    "lit=false,site=sternritter_sanctum": {
+      "model": "maxmod:block/trial_altar_centipede_nest"
+    },
+    "lit=true,site=sternritter_sanctum": {
+      "model": "maxmod:block/trial_altar_centipede_nest_lit"
+    },
+    "lit=false,site=thunder_summit": {
+      "model": "maxmod:block/trial_altar_windshorn_spire"
+    },
+    "lit=true,site=thunder_summit": {
+      "model": "maxmod:block/trial_altar_windshorn_spire_lit"
+    },
+    "lit=false,site=legendary_crater": {
+      "model": "maxmod:block/trial_altar_vanguard_landing"
+    },
+    "lit=true,site=legendary_crater": {
+      "model": "maxmod:block/trial_altar_vanguard_landing_lit"
+    },
+    "lit=false,site=angel_sanctum": {
+      "model": "maxmod:block/trial_altar_elder_sanctuary"
+    },
+    "lit=true,site=angel_sanctum": {
+      "model": "maxmod:block/trial_altar_elder_sanctuary_lit"
+    },
+    "lit=false,site=fire_gods_altar": {
+      "model": "maxmod:block/trial_altar_lantern_crypt"
+    },
+    "lit=true,site=fire_gods_altar": {
+      "model": "maxmod:block/trial_altar_lantern_crypt_lit"
+    },
+    "lit=false,site=gravity_shrine": {
+      "model": "maxmod:block/trial_altar_lantern_crypt"
+    },
+    "lit=true,site=gravity_shrine": {
+      "model": "maxmod:block/trial_altar_lantern_crypt_lit"
+    }
+  }
+}

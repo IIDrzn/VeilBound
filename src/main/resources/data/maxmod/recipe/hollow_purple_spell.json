@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blue_spell",
+    "maxmod:reversal_red_spell",
+    "maxmod:infinity_spell"
+  ],
+  "result": {
+    "id": "maxmod:hollow_purple_spell",
+    "count": 1
+  }
+}

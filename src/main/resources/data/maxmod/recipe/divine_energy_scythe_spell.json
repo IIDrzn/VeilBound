@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:ki_crystal",
+    "maxmod:darkness_gem",
+    "maxmod:god_split_cut_spell"
+  ],
+  "result": {
+    "id": "maxmod:divine_energy_scythe_spell",
+    "count": 1
+  }
+}

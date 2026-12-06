@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:fire_gem",
+    "minecraft:blaze_rod",
+    "minecraft:armor_stand"
+  ],
+  "result": {
+    "id": "maxmod:fire_clone_spell",
+    "count": 1
+  }
+}

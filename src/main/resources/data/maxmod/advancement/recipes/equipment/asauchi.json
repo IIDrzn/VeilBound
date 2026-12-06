@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_spirit_gem": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"items": "maxmod:spirit_gem"}]}
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe": "maxmod:asauchi"}
+    }
+  },
+  "requirements": [["has_spirit_gem", "has_recipe"]],
+  "rewards": {"recipes": ["maxmod:asauchi"]}
+}

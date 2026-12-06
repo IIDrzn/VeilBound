@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:earth_gem",
+    "minecraft:glowstone_dust",
+    "minecraft:gold_nugget"
+  ],
+  "result": {
+    "id": "maxmod:hamon_overdrive_spell",
+    "count": 1
+  }
+}

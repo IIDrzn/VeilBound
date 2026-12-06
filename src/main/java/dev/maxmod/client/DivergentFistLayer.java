@@ -1,0 +1,407 @@
+package dev.maxmod.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.maxmod.MaxMod;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+@EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
+public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+
+    private static final Map<Integer, Long> WIND = new HashMap<>();
+    private static final net.minecraft.util.RandomSource FIST_CUBE = net.minecraft.util.RandomSource.create(0);
+
+    static void wind(int playerId, long until) {
+        if (until == 0) WIND.remove(playerId);
+        else WIND.put(playerId, until);
+    }
+
+    private record Jet(long until, boolean storm) {}
+    private static final Map<Integer, Jet> JETS = new HashMap<>();
+
+    static void jet(int id, long until, boolean storm) {
+        if (until == 0) JETS.remove(id);
+        else JETS.put(id, new Jet(until, storm));
+    }
+
+    private record Thunder(long updated, long until, float from, float target) {
+        float strength(float now) {
+            return net.minecraft.util.Mth.lerp(Math.clamp((now - updated) / 6f, 0, 1), from, target);
+        }
+    }
+
+    private static final Map<Integer, Thunder> THUNDER = new HashMap<>();
+
+    static void thunder(int id, long now, float strength) {
+        Thunder prior = THUNDER.get(id);
+        float previous = prior == null || prior.until() <= now ? 0 : prior.strength(now);
+        THUNDER.put(id, new Thunder(now, now + (strength == 0 ? 6 : 16), previous, strength));
+    }
+
+    private static float thunderStrength(int id, long now) {
+        THUNDER.values().removeIf(thunder -> thunder.until() <= now);
+        Thunder thunder = THUNDER.get(id);
+        return thunder == null ? 0 : thunder.strength(now + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
+    private record LightningHand(long until, float strength) {}
+    private static final Map<Integer, LightningHand> LIGHTNING_HANDS = new HashMap<>();
+
+    static void lightningHands(int id, long now, float strength) {
+        LIGHTNING_HANDS.put(id, new LightningHand(now + 8, strength));
+    }
+
+    static float handLightning(int id, long now) {
+        LIGHTNING_HANDS.values().removeIf(hand -> hand.until() <= now);
+        var hand = LIGHTNING_HANDS.get(id);
+        return hand == null ? 0 : hand.strength();
+    }
+
+    private static final Map<Integer, LightningHand> CLOAKS = new HashMap<>();
+
+    static void cloak(int id, long now, float strength) {
+        CLOAKS.put(id, new LightningHand(now + 10, strength));
+    }
+
+    private static float cloakStrength(int id, long now) {
+        CLOAKS.values().removeIf(cloak -> cloak.until() <= now);
+        var cloak = CLOAKS.get(id);
+        return cloak == null ? 0 : cloak.strength();
+    }
+
+    static void clearWind() { WIND.clear(); JETS.clear(); THUNDER.clear(); LIGHTNING_HANDS.clear(); CLOAKS.clear(); }
+
+    private static Jet airflow(int id, long now) {
+        JETS.values().removeIf(jet -> jet.until() <= now);
+        return JETS.get(id);
+    }
+
+    private static boolean windActive(int id) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return false;
+        WIND.values().removeIf(until -> until <= level.getGameTime());
+        return WIND.containsKey(id);
+    }
+
+    private DivergentFistLayer(AvatarRenderer<AbstractClientPlayer> renderer) { super(renderer); }
+
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) {
+            var renderer = event.getPlayerRenderer(skin);
+            if (renderer != null) renderer.addLayer(new DivergentFistLayer(renderer));
+        }
+    }
+
+    @Override public void submit(PoseStack stack, SubmitNodeCollector collector, int light, AvatarRenderState player,
+                                 float yaw, float pitch) {
+        if (player.isInvisible || player.isSpectator) return;
+        boolean flame = MagicClient.divergentArms(player.id), wind = windActive(player.id);
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        var model = getParentModel();
+        crimsonBlade(stack, collector, player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT
+                ? model.rightArm : model.leftArm, player.id, level.getGameTime());
+        float charge = SpellVisuals.chidoriCharge(player.id, level.getGameTime());
+        float thunder = thunderStrength(player.id, level.getGameTime());
+        float lightning = handLightning(player.id, level.getGameTime());
+        float cloak = cloakStrength(player.id, level.getGameTime());
+        Jet jet = airflow(player.id, level.getGameTime());
+        if (!flame && !wind && jet == null && charge == 0 && thunder <= 0 && lightning <= 0 && cloak <= 0) return;
+        if (cloak > 0 && thunder <= 0) {
+            float time = player.ageInTicks * 1.45f;
+            thunderPart(stack, collector, model.rightArm, time, cloak * .77f, .195, .174, .55, false);
+            thunderPart(stack, collector, model.leftArm, time + 11, cloak * .77f, .195, .174, .55, false);
+            thunderPart(stack, collector, model.rightLeg, time + 6, cloak, .194, .177, .68, false);
+            thunderPart(stack, collector, model.leftLeg, time + 13, cloak, .194, .177, .68, false);
+            thunderPart(stack, collector, model.body, time + 3, cloak * .66f, .298, .185, .49, false);
+        }
+        if (lightning > 0) {
+            lightningHand(stack, collector, model.rightArm, true, player.ageInTicks, lightning);
+            lightningHand(stack, collector, model.leftArm, false, player.ageInTicks + 6, lightning);
+        }
+        if (thunder > 0) {
+            float time = player.ageInTicks;
+            thunderPart(stack, collector, model.rightArm, time, thunder, .18, .17, .60, true);
+            thunderPart(stack, collector, model.leftArm, time + 7, thunder, .18, .17, .60, true);
+            thunderPart(stack, collector, model.rightLeg, time + 3, thunder, .17, .17, .67, false);
+            thunderPart(stack, collector, model.leftLeg, time + 5, thunder, .17, .17, .67, false);
+            thunderPart(stack, collector, model.body, time + 9, thunder, .29, .16, .52, false);
+            thunderSparks(stack, collector, model.body, time + 4, thunder, .28, .12);
+            thunderSparks(stack, collector, model.rightArm, time + 9, thunder, .16, .46);
+            thunderSparks(stack, collector, model.leftArm, time + 17, thunder, .16, .46);
+            thunderSparks(stack, collector, model.rightLeg, time + 2, thunder, .15, .56);
+            thunderSparks(stack, collector, model.leftLeg, time + 20, thunder, .15, .56);
+            stack.pushPose();
+            model.head.translateAndRotate(stack);
+            SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) -> {
+                int alpha = Math.clamp((int) (thunder * 190), 0, 255);
+                int color = alpha << 24 | 0xeafaff;
+                var out = new SpellSurfaces.Writer(pose, vertices, 0);
+                InfernalBoneLayer.box(out, -.108, -.235, -.251, .046, .018, .008, color);
+                InfernalBoneLayer.box(out, .108, -.235, -.251, .046, .018, .008, color);
+            });
+            stack.popPose();
+        }
+        if (jet != null) {
+            windLimb(stack, collector, model.rightLeg, player.ageInTicks, jet.storm(), false);
+            windLimb(stack, collector, model.leftLeg, player.ageInTicks + 7, jet.storm(), false);
+            if (!wind) {
+                windLimb(stack, collector, model.rightArm, player.ageInTicks, jet.storm(), false);
+                windLimb(stack, collector, model.leftArm, player.ageInTicks + 7, jet.storm(), false);
+            }
+        }
+        boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain, player.ageInTicks, charge);
+        boolean cursed = AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
+        fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind);
+        fist(stack, collector, model.leftArm, player.ageInTicks + 3, false, cursed, flame, wind);
+    }
+
+    public static void firstPerson(PoseStack stack, SubmitNodeCollector collector, ModelPart arm) {
+        var game = Minecraft.getInstance();
+        if (game.level == null || game.player == null) return;
+        int id = game.player.getId();
+        boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
+        float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        boolean right = arm.x < 0;
+        if (right == (game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
+            crimsonBlade(stack, collector, arm, id, game.level.getGameTime());
+        float lightning = handLightning(id, game.level.getGameTime());
+        if (lightning > 0) lightningHand(stack, collector, arm, right, time, lightning);
+        float thunder = thunderStrength(id, game.level.getGameTime());
+        if (thunder > 0) thunderPart(stack, collector, arm, time, thunder, .18, .17, .60, true);
+        if (thunder > 0) thunderSparks(stack, collector, arm, time, thunder, .16, .47);
+        else {
+            float cloak = cloakStrength(id, game.level.getGameTime());
+            if (cloak > 0) thunderPart(stack, collector, arm, time * 1.45f, cloak * .77f, .18, .17, .55, false);
+        }
+        if (right == (game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
+            handCharge(stack, collector, arm, right, time, SpellVisuals.chidoriCharge(id, game.level.getGameTime()));
+        Jet jet = airflow(id, game.level.getGameTime());
+        if (jet != null && !wind) windLimb(stack, collector, arm, time, jet.storm(), false);
+        if (!flame && !wind) return;
+        fist(stack, collector, arm, time,
+                arm.x < 0, AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
+    }
+
+    static void lightningHand(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
+                                      boolean right, float time, float strength) {
+        stack.pushPose();
+        arm.translateAndRotate(stack);
+        stack.translate(right ? -.058 : .058, .57, 0);
+        SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) ->
+                SpellVisuals.lightningFist(pose, new SpellSurfaces.Writer(pose, vertices, 0), time, strength));
+        stack.popPose();
+    }
+
+    private static void crimsonBlade(PoseStack stack, SubmitNodeCollector collector, ModelPart arm, int id, long now) {
+        var cast = MagicClient.pose(id);
+        if (cast == null || cast.spell() != dev.maxmod.Spell.CRIMSON_EDGE) return;
+        float age = now - cast.start() + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (age < 0 || age >= 10) return;
+        stack.pushPose();
+        arm.translateAndRotate(stack);
+        stack.translate(0, .54, 0);
+        SpellGeometry.submit(collector, stack, dev.maxmod.BloodVitality.layeredMaterial() ? PortalMaterials.BLOOD
+                : SpellSurfaces.CURSE.layer, (pose, vertices) ->
+                SpellVisuals.crimsonHandBlade(pose, new SpellSurfaces.Writer(pose, vertices, age * .08f), age));
+        stack.popPose();
+    }
+
+    private static void thunderSparks(PoseStack stack, SubmitNodeCollector collector, ModelPart part, float time,
+                                      float strength, double width, double height) {
+        if (time % 17 >= 5) return;
+        stack.pushPose();
+        part.translateAndRotate(stack);
+        SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) ->
+                SpellVisuals.thunderSparks(pose, new SpellSurfaces.Writer(pose, vertices, 0),
+                        time, strength, width, height));
+        stack.popPose();
+    }
+
+    private static void thunderPart(PoseStack stack, SubmitNodeCollector collector, ModelPart part, float time,
+                                    float strength, double width, double depth, double length, boolean wrist) {
+        stack.pushPose();
+        part.translateAndRotate(stack);
+        SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) ->
+                SpellVisuals.thunderCurrents(pose, new SpellSurfaces.Writer(pose, vertices, 0),
+                        time, strength, width, depth, length, wrist));
+        stack.popPose();
+    }
+
+    private static void handCharge(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
+                                   boolean right, float time, float radius) {
+        if (radius == 0) return;
+        stack.pushPose();
+        arm.translateAndRotate(stack);
+        stack.translate(right ? -.050 : .050, .63, -.04);
+        SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) ->
+                SpellVisuals.chidoriHand(pose, new SpellSurfaces.Writer(pose, vertices, 0), radius, time));
+        stack.popPose();
+    }
+
+    private static void fist(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
+                             float tick, boolean right, boolean cursed, boolean flame, boolean wind) {
+        stack.pushPose();
+        arm.translateAndRotate(stack);
+        if (flame) {
+            // Derive local dimensions from the real animated model part; no classic-arm assumption.
+            var cube = arm.getRandomCube(FIST_CUBE);
+            boolean slim = cube.maxX - cube.minX < 3.5f;
+            double width = (slim ? 4.8 : 5.8) / 32d;
+            double depth = 5.7 / 32d;
+            stack.pushPose();
+            stack.translate((cube.minX + cube.maxX) / 32d, cube.maxY / 16d - .14,
+                    (cube.minZ + cube.maxZ) / 32d);
+            SpellGeometry.submit(collector, stack, PortalMaterials.FIST, (pose, out) -> {
+                int tint = cursed ? 0xcf2047 : 0x4aeaff;
+                wrap(pose, out, tick, 0xff000000 | tint, width, depth, slim);
+                shed(pose, out, tick, tint, width, depth, slim);
+            });
+            stack.popPose();
+        }
+        if (wind) {
+            stack.translate(right ? -.049 : .049, .55, 0);
+            SpellGeometry.submit(collector, stack, PortalMaterials.WIND,
+                    (pose, out) -> WindSurfaces.limb(pose, out, tick, false, true));
+        }
+        stack.popPose();
+    }
+
+    private static void windLimb(PoseStack stack, SubmitNodeCollector collector, ModelPart limb,
+                                 float time, boolean storm, boolean fist) {
+        stack.pushPose();
+        limb.translateAndRotate(stack);
+        stack.translate(0, .53, 0);
+        SpellGeometry.submit(collector, stack, PortalMaterials.WIND,
+                (pose, out) -> WindSurfaces.limb(pose, out, time, storm, fist));
+        stack.popPose();
+    }
+
+    private static void wrap(PoseStack.Pose pose, VertexConsumer out, float tick, int color, double width, double depth, boolean slim) {
+        int segments = 32, rows = 16, bottomRows = 4;
+        for (int segment = 0; segment < segments; segment++) {
+            double a = segment * Math.TAU / segments;
+            double b = (segment + 1) * Math.TAU / segments;
+            for (int row = 0; row < rows; row++) {
+                float v0 = row / (float) rows, v1 = (row + 1) / (float) rows;
+                vertex(pose, out, shell(a, v0, tick, width, depth, slim), flameU(a, v0, tick), v0, color);
+                vertex(pose, out, shell(b, v0, tick, width, depth, slim), flameU(b, v0, tick), v0, color);
+                vertex(pose, out, shell(b, v1, tick, width, depth, slim), flameU(b, v1, tick), v1, color);
+                vertex(pose, out, shell(a, v1, tick, width, depth, slim), flameU(a, v1, tick), v1, color);
+            }
+            float ua = flameU(a, 1, tick), ub = flameU(b, 1, tick);
+            Vec3 heelA = shell(a, 1, tick, width, depth, slim), heelB = shell(b, 1, tick, width, depth, slim);
+            for (int row = 0; row < bottomRows; row++) {
+                double from = row / (double) bottomRows, to = (row + 1) / (double) bottomRows;
+                quad(pose, out, underside(heelA, from), underside(heelB, from),
+                        underside(heelB, to), underside(heelA, to), ua, ub,
+                        (float) (1 + from * .25), (float) (1 + to * .25), color);
+            }
+        }
+    }
+
+    private static float flameU(double angle, double v, float tick) {
+        double wave = Math.sin(2 * angle - v * 8.5 - tick * .27) * .057 * (1 - v);
+        return (float) (angle / Math.TAU + tick * .006 + wave);
+    }
+
+    private static Vec3 shell(double angle, double v, float tick, double width, double depth, boolean slim) {
+        double rise = 1 - v;
+        double curl = Math.sin(angle * 3 + tick * .30 - v * 7);
+        double flicker = Math.sin(angle * 7 - tick * .39 - v * 13);
+        double flare = (slim ? .105 : .13) * rise * (.45 + .55 * rise) * Math.max(0, .55 + .30 * curl + .15 * flicker);
+        double twist = angle + rise * .09 * Math.sin(angle * 2 + v * 4 - tick * .23);
+        // Rounded rectangular cross-section follows the skin and sleeve rather than a sphere.
+        double x = Math.copySign(Math.pow(Math.abs(Math.cos(twist)), .28), Math.cos(twist));
+        double z = Math.copySign(Math.pow(Math.abs(Math.sin(twist)), .28), Math.sin(twist));
+        // Keep the dense wrist coating, but let the upper edge climb the forearm in irregular tongues.
+        double height = -.405 + .565 * v - rise * rise * (.10 * Math.max(0, curl) + .046 * Math.max(0, flicker));
+        return new Vec3((width + flare) * x, height, (depth + flare) * z);
+    }
+
+    private static Vec3 underside(Vec3 rim, double t) {
+        double theta = t * Math.PI * .5;
+        double width = Math.cos(theta);
+        return new Vec3(rim.x * width, rim.y + .020 * Math.sin(theta), rim.z * width);
+    }
+
+    private static void shed(PoseStack.Pose pose, VertexConsumer out, float tick, int tint, double width, double depth, boolean slim) {
+        int strands = 6, sections = 8, sides = 7;
+        for (int index = 0; index < strands; index++) {
+            double period = 43 + index * 3;
+            double offset = index * 13.1;
+            double cycle = Math.floor((tick + offset) / period);
+            double born = cycle * period - offset;
+            double age = (tick - born) / (period - 4);
+            if (age >= 1) continue;
+
+            double angle = index * 2.399963 + cycle * 1.737;
+            Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+            Vec3 tangent = new Vec3(-radial.z, 0, radial.x);
+            double seed = index * 2.0 + cycle * 1.7;
+            double shrink = Math.pow(1 - age, .65);
+            double length = ((slim ? .235 : .29) + .055 * Math.sin(seed)) * shrink;
+            double thickness = (.025 + .007 * Math.cos(seed)) * shrink;
+            double fade = Math.min(1, age * 17) * (1 - Math.pow(age, 2.0));
+            int color = (int) (245 * fade) << 24 | tint;
+            Vec3 root = shell(angle, .40, (float) born, width, depth, slim)
+                    .add(radial.scale(.012 + .055 * age)).add(0, -.095 * age, 0)
+                    .add(tangent.scale(Math.sin(age * 7 + seed) * .025 * age));
+            float flow = (float) (seed * .13 + age * .62);
+
+            for (int section = 0; section < sections; section++) {
+                double from = section / (double) sections, to = (section + 1) / (double) sections;
+                for (int side = 0; side < sides; side++) {
+                    double u0 = side / (double) sides, u1 = (side + 1) / (double) sides;
+                    quad(pose, out, wispPoint(root, radial, tangent, from, u0, age, seed, length, thickness),
+                            wispPoint(root, radial, tangent, from, u1, age, seed, length, thickness),
+                            wispPoint(root, radial, tangent, to, u1, age, seed, length, thickness),
+                            wispPoint(root, radial, tangent, to, u0, age, seed, length, thickness),
+                            flow + (float) u0, flow + (float) u1, (float) (-1 - from), (float) (-1 - to), color);
+                }
+            }
+        }
+    }
+
+    private static Vec3 wispPoint(Vec3 root, Vec3 radial, Vec3 tangent, double t, double u,
+                                  double age, double seed, double length, double thickness) {
+        double wave = Math.sin(seed + age * 15 - t * 5.4);
+        double bend = t * t * length;
+        Vec3 along = root.add(radial.scale(bend * .44))
+                .add(tangent.scale(wave * bend * .71)).add(0, -t * length, 0);
+        double roll = u * Math.TAU + seed + age * 5 + t * 1.8;
+        double radius = thickness * Math.pow(Math.sin(Math.PI * t), .67);
+        return along.add(radial.scale(radius * Math.cos(roll) * .68))
+                .add(tangent.scale(radius * Math.sin(roll)));
+    }
+
+    private static void quad(PoseStack.Pose pose, VertexConsumer out, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+                             float u0, float u1, float v0, float v1, int tint) {
+        vertex(pose, out, a, u0, v0, tint);
+        vertex(pose, out, b, u1, v0, tint);
+        vertex(pose, out, c, u1, v1, tint);
+        vertex(pose, out, d, u0, v1, tint);
+    }
+
+    private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 point, float u, float v, int color) {
+        out.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color)
+                .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
+    }
+}

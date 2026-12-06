@@ -1,0 +1,14 @@
+{
+  "display": {
+    "icon": {"id": "maxmod:hollowfication_spell"},
+    "title": {"translate": "advancement.maxmod.i_will_protect_you.title"},
+    "description": {"translate": "advancement.maxmod.i_will_protect_you.description"},
+    "background": "minecraft:block/crying_obsidian",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {"awaken": {"trigger": "minecraft:impossible"}}
+}
+

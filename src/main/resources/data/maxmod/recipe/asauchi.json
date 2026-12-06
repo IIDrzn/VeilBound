@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["minecraft:iron_sword", "maxmod:spirit_gem", "maxmod:spirit_gem", "minecraft:echo_shard"],
+  "result": {"id": "maxmod:asauchi"}
+}

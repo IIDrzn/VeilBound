@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:wind_gem",
+    "maxmod:wind_gem"
+  ],
+  "result": {
+    "id": "maxmod:updraft_spell",
+    "count": 1
+  }
+}

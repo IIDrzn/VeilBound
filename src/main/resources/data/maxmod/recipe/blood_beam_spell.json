@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_gem",
+    "maxmod:blood_gem",
+    "maxmod:steam_beam_spell"
+  ],
+  "result": {
+    "id": "maxmod:blood_beam_spell",
+    "count": 1
+  }
+}

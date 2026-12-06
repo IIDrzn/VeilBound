@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#maxmod:thunder_stone_biomes",
+  "features": "maxmod:thunder_gem_ore",
+  "step": "underground_ores"
+}

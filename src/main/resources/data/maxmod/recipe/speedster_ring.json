@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:wind_gem",
+    "maxmod:wind_gem",
+    "minecraft:gold_ingot",
+    "maxmod:storm_shard"
+  ],
+  "result": {
+    "id": "maxmod:speedster_ring",
+    "count": 1
+  }
+}

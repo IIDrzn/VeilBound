@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "top": "minecraft:block/diorite",
+    "bottom": "minecraft:block/diorite",
+    "side": "minecraft:block/diorite"
+  },
+  "parent": "minecraft:block/slab"
+}

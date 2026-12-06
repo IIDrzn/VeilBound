@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["maxmod:water_gem", "minecraft:kelp", "minecraft:glass_bottle", "minecraft:paper"],
+  "result": { "id": "maxmod:waterlung_spell" }
+}

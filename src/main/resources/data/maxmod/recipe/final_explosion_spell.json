@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["maxmod:ki_crystal", "maxmod:ki_crystal", "maxmod:reactor_core", "maxmod:reactor_core",
+    "minecraft:nether_star", "maxmod:darkness_gem"],
+  "result": {"id": "maxmod:final_explosion_spell"}
+}

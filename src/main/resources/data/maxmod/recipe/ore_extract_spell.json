@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:earth_gem",
+    "minecraft:iron_pickaxe",
+    "minecraft:raw_iron"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:ore_extract_spell",
+    "count": 1
+  }
+}

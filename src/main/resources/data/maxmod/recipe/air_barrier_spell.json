@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:phantom_membrane",
+    "maxmod:air_fist_spell",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:air_barrier_spell",
+    "count": 1
+  }
+}

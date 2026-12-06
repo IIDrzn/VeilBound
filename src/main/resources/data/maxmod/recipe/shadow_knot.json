@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:darkness_gem",
+    "minecraft:string",
+    "minecraft:echo_shard",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:shadow_knot",
+    "count": 1
+  }
+}

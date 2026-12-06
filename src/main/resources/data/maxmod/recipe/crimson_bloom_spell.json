@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:slicing_exorcism_spell",
+    "maxmod:blood_gem",
+    "maxmod:spirit_gem",
+    "minecraft:ghast_tear"
+  ],
+  "result": {
+    "id": "maxmod:crimson_bloom_spell",
+    "count": 1
+  }
+}

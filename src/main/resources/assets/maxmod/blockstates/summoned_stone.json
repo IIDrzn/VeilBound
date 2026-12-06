@@ -1,0 +1,106 @@
+{
+  "variants": {
+    "material=0,half=false": {
+      "model": "minecraft:block/stone"
+    },
+    "material=0,half=true": {
+      "model": "maxmod:block/geology_slab_stone"
+    },
+    "material=1,half=false": {
+      "model": "minecraft:block/cobblestone"
+    },
+    "material=1,half=true": {
+      "model": "maxmod:block/geology_slab_cobblestone"
+    },
+    "material=2,half=false": {
+      "model": "minecraft:block/deepslate"
+    },
+    "material=2,half=true": {
+      "model": "maxmod:block/geology_slab_deepslate"
+    },
+    "material=3,half=false": {
+      "model": "minecraft:block/cobbled_deepslate"
+    },
+    "material=3,half=true": {
+      "model": "maxmod:block/geology_slab_cobbled_deepslate"
+    },
+    "material=4,half=false": {
+      "model": "minecraft:block/dirt"
+    },
+    "material=4,half=true": {
+      "model": "maxmod:block/geology_slab_dirt"
+    },
+    "material=5,half=false": {
+      "model": "minecraft:block/dirt"
+    },
+    "material=5,half=true": {
+      "model": "maxmod:block/geology_slab_dirt"
+    },
+    "material=6,half=false": {
+      "model": "minecraft:block/coarse_dirt"
+    },
+    "material=6,half=true": {
+      "model": "maxmod:block/geology_slab_coarse_dirt"
+    },
+    "material=7,half=false": {
+      "model": "minecraft:block/rooted_dirt"
+    },
+    "material=7,half=true": {
+      "model": "maxmod:block/geology_slab_rooted_dirt"
+    },
+    "material=8,half=false": {
+      "model": "minecraft:block/granite"
+    },
+    "material=8,half=true": {
+      "model": "maxmod:block/geology_slab_granite"
+    },
+    "material=9,half=false": {
+      "model": "minecraft:block/diorite"
+    },
+    "material=9,half=true": {
+      "model": "maxmod:block/geology_slab_diorite"
+    },
+    "material=10,half=false": {
+      "model": "minecraft:block/andesite"
+    },
+    "material=10,half=true": {
+      "model": "maxmod:block/geology_slab_andesite"
+    },
+    "material=11,half=false": {
+      "model": "minecraft:block/tuff"
+    },
+    "material=11,half=true": {
+      "model": "maxmod:block/geology_slab_tuff"
+    },
+    "material=12,half=false": {
+      "model": "minecraft:block/netherrack"
+    },
+    "material=12,half=true": {
+      "model": "maxmod:block/geology_slab_netherrack"
+    },
+    "material=13,half=false": {
+      "model": "minecraft:block/basalt"
+    },
+    "material=13,half=true": {
+      "model": "maxmod:block/geology_slab_basalt"
+    },
+    "material=14,half=false": {
+      "model": "minecraft:block/blackstone"
+    },
+    "material=14,half=true": {
+      "model": "maxmod:block/geology_slab_blackstone"
+    },
+    "material=15,half=false": {
+      "model": "maxmod:block/geology_custom_15_false"
+    },
+    "material=15,half=true": {
+      "model": "maxmod:block/geology_custom_15_true"
+    },
+    "material=16,half=false": {
+      "model": "maxmod:block/geology_custom_16_false"
+    },
+    "material=16,half=true": {
+      "model": "maxmod:block/geology_custom_16_true"
+    }
+  }
+}

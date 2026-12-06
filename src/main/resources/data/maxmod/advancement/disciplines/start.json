@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "maxmod:fire_gem"
+    },
+    "title": {
+      "text": "Disciplines"
+    },
+    "description": {
+      "text": "Learn Fireball or Water Bullets to start training in elemental magic."
+    },
+    "background": "minecraft:block/stone",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "learn": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

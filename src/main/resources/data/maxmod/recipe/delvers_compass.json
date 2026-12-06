@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:compass",
+    "minecraft:copper_ingot",
+    "maxmod:wind_gem"
+  ],
+  "result": {
+    "id": "maxmod:delvers_compass",
+    "count": 1
+  }
+}

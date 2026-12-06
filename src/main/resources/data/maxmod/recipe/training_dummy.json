@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:hay_block",
+    "minecraft:stick",
+    "minecraft:leather",
+    "minecraft:red_dye"
+  ],
+  "result": {
+    "id": "maxmod:training_dummy",
+    "count": 1
+  }
+}

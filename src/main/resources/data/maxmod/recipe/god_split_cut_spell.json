@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:ki_crystal",
+    "maxmod:spirit_gem",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:god_split_cut_spell",
+    "count": 1
+  }
+}

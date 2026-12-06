@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:rock_throw_spell",
+    "maxmod:lava_gem"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:lava_throw_spell",
+    "count": 1
+  }
+}

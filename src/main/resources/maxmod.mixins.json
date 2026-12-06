@@ -1,0 +1,43 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.maxmod.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AccessoryDeathMixin",
+    "LivingFlightMixin",
+    "WaterWalkingMixin",
+    "ShulkerVariantInvoker",
+    "StoppedServerLevelMixin",
+    "DomainMobStunMixin",
+    "StoppedServerPlayerMixin",
+    "LockedPlayerPacketsMixin",
+    "PhasingPlayerMixin",
+    "PhasingMovementMixin",
+    "GravityBoundsMixin",
+    "GravityPacketMixin",
+    "WindKnockbackMixin",
+    "WindSilenceMixin",
+    "BlockDisplayAccess"
+  ],
+  "client": [
+    "ClientInputAccessor",
+    "HumanoidModelMixin",
+    "GameRendererMixin",
+    "PlayerRendererMixin",
+    "ZangetsuHeldHandMixin",
+    "LockedClientPlayerMixin",
+    "LockedCameraMixin",
+    "StoppedClientLevelMixin",
+    "GravityTravelMixin",
+    "GravityCameraMixin",
+    "DomainCloudMixin",
+    "PendantUseMixin",
+    "GargantaClientMixin",
+    "ReverseGravityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+

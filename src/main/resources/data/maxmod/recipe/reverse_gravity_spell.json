@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:wind_gem",
+    "maxmod:earth_gem",
+    "minecraft:phantom_membrane"
+  ],
+  "result": {
+    "id": "maxmod:reverse_gravity_spell",
+    "count": 1
+  }
+}

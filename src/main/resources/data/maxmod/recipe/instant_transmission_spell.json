@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:scouter_lens",
+    "maxmod:ki_crystal",
+    "minecraft:ender_eye",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:instant_transmission_spell",
+    "count": 1
+  }
+}

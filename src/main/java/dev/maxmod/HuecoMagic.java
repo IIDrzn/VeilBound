@@ -1,0 +1,307 @@
+package dev.maxmod;
+
+import static dev.maxmod.HollowBalance.Stat.*;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+
+final class HuecoMagic {
+    static final ResourceKey<DamageType> CERO_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, MaxMod.id("hollow_blast"));
+    private static final Map<ServerPlayer, Guard> GUARDS = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Long> IMPACTS = new WeakHashMap<>();
+
+    private HuecoMagic() {}
+
+    private record Guard(ServerLevel level, long until, Spell spell, HollowProgression.Profile profile) {}
+
+    static boolean cast(ServerPlayer player, Spell spell, int controls) {
+        ServerLevel level = player.level();
+        boolean ok = switch (spell) {
+            case SONIDO -> sonido(player, controls);
+            case BALA, KI_BLAST -> {
+                fire(player, spell);
+                yield true;
+            }
+            case HIERRO, NEGACION, KI_BARRIER -> {
+                var profile = HollowProgression.profile(player);
+                int duration = spell == Spell.HIERRO ? HollowBalance.hierroDuration() : spell == Spell.KI_BARRIER ? 100 : 125;
+                GUARDS.put(player, new Guard(level, level.getGameTime() + duration, spell, profile));
+                MagicNetwork.effect(player, spell == Spell.KI_BARRIER ? MagicNetwork.Effect.KI_AURA : MagicNetwork.Effect.HOLLOW_WARD,
+                        player.position(), player.position().add(0, 2.2, 0), spell == Spell.HIERRO ? duration : 0);
+                yield true;
+            }
+            case CAJA_NEGACION -> bindMob(player);
+            case GARGANTA_ECHO -> echo(player);
+            default -> false;
+        };
+        if (ok) UtilityMagic.personalTrail(player, player.getEyePosition().add(player.getLookAngle().scale(.75)), spell.color);
+        return ok;
+    }
+
+    static void sense(ServerPlayer player) {
+        MagicNetwork.sense(player, sensedHostiles(player));
+    }
+
+    static void tickGuard(ServerPlayer player) {
+        Guard guard = GUARDS.get(player);
+        if (guard == null) return;
+        if (guard.level == player.level() && guard.until > player.level().getGameTime()
+                && guard.profile == HollowProgression.profile(player) && Spellbook.equipped(player, guard.spell)) return;
+        GUARDS.remove(player);
+        if (guard.spell == Spell.HIERRO && guard.level == player.level() && guard.until > player.level().getGameTime()) {
+            var at = player.position();
+            MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_WARD, at, at, -2);
+        }
+    }
+
+    static int[] sensedHostiles(ServerPlayer player) {
+        int reach = 21 + 2 * Spellbook.rank(player, Spell.PESQUISA);
+        double radius = reach * HollowProgression.profile(player).modifier(DETECTION);
+        var nearby = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
+                target -> target instanceof Enemy && target.isAlive() && player.distanceToSqr(target) <= radius * radius
+                        && !CurtainVeils.blocksSight(player.level(), player.position(), target.position()));
+        return nearby.stream().mapToInt(LivingEntity::getId).toArray();
+    }
+
+    private static boolean sonido(ServerPlayer player, int control) {
+        if (UtilityMagic.combatTagged(player)) {
+            player.sendSystemMessage(Component.translatable("message.maxmod.utility.combat"), true);
+            return false;
+        }
+        if (player.isPassenger() || player.isFallFlying()) return false;
+        Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 right = new Vec3(-forward.z, 0, forward.x);
+        int forwardScale = ((control & 1) != 0 ? 1 : 0) - ((control & 2) != 0 ? 1 : 0);
+        int strafe = ((control & 8) != 0 ? 1 : 0) - ((control & 4) != 0 ? 1 : 0);
+        Vec3 direction = forward.scale(forwardScale).add(right.scale(strafe)).normalize();
+        if (direction.lengthSqr() < .01) direction = forward;
+        Vec3 start = player.position();
+        var profile = HollowProgression.profile(player);
+        Vec3 shift = AdvancedMagic.stepOffset(player, direction, (int) Math.round(6 * profile.modifier(SONIDO_DISTANCE)));
+        Vec3 end = start.add(shift);
+        if (shift.lengthSqr() < .25) return false;
+        var event = NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player, player.level(), end.x, end.y, end.z));
+        if (event.isCanceled() || event.getTarget().distanceToSqr(end) > .0001) return false;
+        player.teleportTo(end.x, end.y, end.z);
+        MagicNetwork.effect(player, MagicNetwork.Effect.SONIDO, start, end);
+        if (profile != HollowProgression.Profile.ORDINARY)
+            MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMISSION_ECHO, start, end, 1);
+        player.level().playSound(null, player.blockPosition(), MaxMod.FLASH_STEP_SOUND.get(), SoundSource.PLAYERS, .75f, 1.55f);
+        return true;
+    }
+
+    private static boolean bindMob(ServerPlayer player) {
+        ServerLevel level = player.level();
+        Vec3 start = player.getEyePosition();
+        Vec3 aim = TargetLock.aim(player, start);
+        Vec3 end = AdvancedMagic.trace(player, start, start.add(aim.scale(12)));
+        var hit = ProjectileUtil.getEntityHitResult(level, player, start, end, new AABB(start, end).inflate(.35),
+                entity -> entity instanceof Mob mob && mob instanceof Enemy && (mob instanceof TrainingDummy || mob.getMaxHealth() <= 60)
+                        && AdvancedMagic.canHit(player, mob), .16f);
+        if (hit == null || !(hit.getEntity() instanceof Mob target)) return false;
+        return CajaPrison.seal(player, target);
+    }
+
+    private static boolean echo(ServerPlayer player) {
+        if (player.level().dimension() != HuecoTravel.LEVEL) {
+            HuecoTravel.tell(player, "echo_only");
+            return false;
+        }
+        BlockPos hub = HuecoTravel.outpost(player.level());
+        if (hub == null) {
+            HuecoTravel.tell(player, "no_outpost");
+            return false;
+        }
+        UtilityMagic.bearing(player, "message.maxmod.garganta.bearing", hub, null);
+        return true;
+    }
+
+    static void guard(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var source = event.getSource();
+        IMPACTS.remove(player);
+        if (!(source.getEntity() instanceof Enemy) || !(source.getEntity() instanceof Mob) || event.getAmount() <= 0) return;
+        Guard guard = GUARDS.get(player);
+        if (guard == null || guard.level != player.level() || guard.until <= player.level().getGameTime()) return;
+        if (guard.spell == Spell.NEGACION && !source.is(DamageTypeTags.IS_PROJECTILE)) return;
+        float multiplier = guard.spell == Spell.HIERRO ? (float) (.35 / guard.profile.modifier(HIERRO))
+                : guard.spell == Spell.KI_BARRIER ? .62f : .43f;
+        event.setAmount(event.getAmount() * multiplier);
+        if (guard.spell == Spell.HIERRO) {
+            HollowProgression.landed(player, Spell.HIERRO, (LivingEntity) source.getEntity());
+            GUARDS.remove(player);
+            IMPACTS.put(player, player.level().getGameTime());
+            Vec3 impact = player.position().add(0, player.getBbHeight() * .64, 0);
+            MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_WARD, impact,
+                    source.getSourcePosition() == null ? impact.add(0, 1, 0) : source.getSourcePosition(), -1);
+        }
+        UtilityMagic.personalTrail(player, player.getEyePosition(), guard.spell.color);
+    }
+
+    static void softenKnockback(LivingKnockBackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Long at = IMPACTS.remove(player);
+            if (at != null && at == player.level().getGameTime()) event.setStrength(event.getStrength() * .30f);
+        }
+    }
+
+    static int windup(Spell spell) {
+        return switch (spell) {
+            case CERO -> 18;
+            case CERO_DOBLE -> 22;
+            case GRAN_REY_CERO -> Spell.GRAN_REY_WINDUP;
+            default -> 0;
+        };
+    }
+
+    static void charge(ServerPlayer player, Spell spell, int elapsed, int windup) {
+        if (elapsed % 3 != 0) return;
+        Vec3 start = player.getEyePosition().add(0, -.24, 0);
+        Vec3 aim = TargetLock.aim(player, start);
+        Vec3 focus = start.add(aim.scale(1.0));
+        ServerLevel level = player.level();
+        var charge = spell == Spell.GRAN_REY_CERO ? MagicNetwork.Effect.GRAN_CHARGE : MagicNetwork.Effect.CERO_CHARGE;
+        double progress = Math.min(1, elapsed / (double) windup);
+        double size = .16 + progress * (spell == Spell.GRAN_REY_CERO ? .91 : .39);
+        MagicNetwork.effect(player, charge, focus, focus.add(size, 0, 0), 0);
+        var dust = new DustParticleOptions(0xa357f5, .65f);
+        level.sendParticles(dust, focus.x, focus.y, focus.z, 4, size, size, size, .03);
+    }
+
+    static void fire(ServerPlayer player, Spell spell) { fire(player, spell, false); }
+
+    static void dobleCharge(ServerPlayer player, int elapsed, int windup) {
+        if (elapsed % 2 != 0) return;
+        double progress = Math.clamp((elapsed - 6d) / (windup - 6), 0, 1);
+        Vec3 aim = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 side = new Vec3(aim.z, 0, -aim.x);
+        Vec3 hands = player.position().add(0, player.getBbHeight() * .68, 0).add(aim.scale(.38));
+        double radius = .10 + .35 * progress;
+        for (int hand : new int[]{-1, 1}) {
+            Vec3 center = hands.add(side.scale(hand * .40));
+            MagicNetwork.effect(player, MagicNetwork.Effect.CERO_CHARGE, center, center.add(radius, 0, 0), hand);
+        }
+    }
+
+    static void dobleSweep(ServerPlayer player, HollowProgression.Profile profile, float initialYaw,
+                           int time, int duration, java.util.Set<Integer> hitIds) {
+        Vec3 aim = Vec3.directionFromRotation(0, initialYaw + 360f * time / Math.max(1, duration - 1));
+        Vec3 side = new Vec3(aim.z, 0, -aim.x);
+        Vec3 shoulders = player.position().add(0, player.getBbHeight() * .77, 0);
+        for (int hand : new int[]{-1, 1}) {
+            Vec3 direction = side.scale(hand);
+            Vec3 origin = shoulders.add(direction.scale(player.getBbWidth() * 1.36));
+            if (FracturedTerrain.beam(player, shoulders, origin, 0).end().distanceToSqr(origin) > .01) continue;
+            fireBeam(player, Spell.CERO_DOBLE, origin, direction,
+                    (float) profile.modifier(DOBLE_DAMAGE), hitIds,
+                    hand * (float) profile.modifier(CERO_WIDTH), time % 5 == 0 ? 2 : 0);
+        }
+        if (time == 0)
+            player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM,
+                    SoundSource.PLAYERS, .85f, .82f);
+    }
+
+    static void fire(ServerPlayer player, Spell spell, boolean alternate) {
+        if (spell == Spell.BALA) {
+            HeavyKi.bala(player);
+            return;
+        }
+        if (spell == Spell.GRAN_REY_CERO) {
+            HeavyKi.granRey(player);
+            return;
+        }
+        ServerLevel level = player.level();
+        Vec3 start = player.getEyePosition().add(0, -.2, 0);
+        Vec3 aim = TargetLock.aim(player, start);
+        if (alternate && spell == Spell.KI_BLAST) {
+            var hit = new java.util.HashSet<Integer>();
+            for (float angle : new float[]{-.16f, 0, .16f}) fireBeam(player, spell, start, aim.yRot(angle), .65f, hit);
+        } else if (alternate && spell == Spell.CERO) {
+            var hit = new java.util.HashSet<Integer>();
+            fireBeam(player, spell, start, aim.yRot(-.21f), .62f, hit);
+            fireBeam(player, spell, start, aim.yRot(.21f), .62f, hit);
+        } else fireBeam(player, spell, start, aim, 1, new java.util.HashSet<>());
+        level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, .7f, alternate ? 1.15f : .95f);
+    }
+
+    private static void fireBeam(ServerPlayer player, Spell spell, Vec3 start, Vec3 aim, float power,
+                                 java.util.Set<Integer> hitIds) {
+        fireBeam(player, spell, start, aim, power, hitIds,
+                spell == Spell.CERO ? (float) HollowProgression.profile(player).modifier(CERO_WIDTH) : 0,
+                spell == Spell.KI_BLAST ? 0 : power < 1 ? 3 : 5);
+    }
+
+    private static void fireBeam(ServerPlayer player, Spell spell, Vec3 start, Vec3 aim, float power,
+                                 java.util.Set<Integer> hitIds, float visualScale, int terrainBudget) {
+        double range=AccessoryRolls.range(player,spell==Spell.KI_BLAST?18+Spellbook.rank(player,spell)*2:power<1?22:27);
+        double width=(spell==Spell.KI_BLAST?.19+Spellbook.rank(player,spell)*.015:.40)*(spell==Spell.KI_BLAST?1:HollowProgression.profile(player).modifier(CERO_WIDTH));
+        float base=switch(spell){case CERO->16;case CERO_DOBLE->11;case KI_BLAST->8;default->0;};
+        Vec3 desired=start.add(aim.scale(range));
+        CombatClashes.beam(player,spell,start,desired,width,base*power,(spell==Spell.CERO&&power>=1||spell==Spell.CERO_DOBLE&&visualScale==0),
+                ()->releaseBeam(player,spell,start,desired,power,hitIds,visualScale,terrainBudget,width));
+    }
+    private static void releaseBeam(ServerPlayer player,Spell spell,Vec3 start,Vec3 desired,float power,
+                                    java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,double width){
+        var level=player.level();
+        Vec3 end=FracturedTerrain.beam(player,start,desired,terrainBudget).end();
+        float mobDamage = switch (spell) {
+            case CERO -> 16;
+            case CERO_DOBLE -> 11;
+            case KI_BLAST -> 8;
+            default -> 0;
+        };
+        float pvpDamage = switch (spell) {
+            case CERO -> 5;
+            case CERO_DOBLE -> 3;
+            case KI_BLAST -> 3;
+            default -> 0;
+        };
+        var hit = ProjectileUtil.getEntityHitResult(level, player, start, end, new AABB(start, end).inflate(width + .5),
+                target -> target instanceof LivingEntity living && AdvancedMagic.canHit(player, living)
+                        && !ExpansionMagic.shielded(level, player, start, living), (float) width);
+        Vec3 stop = hit == null ? end : hit.getLocation();
+
+        var damage = AdvancedMagic.damage(level, CERO_DAMAGE, player, start);
+        if (hit != null && !hitIds.contains(hit.getEntity().getId())) {
+            var target = hit.getEntity();
+            float amount = spell.damage(player, mobDamage, target) * power;
+            if (target.hurtServer(level, damage,
+                    target instanceof ServerPlayer ? Math.min(pvpDamage * power, amount) : amount)
+                    && target instanceof LivingEntity living) {
+                hitIds.add(target.getId());
+                if (spell == Spell.KI_BLAST && living instanceof Enemy) Spellbook.practice(player, spell);
+                else if (spell != Spell.KI_BLAST) HollowProgression.landed(player, spell, living);
+            }
+        }
+        MagicNetwork.Effect effect = switch (spell) {
+            case CERO_DOBLE -> MagicNetwork.Effect.CERO_DOBLE;
+            case KI_BLAST -> MagicNetwork.Effect.KI_BLAST;
+            default -> MagicNetwork.Effect.CERO;
+        };
+        MagicNetwork.effect(player, effect, start, stop, visualScale);
+    }
+}

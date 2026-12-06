@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": ["maxmod:blood_gem", "maxmod:spirit_gem", "minecraft:wither_skeleton_skull"],
+  "result": {"id": "maxmod:cursed_energy_spell", "count": 1}
+}

@@ -1,0 +1,11 @@
+{
+  "type": "maxmod:hueco_mundo",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "maxmod:hueco_dunes",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "maxmod:white_dunes"
+    }
+  }
+}

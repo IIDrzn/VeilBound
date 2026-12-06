@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:spirit_gem",
+    "minecraft:string",
+    "minecraft:string",
+    "minecraft:gold_nugget"
+  ],
+  "result": {
+    "id": "maxmod:hainawa_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:adjuchas_fang",
+    "maxmod:espada_crest",
+    "maxmod:darkness_gem"
+  ],
+  "result": {
+    "id": "maxmod:caja_negacion_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:wither_gem",
+    "maxmod:wither_gem"
+  ],
+  "result": {
+    "id": "maxmod:decay_grasp_spell",
+    "count": 1
+  }
+}

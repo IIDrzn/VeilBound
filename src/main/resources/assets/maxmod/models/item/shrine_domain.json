@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "maxmod:item/shrine_domain"
+  },
+  "parent": "minecraft:item/generated"
+}

@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "top": "minecraft:block/deepslate",
+    "bottom": "minecraft:block/deepslate",
+    "side": "minecraft:block/deepslate"
+  },
+  "parent": "minecraft:block/slab"
+}

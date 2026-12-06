@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "maxmod:block/summoned_stone_top",
+    "side": "maxmod:block/summoned_stone_side"
+  }
+}

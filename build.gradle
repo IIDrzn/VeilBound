@@ -1,0 +1,32 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+group = 'dev.maxmod'
+version = '0.72.28'
+base.archivesName = 'veil-bound-26.2'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = '26.2.0.95'
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run-26.2')
+        }
+        server {
+            server()
+            gameDirectory = project.file('run-server-26.2')
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        maxmod { sourceSet sourceSets.main }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+

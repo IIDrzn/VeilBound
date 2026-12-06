@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:mask_shard",
+    "maxmod:wind_gem",
+    "minecraft:ender_pearl"
+  ],
+  "result": {
+    "id": "maxmod:garganta_echo_spell",
+    "count": 1
+  }
+}

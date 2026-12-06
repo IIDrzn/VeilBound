@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:thunder_summit",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 25,
+    "separation": 10,
+    "salt": 18081662,
+    "spread_type": "linear"
+  }
+}

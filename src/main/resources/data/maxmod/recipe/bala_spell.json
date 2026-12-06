@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:mask_shard",
+    "maxmod:fire_gem",
+    "maxmod:wind_gem"
+  ],
+  "result": {
+    "id": "maxmod:bala_spell",
+    "count": 1
+  }
+}

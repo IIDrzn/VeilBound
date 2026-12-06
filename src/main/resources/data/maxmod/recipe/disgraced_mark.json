@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:ink_sac",
+    "maxmod:blood_gem",
+    "maxmod:darkness_gem",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:disgraced_mark"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:reactor_core",
+    "maxmod:ki_crystal",
+    "maxmod:ki_crystal",
+    "minecraft:dragon_breath"
+  ],
+  "result": {
+    "id": "maxmod:dragon_fist_spell",
+    "count": 1
+  }
+}

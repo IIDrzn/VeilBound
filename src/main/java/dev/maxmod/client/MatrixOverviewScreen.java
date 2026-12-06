@@ -1,0 +1,65 @@
+package dev.maxmod.client;
+
+import dev.maxmod.Accessories;
+import dev.maxmod.Spell;
+import dev.maxmod.TechniqueProgression;
+import dev.maxmod.TrialSite;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+final class MatrixOverviewScreen extends MatrixScreen {
+    private static final int HEIGHT = 211;
+    private int left, top;
+
+    MatrixOverviewScreen(MatrixNavigation navigation) {
+        super(navigation, MatrixNavigation.Section.OVERVIEW, Component.literal("Overview"));
+    }
+
+    @Override protected void init() {
+        super.init();
+        left = contentLeft();
+        top = topFor(HEIGHT);
+    }
+
+    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+        matrixBackground(g, left, top, 296, HEIGHT);
+        g.text(font, title, left + 12, top + 11, TEXT, false);
+        var player = minecraft.player;
+        if (player == null) return;
+        g.fill(left + 12, top + 28, left + 120, top + 190, 0xbf101924);
+        int x = Math.clamp(mouseX, left + 12, left + 120);
+        int y = Math.clamp(mouseY, top + 28, top + 190);
+        InventoryScreen.extractEntityInInventoryFollowsMouse(g, left + 12, top + 36, left + 120, top + 177,
+                51, 0.0625f, x, y, player);
+        g.centeredText(font, font.plainSubstrByWidth(player.getName().getString(), 98), left + 66, top + 178, TEXT);
+        for (var title : dev.maxmod.MatrixRecords.TITLES) {
+            if (!title.id().equals(MagicClient.records.equipped())) continue;
+            int titleY = top + (MagicClient.records.suffix() ? 192 : 29);
+            g.centeredText(font, font.plainSubstrByWidth(title.name(), 103), left + 66, titleY, title.color());
+        }
+
+        int learned = 0, perfected = 0;
+        for (Spell spell : VeilCodexScreen.CATALOG) {
+            if (!MagicClient.knows(spell)) continue;
+            learned++;
+            if (TechniqueProgression.forSpell(spell).objective() != TechniqueProgression.Objective.DISCOVER
+                    && spell.disciplineMasteryRank(MagicClient.masteryUses(spell)) == 5) perfected++;
+        }
+        int total = VeilCodexScreen.CATALOG.size();
+        stat(g, 39, "Techniques learned", learned + " / " + total);
+        stat(g, 74, "Techniques perfected", perfected + " / " + total);
+        int equipped = Accessories.wornKinds(player);
+        stat(g, 102, "Archive discoveries", MagicClient.records.discoveries().size() + " / " + dev.maxmod.MatrixRecords.archive().size());
+        stat(g, 130, "Titles earned", MagicClient.records.titles().size() + " / " + dev.maxmod.MatrixRecords.TITLES.size());
+        stat(g, 158, "Trials / Accessories", Integer.bitCount(MagicClient.completedTrials) + " / " + TrialSite.values().length + "  ·  " + equipped);
+        g.text(font, "Max health " + (int) player.getAttributeValue(Attributes.MAX_HEALTH)
+                + "  ·  Armor " + player.getArmorValue(), left + 133, top + 185, MUTED, true);
+    }
+
+    private void stat(GuiGraphicsExtractor g, int y, String label, String value) {
+        g.text(font, label, left + 133, top + y, MUTED, true);
+        g.text(font, value, left + 133, top + y + 12, accent(), true);
+    }
+}

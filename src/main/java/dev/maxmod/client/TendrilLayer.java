@@ -1,0 +1,376 @@
+package dev.maxmod.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.maxmod.MagicNetwork;
+import dev.maxmod.MaxMod;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+
+@EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
+public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+    private static final RenderType KAGUNE = RenderTypes.entityCutout(MaxMod.id("textures/entity/kagune.png"));
+    private static RenderType bloodMaterial() {
+        return dev.maxmod.BloodVitality.layeredMaterial() ? PortalMaterials.TENDRIL : KAGUNE;
+    }
+    private static final RenderType WATER = PortalMaterials.WATER;
+    private static final RenderType ARMOR = RenderTypes.entityCutout(MaxMod.id("textures/entity/centipede_kagune.png"));
+    private static final RenderType MASK = RenderTypes.entityCutout(MaxMod.id("textures/entity/centipede_mask.png"));
+    private static final RenderType SEAMS = SpellSurfaces.WHITE.layer;
+    private static final double[] RADII = {0.12, 0.145, 0.115, 0.075, 0.035, 0.004};
+
+    private TendrilLayer(AvatarRenderer<AbstractClientPlayer> renderer) {
+        super(renderer);
+    }
+
+    @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) {
+            var renderer = event.getPlayerRenderer(skin);
+            if (renderer != null) renderer.addLayer(new TendrilLayer(renderer));
+        }
+    }
+
+    @Override
+    public void submit(PoseStack stack, SubmitNodeCollector collector, int light, AvatarRenderState player,
+                       float yaw, float pitch) {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        if (game.level == null) return;
+        var active = MagicClient.tendrils(player.id);
+        var form = active == null ? MagicClient.retractingTendrils(player.id) : active;
+        if (form == null || player.isInvisible || player.isSpectator) return;
+        if (active != null && form.evolved()) {
+            stack.pushPose();
+            getParentModel().head.translateAndRotate(stack);
+            collector.submitCustomGeometry(stack, MASK, (pose, out) -> {
+                maskVertex(pose, out, -.27f, .35f, 0, 1, light);
+                maskVertex(pose, out, .24f, .35f, 1, 1, light);
+                maskVertex(pose, out, .24f, -.42f, 1, 0, light);
+                maskVertex(pose, out, -.27f, -.42f, 0, 0, light);
+            });
+            stack.popPose();
+        }
+        long tick = game.level.getGameTime();
+        float partialTick = game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float now = ((float) (tick % 24000) + partialTick) * dev.maxmod.BloodVitality.animationSpeed();
+        float guard = form.guardBlend(tick, partialTick);
+        float motionAge = tick - form.motionAt() + partialTick;
+        float bloom = active == null ? Mth.clamp((form.until() - tick - partialTick) / 12, 0, 1)
+                : form.evolved() ? Mth.clamp((tick - form.formedAt() + partialTick - 6) / 23, .08f, 1) : 1;
+        float lash = switch (form.motion()) {
+            case STRIKE -> pulse(motionAge, 12);
+            case SWIPE, SLAM -> pulse(motionAge, 17);
+            default -> 0;
+        };
+        float push = form.motion() == MagicNetwork.TendrilMotion.JUMP ? pulse(motionAge, 13) : 0;
+        var entity = game.level.getEntity(player.id);
+        Vec3 feet = entity == null ? null : entity.getPosition(partialTick);
+        double horizontal = entity == null ? 0 : Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+        boolean moving = horizontal > .018 || form.climbing() && entity != null && Math.abs(entity.getY() - entity.yo) > .02;
+        boolean floorAligned = form.alternate();
+        int count = form.evolved() ? (form.alternate() ? 6 : 2) : 4;
+        Vec3[][] limbs = new Vec3[count][];
+        for (int i = 0; i < count; i++) {
+            boolean armor = form.evolved() && i < 2;
+            boolean upper = i < (form.evolved() ? 4 : 2);
+            int side = i % 2 == 0 ? -1 : 1;
+            float growth = active != null && form.evolved() && form.alternate() && !armor
+                    ? Mth.clamp((tick - form.formedAt() + partialTick - 13 - (i - 2) * 2) / 18, .03f, 1)
+                    : bloom;
+            Vec3[] points = armor ? armoredIdle(side, now + i * 5) : form.alternate()
+                    ? longLimbs(side, upper, now, form.striding(), form.climbing(), moving, player.walkAnimationPos) : idle(side, upper, now + i * 5);
+            if (form.evolved() && !armor && !form.striding() && !form.climbing()) {
+                points = idle(side, upper, now + i * 5);
+                for (int j = 1; j < points.length; j++)
+                    points[j] = points[j].add(-side * dev.maxmod.BloodVitality.combinedInset() * j / 5,
+                            upper ? .13 : -.06, .11 * j / 5);
+            }
+            boolean slamming = form.motion() == MagicNetwork.TendrilMotion.SLAM;
+            float lashScale = i == form.limb() || slamming && armor && !form.alternate() ? lash : 0;
+            Vec3[] strike = lashScale == 0 ? points : armor
+                    ? armoredStrike(side, form.reach(), slamming, motionAge, form.alternate()) : strike(side, upper, form.reach(), form.alternate(), slamming);
+            Vec3[] spring = spring(side, upper);
+            Vec3[] shield = shield(side, upper);
+            if (form.alternate()) {
+                for (int j = 1; j < shield.length; j++) {
+                    shield[j] = shield[j].multiply(3.7, 1.25, 1.25).add(0, 0, (upper ? -.17 : .17) * j / 5);
+                }
+            }
+            for (int j = 0; j < points.length; j++) {
+                points[j] = points[j].lerp(strike[j], lashScale).lerp(spring[j], push).lerp(shield[j], guard);
+                if (form.evolved() && form.alternate() && lashScale == 0 && j > 0) {
+                    float recoil = pulse(motionAge - (i % 3) * 1.5f, 17) * lash * j / 5;
+                    points[j] = points[j].add(side * .21 * recoil, -.27 * recoil, .28 * recoil);
+                }
+                if (growth < 1) points[j] = points[0].lerp(points[j], growth * growth);
+            }
+            if (floorAligned && feet != null)
+                clipToFloor(game.level, entity, feet, player.bodyRot, points);
+            limbs[i] = points;
+        }
+        stack.pushPose();
+        getParentModel().body.translateAndRotate(stack);
+        if (form.evolved()) {
+            collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> {
+                for (int i = 0; i < 2; i++) tube(pose, vertices, limbs[i], 2.55 * bloom, true, light, floorAligned);
+            });
+            SpellGeometry.submit(collector, stack, SEAMS, (pose, vertices) -> {
+                var out = new SpellSurfaces.Writer(pose, vertices, 0);
+                for (int limb = 0; limb < 2; limb++) {
+                    Vec3[] points = limbs[limb];
+                    for (int segment = 1; segment < points.length; segment++) {
+                        Vec3 from = points[segment - 1], to = points[segment];
+                        Vec3 normal = to.subtract(from).cross(new Vec3(1, 0, 0)).normalize();
+                        Vec3 offset = normal.scale(.15 * (1 - segment / 6d) * bloom);
+                        Vec3 a = from.add(offset), b = to.add(offset);
+                        Vec3 edge = normal.cross(to.subtract(from)).normalize().scale(.018 * bloom);
+                        int alpha = (int) ((120 + 90 * Math.sin(now * .52 - segment * 1.8 + limb)) * bloom);
+                        int tint = alpha << 24 | 0xf03254;
+                        out.vertex(a.subtract(edge), tint);
+                        out.vertex(a.add(edge), tint);
+                        out.vertex(b.add(edge), tint);
+                        out.vertex(b.subtract(edge), tint);
+                    }
+                }
+            });
+        }
+        if (limbs.length > (form.evolved() ? 2 : 0)) {
+            SpellGeometry.submit(collector, stack, form.water() ? WATER : bloodMaterial(), (pose, vertices) -> {
+                for (int i = form.evolved() ? 2 : 0; i < limbs.length; i++)
+                    tube(pose, vertices, limbs[i], (form.alternate() && !form.evolved() ? 1.32 : 1)
+                            * (active == null ? bloom : 1), false, light, floorAligned);
+            });
+        }
+        stack.popPose();
+    }
+
+    @SubscribeEvent
+    public static void firstPersonGuard(RenderHandEvent event) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || event.getHand() != InteractionHand.MAIN_HAND) return;
+        var form = MagicClient.tendrils(player.getId());
+        if (form == null) return;
+        float amount = form.guardBlend(player.level().getGameTime(), event.getPartialTick());
+        if (amount <= 0.02) return;
+        if (form.evolved()) {
+            submitGuard(event, ARMOR, 2, true, form.alternate(), amount);
+            if (form.alternate()) submitGuard(event, bloodMaterial(), 4, false, true, amount);
+        } else submitGuard(event, form.water() ? WATER : bloodMaterial(), 4, false, form.alternate(), amount);
+    }
+
+    private static void submitGuard(RenderHandEvent event, RenderType material, int count, boolean segmented,
+                                    boolean alternate, float amount) {
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), material, (pose, vertices) -> {
+        for (int i = 0; i < count; i++) {
+            double side = i % 2 == 0 ? -1 : 1;
+            double rise = segmented ? .62 : i < 2 ? 1 : -1;
+            double retract = (1 - amount) * 0.65;
+            Vec3[] points = {
+                    new Vec3(side * (0.76 + retract), -0.55, -0.82),
+                    new Vec3(side * (0.58 + retract), rise * 0.32, -1.12),
+                    new Vec3(side * (0.33 + retract), rise * 0.21, -1.4),
+                    new Vec3(side * (0.16 + retract), rise * 0.12, -1.66),
+                    new Vec3(side * (-0.12 + retract), -rise * 0.06, -1.66),
+                    new Vec3(side * (-0.37 + retract), -rise * 0.29, -1.58)
+            };
+            if (alternate && segmented) {
+                for (int j = 0; j < points.length; j++) points[j] = points[j].multiply(1.45, 1.05, 1);
+            }
+            tube(pose, vertices, points, segmented ? .83 : alternate ? .54 : .42, segmented, event.getPackedLight(), false);
+        }
+        });
+    }
+
+    private static float pulse(float elapsed, float duration) {
+        return elapsed >= 0 && elapsed < duration ? Mth.sin(elapsed / duration * Mth.PI) : 0;
+    }
+
+    private static Vec3 root(int side, boolean upper) {
+        return new Vec3(side * (upper ? 0.13 : 0.19), upper ? 0.55 : 0.72, 0.14);
+    }
+
+    private static Vec3[] idle(int side, boolean upper, float time) {
+        double sway = Mth.sin(time * 0.15f) * 0.13;
+        double ripple = Mth.cos(time * 0.2f) * 0.15;
+        return new Vec3[] {
+                root(side, upper), new Vec3(side * 0.34, 0.66, 0.44),
+                new Vec3(side * 0.78, upper ? 0.26 : 1.02, 0.72),
+                new Vec3(side * 1.12, (upper ? -0.31 : 1.22) + sway, 0.70),
+                new Vec3(side * 1.32, (upper ? -0.64 : 0.99) + sway, 0.31 + ripple),
+                new Vec3(side * 1.22, (upper ? -0.89 : 0.68) + sway, 0.02 + ripple)
+        };
+    }
+
+    private static Vec3[] longLimbs(int side, boolean upper, float now, boolean striding, boolean climbing, boolean moving, float walkCycle) {
+        double sway = Math.sin(now * .18 + side + (upper ? 1.6 : 0)) * .28;
+        if (striding) {
+            double phase = (climbing ? now * .48 : walkCycle * 1.55) + (side < 0 ? Math.PI : 0) + (upper ? Math.PI : 0);
+            double step = moving ? Math.sin(phase) : 0;
+            double reach = (upper ? -1.44 : 1.48) + step * .51;
+            double lift = moving ? Math.max(0, Math.cos(phase)) * .48 : 0;
+            if (climbing) {
+                double endY = (upper ? -1.15 : 1.78) + step * .48;
+                return new Vec3[]{
+                        root(side, upper), new Vec3(side * .72, .54, .52), new Vec3(side * 1.45, endY * .61, .21),
+                        new Vec3(side * 1.35, endY * .93, -.51), new Vec3(side * 1.08, endY, -.86 - lift * .35),
+                        new Vec3(side * .96, endY + .19, -.94)
+                };
+            }
+            return new Vec3[]{
+                    root(side, upper), new Vec3(side * .73, .48, upper ? .10 : .52), new Vec3(side * 1.28, .94, upper ? -.52 : .91),
+                    new Vec3(side * 1.65, 2.30, reach * .77), new Vec3(side * 1.92, 3.67 - lift, reach),
+                    new Vec3(side * 1.82, 4.39 - lift, reach + (upper ? -.26 : .26))
+            };
+        }
+        Vec3[] points = idle(side, upper, now);
+        for (int i = 1; i < points.length; i++) points[i] = points[i].multiply(1.85, 1.52, 1.55).add(0, sway, 0);
+        return points;
+    }
+
+    private static void clipToFloor(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.Entity entity,
+                                    Vec3 feet, float yaw, Vec3[] points) {
+        Vec3 forward = Vec3.directionFromRotation(0, yaw);
+        Vec3 right = forward.cross(new Vec3(0, 1, 0));
+        for (int i = 1; i < points.length; i++) {
+            Vec3 point = points[i];
+            Vec3 column = feet.add(right.scale(point.x)).subtract(forward.scale(point.z));
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(column.add(0, .82, 0), column.add(0, -4.8, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) continue;
+            double limit = feet.y + 1.50 - hit.getLocation().y - (i < 4 ? .23 : .16);
+            points[i] = point.with(net.minecraft.core.Direction.Axis.Y, Math.min(point.y, limit));
+        }
+    }
+
+    private static Vec3[] strike(int side, boolean upper, float distance, boolean alternate, boolean slam) {
+        double elevation = upper ? 0.08 : 0.69;
+        double reach = Mth.clamp(distance, 1.4, alternate ? 12 : 7);
+        return new Vec3[] {
+                root(side, upper), new Vec3(side * 0.46, 0.56, 0.32),
+                new Vec3(side * 0.94, elevation, -reach * 0.12),
+                new Vec3(side * 0.73, slam ? -1.55 : elevation - 0.1, -reach * 0.39),
+                new Vec3(side * 0.43, elevation + 0.02, -reach * 0.70),
+                new Vec3(side * 0.03, slam ? 2.3 : elevation + 0.12, -reach)
+        };
+    }
+
+    private static Vec3[] spring(int side, boolean upper) {
+        return new Vec3[] {
+                root(side, upper), new Vec3(side * 0.32, 0.78, 0.45),
+                new Vec3(side * 0.69, 1.13, 0.74), new Vec3(side * 0.87, 1.52, upper ? 0.92 : 0.30),
+                new Vec3(side * 0.65, 1.93, upper ? 0.9 : -0.17), new Vec3(side * 0.42, 2.24, upper ? 0.71 : -0.28)
+        };
+    }
+
+    private static Vec3[] shield(int side, boolean upper) {
+        return new Vec3[] {
+                root(side, upper), new Vec3(side * 0.61, 0.63, 0.29),
+                new Vec3(side * 0.81, upper ? 0.05 : 1.14, -0.24),
+                new Vec3(side * 0.51, upper ? 0.03 : 1.18, -0.71),
+                new Vec3(side * -0.12, upper ? 0.73 : 0.45, -0.91),
+                new Vec3(side * -0.64, upper ? 1.27 : -0.03, -0.81)
+        };
+    }
+
+    private static Vec3[] armoredIdle(int side, float time) {
+        double sway = Mth.sin(time * .12f) * .18;
+        return new Vec3[]{
+                root(side, true), new Vec3(side * .46, .73, .64), new Vec3(side * 1.25, .42, .83),
+                new Vec3(side * 1.66, -.37, .61), new Vec3(side * 1.39, -1.01 + sway, .07),
+                new Vec3(side * .91, -.85 + sway, -.60)
+        };
+    }
+
+    private static Vec3[] armoredStrike(int side, float distance, boolean slam, float time, boolean evolved) {
+        double reach = Mth.clamp(distance, 1.3, evolved ? 12 : 6.5);
+        double across = slam ? side * .20 : side * Mth.lerp(Mth.clamp((time - 3) / 10, 0, 1), 2.5, -2.1);
+        return new Vec3[]{
+                root(side, true), new Vec3(side * .60, .32, .24),
+                new Vec3(side * .94, slam ? -.86 : .17, -reach * .18),
+                new Vec3(across * .83, slam ? -1.48 : .40, -reach * .43),
+                new Vec3(across, slam ? -.53 : .64, -reach * .72),
+                new Vec3(across, slam ? 1.63 : .81, -reach)
+        };
+    }
+
+    private static void maskVertex(PoseStack.Pose pose, VertexConsumer out, float x, float y, float u, float v, int light) {
+        out.addVertex(pose, x, y, -.286f).setColor(0xffffffff).setUv(u, v)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(light).setNormal(pose, 0, 0, -1);
+    }
+
+    private static void tube(PoseStack.Pose pose, VertexConsumer output, Vec3[] points, double width,
+                             boolean armor, int light, boolean floorAligned) {
+        int detail = dev.maxmod.BloodVitality.segments(armor);
+        int count = (points.length - 1) * detail + 1;
+        Vec3[] spine = new Vec3[count];
+        double[] radii = new double[count];
+        for (int i = 0; i < count; i++) {
+            int section = Math.min(points.length - 2, i / detail);
+            float t = (i - section * detail) / (float) detail;
+            Vec3 p0 = points[Math.max(0, section - 1)], p1 = points[section];
+            Vec3 p2 = points[section + 1], p3 = points[Math.min(points.length - 1, section + 2)];
+            spine[i] = p1.scale(2).add(p2.subtract(p0).scale(t))
+                    .add(p0.scale(2).subtract(p1.scale(5)).add(p2.scale(4)).subtract(p3).scale(t * t))
+                    .add(p0.scale(-1).add(p1.scale(3)).subtract(p2.scale(3)).add(p3).scale(t * t * t)).scale(.5);
+            if (floorAligned) spine[i] = spine[i].with(net.minecraft.core.Direction.Axis.Y,
+                    Math.clamp(spine[i].y, Math.min(p1.y, p2.y), Math.max(p1.y, p2.y)));
+            double plate = armor ? (i % 3 == 0 ? .76 : 1.17) : 1;
+            radii[i] = Mth.lerp(t, RADII[section], RADII[section + 1]) * width * plate;
+        }
+        Vec3[][] rings = new Vec3[count][4];
+        for (int i = 0; i < count; i++) {
+            Vec3 tangent = spine[Math.min(count - 1, i + 1)].subtract(spine[Math.max(0, i - 1)]).normalize();
+            Vec3 reference = Math.abs(tangent.z) < 0.87 ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0);
+            Vec3 a = tangent.cross(reference).normalize().scale(radii[i]);
+            Vec3 b = tangent.cross(a).scale(0.72);
+            rings[i][0] = spine[i].add(a);
+            rings[i][1] = spine[i].add(b);
+            rings[i][2] = spine[i].subtract(a);
+            rings[i][3] = spine[i].subtract(b);
+        }
+        for (int i = 1; i < count; i++) {
+            float v0 = (i - 1) % detail / (float) detail;
+            float v1 = v0 + 1f / detail;
+            for (int side = 0; side < 4; side++) {
+                int next = (side + 1) % 4;
+                Vec3 normal = rings[i][side].add(rings[i][next]).scale(.5).subtract(spine[i]).normalize();
+                float u0 = side * .25f, u1 = u0 + .25f;
+                vertex(pose, output, rings[i - 1][side], u0, v0, normal, light);
+                vertex(pose, output, rings[i - 1][next], u1, v0, normal, light);
+                vertex(pose, output, rings[i][next], u1, v1, normal, light);
+                vertex(pose, output, rings[i][side], u0, v1, normal, light);
+                if (armor && i % 3 == 1 && i < count - 3 && side % 2 == 0) {
+                    Vec3 base = rings[i][side];
+                    Vec3 point = base.add(base.subtract(spine[i]).scale(1.38)).lerp(spine[Math.min(i+2, count-1)], .18);
+                    vertex(pose, output, base, .53f, .50f, normal, light);
+                    vertex(pose, output, rings[i-1][side], .72f, .58f, normal, light);
+                    vertex(pose, output, point, .70f, .95f, normal, light);
+                    vertex(pose, output, point, .70f, .95f, normal, light);
+                }
+            }
+        }
+    }
+
+    private static void vertex(PoseStack.Pose pose, VertexConsumer output, Vec3 at, float u, float v, Vec3 normal, int light) {
+        output.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(0xffffffff).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
+    }
+}

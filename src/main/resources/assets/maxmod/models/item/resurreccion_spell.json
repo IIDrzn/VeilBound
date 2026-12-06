@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "maxmod:item/resurreccion_spell"
+  },
+  "parent": "minecraft:item/generated"
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:menos_core",
+    "maxmod:fire_gem",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:cero_spell",
+    "count": 1
+  }
+}

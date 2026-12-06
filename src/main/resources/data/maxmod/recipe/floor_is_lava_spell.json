@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:lava_carve_spell",
+    "maxmod:lava_prison_spell",
+    "minecraft:wither_skeleton_skull",
+    "minecraft:wither_skeleton_skull",
+    "minecraft:wither_skeleton_skull"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:floor_is_lava_spell",
+    "count": 1
+  }
+}

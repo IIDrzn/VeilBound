@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "maxmod:item/soundwave_disruption_spell"
+  }
+}

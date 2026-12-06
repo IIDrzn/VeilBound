@@ -1,0 +1,114 @@
+package dev.maxmod;
+
+import com.mojang.serialization.MapCodec;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+final class RitualChalkBlock extends BaseEntityBlock implements LiquidBlockContainer {
+    private static final MapCodec<RitualChalkBlock> CODEC = simpleCodec(RitualChalkBlock::new);
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, .65, 16);
+
+    RitualChalkBlock() {
+        this(Properties.of().setId(ResourceKey.create(Registries.BLOCK, MaxMod.id("magic_chalk")))
+                .strength(.1f).noCollision().noOcclusion().pushReaction(PushReaction.DESTROY));
+    }
+
+    private RitualChalkBlock(Properties properties) { super(properties); }
+
+    @Override protected MapCodec<RitualChalkBlock> codec() { return CODEC; }
+    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    @Override protected boolean canBeReplaced(BlockState state, Fluid fluid) { return false; }
+    @Override public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+        return false;
+    }
+    @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
+        return false;
+    }
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Mark(pos, state); }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                     Direction direction, BlockPos neighbor, BlockState neighborState, RandomSource random) {
+        if (direction == Direction.DOWN && !canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
+        return super.updateShape(state, level, ticks, pos, direction, neighbor, neighborState, random);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+        if (!(level instanceof ServerLevel server) || !(placer instanceof ServerPlayer player)
+                || !(level.getBlockEntity(pos) instanceof Mark mark)) return;
+        mark.owner = player.getUUID();
+        mark.setChanged();
+        for (int dx = -4; dx <= 0; dx++) {
+            for (int dz = -4; dz <= 0; dz++) {
+                BlockPos corner = pos.offset(dx, 0, dz);
+                if (server.hasChunkAt(corner) && server.getBlockState(corner).is(this)) server.scheduleTick(corner.immutable(), this, 1);
+            }
+        }
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos corner, RandomSource random) {
+        BlockPos center = corner.offset(1, 0, 1);
+        if (!level.hasChunksAt(corner, corner.offset(2, 0, 2))) {
+            level.scheduleTick(corner, this, 20);
+            return;
+        }
+        boolean pending = ChalkRitual.tryCircle(level, center);
+        if (level.getBlockState(corner).is(this) && level.hasChunksAt(corner, corner.offset(4, 0, 4)))
+            pending |= ChalkRitual.tryCircle(level, corner.offset(2, 0, 2), 2);
+        if (pending) level.scheduleTick(corner, this, 4);
+    }
+
+    static final class Mark extends BlockEntity {
+        UUID owner;
+
+        Mark(BlockPos pos, BlockState state) { super(MaxMod.CHALK_MARK.get(), pos, state); }
+
+        @Override
+        protected void saveAdditional(ValueOutput output) {
+            super.saveAdditional(output);
+            if (owner != null) output.store("owner", UUIDUtil.CODEC, owner);
+        }
+
+        @Override
+        protected void loadAdditional(ValueInput input) {
+            super.loadAdditional(input);
+            owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+        }
+    }
+}

@@ -1,0 +1,43 @@
+package dev.maxmod.mixin;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.maxmod.client.ZangetsuWrapLayer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ItemInHandRenderer.class)
+abstract class ZangetsuHeldHandMixin {
+    @Inject(method = "renderItem", at = @At("HEAD"))
+    private void veilBound$zangetsuGrip(LivingEntity entity, ItemStack item, ItemDisplayContext context, PoseStack pose,
+                                      SubmitNodeCollector collector, int light, CallbackInfo callback) {
+        var game = Minecraft.getInstance();
+        var player = game.player;
+        if (entity != player || player == null || player.isInvisible()
+                || !ZangetsuWrapLayer.hasWeaponHand(item.get(DataComponents.ITEM_MODEL))) return;
+        boolean right = context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+        if (!right && context != ItemDisplayContext.FIRST_PERSON_LEFT_HAND || right != (player.getMainArm() == HumanoidArm.RIGHT)) return;
+        var renderer = game.getEntityRenderDispatcher().getPlayerRenderer(player);
+        var skin = player.getSkin().body().texturePath();
+        pose.pushPose();
+        pose.translate(right ? .045 : -.045, -.11, .052);
+        pose.mulPose(Axis.XP.rotationDegrees(-62));
+        pose.mulPose(Axis.ZP.rotationDegrees(right ? -13 : 13));
+        pose.scale(.72f, .72f, .72f);
+        pose.translate(right ? .0625 : -.0625, -.54, 0);
+        if (right) renderer.renderRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE), player);
+        else renderer.renderLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE), player);
+        pose.popPose();
+    }
+}

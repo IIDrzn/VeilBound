@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:updraft_spell",
+    "maxmod:darkness_gem"
+  ],
+  "result": {
+    "id": "maxmod:black_whip_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:storm_shard",
+    "maxmod:wind_gem",
+    "maxmod:wind_gem"
+  ],
+  "result": {
+    "id": "maxmod:tornado_spell",
+    "count": 1
+  }
+}

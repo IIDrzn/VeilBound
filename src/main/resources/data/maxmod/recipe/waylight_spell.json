@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["maxmod:fire_gem", "minecraft:torch", "minecraft:paper"],
+  "result": { "id": "maxmod:waylight_spell" }
+}

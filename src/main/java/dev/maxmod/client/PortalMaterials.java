@@ -1,0 +1,122 @@
+package dev.maxmod.client;
+
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import dev.maxmod.MaxMod;
+import java.util.List;
+import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+
+@EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
+final class PortalMaterials {
+    private static final RenderPipeline VOID_PIPELINE = pipeline("veil_void", "VEIL_VOID", true);
+    private static final RenderPipeline GLASS_PIPELINE = pipeline("veil_glass", "VEIL_GLASS", false);
+    private static final RenderPipeline FIST_PIPELINE = pipeline("divergent_fist", "DIVERGENT_FIST", false);
+    private static final RenderPipeline MUGETSU_FIRE_PIPELINE = pipeline("mugetsu_fire", "MUGETSU_FIRE", false);
+    private static final RenderPipeline MUGETSU_WAVE_PIPELINE = pipeline("mugetsu_wave", "MUGETSU_WAVE", false);
+
+    private static final RenderPipeline FLOW_PIPELINE = pipeline("spell_flow", "ENERGY_FLOW", false);
+    private static final RenderPipeline BLOOD_PIPELINE = pipeline("blood_current", "BLOOD_CURRENT", false);
+    private static final RenderPipeline DOMAIN_PIPELINE = pipeline("closed_domain", "CLOSED_DOMAIN", false);
+    private static final RenderPipeline SEALED_DOMAIN_PIPELINE = pipeline("sealed_domain", "CLOSED_DOMAIN", true);
+    private static final RenderPipeline WATER_PIPELINE = pipeline("water_spell", "VANILLA_WATER", false);
+    private static final RenderPipeline STEAM_PIPELINE = pipeline("steam_vapor", "STEAM_VAPOR", false);
+    private static final RenderPipeline WIND_PIPELINE = pipeline("wind_pressure", "WIND_PRESSURE", false);
+    private static final RenderPipeline RIFT_PIPELINE = pipeline("spell_rift", "RIFT_DEPTH", false);
+
+    private static final RenderPipeline FIRE_PIPELINE = pipeline("fire_current", "FIRE_CURRENT", false);
+    private static final RenderPipeline FLAME_PIPELINE = pipeline("fire_plume", "FIRE_PLUME", false);
+    private static final RenderPipeline FUGA_PIPELINE = pipeline("fuga_flame", "FUGA_FLAME", false);
+    private static final RenderPipeline MAGMA_PIPELINE = pipeline("magma_current", "MAGMA_CURRENT", false);
+    static final RenderType FIRE = layer("fire_current", FIRE_PIPELINE, "effect/surfaces/ember", "effect/surfaces/current", false);
+    static final RenderType FLAME = layer("fire_plume", FLAME_PIPELINE, "effect/surfaces/ember", "effect/surfaces/current", false);
+    static final RenderType FUGA = layer("fuga_flame", FUGA_PIPELINE, "effect/surfaces/ember", "effect/surfaces/current", false);
+    static final RenderType MAGMA = layer("magma_current", MAGMA_PIPELINE, "block/molten_fissures", "effect/surfaces/ember", false);
+
+    static final RenderType FLOW = layer("spell_flow", FLOW_PIPELINE, "effect/surfaces/aether", "effect/surfaces/current", false);
+    static final RenderType BLOOD = layer("blood_current", BLOOD_PIPELINE, "effect/surfaces/curse", "effect/surfaces/current", false);
+    static final RenderType DOMAIN = layer("closed_domain", DOMAIN_PIPELINE, "effect/veil_depth", "effect/surfaces/current", false);
+    static final RenderType SEALED_DOMAIN = layer("sealed_domain", SEALED_DOMAIN_PIPELINE, "effect/veil_depth", "effect/surfaces/current", false);
+    static final RenderType TENDRIL = layer("blood_tendril", BLOOD_PIPELINE, "entity/kagune", "effect/surfaces/current", false);
+    static final RenderType WATER = RenderType.create("vanilla_water_spell",
+            RenderSetup.builder(WATER_PIPELINE)
+                    .withTexture("Sampler0", net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/water_still.png"))
+                    .withTexture("Sampler1", net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/water_flow.png"))
+                    .sortOnUpload().createRenderSetup());
+    static final RenderType STEAM = layer("steam_vapor", STEAM_PIPELINE, "effect/surfaces/aether", "effect/surfaces/current", false);
+    static final RenderType WIND = layer("wind_pressure", WIND_PIPELINE, "effect/surfaces/aether", "effect/surfaces/current", false);
+    static final RenderType RIFT = layer("spell_rift", RIFT_PIPELINE, "effect/surfaces/shadow", "effect/veil_depth", false);
+    static final RenderType VOID = layer("veil_void", VOID_PIPELINE, "effect/veil_gloss", "effect/veil_depth", true);
+    static final RenderType GLASS = layer("veil_glass", GLASS_PIPELINE, "effect/veil_gloss", "effect/veil_depth", false);
+    static final RenderType FIST = layer("divergent_fist", FIST_PIPELINE, "effect/curse_wrap", "effect/surfaces/curse", false);
+    static final RenderType MUGETSU_FIRE = layer("mugetsu_fire", MUGETSU_FIRE_PIPELINE,
+            "effect/surfaces/ember", "effect/surfaces/current", false);
+    static final RenderType MUGETSU_WAVE = layer("mugetsu_wave", MUGETSU_WAVE_PIPELINE,
+            "effect/surfaces/shadow", "effect/surfaces/current", false);
+
+    private PortalMaterials() {}
+
+    @SubscribeEvent
+    public static void waterTint(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(List.of(BlockTintSources.water()),
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(MaxMod.id("summoned_water")));
+    }
+
+    private static RenderPipeline pipeline(String name, String mode, boolean opaque) {
+        var shader = MaxMod.id("core/portal_material");
+        var builder = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(MaxMod.id("pipeline/" + name))
+                .withVertexShader(shader)
+                .withFragmentShader(shader)
+                .withShaderDefine(mode)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, opaque))
+                .withCull("CLOSED_DOMAIN".equals(mode));
+        if (!opaque) builder.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT));
+        return builder.build();
+    }
+
+    private static RenderType layer(String name, RenderPipeline pipeline, String surface, String interior, boolean opaque) {
+        var setup = RenderSetup.builder(pipeline)
+                .withTexture("Sampler0", MaxMod.id("textures/" + surface + ".png"))
+                .withTexture("Sampler1", MaxMod.id("textures/" + interior + ".png"));
+        if (!opaque) setup.sortOnUpload();
+        return RenderType.create(name, setup.createRenderSetup());
+    }
+
+    @SubscribeEvent
+    public static void register(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(VOID_PIPELINE);
+        event.registerPipeline(GLASS_PIPELINE);
+        event.registerPipeline(FIST_PIPELINE);
+        event.registerPipeline(MUGETSU_FIRE_PIPELINE);
+        event.registerPipeline(MUGETSU_WAVE_PIPELINE);
+        event.registerPipeline(FLOW_PIPELINE);
+        event.registerPipeline(BLOOD_PIPELINE);
+        event.registerPipeline(DOMAIN_PIPELINE);
+        event.registerPipeline(SEALED_DOMAIN_PIPELINE);
+        event.registerPipeline(WIND_PIPELINE);
+        event.registerPipeline(STEAM_PIPELINE);
+        event.registerPipeline(WATER_PIPELINE);
+        event.registerPipeline(RIFT_PIPELINE);
+        event.registerPipeline(FIRE_PIPELINE);
+        event.registerPipeline(FLAME_PIPELINE);
+        event.registerPipeline(FUGA_PIPELINE);
+        event.registerPipeline(MAGMA_PIPELINE);
+    }
+}

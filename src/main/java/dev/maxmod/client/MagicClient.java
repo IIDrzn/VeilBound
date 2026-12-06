@@ -1,0 +1,1750 @@
+package dev.maxmod.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.maxmod.MagicNetwork;
+import dev.maxmod.MaxMod;
+import dev.maxmod.Accessories;
+import dev.maxmod.Spell;
+import java.util.Arrays;
+import java.util.BitSet;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+@EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
+public final class MagicClient {
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(MaxMod.id("magic"));
+    private static final KeyMapping BOOK = key("spellbook", GLFW.GLFW_KEY_B);
+    private static final KeyMapping LOCK = key("lock_target", GLFW.GLFW_KEY_Z);
+    private static final KeyMapping PENDANT_BOW = key("pendant_bow", GLFW.GLFW_KEY_U);
+    private static final KeyMapping BANKAI_ALTERNATE = key("bankai_alternate", GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping[] KEYS = {
+            key("cast_1", GLFW.GLFW_KEY_C), key("cast_2", GLFW.GLFW_KEY_V),
+            key("cast_3", GLFW.GLFW_KEY_G), key("cast_4", GLFW.GLFW_KEY_R),
+            key("cast_5", GLFW.GLFW_KEY_X)
+    };
+
+    private static final Map<Integer, Pose> POSES = new HashMap<>();
+    private static final Map<Integer, TendrilPose> TENDRILS = new HashMap<>();
+    private static final Map<Integer, TendrilPose> RETRACTING_TENDRILS = new HashMap<>();
+    private static final boolean[] CAST_HELD = new boolean[Spell.SLOT_COUNT];
+    private static final long[] READY_AT = new long[Spell.values().length];
+    private static int bowSlot = -1;
+    private static KeyMapping pendantInput;
+    private static boolean pendantUseHeld;
+    private static int healingSlot = -1;
+    private static Spell favored;
+    private static dev.maxmod.VowKind vowKind;
+    private static long vollstandigUntil;
+    private static final java.util.Set<Integer> BLUT_RED = new java.util.HashSet<>();
+    private static final java.util.Map<Integer, Long> BLUT_VEINS = new java.util.HashMap<>();
+    private static long curseUntil;
+    private static boolean cleave;
+    private static int[] mastery = new int[0];
+    static int fireStage;
+    static float fireHeat;
+    static boolean blackFireProfile;
+    private static MagicNetwork.FireStatus fireStatus;
+    private static MagicNetwork.BloodStatus bloodStatus;
+    private static long voidStarted, voidUntil;
+    static int waterStage;
+    static MagicNetwork.SharinganStatus sharinganStatus = new MagicNetwork.SharinganStatus(0,0,0,false);
+    static int completedTrials, ritualDiscoveries;
+    static dev.maxmod.MatrixLoadouts.State savedLoadouts = new dev.maxmod.MatrixLoadouts.State(java.util.List.of());
+    private static final dev.maxmod.MatrixRecords.State EMPTY_RECORDS =
+            new dev.maxmod.MatrixRecords.State(java.util.List.of(), java.util.List.of(), "", false, java.util.List.of());
+    static dev.maxmod.MatrixRecords.State records = EMPTY_RECORDS;
+
+    public static void receive(dev.maxmod.MatrixRecords.State state) {
+        updateLevel(Minecraft.getInstance());
+        MatrixNotifications.update(records, state);
+        records = state;
+    }
+
+    public static void receive(dev.maxmod.MatrixLoadouts.State state) { savedLoadouts = state; }
+    static int[] disciplineStages = new int[0];
+    private static int alternates;
+    private static boolean sealed;
+    private static final Map<Integer, Long> MANTLES = new HashMap<>();
+    private static boolean blackFlashArmed;
+    private static ClientLevel currentLevel;
+    private static BitSet learned = new BitSet();
+    static final BitSet enabledPassives = new BitSet();
+    private static int playerClass = -2;
+    private static int classLevel;
+    private static int classXp;
+    private static int[] slots = {-1, -1, -1, -1, -1};
+    private static int targetId = -1;
+    private static boolean lockHeld;
+    private static boolean jumpHeld;
+    private static boolean guardSent;
+    private static long refreshGuardAt;
+    private static boolean mugetsuSpent;
+    private static long dangaiEnds;
+    private static boolean mugetsuReleasing;
+    private static boolean dangaiRestorationPending;
+    private static boolean twinAnchor;
+    private static long hollowUntil;
+    private static final Map<Integer, Long> SAIYAN = new HashMap<>();
+    private static boolean divergentFist;
+    private static long flightUntil;
+    private static boolean noCooldowns;
+    private static final Map<Integer, Long> HOLLOW_MASKS = new HashMap<>();
+    private static final Map<Integer, MagicNetwork.Rebirth> REBIRTHS = new HashMap<>();
+    private static long worldStoppedUntil;
+    private static boolean timeLocked;
+    private static boolean susanoo;
+    private static final java.util.Map<Integer, Vec3> GRAVITY_AXES = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Long> DIVERGENT_ARMS = new java.util.HashMap<>();
+    private record ShieldVisual(long end, boolean dark) {}
+    private static final Map<Integer, ShieldVisual> FLAME_SHIELDS = new HashMap<>();
+    private static final Map<Integer, ShieldVisual> INFERNAL_FORMS = new HashMap<>();
+    private static Vec3 stasisCenter = Vec3.ZERO;
+    private static int stasisHalf;
+    private static int[] movingInStasis = new int[0];
+    private static net.minecraft.client.CameraType oldRebirthCamera;
+    private static int preset;
+    private static int[] sensedIds = new int[0];
+    private static long sensedUntil;
+    private static int[] spiritualIds = new int[0];
+    private static long spiritualUntil;
+    private static int[] tracedIds = new int[0];
+    private static long tracedUntil;
+
+    private MagicClient() {}
+
+    public record Pose(Spell spell, long start, MagicNetwork.CastPhase phase) {
+        int duration() {
+            if (phase == MagicNetwork.CastPhase.CHARGE || phase == MagicNetwork.CastPhase.CHANNEL) return Integer.MAX_VALUE;
+            return switch (spell) {
+                case STEAM_SPLIT -> dev.maxmod.SteamTechniques.rotationTicks() + 3;
+                case STEAM_BEAM -> 35;
+                case DECAY_GRASP -> 31;
+                case BLOOD_BEAM -> Spell.BLOOD_BEAM_WINDUP + 8;
+                case MUGETSU -> switch (phase) {
+                    case DANGAI_RISE -> Spell.DANGAI_AWAKEN_TICKS;
+                    case DANGAI_PREVIEW -> 100;
+                    case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
+                    default -> Spell.MUGETSU_DISSIPATION_TICKS;
+                };
+                case FINAL_EXPLOSION -> phase == MagicNetwork.CastPhase.START ? Spell.FINAL_EXPLOSION_WINDUP + 6 : 25;
+                case CHIDORI -> phase == MagicNetwork.CastPhase.START ? Spell.CHIDORI_WINDUP + 9 : 16;
+                case RAIGO -> phase == MagicNetwork.CastPhase.START ? Spell.RAIGO_WINDUP + 2 : 20;
+                case CERO -> 24;
+                case CERO_DOBLE -> 38;
+                case GRAN_REY_CERO -> phase == MagicNetwork.CastPhase.START ? Spell.GRAN_REY_WINDUP + 9 : 34;
+                case KAMEHAMEHA, BLACK_KAMEHAMEHA -> 38;
+                case CENTIPEDE -> Spell.CENTIPEDE_ENTRY_TICKS + 5;
+                case SOLAR_FLARE -> 10;
+                case DRAGON_FIST -> phase == MagicNetwork.CastPhase.START ? Spell.DRAGON_FIST_WINDUP + 3 : 18;
+                case SPECIAL_BEAM_CANNON -> phase == MagicNetwork.CastPhase.START ? Spell.SPECIAL_BEAM_WINDUP + 3 : 15;
+                case SENBONZAKURA_KAGEYOSHI -> phase == MagicNetwork.CastPhase.START ? Spell.SENBONZAKURA_WINDUP + 3 : 18;
+                default -> 20;
+            };
+        }
+    }
+
+    record TendrilPose(long until, boolean guarding, long guardChanged, MagicNetwork.TendrilMotion motion,
+                      long motionAt, int limb, float reach, boolean evolved, long formedAt, boolean alternate, boolean striding, boolean climbing, boolean water) {
+        float guardBlend(long now, float partialTick) {
+            float f = Mth.clamp((now - guardChanged + partialTick) / 4, 0, 1);
+            return guarding ? f : 1 - f;
+        }
+    }
+
+    @SubscribeEvent
+    public static void tendrilAttack(InputEvent.InteractionKeyMappingTriggered event) {
+        if (motionLocked()) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
+        Minecraft game = Minecraft.getInstance();
+        if (game.player == null || game.level == null || game.player.isSpectator()) return;
+        if(event.isUseItem()&&game.level.dimension()==dev.maxmod.SpacePlanets.LEVEL&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND&&game.player.getMainHandItem().isEmpty()){
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.PlanetClick());event.setCanceled(true);event.setSwingHand(true);return;
+        }
+        if (event.isAttack() && BankaiRelicLayer.active(game.player.getId())
+                && dev.maxmod.BankaiMedallionItem.sustained(game.player.getMainHandItem())) {
+            send(MagicNetwork.Control.BANKAI_SWING);
+            event.setCanceled(true); event.setSwingHand(true); return;
+        }
+        boolean vasto = reborn(game.player.getId(), game.level.getGameTime());
+        if (instinct && event.isUseItem() && !game.player.isShiftKeyDown()) {
+            if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) send(MagicNetwork.Control.INSTINCT_STEP);
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
+        if (vasto && event.isUseItem() && !game.player.isShiftKeyDown()) {
+            if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) send(MagicNetwork.Control.VASTO_CERO);
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
+        if (event.isUseItem() && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                && game.player.getMainHandItem().isEmpty() && game.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+                && hit.getEntity() instanceof net.minecraft.world.entity.LivingEntity) {
+            for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
+                if (spell(slot) == Spell.KAMUI) {
+                    send(MagicNetwork.Control.KAMUI_TARGET);
+                    event.setCanceled(true);
+                    event.setSwingHand(false);
+                    return;
+                }
+            }
+        }
+        if (event.isUseItem() && bowSlot == Accessories.PENDANT_BOW_SLOT) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
+        if (!event.isAttack()) return;
+        if (susanoo) {
+            send(MagicNetwork.Control.SUSANOO_SWING);
+            event.setCanceled(true);
+            event.setSwingHand(true);
+            return;
+        }
+        if (vasto && (game.hitResult == null || game.hitResult.getType() != HitResult.Type.ENTITY))
+            send(MagicNetwork.Control.VASTO_SWING);
+        if ((game.level.getGameTime() < hollowUntil || mantle(game.player.getId(), game.level.getGameTime()))
+                && game.player.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS)) {
+            send(MagicNetwork.Control.SWORD_SWING);
+        }
+        TendrilPose form = tendrils(game.player.getId());
+        HitResult.Type hit = game.hitResult == null ? HitResult.Type.MISS : game.hitResult.getType();
+        if (form != null && !form.guarding() && (hit == HitResult.Type.MISS || form.evolved && hit == HitResult.Type.BLOCK)) {
+            send(MagicNetwork.Control.LASH);
+            if (form.evolved) {
+                event.setCanceled(true);
+                event.setSwingHand(true);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void rootBeam(MovementInputUpdateEvent event) {
+        Pose pose = pose(event.getEntity().getId());
+        boolean beam = pose != null && pose.spell() == Spell.BLOOD_BEAM
+                && (pose.phase() == MagicNetwork.CastPhase.CHANNEL || pose.phase() == MagicNetwork.CastPhase.START);
+        beam |= pose != null && (pose.spell().kamehameha() || pose.spell() == Spell.CERO_DOBLE)
+                && pose.phase() == MagicNetwork.CastPhase.CHANNEL;
+        beam |= pose != null && (pose.spell() == Spell.LEGENDARY_SUPER_SAIYAN || pose.spell() == Spell.ULTRA_INSTINCT)
+                && pose.phase() == MagicNetwork.CastPhase.CHARGE;
+        beam |= pose != null && pose.spell() == Spell.VOLLSTANDIG && pose.phase() == MagicNetwork.CastPhase.CHARGE;
+        beam |= event.getEntity().level().getGameTime() < chargeLockUntil;
+        boolean kneeling = event.getEntity().onGround() && centipedeKneel(event.getEntity().getId(),
+                event.getEntity().level().getGameTime()) > .04;
+        if (!beam && !kneeling && !motionLocked() && event.getEntity().level().getGameTime() >= voidUntil) return;
+        var input = event.getInput();
+        ((dev.maxmod.mixin.ClientInputAccessor) input).maxmod$setMoveVector(net.minecraft.world.phys.Vec2.ZERO);
+        var keys = input.keyPresses;
+        input.keyPresses = new net.minecraft.world.entity.player.Input(false, false, false, false, false, keys.shift(), false);
+    }
+
+    private static KeyMapping key(String id, int code) {
+        return new KeyMapping("key.maxmod." + id, InputConstants.Type.KEYSYM, code, CATEGORY);
+    }
+
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(BOOK);
+        event.register(LOCK);
+        event.register(PENDANT_BOW);
+        event.register(BANKAI_ALTERNATE);
+        for (KeyMapping key : KEYS) event.register(key);
+    }
+
+    @SubscribeEvent
+    public static void registerHud(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(MaxMod.id("spells"), (graphics, delta) -> drawHud(graphics));
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        Minecraft game = Minecraft.getInstance();
+        updateLevel(game);
+        updateClashCamera(game);
+        SpellVisuals.summonWeather(game);
+        if (game.player == null || game.level == null) return;
+        if (dev.maxmod.PlayerClass.ENABLED && playerClass == -1 && game.player.isAlive() && !game.player.isSpectator()
+                && (game.gui.screen() == null || game.gui.screen() instanceof SpellbookScreen)) {
+            game.setScreenAndShow(new ClassScreen(null));
+        } else if (playerClass >= 0 && game.gui.screen() instanceof ClassScreen screen && screen.choosing()) {
+            game.setScreenAndShow(null);
+        }
+        long now = game.level.getGameTime();
+        CAJA_BOUNDS.values().removeIf(expiry -> expiry <= now);
+        if (consumePress(BANKAI_ALTERNATE) && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
+            send(MagicNetwork.Control.BANKAI_ALTERNATE);
+        if (healingSlot >= 0 && (!KEYS[healingSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(healingSlot, -5));
+            healingSlot = -1;
+        }
+        if (bowSlot >= 0 && (!KEYS[bowSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(bowSlot, -4));
+            bowSlot = -1;
+        }
+        if (!game.options.keyUse.isDown()) pendantUseHeld = false;
+        if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
+                || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
+            releasePendant();
+        CLASH_POSES.entrySet().removeIf(entry -> now < entry.getValue().received() || now - entry.getValue().received() > 12
+                || !(game.level.getEntity(entry.getKey()) instanceof net.minecraft.world.entity.player.Player p) || !p.isAlive());
+        POSES.entrySet().removeIf(entry -> now - entry.getValue().start >= entry.getValue().duration()
+                || game.level.getEntity(entry.getKey()) == null);
+        TENDRILS.values().removeIf(pose -> now >= pose.until());
+        RETRACTING_TENDRILS.values().removeIf(pose -> now >= pose.until());
+        BLUT_VEINS.values().removeIf(end -> now >= end);
+        DIVERGENT_ARMS.values().removeIf(end -> now >= end);
+        FLAME_SHIELDS.values().removeIf(shield -> now >= shield.end());
+        INFERNAL_FORMS.values().removeIf(form -> now >= form.end());
+        SAIYAN.values().removeIf(end -> now >= end);
+        MANTLES.values().removeIf(end -> now >= end);
+        REBIRTHS.values().removeIf(form -> now >= form.expires());
+        var cast = pose(game.player.getId());
+        boolean berserk = cast != null && cast.spell() == Spell.LEGENDARY_SUPER_SAIYAN
+                && cast.phase() == MagicNetwork.CastPhase.CHARGE;
+        moveRebirthCamera(game, rebirthRemaining(game.player.getId(), now) > 0 || berserk);
+        if(clashStatus!=null&&now-clashReceived>=0&&now-clashReceived<=12){
+            game.player.setDeltaMovement(Vec3.ZERO);
+            if(game.gui.screen()==null&&game.isWindowActive())for(int i=0;i<KEYS.length;i++){
+                if(consumePress(KEYS[i])&&!CAST_HELD[i])net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i,-2));
+                CAST_HELD[i]=KEYS[i].isDown();
+            }
+            return;
+        }
+        if (motionLocked()) {
+            game.player.setDeltaMovement(Vec3.ZERO);
+            for (int i = 0; i < KEYS.length; i++) {
+                boolean pressed = consumePress(KEYS[i]);
+                if (timeLocked() && pressed && !CAST_HELD[i]
+                        && (spell(i) == Spell.THE_WORLD || spell(i) == Spell.TIME_STOP_CONDENSED))
+                    net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i, -2));
+                CAST_HELD[i] = KEYS[i].isDown();
+            }
+            consumePress(LOCK);
+            consumePress(PENDANT_BOW);
+            return;
+        }
+        if (!starterUnlocked()) {
+            if(game.gui.screen() instanceof MatrixScreen || game.gui.screen() instanceof FireFormPreviewScreen)game.setScreenAndShow(null);
+            consumePress(BOOK);consumePress(LOCK);consumePress(PENDANT_BOW);
+            for(int i=0;i<KEYS.length;i++){consumePress(KEYS[i]);CAST_HELD[i]=KEYS[i].isDown();}
+            return;
+        }
+        tickTendrilInput(game, now);
+        if (game.gui.screen() != null || !game.isWindowActive()) {
+            lockHeld = LOCK.isDown();
+            for (int i = 0; i < KEYS.length; i++) CAST_HELD[i] = KEYS[i].isDown();
+            return;
+        }
+        if (consumePress(LOCK) && !lockHeld) send(MagicNetwork.Control.LOCK);
+        lockHeld = LOCK.isDown();
+        if (consumePress(PENDANT_BOW) && bowSlot == -1) startPendant(PENDANT_BOW);
+        faceLockedTarget(game);
+        if (BOOK.consumeClick()) {
+            MatrixNavigation.open(MatrixNavigation.Section.TECHNIQUES);
+            return;
+        }
+        for (int i = 0; i < KEYS.length; i++) {
+            if (consumePress(KEYS[i]) && !CAST_HELD[i] && spell(i) != null) {
+                int controls = (game.options.keyUp.isDown() ? 1 : 0) | (game.options.keyDown.isDown() ? 2 : 0)
+                        | (game.options.keyLeft.isDown() ? 4 : 0) | (game.options.keyRight.isDown() ? 8 : 0) | (game.player.isShiftKeyDown() ? 16 : 0);
+                net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i, -2, controls));
+                if (spell(i) == Spell.REVERSE_CURSED_TECHNIQUE) healingSlot = i;
+                if (spell(i) == Spell.HEILIG_BOGEN && !alternate(i) && bowSlot != Accessories.PENDANT_BOW_SLOT) {
+                    bowSlot = i;
+                    if (!KEYS[i].isDown()) {
+                        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i, -4));
+                        bowSlot = -1;
+                    }
+                }
+            }
+            CAST_HELD[i] = KEYS[i].isDown();
+        }
+        if (now % 3 == 0 && game.options.keyJump.isDown()) {
+            for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
+                if (spell(slot) == Spell.STONE_WALK || spell(slot) == Spell.ROTATE_GRAVITY || spell(slot) == Spell.WATER_PILLAR) {
+                    net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.RiseInput(true));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static boolean consumePress(KeyMapping key) {
+        boolean pressed = false;
+        while (key.consumeClick()) pressed = true;
+        return pressed;
+    }
+
+    private static void tickTendrilInput(Minecraft game, long now) {
+        boolean active = TENDRILS.containsKey(game.player.getId()) && game.player.isAlive();
+        boolean controls = active && game.gui.screen() == null && game.isWindowActive();
+        boolean jumping = game.options.keyJump.isDown();
+        boolean wingControls = now < vollstandigUntil && game.gui.screen() == null && game.isWindowActive();
+        boolean batControls = vampireBlood >= 0 && game.gui.screen() == null && game.isWindowActive()
+                && !game.player.isSpectator();
+        boolean bat = BATS.getOrDefault(game.player.getId(), -1L) > now;
+        boolean exitBat = batControls && bat && jumping && game.options.keyShift.isDown();
+        if (exitBat && !exitBatHeld) send(MagicNetwork.Control.EXIT_BAT);
+        else if (!bat && jumping && !jumpHeld && !game.player.onGround()
+                && (batControls || wingControls || controls && !TENDRILS.get(game.player.getId()).alternate()))
+            send(MagicNetwork.Control.JUMP);
+        exitBatHeld = exitBat;
+        jumpHeld = jumping;
+        boolean guarding = controls && game.options.keyUse.isDown();
+        if (guarding != guardSent || guarding && now >= refreshGuardAt) {
+            send(guarding ? MagicNetwork.Control.GUARD : MagicNetwork.Control.LOWER_GUARD);
+            guardSent = guarding;
+            refreshGuardAt = now + 8;
+        }
+    }
+
+    public static void tryPendantBow(Minecraft game) {
+        var player = game.player;
+        if (player == null || game.level == null || game.gameMode == null || game.gameMode.isDestroying()
+                || player.isHandsBusy() || player.isUsingItem() || player.isSpectator()
+                || bowSlot != -1 || pendantUseHeld || !player.getMainHandItem().isEmpty() || player.isShiftKeyDown()
+                || !Accessories.wearing(player, Accessories.PENDANT)) return;
+        pendantUseHeld = true;
+        startPendant(game.options.keyUse);
+    }
+
+    private static void startPendant(KeyMapping key) {
+        bowSlot = Accessories.PENDANT_BOW_SLOT;
+        pendantInput = key;
+        send(MagicNetwork.Control.PENDANT_DRAW);
+        if (!key.isDown()) releasePendant();
+    }
+
+    private static void releasePendant() {
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+                new MagicNetwork.Input(Accessories.PENDANT_BOW_SLOT, -4));
+        bowSlot = -1;
+        pendantInput = null;
+    }
+
+    private static void send(MagicNetwork.Control control) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.CombatInput(control));
+        }
+    }
+
+    private static LivingEntity lockedTarget(Minecraft game) {
+        return game.level.getEntity(targetId) instanceof LivingEntity target && target.isAlive() ? target : null;
+    }
+
+    private static void faceLockedTarget(Minecraft game) {
+        LivingEntity target = lockedTarget(game);
+        if (target == null || !game.player.isAlive()) return;
+        Vec3 aim = target.getBoundingBox().getCenter().add(0, target.getBbHeight() * .22, 0).subtract(game.player.getEyePosition());
+        aim = dev.maxmod.RotatedGravity.toLocal(aim, ((dev.maxmod.RotatedGravity) game.player).veilBound$gravityAxis());
+        float yaw = (float) (Math.atan2(aim.z, aim.x) * Mth.RAD_TO_DEG - 90);
+        float pitch = (float) (-Math.atan2(aim.y, aim.horizontalDistance()) * Mth.RAD_TO_DEG);
+        game.player.setYRot(Mth.approachDegrees(game.player.getYRot(), yaw, 32));
+        game.player.setXRot(Mth.approachDegrees(game.player.getXRot(), pitch, 25));
+    }
+
+    private record Dodge(long start, float side) {}
+    private static final java.util.Map<Integer, Dodge> DODGES = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Long> BATS = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Long> SHADOWS = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Long> SHADOW_ENTRY = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Long> CAJA_BOUNDS = new java.util.HashMap<>();
+    private static final net.minecraft.util.context.ContextKey<Boolean> CAJA_CUBE =
+            new net.minecraft.util.context.ContextKey<>(MaxMod.id("caja_cube"));
+    private static long glareAt = Long.MIN_VALUE;
+
+    public static float shadowSink(int id, float partial) {
+        var level = Minecraft.getInstance().level;
+        Long since = SHADOW_ENTRY.get(id);
+        return level == null || since == null ? 0 : Mth.clamp((level.getGameTime() - since + partial) / 9f, 0, 1);
+    }
+    private static int vampireBlood = -1;
+    private static boolean instinct, legendary;
+    private static boolean exitBatHeld;
+
+    public static void receive(MagicNetwork.VampireStatus status) {
+        updateLevel(Minecraft.getInstance());
+        vampireBlood = status.blood();
+    }
+
+    public static float dodge(int id, float partial) {
+        var level = Minecraft.getInstance().level;
+        var dodge = DODGES.get(id);
+        if (level == null || dodge == null) return 0;
+        float elapsed = level.getGameTime() - dodge.start() + partial;
+        if (elapsed >= 10) { DODGES.remove(id); return 0; }
+        float amount = Mth.clamp(elapsed < 3.5f ? elapsed / 3.5f : (10 - elapsed) / 6.5f, 0, 1);
+        return amount * amount * (3 - 2 * amount) * dodge.side();
+    }
+
+    @SubscribeEvent
+    public static void hideBodies(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre<?> event) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        int id = event.getRenderState().id;
+        long now = level.getGameTime();
+        Long entry = SHADOW_ENTRY.get(id);
+        boolean sinking = entry != null && now - entry < 9;
+        if (BATS.getOrDefault(id, -1L) > now || !sinking && SHADOWS.getOrDefault(id, -1L) > now)
+            event.setCanceled(true);
+        if (sinking) {
+            event.getRenderState().isInvisible = false;
+            event.getRenderState().isInvisibleToPlayer = false;
+        }
+        if (level.getEntity(id) instanceof LivingEntity wearer
+                && wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(
+                        BuiltInRegistries.ITEM.getValue(MaxMod.id("vampire_mask")))) event.getRenderState().headItem.clear();
+    }
+
+    @SubscribeEvent
+    public static void registerCajaModel(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier(new com.google.common.reflect.TypeToken<net.minecraft.client.renderer.entity.LivingEntityRenderer<
+                LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState, ?>>() {},
+                (entity, state) -> state.setRenderData(CAJA_CUBE,
+                        CAJA_BOUNDS.getOrDefault(entity.getId(), -1L) > entity.level().getGameTime() ? Boolean.TRUE : null));
+    }
+
+    @SubscribeEvent
+    public static void hideCajaModel(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?, ?> event) {
+        if (Boolean.TRUE.equals(event.getRenderState().getRenderData(CAJA_CUBE))) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void bloodHud(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
+        var game = Minecraft.getInstance();
+        if (game.gameMode == null || !game.gameMode.canHurtPlayer() || game.gui.hud.isHidden()) return;
+        if (vampireBlood < 0 || !event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.FOOD_LEVEL)) return;
+        event.setCanceled(true);
+        var graphics = event.getGuiGraphics();
+        int x = graphics.guiWidth() / 2 + 90, y = graphics.guiHeight() - 39;
+        for (int i = 0; i < 10; i++) {
+            int left = x - i * 8 - 7;
+            graphics.fill(left, y, left + 7, y + 7, 0xff2e1421);
+            graphics.fill(left + 1, y + 1, left + 6, y + 6, 0xff54233f);
+            int fill = Math.clamp(vampireBlood - i * 2, 0, 2);
+            if (fill > 0) {
+                graphics.fill(left + 6 - fill * 2, y + 2, left + 6, y + 6, 0xffd22649);
+                graphics.fill(left + 6 - fill * 2, y + 2, left + 6, y + 3, 0xffff7e85);
+            }
+        }
+    }
+
+    public static void receive(dev.maxmod.MatrixStorage.State state) {
+        if (Minecraft.getInstance().gui.screen() instanceof MatrixStorageScreen screen) screen.receive(state);
+    }
+
+    private static void updateLevel(Minecraft game) {
+        if (game.level == currentLevel) return;
+        if (game.level == null) {
+            starter=new MagicNetwork.StarterStatus(-1,0,false);
+            CurtainRenderer.clear();
+            GargantaRenderer.clear();
+        }
+        if (game.level == null || currentLevel == null) {
+            favored = null;
+            vowKind = null;
+            vampireBlood = -1;
+            learned.clear();
+            enabledPassives.clear();
+            playerClass = -2;
+            classLevel = 0;
+            classXp = 0;
+            Arrays.fill(slots, -1);
+            Arrays.fill(READY_AT, 0);
+            mastery = new int[0];
+            fireStage = 0;
+            fireHeat = 0;
+            bloodStatus = null;
+            voidStarted = voidUntil = 0;
+            blackFireProfile = false;
+            fireStatus = null;
+            waterStage = 0;
+            sharinganStatus = new MagicNetwork.SharinganStatus(0,0,0,false);
+            completedTrials = ritualDiscoveries = 0;
+            savedLoadouts = new dev.maxmod.MatrixLoadouts.State(java.util.List.of());
+            records = EMPTY_RECORDS;
+            MatrixNotifications.clear();
+            disciplineStages = new int[0];
+            alternates = 0;
+            sealed = false;
+            mugetsuSpent = false;
+            dangaiEnds = 0;
+            mugetsuReleasing = false;
+            dangaiRestorationPending = false;
+            twinAnchor = false;
+            noCooldowns = false;
+            preset = 0;
+        }
+        DODGES.clear();
+        BATS.clear();
+        SHADOWS.clear();
+        SHADOW_ENTRY.clear();
+        CAJA_BOUNDS.clear();
+        glareAt = Long.MIN_VALUE;
+        instinct = false; legendary = false;
+        POSES.clear();
+        CLASH_POSES.clear();
+        TENDRILS.clear();
+        RETRACTING_TENDRILS.clear();
+        SAIYAN.clear();
+        MANTLES.clear();
+        REBIRTHS.clear();
+        moveRebirthCamera(game, false);
+        movingInStasis = new int[0];
+        worldStoppedUntil = 0;
+        timeLocked = false;
+        susanoo = false;
+        GRAVITY_AXES.clear();
+        FORM_COLORS.clear();
+        DIVERGENT_ARMS.clear();
+        FLAME_SHIELDS.clear();
+        INFERNAL_FORMS.clear();
+        divergentFist = false;
+        HOLLOW_MASKS.clear();
+        hollowUntil = 0;
+        flightUntil = 0;
+        blackFlashArmed = false;
+        sensedUntil = 0;
+        spiritualUntil = 0;
+        tracedUntil = 0;
+        SpellVisuals.clear();
+        DivineScytheLayer.clear();
+        Arrays.fill(CAST_HELD, false);
+        bowSlot = -1;
+        pendantInput = null;
+        pendantUseHeld = false;
+        healingSlot = -1;
+        vollstandigUntil = 0;
+        BLUT_VEINS.clear();
+        chargeLockUntil = 0;
+        clashStatus=null;
+        RansotengaiLayer.clear();
+        BLUT_RED.clear();
+        curseUntil = 0;
+        cleave = false;
+        targetId = -1;
+        lockHeld = false;
+        guardSent = false;
+        jumpHeld = false;
+        currentLevel = game.level;
+    }
+
+    public static void receive(MagicNetwork.Stasis status) {
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        worldStoppedUntil = status.until();
+        timeLocked = status.locked();
+        stasisCenter = status.center();
+        stasisHalf = status.half();
+        movingInStasis = status.moving();
+        if (timeLocked && game.gui.screen() instanceof MatrixScreen) game.setScreenAndShow(null);
+    }
+
+    public static void receive(MagicNetwork.PhaseStatus status) {
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        susanoo = status.susanoo();
+        if (game.player != null) ((dev.maxmod.PhasingPlayer) game.player).veilBound$phase(status.phasing(), status.floorSupport());
+    }
+
+    private static final java.util.Map<Spell, Integer> FORM_COLORS = new java.util.EnumMap<>(Spell.class);
+    public static void receive(MagicNetwork.FormColor packet) {
+        Spell spell = Spell.byIndex(packet.spell());
+        if (dev.maxmod.FormColors.supports(spell)) FORM_COLORS.put(spell, packet.color());
+    }
+
+    static int formColor(Spell spell) { return FORM_COLORS.getOrDefault(spell, 0); }
+
+    static void cycleFormColor(Spell spell) {
+        int color = dev.maxmod.FormColors.next(formColor(spell));
+        FORM_COLORS.put(spell, color);
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.FormColorChoice(spell.ordinal(), color));
+    }
+
+    public static void receive(MagicNetwork.GravityAxis status) {
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        if (status.axis().y < -.9) GRAVITY_AXES.remove(status.entity());
+        else GRAVITY_AXES.put(status.entity(), status.axis());
+        if (game.level != null && game.level.getEntity(status.entity()) instanceof net.minecraft.world.entity.player.Player player)
+            ((dev.maxmod.RotatedGravity) player).veilBound$gravityAxis(GRAVITY_AXES.get(status.entity()));
+    }
+
+    public static Vec3 gravityAxis(int player) { return GRAVITY_AXES.get(player); }
+
+    public record ActiveClashPose(int kind, Spell spell, Vec3 focus, long began, long received) {}
+    private static final Map<Integer,ActiveClashPose> CLASH_POSES = new HashMap<>();
+    public static void receive(MagicNetwork.ClashPose status){
+        Minecraft game=Minecraft.getInstance();
+        updateLevel(game);
+        if(status.kind()==0 || game.level==null){CLASH_POSES.remove(status.entityId());return;}
+        long now=game.level.getGameTime();
+        Spell spell=Spell.byIndex(status.spell());
+        var previous=CLASH_POSES.get(status.entityId());
+        long began=previous!=null && previous.kind()==status.kind() && previous.spell()==spell
+                && now>=previous.received() && now-previous.received()<=12 ? previous.began():now;
+        CLASH_POSES.put(status.entityId(),new ActiveClashPose(status.kind(),spell,status.focus(),began,now));
+    }
+    public static ActiveClashPose clashPose(int entityId){
+        Minecraft game=Minecraft.getInstance();
+        var pose=CLASH_POSES.get(entityId);
+        if(pose==null || game.level==null || game.level.getGameTime()<pose.received()
+                || game.level.getGameTime()-pose.received()>12) return null;
+        if(!(game.level.getEntity(entityId) instanceof net.minecraft.world.entity.player.Player p) || !p.isAlive()) return null;
+        return pose;
+    }
+    private static MagicNetwork.ClashStatus clashStatus;
+    private static long clashReceived;
+    private static net.minecraft.client.CameraType previousClashCamera;
+    private static long orbitStart;
+    private static void updateClashCamera(Minecraft game){
+        boolean active=clashStatus!=null&&game.level!=null&&game.player!=null&&game.player.isAlive()
+            && clashStatus.kind()==2 && game.level.getGameTime()-clashReceived>=0 && game.level.getGameTime()-clashReceived<=12;
+        if(active&&previousClashCamera==null){
+            previousClashCamera=game.options.getCameraType();orbitStart=game.level.getGameTime();
+            game.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        } else if(!active&&previousClashCamera!=null){
+            if(game.options.getCameraType()==net.minecraft.client.CameraType.THIRD_PERSON_BACK)game.options.setCameraType(previousClashCamera);
+            previousClashCamera=null;
+        }
+    }
+    public record Orbit(Vec3 focus,Vec3 position,float yaw,float pitch){}
+    public static Orbit clashOrbit(float partial){
+        Minecraft game=Minecraft.getInstance();
+        if(previousClashCamera==null||clashStatus==null||game.level==null||game.player==null||!game.player.isAlive()
+           ||game.options.getCameraType()!=net.minecraft.client.CameraType.THIRD_PERSON_BACK
+           ||game.level.getGameTime()-clashReceived>12||clashStatus.kind()!=2)return null;
+        Vec3 focus=clashStatus.focus();
+        double radius=Math.clamp(game.player.position().distanceTo(focus)+5,9,25);
+        double angle=(game.level.getGameTime()-orbitStart+partial)*.037+Math.PI*.5;
+        Vec3 desired=focus.add(Math.cos(angle)*radius,Math.max(3,radius*.32),Math.sin(angle)*radius);
+        var hit=game.level.clip(new net.minecraft.world.level.ClipContext(focus,desired,
+            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,game.player));
+        if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS)
+            desired=hit.getLocation().subtract(desired.subtract(focus).normalize().scale(.4));
+        if(desired.distanceToSqr(focus)<1)return null;
+        Vec3 aim=focus.subtract(desired);
+        float yaw=(float)Math.toDegrees(Math.atan2(-aim.x,aim.z));
+        float pitch=(float)-Math.toDegrees(Math.atan2(aim.y,Math.hypot(aim.x,aim.z)));
+        return new Orbit(focus,desired,yaw,pitch);
+    }
+    public static void receive(MagicNetwork.ClashStatus status){
+        var level=Minecraft.getInstance().level;
+        clashStatus=status.kind()==0||level==null?null:status;
+        clashReceived=level==null?0:level.getGameTime();
+    }
+    private static void clashHud(GuiGraphicsExtractor g,Minecraft game){
+        if(clashStatus==null||game.level==null)return;
+        long elapsed=game.level.getGameTime()-clashReceived;
+        if(elapsed>12||elapsed<0){clashStatus=null;return;}
+        ClashHud.draw(g,game,clashStatus,elapsed);
+    }
+    private static long chargeLockUntil;
+    public static void receive(MagicNetwork.ChargeLock status) {
+        var level = Minecraft.getInstance().level;
+        chargeLockUntil = level == null || status.ticks() <= 0 ? 0 : level.getGameTime() + Math.min(12,status.ticks());
+    }
+
+    public static void receive(MagicNetwork.CooldownClock status) {
+        var game = Minecraft.getInstance();
+        if (game.level == null) return;
+        long now = game.level.getGameTime();
+        int[] slots = status.slots();
+        for (int i = 0; i + 1 < slots.length; i += 2) {
+            Spell spell = Spell.byIndex(slots[i]);
+            if (spell != null) READY_AT[spell.ordinal()] = now + slots[i + 1];
+        }
+    }
+
+    public static void receive(MagicNetwork.Rebirth status) {
+        updateLevel(Minecraft.getInstance());
+        if (status.expires() == 0) REBIRTHS.remove(status.entityId());
+        else REBIRTHS.put(status.entityId(), status);
+    }
+
+    public static double stasisRemaining() {
+        var game = Minecraft.getInstance();
+        return game.level == null ? 0 : Math.max(0, worldStoppedUntil - game.level.getGameTime());
+    }
+
+    public static boolean timeLocked() { return timeLocked && stasisRemaining() > 0; }
+
+    static boolean seesStasis() {
+        var player = Minecraft.getInstance().player;
+        return player != null && dev.maxmod.TemporalMagic.inBox(stasisCenter, player.position(), stasisHalf);
+    }
+
+    static int stasisDuration() { return stasisHalf == 5 ? 200 : dev.maxmod.TemporalMagic.DURATION; }
+    static boolean fullTimeStop() { return stasisHalf == dev.maxmod.TemporalMagic.HALF_WIDTH; }
+
+    public static boolean pauseEntity(net.minecraft.world.entity.Entity entity) {
+        var game = Minecraft.getInstance();
+        return entity != game.player && (stasisRemaining() > 0 && dev.maxmod.TemporalMagic.inBox(stasisCenter, entity.position(), stasisHalf)
+                && Arrays.binarySearch(movingInStasis, entity.getId()) < 0
+                || game.level != null && SpellVisuals.borrowed(entity, game.level.getGameTime()));
+    }
+
+    private static void moveRebirthCamera(Minecraft game, boolean entering) {
+        if (entering && oldRebirthCamera == null && game.options.getCameraType().isFirstPerson()) {
+            oldRebirthCamera = game.options.getCameraType();
+            game.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        } else if (!entering && oldRebirthCamera != null) {
+            if (game.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT)
+                game.options.setCameraType(oldRebirthCamera);
+            oldRebirthCamera = null;
+        }
+    }
+
+    public static boolean motionLocked() {
+        var game = Minecraft.getInstance();
+        Pose cast = game.player == null ? null : pose(game.player.getId());
+        return timeLocked() || game.player != null && game.level != null
+                && (rebirthRemaining(game.player.getId(), game.level.getGameTime()) > 0 || game.level.getGameTime() < curseUntil
+                || cast != null && (cast.spell() == Spell.FUGA || cast.spell() == Spell.HOLLOW_PURPLE)
+                && cast.phase() == MagicNetwork.CastPhase.CHARGE);
+    }
+
+    static boolean blutRed(int entity) { return BLUT_RED.contains(entity); }
+
+    static boolean blutVeins(int entityId, long now) { return BLUT_VEINS.getOrDefault(entityId, 0L) > now; }
+
+    public static long rebirthRemaining(int entityId, long now) {
+        var form = REBIRTHS.get(entityId);
+        return form == null ? 0 : Math.max(0, form.riseAt() - now);
+    }
+
+    public static float rebirthLean(int entityId, long now) {
+        long left = rebirthRemaining(entityId, now);
+        if (left <= 0) return 0;
+        double age = dev.maxmod.HollowRebirth.ENTRY_TICKS - left;
+        return (float) (Math.min(age / 6, 1) * Math.min(left / 14.0, 1));
+    }
+
+    static boolean reborn(int entityId, long now) {
+        var form = REBIRTHS.get(entityId);
+        return form != null && !form.sudo() && vastoAppearance(entityId, now);
+    }
+
+    static boolean vastoAppearance(int entityId, long now) {
+        var form = REBIRTHS.get(entityId);
+        return form != null && now >= form.riseAt() - 14 && now < form.expires();
+    }
+
+    static boolean brokenVastoMask(int entityId) {
+        var form = REBIRTHS.get(entityId);
+        return form != null && form.brokenMask();
+    }
+
+    public static void receive(MagicNetwork.SharinganStatus status) {
+        updateLevel(Minecraft.getInstance());
+        sharinganStatus = status;
+    }
+
+    public static void receive(MagicNetwork.WaterStatus status) {
+        updateLevel(Minecraft.getInstance());
+        waterStage = status.stage();
+    }
+
+
+    public static void receive(MagicNetwork.FireStatus status) {
+        updateLevel(Minecraft.getInstance());
+        fireStage = status.stage();
+        fireHeat = status.heat();
+        blackFireProfile = status.black();
+        fireStatus = status;
+    }
+
+    public static void receive(MagicNetwork.BloodStatus status) { bloodStatus = status; }
+
+    public static void receive(MagicNetwork.VoidStatus status) {
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        if (game.level == null) return;
+        long now = game.level.getGameTime();
+        if (status.ticks() > 0) {
+            voidStarted = now;
+            voidUntil = now + status.ticks();
+        } else if (voidUntil > now) voidUntil = now;
+    }
+
+    static String bloodVitalityLabel() {
+        if (bloodStatus == null || bloodStatus.points() < 0) return null;
+        return bloodStatus.exempt() ? "Vitality costs waived" : "Vitality " + bloodStatus.points() + "/" + bloodStatus.max();
+    }
+
+    static String fireCostLabel(int rank, boolean black) {
+        double base = fireStatus == null ? black ? 20 : 10 : black ? fireStatus.blackCost() : fireStatus.ordinaryCost();
+        double discount = fireStatus == null ? .05 : fireStatus.masteryDiscount();
+        return formatHeat(base * (1 - discount * (rank - 1)));
+    }
+
+    static String heatLabel() {
+        return formatHeat(fireHeat);
+    }
+
+    private static String formatHeat(double amount) {
+        long tenths = Math.round(amount * 10);
+        return Long.toString(tenths / 10) + (tenths % 10 == 0 ? "" : "." + tenths % 10);
+    }
+
+    private static MagicNetwork.StarterStatus starter = new MagicNetwork.StarterStatus(-1,0,false);
+    static boolean starterUnlocked(){return starter.phase()==4;}
+    static boolean starterEarned(){return starter.earned();}
+    public static void receive(MagicNetwork.StarterStatus status){
+        starter=status;
+        var game=Minecraft.getInstance();
+        if(!starterUnlocked() && (game.gui.screen() instanceof MatrixScreen || game.gui.screen() instanceof FireFormPreviewScreen))game.setScreenAndShow(null);
+    }
+    public static void receive(MagicNetwork.Book book) {
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        learned = book.learned();
+        enabledPassives.clear();
+        enabledPassives.or(book.enabledPassives());
+        favored = Spell.byIndex(book.favored());
+        vowKind = dev.maxmod.VowKind.byIndex(book.vowKind());
+        slots = book.slots();
+        mugetsuSpent = book.mugetsuSpent();
+        var level = game.level;
+        dangaiEnds = level == null || book.dangaiTicks() == 0 ? 0 : level.getGameTime() + Math.abs(book.dangaiTicks());
+        mugetsuReleasing = book.dangaiTicks() < 0;
+        dangaiRestorationPending = book.dangaiRestorationPending();
+        if (mugetsuReleasing && level != null && game.player != null) {
+            long start = dangaiEnds - Spell.MUGETSU_TRANSFORM_TICKS;
+            POSES.put(game.player.getId(), new Pose(Spell.MUGETSU, start, MagicNetwork.CastPhase.START));
+        }
+        twinAnchor = book.twinAnchor();
+        preset = book.preset();
+        noCooldowns = book.noCooldowns();
+        mastery = book.mastery();
+        completedTrials = book.trials();
+        disciplineStages = book.disciplineStages();
+        ritualDiscoveries = book.rituals();
+        alternates = book.alternates();
+        sealed = book.sealed();
+        playerClass = book.playerClass();
+        classLevel = book.classLevel();
+        classXp = book.classXp();
+    }
+
+    static String dangaiStatus() {
+        var game = Minecraft.getInstance();
+        long ticks = game.level == null ? 0 : dangaiEnds - game.level.getGameTime();
+        if (ticks > 0) return mugetsuReleasing ? "Final Getsuga Tenshō" : "Release Mugetsu · " + (ticks + 19) / 20 + "s";
+        if (dangaiRestorationPending) return "Complete Spiritual Restoration to unlock reuse";
+        if (mugetsuSpent && !noCooldowns) return "Unavailable until next life";
+        return "Activate Dangai with Tensa Zangetsu";
+    }
+
+    static dev.maxmod.PlayerClass playerClass() { return dev.maxmod.PlayerClass.byIndex(playerClass); }
+    static int classLevel() { return classLevel; }
+    static int classXp() { return classXp; }
+
+    public static void receive(MagicNetwork.ClassRecovery recovery) {
+        var level = Minecraft.getInstance().level;
+        Spell spell = Spell.byIndex(recovery.spell());
+        if (level != null && spell != null && spell.category == Spell.Category.CLASS)
+            READY_AT[spell.ordinal()] = level.getGameTime() + recovery.ticks();
+    }
+
+    static int masteryUses(Spell spell) {
+        return spell.ordinal() < mastery.length ? mastery[spell.ordinal()] : 0;
+    }
+
+    static boolean sealed() {
+        var player = Minecraft.getInstance().player;
+        return sealed && player != null && !player.isCreative();
+    }
+
+    static boolean mantle(int entity, long now) {
+        return MANTLES.getOrDefault(entity, 0L) > now;
+    }
+
+    static Spell favored() { return favored; }
+
+    static boolean hasOtherCurse() { return knows(Spell.CLEAVE) || knows(Spell.BLOOD_SUCK); }
+
+    static dev.maxmod.VowKind vowKind() { return vowKind; }
+
+    static boolean vowBlocks(int slot) { return vowKind != null && vowKind.locks(slot); }
+
+    static int cooldown(Spell spell) {
+        if (spell == Spell.INFERNAL_MANIFESTATION || spell == Spell.BLACK_INFERNAL_MANIFESTATION) return 3600;
+        int ticks = spell.cooldownAt(spell.recoveryRank(masteryUses(spell)));
+        return vowCooldown(spell, ticks);
+    }
+
+    private static int duration(Spell spell, int base) {
+        int ticks = spell == Spell.VOLLSTANDIG
+                ? Math.round(base * (1f + .15f * (spell.disciplineMasteryRank(masteryUses(spell)) - 1)))
+                : dev.maxmod.KiProfiles.isForm(spell) ? dev.maxmod.KiProfiles.duration(spell.disciplineMasteryRank(masteryUses(spell)),base) : spell.durationAt(base, spell.masteryRank(masteryUses(spell)));
+        var player = Minecraft.getInstance().player;
+        return player == null ? ticks : dev.maxmod.Accessories.displayedDuration(player, spell, ticks);
+    }
+
+    static boolean hasTwinAnchor() {
+        return twinAnchor;
+    }
+
+    private static int vowCooldown(Spell spell, int ticks) {
+        return favored == spell && vowKind != null ? vowKind.cooldown(ticks) : ticks;
+    }
+
+    public static void receive(MagicNetwork.Cast cast) {
+        Minecraft game = Minecraft.getInstance();
+        updateLevel(game);
+        if (cast.phase() == MagicNetwork.CastPhase.RESET || cast.phase() == MagicNetwork.CastPhase.RESPAWN) {
+            Arrays.fill(READY_AT, 0);
+            blackFlashArmed = false;
+            if (cast.phase() == MagicNetwork.CastPhase.RESPAWN) {
+                POSES.remove(cast.entityId());
+                GRAVITY_AXES.remove(cast.entityId());
+                DIVERGENT_ARMS.remove(cast.entityId());
+                TENDRILS.remove(cast.entityId());
+                RETRACTING_TENDRILS.remove(cast.entityId());
+                SAIYAN.remove(cast.entityId());
+                MANTLES.remove(cast.entityId());
+                divergentFist = false;
+                HOLLOW_MASKS.remove(cast.entityId());
+                hollowUntil = 0;
+                flightUntil = 0;
+                vollstandigUntil = 0;
+                instinct = false; legendary = false;
+                sensedUntil = 0;
+                spiritualUntil = 0;
+                tracedUntil = 0;
+                guardSent = false;
+                jumpHeld = false;
+                targetId = -1;
+                SpellVisuals.stopBeam(cast.entityId());
+            }
+            return;
+        }
+        Spell spell = Spell.byIndex(cast.spell());
+        if (game.level == null || spell == null) return;
+        long now = game.level.getGameTime();
+        boolean self = game.player != null && cast.entityId() == game.player.getId();
+        if (spell != Spell.DISMANTLE && spell != Spell.SHADOW_SNEAK && spell != Spell.CLEAVE
+                && (cast.phase() == MagicNetwork.CastPhase.START || cast.phase() == MagicNetwork.CastPhase.CHARGE)
+                && game.level.getEntity(cast.entityId()) instanceof net.minecraft.world.entity.LivingEntity caster) {
+            Vec3 point = caster.position().add(0, .055, 0);
+            SpellVisuals.add(new MagicNetwork.Visual(MagicNetwork.Effect.CAST_INLAY, point, point.add(0, 1, 0),
+                    cast.entityId(), spell.ordinal()), now);
+        }
+        if (cast.phase() == MagicNetwork.CastPhase.BLUT_COOLDOWN) {
+            if (self) {
+                long ready = now + Math.max(cooldown(Spell.BLUT_VENE), cooldown(Spell.BLUT_ARTERIE));
+                READY_AT[Spell.BLUT_VENE.ordinal()] = ready;
+                READY_AT[Spell.BLUT_ARTERIE.ordinal()] = ready;
+            }
+            return;
+        }
+        if (spell == Spell.LEGENDARY_SUPER_SAIYAN && self) {
+            if (cast.phase() == MagicNetwork.CastPhase.START) legendary = true;
+            else if (cast.phase() == MagicNetwork.CastPhase.CANCEL) legendary = false;
+        }
+        if (spell == Spell.ULTRA_INSTINCT && self) {
+            if (cast.phase() == MagicNetwork.CastPhase.START) instinct = true;
+            else if (cast.phase() == MagicNetwork.CastPhase.CANCEL) instinct = false;
+        }
+        if (spell == Spell.VOLLSTANDIG && self) {
+            if (cast.phase() == MagicNetwork.CastPhase.START) vollstandigUntil = now + duration(spell, Spell.VOLLSTANDIG_DURATION);
+            else if (cast.phase() == MagicNetwork.CastPhase.CANCEL) vollstandigUntil = 0;
+        }
+        if (spell == Spell.CLEAVE && self) {
+            cleave = cast.phase() == MagicNetwork.CastPhase.START;
+        }
+        if (cast.phase() == MagicNetwork.CastPhase.CANCEL || cast.phase() == MagicNetwork.CastPhase.RELEASE)
+            SpellVisuals.stopNewCharge(cast.entityId(), spell);
+        if (cast.phase() == MagicNetwork.CastPhase.COMBO_COOLDOWN || cast.phase() == MagicNetwork.CastPhase.NUKE_COOLDOWN) {
+            int recovery = vowCooldown(spell, Spell.HOLLOW_PURPLE_COOLDOWN * (cast.phase() == MagicNetwork.CastPhase.NUKE_COOLDOWN ? 2 : 1));
+            if (self) READY_AT[spell.ordinal()] = Math.max(READY_AT[spell.ordinal()], now + recovery);
+            return;
+        }
+        if (cast.phase() == MagicNetwork.CastPhase.RECOVERY) {
+            if (self) {
+                READY_AT[spell.ordinal()] = now + cooldown(spell);
+                if (spell == Spell.BLACK_FLASH) blackFlashArmed = false;
+            }
+            return;
+        }
+        if (self && spell == Spell.BLACK_FLASH && spell.masteryRank(masteryUses(spell)) == 3) {
+            blackFlashArmed = cast.phase() == MagicNetwork.CastPhase.START;
+            return;
+        }
+        if (spell == Spell.FULLBRING_MANTLE) {
+            if (cast.phase() == MagicNetwork.CastPhase.START) {
+                MANTLES.put(cast.entityId(), now + (self ? duration(spell, Spell.FULLBRING_DURATION) : 12));
+            } else {
+                MANTLES.remove(cast.entityId());
+                if (self) READY_AT[spell.ordinal()] = now + cooldown(spell);
+            }
+            if (cast.phase() == MagicNetwork.CastPhase.START) POSES.put(cast.entityId(), new Pose(spell, now, cast.phase()));
+            else POSES.computeIfPresent(cast.entityId(), (id, pose) -> pose.spell() == spell ? null : pose);
+            return;
+        }
+        if (spell == Spell.DIVERGENT_FIST) {
+            if (self) divergentFist = cast.phase() == MagicNetwork.CastPhase.START;
+            if (cast.phase() == MagicNetwork.CastPhase.CANCEL) DIVERGENT_ARMS.remove(cast.entityId());
+        }
+        if ((spell.chargeTicks() > 0 || spell == Spell.GRAN_REY_CERO || spell.kamehameha() || spell.destructoDisc()
+                || spell == Spell.SPECIAL_BEAM_CANNON || spell == Spell.SENBONZAKURA_KAGEYOSHI || spell == Spell.CROSS_FANG
+                || spell == Spell.FINAL_EXPLOSION)
+                && (cast.phase() == MagicNetwork.CastPhase.RELEASE || cast.phase() == MagicNetwork.CastPhase.CANCEL
+                        || (spell.kamehameha() || spell == Spell.CERO_DOBLE) && cast.phase() == MagicNetwork.CastPhase.CHANNEL))
+            SpellVisuals.stopCharge(cast.entityId(), spell);
+        if (spell == Spell.HOLLOWFICATION) {
+            if (cast.phase() == MagicNetwork.CastPhase.START) HOLLOW_MASKS.put(cast.entityId(), now + Spell.HOLLOW_DURATION);
+            else HOLLOW_MASKS.remove(cast.entityId());
+            if (self) {
+                hollowUntil = cast.phase() == MagicNetwork.CastPhase.START ? now + duration(spell, Spell.HOLLOW_DURATION) : 0;
+                if (hollowUntil == 0) READY_AT[spell.ordinal()] = now + cooldown(spell);
+            }
+            if (cast.phase() == MagicNetwork.CastPhase.START) POSES.put(cast.entityId(), new Pose(spell, now, cast.phase()));
+            else POSES.computeIfPresent(cast.entityId(), (id, pose) -> pose.spell() == spell ? null : pose);
+            return;
+        }
+        if (spell == Spell.SUPER_SAIYAN) {
+            if (cast.phase() == MagicNetwork.CastPhase.CHARGE) {
+                POSES.put(cast.entityId(), new Pose(spell, now, cast.phase()));
+            } else if (cast.phase() == MagicNetwork.CastPhase.START) {
+                SpellVisuals.stopSaiyanCharge(cast.entityId());
+                SAIYAN.put(cast.entityId(), now + (self ? saiyanDuration() : Spell.SAIYAN_DURATION));
+                POSES.put(cast.entityId(), new Pose(spell, now, cast.phase()));
+            } else if (cast.phase() == MagicNetwork.CastPhase.CANCEL) {
+                boolean wasActive = SAIYAN.containsKey(cast.entityId());
+                SAIYAN.remove(cast.entityId());
+                POSES.computeIfPresent(cast.entityId(), (id, pose) -> pose.spell() == spell ? null : pose);
+                SpellVisuals.stopSaiyan(cast.entityId());
+                if (self && wasActive) READY_AT[spell.ordinal()] = now + cooldown(spell);
+            }
+            return;
+        }
+        if (self && spell == Spell.KI_FLIGHT) {
+            flightUntil = cast.phase() == MagicNetwork.CastPhase.START ? now + flightDuration() : 0;
+            if (flightUntil == 0) READY_AT[spell.ordinal()] = now + cooldown(spell);
+        }
+        if ((spell==Spell.HAKAI||spell==Spell.GOD_SPLIT_CUT||spell==Spell.BLACK_KAMEHAMEHA||spell==Spell.DIVINE_RIFT)
+                &&(cast.phase()==MagicNetwork.CastPhase.CANCEL||cast.phase()==MagicNetwork.CastPhase.RELEASE)){
+            SpellVisuals.stopCharge(cast.entityId(),spell);
+            if(self&&cast.phase()==MagicNetwork.CastPhase.RELEASE)READY_AT[spell.ordinal()]=now+cooldown(spell);
+        }
+        if (cast.phase() == MagicNetwork.CastPhase.CANCEL) {
+            POSES.computeIfPresent(cast.entityId(), (id, pose) -> pose.spell() == spell ? null : pose);
+            if (spell == Spell.BLOOD_BEAM) {
+                SpellVisuals.stopBeam(cast.entityId());
+                if (self) READY_AT[spell.ordinal()] = now + cooldown(spell);
+            }
+            return;
+        }
+        POSES.put(cast.entityId(), new Pose(spell, now - Math.clamp(cast.elapsed(), 0, Spell.MUGETSU_TRANSFORM_TICKS), cast.phase()));
+        if ((cast.phase() == MagicNetwork.CastPhase.START && spell != Spell.BLOOD_BEAM
+                || cast.phase() == MagicNetwork.CastPhase.CHARGE && (spell == Spell.SUPER_NOVA || spell == Spell.ROCK_THROW
+                        || spell == Spell.LAVA_THROW || spell == Spell.FUGA)
+                || (spell.kamehameha() || spell == Spell.CERO_DOBLE) && cast.phase() == MagicNetwork.CastPhase.CHANNEL
+                || cast.phase() == MagicNetwork.CastPhase.RELEASE
+                && (spell.chargeTicks() > 0 || spell.kamehameha() || spell.destructoDisc()))
+                && self) {
+            if (spell != Spell.CENTIPEDE && spell != Spell.KI_FLIGHT && spell != Spell.BLOOD_TENDRILS
+                    && spell != Spell.WATER_TENTACLES)
+                READY_AT[spell.ordinal()] = Math.max(READY_AT[spell.ordinal()], now + cooldown(spell));
+        }
+    }
+
+    public static void receive(MagicNetwork.LockedTarget target) {
+        targetId = target.entityId();
+    }
+
+    public static void receive(MagicNetwork.Tendrils form) {
+        Minecraft game = Minecraft.getInstance();
+        updateLevel(game);
+        if (game.level == null) return;
+        long now = game.level.getGameTime();
+        if (form.ticksLeft() <= 0) {
+            TendrilPose old = TENDRILS.remove(form.entityId());
+            if (old != null && !old.water()) RETRACTING_TENDRILS.put(form.entityId(),
+                    new TendrilPose(now + 12, false, now - 4, MagicNetwork.TendrilMotion.NONE, now,
+                            -1, 0, old.evolved(), old.formedAt(), old.alternate(), false, false, false));
+            if (game.player != null && game.player.getId() == form.entityId()) {
+                Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
+                READY_AT[spell.ordinal()] = now + cooldown(spell);
+            }
+            return;
+        }
+        RETRACTING_TENDRILS.remove(form.entityId());
+        TendrilPose old = TENDRILS.get(form.entityId());
+        long guardChanged = old == null ? now - 4 : old.guarding() == form.guarding() ? old.guardChanged() : now;
+        boolean sameMotion = form.motion() == MagicNetwork.TendrilMotion.NONE && old != null && old.evolved == form.evolved();
+        boolean local = game.player != null && game.player.getId() == form.entityId();
+        Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
+        long start = old == null ? now - Math.max(0, (local ? duration(spell, Spell.TENDRIL_DURATION) : Spell.TENDRIL_DURATION)
+                - form.ticksLeft()) : old.formedAt();
+        TENDRILS.put(form.entityId(), new TendrilPose(now + form.ticksLeft(), form.guarding(), guardChanged,
+                sameMotion ? old.motion() : form.motion(), sameMotion ? old.motionAt() : now,
+                sameMotion ? old.limb() : form.limb(), sameMotion ? old.reach() : form.reach(), form.evolved(),
+                start, form.alternate(), form.striding(), form.climbing(), form.water()));
+    }
+
+    public static void receive(MagicNetwork.DomainFrame frame) {
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        if (game.level != null) SpellVisuals.add(frame.visual(), game.level.getGameTime(), frame.age());
+    }
+
+    public static void receive(MagicNetwork.Visual visual) {
+        var client = Minecraft.getInstance();
+        updateLevel(client);
+        if (client.level == null) return;
+        long clock = client.level.getGameTime();
+        if (visual.effect() == MagicNetwork.Effect.DIVERGENT_HANDS) {
+            DIVERGENT_ARMS.put(visual.source(), clock + 12);
+            return;
+        }
+        int source = visual.source();
+        if(visual.effect()==MagicNetwork.Effect.DIVINE_SCYTHE){DivineScytheLayer.update(source,clock,visual.scale());return;}
+        switch (visual.effect()) {
+            case INFERNAL_BODY -> {
+                if (visual.scale() == 0) {
+                    INFERNAL_FORMS.remove(source);
+                    SpellVisuals.endInfernal(source);
+                    return;
+                }
+                if (client.level.getEntity(source) instanceof net.minecraft.world.entity.player.Player)
+                    INFERNAL_FORMS.put(source, new ShieldVisual(clock + 12, visual.scale() < 0));
+            }
+            case ELEMENTAL_AURA -> {
+                if (client.level.getEntity(source) instanceof net.minecraft.world.entity.player.Player) {
+                    FLAME_SHIELDS.put(source, new ShieldVisual(clock + 9, visual.scale() < 0));
+                    return;
+                }
+            }
+            case INSTINCT_DODGE -> DODGES.put(source, new Dodge(clock, Math.signum(visual.scale())));
+            case VAMPIRE_BAT -> BATS.put(source, clock + 12);
+            case VAMPIRE_BAT_END -> BATS.remove(source);
+            case SHADOW_SINK -> { SHADOW_ENTRY.put(source, clock); return; }
+            case SHADOW_HIDE -> { SHADOWS.put(source, clock + 15); return; }
+            case SHADOW_SHOW -> { SHADOWS.remove(source); SHADOW_ENTRY.remove(source); return; }
+            case CAJA_BIND -> {
+                if (source >= 0) CAJA_BOUNDS.put(source, clock + 14);
+            }
+            case KI_FLARE -> {
+                if (client.player != null && !client.options.hideLightningFlash().get()) {
+                    var eye = client.player.getEyePosition();
+                    var direction = visual.start().add(0, 1.45, 0).subtract(eye);
+                    if (source == client.player.getId() || direction.lengthSqr() < 100
+                            && client.player.getLookAngle().dot(direction.normalize()) > .15
+                            && client.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(direction),
+                                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                                    net.minecraft.world.level.ClipContext.Fluid.NONE, client.player)).getType()
+                                    == net.minecraft.world.phys.HitResult.Type.MISS)
+                        glareAt = clock;
+                }
+                return;
+            }
+            default -> { }
+        }
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        if (visual.effect() == MagicNetwork.Effect.RANSOTENGAI_THREADS) {
+            if (game.level != null) RansotengaiLayer.receive(visual.source(), game.level.getGameTime(), visual.scale());
+            return;
+        }
+        if (visual.effect() == MagicNetwork.Effect.CURSE_WARNING && game.player != null && game.level != null
+                && game.player.getId() == visual.source()) curseUntil = game.level.getGameTime() + 38;
+        if (visual.effect() == MagicNetwork.Effect.BLUT_VEINS && Minecraft.getInstance().level != null) {
+            if (visual.scale() < 0) BLUT_RED.add(visual.source()); else BLUT_RED.remove(visual.source());
+            if (visual.scale() != 0) BLUT_VEINS.put(visual.source(), Minecraft.getInstance().level.getGameTime() + 12);
+            else BLUT_VEINS.remove(visual.source());
+            return;
+        }
+        if (game.level != null) {
+            long now = game.level.getGameTime();
+            if (visual.effect() == MagicNetwork.Effect.FULLBRING_ARMOR && visual.source() >= 0) {
+                MANTLES.merge(visual.source(), now + 12, Math::max);
+                return;
+            }
+            if (visual.effect() == MagicNetwork.Effect.HOLLOW_AURA && visual.source() >= 0)
+                HOLLOW_MASKS.merge(visual.source(), now + 13, Math::max);
+            if (visual.effect() == MagicNetwork.Effect.SAIYAN_AURA && visual.source() >= 0)
+                SAIYAN.merge(visual.source(), now + 13, Math::max);
+            SpellVisuals.add(visual, now);
+        }
+    }
+
+    static boolean divergentArms(int entity) {
+        var level = Minecraft.getInstance().level;
+        return level != null && DIVERGENT_ARMS.getOrDefault(entity, 0L) > level.getGameTime();
+    }
+
+    static boolean hollowMask(int entity, long now) {
+        Long until = HOLLOW_MASKS.get(entity);
+        if (until == null) return false;
+        if (until > now) return true;
+        HOLLOW_MASKS.remove(entity);
+        return false;
+    }
+
+    public static float centipedeKneel(int entity, float gameTimeOffset) {
+        TendrilPose form = tendrils(entity);
+        var game = Minecraft.getInstance();
+        if (form == null || !form.evolved || game.level == null) return 0;
+        return kneel(game.level.getGameTime() - form.formedAt + gameTimeOffset);
+    }
+
+    private static float centipedeKneel(int entity, long now) {
+        TendrilPose form = tendrils(entity);
+        return form == null || !form.evolved ? 0 : kneel(now - form.formedAt);
+    }
+
+    private static float kneel(float age) {
+        return Mth.clamp(age / 7, 0, 1) * (1 - Mth.clamp((age - 20) / 10, 0, 1));
+    }
+
+    static float centipedeVision(int entity, long now, float partial) {
+        TendrilPose form = tendrils(entity);
+        if (form == null || !form.evolved || Spell.CENTIPEDE.disciplineMasteryRank(masteryUses(Spell.CENTIPEDE)) >= 5) return 0;
+        return Mth.clamp((now - form.formedAt + partial - 4) / 15, 0, 1) * dev.maxmod.BloodVitality.overlayIntensity();
+    }
+
+    private static boolean saiyanActive(int entity, long now) {
+        return SAIYAN.getOrDefault(entity, 0L) > now;
+    }
+
+    static TendrilPose tendrils(int id) {
+        return TENDRILS.get(id);
+    }
+
+    static TendrilPose retractingTendrils(int id) { return RETRACTING_TENDRILS.get(id); }
+
+    public static void receive(MagicNetwork.Sensed sensed) {
+        var game = Minecraft.getInstance();
+        updateLevel(game);
+        if (game.level == null) return;
+        long until = game.level.getGameTime() + 32;
+        switch (sensed.channel()) {
+            case SPIRITUAL -> {
+                spiritualIds = sensed.entities();
+                spiritualUntil = until;
+            }
+            case PESQUISA -> {
+                sensedIds = sensed.entities();
+                sensedUntil = until;
+            }
+            case TRACE -> {
+                tracedIds = sensed.entities();
+                tracedUntil = until;
+            }
+        }
+    }
+
+    static int[] sensed(long time) {
+        int[] area = time < sensedUntil && sensedIds.length != 0 ? sensedIds : null;
+        int[] trace = time < tracedUntil && tracedIds.length != 0 ? tracedIds : null;
+        if (area == null) return trace;
+        if (trace == null || java.util.Arrays.stream(area).anyMatch(id -> id == trace[0])) return area;
+        int[] combined = java.util.Arrays.copyOf(area, area.length + 1);
+        combined[area.length] = trace[0];
+        return combined;
+    }
+
+    static int[] spiritualSight(long time) {
+        return !sealed() && time < spiritualUntil && spiritualIds.length != 0 ? spiritualIds : null;
+    }
+
+    public static Pose pose(int id) {
+        return POSES.get(id);
+    }
+
+    public static int flameShield(int id) {
+        ShieldVisual shield = FLAME_SHIELDS.get(id);
+        return shield == null ? 0 : shield.dark() ? -1 : 1;
+    }
+
+    public static int infernalForm(int id) {
+        ShieldVisual form = INFERNAL_FORMS.get(id);
+        return form == null ? 0 : form.dark() ? -1 : 1;
+    }
+
+    static boolean knows(Spell spell) {
+        return learned.get(spell.ordinal()) && (!spell.creativeOnly()
+                || Minecraft.getInstance().player != null && Minecraft.getInstance().player.isCreative());
+    }
+
+    static Spell spell(int slot) {
+        Spell spell = Spell.byIndex(slots[slot]);
+        return spell != null && knows(spell) ? spell : null;
+    }
+
+    private static int flightDuration() {
+        for (int slot = 0; slot < slots.length; slot++) {
+            if (spell(slot) == Spell.KI_FLIGHT && alternate(slot)) return 160;
+        }
+        return duration(Spell.KI_FLIGHT, Spell.KI_FLIGHT_TICKS);
+    }
+
+    private static int saiyanDuration() {
+        return duration(Spell.SUPER_SAIYAN, Spell.SAIYAN_DURATION);
+    }
+
+    static boolean alternate(int slot) { return (alternates & (1 << slot)) != 0; }
+
+    static void bind(int slot, Spell spell) { bind(slot, spell, false); }
+
+    static void bind(int slot, Spell spell, boolean alternate) {
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+                new MagicNetwork.Input(slot, spell == null ? -1 : spell.ordinal(), alternate ? 1 : 0));
+    }
+
+    static int preset() { return preset; }
+
+    static void activatePreset(int index) {
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(index, -3));
+    }
+
+    static String label(int slot) {
+        return KEYS[slot].getTranslatedKeyMessage().getString();
+    }
+
+    static boolean isBookKey(net.minecraft.client.input.KeyEvent event) {
+        return BOOK.matches(event);
+    }
+
+    static ItemStack icon(Spell spell) {
+        if (spell == Spell.SUDO_VASTO_LORDE)
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("hollowfication_spell")));
+        if (spell == Spell.INFINITE_VOID || spell == Spell.SHRINE_DOMAIN || spell == Spell.GETSUGA_TENSHO || spell == Spell.FULL_POWER_GETSUGA
+                || spell == Spell.BANKAI || spell == Spell.RANSOTENGAI) {
+            ItemStack icon = new ItemStack(net.minecraft.world.item.Items.PAPER);
+            icon.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, MaxMod.id(spell.id));
+            return icon;
+        }
+        if (spell == Spell.LIGHTNING_CLOAK) return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("thunder_gem")));
+        if (spell == Spell.GEOLOGICAL_AFFINITY || spell == Spell.STONE_SKIN)
+            return new ItemStack(net.minecraft.world.item.Items.STONE);
+        if (spell == Spell.MINERAL_AFFINITY) return new ItemStack(net.minecraft.world.item.Items.RAW_IRON);
+        if (spell == Spell.PRIMORDIAL_TIDE || spell == Spell.OCEANIC_COLLAPSE)
+            return new ItemStack(net.minecraft.world.item.Items.HEART_OF_THE_SEA);
+        if (spell == Spell.WATER_VAPOR || spell == Spell.STEAM_ENGINE || spell == Spell.STEAM_SPLIT || spell == Spell.PRESSURE_RELEASE)
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(
+                    spell == Spell.WATER_VAPOR ? "water_gem" : "steam_beam_spell")));
+        if (spell == Spell.ATMOSPHERIC_COLLAPSE || spell == Spell.TEMPEST_SOVEREIGN || spell == Spell.JET_STREAM || spell == Spell.WIND_MOMENTUM || spell == Spell.AERODYNAMIC || spell == Spell.FEATHER_BODY) {
+            String id = switch (spell) {
+                case WIND_MOMENTUM -> "wind_gem";
+                case JET_STREAM, AERODYNAMIC -> "updraft_spell";
+                default -> "air_walk_spell";
+            };
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(id)));
+        }
+        if (spell == Spell.FLAME_RESISTANCE || spell == Spell.INFERNAL_HEART || spell == Spell.BLACK_INFERNAL_MANIFESTATION) {
+            String id = switch (spell) {
+                case FLAME_RESISTANCE -> "flame_shield_spell";
+                case INFERNAL_HEART -> "fire_gem";
+                default -> "black_flame_totem";
+            };
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(id)));
+        }
+        if (spell.school() == Spell.School.SHARINGAN || spell == Spell.BLACK_FLAME_ATTUNEMENT)
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(
+                    spell == Spell.BLACK_FLAME_ATTUNEMENT ? "black_flame_totem" : "uchiha_eye")));
+        if (spell == Spell.BLOOD_SUCK || spell == Spell.FREEZING_GRASP)
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(spell == Spell.BLOOD_SUCK ? "blood_gem" : "vampire_mask")));
+        if (spell == Spell.CLEAVE || spell == Spell.DISMANTLE || spell == Spell.FUGA)
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("cursed_finger")));
+        if (spell.category == Spell.Category.CLASS) {
+            var icon = switch (spell.tier) {
+                case D -> Spell.WAYLIGHT;
+                case C -> Spell.HAINAWA;
+                case B -> Spell.FLASH_STEP;
+                case A -> Spell.CERO;
+                case S -> Spell.SPIRIT_BALL;
+                case SS -> Spell.FINAL_EXPLOSION;
+            };
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(icon.id + "_spell")));
+        }
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(spell.id + "_spell")));
+    }
+
+    static net.minecraft.network.chat.Component spellName(Spell spell) {
+        var player = Minecraft.getInstance().player;
+        return spell == Spell.DIVERGENT_FIST && player != null && Accessories.wearing(player, Accessories.MARK)
+                ? net.minecraft.network.chat.Component.literal("Cursed Fist") : spell.nameText();
+    }
+
+    static String spellDescription(Spell spell) {
+        var player = Minecraft.getInstance().player;
+        return spell == Spell.DIVERGENT_FIST && player != null && Accessories.wearing(player, Accessories.MARK)
+                ? "Reinforce melee hits immediately with 35% more cursed-energy bonus damage."
+                : spell.description;
+    }
+
+    private static void drawHud(GuiGraphicsExtractor graphics) {
+        Minecraft game = Minecraft.getInstance();
+        if (game.level == null || game.player == null || game.gui.hud.isHidden() || game.gui.screen() != null || !starterUnlocked()) return;
+        if (voidUntil > 0) drawVoidFragments(graphics, game, game.level.getGameTime());
+        Pose pose = pose(game.player.getId());
+        if (pose != null && pose.spell() == Spell.MUGETSU
+                && pose.phase() != MagicNetwork.CastPhase.DANGAI_RISE && pose.phase() != MagicNetwork.CastPhase.DANGAI_PREVIEW)
+            drawMugetsuFrame(graphics, pose, game.level.getGameTime());
+        if (pose != null && pose.spell() == Spell.CENTIPEDE) drawCentipedeFrame(graphics, pose, game.level.getGameTime());
+        if (glareAt != Long.MIN_VALUE && game.level.getGameTime() - glareAt < 10) {
+            int opacity = (int) (246 * (1 - Mth.clamp((game.level.getGameTime() - glareAt) / 10f, 0, 1)));
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), opacity << 24 | 0xffffff);
+        }
+        if (pose != null && pose.spell() == Spell.LEGENDARY_SUPER_SAIYAN && pose.phase() == MagicNetwork.CastPhase.CHARGE) {
+            int time = (int) (game.level.getGameTime() - pose.start());
+            int border = (int) (Math.min(graphics.guiHeight() * .075, 2 + time * .55));
+            graphics.fill(0, 0, graphics.guiWidth(), border, 0xff10170c);
+            graphics.fill(0, graphics.guiHeight() - border, graphics.guiWidth(), graphics.guiHeight(), 0xff10170c);
+        }
+        drawLock(graphics, game);
+        clashHud(graphics,game);
+        MatrixNotifications.draw(graphics, game.font);
+        if(instinct){
+            int cx=graphics.guiWidth()/2, y=48;
+            String name="ULTRA INSTINCT · ACTIVE";
+            int w=game.font.width(name)+16;
+            graphics.fill(cx-w/2,y,cx+w/2,y+15,0xd91a2439);
+            graphics.fill(cx-w/2,y,cx+w/2,y+1,0xffa2dbff);
+            graphics.centeredText(game.font,name,cx,y+4,0xffe4f7ff);
+        }
+        var hud = MatrixTheme.get();
+        var settings = hud.hud();
+        int count = 0;
+        for (int i = 0; i < slots.length; i++) if (spell(i) != null) count++;
+        if (fireStage > 0) {
+            int width = graphics.guiWidth(), height = graphics.guiHeight();
+            int x = Math.max(8, width / 2 - 174);
+            int top = x + 68 >= width / 2 - 92 ? height - 71 : height - 16;
+            int visual = 0;
+            float scale = MatrixHudLayout.scale(settings);
+            for (int i = 0; i < slots.length; i++) {
+                if (spell(i) == null) continue;
+                int card = hud.hudPreset == MatrixHudLayout.Preset.TACTICAL ? 134 : Math.max(30, game.font.width(label(i)) + 24);
+                int cardWidth = Math.round(card * scale), cardHeight = Math.round(24 * scale);
+                var point = MatrixHudLayout.position(hud.hudPreset, settings, visual++, count, width, height, cardWidth);
+                if (x < point.x() + cardWidth && point.x() < x + 68 && top < point.y() + cardHeight && point.y() < top + 13) {
+                    top = Math.max(12, point.y() - 15);
+                    i = -1;
+                    visual = 0;
+                    if (top == 12) break;
+                }
+            }
+            graphics.fill(x, top + 9, x + 65, top + 12, 0xd92c1718);
+            int capacity = fireStatus == null ? 100 : fireStatus.capacity();
+            if (fireHeat > 0 && capacity > 0) graphics.fill(x, top + 9, x + Math.clamp(Math.round(fireHeat * 65 / capacity), 1, 65),
+                    top + 12, blackFireProfile ? 0xffb36aff : 0xffff7139);
+            graphics.text(game.font, "Heat " + heatLabel(), x, top - 1, blackFireProfile ? 0xffe0c1ff : 0xffffd0a6, false);
+        }
+        boolean testing = noCooldowns && game.player.isCreative();
+        int visualSlot = count - 1;
+        for (int i = slots.length - 1; i >= 0; i--) {
+            Spell spell = spell(i);
+            if (spell == null) continue;
+            int accent = 0xff000000 | spell.color;
+            long remaining = testing ? 0 : Math.max(0, READY_AT[spell.ordinal()] - game.level.getGameTime());
+            String label = label(i);
+            long dangaiLeft = dangaiEnds - game.level.getGameTime();
+            if (spell == Spell.MUGETSU && dangaiLeft > 0) label += mugetsuReleasing
+                    ? " · Mugetsu" : " · Dangai " + (dangaiLeft + 19) / 20 + "s";
+            int width = hud.hudPreset == MatrixHudLayout.Preset.TACTICAL ? 134 : Math.max(30, game.font.width(label) + 24);
+            float scale = MatrixHudLayout.scale(settings);
+            var point = MatrixHudLayout.position(hud.hudPreset, settings, visualSlot--, count,
+                    graphics.guiWidth(), graphics.guiHeight(), Math.round(width * scale));
+            graphics.pose().pushMatrix().translate(point.x(), point.y()).scale(scale);
+            int x = 0, y = 0, left = width - 20;
+            drawHudSlot(graphics, game.font, hud.hudPreset, settings, spell, label, width, remaining);
+            TendrilPose form = tendrils(game.player.getId());
+            if (sealed() || spell == Spell.MUGETSU && (mugetsuSpent || dangaiRestorationPending) && dangaiLeft <= 0 && !testing) {
+                graphics.fill(left + 1, y + 1, left + 19, y + 19, 0x8f110e1b);
+            } else if (spell == Spell.FULLBRING_MANTLE && mantle(game.player.getId(), game.level.getGameTime())) {
+                long ticks = MANTLES.get(game.player.getId()) - game.level.getGameTime();
+                int total = duration(spell, Spell.FULLBRING_DURATION);
+                int progress = (int) (width * Math.min(ticks, total) / total);
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (spell == Spell.HOLLOWFICATION && hollowUntil > game.level.getGameTime()) {
+                int progress = (int) (width * (hollowUntil - game.level.getGameTime()) / duration(spell, Spell.HOLLOW_DURATION));
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (spell == Spell.SUPER_SAIYAN && saiyanActive(game.player.getId(), game.level.getGameTime())) {
+                long ticks = SAIYAN.get(game.player.getId()) - game.level.getGameTime();
+                int total = saiyanDuration();
+                int progress = (int) (width * Math.min(ticks, total) / total);
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (spell == Spell.ULTRA_INSTINCT && instinct) {
+                graphics.fill(x, y + 18, x + width, y + 20, 0xffd5efff);
+            } else if (spell == Spell.LEGENDARY_SUPER_SAIYAN && legendary) {
+                graphics.fill(x, y + 18, x + width, y + 20, 0xffc8ff66);
+            } else if (spell == Spell.KI_FLIGHT && flightUntil > game.level.getGameTime()) {
+                int progress = (int) (width * (flightUntil - game.level.getGameTime()) / flightDuration());
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (spell == Spell.VOLLSTANDIG && vollstandigUntil > game.level.getGameTime()) {
+                int progress = (int) (width * (vollstandigUntil - game.level.getGameTime()) / duration(spell, Spell.VOLLSTANDIG_DURATION));
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (pose != null && pose.spell() == spell && (spell == Spell.HEILIG_BOGEN && pose.phase() == MagicNetwork.CastPhase.CHARGE
+                    || spell == Spell.FULL_POWER_GETSUGA && pose.phase() == MagicNetwork.CastPhase.CHARGE
+                    || (spell == Spell.CHIDORI || spell == Spell.RAIGO) && pose.phase() == MagicNetwork.CastPhase.START)) {
+                int total = switch (spell) {
+                    case HEILIG_BOGEN -> dev.maxmod.Accessories.displayedCastTime(game.player, spell, Spell.HEILIG_BOGEN_DRAW);
+                    case FULL_POWER_GETSUGA -> dev.maxmod.Accessories.displayedCastTime(game.player, spell, 40);
+                    case CHIDORI -> dev.maxmod.Accessories.displayedCastTime(game.player, spell, Spell.CHIDORI_WINDUP);
+                    default -> Spell.RAIGO_WINDUP;
+                };
+                long elapsed = Math.clamp(game.level.getGameTime() - pose.start(), 0, total);
+                graphics.fill(x, y + 18, x + (int) (width * elapsed / total), y + 20, accent);
+            } else if (spell == Spell.BLOOD_BEAM && pose != null && pose.spell() == spell) {
+                int windup = dev.maxmod.Accessories.displayedCastTime(game.player, spell, Spell.BLOOD_BEAM_WINDUP);
+                int progress = pose.phase() == MagicNetwork.CastPhase.CHANNEL ? width : (int) (width * Math.min(
+                        windup, game.level.getGameTime() - pose.start()) / windup);
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (form != null && spell == (form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS)) {
+                long ticks = Math.max(0, form.until() - game.level.getGameTime());
+                int progress = (int) (width * ticks / duration(spell, Spell.TENDRIL_DURATION));
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (spell.chargeTicks() > 0 && pose != null && pose.spell() == spell && pose.phase() == MagicNetwork.CastPhase.CHARGE) {
+                long elapsed = Math.max(0, game.level.getGameTime() - pose.start());
+                int charge = dev.maxmod.Accessories.displayedCastTime(game.player, dev.maxmod.KiProfiles.chargeTime(instinct ? dev.maxmod.KiProfiles.Profile.INSTINCT : legendary ? dev.maxmod.KiProfiles.Profile.LEGENDARY : saiyanActive(game.player.getId(),game.level.getGameTime()) ? dev.maxmod.KiProfiles.Profile.SUPER : dev.maxmod.KiProfiles.Profile.NORMAL, spell.chargeTicks()));
+                int progress = (int) (width * Math.min(elapsed, charge) / charge);
+                graphics.fill(x, y + 18, x + progress, y + 20, accent);
+            } else if (spell == Spell.DIVERGENT_FIST && divergentFist) {
+                graphics.fill(x, y + 18, x + width, y + 20, accent);
+            } else if (spell == Spell.CLEAVE && cleave) {
+                graphics.fill(x, y + 18, x + width, y + 20, accent);
+            } else if (spell == Spell.BLACK_FLASH && blackFlashArmed) {
+                graphics.fill(x, y + 18, x + width, y + 20, 0xffffd4a4);
+            } else if (spell == Spell.FINAL_EXPLOSION && pose != null && pose.spell() == spell
+                    && pose.phase() == MagicNetwork.CastPhase.START) {
+                long charging = Mth.clamp(game.level.getGameTime() - pose.start(), 0, Spell.FINAL_EXPLOSION_WINDUP);
+                graphics.fill(x, y + 18, x + (int) (width * charging / Spell.FINAL_EXPLOSION_WINDUP), y + 20, accent);
+            } else if (remaining > 0 && cooldown(spell) > 0) {
+                int recovery = cooldown(spell);
+                int progress = (int) (width * Math.min(remaining, recovery) / recovery);
+                graphics.fill(left + 20 - progress, y + 18, left + 20, y + 20, accent);
+            }
+            graphics.pose().popMatrix();
+        }
+    }
+
+    private static void drawVoidFragments(GuiGraphicsExtractor g, Minecraft game, long now) {
+        float scale = game.options.screenEffectScale().get().floatValue();
+        float fade = Math.min(Math.clamp((now - voidStarted) / 8f, 0, 1),
+                Math.clamp((voidUntil + 12 - now) / 12f, 0, 1)) * scale;
+        if (fade <= 0) return;
+        String[] fragments = {"∞", "0 1 0", "∴", "…", "∑", "1 4 1", "∥", "∆"};
+        int width = g.guiWidth(), height = g.guiHeight();
+        for (int i = 0; i < (scale < .5f ? 20 : 42); i++) {
+            int plane = i % 3;
+            int seed = (i + 1) * 0x45d9f3b;
+            int x = Math.floorMod(seed, Math.max(1, width - 18));
+            int y = Math.floorMod((seed >>> 11) + (scale < .5f ? 0 : (int) now * (plane + 1)), Math.max(1, height - 25));
+            if (Math.abs(x - width / 2) < 25 && Math.abs(y - height / 2) < 20) continue;
+            int alpha = (int) (fade * (57 + 21 * plane));
+            int glyph = Math.floorMod(seed + (scale < .5f ? 0 : (int) (now + i) / (5 + plane)), fragments.length);
+            g.text(game.font, fragments[glyph], x, y, alpha << 24 | 0xbab0ff, false);
+        }
+    }
+
+    static void drawPreviewSlot(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int index, Spell spell,
+            int count, int width, int height) {
+        var theme = MatrixTheme.get();
+        var settings = theme.hud();
+        String label = label(index);
+        int cardWidth = theme.hudPreset == MatrixHudLayout.Preset.TACTICAL ? 134 : Math.max(30, font.width(label) + 24);
+        float scale = MatrixHudLayout.scale(settings);
+        var point = MatrixHudLayout.position(theme.hudPreset, settings, index, count, width, height, Math.round(cardWidth * scale));
+        g.pose().pushMatrix().translate(point.x(), point.y()).scale(scale);
+        drawHudSlot(g, font, theme.hudPreset, settings, spell, label, cardWidth, index == 0 ? 64 : 0);
+        if (index == 0) g.fill(cardWidth / 2, 18, cardWidth, 20, 0xff000000 | spell.color);
+        g.pose().popMatrix();
+    }
+
+    private static void drawHudSlot(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, MatrixHudLayout.Preset preset,
+            MatrixHudLayout.Settings settings, Spell spell, String label, int width, long remaining) {
+        int accent = 0xff000000 | spell.color;
+        int panel = MatrixTheme.alpha(0x22172f, settings.opacity);
+        g.fill(2, 0, width - 2, 20, panel);
+        if (preset != MatrixHudLayout.Preset.MINIMAL) {
+            g.fill(0, 2, 2, 18, panel);
+            g.fill(width - 2, 2, width, 18, panel);
+            g.fill(3, 1, width - 3, 2, 0xffa28364);
+        }
+        g.fill(1, 3, 2, 17, accent);
+        g.text(font, label, 4, 6, 0xfff4e7cf, false);
+        g.item(icon(spell), width - 18, 2);
+        if (preset == MatrixHudLayout.Preset.TACTICAL) {
+            int textX = Math.max(26, font.width(label) + 8);
+            g.text(font, font.plainSubstrByWidth(spellName(spell).getString(), 112 - textX), textX, 2, 0xffeff2f8, false);
+            String status = remaining == 0 ? "Ready" : ((remaining + 19) / 20) + "s";
+            g.text(font, status, textX, 11, accent, false);
+        }
+    }
+
+    private static void drawCentipedeFrame(GuiGraphicsExtractor graphics, Pose pose, long now) {
+        float elapsed = now - pose.start();
+        float focus = Mth.clamp(elapsed / 9, 0, 1) * (1 - Mth.clamp((elapsed - 22) / 12, 0, 1));
+        int rows = (int) (graphics.guiHeight() * .15 * focus);
+        int color = (int) (196 * focus) << 24 | 0x220612;
+        graphics.fillGradient(0, 0, graphics.guiWidth(), rows, color, 0x00220612);
+        graphics.fillGradient(0, graphics.guiHeight() - rows, graphics.guiWidth(), graphics.guiHeight(), 0x00220612, color);
+    }
+
+    private static void drawMugetsuFrame(GuiGraphicsExtractor graphics, Pose pose, long now) {
+        long elapsed = Math.max(0, now - pose.start());
+        boolean fired = pose.phase() == MagicNetwork.CastPhase.RELEASE;
+        float focus = fired ? 1 - Mth.clamp(elapsed / 38f, 0, 1) : Mth.clamp(elapsed / 28f, 0, 1) * 0.85f;
+        int height = (int) (graphics.guiHeight() * 0.22 * focus);
+        int alpha = (int) (0xe0 * focus) << 24;
+        graphics.fillGradient(0, 0, graphics.guiWidth(), height, alpha | 0x100a17, 0x00100a17);
+        graphics.fillGradient(0, graphics.guiHeight() - height, graphics.guiWidth(), graphics.guiHeight(),
+                0x00100a17, alpha | 0x100a17);
+    }
+
+    private static void drawLock(GuiGraphicsExtractor graphics, Minecraft game) {
+        LivingEntity target = lockedTarget(game);
+        if (target == null) return;
+        int x = graphics.guiWidth() / 2;
+        int y = graphics.guiHeight() / 2;
+        int color = 0xffedab87;
+        graphics.verticalLine(x - 13, y - 7, y + 7, color);
+        graphics.verticalLine(x + 13, y - 7, y + 7, color);
+        graphics.horizontalLine(x - 13, x - 9, y - 7, color);
+        graphics.horizontalLine(x + 9, x + 13, y - 7, color);
+        graphics.horizontalLine(x - 13, x - 9, y + 7, color);
+        graphics.horizontalLine(x + 9, x + 13, y + 7, color);
+        graphics.centeredText(game.font, target.getDisplayName(), x, y + 16, color);
+        float health = target.getHealth();
+        float maximum = Math.max(1, target.getMaxHealth());
+        int fill = Math.round(66 * Mth.clamp(health / maximum, 0f, 1f));
+        graphics.fill(x - 34, y + 28, x + 34, y + 34, 0xee160f1b);
+        if (fill > 0) graphics.fill(x - 33, y + 29, x - 33 + fill, y + 33, 0xffdf4756);
+        graphics.centeredText(game.font, net.minecraft.network.chat.Component.translatable("hud.maxmod.lock_health",
+                (int) Math.ceil(health), (int) Math.ceil(maximum)), x, y + 37, 0xfff5c8bb);
+        if (game.player != null && Accessories.wearing(game.player, Accessories.MONOCLE)) {
+            String scan = "Armor " + target.getArmorValue() + "  |  "
+                    + String.format(java.util.Locale.ROOT, "%.1f m", game.player.distanceTo(target));
+            graphics.centeredText(game.font, scan, x, y + 48, 0xffabefff);
+        }
+    }
+}

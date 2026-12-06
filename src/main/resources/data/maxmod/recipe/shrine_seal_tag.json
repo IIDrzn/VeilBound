@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "maxmod:darkness_gem",
+    "maxmod:spirit_gem",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:shrine_seal_tag",
+    "count": 1
+  }
+}

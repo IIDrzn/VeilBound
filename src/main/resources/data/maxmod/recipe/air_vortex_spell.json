@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:air_gust_spell",
+    "maxmod:wind_gem",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:air_vortex_spell",
+    "count": 1
+  }
+}

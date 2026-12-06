@@ -1,0 +1,490 @@
+package dev.maxmod;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+final class BloodMagic {
+    private static final double LASH_REACH = 7;
+    private static final int GUARD_TIMEOUT = 20;
+    private static final int IDLE_RED = 0xb72045;
+    private static final int BRIGHT_RED = 0xff4c68;
+    private static final ResourceKey<DamageType> BEAM_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, MaxMod.id("blood_beam"));
+    private static final ResourceKey<DamageType> KAGUNE_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, MaxMod.id("kagune"));
+    private static final Map<ServerPlayer, Form> FORMS = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Jump> LANDINGS = new WeakHashMap<>();
+
+    private BloodMagic() {}
+
+    private record Jump(ServerLevel level, long time) {}
+
+    private static final class Form {
+        final ServerLevel level;
+        final long until;
+        final long readyAt;
+        final Spell spell;
+        final boolean alternate;
+        final PrimordialTide.Profile waterProfile;
+        boolean water() { return spell == Spell.WATER_TENTACLES; }
+
+        boolean striding;
+        boolean climbing;
+        long guardUntil;
+        long jumpedAt;
+        long nextStrike;
+        boolean guarding;
+        boolean airUsed;
+
+        Form(ServerPlayer player, Spell spell, boolean alternate) {
+            this.alternate = alternate;
+            this.level = player.level();
+            this.spell = spell;
+            this.waterProfile = spell == Spell.WATER_TENTACLES ? PrimordialTide.profile(player) : PrimordialTide.Profile.ORDINARY;
+            until = level.getGameTime() + Spellbook.duration(player, spell, Spell.TENDRIL_DURATION);
+            readyAt = level.getGameTime() + (spell == Spell.CENTIPEDE ? Spell.CENTIPEDE_ENTRY_TICKS : 0);
+        }
+    }
+
+    static void villagerDrops(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof Villager villager)
+                || !(villager.level() instanceof ServerLevel level)
+                || !(event.getSource().getEntity() instanceof ServerPlayer)
+                || !level.getGameRules().get(GameRules.ENTITY_DROPS)) return;
+        ItemEntity drop = new ItemEntity(level, villager.getX(), villager.getY(), villager.getZ(),
+                new ItemStack(MaxMod.BLOOD_GEM.get()));
+        drop.setDefaultPickUpDelay();
+        event.getDrops().add(drop);
+    }
+
+    private static Form form(ServerPlayer player) {
+        Form form = FORMS.get(player);
+        return form != null && form.level == player.level() && form.until > form.level.getGameTime()
+                && player.isAlive() && !player.isSpectator() ? form : null;
+    }
+
+    static boolean active(ServerPlayer player) {
+        return form(player) != null;
+    }
+
+    static void begin(ServerPlayer player) {
+        begin(player, Spell.BLOOD_TENDRILS);
+    }
+
+    static void begin(ServerPlayer player, Spell spell) { begin(player, spell, false); }
+
+    static void begin(ServerPlayer player, Spell spell, boolean alternate) {
+        end(player);
+        boolean combined = spell == Spell.CENTIPEDE && alternate
+                && spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell)) == 5;
+        Form form = new Form(player, spell, combined || alternate && spell == Spell.BLOOD_TENDRILS);
+        FORMS.put(player, form);
+        if (spell == Spell.CENTIPEDE) AccessoryEffects.transformed(player, spell);
+        sound(player, SoundEvents.WARDEN_HEARTBEAT, 1, 0.65f);
+        dust(form.level, player.getBoundingBox().getCenter(), form.water() ? 0x68d9ff : BRIGHT_RED, 1.4f, 32, 0.52);
+        boolean evolved = spell == Spell.CENTIPEDE;
+        if (form.water()) {
+            form.level.sendParticles(ParticleTypes.SPLASH, player.getX(), player.getY() + .65, player.getZ(), 36, .65, .55, .65, .18);
+        } else MagicNetwork.effect(player, evolved ? MagicNetwork.Effect.CENTIPEDE_ENTRY : MagicNetwork.Effect.BLOOD_ENTRY,
+                player.position(), player.position().add(0, 2.8, 0));
+        MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.START);
+        publish(player, form, MagicNetwork.TendrilMotion.NONE);
+    }
+
+    static void end(ServerPlayer player) {
+        Form ended = FORMS.remove(player);
+        if (ended != null) {
+            MagicCasting.formEnded(player, ended.spell);
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                    new MagicNetwork.Tendrils(player.getId(), 0, false, MagicNetwork.TendrilMotion.NONE, -1, 0,
+                            ended.spell == Spell.CENTIPEDE, ended.alternate, false, false, ended.water()));
+            if (ended.spell == Spell.CENTIPEDE) MagicCasting.playPose(player, Spell.CENTIPEDE, MagicNetwork.CastPhase.CANCEL);
+        }
+    }
+
+    static void pruneAlternate(ServerPlayer player) {
+        Form form = form(player);
+        if (form != null && form.spell != Spell.CENTIPEDE
+                && form.alternate != Spellbook.alternateEquipped(player, form.spell)) end(player);
+    }
+
+    static Spell activeSpell(ServerPlayer player) {
+        Form current = form(player);
+        return current == null ? null : current.spell;
+    }
+
+    static void tick(ServerPlayer player) {
+        Jump jump = LANDINGS.get(player);
+        if (jump != null && (jump.level != player.level() || !player.isAlive()
+                || player.onGround() && player.level().getGameTime() - jump.time >= 6)) {
+            LANDINGS.remove(player);
+        }
+        Form form = FORMS.get(player);
+        if (form == null) return;
+        if (!active(player)) {
+            end(player);
+            return;
+        }
+        long now = form.level.getGameTime();
+        if (form.spell == Spell.CENTIPEDE && now < form.readyAt && player.onGround()
+                && player.getDeltaMovement().horizontalDistanceSqr() > .001) {
+            player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
+            player.hurtMarked = true;
+        }
+        if (form.spell == Spell.CENTIPEDE && now == form.readyAt) {
+            sound(player, SoundEvents.RAVAGER_ROAR, .84f, .52f);
+            dust(form.level, player.position().add(0, 1, 0), BRIGHT_RED, 1.7f, 52, .86);
+        }
+        if (form.airUsed && player.onGround() && now - form.jumpedAt >= 6) form.airUsed = false;
+        if (form.guarding && (now >= form.guardUntil || player.isSleeping())) guard(player, false);
+        if (form.alternate && now >= form.readyAt) stride(player, form);
+    }
+
+    private static void stride(ServerPlayer player, Form form) {
+        var inputs = player.getLastClientInput();
+        boolean support = false;
+        boolean climbing = false;
+        if (inputs.jump() && !player.isPassenger() && !player.isInWater() && !player.isInLava()
+                && !player.isFallFlying() && !player.getAbilities().flying && !player.isSleeping()) {
+            Vec3 feet = player.position();
+            Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
+            Vec3 side = forward.cross(new Vec3(0, 1, 0));
+            int longitudinal = (inputs.forward() ? 1 : 0) - (inputs.backward() ? 1 : 0);
+            int lateral = (inputs.right() ? 1 : 0) - (inputs.left() ? 1 : 0);
+            Vec3 direction = forward.scale(longitudinal).add(side.scale(lateral)).normalize();
+            double ground = -.19;
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 footRay = feet.add(side.scale(sign * .84)).add(direction.scale(.55)).add(0, .6, 0);
+                var floor = AdvancedMagic.traceBlock(player, footRay, footRay.add(0, -5.0, 0));
+                if (floor.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !form.level.hasChunkAt(floor.getBlockPos())) continue;
+                support = true;
+                ground = Math.max(ground, Math.clamp((floor.getLocation().y + 3.20 - feet.y) * .40, -.14, .46));
+            }
+            Vec3 front = feet.add(0, .72, 0);
+            var wall = AdvancedMagic.traceBlock(player, front, front.add(direction.scale(1.40)));
+            climbing = direction.lengthSqr() > 0 && wall.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                    && wall.getDirection().getAxis().isHorizontal() && form.level.hasChunkAt(wall.getBlockPos());
+            support |= climbing;
+            if (support) {
+                Vec3 stride = direction.scale(form.guarding ? .12 : climbing ? .20 : form.spell == Spell.CENTIPEDE ? .61 : .47);
+                player.setDeltaMovement(stride.x, climbing ? (form.guarding ? .19 : form.spell == Spell.CENTIPEDE ? .56 : .42) : ground, stride.z);
+                player.resetFallDistance();
+                player.hurtMarked = true;
+                LANDINGS.put(player, new Jump(form.level, form.level.getGameTime()));
+            }
+        }
+        if (form.striding != support || form.climbing != climbing) {
+            form.striding = support;
+            form.climbing = climbing;
+            publish(player, form, MagicNetwork.TendrilMotion.NONE);
+        }
+    }
+
+    static void jump(ServerPlayer player) {
+        Form form = form(player);
+        if (form == null || form.alternate || form.airUsed || player.onGround() || player.isPassenger() || player.isSleeping()
+                || player.isInWater() || player.isInLava() || player.isFallFlying() || player.getAbilities().flying
+                || player.onClimbable() || LANDINGS.containsKey(player) || form.level.getGameTime() < form.readyAt) return;
+        form.airUsed = true;
+        form.jumpedAt = form.level.getGameTime();
+        LANDINGS.put(player, new Jump(form.level, form.jumpedAt));
+        Vec3 momentum = player.getDeltaMovement();
+        player.setDeltaMovement(momentum.x, Math.max(0.79, momentum.y), momentum.z);
+        player.resetFallDistance();
+        player.hurtMarked = true;
+        dust(form.level, player.position().add(0, 0.2, 0), form.water() ? 0x68d9ff : BRIGHT_RED, 1.25f, 34, 0.52);
+        publish(player, form, MagicNetwork.TendrilMotion.JUMP);
+    }
+
+    static void safeLanding(LivingFallEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Jump jump = LANDINGS.get(player);
+        if (jump != null && jump.level == player.level()) {
+            LANDINGS.remove(player);
+            event.setDamageMultiplier(0);
+        }
+    }
+
+    static void guard(ServerPlayer player, boolean raised) {
+        Form form = form(player);
+        if (form == null || raised && (player.isSleeping() || form.level.getGameTime() < form.readyAt)) return;
+        if (raised) form.guardUntil = form.level.getGameTime() + GUARD_TIMEOUT;
+        if (form.guarding == raised) return;
+        form.guarding = raised;
+        publish(player, form, MagicNetwork.TendrilMotion.NONE);
+    }
+
+    static void strike(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Form form = form(player);
+        if (form != null && form.spell == Spell.CENTIPEDE) {
+            event.setCanceled(true);
+            centipedeStrike(player, form);
+            return;
+        }
+        if (!(event.getTarget() instanceof LivingEntity target) || !AdvancedMagic.canHit(player, target)) return;
+        if (!reserveStrike(form)) return;
+        strikeMotion(player, form, player.getEyePosition().add(0, -0.35, 0), target.getBoundingBox().getCenter());
+    }
+
+    static void lash(ServerPlayer player) {
+        Form form = form(player);
+        if (form != null && form.spell == Spell.CENTIPEDE) {
+            centipedeStrike(player, form);
+            return;
+        }
+        if (!reserveStrike(form)) return;
+        Vec3 start = player.getEyePosition().add(0, -0.15, 0);
+        double reach = form.water() ? (LASH_REACH + Spellbook.rank(player, form.spell)) * (form.waterProfile == PrimordialTide.Profile.LIQUID ? 1.4 : 1)
+                : BloodVitality.TENDRIL_REACH.get() + (form.alternate ? 4 : 0);
+        Vec3 tip = start.add(TargetLock.aim(player, start).scale(reach));
+        Vec3 end = form.water() ? AdvancedMagic.traceAttack(player, start, tip) : AdvancedMagic.trace(player, start, tip);
+        var hit = ProjectileUtil.getEntityHitResult(form.level, player, start, end, new AABB(start, end).inflate(0.4),
+                target -> target instanceof LivingEntity living && AdvancedMagic.canHit(player, living), 0.20f);
+        float strength = player.getAttackStrengthScale(0.5f);
+        player.resetAttackStrengthTicker();
+        strikeMotion(player, form, start, hit == null ? end : hit.getLocation());
+        if (hit != null) {
+            var target = hit.getEntity();
+            if (target.hurtServer(form.level, AdvancedMagic.damage(form.level, KAGUNE_DAMAGE, player, start),
+                    form.spell.damage(player, 2 + 3.5f * strength, target))) {
+                AccessoryEffects.bloodKill(player, form.spell, target);
+                if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, form.spell);
+            }
+        }
+    }
+
+    private static boolean reserveStrike(Form form) {
+        if (form == null || form.guarding || form.level.getGameTime() < Math.max(form.nextStrike, form.readyAt)) return false;
+        form.nextStrike = form.level.getGameTime() + (form.spell == Spell.CENTIPEDE ? (form.alternate ? 9 : 18) : form.waterProfile == PrimordialTide.Profile.VAPOR ? 4 : 7);
+        return true;
+    }
+
+    private static void strikeMotion(ServerPlayer player, Form form, Vec3 start, Vec3 end) {
+        int limb = form.level.getRandom().nextInt(4);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new MagicNetwork.Tendrils(player.getId(),
+                (int) (form.until - form.level.getGameTime()), form.guarding, MagicNetwork.TendrilMotion.STRIKE,
+                limb, (float) start.distanceTo(end), false, form.alternate, form.striding, form.climbing, form.water()));
+        if(form.water())MagicNetwork.effect(player,MagicNetwork.Effect.LASH,start,end,1);
+        else {
+            Vec3 forward=Vec3.directionFromRotation(0,player.getYRot());
+            Vec3 back=player.position().add(0,1.05,0).subtract(forward.scale(.38));
+            MagicNetwork.effect(player,MagicNetwork.Effect.LASH,back,end,-1);
+        }
+        if (form.waterProfile != PrimordialTide.Profile.ORDINARY && start.distanceToSqr(end) > .04) {
+            float width = form.waterProfile == PrimordialTide.Profile.LIQUID ? 1.4f : 1;
+            MagicNetwork.effect(player, MagicNetwork.Effect.WATER_DRAW, start, end, width);
+            form.level.sendParticles(ParticleTypes.SPLASH, end.x, end.y, end.z, 12, .27 * width, .24, .27 * width, .08);
+            if (form.waterProfile == PrimordialTide.Profile.VAPOR)
+                MagicNetwork.effect(player, MagicNetwork.Effect.STEAM_CLOUD, end, end.add(0, .6, 0), .85f);
+        }
+    }
+
+    private static void centipedeStrike(ServerPlayer player, Form form) {
+        if (!reserveStrike(form)) return;
+        boolean slam = player.isShiftKeyDown();
+        Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 side = forward.cross(new Vec3(0, 1, 0));
+        Vec3 origin = player.position().add(0, .9, 0);
+        Vec3 tip = AdvancedMagic.traceAttack(player, origin, origin.add(forward.scale(
+                (slam ? BloodVitality.CENTIPEDE_SLAM : BloodVitality.CENTIPEDE_REACH).get())));
+        double reach = origin.distanceTo(tip);
+        float charge = .55f + .45f * player.getAttackStrengthScale(.5f);
+        player.resetAttackStrengthTicker();
+        var damage = AdvancedMagic.damage(form.level, KAGUNE_DAMAGE, player, origin);
+        boolean practiced = false;
+        for (LivingEntity target : form.level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach + 1, 2.2, reach + 1),
+                entity -> AdvancedMagic.canHit(player, entity) && player.hasLineOfSight(entity))) {
+            Vec3 offset = target.getBoundingBox().getCenter().subtract(origin);
+            double along = offset.dot(forward);
+            double across = Math.abs(offset.dot(side));
+            Vec3 center = target.getBoundingBox().getCenter();
+            if (along < .1 || along > reach || Math.abs(offset.y) > (slam ? 1.75 : 2.3)
+                    || across > (slam ? 1.35 : Math.min(3, .7 + along * .72))
+                    || AdvancedMagic.traceAttack(player, origin, center).distanceToSqr(center) > .1
+                    || ExpansionMagic.shielded(form.level, player, origin, target)) continue;
+            if (target.hurtServer(form.level, damage, Spell.CENTIPEDE.damage(player, (slam ? 14 : 10) * charge, target))) {
+                AccessoryEffects.bloodKill(player, Spell.CENTIPEDE, target);
+                if (!practiced && target instanceof net.minecraft.world.entity.monster.Enemy) {
+                    Spellbook.practice(player, Spell.CENTIPEDE);
+                    practiced = true;
+                }
+                target.push(forward.x * .40, slam ? .24 : .12, forward.z * .40);
+                target.hurtMarked = true;
+                dust(form.level, target.getBoundingBox().getCenter(), BRIGHT_RED, .84f, 12, .18);
+            }
+        }
+        var motion = slam ? MagicNetwork.TendrilMotion.SLAM : MagicNetwork.TendrilMotion.SWIPE;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new MagicNetwork.Tendrils(player.getId(),
+                (int) (form.until - form.level.getGameTime()), form.guarding, motion,
+                form.alternate ? form.level.getRandom().nextInt(6) : slam ? 0 : form.level.getRandom().nextInt(2),
+                (float) reach, true, form.alternate, form.striding, form.climbing));
+        if (slam) MagicNetwork.effect(player, MagicNetwork.Effect.CENTIPEDE_SLAM, origin, tip);
+        sound(player, slam ? SoundEvents.RAVAGER_ATTACK : SoundEvents.PLAYER_ATTACK_SWEEP, .85f, slam ? .68f : .80f);
+    }
+
+    static void damage(LivingIncomingDamageEvent event) {
+        if (event.getAmount() <= 0) return;
+        var source = event.getSource();
+        LivingEntity target = event.getEntity();
+        if (source.is(DamageTypes.PLAYER_ATTACK) && source.getEntity() instanceof ServerPlayer attacker) {
+            Form form = form(attacker);
+            if (form != null && form.spell != Spell.CENTIPEDE && !form.guarding && AdvancedMagic.canHit(attacker, target)) {
+                event.setAmount(event.getAmount() + form.spell.damage(attacker, event.getAmount() * .50f, target));
+                dust(form.level, target.getBoundingBox().getCenter(), form.water() ? 0x68d9ff : BRIGHT_RED, 1.25f, 12, 0.24);
+            }
+        }
+        if (source.is(DamageTypeTags.BYPASSES_SHIELD) || source.getSourcePosition() == null
+                || !(target.level() instanceof ServerLevel level)) return;
+        ServerPlayer player = target instanceof ServerPlayer self ? self : null;
+        if (blockHit(player, target, event)) return;
+        for (ServerPlayer guarder : level.players()) {
+            if (guarder != player && guarder.isAlliedTo(target) && guarder.distanceToSqr(target) <= 25
+                    && blockHit(guarder, target, event)) return;
+        }
+    }
+
+    static void tendrilMelee(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (event.getInflictedDamage() <= 0 || !event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                || !(event.getSource().getEntity() instanceof ServerPlayer player)
+                || !(event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)
+                || !AdvancedMagic.canHit(player, event.getEntity())) return;
+        Form form = form(player);
+        if (form != null && form.spell != Spell.CENTIPEDE && !form.guarding) Spellbook.practice(player, form.spell);
+    }
+
+    private static boolean blockHit(ServerPlayer player, LivingEntity target, LivingIncomingDamageEvent event) {
+        if (player == null) return false;
+        var source = event.getSource();
+        Form form = form(player);
+        if (form == null || !form.guarding || player != target && !form.alternate) return false;
+        Vec3 incoming = source.getSourcePosition().subtract(player.position()).multiply(1, 0, 1).normalize();
+        Vec3 facing = Vec3.directionFromRotation(0, player.getYRot());
+        if (player == target) {
+            if (incoming.dot(facing) <= (form.alternate ? -.12 : .30)) return false;
+        } else {
+            Vec3 center = player.position().add(0, 1.05, 0);
+            Vec3 shield = center.add(facing.scale(.95));
+            Vec3 start = source.getSourcePosition();
+            if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile)
+                start = start.subtract(projectile.getDeltaMovement().normalize().scale(8));
+            Vec3 finish = target.getBoundingBox().getCenter();
+            double before = start.subtract(shield).dot(facing);
+            double behind = finish.subtract(shield).dot(facing);
+            if (before <= 0 || behind >= 0) return false;
+            Vec3 contact = start.lerp(finish, before / (before - behind)).subtract(shield);
+            if (Math.abs(contact.dot(facing.cross(new Vec3(0, 1, 0)))) > 3.2 || Math.abs(contact.y) > 1.65) return false;
+        }
+        event.setAmount(event.getAmount() * 0.25f);
+        if (form.spell == Spell.BLOOD_TENDRILS && source.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)
+            Spellbook.practice(player, form.spell);
+        dust(form.level, player.getBoundingBox().getCenter().add(facing.scale(0.65)), form.water() ? 0x68d9ff : BRIGHT_RED, 1.05f, 11, 0.24);
+        sound(player, SoundEvents.SHIELD_BLOCK.value(), 0.55f, 0.83f);
+        return true;
+    }
+
+    static void startTracking(PlayerEvent.StartTracking event) {
+        if (!(event.getEntity() instanceof ServerPlayer viewer) || !(event.getTarget() instanceof ServerPlayer player)) return;
+        Form form = form(player);
+        if (form != null) PacketDistributor.sendToPlayer(viewer, payload(player, form, MagicNetwork.TendrilMotion.NONE));
+    }
+
+    static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            FORMS.remove(player);
+            LANDINGS.remove(player);
+        }
+    }
+
+    static void clearLife(ServerPlayer player) {
+        end(player);
+        LANDINGS.remove(player);
+    }
+
+    private static void publish(ServerPlayer player, Form form, MagicNetwork.TendrilMotion motion) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload(player, form, motion));
+    }
+
+    private static MagicNetwork.Tendrils payload(ServerPlayer player, Form form, MagicNetwork.TendrilMotion motion) {
+        return new MagicNetwork.Tendrils(player.getId(), (int) (form.until - form.level.getGameTime()),
+                form.guarding, motion, -1, 0, form.spell == Spell.CENTIPEDE, form.alternate, form.striding, form.climbing, form.water());
+    }
+
+    static void gatherBeam(ServerPlayer caster) {
+        ServerLevel level = caster.level();
+        Vec3 start = caster.getEyePosition().add(0, -0.2, 0);
+        Vec3 focus = start.add(TargetLock.aim(caster, start).scale(0.72));
+        MagicNetwork.effect(caster, MagicNetwork.Effect.BLOOD_ARC, focus, start, 3);
+        dust(level, focus, IDLE_RED, 1.35f, 10, 0.18);
+        dust(level, focus, BRIGHT_RED, 0.75f, 5, 0.09);
+    }
+
+    static void beam(ServerPlayer caster, boolean damagePulse, boolean opening) {
+        ServerLevel level = caster.level();
+        Vec3 start = caster.getEyePosition().add(0, -0.17, 0);
+        Vec3 aim = TargetLock.aim(caster, start);
+        Vec3 desired = start.add(aim.scale(36));
+        if(damagePulse){
+            CombatClashes.beam(caster,Spell.BLOOD_BEAM,start,desired,.45,opening?10:4,true,
+                ()->beamRelease(caster,start,aim,desired,true,opening));
+        }else if(!CombatClashes.busy(caster))beamRelease(caster,start,aim,desired,false,false);
+    }
+    private static void beamRelease(ServerPlayer caster,Vec3 start,Vec3 aim,Vec3 desired,boolean damagePulse,boolean opening){
+        ServerLevel level=caster.level();
+        Vec3 end=opening?FracturedTerrain.beam(caster,start,desired,5).end():AdvancedMagic.traceAttack(caster,start,desired);
+        if (start.distanceToSqr(end) > 0.09) {
+            MagicNetwork.effect(caster, MagicNetwork.Effect.BLOOD_BEAM, start.add(aim.scale(0.28)), end);
+        }
+        if (!damagePulse) return;
+        var damage = AdvancedMagic.damage(level, BEAM_DAMAGE, caster, start);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(0.45),
+                entity -> AdvancedMagic.canHit(caster, entity))) {
+            AABB box = target.getBoundingBox().inflate(0.18);
+            if ((box.contains(start) || box.clip(start, end).isPresent())
+                    && !ExpansionMagic.shielded(level, caster, start, target)
+                    && target.hurtServer((net.minecraft.server.level.ServerLevel) target.level(), damage, Spell.BLOOD_BEAM.damage(caster, opening ? 10 : 4, target))) {
+                AccessoryEffects.bloodKill(caster, Spell.BLOOD_BEAM, target);
+                target.push(aim.x * 0.20, 0.05, aim.z * 0.20);
+                if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(caster, Spell.BLOOD_BEAM);
+                dust(level, target.getBoundingBox().getCenter(), IDLE_RED, 1.3f, 12, 0.21);
+            }
+        }
+        level.sendParticles(ParticleTypes.POOF, end.x, end.y, end.z, 10, 0.19, 0.19, 0.19, 0.06);
+        if (opening) sound(caster, SoundEvents.TRIDENT_THROW.value(), 0.9f, 0.8f);
+    }
+
+    private static void sound(ServerPlayer player, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        player.level().playSound(null, BlockPos.containing(player.position()), sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    private static void dust(ServerLevel level, Vec3 pos, int color, float size, int count, double spread) {
+        var dust = new DustParticleOptions(color, size);
+        level.sendParticles(dust, pos.x, pos.y, pos.z, count, spread, spread, spread, 0.015);
+    }
+}

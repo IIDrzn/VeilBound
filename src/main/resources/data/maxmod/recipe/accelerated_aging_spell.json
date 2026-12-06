@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:time_slow_spell",
+    "maxmod:wither_gem",
+    "minecraft:fermented_spider_eye"
+  ],
+  "result": {
+    "id": "maxmod:accelerated_aging_spell",
+    "count": 1
+  }
+}

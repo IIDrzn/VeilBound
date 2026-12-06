@@ -1,0 +1,23 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:menos_forest",
+      "weight": 1
+    },
+    {
+      "structure": "maxmod:adjuchas_grounds",
+      "weight": 1
+    },
+    {
+      "structure": "maxmod:las_noches",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 19,
+    "separation": 8,
+    "salt": 712983415,
+    "spread_type": "linear"
+  }
+}

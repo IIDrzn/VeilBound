@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:shadow_sneak_spell",
+    "maxmod:darkness_gem",
+    "maxmod:darkness_gem",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:shadow_clone_jutsu_spell",
+    "count": 1
+  }
+}

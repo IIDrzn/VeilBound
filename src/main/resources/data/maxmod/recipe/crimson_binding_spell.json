@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_gem",
+    "maxmod:blood_gem",
+    "maxmod:blood_gem",
+    "maxmod:blood_gem",
+    "minecraft:lead"
+  ],
+  "result": {
+    "id": "maxmod:crimson_binding_spell",
+    "count": 1
+  }
+}

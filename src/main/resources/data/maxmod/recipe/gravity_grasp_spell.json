@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:spirit_gem",
+    "maxmod:darkness_gem",
+    "minecraft:lead"
+  ],
+  "result": {
+    "id": "maxmod:gravity_grasp_spell",
+    "count": 1
+  }
+}

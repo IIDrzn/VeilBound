@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:updraft_spell",
+    "maxmod:water_gem",
+    "maxmod:water_walking_spell"
+  ],
+  "result": {
+    "id": "maxmod:water_pillar_spell",
+    "count": 1
+  }
+}

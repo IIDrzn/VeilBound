@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#minecraft:shovels",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "maxmod:earth_gem"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:earth_carve_spell",
+    "count": 1
+  }
+}

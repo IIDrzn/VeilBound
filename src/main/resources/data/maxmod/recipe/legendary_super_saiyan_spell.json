@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:legendary_gem",
+    "maxmod:ki_crystal",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:legendary_super_saiyan_spell",
+    "count": 1
+  }
+}

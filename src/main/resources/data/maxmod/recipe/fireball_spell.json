@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:fire_gem"
+  ],
+  "result": {
+    "id": "maxmod:fireball_spell",
+    "count": 1
+  }
+}

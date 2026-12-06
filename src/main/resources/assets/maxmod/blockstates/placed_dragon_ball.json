@@ -1,0 +1,130 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "namek": "false",
+        "star": "1"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_earth_dragon_ball_1"
+      }
+    },
+    {
+      "when": {
+        "namek": "false",
+        "star": "2"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_earth_dragon_ball_2"
+      }
+    },
+    {
+      "when": {
+        "namek": "false",
+        "star": "3"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_earth_dragon_ball_3"
+      }
+    },
+    {
+      "when": {
+        "namek": "false",
+        "star": "4"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_earth_dragon_ball_4"
+      }
+    },
+    {
+      "when": {
+        "namek": "false",
+        "star": "5"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_earth_dragon_ball_5"
+      }
+    },
+    {
+      "when": {
+        "namek": "false",
+        "star": "6"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_earth_dragon_ball_6"
+      }
+    },
+    {
+      "when": {
+        "namek": "false",
+        "star": "7"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_earth_dragon_ball_7"
+      }
+    },
+    {
+      "when": {
+        "namek": "true",
+        "star": "1"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_namek_dragon_ball_1"
+      }
+    },
+    {
+      "when": {
+        "namek": "true",
+        "star": "2"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_namek_dragon_ball_2"
+      }
+    },
+    {
+      "when": {
+        "namek": "true",
+        "star": "3"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_namek_dragon_ball_3"
+      }
+    },
+    {
+      "when": {
+        "namek": "true",
+        "star": "4"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_namek_dragon_ball_4"
+      }
+    },
+    {
+      "when": {
+        "namek": "true",
+        "star": "5"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_namek_dragon_ball_5"
+      }
+    },
+    {
+      "when": {
+        "namek": "true",
+        "star": "6"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_namek_dragon_ball_6"
+      }
+    },
+    {
+      "when": {
+        "namek": "true",
+        "star": "7"
+      },
+      "apply": {
+        "model": "maxmod:block/placed_namek_dragon_ball_7"
+      }
+    }
+  ]
+}

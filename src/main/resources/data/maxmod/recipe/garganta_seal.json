@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:darkness_gem",
+    "maxmod:spirit_gem",
+    "minecraft:ender_pearl"
+  ],
+  "result": {
+    "id": "maxmod:garganta_seal",
+    "count": 1
+  }
+}

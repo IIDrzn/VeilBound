@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:string",
+    "minecraft:gold_ingot",
+    "maxmod:darkness_gem",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:puppeteer_thread_ring",
+    "count": 1
+  }
+}

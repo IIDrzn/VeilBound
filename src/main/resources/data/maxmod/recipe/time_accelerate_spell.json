@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:clock",
+    "maxmod:spirit_gem",
+    "minecraft:bone_meal",
+    "minecraft:golden_carrot"
+  ],
+  "result": {
+    "id": "maxmod:time_accelerate_spell",
+    "count": 1
+  }
+}

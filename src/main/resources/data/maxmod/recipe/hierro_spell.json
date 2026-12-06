@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:adjuchas_fang",
+    "maxmod:espada_crest",
+    "maxmod:earth_gem"
+  ],
+  "result": {
+    "id": "maxmod:hierro_spell",
+    "count": 1
+  }
+}

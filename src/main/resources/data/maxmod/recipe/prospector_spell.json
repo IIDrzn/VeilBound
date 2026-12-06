@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:ember_resin",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:prospector_spell",
+    "count": 1
+  }
+}

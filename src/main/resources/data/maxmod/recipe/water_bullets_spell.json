@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:water_gem",
+    "maxmod:water_gem"
+  ],
+  "result": {
+    "id": "maxmod:water_bullets_spell",
+    "count": 1
+  }
+}

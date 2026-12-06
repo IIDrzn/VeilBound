@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": {"id": "maxmod:reversal_red_spell"},
+    "title": {"translate": "advancement.maxmod.hollow_purple.title"},
+    "description": {"translate": "advancement.maxmod.hollow_purple.description"},
+    "background": "minecraft:block/crying_obsidian",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "detonate": {"trigger": "minecraft:impossible"}
+  }
+}

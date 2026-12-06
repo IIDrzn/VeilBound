@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:quincy_cross",
+    "minecraft:iron_ingot",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:quincy_pendant"
+  }
+}

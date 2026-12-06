@@ -1,0 +1,23 @@
+{
+  "parent": "maxmod:disciplines/water",
+  "display": {
+    "icon": {
+      "id": "maxmod:steam_beam_spell"
+    },
+    "title": {
+      "text": "Steamcraft"
+    },
+    "description": {
+      "text": "Learn Steam Beam after training both Fireball and Water Bullets."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "learn": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

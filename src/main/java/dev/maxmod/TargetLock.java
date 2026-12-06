@@ -1,0 +1,90 @@
+package dev.maxmod;
+
+import java.util.Comparator;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+final class TargetLock {
+    private static final double RANGE = 28;
+    private static final Map<ServerPlayer, Lock> LOCKS = new WeakHashMap<>();
+
+    private TargetLock() {}
+
+    private record Lock(ServerLevel level, int entity, long acquiredAt) {}
+
+    static void toggle(ServerPlayer player) {
+        if (!Spellbook.knows(player, Spell.LOCK_ON)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.lock.unlearned"), true);
+            return;
+        }
+        if (!Spellbook.passiveEnabled(player, Spell.LOCK_ON)) return;
+        if (LOCKS.containsKey(player)) {
+            clear(player);
+            return;
+        }
+        if (!player.isAlive() || player.isSpectator() || player.isSleeping()) return;
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        LivingEntity target = player.level().getEntitiesOfClass(LivingEntity.class,
+                        player.getBoundingBox().inflate(RANGE), entity -> lockable(player, entity)
+                                && player.distanceToSqr(entity) <= RANGE * RANGE
+                                && look.dot(direction(eye, entity)) > 0.86
+                                && player.hasLineOfSight(entity))
+                .stream().max(Comparator.comparingDouble(entity -> look.dot(direction(eye, entity))
+                        - player.distanceTo(entity) / (RANGE * 8))).orElse(null);
+        if (target == null) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.no_target"), true);
+            return;
+        }
+        LOCKS.put(player, new Lock(player.level(), target.getId(), player.level().getGameTime()));
+        PacketDistributor.sendToPlayer(player, new MagicNetwork.LockedTarget(target.getId()));
+    }
+
+    static Vec3 aim(ServerPlayer player, Vec3 origin) {
+        LivingEntity target = target(player);
+        return target == null || !player.hasLineOfSight(target) ? player.getLookAngle() : direction(origin, target);
+    }
+
+    static void tick(ServerPlayer player) {
+        Lock lock = LOCKS.get(player);
+        if (lock == null) return;
+        LivingEntity target = target(player);
+        if (target == null || !player.isAlive() || player.isSpectator()) {
+            clear(player);
+        } else if ((player.level().getGameTime() - lock.acquiredAt()) % 5 == 0 && !player.hasLineOfSight(target)) {
+            clear(player);
+        }
+    }
+
+    static LivingEntity target(ServerPlayer player) {
+        if (!Spellbook.passiveEnabled(player, Spell.LOCK_ON)) return null;
+        Lock lock = LOCKS.get(player);
+        if (lock == null || player.level() != lock.level()) return null;
+        if (lock.level().getEntity(lock.entity()) instanceof LivingEntity target
+                && lockable(player, target) && player.distanceToSqr(target) <= RANGE * RANGE) return target;
+        return null;
+    }
+
+    private static boolean lockable(ServerPlayer player, LivingEntity entity) {
+        return AdvancedMagic.validTarget(player, entity) && !CurtainVeils.blocksLock(player, entity) && (!(entity instanceof ServerPlayer other) || !ShadowMagic.hidden(other));
+    }
+
+    private static Vec3 direction(Vec3 from, LivingEntity target) {
+        return target.getBoundingBox().getCenter().add(0, target.getBbHeight() * .22, 0).subtract(from).normalize();
+    }
+
+    static void clear(ServerPlayer player) {
+        LOCKS.remove(player);
+        PacketDistributor.sendToPlayer(player, new MagicNetwork.LockedTarget(-1));
+    }
+
+    static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) LOCKS.remove(player);
+    }
+}

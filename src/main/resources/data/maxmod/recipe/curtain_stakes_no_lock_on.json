@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stick",
+    "minecraft:copper_ingot",
+    "maxmod:magic_chalk",
+    "minecraft:yellow_dye"
+  ],
+  "result": {
+    "id": "maxmod:curtain_stakes_no_lock_on",
+    "count": 2
+  }
+}

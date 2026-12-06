@@ -1,0 +1,19 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:reishi_chapel",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 31,
+    "separation": 10,
+    "salt": 22151962,
+    "spread_type": "linear",
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 3
+    }
+  }
+}

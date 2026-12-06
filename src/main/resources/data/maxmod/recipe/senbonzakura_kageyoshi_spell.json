@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "DCE",
+    "ISI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "S": "maxmod:spirit_gem",
+    "D": "maxmod:darkness_gem",
+    "C": "maxmod:quincy_cross",
+    "E": "maxmod:espada_crest"
+  },
+  "result": {
+    "id": "maxmod:empty_wandenreich_medallion",
+    "count": 1
+  }
+}

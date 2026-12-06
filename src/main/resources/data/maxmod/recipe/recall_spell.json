@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:wind_gem",
+    "maxmod:water_gem",
+    "maxmod:phase_thread"
+  ],
+  "result": {
+    "id": "maxmod:recall_spell",
+    "count": 1
+  }
+}

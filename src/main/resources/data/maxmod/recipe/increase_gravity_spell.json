@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:earth_gem",
+    "maxmod:earth_gem",
+    "minecraft:anvil"
+  ],
+  "result": {
+    "id": "maxmod:increase_gravity_spell",
+    "count": 1
+  }
+}

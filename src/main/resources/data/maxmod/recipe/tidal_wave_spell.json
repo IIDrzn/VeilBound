@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:water_bullets_spell",
+    "maxmod:water_gem",
+    "maxmod:water_gem",
+    "minecraft:prismarine_shard"
+  ],
+  "result": {
+    "id": "maxmod:tidal_wave_spell",
+    "count": 1
+  }
+}

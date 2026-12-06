@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "maxmod:item/infinite_void"
+  },
+  "parent": "minecraft:item/generated"
+}

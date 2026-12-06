@@ -1,0 +1,527 @@
+package dev.maxmod.mixin;
+
+import dev.maxmod.MagicNetwork;
+import dev.maxmod.Spell;
+import dev.maxmod.client.MagicClient;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(HumanoidModel.class)
+abstract class HumanoidModelMixin {
+    @Shadow public ModelPart rightArm;
+    @Shadow public ModelPart leftArm;
+    @Shadow public ModelPart body;
+    @Shadow public ModelPart head;
+    @Shadow public ModelPart leftLeg;
+    @Shadow public ModelPart rightLeg;
+
+    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
+    private void maxmod$castPose(net.minecraft.client.renderer.entity.state.HumanoidRenderState state, CallbackInfo callback) {
+        if (!(state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar)
+                || state.isFallFlying || state.isVisuallySwimming) return;
+        var game = net.minecraft.client.Minecraft.getInstance();
+        if (game.level == null || !(game.level.getEntity(avatar.id) instanceof Player player)) return;
+        var clash = MagicClient.clashPose(avatar.id);
+        if (clash != null && !player.isPassenger()) {
+            dev.maxmod.client.ClashPresentation.pose(clash, player, game.level.getGameTime(),
+                    Mth.frac(state.ageInTicks), body, head, rightArm, leftArm, rightLeg, leftLeg);
+            return;
+        }
+        var gravity = MagicClient.gravityAxis(avatar.id);
+        if (gravity != null) {
+            var direction = player.getViewVector(Mth.frac(state.ageInTicks));
+            var localUp = new org.joml.Quaternionf().rotationTo(0, 1, 0,
+                    (float) -gravity.x, (float) -gravity.y, (float) -gravity.z);
+            var localLook = localUp.transformInverse(new org.joml.Vector3f((float) direction.x, (float) direction.y, (float) direction.z));
+            double yaw = Math.atan2(-localLook.x, localLook.z) - state.bodyRot * Mth.DEG_TO_RAD;
+            head.yRot = Mth.clamp((float) Math.atan2(Math.sin(yaw), Math.cos(yaw)), -1.40f, 1.40f);
+            head.xRot = Mth.clamp((float) -Math.atan2(localLook.y, Math.hypot(localLook.x, localLook.z)), -1.49f, 1.49f);
+            head.zRot = 0;
+        }
+        float dodge = MagicClient.dodge(avatar.id, Mth.frac(state.ageInTicks));
+        if (dodge != 0) {
+            dev.maxmod.client.InstinctDodgePose.apply(dodge, body, head, rightArm, leftArm, rightLeg, leftLeg);
+            return;
+        }
+        if (dev.maxmod.client.BankaiRelicLayer.poseRaikoben(avatar.id, state.bodyRot,
+                state.ageInTicks, rightArm)) return;
+        if (MagicClient.flameShield(avatar.id) != 0) {
+            ModelPart shieldArm = player.getMainArm() == HumanoidArm.RIGHT ? leftArm : rightArm;
+            float shieldSide = shieldArm == rightArm ? 1 : -1;
+            shieldArm.xRot = -1.25f + Mth.clamp(state.xRot * Mth.DEG_TO_RAD * .22f, -.30f, .30f);
+            shieldArm.yRot = -shieldSide * .40f;
+            shieldArm.zRot *= .22f;
+        }
+        float spiritualFocus = dev.maxmod.client.SpellVisuals.meditationPose(avatar.id);
+        if (spiritualFocus > 0) {
+            head.xRot = Mth.lerp(spiritualFocus, head.xRot, .26f);
+            rightArm.xRot = Mth.lerp(spiritualFocus, rightArm.xRot, -.68f);
+            leftArm.xRot = Mth.lerp(spiritualFocus, leftArm.xRot, -.63f);
+            rightArm.yRot = Mth.lerp(spiritualFocus, rightArm.yRot, -.29f);
+            leftArm.yRot = Mth.lerp(spiritualFocus, leftArm.yRot, .28f);
+            return;
+        }
+        MagicClient.Pose pose = MagicClient.pose(avatar.id);
+        if (pose == null) return;
+        float age = state.ageInTicks, pitch = state.xRot;
+        float elapsed = game.level.getGameTime() - pose.start() + Mth.frac(age);
+        boolean charging = pose.phase() == MagicNetwork.CastPhase.CHARGE;
+        int fadeAt = switch (pose.spell()) {
+            case STEAM_SPLIT -> dev.maxmod.SteamTechniques.rotationTicks() + 3;
+            case STEAM_BEAM -> 35;
+            case DECAY_GRASP -> 31;
+            case BLOOD_BEAM -> pose.phase() == MagicNetwork.CastPhase.CHANNEL ? Integer.MAX_VALUE : 25;
+            case MUGETSU -> switch (pose.phase()) {
+                case DANGAI_RISE -> Spell.DANGAI_AWAKEN_TICKS;
+                case DANGAI_PREVIEW -> 0;
+                case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
+                default -> Spell.MUGETSU_DISSIPATION_TICKS;
+            };
+            case CROSS_FANG -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CROSS_FANG_WINDUP + 4 : 20;
+            case FINAL_EXPLOSION -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.FINAL_EXPLOSION_WINDUP + 5 : 24;
+            case CHIDORI -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CHIDORI_WINDUP + 8 : 15;
+            case RAIGO -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.RAIGO_WINDUP + 1 : 16;
+            case CERO -> pose.phase() == MagicNetwork.CastPhase.START ? 23 : 12;
+            case CERO_DOBLE -> switch (pose.phase()) {
+                case CHARGE -> dev.maxmod.HollowBalance.dobleCharge() + 2;
+                case CHANNEL -> dev.maxmod.HollowBalance.dobleSweep() + 2;
+                case START -> 37;
+                default -> 14;
+            };
+            case GRAN_REY_CERO -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.GRAN_REY_WINDUP + 7 : 23;
+            case BLACK_KAMEHAMEHA, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK -> 24;
+            case CENTIPEDE -> Spell.CENTIPEDE_ENTRY_TICKS + 4;
+            case DRAGON_FIST -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.DRAGON_FIST_WINDUP + 3 : 18;
+            case LEGENDARY_SUPER_SAIYAN, ULTRA_INSTINCT -> 25;
+            case SUPER_SAIYAN, SUPER_SAIYAN_ROSE -> 16;
+            case HAMON_OVERDRIVE -> Spell.HAMON_PUNCHES * Spell.HAMON_PUNCH_SPACING + 4;
+            case SPECIAL_BEAM_CANNON -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.SPECIAL_BEAM_WINDUP + 3 : 15;
+            case SENBONZAKURA_KAGEYOSHI -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.SENBONZAKURA_WINDUP + 3 : 18;
+            default -> 17;
+        };
+        if (pose.spell() == Spell.ULTRA_INSTINCT) return;
+        float blend = charging || pose.spell() == Spell.REVERSE_CURSED_TECHNIQUE ? Mth.clamp(elapsed / 6, 0, 1) : Mth.clamp((fadeAt - elapsed) / 5, 0, 1);
+        if (blend <= 0) return;
+        ModelPart main = player.getMainArm() == HumanoidArm.RIGHT ? rightArm : leftArm;
+        ModelPart off = main == rightArm ? leftArm : rightArm;
+        float sign = main == rightArm ? 1 : -1;
+        switch (pose.spell()) {
+            case STEAM_SPLIT -> {
+                rightArm.xRot = leftArm.xRot = 0;
+                rightArm.yRot = leftArm.yRot = 0;
+                rightArm.zRot = 1.5708f;
+                leftArm.zRot = -1.5708f;
+            }
+            case LEGENDARY_SUPER_SAIYAN, ULTRA_INSTINCT -> {
+                float curl = charging ? 1 - Mth.clamp((elapsed - 47) / 22, 0, 1) : 0;
+                float shake = charging ? Mth.sin(elapsed * 1.7f) * .055f : 0;
+                body.xRot = Mth.lerp(blend, body.xRot, .34f * curl + shake);
+                head.xRot = Mth.lerp(blend, head.xRot, .46f * curl - .28f * (1 - curl));
+                rightArm.xRot = Mth.lerp(blend, rightArm.xRot, -.19f - curl * .58f + shake);
+                leftArm.xRot = Mth.lerp(blend, leftArm.xRot, -.19f - curl * .58f - shake);
+                rightArm.zRot = Mth.lerp(blend, rightArm.zRot, .23f + (1 - curl) * .52f);
+                leftArm.zRot = Mth.lerp(blend, leftArm.zRot, -.23f - (1 - curl) * .52f);
+                rightLeg.xRot = Mth.lerp(blend, rightLeg.xRot, -.16f * curl);
+                leftLeg.xRot = Mth.lerp(blend, leftLeg.xRot, -.16f * curl);
+            }
+            case REVERSE_CURSED_TECHNIQUE -> {
+                main.xRot = Mth.lerp(blend, main.xRot, -1.09f);
+                off.xRot = Mth.lerp(blend, off.xRot, -.98f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * .43f);
+                off.yRot = Mth.lerp(blend, off.yRot, -sign * .59f);
+                head.xRot += .17f * blend;
+            }
+            case DISMANTLE -> {
+                float flick = Mth.clamp((5 - elapsed) / 4f, 0f, 1f);
+                main.xRot = Mth.lerp(blend, main.xRot, -.92f - flick * .54f + pitch * Mth.DEG_TO_RAD * .52f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (-.16f + flick * .61f));
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (.11f + flick * .10f));
+                body.yRot = Mth.lerp(blend, body.yRot, sign * (-.12f - flick * .12f));
+            }
+            case FIREBALL -> {
+                boolean winding = elapsed < 8;
+                float pull = winding ? Mth.clamp(elapsed / 3, 0, 1) : 1;
+                main.xRot = Mth.lerp(blend * pull, main.xRot, winding ? -0.7f : -1.7f + pitch * Mth.DEG_TO_RAD);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (winding ? 0.72f : -0.16f));
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (winding ? 0.72f : 0.10f));
+                off.xRot = Mth.lerp(blend, off.xRot, winding ? -1.25f : -0.36f);
+                off.yRot = Mth.lerp(blend, off.yRot, sign * -0.52f);
+                body.yRot = Mth.lerp(blend, body.yRot, sign * (winding ? -0.28f : 0.18f));
+            }
+            case AIR_GUST, AIR_VORTEX -> {
+                main.xRot = Mth.lerp(blend, main.xRot, -1.53f + pitch * Mth.DEG_TO_RAD * .77f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * -.14f);
+            }
+            case TORNADO, TRI_TORNADO, MEGA_TORNADO -> {
+                float sweep = Mth.sin(Mth.clamp(elapsed / 12, 0, 1) * Mth.PI);
+                main.xRot = Mth.lerp(blend, main.xRot, -1.27f - .65f * sweep);
+                off.xRot = Mth.lerp(blend, off.xRot, -1.15f - .48f * sweep);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (.18f + .54f * sweep));
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * (.18f + .54f * sweep));
+            }
+            case WATER_BULLETS -> {
+                float recoil = elapsed <= 8 ? Mth.sin(elapsed * Mth.TWO_PI / 3) * 0.19f : 0;
+                main.xRot = Mth.lerp(blend, main.xRot, -1.54f + recoil + pitch * Mth.DEG_TO_RAD);
+                off.xRot = Mth.lerp(blend, off.xRot, -0.9f);
+            }
+            case HEILIG_BOGEN -> {
+                float aim = -1.49f + pitch * Mth.DEG_TO_RAD;
+                off.xRot = Mth.lerp(blend, off.xRot, aim);
+                off.yRot = Mth.lerp(blend, off.yRot, sign * .39f);
+                main.xRot = Mth.lerp(blend, main.xRot, aim + .14f);
+                main.yRot = Mth.lerp(blend, main.yRot, -sign * (charging ? .84f : .53f));
+                float turn = head.yRot * blend;
+                body.yRot = turn;
+                leftLeg.yRot += turn;
+                rightLeg.yRot += turn;
+                main.yRot += turn;
+                off.yRot += turn;
+            }
+            case VOLLSTANDIG -> {
+                main.xRot = Mth.lerp(blend, main.xRot, charging ? -.48f : -.25f);
+                off.xRot = Mth.lerp(blend, off.xRot, charging ? -.48f : -.25f);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (charging ? .92f : .31f));
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * (charging ? .92f : .31f));
+                head.xRot = Mth.lerp(blend, head.xRot, charging ? -.22f : 0);
+            }
+            case CHIDORI -> {
+                boolean preparing = pose.phase() == MagicNetwork.CastPhase.START && elapsed < Spell.CHIDORI_WINDUP;
+                main.xRot = Mth.lerp(blend, main.xRot, preparing ? -.69f : -1.58f);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (preparing ? .29f : .12f));
+                off.xRot = Mth.lerp(blend, off.xRot, preparing ? -.86f : .55f);
+                off.yRot = Mth.lerp(blend, off.yRot, sign * (preparing ? .59f : .14f));
+                body.xRot = Mth.lerp(blend, body.xRot, preparing ? .17f : .30f);
+            }
+            case RAIGO -> {
+                boolean preparing = pose.phase() == MagicNetwork.CastPhase.START;
+                main.xRot = Mth.lerp(blend, main.xRot, preparing ? -2.74f : -1.56f);
+                off.xRot = Mth.lerp(blend, off.xRot, preparing ? -2.74f : -1.56f);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * .48f);
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * .48f);
+            }
+            case UPDRAFT -> {
+                main.zRot = Mth.lerp(blend, main.zRot, sign * 1.32f);
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * 1.32f);
+            }
+            case MUD_WALL -> {
+                float lift = Mth.lerp(Mth.clamp(elapsed / 5, 0, 1), -0.3f, -1.85f);
+                main.xRot = Mth.lerp(blend, main.xRot, lift);
+                off.xRot = Mth.lerp(blend, off.xRot, lift);
+            }
+            case STEAM_BEAM -> {
+                float aim = -1.6f + pitch * Mth.DEG_TO_RAD;
+                main.xRot = Mth.lerp(blend, main.xRot, aim);
+                off.xRot = Mth.lerp(blend, off.xRot, aim + 0.12f);
+                off.yRot = Mth.lerp(blend, off.yRot, sign * -0.28f);
+            }
+            case SPIRIT_BALL, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK -> {
+                float arm = charging ? -2.9f : -1.8f + pitch * Mth.DEG_TO_RAD;
+                main.xRot = Mth.lerp(blend, main.xRot, arm);
+                off.xRot = Mth.lerp(blend, off.xRot, charging && pose.spell().destructoDisc() ? -.60f : arm);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * 0.18f);
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * 0.18f);
+            }
+            case FLASH_STEP, SONIDO -> {
+                main.xRot = Mth.lerp(blend, main.xRot, 0.9f);
+                off.xRot = Mth.lerp(blend, off.xRot, 0.9f);
+            }
+            case DECAY_GRASP -> {
+                main.xRot = Mth.lerp(blend, main.xRot, -1.52f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * -0.22f);
+            }
+            case BLOOD_BEAM -> {
+                float arm = pose.phase() == MagicNetwork.CastPhase.START ? -1.25f : -1.68f + pitch * Mth.DEG_TO_RAD;
+                main.xRot = Mth.lerp(blend, main.xRot, arm);
+                off.xRot = Mth.lerp(blend, off.xRot, arm + 0.15f);
+                main.yRot = Mth.lerp(blend, main.yRot, -sign * 0.32f);
+                off.yRot = Mth.lerp(blend, off.yRot, sign * 0.45f);
+            }
+            case KAMEHAMEHA, KAMEHAMEHA_QUICK, BLACK_KAMEHAMEHA -> {
+                float aim = -1.64f + pitch * Mth.DEG_TO_RAD;
+                rightArm.xRot = Mth.lerp(blend, rightArm.xRot, charging ? -.52f : aim);
+                leftArm.xRot = Mth.lerp(blend, leftArm.xRot, charging ? -.53f : aim);
+                rightArm.zRot = Mth.lerp(blend, rightArm.zRot, charging ? .50f : .09f);
+                leftArm.zRot = Mth.lerp(blend, leftArm.zRot, charging ? .72f : -.09f);
+                rightArm.yRot = Mth.lerp(blend, rightArm.yRot, charging ? .10f : -.24f);
+                leftArm.yRot = Mth.lerp(blend, leftArm.yRot, charging ? .15f : .24f);
+                body.yRot = Mth.lerp(blend, body.yRot, charging ? -.49f : .04f);
+                if (charging && player.onGround()) {
+                    leftLeg.xRot = Mth.lerp(blend, leftLeg.xRot, -.19f);
+                    rightLeg.xRot = Mth.lerp(blend, rightLeg.xRot, .21f);
+                }
+            }
+            case HAKAI -> {
+                float aim=-1.55f+pitch*Mth.DEG_TO_RAD;
+                main.xRot=Mth.lerp(blend,main.xRot,aim);main.yRot=Mth.lerp(blend,main.yRot,-sign*.13f);
+                off.xRot=Mth.lerp(blend,off.xRot,-.36f);body.yRot=Mth.lerp(blend,body.yRot,sign*.16f);
+            }
+            case GOD_SPLIT_CUT, DIVINE_RIFT -> {
+                float release=Mth.clamp(elapsed/7,0,1);
+                main.xRot=Mth.lerp(blend,main.xRot,charging?-2.08f:-2.08f+release*1.3f);
+                main.yRot=Mth.lerp(blend,main.yRot,sign*(charging?.62f:.62f-release*1.2f));
+                off.xRot=Mth.lerp(blend,off.xRot,-.50f);body.yRot=Mth.lerp(blend,body.yRot,sign*(charging?.36f:.36f-release*.84f));
+            }
+            case SUPER_SAIYAN_ROSE -> {
+                float pulse=Mth.sin(elapsed*.45f)*.03f;
+                main.xRot=Mth.lerp(blend,main.xRot,-.24f+pulse);off.xRot=Mth.lerp(blend,off.xRot,-.24f-pulse);
+                main.zRot=Mth.lerp(blend,main.zRot,sign*.34f);off.zRot=Mth.lerp(blend,off.zRot,-sign*.34f);
+                body.xRot=Mth.lerp(blend,body.xRot,.05f);
+            }
+            case HOLLOW_PURPLE -> {
+                float aim = -1.36f + pitch * Mth.DEG_TO_RAD;
+                main.xRot = Mth.lerp(blend, main.xRot, aim);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (charging ? -.31f : -.06f));
+                off.xRot = Mth.lerp(blend, off.xRot, charging ? aim + .20f : -.55f);
+                off.yRot = Mth.lerp(blend, off.yRot, sign * .48f);
+            }
+            case CENTIPEDE -> {
+                float kneel = player.onGround() ? MagicClient.centipedeKneel(player.getId(), Mth.frac(age)) : 0;
+                body.xRot = Mth.lerp(kneel, body.xRot, .48f);
+                head.xRot = Mth.lerp(kneel, head.xRot, .51f);
+                rightArm.xRot = Mth.lerp(kneel, rightArm.xRot, -1.23f);
+                rightArm.yRot = Mth.lerp(kneel, rightArm.yRot, -.77f);
+                leftArm.xRot = Mth.lerp(kneel, leftArm.xRot, -.39f);
+                leftArm.zRot = Mth.lerp(kneel, leftArm.zRot, -.25f);
+                rightLeg.xRot = Mth.lerp(kneel, rightLeg.xRot, 1.22f);
+                leftLeg.xRot = Mth.lerp(kneel, leftLeg.xRot, -.87f);
+                rightLeg.zRot = Mth.lerp(kneel, rightLeg.zRot, .21f);
+                leftLeg.zRot = Mth.lerp(kneel, leftLeg.zRot, -.28f);
+            }
+            case FULL_POWER_GETSUGA -> {
+                float release = Mth.clamp(elapsed / 8, 0, 1);
+                main.xRot = Mth.lerp(blend, main.xRot, charging ? -2.65f : -2.65f + release * 1.95f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (charging ? .55f : .55f - release * 1.05f));
+                off.xRot = Mth.lerp(blend, off.xRot, charging ? -.82f : -.36f);
+                body.yRot = Mth.lerp(blend, body.yRot, charging ? sign * .38f : -sign * .38f);
+                leftLeg.xRot = Mth.lerp(blend, leftLeg.xRot, -.18f);
+                rightLeg.xRot = Mth.lerp(blend, rightLeg.xRot, .18f);
+            }
+            case GETSUGA_TENSHO -> {
+                main.xRot = Mth.lerp(blend, main.xRot, -1.85f + Mth.clamp(elapsed / 10, 0, 1) * 1.14f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (.55f - Mth.clamp(elapsed / 8, 0, 1) * 1.06f));
+                body.yRot = Mth.lerp(blend, body.yRot, -sign * .27f);
+            }
+            case BALA, CERO, CERO_DOBLE, GRAN_REY_CERO, KI_BLAST, SOLAR_FLARE, BLUE, DANKU, WATER_PRISON -> {
+                if (pose.spell() == Spell.CERO_DOBLE && pose.phase() == MagicNetwork.CastPhase.CHANNEL) {
+                    head.yRot = 0;
+                    head.xRot = 0;
+                    rightArm.xRot = leftArm.xRot = rightArm.yRot = leftArm.yRot = 0;
+                    rightArm.zRot = Mth.HALF_PI;
+                    leftArm.zRot = -Mth.HALF_PI;
+                    break;
+                }
+                float aim = -1.55f + pitch * Mth.DEG_TO_RAD;
+                main.xRot = Mth.lerp(blend, main.xRot, aim);
+                main.yRot = Mth.lerp(blend, main.yRot, -sign * .2f);
+                if (pose.spell() == dev.maxmod.Spell.GRAN_REY_CERO || pose.spell() == dev.maxmod.Spell.CERO_DOBLE
+                        || pose.spell() == dev.maxmod.Spell.SOLAR_FLARE) {
+                    off.xRot = Mth.lerp(blend, off.xRot, aim + .1f);
+                    off.yRot = Mth.lerp(blend, off.yRot, sign * .25f);
+                }
+            }
+            case BLACK_WHIP -> {
+                main.xRot = Mth.lerp(blend, main.xRot, -1.68f + pitch * Mth.DEG_TO_RAD);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * -0.18f);
+            }
+            case SUPER_SAIYAN -> {
+                float tense = charging ? Mth.sin(elapsed * .75f) * .045f : 0;
+                main.xRot = Mth.lerp(blend, main.xRot, -.36f + tense);
+                off.xRot = Mth.lerp(blend, off.xRot, -.36f - tense);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (charging ? .38f : .74f));
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * (charging ? .38f : .74f));
+                body.xRot = Mth.lerp(blend, body.xRot, charging ? .22f : -.12f);
+                head.xRot = Mth.lerp(blend, head.xRot, charging ? .28f : -.20f);
+                if (player.onGround()) {
+                    rightLeg.zRot = Mth.lerp(blend, rightLeg.zRot, .22f);
+                    leftLeg.zRot = Mth.lerp(blend, leftLeg.zRot, -.22f);
+                    rightLeg.xRot = Mth.lerp(blend, rightLeg.xRot, -.12f);
+                    leftLeg.xRot = Mth.lerp(blend, leftLeg.xRot, .13f);
+                }
+            }
+            case DRAGON_FIST -> {
+                boolean windup = pose.phase() == MagicNetwork.CastPhase.START;
+                main.xRot = Mth.lerp(blend, main.xRot, windup ? -.55f : -1.72f + pitch * Mth.DEG_TO_RAD);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (windup ? .38f : -.16f));
+                off.xRot = Mth.lerp(blend, off.xRot, windup ? -.86f : .25f);
+                body.yRot = Mth.lerp(blend, body.yRot, sign * (windup ? -.42f : .23f));
+                body.xRot = Mth.lerp(blend, body.xRot, windup ? .10f : .38f);
+            }
+            case SPECIAL_BEAM_CANNON -> {
+                boolean release = pose.phase() == MagicNetwork.CastPhase.RELEASE;
+                main.xRot = Mth.lerp(blend, main.xRot, release ? -1.63f + pitch * Mth.DEG_TO_RAD : -2.37f);
+                main.yRot = Mth.lerp(blend, main.yRot, -sign * (release ? .16f : .38f));
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (release ? .08f : .27f));
+                off.xRot = Mth.lerp(blend, off.xRot, -.14f);
+            }
+            case SENBONZAKURA_KAGEYOSHI -> {
+                boolean release = pose.phase() == MagicNetwork.CastPhase.RELEASE;
+                main.xRot = Mth.lerp(blend, main.xRot, release ? -1.38f : -.88f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (release ? -.5f : .25f));
+                off.xRot = Mth.lerp(blend, off.xRot, release ? -1.18f : -.81f);
+                off.zRot = Mth.lerp(blend, off.zRot, sign * (release ? -.63f : -.23f));
+            }
+            case HAMON_OVERDRIVE -> {
+                boolean release = pose.phase() == MagicNetwork.CastPhase.RELEASE;
+                float stroke = release ? Mth.cos(elapsed * Mth.PI / Spell.HAMON_PUNCH_SPACING) : 0;
+                float aim = pitch * Mth.DEG_TO_RAD * .7f;
+                main.xRot = Mth.lerp(blend, main.xRot, -.97f - .70f * Math.max(0, stroke) + aim);
+                off.xRot = Mth.lerp(blend, off.xRot, -.97f - .70f * Math.max(0, -stroke) + aim);
+                main.yRot = Mth.lerp(blend, main.yRot, -.29f * sign);
+                off.yRot = Mth.lerp(blend, off.yRot, .29f * sign);
+                body.yRot = Mth.lerp(blend, body.yRot, .23f * sign * stroke);
+            }
+            case ZOLTRAAK, HAINAWA, ICE_MAKE_LANCE, REVERSAL_RED -> {
+                main.xRot = Mth.lerp(blend, main.xRot, -1.62f + pitch * Mth.DEG_TO_RAD);
+                main.yRot = Mth.lerp(blend, main.yRot, -sign * .18f);
+            }
+            case MUGETSU -> {
+                if (pose.phase() == MagicNetwork.CastPhase.DANGAI_RISE) {
+                    float tighten = Mth.sin(Math.PI * Math.clamp(elapsed / Spell.DANGAI_AWAKEN_TICKS, 0, 1));
+                    main.xRot = Mth.lerp(blend, main.xRot, -.23f - .86f * tighten);
+                    off.xRot = Mth.lerp(blend, off.xRot, -.19f - .40f * tighten);
+                    body.yRot = Mth.lerp(blend, body.yRot, -.19f * sign * tighten);
+                    break;
+                }
+                boolean release = pose.phase() == MagicNetwork.CastPhase.RELEASE;
+                float gather = Mth.clamp((elapsed - 35f) / 34f, 0, 1);
+                float arm = release ? Mth.lerp(Mth.clamp(elapsed / 6f, 0, 1), -2.74f, -.91f)
+                        : Mth.lerp(gather * gather * (3 - 2 * gather), -.75f, -2.74f);
+                main.xRot = Mth.lerp(blend, main.xRot, arm);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (release ? -.30f : -.62f + .32f * gather));
+                off.xRot = Mth.lerp(blend, off.xRot, release ? -.58f : -.86f + .41f * gather);
+                body.yRot = Mth.lerp(blend, body.yRot, sign * (release ? 0.25f : -0.30f));
+            }
+            case CROSS_FANG, CRESCENT_FANG -> {
+                boolean release = pose.spell() == Spell.CRESCENT_FANG || pose.phase() == MagicNetwork.CastPhase.RELEASE;
+                main.xRot = Mth.lerp(blend, main.xRot, release ? -1.53f : -2.42f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (release ? -.46f : .60f));
+                off.xRot = Mth.lerp(blend, off.xRot, -.83f);
+                body.yRot = Mth.lerp(blend, body.yRot, sign * (release ? .44f : -.32f));
+            }
+            case FINAL_EXPLOSION -> {
+                boolean released = pose.phase() == MagicNetwork.CastPhase.RELEASE;
+                float pulse = Mth.sin(elapsed * .46f) * .065f;
+                main.xRot = Mth.lerp(blend, main.xRot, released ? -1.3f : -.67f + pulse);
+                off.xRot = Mth.lerp(blend, off.xRot, released ? -1.3f : -.67f - pulse);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (released ? 1.4f : .32f));
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * (released ? 1.4f : .32f));
+                body.xRot = Mth.lerp(blend, body.xRot, released ? -.20f : .15f);
+            }
+            case INTANGIBILITY, PHASE_DROP, KAMUI, SUSANO_FORM -> {
+                if (pose.phase() == MagicNetwork.CastPhase.SLAM) {
+                    float fall = Mth.clamp((elapsed - 4) / 6, 0, 1);
+                    float dip = Mth.sin(fall * 2.50f);
+                    main.xRot = Mth.lerp(blend, main.xRot, Mth.lerp(fall, -2.95f, -.94f));
+                    off.xRot = Mth.lerp(blend, off.xRot, Mth.lerp(fall, -2.50f, -.65f));
+                    body.xRot = Mth.lerp(blend, body.xRot, .55f * dip);
+                    head.xRot = Mth.lerp(blend, head.xRot, .29f * dip);
+                    break;
+                }
+                if (pose.spell() == Spell.SUSANO_FORM && pose.phase() == MagicNetwork.CastPhase.RELEASE) {
+                    float thrust = Mth.sin(Mth.clamp(elapsed / 10, 0, 1) * Mth.PI);
+                    main.xRot = Mth.lerp(blend, main.xRot, -1.31f - thrust * .58f);
+                    body.yRot = Mth.lerp(blend, body.yRot, sign * .38f * thrust);
+                    break;
+                }
+                float reach = Mth.clamp(elapsed / 4, 0, 1);
+                main.xRot = Mth.lerp(blend, main.xRot, -2.53f + .20f * reach);
+                main.yRot = Mth.lerp(blend, main.yRot, -sign * .37f);
+                main.zRot = Mth.lerp(blend, main.zRot, -sign * .23f);
+                main.x += sign * reach * 1.65f;
+                head.xRot = Mth.lerp(blend, head.xRot, .17f);
+                head.zRot = Mth.lerp(blend, head.zRot, sign * .08f);
+                off.xRot = Mth.lerp(blend, off.xRot, -.47f);
+            }
+            case SUPER_NOVA -> {
+                boolean released = pose.phase() == MagicNetwork.CastPhase.RELEASE;
+                main.xRot = Mth.lerp(blend, main.xRot, released ? -1.61f : -2.94f);
+                off.xRot = Mth.lerp(blend, off.xRot, released ? -1.50f : -2.89f);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * .25f);
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * .25f);
+                head.xRot = Mth.lerp(blend, head.xRot, released ? .08f : -.26f);
+            }
+            case FUGA -> {
+                float draw = charging ? Mth.clamp(elapsed / 22, 0, 1) : 1;
+                main.xRot = Mth.lerp(blend, main.xRot, -1.52f + pitch * Mth.DEG_TO_RAD);
+                main.yRot = Mth.lerp(blend, main.yRot, -sign * .18f);
+                off.xRot = Mth.lerp(blend, off.xRot, -1.50f - .82f * draw);
+                off.yRot = Mth.lerp(blend, off.yRot, sign * (.42f + .48f * draw));
+                body.yRot = Mth.lerp(blend, body.yRot, sign * -.30f);
+            }
+            case SUDO_VASTO_LORDE -> {
+                float gather = Mth.clamp(elapsed / 40, 0, 1);
+                float lift = charging ? gather : 1 - Mth.clamp(elapsed / 12, 0, 1);
+                main.xRot = Mth.lerp(blend, main.xRot, -.25f - .86f * lift);
+                off.xRot = Mth.lerp(blend, off.xRot, -.25f - .86f * lift);
+                main.zRot = Mth.lerp(blend, main.zRot, sign * (.18f + .33f * lift));
+                off.zRot = Mth.lerp(blend, off.zRot, -sign * (.18f + .33f * lift));
+                head.xRot = Mth.lerp(blend, head.xRot, -.15f * lift);
+            }
+            case INFINITE_VOID, SHRINE_DOMAIN -> {
+                boolean shrine = pose.spell() == Spell.SHRINE_DOMAIN;
+                float gather = Mth.clamp(elapsed / 9, 0, 1);
+                float release = charging ? 0 : Mth.clamp(elapsed / 10, 0, 1);
+                main.xRot = Mth.lerp(blend, main.xRot, -1.3f - gather * .63f + release * 1.22f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (.34f + gather * .22f - release * .30f));
+                main.zRot = Mth.lerp(blend, main.zRot, sign * .14f);
+                off.xRot = Mth.lerp(blend, off.xRot, shrine ? -1.24f - gather * .68f + release : -.30f);
+                if (shrine) off.yRot = Mth.lerp(blend, off.yRot, -sign * (.40f + gather * .16f - release * .28f));
+                head.xRot = Mth.lerp(blend, head.xRot, .11f * gather * (1 - release));
+            }
+            case BOOGIE_WOOGIE -> {
+                float clap = Mth.sin(Mth.clamp(elapsed / 12, 0, 1) * Mth.PI);
+                main.xRot = Mth.lerp(blend, main.xRot, -1.43f);
+                off.xRot = Mth.lerp(blend, off.xRot, -1.43f);
+                main.yRot = Mth.lerp(blend, main.yRot, sign * (.2f + .32f * clap));
+                off.yRot = Mth.lerp(blend, off.yRot, -sign * (.2f + .32f * clap));
+            }
+            case FLAME_BLADE, CRIMSON_EDGE, SLICING_EXORCISM -> {
+                float cut = Mth.clamp((elapsed - 1) / 7, 0, 1);
+                main.xRot = Mth.lerp(blend, main.xRot, Mth.lerp(cut, -2.84f, -.89f));
+                main.yRot = Mth.lerp(blend, main.yRot, sign * Mth.lerp(cut, .6f, -.63f));
+                off.xRot = Mth.lerp(blend, off.xRot, -.71f);
+                body.yRot = Mth.lerp(blend, body.yRot, sign * Mth.lerp(cut, -.32f, .29f));
+            }
+            default -> {
+                float drive = Mth.sin(Mth.clamp(elapsed / 10, 0, 1) * Mth.PI);
+                float aim = Mth.clamp(pitch * Mth.DEG_TO_RAD, -.9f, .9f);
+                switch (pose.spell().category) {
+                    case COMBAT -> {
+                        main.xRot = Mth.lerp(blend, main.xRot, -1.27f - drive * .55f + aim * .61f);
+                        main.yRot = Mth.lerp(blend, main.yRot, sign * -.25f);
+                        off.xRot = Mth.lerp(blend, off.xRot, -.72f - drive * .20f);
+                        body.yRot = Mth.lerp(blend, body.yRot, sign * .24f * drive);
+                    }
+                    case UTILITY, CLASS -> {
+                        main.xRot = Mth.lerp(blend, main.xRot, -.93f - drive * .72f + aim * .35f);
+                        main.zRot = Mth.lerp(blend, main.zRot, sign * .28f);
+                        off.xRot = Mth.lerp(blend, off.xRot, -.34f);
+                    }
+                    case TOGGLES, FORMS -> {
+                        rightArm.xRot = Mth.lerp(blend, rightArm.xRot, -.78f - drive * .39f);
+                        leftArm.xRot = Mth.lerp(blend, leftArm.xRot, -.78f - drive * .39f);
+                        rightArm.zRot = Mth.lerp(blend, rightArm.zRot, .65f + drive * .23f);
+                        leftArm.zRot = Mth.lerp(blend, leftArm.zRot, -.65f - drive * .23f);
+                        body.xRot = Mth.lerp(blend, body.xRot, .13f);
+                    }
+                    case ULTIMATES -> {
+                        rightArm.xRot = Mth.lerp(blend, rightArm.xRot, charging ? -2.57f : -1.61f - drive * .32f);
+                        leftArm.xRot = Mth.lerp(blend, leftArm.xRot, charging ? -2.57f : -1.61f - drive * .32f);
+                        rightArm.zRot = Mth.lerp(blend, rightArm.zRot, .38f);
+                        leftArm.zRot = Mth.lerp(blend, leftArm.zRot, -.38f);
+                    }
+                }
+            }
+        }
+        if (MagicClient.flameShield(avatar.id) != 0) off.xRot = Math.min(-.95f, off.xRot);
+    }
+}

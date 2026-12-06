@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:totem_of_undying",
+    "maxmod:darkness_gem",
+    "maxmod:fire_gem",
+    "maxmod:fire_gem",
+    "minecraft:nether_star"
+  ],
+  "result": {
+    "id": "maxmod:black_flame_totem",
+    "count": 1
+  }
+}

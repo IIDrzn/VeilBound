@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:scouter_lens",
+    "maxmod:ki_crystal",
+    "maxmod:wind_gem"
+  ],
+  "result": {
+    "id": "maxmod:destructo_disc_quick_spell",
+    "count": 1
+  }
+}

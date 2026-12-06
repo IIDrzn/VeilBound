@@ -1,0 +1,23 @@
+{
+  "parent": "maxmod:disciplines/infernal_manifestation",
+  "display": {
+    "icon": {
+      "id": "maxmod:black_flame_totem"
+    },
+    "title": {
+      "text": "Black Flame"
+    },
+    "description": {
+      "text": "Defeat the Flame Avatar and claim the evolution at the Altar of the Fire Gods."
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "learn": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

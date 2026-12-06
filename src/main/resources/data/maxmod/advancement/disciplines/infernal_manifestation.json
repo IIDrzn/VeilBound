@@ -1,0 +1,23 @@
+{
+  "parent": "maxmod:disciplines/fire_palm",
+  "display": {
+    "icon": {
+      "id": "maxmod:infernal_manifestation_spell"
+    },
+    "title": {
+      "text": "Infernal Manifestation"
+    },
+    "description": {
+      "text": "Reach M3 in five active Fire techniques."
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "learn": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

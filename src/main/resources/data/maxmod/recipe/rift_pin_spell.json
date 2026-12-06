@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:spirit_gem",
+    "maxmod:fire_gem",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:rift_pin_spell"
+  }
+}

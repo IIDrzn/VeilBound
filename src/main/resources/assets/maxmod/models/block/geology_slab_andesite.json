@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "top": "minecraft:block/andesite",
+    "bottom": "minecraft:block/andesite",
+    "side": "minecraft:block/andesite"
+  },
+  "parent": "minecraft:block/slab"
+}

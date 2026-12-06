@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:shattered_observatory",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 32,
+    "separation": 12,
+    "salt": 89245781,
+    "spread_type": "triangular"
+  }
+}

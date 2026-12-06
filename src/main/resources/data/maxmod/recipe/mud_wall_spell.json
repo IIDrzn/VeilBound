@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:earth_gem",
+    "maxmod:earth_gem"
+  ],
+  "result": {
+    "id": "maxmod:mud_wall_spell",
+    "count": 1
+  }
+}

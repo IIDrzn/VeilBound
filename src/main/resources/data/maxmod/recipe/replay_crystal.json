@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:amethyst_shard",
+    "minecraft:glass",
+    "minecraft:glowstone_dust",
+    "maxmod:mana_gem"
+  ],
+  "result": {
+    "id": "maxmod:replay_crystal",
+    "count": 1
+  }
+}

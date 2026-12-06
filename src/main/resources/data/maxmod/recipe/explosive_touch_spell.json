@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:tnt",
+    "minecraft:amethyst_shard",
+    "maxmod:blood_gem",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:explosive_touch_spell",
+    "count": 1
+  }
+}

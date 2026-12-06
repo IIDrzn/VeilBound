@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stick",
+    "minecraft:copper_ingot",
+    "maxmod:magic_chalk",
+    "minecraft:phantom_membrane"
+  ],
+  "result": {
+    "id": "maxmod:curtain_stakes_projectile_screen",
+    "count": 2
+  }
+}

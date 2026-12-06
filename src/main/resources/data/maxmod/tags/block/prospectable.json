@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:coal_ores",
+    "#minecraft:copper_ores",
+    "#minecraft:iron_ores",
+    "#minecraft:gold_ores",
+    "#minecraft:redstone_ores",
+    "#minecraft:lapis_ores",
+    "#minecraft:diamond_ores",
+    "#minecraft:emerald_ores",
+    "maxmod:fire_gem_ore",
+    "maxmod:water_gem_ore",
+    "maxmod:wind_gem_ore",
+    "maxmod:earth_gem_ore",
+    "maxmod:spirit_gem_ore",
+    "maxmod:wither_gem_ore",
+    "maxmod:darkness_ore",
+    "minecraft:nether_quartz_ore",
+    "minecraft:ancient_debris",
+    "maxmod:mana_ore"
+  ]
+}

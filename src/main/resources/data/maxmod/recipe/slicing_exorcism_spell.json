@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_beam_spell",
+    "maxmod:blood_gem",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:slicing_exorcism_spell",
+    "count": 1
+  }
+}

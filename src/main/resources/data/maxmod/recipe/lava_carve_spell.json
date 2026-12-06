@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:earth_carve_spell",
+    "maxmod:lava_gem",
+    "minecraft:lava_bucket"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:lava_carve_spell",
+    "count": 1
+  }
+}

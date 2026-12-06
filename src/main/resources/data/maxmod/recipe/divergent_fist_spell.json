@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_gem",
+    "maxmod:fire_gem",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:divergent_fist_spell",
+    "count": 1
+  }
+}

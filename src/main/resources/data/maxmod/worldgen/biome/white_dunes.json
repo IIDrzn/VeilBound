@@ -1,0 +1,48 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.35,
+  "downfall": 0.0,
+  "spawners": {
+    "monster": [
+      {
+        "type": "maxmod:masked_hollow",
+        "weight": 68,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": [],
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "maxmod:bonewood"
+    ],
+    []
+  ],
+  "effects": {
+    "water_color": "#504270"
+  },
+  "attributes": {
+    "minecraft:visual/fog_color": "#384450",
+    "minecraft:visual/sky_color": "#11101e",
+    "minecraft:visual/water_fog_color": "#302044",
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000,
+        "block_search_extent": 8,
+        "offset": 2.0
+      }
+    }
+  }
+}

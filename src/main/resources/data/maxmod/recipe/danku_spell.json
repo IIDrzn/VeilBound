@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:menos_core",
+    "maxmod:adjuchas_fang",
+    "maxmod:earth_gem",
+    "minecraft:quartz"
+  ],
+  "result": {
+    "id": "maxmod:danku_spell",
+    "count": 1
+  }
+}

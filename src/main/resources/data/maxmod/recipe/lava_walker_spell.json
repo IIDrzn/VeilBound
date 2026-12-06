@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:lava_summon_spell",
+    "minecraft:magma_cream",
+    "minecraft:basalt"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:lava_walker_spell",
+    "count": 1
+  }
+}

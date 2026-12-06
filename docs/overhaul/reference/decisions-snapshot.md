@@ -1,0 +1,39 @@
+# Governing decisions and override register
+
+These are source-derived precedence decisions and explicitly approved amendments. Do not infer additional gameplay requirements beyond their authoritative scope. Original wording is retained in the page units for audit. Do not execute superseded wording.
+
+| Decision | Governing source | Superseded or constrained source |
+|---|---|---|
+| Matrix is phase 2, before discipline reworks | PDF pp. 34–36 | Tab 1 §3 pp. 2–3 old sequence; Tab 2 §2 p. 40 timing |
+| Remove Steal entirely; preserve unrelated medallions | Tab 1 §30 and final authority pp. 35–37 | Tab 9 §2.4 pp. 472–473 preserve/reclassify Steal |
+| Technique Fragments and Veil Matrix terminology; stable internal IDs | Tab 1 final authority pp. 35–37; Tab 2 rebrand | Older Scroll/Spellbook presentation terminology |
+| JEI owns crafting recipe presentation | Tab 1 final authority p. 36 | Tab 16 §13 p. 833 crafting recipe display; analogous older Codex instructions |
+| No new universal energy system or HUD; preserve actual existing internal mechanics | Tab 1 final authority p. 36 | Energy references in discipline specifications must be audited against source |
+| Revised Soul Reaper controls Mugetsu sealing and restoration; Quincy independent | Tab 1 final authority p. 36; Tab 11 | Conflicting broader Fullbring recovery or Quincy convergence instructions |
+| Tabs 18–20 continuous references, final reviews after disciplines | Tab 1 pp. 37–39 | Earlier instructions that defer assets or final integration until immediately after discipline reworks |
+| Preserve explicitly unchanged gameplay | Tab 1 pp. 35–37 | Do not infer gameplay changes from visual blueprints |
+| T11-AM01: revised Dangai / Mugetsu awakening; first successful release alone sacrifices powers; Complete Spiritual Restoration restores once-per-life use without further penalties or conventional cooldown | [Tab 11 T11-AM01](overhaul/11-soul-reaper.md), [Tab 12 integration](overhaul/12-fullbring.md), [Tab 19 profiles](overhaul/19-transformation-standards.md), [Tab 20 VFX](overhaul/20-technique-vfx-standards.md) | Original pp. 576–578, 588–589, 615–617 and any other legacy single-stage, single-use, repeat-sacrifice, hair-customization or conflicting visual instructions. Preserve original acquisition, first sealing, independent disciplines, ordinary Shikai/Bankai and unrelated global decisions. |
+| T14-AM01: Divine Ki branch and fourth Ki awakening (Rosé); persistent Divine Guidance authorization is creative/developer-only in Overhaul I; Shenron wish grants same flag in Overhaul II Tab 12 | [Tab 14 T14-AM01](overhaul/14-ki.md), [Tab 19 T19-AM02](overhaul/19-transformation-standards.md), [Tab 20 T20-AM02](overhaul/20-technique-vfx-standards.md) | Original pp. 731, 734, 777, 779–780 limits of three transformations, four profiles, 48 test combinations and no additions; extend only for approved branch. Preserve existing Ki profiles and all T11-AM01 requirements. |
+
+## T11-AM01 implementation authority
+
+The revised Tab 11 is the primary gameplay source. One shared existing awakening ID/mastery: first cast with original Tensa Zangetsu enters Dangai; recast or timeout executes identical Mugetsu. Initial successful release starts Fullbring. Mantle Trial restores the awakening; thereafter activation consumes availability for the current Minecraft life, legitimate death/respawn resets it, and no repeated power loss, seal, sacrifice, extra resource penalty, upkeep or conventional cooldown applies. No character customization system. Phase 11 produces models, textures, animations and VFX; Phase 12 integrates restoration; Phases 19–20 review actual visual output. Matrix uses a single contextual awakening entry and countdown as specified in Tab 11. Preserve all other authority rows. Register superseded and new atomic requirements in the existing implementation trackers; do not restart unrelated phases.
+
+## T14-AM01 implementation authority and deferred acquisition
+
+Overhaul I implements a persistent **Divine Guidance authorization flag**.
+
+- Creative testing commands can grant this authorization.
+- Ordinary survival players cannot obtain it yet.
+- All subsequent Divine Ki progression requirements are fully implemented.
+- Overhaul II connects Shenron's Divine Guidance wish to this authorization flag.
+
+This means implementing Dragon Balls later would not require rewriting Ki.
+
+Phase 14 completes the branch's gameplay, downstream progression, models, textures, animations, VFX, Matrix/Codex and developer testing. Use one persistent, permission-checked, idempotent server authorization service; no alternative survival acquisition. T14-AM01-DEP01 alone defers the actual Shenron wish integration to Overhaul II Tab 12. Do not depend on future Dragon Ball classes in Phase 14. Four mutually exclusive transformations/five profiles, original three unchanged. Phase 19/20 review, not production deferral. New balance values and mastery/recipe details in the amendment are proposed configurable defaults for review, not original PDF facts. Register affected requirements and dependencies, preserve original page IDs and previous Dangai/Mugetsu decisions; do not restart unrelated work.
+
+## Open audit issues
+- Tab 16 explicitly preserves existing Temporal VFX (pp. 834–835), while Tab 20 calls for visual improvements (pp. 1217–1219). Audit existing effects against global standards; do not redesign without resolving this scope conflict.
+- Tab 20 uses some alternate technique names (e.g. Flame Palm/Fire Palm, Wind Barrier/Air Barrier). Resolve by stable registry ID, not by adding duplicates.
+- Verify actual shader capabilities, internal energy mechanics, existing registries, storage rules, and all cross-discipline dependencies in source before implementation.
+- This register is not an exhaustive semantic conflict audit. Record newly discovered conflicts here and seek approval when the source does not resolve them.

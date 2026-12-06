@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:earth_gem",
+    "maxmod:rune_bone",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "id": "maxmod:mender_spell",
+    "count": 1
+  }
+}

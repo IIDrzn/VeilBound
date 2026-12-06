@@ -1,0 +1,23 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:elder_sanctuary",
+      "weight": 1
+    },
+    {
+      "structure": "maxmod:vanguard_landing",
+      "weight": 1
+    },
+    {
+      "structure": "maxmod:frieza_flagship",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 18,
+    "separation": 8,
+    "salt": 9273764,
+    "spread_type": "linear"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:water_bullet",
+    "maxmod:steam_beam",
+    "maxmod:black_flash",
+    "maxmod:hamon_barrage"
+  ]
+}

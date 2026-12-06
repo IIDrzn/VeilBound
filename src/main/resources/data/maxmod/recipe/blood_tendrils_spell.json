@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_gem",
+    "maxmod:blood_gem",
+    "maxmod:blood_gem",
+    "maxmod:blood_gem"
+  ],
+  "result": {
+    "id": "maxmod:blood_tendrils_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,947 @@
+{
+  "full_power_getsuga": {
+    "objective": "HIT"
+  },
+  "fire_palm": {
+    "objective": "HIT",
+    "requires": [
+      "fireball:15"
+    ]
+  },
+  "flame_blade": {
+    "objective": "HIT",
+    "requires": [
+      "fire_palm:15"
+    ]
+  },
+  "flame_shield": {
+    "objective": "GUARD",
+    "requires": [
+      "flame_blade:50"
+    ]
+  },
+  "steam_split": {
+    "objective": "HIT",
+    "requires": [
+      "steam_beam:15"
+    ]
+  },
+  "steam_veil": {
+    "objective": "CAST",
+    "requires": [
+      "steam_beam:50"
+    ]
+  },
+  "pressure_release": {
+    "objective": "HIT",
+    "requires": [
+      "steam_split:50"
+    ]
+  },
+  "steam_beam": {
+    "objective": "HIT",
+    "requires": [
+      "fireball:50",
+      "water_bullets:50"
+    ]
+  },
+  "fire_clone": {
+    "objective": "HIT",
+    "requires": [
+      "flame_mirage:15"
+    ]
+  },
+  "flame_mirage": {
+    "objective": "COUNTER"
+  },
+  "infernal_manifestation": {
+    "objective": "AWAKENING"
+  },
+  "thunder_ascension": {
+    "objective": "CONTROL_FORM",
+    "requires": [
+      "lightning_fist:250",
+      "kirin:50"
+    ]
+  },
+  "gravity_sovereign": {
+    "objective": "CONTROL_FORM",
+    "requires": [
+      "ultimate_planetary_ball:120",
+      "spiritual_pressure:120"
+    ]
+  },
+  "fireball": {
+    "objective": "HIT"
+  },
+  "water_bullets": {
+    "objective": "HIT"
+  },
+  "air_gust": {
+    "objective": "HIT"
+  },
+  "ki_blast": {
+    "objective": "HIT"
+  },
+  "bala": {
+    "objective": "HIT"
+  },
+  "sonido": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "bala:15"
+    ]
+  },
+  "gran_rey_cero": {
+    "objective": "HIT",
+    "requires": [
+      "cero:120"
+    ]
+  },
+  "cero": {
+    "objective": "HIT",
+    "requires": [
+      "bala:50",
+      "pesquisa"
+    ]
+  },
+  "updraft": {
+    "objective": "TRAVERSE"
+  },
+  "water_pillar": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "water_walking:50"
+    ]
+  },
+  "water_summon": {
+    "objective": "FILL",
+    "requires": [
+      "water_bullets:15"
+    ]
+  },
+  "waterlung": {
+    "objective": "TRAVERSE"
+  },
+  "water_tentacles": {
+    "objective": "HIT",
+    "requires": [
+      "water_pillar:15"
+    ]
+  },
+  "blood_tendrils": {
+    "objective": "TENDRILS",
+    "requires": [
+      "blood_beam:15"
+    ]
+  },
+  "water_prison": {
+    "objective": "BIND",
+    "requires": [
+      "water_tentacles:50"
+    ]
+  },
+  "tidal_wave": {
+    "objective": "HIT",
+    "requires": [
+      "water_prison:120"
+    ]
+  },
+  "ice_make_lance": {
+    "objective": "CAST",
+    "requires": [
+      "water_bullets"
+    ]
+  },
+  "rock_throw": {
+    "objective": "HIT",
+    "requires": [
+      "mud_wall:15"
+    ]
+  },
+  "mud_wall": {
+    "objective": "BUILD"
+  },
+  "stone_walk": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "earth_carve:15"
+    ]
+  },
+  "earth_carve": {
+    "objective": "EXCAVATE"
+  },
+  "earth_prison": {
+    "objective": "BUILD",
+    "requires": [
+      "mud_wall:50",
+      "earth_carve:15"
+    ]
+  },
+  "ore_extract": {
+    "objective": "EXTRACT",
+    "requires": [
+      "earth_carve:15"
+    ]
+  },
+  "ore_smelt": {
+    "objective": "PROCESS",
+    "requires": [
+      "ore_extract:15"
+    ]
+  },
+  "lava_summon": {
+    "objective": "FILL",
+    "requires": [
+      "earth_carve:15"
+    ]
+  },
+  "lava_walker": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "lava_summon:15"
+    ]
+  },
+  "lava_throw": {
+    "objective": "HIT",
+    "requires": [
+      "rock_throw:50"
+    ]
+  },
+  "lava_carve": {
+    "objective": "EXCAVATE",
+    "requires": [
+      "earth_carve:50",
+      "lava_throw:15"
+    ]
+  },
+  "lava_prison": {
+    "objective": "BUILD",
+    "requires": [
+      "earth_prison:15",
+      "lava_throw:50"
+    ]
+  },
+  "floor_is_lava": {
+    "objective": "MELT"
+  },
+  "air_fist": {
+    "objective": "HIT",
+    "requires": [
+      "air_gust:15"
+    ]
+  },
+  "air_vortex": {
+    "objective": "HIT",
+    "requires": [
+      "air_gust:50",
+      "air_fist:15"
+    ]
+  },
+  "air_barrier": {
+    "objective": "DEFLECT"
+  },
+  "air_walk": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "air_barrier:15"
+    ]
+  },
+  "tornado": {
+    "objective": "HIT",
+    "requires": [
+      "air_gust:120",
+      "air_vortex:15"
+    ]
+  },
+  "tri_tornado": {
+    "objective": "HIT",
+    "requires": [
+      "tornado:15"
+    ]
+  },
+  "mega_tornado": {
+    "objective": "HIT",
+    "requires": [
+      "tornado:50",
+      "tri_tornado:50"
+    ]
+  },
+  "soundwave_disruption": {
+    "objective": "CAST",
+    "requires": [
+      "air_gust:15",
+      "air_fist:15",
+      "air_barrier:15"
+    ]
+  },
+  "kamehameha_quick": {
+    "objective": "HIT",
+    "mastery": {
+      "m2": 12,
+      "m3": 30,
+      "m4": 72,
+      "m5": 120,
+      "interval_ticks": 600
+    },
+    "requires": [
+      "ki_blast:50"
+    ]
+  },
+  "destructo_disc_quick": {
+    "objective": "HIT",
+    "requires": [
+      "ki_blast:50"
+    ]
+  },
+  "destructo_disc": {
+    "objective": "HIT",
+    "requires": [
+      "destructo_disc_quick:120",
+      "ki_flight"
+    ]
+  },
+  "special_beam_cannon": {
+    "objective": "HIT",
+    "requires": [
+      "kamehameha_quick:30"
+    ]
+  },
+  "instant_transmission": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "ki_flight:120"
+    ]
+  },
+  "dragon_fist": {
+    "objective": "CAST",
+    "requires": [
+      "kamehameha_quick",
+      "ki_blast:50"
+    ]
+  },
+  "super_nova": {
+    "objective": "HIT",
+    "requires": [
+      "fireball:250"
+    ]
+  },
+  "final_explosion": {
+    "objective": "CAST",
+    "requires": [
+      "super_saiyan:50"
+    ]
+  },
+  "legendary_super_saiyan": {
+    "objective": "CAST",
+    "requires": [
+      "super_saiyan:120"
+    ]
+  },
+  "cero_doble": {
+    "objective": "HIT",
+    "requires": [
+      "cero:50",
+      "hierro"
+    ]
+  },
+  "hierro": {
+    "objective": "DEFLECT",
+    "requires": [
+      "pesquisa"
+    ]
+  },
+  "caja_negacion": {
+    "objective": "CAST",
+    "requires": [
+      "hierro:120",
+      "gran_rey_cero"
+    ]
+  },
+  "garganta_echo": {
+    "objective": "CAST",
+    "requires": [
+      "pesquisa:120"
+    ]
+  },
+  "hainawa": {
+    "objective": "RESTRAIN",
+    "requires": [
+      "flash_step:15"
+    ]
+  },
+  "danku": {
+    "objective": "DEFLECT",
+    "requires": [
+      "hainawa:50"
+    ]
+  },
+  "flash_step": {
+    "objective": "TRAVERSE"
+  },
+  "bringer_light": {
+    "objective": "TRAVERSE"
+  },
+  "fullbring_mantle": {
+    "objective": "HIT"
+  },
+  "hollowfication": {
+    "objective": "CAST",
+    "requires": [
+      "flash_step",
+      "bala"
+    ]
+  },
+  "cursed_energy": {
+    "objective": "HIT",
+    "mastery": {
+      "m2": 4,
+      "m3": 14,
+      "m4": 24,
+      "m5": 34,
+      "interval_ticks": 20
+    }
+  },
+  "cleave": {
+    "objective": "HIT"
+  },
+  "dismantle": {
+    "objective": "HIT"
+  },
+  "boogie_woogie": {
+    "objective": "CAST",
+    "requires": [
+      "cursed_energy"
+    ]
+  },
+  "reverse_cursed_technique": {
+    "objective": "HEAL",
+    "requires": [
+      "cursed_energy"
+    ],
+    "requires_one_of": [
+      "divergent_fist:50",
+      "boogie_woogie:600",
+      "infinity:120",
+      "blue:50",
+      "reversal_red:50",
+      "hollow_purple:270"
+    ]
+  },
+  "blue": {
+    "objective": "PULL",
+    "requires": [
+      "infinity:90"
+    ]
+  },
+  "reversal_red": {
+    "objective": "HIT_OR_COMBO",
+    "requires": [
+      "blue:15",
+      "reverse_cursed_technique:600"
+    ]
+  },
+  "hollow_purple": {
+    "objective": "HIT",
+    "requires": [
+      "blue:120",
+      "reversal_red:120"
+    ]
+  },
+  "infinity": {
+    "objective": "CAST",
+    "requires": [
+      "cursed_energy"
+    ],
+    "requires_one_of": [
+      "divergent_fist:50",
+      "boogie_woogie:600",
+      "reverse_cursed_technique:600",
+      "blue:50",
+      "reversal_red:50",
+      "hollow_purple:270"
+    ]
+  },
+  "blood_beam": {
+    "objective": "HIT",
+    "requires": [
+      "crimson_edge:15"
+    ]
+  },
+  "crimson_edge": {
+    "objective": "HIT"
+  },
+  "crimson_binding": {
+    "objective": "RESTRAIN",
+    "requires": [
+      "blood_tendrils:15"
+    ]
+  },
+  "slicing_exorcism": {
+    "objective": "HIT",
+    "requires": [
+      "crimson_edge:50"
+    ]
+  },
+  "crimson_bloom": {
+    "objective": "HIT",
+    "requires": [
+      "crimson_binding:50",
+      "blood_beam:50"
+    ]
+  },
+  "centipede": {
+    "objective": "HIT",
+    "requires": [
+      "blood_tendrils:120"
+    ]
+  },
+  "gravity_grasp": {
+    "objective": "DISPLACE"
+  },
+  "increase_gravity": {
+    "objective": "HIT",
+    "requires": [
+      "gravity_grasp:15"
+    ]
+  },
+  "reverse_gravity": {
+    "objective": "HIT",
+    "requires": [
+      "gravity_grasp:50",
+      "increase_gravity:15"
+    ]
+  },
+  "rotate_gravity": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "reverse_gravity:50"
+    ]
+  },
+  "repel_all": {
+    "objective": "HIT",
+    "requires": [
+      "increase_gravity:50"
+    ]
+  },
+  "spiritual_pressure": {
+    "objective": "SLOW",
+    "requires": [
+      "increase_gravity:50",
+      "reverse_gravity:50"
+    ]
+  },
+  "ultimate_planetary_ball": {
+    "objective": "HIT",
+    "requires": [
+      "spiritual_pressure:120"
+    ]
+  },
+  "time_slow": {
+    "objective": "SLOW"
+  },
+  "time_accelerate": {
+    "objective": "ACCELERATE",
+    "requires": [
+      "time_slow:50"
+    ]
+  },
+  "accelerated_aging": {
+    "objective": "HIT",
+    "requires": [
+      "time_slow:50",
+      "time_accelerate:15"
+    ]
+  },
+  "time_stop_condensed": {
+    "objective": "CAST",
+    "requires": [
+      "time_slow:120",
+      "time_accelerate:120"
+    ]
+  },
+  "the_world": {
+    "objective": "CAST",
+    "requires": [
+      "time_stop_condensed:120"
+    ]
+  },
+  "shadow_sneak": {
+    "objective": "EVADE"
+  },
+  "rift_pin": {
+    "objective": "HIT"
+  },
+  "intangibility": {
+    "objective": "CAST"
+  },
+  "susano_form": {
+    "objective": "SUSANOO_COMBAT",
+    "requires": [
+      "kamui:300"
+    ]
+  },
+  "shadow_clone_jutsu": {
+    "objective": "CAST",
+    "requires": [
+      "shadow_sneak:50"
+    ]
+  },
+  "recall": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "waymark"
+    ]
+  },
+  "guiding_light": {
+    "objective": "CAST",
+    "requires": [
+      "waylight:15"
+    ]
+  },
+  "waylight": {
+    "objective": "LIGHT"
+  },
+  "featherfall": {
+    "objective": "TRAVERSE"
+  },
+  "blood_suck": {
+    "objective": "DRAIN"
+  },
+  "freezing_grasp": {
+    "objective": "HIT"
+  },
+  "hamon_overdrive": {
+    "objective": "HIT"
+  },
+  "water_walking": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "waterlung:15"
+    ]
+  },
+  "cleanse": {
+    "objective": "CLEANSE"
+  },
+  "mender": {
+    "objective": "REPAIR"
+  },
+  "suture": {
+    "objective": "HEAL"
+  },
+  "ki_flight": {
+    "objective": "TRAVERSE",
+    "requires": [
+      "ki_blast:15"
+    ]
+  },
+  "solar_flare": {
+    "objective": "HIT",
+    "requires": [
+      "ki_blast:15"
+    ]
+  },
+  "super_saiyan": {
+    "objective": "HIT"
+  },
+  "ultra_instinct": {
+    "objective": "DODGE",
+    "requires": [
+      "ki_flight:50",
+      "solar_flare:50"
+    ]
+  },
+  "crescent_fang": {
+    "objective": "HIT"
+  },
+  "cross_fang": {
+    "objective": "HIT"
+  },
+  "lightning_bolt": {
+    "objective": "HIT"
+  },
+  "chain_lightning": {
+    "objective": "HIT",
+    "requires": [
+      "lightning_bolt:15"
+    ]
+  },
+  "lightning_fist": {
+    "objective": "HIT",
+    "requires": [
+      "chain_lightning:15"
+    ]
+  },
+  "lightning_cloak": {
+    "objective": "HIT",
+    "requires": [
+      "lightning_fist:50"
+    ]
+  },
+  "chidori": {
+    "objective": "HIT",
+    "requires": [
+      "lightning_fist:50",
+      "lightning_bolt:50"
+    ]
+  },
+  "kirin": {
+    "objective": "HIT",
+    "requires": [
+      "chidori:50"
+    ]
+  },
+  "raigo": {
+    "objective": "HIT",
+    "requires": [
+      "kirin:50"
+    ]
+  },
+  "heilig_bogen": {
+    "objective": "HIT"
+  },
+  "blut_vene": {
+    "objective": "DEFLECT",
+    "requires": [
+      "heilig_bogen"
+    ]
+  },
+  "blut_arterie": {
+    "objective": "INFUSE",
+    "requires": [
+      "blut_vene:15"
+    ]
+  },
+  "ransotengai": {
+    "objective": "MARIONETTE",
+    "requires": [
+      "heilig_bogen:15",
+      "blut_vene:15"
+    ]
+  },
+  "vollstandig": {
+    "objective": "CONTROL_FORM",
+    "requires": [
+      "heilig_bogen:50",
+      "blut_vene:50",
+      "blut_arterie:50"
+    ]
+  },
+  "antithesis": {
+    "objective": "REVERSE",
+    "requires": [
+      "vollstandig:50"
+    ]
+  },
+  "divergent_fist": {
+    "objective": "HIT",
+    "requires": [
+      "cursed_energy"
+    ]
+  },
+  "kamehameha": {
+    "objective": "BOSS",
+    "requires": [
+      "kamehameha_quick:120"
+    ]
+  },
+  "spirit_ball": {
+    "objective": "BOSS"
+  },
+  "mugetsu": {
+    "objective": "FULLBRING_RECOVERY"
+  },
+  "decay_grasp": {
+    "objective": "RESTRAIN"
+  },
+  "black_whip": {
+    "objective": "TRAVERSE"
+  },
+  "waymark": {
+    "objective": "ANCHOR"
+  },
+  "prospector": {
+    "objective": "DETECT"
+  },
+  "pesquisa": {
+    "objective": "DETECT"
+  },
+  "zoltraak": {
+    "objective": "HIT"
+  },
+  "senbonzakura_kageyoshi": {
+    "objective": "HIT"
+  },
+  "hollow_rebirth": {
+    "objective": "REBIRTH"
+  },
+  "till_the_world": {
+    "objective": "TILL"
+  },
+  "explosive_touch": {
+    "objective": "IMPRINT"
+  },
+  "lock_on": {
+    "objective": "DISCOVER"
+  },
+  "black_flame_attunement": {
+    "objective": "DISCOVER"
+  },
+  "speed_demon": {
+    "objective": "HIT",
+    "requires": [
+      "flame_blade:15"
+    ]
+  },
+  "kamui": {
+    "objective": "KAMUI_TIME",
+    "requires": [
+      "phase_drop:200"
+    ],
+    "mastery": {
+      "m2": 300,
+      "m3": 900,
+      "m4": 1800,
+      "m5": 3600,
+      "interval_ticks": 20
+    }
+  },
+  "phase_drop": {
+    "objective": "RESTRAIN",
+    "requires": [
+      "intangibility:15"
+    ]
+  },
+  "fuga": {
+    "objective": "HIT"
+  },
+  "flame_resistance": {
+    "objective": "HEAT_EXPOSURE",
+    "mastery": {
+      "m2": 2400,
+      "m3": 6000,
+      "m4": 18000,
+      "m5": 36000,
+      "interval_ticks": 20
+    }
+  },
+  "infernal_heart": {
+    "objective": "WARM_CAST"
+  },
+  "feather_body": {
+    "objective": "AIRBORNE",
+    "mastery": {
+      "m2": 2400,
+      "m3": 6000,
+      "m4": 18000,
+      "m5": 36000,
+      "interval_ticks": 20
+    }
+  },
+  "aerodynamic": {
+    "objective": "MOMENTUM"
+  },
+  "black_infernal_manifestation": {
+    "objective": "AWAKENING"
+  },
+  "spiritual_potential": {
+    "objective": "DISCOVER"
+  },
+  "hakai": {
+    "objective": "HIT",
+    "requires": [],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "divine_ki": {
+    "objective": "HIT",
+    "requires": [
+      "ki_blast:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "god_split_cut": {
+    "objective": "HIT",
+    "requires": [
+      "divine_ki"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "black_kamehameha": {
+    "objective": "HIT",
+    "requires": [
+      "divine_ki:15",
+      "god_split_cut:15",
+      "kamehameha_quick:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "super_saiyan_rose": {
+    "objective": "AWAKENING",
+    "requires": [
+      "divine_ki:50",
+      "god_split_cut:50",
+      "black_kamehameha:50",
+      "super_saiyan:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "divine_energy_scythe": {
+    "objective": "HIT",
+    "requires": [
+      "super_saiyan_rose:15",
+      "god_split_cut:120"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "divine_rift": {
+    "objective": "HIT",
+    "requires": [
+      "super_saiyan_rose:50",
+      "divine_energy_scythe:50",
+      "black_kamehameha:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  }
+}

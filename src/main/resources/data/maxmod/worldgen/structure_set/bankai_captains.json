@@ -1,0 +1,27 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:cherry_blossom_estate",
+      "weight": 1
+    },
+    {
+      "structure": "maxmod:serpent_shrine",
+      "weight": 1
+    },
+    {
+      "structure": "maxmod:silent_pavilion",
+      "weight": 1
+    },
+    {
+      "structure": "maxmod:frozen_citadel",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 48,
+    "separation": 15,
+    "salt": 22168213,
+    "spread_type": "linear"
+  }
+}

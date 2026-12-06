@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "maxmod:block/observatory_core"
+    },
+    "lit=true": {
+      "model": "maxmod:block/observatory_core_lit"
+    }
+  }
+}

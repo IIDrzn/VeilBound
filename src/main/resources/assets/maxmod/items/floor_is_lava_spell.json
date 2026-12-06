@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "maxmod:item/floor_is_lava_spell"
+  }
+}

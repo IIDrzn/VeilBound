@@ -1,0 +1,19 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:sternritter_sanctum",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 32,
+    "separation": 10,
+    "salt": 190081772,
+    "spread_type": "linear",
+    "exclusion_zone": {
+      "other_set": "minecraft:end_cities",
+      "chunk_count": 4
+    }
+  }
+}

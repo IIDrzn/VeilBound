@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:water_gem",
+    "maxmod:water_gem",
+    "maxmod:earth_gem",
+    "minecraft:kelp"
+  ],
+  "result": {
+    "id": "maxmod:water_prison_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["maxmod:wind_gem", "minecraft:feather", "minecraft:paper"],
+  "result": { "id": "maxmod:featherfall_spell" }
+}

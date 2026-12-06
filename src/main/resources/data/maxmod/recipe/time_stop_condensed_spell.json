@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:darkness_gem",
+    "minecraft:clock",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:time_stop_condensed_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "ingredients": [
+    "maxmod:thunder_gem",
+    "maxmod:thunder_gem",
+    "minecraft:iron_chain",
+    "minecraft:iron_chain",
+    "minecraft:iron_chain"
+  ],
+  "result": {
+    "id": "maxmod:chain_lightning_spell",
+    "count": 1
+  },
+  "type": "minecraft:crafting_shapeless"
+}

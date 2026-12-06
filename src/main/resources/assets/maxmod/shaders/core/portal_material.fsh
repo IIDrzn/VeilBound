@@ -1,0 +1,361 @@
+#version 330
+
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:globals.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+
+in vec3 viewPosition;
+in vec4 portalProjection;
+in vec2 surfaceUV;
+in vec4 surfaceColor;
+in float sphericalVertexDistance;
+in float cylindricalVertexDistance;
+out vec4 fragColor;
+
+// Follow the eye ray through a plane parallel to the surface. Derivatives map
+// a displacement in view space back into the material's continuous UV space.
+vec2 rayTravel(vec2 materialUV) {
+    vec3 dx = dFdx(viewPosition);
+    vec3 dy = dFdy(viewPosition);
+    vec2 ux = dFdx(materialUV);
+    vec2 uy = dFdy(materialUV);
+    vec3 area = cross(dx, dy);
+    float areaSquared = dot(area, area);
+    if (areaSquared < 1e-20) return vec2(0.0);
+    vec3 normal = area * inversesqrt(areaSquared);
+    vec3 ray = normalize(viewPosition);
+    if (dot(normal, ray) > 0.0) normal = -normal;
+    vec3 travel = ray / max(-dot(normal, ray), 0.34) + normal;
+    return clamp((ux * dot(cross(travel, dy), area) + uy * dot(cross(dx, travel), area)) / areaSquared,
+            vec2(-4.0), vec2(4.0));
+}
+
+float portalLayers(vec2 projected, vec2 travel, vec2 materialUV) {
+    float light = 0.0;
+    for (int i = 0; i < 5; ++i) {
+        float layer = float(i);
+        float angle = layer * 2.399963;
+        float depth = (layer + 1.0) * (layer + 1.0) / 25.0;
+        mat2 turn = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+#ifdef DIVERGENT_FIST
+        // Azimuth wraps once around the fist, so both sides of the seam sample the same field.
+        float azimuth = materialUV.x * 6.283185;
+        vec2 wrap = vec2(sin(azimuth), cos(azimuth)) * 0.16 + vec2(0.0, materialUV.y * 0.30);
+        vec2 uv = turn * (wrap + projected * (1.7 + layer * 0.48) + travel * depth * 0.44);
+        uv += vec2(-0.31 - layer * 0.19, 0.24 + layer * 0.14) * GameTime * 80.0;
+        float strand = smoothstep(0.52, 0.95, texture(Sampler1, uv).r);
+        light += strand * (0.60 - layer * 0.065);
+#else
+        vec2 uv = turn * (materialUV * 0.27 + projected * (2.1 + layer * 1.35)
+                + travel * depth * 3.8);
+        uv += vec2(0.04 + layer * 0.034, -0.08 - layer * 0.038) * GameTime * 80.0;
+        float point = smoothstep(0.11, 0.64, texture(Sampler1, uv).b);
+        light += point * (0.48 - layer * 0.056);
+#endif
+    }
+    return light;
+}
+
+#ifdef DIVERGENT_FIST
+vec4 fistFlame(vec2 projected) {
+    const vec3 ink = vec3(0.009, 0.010, 0.021);
+    // The detached meshes reserve negative V and sample the same flame as the hands.
+    bool detached = surfaceUV.y < 0.0;
+    float v = detached ? 0.91 - 0.36 * (-1.0 - surfaceUV.y) : surfaceUV.y;
+    vec2 materialUV = vec2(surfaceUV.x, v);
+    float underside = clamp((v - 1.0) * 4.0, 0.0, 1.0);
+    vec4 mask = texture(Sampler0, vec2(materialUV.x, min(v, 0.94)));
+    float depth = portalLayers(projected, rayTravel(materialUV) * (1.0 - 0.60 * underside), materialUV);
+    if (mask.a < 0.025) discard;
+    float inkEdge = smoothstep(0.25, 0.68, mask.r);
+    float bottom = mix(inkEdge, 1.0, underside);
+    float wave = max(mask.g * 0.80, mask.b * 0.54);
+    float glow = smoothstep(0.28, 0.98, wave + depth * 0.60) * bottom;
+    glow = mix(glow, glow * 0.65 + 0.21, underside);
+    vec3 fire = mix(surfaceColor.rgb * 0.40, mix(surfaceColor.rgb, vec3(1.0), depth * 0.39), glow);
+    bool crimson = surfaceColor.r > surfaceColor.b * 1.5;
+    if (crimson) {
+        vec3 core = vec3(.031, .012, .022);
+        vec3 dark = vec3(.24, .021, .075);
+        vec3 red = vec3(.62, .071, .20);
+        vec3 highlight = vec3(.93, .19, .32);
+        float filament = smoothstep(.70, .98, glow);
+        vec3 energy = mix(dark, red, smoothstep(.22, .83, glow));
+        energy = mix(energy, highlight, filament * .57);
+        return vec4(mix(core, energy, glow), mask.a * surfaceColor.a);
+    }
+    return vec4(mix(ink, fire, glow), mask.a * surfaceColor.a);
+}
+#endif
+
+#ifdef ENERGY_FLOW
+vec4 flowingEnergy(vec2 projected) {
+    // Beam cores use a separate UV band to stay solid under the moving shells.
+    if (surfaceUV.x >= 2.0) return surfaceColor;
+    vec2 travel = rayTravel(surfaceUV);
+    float streaks = 0.0;
+    float clock = GameTime * 140.0;
+    for (int i = 0; i < 3; ++i) {
+        float band = float(i);
+        vec2 shift = travel * (0.035 + band * band * 0.052) + projected * (0.15 + band * 0.21);
+        vec2 uv = vec2((surfaceUV.x + shift.x) * (3.0 + band),
+                (surfaceUV.y + shift.y) * (0.78 + band * 0.41) - clock * (0.7 + band * 0.4));
+        uv.x += 0.16 * sin(uv.y * 4.8 + band * 4.0);
+        streaks += smoothstep(0.45, 0.83, texture(Sampler1, uv).r) * (0.49 - 0.09 * band);
+    }
+    float grain = texture(Sampler0, surfaceUV + vec2(0.0, -clock * 0.27)).r;
+    vec3 rgb = surfaceColor.rgb * (0.42 + 0.40 * grain + 0.65 * streaks);
+    // Dark materials retain a black body, with their colored channels carrying the current.
+    return vec4(rgb, surfaceColor.a * (0.48 + 0.50 * streaks));
+}
+#endif
+
+#ifdef RIFT_DEPTH
+vec4 riftDepth(vec2 projected) {
+    vec2 travel = rayTravel(surfaceUV);
+    vec2 centered = 2.0 * surfaceUV - 1.0;
+    float depth = portalLayers(projected, travel, surfaceUV);
+    float radius = length(centered);
+    float angle = atan(centered.y, centered.x + 0.0001);
+    float swirl = 0.5 + 0.5 * sin(angle * 4.0 + radius * 14.0 - GameTime * 1900.0);
+    vec2 warped = centered * (0.88 + radius * radius * 0.38) + travel * 0.055;
+    float cloud = texture(Sampler0, warped * 0.73 + vec2(GameTime * 44.0, -GameTime * 28.0)).r;
+    float strength = 0.22 + cloud * 0.36 + depth * 2.4 + pow(swirl, 5.0) * 0.18;
+    return vec4(vec3(0.010, 0.008, 0.019) + surfaceColor.rgb * strength, surfaceColor.a);
+}
+#endif
+
+#ifdef VANILLA_WATER
+vec4 waterSprite(sampler2D sprite, float ticksPerFrame) {
+    ivec2 sheet = textureSize(sprite, 0);
+    int size = sheet.x;
+    int frames = max(1, sheet.y / size);
+    int frame = int(mod(floor(GameTime * 24000.0 / ticksPerFrame + .01), float(frames)));
+    ivec2 pixel = ivec2(fract(surfaceUV) * float(size));
+    return texelFetch(sprite, pixel + ivec2(0, frame * size), 0);
+}
+#endif
+
+void main() {
+    vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
+#ifdef DIVERGENT_FIST
+    vec4 color = fistFlame(projected);
+#elif defined(MUGETSU_WAVE)
+    vec2 travel = rayTravel(surfaceUV);
+    float phase = GameTime * 195.0;
+    vec2 flow = surfaceUV + vec2(-phase * .66, phase * .17);
+    float shell = texture(Sampler0, fract(flow + travel * .045)).r;
+    vec2 interior = vec2(flow.x * .71 + flow.y * .29, flow.y * 1.67 - flow.x * .16);
+    float current = texture(Sampler1, fract(interior + travel * .16 + projected * .23)).r;
+    float slip = texture(Sampler1, fract(vec2(-flow.y, flow.x) * 1.36 + travel * .31 - phase * .11)).g;
+    float vein = smoothstep(.39, .90, current * .73 + slip * .52);
+    float silverRole = smoothstep(.19, .78, surfaceColor.r);
+    vec3 mantle = mix(vec3(.012, .012, .027), vec3(.107, .106, .16), (shell * .52 + vein * .29));
+    vec3 silver = mix(vec3(.20, .22, .28), vec3(.87, .88, .95), vein);
+    vec4 color = vec4(mix(mantle, silver, silverRole), surfaceColor.a * mix(.94, .48 + vein * .51, silverRole));
+#elif defined(MUGETSU_FIRE)
+    float phase = GameTime * 428.0;
+    float turn = surfaceUV.x * 6.283185;
+    float height = surfaceUV.y;
+    vec2 view = rayTravel(surfaceUV);
+    vec2 flow = vec2(cos(turn), sin(turn)) * .27 + vec2(height * .48 + sin(height * 12.0 - phase) * .16,
+            -height * .78 + phase * .44);
+    float mantle = texture(Sampler0, fract(flow + view * .035)).r;
+    float veins = texture(Sampler1, fract(flow * vec2(1.62, 1.05) + view * .146
+            + projected * .47 + vec2(phase * -.17, 0.0))).r;
+    float filaments = texture(Sampler1, fract(flow * 2.12 + view * .26 - vec2(0.0, phase * .32))).g;
+    float density = smoothstep(.11 + height * .16, .61 + height * .14, mantle * .74 + veins * .33);
+    float spine = smoothstep(.67, .91, veins * .58 + filaments * .66) * density;
+    float edge = smoothstep(.47, .86, mantle) * (1.0 - height * .54);
+    vec3 ink = vec3(.011, .012, .025) + surfaceColor.rgb * .055;
+    vec3 body = mix(ink, vec3(.23, .25, .39), edge * .83);
+    vec3 tone = mix(body, vec3(.79, .84, 1.0), spine * .94);
+    float breakup = 1.0 - smoothstep(.68, 1.0, height + .05 * sin(turn * 3.0 - phase));
+    vec4 color = vec4(tone, surfaceColor.a * breakup * max(spine, density * .91));
+#elif defined(FIRE_CURRENT) || defined(FIRE_PLUME) || defined(FUGA_FLAME)
+    vec2 travel = rayTravel(surfaceUV);
+    float phase = GameTime * 350.0;
+    float tongues = 0.0;
+    for (int i = 0; i < 3; ++i) {
+        float band = float(i);
+        vec2 uv = (surfaceUV + travel * (0.024 + band * 0.043))
+                * vec2(1.04 + band * 0.27, 0.64 + band * 0.33);
+        uv.x += (0.12 + band * 0.039) * sin(surfaceUV.y * (6.0 + band) - phase + band * 2.1);
+        uv.y -= phase * (0.44 + band * 0.17);
+        float field = i == 0 ? texture(Sampler0, fract(uv)).r : texture(Sampler1, fract(uv)).r;
+        tongues += smoothstep(0.28, 0.85, field) * (0.57 - band * 0.12);
+    }
+    #if defined(FIRE_PLUME) || defined(FUGA_FLAME)
+    for (int i = 0; i < 2; ++i) {
+        float depth = float(i);
+        vec2 uv = surfaceUV * vec2(1.45 + depth * 0.5, 1.08 + depth * 0.21)
+                + travel * (0.075 + depth * 0.11) + projected * (0.31 + 0.49 * depth);
+        uv.x += 0.23 * sin(surfaceUV.y * 8.0 - phase * 1.12 + depth * 3.0);
+        uv.y -= phase * (0.91 + depth * 0.35);
+        tongues += smoothstep(0.45, 0.91, texture(Sampler0, fract(uv)).r) * (0.4 - depth * 0.12);
+    }
+    #endif
+    vec3 base = surfaceColor.rgb;
+    bool blackFlame = base.b > base.r * 1.15;
+    vec3 hot = blackFlame ? mix(base, vec3(0.72, 0.38, 1.0), 0.36)
+                         : mix(base, vec3(1.0, 0.84, 0.67), 0.49);
+    vec4 color = vec4(mix(base * 0.39, hot, smoothstep(0.17, 1.03, tongues)),
+            surfaceColor.a * (0.45 + 0.55 * smoothstep(0.18, 0.78, tongues)));
+#if defined(FIRE_PLUME) || defined(FUGA_FLAME)
+    float rise = surfaceUV.y;
+    float breakup = smoothstep(0.08 + rise * 0.32, 0.70, tongues);
+    color.a *= (1.0 - smoothstep(0.58, 1.0, rise)) * breakup;
+#endif
+#ifdef FUGA_FLAME
+    vec2 veinUV = vec2(surfaceUV.x * 1.18 + 0.19 * sin(rise * 11.0 - phase * 1.7), rise * 0.76 - phase * 1.06);
+    float outer = texture(Sampler0, fract(veinUV + travel * 0.045)).r;
+    float inner = texture(Sampler1, fract(veinUV * vec2(1.72, 1.52) + travel * 0.18 + projected * 0.31)).r;
+    float vein = smoothstep(0.53, 0.84, outer * 0.69 + inner * 0.46);
+    float ash = smoothstep(0.22, 0.59, outer);
+    vec3 body = blackFlame ? vec3(0.022, 0.008, 0.038) : vec3(0.35, 0.033, 0.008);
+    vec3 emission = blackFlame ? vec3(0.73, 0.47, 1.0) : vec3(1.0, 0.82, 0.30);
+    color.rgb = mix(body, base, ash) * (0.66 + tongues * 0.31);
+    color.rgb = mix(color.rgb, emission, vein * 0.94);
+    color.a *= 0.38 + 0.62 * max(vein, ash);
+#endif
+#elif defined(MAGMA_CURRENT)
+    vec3 magma = texture(Sampler0, surfaceUV).rgb;
+    float heat = texture(Sampler1, surfaceUV * 0.94 + vec2(0.0, -GameTime * 19.0)).r;
+    vec4 color = vec4(magma * (0.91 + 0.44 * heat) * (0.65 + 0.35 * max(surfaceColor.r, 0.4)), surfaceColor.a);
+#elif defined(VANILLA_WATER)
+    // White geometry uses flowing water. The Oceanic Path marks its surface for still water.
+    bool still = surfaceColor.r > .99 && surfaceColor.g < .01;
+    vec4 flow = still ? waterSprite(Sampler0, 2.0) : waterSprite(Sampler1, 1.0);
+    // Vanilla water uses a grayscale sprite multiplied by the water tint.
+    vec4 color = vec4(flow.rgb * vec3(63.0, 118.0, 228.0) / 255.0, flow.a * surfaceColor.a);
+#elif defined(STEAM_VAPOR)
+    vec2 ray = rayTravel(surfaceUV);
+    float time = GameTime * 300.0;
+    float vapor = 0.0;
+    for (int layer = 0; layer < 3; ++layer) {
+        float depth = float(layer);
+        vec2 uv = surfaceUV * vec2(0.85 + depth * 0.5, 1.4 + depth * 0.5);
+        uv += ray * (0.045 + depth * 0.083);
+        uv.x -= time * (0.22 + .14 * depth);
+        uv.y += sin(uv.x * 5.0 + time + depth * 2.0) * .15;
+        vapor += smoothstep(.26, .81, (layer == 0 ? texture(Sampler0, fract(uv)).r : texture(Sampler1, fract(uv)).r)) * (.51 - .11 * depth);
+    }
+    vec4 color = vec4(mix(vec3(.81,.83,.85), vec3(1.), vapor), surfaceColor.a * (.19 + vapor * .67));
+#elif defined(WIND_PRESSURE)
+    vec2 ray = rayTravel(surfaceUV);
+    float clock = GameTime * 430.0;
+    float depth = 0.0;
+    for (int i = 0; i < 3; ++i) {
+        float band = float(i);
+        vec2 uv = (surfaceUV + ray * (0.035 + 0.065 * band))
+                * vec2(1.8 + band * 0.61, 1.0 + band * 0.37);
+        uv.x -= clock * (0.42 + band * 0.21);
+        uv.y += sin(uv.x * 4.0 - band * 2.1 + clock) * (0.08 + band * 0.024);
+        depth += smoothstep(0.37, 0.79, texture(Sampler1, fract(uv)).r) * (0.51 - band * 0.10);
+    }
+    float haze = texture(Sampler0, fract(surfaceUV * vec2(1.1, 0.65) + ray * 0.03)).r;
+    vec3 base = surfaceColor.rgb * (0.45 + haze * 0.22 + depth * 0.40);
+    vec3 light = mix(base, vec3(0.91, 0.99, 1.0), smoothstep(0.48, 0.92, depth) * 0.45);
+    vec4 color = vec4(light, surfaceColor.a * (0.18 + haze * 0.16 + depth * 0.47));
+#elif defined(CLOSED_DOMAIN)
+    bool floorSurface = surfaceUV.y >= 4.0;
+    bool interior = surfaceUV.y >= 2.0;
+    vec2 uv = vec2(surfaceUV.x, surfaceUV.y - (floorSurface ? 4.0 : interior ? 2.0 : 0.0));
+    bool shrine = surfaceColor.r > surfaceColor.b;
+    vec2 ray = rayTravel(uv);
+    float clock = GameTime * 90.0;
+    float deep = texture(Sampler0, fract(uv * vec2(3.0, 1.1) + ray * .19 + vec2(clock * .12, 0))).r;
+    float mid = texture(Sampler1, fract(uv * vec2(2.0, 1.75) + ray * .085 + vec2(-clock * .33, clock * .10))).r;
+    float line = texture(Sampler1, fract(uv * vec2(3.0, 2.1) + ray * .035 + vec2(clock * .62, -clock * .22))).r;
+    float poleBlend = smoothstep(0.0, .06, min(uv.y, 1.0 - uv.y));
+    deep = mix(.46, deep, poleBlend);
+    mid = mix(.41, mid, poleBlend);
+    line *= poleBlend;
+    vec3 rgb;
+    if (floorSurface) {
+        vec2 flow = uv * vec2(19., 14.) + ray * .10;
+        float drift = sin(flow.x + sin(flow.y * .82 - clock * .14) * 1.6 + clock * .22);
+        float swell = sin(flow.y * .58 + flow.x * .44 - clock * .18);
+        float mist = smoothstep(-.4, 1.5, drift * .66 + swell * .56);
+        rgb = vec3(.011,.047,.074) + vec3(.026,.14,.20) * mist;
+    } else if (interior && shrine) {
+        float sky = 1.0 - smoothstep(.47, .55, uv.y);
+        float storm = smoothstep(.30, .77, deep * .73 + mid * .49);
+        float redVeins = smoothstep(.55, .83, line * .72 + deep * .31);
+        rgb = vec3(.023,.010,.024);
+        rgb += sky * (vec3(.38,.018,.046) * storm + vec3(.39,.045,.043) * redVeins * storm);
+        float horizon = exp(-pow((uv.y - .57) * 5.9, 2.0));
+        float mist = .25 + .75 * smoothstep(.17,.80,mid * .7 + deep * .5);
+        rgb += vec3(.057,.30,.41) * horizon * mist * (1. - sky);
+        rgb += vec3(.10,.38,.53) * pow(line, 6.) * horizon * (1. - sky);
+    } else if (interior) {
+        float longitude = fract(uv.x - .25 + .5) - .5;
+        vec2 celestial = vec2(longitude * 6.28318 * cos((uv.y - .5) * 3.14159), (uv.y - .41) * 3.14159);
+        float radial = length(celestial);
+        float turn = atan(celestial.y, celestial.x);
+        float gas = smoothstep(.29,.83, deep * .70 + mid * .40);
+        float band = exp(-pow((celestial.y - .20 * sin(celestial.x * 2.1)) * 7.0, 2.0));
+        rgb = vec3(.012,.016,.051) + vec3(.16,.11,.33) * gas * .32;
+        rgb += vec3(.26,.48,.72) * gas * band * (.31 + line * .69);
+        float sweep = .81 + .19 * sin(turn * 3.0 + clock * .67 + mid * 3.0);
+        float whiteRim = exp(-pow((radial - .27) * 34.0, 2.0));
+        float blueHalo = exp(-pow((radial - .31) * 12.0, 2.0));
+        float goldRim = exp(-pow((radial - .36) * 46.0, 2.0));
+        rgb += sweep * (vec3(.81,.93,1.0) * whiteRim + vec3(.20,.47,.78) * blueHalo * .63
+                + vec3(.86,.69,.39) * goldRim * .44);
+        rgb = mix(vec3(.002,.003,.009), rgb, smoothstep(.207,.226,radial));
+    } else {
+        vec3 base = shrine ? vec3(.035,.008,.016) : vec3(.012,.016,.043);
+        vec3 current = shrine ? vec3(.28,.026,.050) : vec3(.114,.089,.32);
+        vec3 rim = shrine ? vec3(.80,.12,.16) : vec3(.32,.65,.88);
+        float flow = smoothstep(.32,.81,deep * .67 + mid * .43);
+        float orbit = exp(-pow((uv.y - .47 - .16 * sin(uv.x * 6.28318 + clock * .24)) * 14., 2.));
+        float seam = smoothstep(.68,.92,line) * (.28 + .72 * orbit);
+        rgb = base + current * flow * .64 + rim * seam * .35;
+    }
+    vec4 color = vec4(rgb, surfaceColor.a);
+#elif defined(BLOOD_CURRENT)
+    vec2 ray = rayTravel(surfaceUV);
+    float clock = GameTime * 430.0;
+    vec2 skinUV = surfaceUV * vec2(1.13, .86);
+    vec4 skin = texture(Sampler0, fract(skinUV));
+    float grain = skin.r;
+    float channels = 0.0;
+    for (int layer = 0; layer < 3; layer++) {
+        float depth = float(layer);
+        vec2 uv = skinUV * vec2(1.15 + depth * .54, .72 + depth * .29);
+        uv += ray * (.04 + depth * .065);
+        uv.y -= clock * (.82 + depth * .32);
+        uv.x += sin(uv.y * 5.0 + depth * 2.4) * .16;
+        channels += smoothstep(.52, .88, texture(Sampler1, fract(uv)).r) * (.55 - .11 * depth);
+    }
+    bool texturedTendril = min(surfaceColor.r, min(surfaceColor.g, surfaceColor.b)) > .99;
+    vec3 pigment = texturedTendril ? skin.rgb : surfaceColor.rgb;
+    vec3 tissue = pigment * (.46 + .37 * grain);
+    vec3 current = mix(vec3(.48, .018, .075), pigment, .53);
+    vec3 emission = current * smoothstep(.27, .76, channels) * .78;
+    vec4 color = vec4(min(vec3(1.0), tissue + emission),
+            surfaceColor.a * (.84 + .16 * grain) * (texturedTendril ? skin.a : 1.0));
+#elif defined(ENERGY_FLOW)
+    vec4 color = flowingEnergy(projected);
+#elif defined(RIFT_DEPTH)
+    vec4 color = riftDepth(projected);
+#else
+    vec2 travel = rayTravel(surfaceUV);
+    float depth = portalLayers(projected, travel, surfaceUV);
+    vec4 surface = texture(Sampler0, surfaceUV);
+#ifdef VEIL_VOID
+    vec4 color = vec4(vec3(0.016, 0.012, 0.032) + vec3(0.19, 0.29, 0.60) * depth
+            + vec3(0.056, 0.067, 0.12) * surface.a, 1.0);
+#else
+    float angleGlow = clamp(length(travel) * 0.13, 0.0, 0.22);
+    vec3 tint = mix(vec3(0.30, 0.54, 0.76), vec3(0.72, 0.91, 1.0), min(1.0, depth * 0.8));
+    vec4 color = vec4(tint + angleGlow, min(0.39, 0.025 + 0.42 * surface.a + 0.36 * depth + angleGlow * 0.19));
+#endif
+#endif
+    fragColor = apply_fog(color * ColorModulator, sphericalVertexDistance, cylindricalVertexDistance,
+            FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+}

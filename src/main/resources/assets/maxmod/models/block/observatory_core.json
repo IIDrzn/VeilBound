@@ -1,0 +1,8 @@
+{
+  "parent": "maxmod:block/ritual_plinth",
+  "textures": {
+    "bottom": "minecraft:block/chiseled_polished_blackstone",
+    "side": "maxmod:block/observatory_core",
+    "top": "maxmod:block/observatory_core_top"
+  }
+}

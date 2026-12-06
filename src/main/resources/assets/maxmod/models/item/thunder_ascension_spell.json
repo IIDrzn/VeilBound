@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "maxmod:item/thunder_ascension_spell"
+  },
+  "parent": "minecraft:item/generated"
+}

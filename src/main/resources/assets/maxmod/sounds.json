@@ -1,0 +1,20 @@
+{
+  "flash_step": {
+    "subtitle": "subtitle.maxmod.flash_step",
+    "sounds": [
+      "maxmod:flash_step"
+    ]
+  },
+  "mugetsu": {
+    "subtitle": "subtitle.maxmod.mugetsu",
+    "sounds": [
+      "maxmod:mugetsu"
+    ]
+  },
+  "time_stop_begin": {"subtitle":"subtitle.maxmod.time_stop_begin","sounds":["maxmod:time_stop_begin"]},
+  "time_stop_end": {"subtitle":"subtitle.maxmod.time_stop_end","sounds":["maxmod:time_stop_end"]},
+  "black_flash": {
+    "subtitle": "subtitle.maxmod.black_flash",
+    "sounds": ["maxmod:black_flash"]
+  }
+}

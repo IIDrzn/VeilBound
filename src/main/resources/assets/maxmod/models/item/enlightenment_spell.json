@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "maxmod:item/enlightenment_spell"
+  },
+  "parent": "minecraft:item/generated"
+}

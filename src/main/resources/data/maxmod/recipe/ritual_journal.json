@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:ink_sac",
+    "maxmod:magic_chalk"
+  ],
+  "result": {
+    "id": "maxmod:ritual_journal",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "maxmod:earth_prison_spell",
+    "maxmod:lava_gem",
+    "minecraft:magma_cream"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "maxmod:lava_prison_spell",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stick",
+    "minecraft:copper_ingot",
+    "maxmod:magic_chalk",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:curtain_stakes_no_magic",
+    "count": 2
+  }
+}

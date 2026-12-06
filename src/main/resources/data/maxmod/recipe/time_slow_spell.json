@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:clock",
+    "maxmod:spirit_gem",
+    "minecraft:packed_ice"
+  ],
+  "result": {
+    "id": "maxmod:time_slow_spell",
+    "count": 1
+  }
+}

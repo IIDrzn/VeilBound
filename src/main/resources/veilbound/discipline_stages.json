@@ -1,0 +1,121 @@
+{
+  "General Magic": [
+    "WAYLIGHT",
+    "FEATHERFALL:2",
+    "MENDER:3",
+    "RECALL:4"
+  ],
+  "Earth": [
+    "MUD_WALL",
+    "ROCK_THROW:2",
+    "EARTH_CARVE:3",
+    "ORE_EXTRACT:4",
+    "EARTH_PRISON:5"
+  ],
+  "Lava": [
+    "LAVA_SUMMON",
+    "LAVA_WALKER:2",
+    "LAVA_THROW:3",
+    "LAVA_CARVE:4",
+    "FLOOR_IS_LAVA:5"
+  ],
+  "Air": [
+    "AIR_GUST",
+    "AIR_VORTEX:2",
+    "AIR_BARRIER:3",
+    "TORNADO:4",
+    "MEGA_TORNADO:5"
+  ],
+  "Lightning": [
+    "CHIDORI",
+    "CHIDORI:3",
+    "KIRIN:4",
+    "RAIGO:4",
+    "THUNDER_ASCENSION:5"
+  ],
+  "Hollow": [
+    "BALA",
+    "CERO:2",
+    "CERO_DOBLE:3",
+    "GRAN_REY_CERO:4",
+    "SUDO_VASTO_LORDE:5"
+  ],
+  "Soul Reaper": [
+    "FLASH_STEP",
+    "HAINAWA:2",
+    "DANKU:3",
+    "HOLLOWFICATION:4",
+    "MUGETSU:5"
+  ],
+  "Fullbring": [
+    "BRINGER_LIGHT",
+    "CRESCENT_FANG:2",
+    "FULLBRING_MANTLE:3",
+    "CROSS_FANG:4"
+  ],
+  "Quincy": [
+    "HEILIG_BOGEN",
+    "BLUT_VENE:2",
+    "BLUT_ARTERIE:3",
+    "VOLLSTANDIG:4",
+    "ANTITHESIS:5"
+  ],
+  "Cursed Energy": [
+    "CURSED_ENERGY",
+    "CURSED_ENERGY:2",
+    "REVERSE_CURSED_TECHNIQUE:3",
+    "CURSED_ENERGY:5"
+  ],
+  "Limitless": [
+    "BLUE",
+    "REVERSAL_RED:2",
+    "HOLLOW_PURPLE:3",
+    "INFINITY:4",
+    "INFINITE_VOID:5"
+  ],
+  "Shrine": [
+    "CLEAVE",
+    "DISMANTLE:2",
+    "DISMANTLE:4",
+    "FUGA:4",
+    "SHRINE_DOMAIN:5"
+  ],
+  "Blood": [
+    "BLOOD_TENDRILS",
+    "BLOOD_BEAM:2",
+    "CRIMSON_BINDING:3",
+    "CENTIPEDE:4",
+    "CRIMSON_BLOOM:5"
+  ],
+  "Gravity": [
+    "GRAVITY_GRASP",
+    "INCREASE_GRAVITY:2",
+    "REVERSE_GRAVITY:3",
+    "SPIRITUAL_PRESSURE:4",
+    "GRAVITY_SOVEREIGN"
+  ],
+  "Temporal": [
+    "TIME_SLOW",
+    "TIME_ACCELERATE",
+    "TIME_STOP_CONDENSED",
+    "THE_WORLD"
+  ],
+  "Sharingan": [
+    "INTANGIBILITY",
+    "PHASE_DROP",
+    "KAMUI",
+    "SUSANO_FORM"
+  ],
+  "Shadow": [
+    "SHADOW_SNEAK",
+    "SHADOW_CLONE_JUTSU:2",
+    "SHADOW_SNEAK:4",
+    "SHADOW_CLONE_JUTSU:5"
+  ],
+  "Vampire / Hamon": [
+    "BLOOD_SUCK",
+    "FREEZING_GRASP:2",
+    "HAMON_OVERDRIVE:3",
+    "HAMON_OVERDRIVE:5"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:packed_ice",
+    "maxmod:water_gem",
+    "maxmod:wind_gem",
+    "minecraft:lapis_lazuli"
+  ],
+  "result": {
+    "id": "maxmod:ice_make_lance_spell",
+    "count": 1
+  }
+}

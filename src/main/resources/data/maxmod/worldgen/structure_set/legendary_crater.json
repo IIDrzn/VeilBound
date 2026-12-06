@@ -1,0 +1,19 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:legendary_crater",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 27,
+    "separation": 12,
+    "salt": 91126531,
+    "spread_type": "linear",
+    "exclusion_zone": {
+      "other_set": "maxmod:namek_trials",
+      "chunk_count": 2
+    }
+  }
+}

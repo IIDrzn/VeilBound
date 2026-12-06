@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:spiritual_pressure_spell",
+    "maxmod:darkness_gem",
+    "minecraft:nether_star"
+  ],
+  "result": {
+    "id": "maxmod:ultimate_planetary_ball_spell",
+    "count": 1
+  }
+}

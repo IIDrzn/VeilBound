@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:scouter_lens",
+    "maxmod:fire_gem",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:ki_blast_spell",
+    "count": 1
+  }
+}

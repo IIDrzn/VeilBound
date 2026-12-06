@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "maxmod:item/lava_throw_spell"
+  }
+}

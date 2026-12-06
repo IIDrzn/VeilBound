@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:wind_gem",
+    "minecraft:echo_shard",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "maxmod:afterimage_anklet",
+    "count": 1
+  }
+}

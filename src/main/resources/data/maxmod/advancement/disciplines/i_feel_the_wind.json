@@ -1,0 +1,12 @@
+{
+  "parent": "maxmod:disciplines/start",
+  "display": {
+    "icon": {"id": "maxmod:air_barrier_spell"},
+    "title": "I Feel the Wind",
+    "description": "Descend 200 blocks in one fall and land safely.",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {"land": {"trigger": "minecraft:impossible"}}
+}

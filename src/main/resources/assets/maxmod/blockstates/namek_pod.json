@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "maxmod:block/namek_pod"
+    },
+    "facing=east": {
+      "model": "maxmod:block/namek_pod",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "maxmod:block/namek_pod",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "maxmod:block/namek_pod",
+      "y": 270
+    }
+  }
+}

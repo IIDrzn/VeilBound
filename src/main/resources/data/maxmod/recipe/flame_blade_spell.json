@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:fire_gem",
+    "maxmod:fire_gem",
+    "minecraft:diamond_sword"
+  ],
+  "result": {
+    "id": "maxmod:flame_blade_spell",
+    "count": 1
+  }
+}

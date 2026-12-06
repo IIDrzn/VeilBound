@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:iron_ingot",
+    "minecraft:iron_ingot",
+    "minecraft:obsidian",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "maxmod:iron_vow_armlet",
+    "count": 1
+  }
+}

@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="maxmod"
+version="0.65.0"
+displayName="Veil Bound"
+description='''Craft spells from elemental gems, master alternate casts, and discover curses and trials across worlds.'''
+
+[[mixins]]
+config="maxmod.mixins.json"
+
+[[dependencies.maxmod]]
+modId="neoforge"
+type="required"
+versionRange="[26.2.0.95,26.3)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.maxmod]]
+modId="minecraft"
+type="required"
+versionRange="[26.2]"
+ordering="NONE"
+side="BOTH"

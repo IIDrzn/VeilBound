@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "top": "minecraft:block/netherrack",
+    "bottom": "minecraft:block/netherrack",
+    "side": "minecraft:block/netherrack"
+  },
+  "parent": "minecraft:block/slab"
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bone_meal",
+    "minecraft:amethyst_shard",
+    "maxmod:darkness_gem",
+    {
+      "items": "minecraft:potion",
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:regeneration"
+        }
+      },
+      "neoforge:ingredient_type": "neoforge:components"
+    }
+  ],
+  "result": {
+    "id": "maxmod:reverse_cursed_technique_spell",
+    "count": 1
+  }
+}

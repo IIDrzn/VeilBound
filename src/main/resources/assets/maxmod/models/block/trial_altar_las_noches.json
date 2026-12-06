@@ -1,0 +1,8 @@
+{
+  "parent": "maxmod:block/ritual_plinth",
+  "textures": {
+    "bottom": "minecraft:block/polished_deepslate",
+    "side": "maxmod:block/trial_altar_las_noches",
+    "top": "maxmod:block/trial_altar_las_noches"
+  }
+}

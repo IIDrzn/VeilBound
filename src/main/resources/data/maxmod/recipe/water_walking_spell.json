@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:lily_pad",
+    "minecraft:kelp",
+    "maxmod:water_gem"
+  ],
+  "result": {
+    "id": "maxmod:water_walking_spell",
+    "count": 1
+  }
+}

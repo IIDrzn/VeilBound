@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stick",
+    "minecraft:copper_ingot",
+    "maxmod:magic_chalk",
+    "minecraft:fermented_spider_eye"
+  ],
+  "result": {
+    "id": "maxmod:curtain_stakes_no_hostile_mobs",
+    "count": 2
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:fire_gem_ore",
+    "maxmod:water_gem_ore",
+    "maxmod:wind_gem_ore",
+    "maxmod:earth_gem_ore",
+    "maxmod:spirit_gem_ore",
+    "maxmod:wither_gem_ore",
+    "maxmod:darkness_ore",
+    "maxmod:pale_sandstone",
+    "maxmod:garganta_gate",
+    "maxmod:namek_stone",
+    "maxmod:mana_ore",
+    "maxmod:lava_gem_ore",
+    "maxmod:thunder_gem_ore"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:clock",
+    "maxmod:darkness_gem",
+    "maxmod:darkness_gem",
+    "maxmod:espada_crest",
+    "minecraft:nether_star"
+  ],
+  "result": {
+    "id": "maxmod:the_world_spell"
+  }
+}

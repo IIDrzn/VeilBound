@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["maxmod:steam_beam_spell", "minecraft:ink_sac", "minecraft:diamond"],
+  "result": {"id": "maxmod:steam_veil_spell", "count": 1}
+}

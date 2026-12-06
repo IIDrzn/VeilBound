@@ -1,0 +1,10 @@
+.gradle/
+.gradle-user-home/
+build/
+run/
+run-server/
+.idea/
+*.iml
+.toolchain/
+run-26.2/
+run-server-26.2/

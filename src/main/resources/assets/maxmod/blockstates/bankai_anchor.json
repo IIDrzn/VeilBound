@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "kind=senbonzakura": {
+      "model": "maxmod:block/bankai_anchor_senbonzakura"
+    },
+    "kind=zabimaru": {
+      "model": "maxmod:block/bankai_anchor_zabimaru"
+    },
+    "kind=raikoben": {
+      "model": "maxmod:block/bankai_anchor_raikoben"
+    },
+    "kind=hyorinmaru": {
+      "model": "maxmod:block/bankai_anchor_hyorinmaru"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "maxmod:gravity_shrine",
+  "biomes": "#minecraft:has_structure/end_city",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

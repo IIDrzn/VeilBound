@@ -1,0 +1,321 @@
+package dev.maxmod.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.maxmod.BankaiRelics;
+import dev.maxmod.MaxMod;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+@EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
+public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,PlayerModel> {
+    private static final Map<Integer,Visual> FORMS=new HashMap<>();
+    private static final Map<Integer,Action> ACTIONS=new HashMap<>();
+    private static final net.minecraft.util.RandomSource CUBE=net.minecraft.util.RandomSource.create(0);
+    private record Action(int mode,long start,int duration,Vec3 target,float parameter) {}
+    public static void receive(BankaiRelics.Motion motion){
+        var level=Minecraft.getInstance().level;
+        if(level==null)return;
+        if(motion.ticks()<=0||motion.mode()<0){ACTIONS.remove(motion.entity());return;}
+        ACTIONS.put(motion.entity(),new Action(motion.mode(),level.getGameTime(),motion.ticks(),motion.target(),motion.parameter()));
+    }
+    private static final net.minecraft.client.renderer.rendertype.RenderType SOLID=RenderTypes.entityCutout(MaxMod.id("textures/effect/surfaces/white.png"));
+    private record Visual(BankaiRelics.Kind kind,long expires,long end,long total){}
+    private BankaiRelicLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
+    public static void receive(BankaiRelics.Form form){
+        var level=Minecraft.getInstance().level;
+        if(level==null)return;
+        if(form.ticks()<=0||form.kind()<0||form.kind()>=BankaiRelics.Kind.values().length){FORMS.remove(form.entity());return;}
+        long now=level.getGameTime();
+        var kind=BankaiRelics.Kind.values()[form.kind()];
+        var old=FORMS.get(form.entity());
+        long total=old!=null&&old.kind()==kind?Math.max(old.total(),form.ticks()):form.ticks();
+        FORMS.put(form.entity(),new Visual(kind,now+Math.min(12,form.ticks()),now+form.ticks(),total));
+    }
+    static void clear(){FORMS.clear();ACTIONS.clear();}
+    static boolean active(int id){return current(id)!=null;}
+    private static boolean goldAction(Action action) {
+        return action != null && (action.mode() == 3 || action.mode() == 5);
+    }
+    /** Animate the actual right arm; the manifestation inherits this pose. */
+    public static boolean poseRaikoben(int id, float bodyYaw, float age,
+                                       net.minecraft.client.model.geom.ModelPart arm) {
+        var level = Minecraft.getInstance().level;
+        Action action = ACTIONS.get(id);
+        if (level == null || !goldAction(action) || !(level.getEntity(id) instanceof AbstractClientPlayer wearer)) return false;
+        double elapsed = level.getGameTime() - action.start() + age - Math.floor(age);
+        if (elapsed < 0 || elapsed >= action.duration()) return false;
+        Vec3 forward = Vec3.directionFromRotation(0, bodyYaw);
+        Vec3 left = new Vec3(0, 1, 0).cross(forward);
+        Vec3 delta = action.target().subtract(wearer.position());
+        // In the avatar model: +X is the wearer's left, +Y is down, -Z is forward.
+        Vec3 aim = new Vec3(delta.dot(left) - arm.x / 16.0,
+                1.50 - delta.y - arm.y / 16.0, -delta.dot(forward) - arm.z / 16.0);
+        if (aim.lengthSqr() < .001) {
+            Vec3 look = wearer.getViewVector((float)(age - Math.floor(age)));
+            aim = new Vec3(look.dot(left), -look.y, -look.dot(forward));
+        }
+        double flat = Math.hypot(aim.x, aim.z);
+        float pitch = (float)Math.atan2(-flat, aim.y);
+        float yaw = flat < .001 ? 0 : (float)Math.atan2(-aim.x, -aim.z);
+        // Lift in the first six ticks, hold throughout preparation, relax at the end of release.
+        float blend = (float)(action.mode() == 5 ? smooth((action.duration() - elapsed) / 4.0)
+                : smooth(elapsed / Math.min(6.0, Math.max(1.0, action.duration() * .35))));
+        arm.xRot = net.minecraft.util.Mth.lerp(blend, arm.xRot, pitch);
+        arm.yRot = net.minecraft.util.Mth.lerp(blend, arm.yRot, yaw);
+        arm.zRot = net.minecraft.util.Mth.lerp(blend, arm.zRot, 0);
+        return true;
+    }
+    private static Visual current(int id){
+        var level=Minecraft.getInstance().level;if(level==null)return null;
+        FORMS.values().removeIf(v->v.expires()<=level.getGameTime());return FORMS.get(id);
+    }
+    @SubscribeEvent public static void register(EntityRenderersEvent.AddLayers event){
+        for(var skin:event.getSkins()){
+            var renderer=event.getPlayerRenderer(skin);if(renderer!=null)renderer.addLayer(new BankaiRelicLayer(renderer));
+        }
+    }
+    @Override public void submit(PoseStack stack,SubmitNodeCollector collector,int light,AvatarRenderState state,float yaw,float pitch){
+        if(state.isInvisible||state.isSpectator)return;
+        Visual form=current(state.id);
+        var level=Minecraft.getInstance().level;
+        if(level==null)return;
+        long tick=level.getGameTime();
+        ACTIONS.values().removeIf(a->tick>=a.start()+a.duration());
+        Action action=ACTIONS.get(state.id);
+        if(form==null&&(action==null||(action.mode()!=3&&action.mode()!=5)))return;
+        float age=state.ageInTicks;
+        var model=getParentModel();
+        if(form!=null&&form.kind()==BankaiRelics.Kind.HYORINMARU){
+            stack.pushPose();model.body.translateAndRotate(stack);
+            double fraction=Math.max(0,form.end()-tick)/(double)Math.max(1,form.total());
+            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->ice(new SpellSurfaces.Writer(pose,vertices,0,light),age,fraction));
+            stack.popPose();
+        }
+        // The root is on the main hand which holds the actual medallion, not the torso.
+        boolean gold = goldAction(action);
+        var arm=gold || state.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.rightArm:model.leftArm;
+        var cube=arm.getRandomCube(CUBE);
+        double hx=(cube.minX+cube.maxX)/32.0,hy=(cube.maxY-.5)/16.0,hz=(cube.minZ+cube.maxZ)/32.0;
+        var rotation=new org.joml.Quaternionf().rotationZYX(arm.zRot,arm.yRot,arm.xRot);
+        var local=new org.joml.Vector3f((float)hx,(float)hy,(float)hz).rotate(rotation);
+        Vec3 root=new Vec3(arm.x/16.0+local.x(),arm.y/16.0+local.y(),arm.z/16.0+local.z());
+        Vec3 target=new Vec3(0,-.2,-3);
+        if(action!=null&&level.getEntity(state.id) instanceof AbstractClientPlayer wearer){
+            Vec3 delta=action.target().subtract(wearer.position());
+            Vec3 forward=Vec3.directionFromRotation(0,state.bodyRot);
+            Vec3 right=forward.cross(new Vec3(0,1,0));
+            target=new Vec3(delta.dot(right),1.50-delta.y,-delta.dot(forward)).subtract(root);
+        }
+        final Vec3 aim=target;
+        float elapsed=action==null?0:tick-action.start()+age-(float)Math.floor(age);
+        stack.pushPose();arm.translateAndRotate(stack);stack.translate(hx,hy,hz);
+        // Raikoben is fixed to the raised arm, rather than counter-rotating in world space.
+        if (!gold) stack.mulPose(rotation.conjugate());
+        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0,light);
+            if(form!=null&&form.kind()==BankaiRelics.Kind.ZABIMARU) serpent(out,age,action,elapsed,aim,root);
+            else if(gold) gold(out,action,elapsed);
+            else if(form!=null&&form.kind()==BankaiRelics.Kind.HYORINMARU) iceBlade(out,action,elapsed,aim);
+        });stack.popPose();
+        if(form!=null&&form.kind()==BankaiRelics.Kind.ZABIMARU){
+            stack.pushPose();model.body.translateAndRotate(stack);
+            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->mantle(new SpellSurfaces.Writer(pose,vertices,0,light)));
+            stack.popPose();
+        }
+    }
+    static void captain(PoseStack stack,SubmitNodeCollector collector,int light,net.minecraft.client.model.HumanoidModel<?> model,
+                        BankaiRelics.Kind kind,float age,int cast){
+        var arm=model.rightArm;
+        var cube=arm.getRandomCube(CUBE);
+        double hx=(cube.minX+cube.maxX)/32.0,hy=(cube.maxY-.5)/16.0,hz=(cube.minZ+cube.maxZ)/32.0;
+        var rotation=new org.joml.Quaternionf().rotationZYX(arm.zRot,arm.yRot,arm.xRot);
+        var local=new org.joml.Vector3f((float)hx,(float)hy,(float)hz).rotate(rotation);
+        Vec3 root=new Vec3(arm.x/16.0+local.x(),arm.y/16.0+local.y(),arm.z/16.0+local.z());
+        Vec3 aim=new Vec3(0,-.2,-4.5);
+        if(kind==BankaiRelics.Kind.HYORINMARU||kind==BankaiRelics.Kind.ZABIMARU){
+            stack.pushPose();model.body.translateAndRotate(stack);
+            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
+                var out=new SpellSurfaces.Writer(pose,vertices,0,light);
+                if(kind==BankaiRelics.Kind.HYORINMARU)ice(out,age,1);else mantle(out);
+            });stack.popPose();
+        }
+        stack.pushPose();arm.translateAndRotate(stack);stack.translate(hx,hy,hz);
+        if(kind!=BankaiRelics.Kind.RAIKOBEN)stack.mulPose(rotation.conjugate());
+        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0,light);
+            switch(kind){
+                case RAIKOBEN -> gold(out,new Action(cast<=61?3:5,0,cast<=61?60:14,Vec3.ZERO,0),cast<=61?cast:cast-61);
+                case ZABIMARU -> serpent(out,age,new Action(0,0,22,aim,0),cast<=26?cast*8f/26:8+cast-26,aim,root);
+                case HYORINMARU -> iceBlade(out,new Action(4,0,39,aim,0),cast,aim);
+                case SENBONZAKURA -> {
+                    for(int i=0;i<18;i++){
+                        double a=age*.13+i*Math.TAU/18;
+                        Vec3 pos=new Vec3(Math.cos(a)*.55,-.15-i*.035,Math.sin(a)*.55);
+                        QuincyBowLayer.segment(out,pos,pos.add(.03,-.14,.03),.045,.008,i%2==0?0xffffb8e3:0xffe96ca9);
+                    }
+                }
+            }
+        });stack.popPose();
+    }
+    private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
+    private static Vec3 idle(double t,float age){
+        double a=t*Math.TAU*1.15;
+        return new Vec3(Math.sin(a)*2.05+t*.7,-Math.sin(t*Math.PI*.82)*2.45-.8*t+.10*Math.sin(age*.16+t*12)*t,
+                (1-Math.cos(a))*1.75+t*.1);
+    }
+    private static void serpent(SpellSurfaces.Writer out,float age,Action action,float elapsed,Vec3 aim,Vec3 root){
+        int mode=action==null?-1:action.mode();
+        double extension=mode==0?smooth(elapsed/8)*smooth((22-elapsed)/14):mode==2?smooth(elapsed/7)*smooth((action.duration()-elapsed)/15):0;
+        double sweep=mode==1?smooth(elapsed/4)*smooth((28-elapsed)/6):0;
+        double arc=mode==1?Math.toRadians(action.parameter()):0;
+        double sweepAngle=-arc/2+arc*Math.clamp((elapsed-4)/18.0,0,1);
+        // Convert the server's facing point into the horizontal model frame.
+        Vec3 center=new Vec3(-root.x,.60-root.y,-root.z);
+        Vec3 flat=aim.subtract(center).multiply(1,0,1);
+        double radius=Math.max(1,flat.length());
+        Vec3 forward=flat.normalize(); if(forward.lengthSqr()<.001)forward=new Vec3(0,0,-1);
+        Vec3 across=new Vec3(-forward.z,0,forward.x);
+        int count=24;
+        Vec3[] points=new Vec3[count+1];points[0]=Vec3.ZERO;
+        for(int i=1;i<=count;i++){
+            double t=i/(double)count;
+            Vec3 point=idle(t,age);
+            if(extension>0){
+                Vec3 endpoint=aim.subtract(aim.normalize().scale(Math.min(1.05,aim.length()*.35)));
+                Vec3 path=endpoint.scale(t).add(Math.sin(t*Math.PI)*.45,-Math.sin(t*Math.PI)*.85,Math.sin(t*Math.PI)*.20);
+                point=point.lerp(path,extension);
+            }
+            if(sweep>0){
+                double a=sweepAngle-(1-t)*Math.PI*1.15;
+                Vec3 radial=forward.scale(Math.cos(a)).add(across.scale(Math.sin(a)));
+                Vec3 path=center.scale(t).add(radial.scale(Math.max(.2,radius-.9)*smooth(t))).add(0,-.20*Math.sin(t*Math.PI),0);
+                point=point.lerp(path,sweep);
+            }
+            points[i]=point;
+        }
+        for(int i=1;i<=count;i++){
+            Vec3 prior=points[i-1],next=points[i];
+            if(prior.distanceToSqr(next)<.0001)continue;
+            double width=.12+.25*i/count;
+            Vec3 gap=prior.lerp(next,.14),bone=prior.lerp(next,.27);
+            QuincyBowLayer.segment(out,prior,bone,width*.65,width*.68,0xff99213c);
+            QuincyBowLayer.segment(out,gap,bone,width*.75,width*.88,0xff4e3531);
+            QuincyBowLayer.segment(out,bone,next,width,width*.91,i%3==0?0xffe4d1ad:0xffefe2c5);
+            Vec3 axis=next.subtract(prior).normalize();
+            Vec3 side=axis.cross(new Vec3(0,1,0)).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+            Vec3 up=side.cross(axis).normalize();
+            for(int sign:new int[]{-1,1}){
+                Vec3 seed=bone.lerp(next,.38).add(side.scale(sign*width*.6));
+                QuincyBowLayer.segment(out,seed,seed.add(side.scale(sign*width*.85)).add(up.scale(width*.7)).subtract(axis.scale(.10)),width*.22,0,0xffe1cda6);
+            }
+            Vec3 crest=bone.lerp(next,.38).add(up.scale(width*.65));
+            QuincyBowLayer.segment(out,crest,crest.add(up.scale(width*1.05)).subtract(axis.scale(.12)),width*.23,0,0xfff2e0bf);
+        }
+        Vec3 tip=points[count],axis=tip.subtract(points[count-1]).normalize();
+        if(axis.lengthSqr()<.001)axis=new Vec3(0,0,-1);
+        double mouth=mode==0?.15+.8*smooth(elapsed/8)*smooth((17-elapsed)/9):mode==2?.88:.24+.12*Math.sin(age*.2);
+        skull(out,tip,axis,mouth,age);
+        if(mode==2&&elapsed<action.parameter()){
+            double size=.12+.46*smooth(elapsed/Math.max(1,action.parameter()));
+            Vec3 orb=tip.add(axis.scale(1.13));
+            QuincyBowLayer.segment(out,orb.subtract(axis.scale(size)),orb,0,size,0xffff4664);
+            QuincyBowLayer.segment(out,orb,orb.add(axis.scale(size)),size,0,0xffffb4ab);
+        }
+    }
+    private static void skull(SpellSurfaces.Writer out,Vec3 tip,Vec3 axis,double mouth,float age){
+        Vec3 side=axis.cross(new Vec3(0,-1,0)).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+        Vec3 up=side.cross(axis).normalize();
+        if(up.y>0)up=up.scale(-1);
+        Vec3 rear=tip.subtract(axis.scale(.26)),base=tip.add(axis.scale(.23));
+        for(int i=0;i<12;i++){
+            double angle=i*Math.TAU/12;
+            Vec3 r=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+            Vec3 at=rear.add(r.scale(.34));
+            QuincyBowLayer.segment(out,at,at.add(r.scale(.39+.05*Math.sin(age*.15+i))).subtract(axis.scale(.35)),.22,.015,i%2==0?0xffac2437:0xff721627);
+        }
+        QuincyBowLayer.segment(out,rear,base,.46,.40,0xfff0e2c4);
+        Vec3 muzzle=base.add(axis.scale(.85)).add(up.scale(.07));
+        QuincyBowLayer.segment(out,base,muzzle,.32,.19,0xffe6d2ac);
+        Vec3 lower=base.subtract(up.scale(.14)),chin=muzzle.subtract(up.scale(.25+.58*mouth));
+        QuincyBowLayer.segment(out,lower,chin,.23,.15,0xffd7bf95);
+        for(int sign:new int[]{-1,1}){
+            Vec3 brow=base.add(side.scale(sign*.33)).add(up.scale(.15));
+            QuincyBowLayer.segment(out,brow,brow.add(axis.scale(.25)),.14,.085,0xff291721);
+            QuincyBowLayer.segment(out,brow.add(side.scale(sign*.10)),brow.add(axis.scale(.17)).add(side.scale(sign*.10)),.063,.035,0xffff404b);
+            QuincyBowLayer.segment(out,base.add(side.scale(sign*.29)),base.add(side.scale(sign*.53)).add(up.scale(.46)).subtract(axis.scale(.35)),.16,0,0xfff3e4c8);
+            for(int i=0;i<4;i++){
+                double t=.25+i*.19;Vec3 top=base.lerp(muzzle,t).add(side.scale(sign*.20)).subtract(up.scale(.14));
+                QuincyBowLayer.segment(out,top,top.subtract(up.scale(.19)),.047,0,0xfff6e8cd);
+                Vec3 bottom=lower.lerp(chin,t).add(side.scale(sign*.17)).add(up.scale(.10));
+                QuincyBowLayer.segment(out,bottom,bottom.add(up.scale(.15)),.040,0,0xffe8d7b9);
+            }
+        }
+    }
+    private static void mantle(SpellSurfaces.Writer out){
+        for(int sign:new int[]{-1,1})for(int i=0;i<7;i++){
+            Vec3 a=new Vec3(sign*(.12+.065*i),.04+.025*(i%2),-.04);
+            QuincyBowLayer.segment(out,a,a.add(sign*.13,.15+.04*(i%3),.16),.13,.025, i%2==0?0xffa92b3f:0xff7c202e);
+        }
+    }
+    private static void gold(SpellSurfaces.Writer out,Action a,float elapsed){
+        double t=Math.clamp(elapsed/a.duration(),0,1);
+        // The arm's local +Y axis runs from shoulder toward the hand.
+        // Raising the arm points this axis forward without a separate rotation animation.
+        Vec3 axis=new Vec3(0,1,0);
+        double scale=a.mode()==5?1-smooth(t):smooth(t*4);if(scale<.01)return;
+        // Broad, luminous fictional Bankai silhouette, anchored at the grip.
+        Vec3 root=axis.scale(-.75*scale),mid=axis.scale(.32*scale),shoulder=axis.scale(2.2*scale),tip=axis.scale(3.6*scale);
+        QuincyBowLayer.segment(out,root,mid,.20*scale,.48*scale,0xff987020);
+        QuincyBowLayer.segment(out,mid,shoulder,.49*scale,.39*scale,0xffd7a838);
+        QuincyBowLayer.segment(out,shoulder,tip,.39*scale,.025*scale,0xffffd16a);
+        Vec3 side=axis.cross(new Vec3(0,1,0)).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+        for(int sign:new int[]{-1,1}){
+            QuincyBowLayer.segment(out,root.add(side.scale(sign*.17*scale)),mid.add(side.scale(sign*.44*scale)),.09*scale,.09*scale,0xff392e26);
+            QuincyBowLayer.segment(out,mid.add(side.scale(sign*.44*scale)),shoulder.add(side.scale(sign*.34*scale)),.055*scale,.035*scale,0xff4d3a26);
+            QuincyBowLayer.segment(out,shoulder.add(side.scale(sign*.34*scale)),tip,.040*scale,0,0xffffe6a0);
+        }
+        QuincyBowLayer.segment(out,axis.scale(-.18),axis.scale(.35),.24*scale,.29*scale,0xfff5c45c);
+    }
+    private static void iceBlade(SpellSurfaces.Writer out,Action a,float elapsed,Vec3 aim){
+        Vec3 dir=a!=null&&a.mode()==4?aim.normalize():new Vec3(.12,.15,-1).normalize();
+        double length=a!=null&&a.mode()==4?2.0+1.1*Math.sin(Math.PI*Math.clamp(elapsed/a.duration(),0,1)):1.65;
+        Vec3 tip=dir.scale(length);QuincyBowLayer.segment(out,Vec3.ZERO,dir.scale(.32),.17,.25,0xff6ebbdc);
+        QuincyBowLayer.segment(out,dir.scale(.32),tip,.21,0,0xffd0f6ff);
+        for(int sign:new int[]{-1,1})QuincyBowLayer.segment(out,new Vec3(sign*.16,0,.05),new Vec3(sign*.36,-.14,-.35),.11,0,0xff92d8ef);
+    }
+    private static void ice(SpellSurfaces.Writer out,float age,double fraction){
+        for(int side:new int[]{-1,1}){
+            Vec3 base=new Vec3(side*.12,.17,.17),joint=new Vec3(side*.80,-.38,.48);
+            QuincyBowLayer.segment(out,base,joint,.15,.12,0xff83c5e6);
+            for(int i=0;i<7;i++){
+                Vec3 root=base.lerp(joint,.35+i*.09),tip=joint.add(side*(1.75-i*.18),-.64+i*.29,.30+i*.14);
+                QuincyBowLayer.segment(out,root,tip,.21,.003,i%2==0?0xffb4efff:0xff72b8db);
+            }
+        }
+        Vec3 prior=new Vec3(0,.61,.15);
+        for(int i=1;i<=12;i++){
+            Vec3 next=new Vec3(.15*Math.sin(age*.08+i*.44),.60+i*.06,.15+i*.20);
+            QuincyBowLayer.segment(out,prior,next,.19*(1-i/14.),.19*(1-i/13.),0xff9edbef);prior=next;
+        }
+        for(int flower=0;flower<Math.ceil(3*fraction);flower++){
+            Vec3 center=new Vec3((flower-1)*.48,-.63-(flower==1?.22:0),.36);
+            for(int j=0;j<6;j++){
+                double angle=j*Math.PI/3+age*.025;
+                QuincyBowLayer.segment(out,center,center.add(Math.cos(angle)*.27,Math.sin(angle)*.27,.035),.074,.004,0xffc9f4ff);
+            }
+        }
+    }
+}

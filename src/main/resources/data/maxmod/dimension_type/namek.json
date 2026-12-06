@@ -1,0 +1,27 @@
+{
+  "ambient_light": 0.04,
+  "coordinate_scale": 1.0,
+  "has_ceiling": false,
+  "has_skylight": true,
+  "height": 384,
+  "infiniburn": "#minecraft:infiniburn_end",
+  "logical_height": 384,
+  "min_y": -64,
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0,
+  "has_fixed_time": true,
+  "has_ender_dragon_fight": false,
+  "default_clock": "minecraft:the_end",
+  "skybox": "overworld",
+  "attributes": {
+    "neoforge:custom_skybox": "maxmod:namek",
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "never",
+      "can_sleep": "never",
+      "explodes": true
+    },
+    "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:visual/sky_light_factor": 1.0,
+    "minecraft:gameplay/can_start_raid": false
+  }
+}

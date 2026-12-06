@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "waystone=false": {
+      "model": "maxmod:block/sentry_seal"
+    },
+    "waystone=true": {
+      "model": "maxmod:block/waystone"
+    }
+  }
+}

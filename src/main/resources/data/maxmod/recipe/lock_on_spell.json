@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:spyglass",
+    "maxmod:mana_gem"
+  ],
+  "result": {
+    "id": "maxmod:lock_on_spell",
+    "count": 1
+  }
+}

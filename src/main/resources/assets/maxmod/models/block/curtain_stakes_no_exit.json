@@ -1,0 +1,6 @@
+{
+  "parent": "maxmod:block/curtain_stake",
+  "textures": {
+    "stake": "maxmod:block/curtain_stakes_no_exit"
+  }
+}

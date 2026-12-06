@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:espada_crest",
+    "maxmod:menos_core",
+    "maxmod:spirit_gem",
+    "minecraft:ender_pearl"
+  ],
+  "result": {
+    "id": "maxmod:namek_capsule",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:water_gem",
+    "maxmod:tide_pearl",
+    "minecraft:glow_berries"
+  ],
+  "result": {
+    "id": "maxmod:cleanse_spell",
+    "count": 1
+  }
+}

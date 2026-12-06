@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:leather",
+    "minecraft:phantom_membrane",
+    "minecraft:echo_shard",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "maxmod:moonwalk_sash",
+    "count": 1
+  }
+}

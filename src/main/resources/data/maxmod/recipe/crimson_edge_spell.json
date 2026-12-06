@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_gem",
+    "minecraft:iron_sword"
+  ],
+  "result": {
+    "id": "maxmod:crimson_edge_spell",
+    "count": 1
+  }
+}

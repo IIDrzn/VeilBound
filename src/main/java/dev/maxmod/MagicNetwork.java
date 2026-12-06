@@ -1,0 +1,675 @@
+package dev.maxmod;
+
+import dev.maxmod.client.MagicClient;
+import java.util.BitSet;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public final class MagicNetwork {
+    private MagicNetwork() {}
+    private static final java.util.Map<ServerPlayer, CastInputs> CAST_INPUTS = new java.util.WeakHashMap<>();
+
+    static final class CastInputs {
+        private long tick = Long.MIN_VALUE;
+        private int slots;
+
+        boolean accept(long now, int slot) {
+            if (slot < 0 || slot >= Spell.SLOT_COUNT) return false;
+            if (tick != now) {
+                tick = now;
+                slots = 0;
+            }
+            int bit = 1 << slot;
+            if ((slots & bit) != 0) return false;
+            slots |= bit;
+            return true;
+        }
+    }
+
+    static void register(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("80");
+        MatrixStorage.register(registrar);
+        registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
+        BankaiRelics.register(registrar);
+        MatrixLoadouts.register(registrar);
+        MatrixRecords.register(registrar);
+        registrar.playToClient(WishMenu.TYPE, WishMenu.CODEC, (menu, context) -> {
+            if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.DragonWishScreen.open(menu);
+        });
+        registrar.playToServer(WishChoice.TYPE, WishChoice.CODEC, (choice, context) -> {
+            if (context.player() instanceof ServerPlayer player) DragonWishes.choose(player,choice.nonce(),choice.wish(),choice.technique());
+        });
+        registrar.playToClient(StarterStatus.TYPE,StarterStatus.CODEC,(status,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);
+        });
+        registrar.playToServer(FlameChoice.TYPE, FlameChoice.CODEC, (choice, context) -> {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) FireProgression.selectFlame(player, choice.black());
+        });
+        registrar.playToServer(PassiveChoice.TYPE, PassiveChoice.CODEC, (choice, context) -> {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player))
+                Spellbook.setPassive(player, Spell.byIndex(choice.spell()), choice.enabled());
+        });
+        registrar.playToClient(SharinganStatus.TYPE, SharinganStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(WaterStatus.TYPE, WaterStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(BloodStatus.TYPE, BloodStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(VoidStatus.TYPE, VoidStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(FireStatus.TYPE, FireStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToServer(FormColorChoice.TYPE, FormColorChoice.CODEC, (choice, context) -> {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) FormColors.choose(player, choice.spell(), choice.color());
+        });
+        registrar.playToClient(FormColor.TYPE, FormColor.CODEC, (choice, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(choice);
+        });
+        if (PlayerClass.ENABLED) {
+            registrar.playToServer(ClassChoice.TYPE, ClassChoice.CODEC, (choice, context) -> {
+                if (context.player() instanceof ServerPlayer player) ClassProgress.choose(player, choice.index());
+            });
+            registrar.playToClient(ClassRecovery.TYPE, ClassRecovery.CODEC, (recovery, context) -> {
+                if (FMLEnvironment.getDist().isClient()) MagicClient.receive(recovery);
+            });
+        }
+        registrar.playToServer(VowChoice.TYPE, VowChoice.CODEC, (choice, context) -> {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) BindingVow.activate(player, VowKind.byIndex(choice.kind()), choice.spell());
+        });
+        registrar.playToClient(Curtains.TYPE, Curtains.CODEC, (curtains, context) -> {
+            if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.CurtainRenderer.receive(curtains);
+        });
+        registrar.playToClient(Journal.TYPE, Journal.CODEC, (journal, context) -> {
+            if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.RitualJournalScreen.open(journal.discoveries());
+        });
+        registrar.playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)
+                    && (!ClosedDomains.locked(player) || input.spell != -5 && input.spell != -4)
+                    && (!TemporalMagic.locked(player) || input.spell == -2 || input.spell == -5 || input.spell == -4)) {
+                if (CombatClashes.busy(player) && input.spell != -2) return;
+                if (input.spell == -2) {
+                    long tick = player.level().getServer().overworld().getGameTime();
+                    if (CAST_INPUTS.computeIfAbsent(player, ignored -> new CastInputs()).accept(tick, input.slot))
+                        MagicCasting.cast(player, input.slot, input.controls);
+                }
+                else if (input.spell == -5) ReverseTechnique.release(player, input.slot);
+                else if (input.spell == -4) QuincyMagic.releaseSlot(player, input.slot);
+                else if (input.spell == -3) Spellbook.activate(player, input.slot);
+                else Spellbook.bind(player, input.slot, input.spell, input.controls == 1);
+            }
+        });
+        registrar.playToClient(VampireStatus.TYPE, VampireStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(Stasis.TYPE, Stasis.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(Rebirth.TYPE, Rebirth.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(Book.TYPE, Book.CODEC, (book, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(book);
+        });
+        registrar.playToClient(Cast.TYPE, Cast.CODEC, (cast, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(cast);
+        });
+        registrar.playToServer(CombatInput.TYPE, CombatInput.CODEC, (input, context) -> {
+            if (!(context.player() instanceof ServerPlayer player) || !StarterQuest.allowed(player)) return;
+            if (CombatClashes.busy(player)) return;
+            if (ClosedDomains.locked(player) || ClosedDomains.forming(player)) return;
+            if (input.control() == Control.PENDANT_DRAW) {
+                QuincyMagic.drawPendant(player);
+                return;
+            }
+            if (Fullbring.sealed(player) || TemporalMagic.locked(player)) return;
+            if (GravityMagic.infinity(player) && input.control() != Control.LOCK) return;
+            if (input.control() != Control.LOCK && input.control() != Control.EXIT_BAT && CurtainVeils.noMagic(player)) return;
+            switch (input.control()) {
+                case BANKAI_SWING -> BankaiRelics.swing(player);
+                case BANKAI_ALTERNATE -> BankaiRelics.alternate(player);
+                case KAMUI_TARGET -> EyeMagic.sendTarget(player);
+                case SUSANOO_SWING -> EyeMagic.swing(player);
+                case EXIT_BAT -> VampireMagic.land(player);
+                case INSTINCT_STEP -> AscendedMagic.stepBehind(player);
+                case VASTO_SWING -> HollowRebirth.swing(player);
+                case VASTO_CERO -> HollowRebirth.chargeCero(player);
+                case LOCK -> TargetLock.toggle(player);
+                case JUMP -> {
+                    if (!VampireMagic.batJump(player)) {
+                        BloodMagic.jump(player);
+                        QuincyMagic.boost(player);
+                    }
+                }
+                case GUARD -> BloodMagic.guard(player, true);
+                case LOWER_GUARD -> BloodMagic.guard(player, false);
+                case LASH -> BloodMagic.lash(player);
+                case SWORD_SWING -> {
+                    HollowMagic.swing(player);
+                    Fullbring.swing(player);
+                }
+            }
+        });
+        registrar.playToClient(LockedTarget.TYPE, LockedTarget.CODEC, (target, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(target);
+        });
+        registrar.playToClient(Tendrils.TYPE, Tendrils.CODEC, (form, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(form);
+        });
+        registrar.playToClient(DomainFrame.TYPE, DomainFrame.CODEC, (frame, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(frame);
+        });
+        registrar.playToClient(Visual.TYPE, Visual.CODEC, (effect, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(effect);
+        });
+        registrar.playToClient(ReplayVisual.TYPE, ReplayVisual.CODEC, (frame, context) -> {
+            if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.SpellVisuals.replay(frame.visual());
+        });
+        registrar.playToClient(PhaseStatus.TYPE, PhaseStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(GravityAxis.TYPE, GravityAxis.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(CooldownClock.TYPE, CooldownClock.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(ClashStatus.TYPE,ClashStatus.CODEC,(status,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);
+        });
+        registrar.playToClient(ClashPose.TYPE, ClashPose.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToClient(ChargeLock.TYPE, ChargeLock.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToServer(RiseInput.TYPE, RiseInput.CODEC, (input, context) -> {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)
+                    && (Spellbook.equipped(player, Spell.STONE_WALK) || Spellbook.equipped(player, Spell.ROTATE_GRAVITY)
+                            || Spellbook.equipped(player, Spell.WATER_PILLAR)))
+                GravityMagic.input(player, input.jump());
+        });
+        registrar.playToClient(Sensed.TYPE, Sensed.CODEC, (sensed, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(sensed);
+        });
+    }
+
+    static void effect(ServerPlayer player, Effect effect, Vec3 start, Vec3 end) {
+        sendEffect(player.level(), new Visual(effect, start, end, player.getId()));
+    }
+
+    static void sense(ServerPlayer player, int[] entities) {
+        PacketDistributor.sendToPlayer(player, new Sensed(entities, Sense.PESQUISA));
+    }
+
+    static void spiritualSight(ServerPlayer player, int[] entities) {
+        PacketDistributor.sendToPlayer(player, new Sensed(entities, Sense.SPIRITUAL));
+    }
+
+    static void traceSight(ServerPlayer player, int[] entities) {
+        PacketDistributor.sendToPlayer(player, new Sensed(entities, Sense.TRACE));
+    }
+
+    static void effect(ServerLevel level, Effect effect, Vec3 start, Vec3 end) {
+        sendEffect(level, new Visual(effect, start, end, -1));
+    }
+
+    static void effect(ServerPlayer player, Effect effect, Vec3 start, Vec3 end, float scale) {
+        sendEffect(player.level(), new Visual(effect, start, end, player.getId(), scale));
+    }
+
+    static void effect(ServerLevel level, Effect effect, Vec3 start, Vec3 end, int source, float scale) {
+        sendEffect(level, new Visual(effect, start, end, source, scale));
+    }
+
+    static void spiritOrb(ServerLevel level, int visualId, Vec3 center, double radius) {
+        sendEffect(level, new Visual(Effect.SPIRIT_ORB, center, center.add(radius, 0, 0), visualId));
+    }
+
+    static void domainVisual(ServerLevel level, Vec3 center, Vec3 stage, int castId, float radius, int age) {
+        double range = radius == 0 ? 171 : 96 + Math.abs(radius) * 1.16;
+        PacketDistributor.sendToPlayersNear(level, null, center.x, center.y, center.z, range,
+                new DomainFrame(new Visual(Effect.CLOSED_DOMAIN, center, stage, castId, radius), age));
+    }
+
+    public record DomainFrame(Visual visual, int age) implements CustomPacketPayload {
+        static final Type<DomainFrame> TYPE = MagicNetwork.type("domain_frame");
+        static final StreamCodec<FriendlyByteBuf, DomainFrame> CODEC = StreamCodec.of((buffer, frame) -> {
+            Visual.CODEC.encode(buffer, frame.visual);
+            buffer.writeVarInt(frame.age);
+        }, buffer -> new DomainFrame(Visual.CODEC.decode(buffer), buffer.readVarInt()));
+
+        @Override public Type<DomainFrame> type() { return TYPE; }
+    }
+
+    private static void sendEffect(ServerLevel level, Visual visual) {
+        if (visual.source() >= 0 && level.getEntity(visual.source()) instanceof ServerPlayer player) SpellReplay.note(player, visual);
+        Vec3 middle = visual.start().lerp(visual.end(), 0.5);
+        PacketDistributor.sendToPlayersNear(level, null, middle.x, middle.y, middle.z, 96,
+                visual);
+    }
+
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String id) {
+        return new CustomPacketPayload.Type<>(MaxMod.id(id));
+    }
+
+    public record Input(int slot, int spell, int controls) implements CustomPacketPayload {
+        public Input(int slot, int spell) {
+            this(slot, spell, 0);
+        }
+
+        static final Type<Input> TYPE = MagicNetwork.type("input");
+        static final StreamCodec<FriendlyByteBuf, Input> CODEC = StreamCodec.of(
+                (buffer, input) -> buffer.writeByte(input.slot).writeVarInt(input.spell).writeByte(input.controls),
+                buffer -> new Input(buffer.readByte(), buffer.readVarInt(), buffer.readUnsignedByte() & 15));
+
+        @Override public Type<Input> type() { return TYPE; }
+    }
+
+    public record ClassChoice(int index) implements CustomPacketPayload {
+        static final Type<ClassChoice> TYPE = MagicNetwork.type("class_choice");
+        static final StreamCodec<FriendlyByteBuf, ClassChoice> CODEC =
+                StreamCodec.of((buf, choice) -> buf.writeByte(choice.index), buf -> new ClassChoice(buf.readByte()));
+
+        @Override public Type<ClassChoice> type() { return TYPE; }
+    }
+
+    public record ClassRecovery(int spell, int ticks) implements CustomPacketPayload {
+        static final Type<ClassRecovery> TYPE = MagicNetwork.type("class_recovery");
+        static final StreamCodec<FriendlyByteBuf, ClassRecovery> CODEC = StreamCodec.of(
+                (buf, recovery) -> buf.writeVarInt(recovery.spell).writeVarInt(recovery.ticks),
+                buf -> new ClassRecovery(buf.readVarInt(), buf.readVarInt()));
+
+        @Override public Type<ClassRecovery> type() { return TYPE; }
+    }
+
+    public record Book(BitSet learned, int[] slots, boolean mugetsuSpent, boolean twinAnchor, int preset,
+                       boolean noCooldowns, int[] mastery, boolean sealed, int alternates,
+                       int playerClass, int classLevel, int classXp, int favored, int vowKind,
+                       String primary, String secondary, int trials, int rituals, int[] disciplineStages,
+                       BitSet enabledPassives, int dangaiTicks, boolean dangaiRestorationPending) implements CustomPacketPayload {
+        static final Type<Book> TYPE = MagicNetwork.type("book");
+        static final StreamCodec<FriendlyByteBuf, Book> CODEC = StreamCodec.of((buffer, book) -> {
+            buffer.writeByteArray(book.learned.toByteArray());
+            for (int slot : book.slots) buffer.writeVarInt(slot);
+            buffer.writeBoolean(book.mugetsuSpent);
+            buffer.writeBoolean(book.twinAnchor);
+            buffer.writeByte(book.preset);
+            buffer.writeBoolean(book.noCooldowns);
+            buffer.writeVarIntArray(book.mastery);
+            buffer.writeBoolean(book.sealed);
+            buffer.writeByte(book.alternates);
+            buffer.writeByte(book.playerClass).writeByte(book.classLevel).writeVarInt(book.classXp).writeVarInt(book.favored).writeByte(book.vowKind);
+            buffer.writeUtf(book.primary, 32).writeUtf(book.secondary, 32).writeVarInt(book.trials).writeVarInt(book.rituals);
+            buffer.writeVarIntArray(book.disciplineStages);
+            buffer.writeByteArray(book.enabledPassives.toByteArray());
+            buffer.writeVarInt(book.dangaiTicks);
+            buffer.writeBoolean(book.dangaiRestorationPending);
+        }, buffer -> {
+            BitSet learned = BitSet.valueOf(buffer.readByteArray((Spell.values().length + 7) / 8));
+            int[] slots = new int[Spell.SLOT_COUNT];
+            for (int i = 0; i < slots.length; i++) slots[i] = buffer.readVarInt();
+            return new Book(learned, slots, buffer.readBoolean(), buffer.readBoolean(), buffer.readUnsignedByte(),
+                    buffer.readBoolean(), buffer.readVarIntArray(Spell.values().length), buffer.readBoolean(), buffer.readUnsignedByte(),
+                    buffer.readByte(), buffer.readUnsignedByte(), buffer.readVarInt(), buffer.readVarInt(), buffer.readByte(),
+                    buffer.readUtf(32), buffer.readUtf(32), buffer.readVarInt(), buffer.readVarInt(),
+                    buffer.readVarIntArray(DisciplineStages.PATHS.size()),
+                    BitSet.valueOf(buffer.readByteArray((Spell.values().length + 7) / 8)), buffer.readVarInt(), buffer.readBoolean());
+        });
+
+        @Override public Type<Book> type() { return TYPE; }
+    }
+
+    public record PassiveChoice(int spell, boolean enabled) implements CustomPacketPayload {
+        static final Type<PassiveChoice> TYPE = MagicNetwork.type("passive_choice");
+        static final StreamCodec<FriendlyByteBuf, PassiveChoice> CODEC = StreamCodec.of(
+                (buf, choice) -> buf.writeVarInt(choice.spell).writeBoolean(choice.enabled),
+                buf -> new PassiveChoice(buf.readVarInt(), buf.readBoolean()));
+        @Override public Type<PassiveChoice> type() { return TYPE; }
+    }
+
+    public record VoidStatus(int ticks) implements CustomPacketPayload {
+        static final Type<VoidStatus> TYPE = MagicNetwork.type("void_status");
+        static final StreamCodec<FriendlyByteBuf, VoidStatus> CODEC = StreamCodec.of(
+                (buffer, status) -> buffer.writeVarInt(status.ticks), buffer -> new VoidStatus(buffer.readVarInt()));
+        @Override public Type<VoidStatus> type() { return TYPE; }
+    }
+
+    public record BloodStatus(int points, int max, boolean exempt) implements CustomPacketPayload {
+        static final Type<BloodStatus> TYPE = MagicNetwork.type("blood_status");
+        static final StreamCodec<FriendlyByteBuf, BloodStatus> CODEC = StreamCodec.of(
+                (buffer, status) -> buffer.writeByte(status.points).writeByte(status.max).writeBoolean(status.exempt),
+                buffer -> new BloodStatus(buffer.readByte(), buffer.readUnsignedByte(), buffer.readBoolean()));
+        @Override public Type<BloodStatus> type() { return TYPE; }
+    }
+
+    public record SharinganStatus(int unlocked, int active, int pending, boolean encounterActive) implements CustomPacketPayload {
+        static final Type<SharinganStatus> TYPE = MagicNetwork.type("sharingan_status");
+        static final StreamCodec<FriendlyByteBuf, SharinganStatus> CODEC = StreamCodec.of(
+                (buffer, status) -> buffer.writeByte(status.unlocked).writeByte(status.active).writeByte(status.pending).writeBoolean(status.encounterActive),
+                buffer -> new SharinganStatus(buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readBoolean()));
+        @Override public Type<SharinganStatus> type() { return TYPE; }
+    }
+
+    public record WaterStatus(int stage) implements CustomPacketPayload {
+        static final Type<WaterStatus> TYPE = MagicNetwork.type("water_status");
+        static final StreamCodec<FriendlyByteBuf, WaterStatus> CODEC = StreamCodec.of(
+                (buffer, status) -> buffer.writeByte(status.stage), buffer -> new WaterStatus(buffer.readUnsignedByte()));
+        @Override public Type<WaterStatus> type() { return TYPE; }
+    }
+
+
+    public record FlameChoice(boolean black) implements CustomPacketPayload {
+        static final Type<FlameChoice> TYPE = MagicNetwork.type("flame_choice");
+        static final StreamCodec<FriendlyByteBuf, FlameChoice> CODEC = StreamCodec.of(
+                (buffer, choice) -> buffer.writeBoolean(choice.black), buffer -> new FlameChoice(buffer.readBoolean()));
+        @Override public Type<FlameChoice> type() { return TYPE; }
+    }
+
+    public record FireStatus(int stage, float heat, boolean black, int capacity, float ordinaryCost, float blackCost,
+                             float masteryDiscount) implements CustomPacketPayload {
+        static final Type<FireStatus> TYPE = MagicNetwork.type("fire_status");
+        static final StreamCodec<FriendlyByteBuf, FireStatus> CODEC = StreamCodec.of(
+                (buffer, status) -> buffer.writeByte(status.stage).writeFloat(status.heat).writeBoolean(status.black)
+                        .writeVarInt(status.capacity).writeFloat(status.ordinaryCost).writeFloat(status.blackCost)
+                        .writeFloat(status.masteryDiscount),
+                buffer -> new FireStatus(buffer.readUnsignedByte(), buffer.readFloat(), buffer.readBoolean(),
+                        buffer.readVarInt(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat()));
+        @Override public Type<FireStatus> type() { return TYPE; }
+    }
+
+    public record FormColorChoice(int spell, int color) implements CustomPacketPayload {
+        static final Type<FormColorChoice> TYPE = MagicNetwork.type("form_color_choice");
+        static final StreamCodec<FriendlyByteBuf, FormColorChoice> CODEC = StreamCodec.of(
+                (buf, value) -> { buf.writeVarInt(value.spell()); buf.writeVarInt(value.color()); },
+                buf -> new FormColorChoice(buf.readVarInt(), buf.readVarInt()));
+        @Override public Type<FormColorChoice> type() { return TYPE; }
+    }
+
+    public record FormColor(int spell, int color) implements CustomPacketPayload {
+        static final Type<FormColor> TYPE = MagicNetwork.type("form_color");
+        static final StreamCodec<FriendlyByteBuf, FormColor> CODEC = StreamCodec.of(
+                (buf, value) -> { buf.writeVarInt(value.spell()); buf.writeVarInt(value.color()); },
+                buf -> new FormColor(buf.readVarInt(), buf.readVarInt()));
+        @Override public Type<FormColor> type() { return TYPE; }
+    }
+
+    public record VowChoice(int kind, int spell) implements CustomPacketPayload {
+        static final Type<VowChoice> TYPE = MagicNetwork.type("vow_choice");
+        static final StreamCodec<FriendlyByteBuf, VowChoice> CODEC =
+                StreamCodec.of((buffer, value) -> buffer.writeByte(value.kind).writeVarInt(value.spell), buffer -> new VowChoice(buffer.readUnsignedByte(), buffer.readVarInt()));
+
+        @Override public Type<VowChoice> type() { return TYPE; }
+    }
+
+    public record Curtain(CurtainShape shape, int flags) {
+        public boolean contains(Vec3 point) {
+            return shape.contains(point);
+        }
+
+        public boolean opaque() { return (flags & CurtainVeils.Rule.NO_VIEW.bit()) != 0; }
+    }
+
+    public record Journal(int discoveries) implements CustomPacketPayload {
+        static final Type<Journal> TYPE = MagicNetwork.type("ritual_journal");
+        static final StreamCodec<FriendlyByteBuf, Journal> CODEC =
+                StreamCodec.of((buffer, journal) -> buffer.writeVarInt(journal.discoveries),
+                        buffer -> new Journal(buffer.readVarInt()));
+        @Override public Type<Journal> type() { return TYPE; }
+    }
+
+    public record Curtains(net.minecraft.resources.Identifier dimension, java.util.List<Curtain> walls) implements CustomPacketPayload {
+        static final Type<Curtains> TYPE = MagicNetwork.type("curtains");
+        static final StreamCodec<FriendlyByteBuf, Curtains> CODEC = StreamCodec.of((buffer, state) -> {
+            buffer.writeIdentifier(state.dimension);
+            buffer.writeVarInt(state.walls.size());
+            for (Curtain wall : state.walls) {
+                for (var corner : wall.shape.corners()) buffer.writeBlockPos(corner);
+                buffer.writeVarInt(wall.flags);
+            }
+        }, buffer -> {
+            var dimension = buffer.readIdentifier();
+            int count = buffer.readVarInt();
+            if (count < 0 || count > CurtainVeils.LIMIT) throw new io.netty.handler.codec.DecoderException("Invalid curtain count");
+            java.util.List<Curtain> walls = new java.util.ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                var corners = java.util.List.of(buffer.readBlockPos(), buffer.readBlockPos(), buffer.readBlockPos(), buffer.readBlockPos());
+                walls.add(new Curtain(new CurtainShape(corners), buffer.readVarInt()));
+            }
+            return new Curtains(dimension, java.util.List.copyOf(walls));
+        });
+
+        @Override public Type<Curtains> type() { return TYPE; }
+    }
+
+    public record Stasis(long until, boolean locked, int[] moving, Vec3 center, int half) implements CustomPacketPayload {
+        public Stasis(long until, boolean locked, int[] moving) { this(until, locked, moving, Vec3.ZERO, 0); }
+        static final Type<Stasis> TYPE = MagicNetwork.type("stasis");
+        static final StreamCodec<FriendlyByteBuf, Stasis> CODEC = StreamCodec.of(
+                (buf, status) -> {
+                    buf.writeVarLong(status.until).writeBoolean(status.locked).writeVarIntArray(status.moving);
+                    Vec3.STREAM_CODEC.encode(buf, status.center);
+                    buf.writeVarInt(status.half);
+                },
+                buf -> new Stasis(buf.readVarLong(), buf.readBoolean(), buf.readVarIntArray(), Vec3.STREAM_CODEC.decode(buf),
+                        buf.readVarInt()));
+        @Override public Type<Stasis> type() { return TYPE; }
+    }
+
+    public record Rebirth(int entityId, long riseAt, long expires, boolean sudo, boolean brokenMask) implements CustomPacketPayload {
+        public Rebirth(int entityId, long riseAt, long expires) { this(entityId, riseAt, expires, false, false); }
+        static final Type<Rebirth> TYPE = MagicNetwork.type("rebirth");
+        static final StreamCodec<FriendlyByteBuf, Rebirth> CODEC = StreamCodec.of(
+                (buf, status) -> buf.writeVarInt(status.entityId).writeVarLong(status.riseAt).writeVarLong(status.expires)
+                        .writeBoolean(status.sudo).writeBoolean(status.brokenMask),
+                buf -> new Rebirth(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean(), buf.readBoolean()));
+        @Override public Type<Rebirth> type() { return TYPE; }
+    }
+
+    public enum CastPhase { START, CHARGE, RELEASE, CANCEL, CHANNEL, RESET, RESPAWN, COMBO_COOLDOWN, RECOVERY, NUKE_COOLDOWN,
+        BLUT_COOLDOWN, SLAM, DANGAI_RISE, DANGAI_PREVIEW }
+
+    public record Cast(int entityId, int spell, CastPhase phase, int elapsed) implements CustomPacketPayload {
+        public Cast(int entityId, int spell, CastPhase phase) { this(entityId, spell, phase, 0); }
+        static final Type<Cast> TYPE = MagicNetwork.type("cast");
+        static final StreamCodec<FriendlyByteBuf, Cast> CODEC = StreamCodec.of(
+                (buffer, cast) -> buffer.writeVarInt(cast.entityId).writeVarInt(cast.spell).writeEnum(cast.phase).writeVarInt(cast.elapsed),
+                buffer -> new Cast(buffer.readVarInt(), buffer.readVarInt(), buffer.readEnum(CastPhase.class), buffer.readVarInt()));
+
+        @Override public Type<Cast> type() { return TYPE; }
+    }
+
+    public enum Control { LOCK, JUMP, GUARD, LOWER_GUARD, LASH, SWORD_SWING, VASTO_SWING, VASTO_CERO, INSTINCT_STEP, EXIT_BAT,
+        KAMUI_TARGET, SUSANOO_SWING, PENDANT_DRAW, BANKAI_SWING, BANKAI_ALTERNATE }
+
+    public record PhaseStatus(boolean phasing, boolean susanoo, boolean floorSupport) implements CustomPacketPayload {
+        public PhaseStatus(boolean phasing) { this(phasing, false, true); }
+        public PhaseStatus(boolean phasing, boolean susanoo) { this(phasing, susanoo, true); }
+        static final Type<PhaseStatus> TYPE = MagicNetwork.type("phase_status");
+        static final StreamCodec<FriendlyByteBuf, PhaseStatus> CODEC = StreamCodec.of(
+                (buf, status) -> buf.writeBoolean(status.phasing).writeBoolean(status.susanoo).writeBoolean(status.floorSupport),
+                buf -> new PhaseStatus(buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
+        @Override public Type<PhaseStatus> type() { return TYPE; }
+    }
+
+    public record RiseInput(boolean jump) implements CustomPacketPayload {
+        static final Type<RiseInput> TYPE = MagicNetwork.type("rise_input");
+        static final StreamCodec<FriendlyByteBuf, RiseInput> CODEC = StreamCodec.of(
+                (buf, input) -> buf.writeBoolean(input.jump), buf -> new RiseInput(buf.readBoolean()));
+        @Override public Type<RiseInput> type() { return TYPE; }
+    }
+
+    public record GravityAxis(int entity, Vec3 axis) implements CustomPacketPayload {
+        static final Type<GravityAxis> TYPE = MagicNetwork.type("gravity_axis");
+        static final StreamCodec<FriendlyByteBuf, GravityAxis> CODEC = StreamCodec.of(
+                (buf, status) -> { buf.writeVarInt(status.entity); Vec3.STREAM_CODEC.encode(buf, status.axis); },
+                buf -> new GravityAxis(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf)));
+        @Override public Type<GravityAxis> type() { return TYPE; }
+    }
+
+    public record CooldownClock(int[] slots) implements CustomPacketPayload {
+        static final Type<CooldownClock> TYPE = MagicNetwork.type("cooldown_clock");
+        static final StreamCodec<FriendlyByteBuf, CooldownClock> CODEC =
+                CooldownUpdates.CODEC.map(CooldownClock::new, CooldownClock::slots);
+        @Override public Type<CooldownClock> type() { return TYPE; }
+    }
+
+    public record ClashStatus(int kind,int advantage,int ticks,int phase,int reinforcements,int window,Vec3 focus,int ownColor,int enemyColor) implements CustomPacketPayload {
+        static final Type<ClashStatus> TYPE=MagicNetwork.type("clash_status");
+        static final StreamCodec<FriendlyByteBuf,ClashStatus> CODEC=StreamCodec.of((b,s)->{
+            b.writeVarInt(s.kind);b.writeInt(s.advantage);b.writeVarInt(s.ticks);b.writeVarInt(s.phase);b.writeVarInt(s.reinforcements);b.writeVarInt(s.window);Vec3.STREAM_CODEC.encode(b,s.focus);b.writeInt(s.ownColor);b.writeInt(s.enemyColor);
+        },b->new ClashStatus(b.readVarInt(),b.readInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),Vec3.STREAM_CODEC.decode(b),b.readInt(),b.readInt()));
+        @Override public Type<ClashStatus> type(){return TYPE;}
+    }
+    /** Independent of short-lived native casting animations; kind 0 ends the pose. */
+    public record ClashPose(int entityId, int kind, int spell, Vec3 focus) implements CustomPacketPayload {
+        static final Type<ClashPose> TYPE = MagicNetwork.type("clash_pose");
+        static final StreamCodec<FriendlyByteBuf, ClashPose> CODEC = StreamCodec.of((b,s) -> {
+            b.writeVarInt(s.entityId).writeVarInt(s.kind).writeVarInt(s.spell);
+            Vec3.STREAM_CODEC.encode(b,s.focus);
+        }, b -> new ClashPose(b.readVarInt(),b.readVarInt(),b.readVarInt(),Vec3.STREAM_CODEC.decode(b)));
+        @Override public Type<ClashPose> type() { return TYPE; }
+    }
+    public record StarterStatus(int phase,int retryTicks,boolean earned) implements CustomPacketPayload {
+        static final Type<StarterStatus> TYPE=MagicNetwork.type("starter_status");
+        static final StreamCodec<FriendlyByteBuf,StarterStatus> CODEC=StreamCodec.of(
+                (b,s)->b.writeVarInt(s.phase()).writeVarInt(s.retryTicks()).writeBoolean(s.earned()),
+                b->new StarterStatus(b.readVarInt(),b.readVarInt(),b.readBoolean()));
+        @Override public Type<StarterStatus> type(){return TYPE;}
+    }
+    public record ChargeLock(int ticks) implements CustomPacketPayload {
+        static final Type<ChargeLock> TYPE = MagicNetwork.type("charge_lock");
+        static final StreamCodec<FriendlyByteBuf, ChargeLock> CODEC = StreamCodec.of(
+                (buf, status) -> buf.writeVarInt(status.ticks()), buf -> new ChargeLock(buf.readVarInt()));
+        @Override public Type<ChargeLock> type() { return TYPE; }
+    }
+
+    public enum Sense { PESQUISA, SPIRITUAL, TRACE }
+
+    public record Sensed(int[] entities, Sense channel) implements CustomPacketPayload {
+        static final Type<Sensed> TYPE = MagicNetwork.type("sensed");
+        static final StreamCodec<FriendlyByteBuf, Sensed> CODEC = StreamCodec.of(
+                (buffer, payload) -> buffer.writeEnum(payload.channel).writeVarIntArray(payload.entities),
+                buffer -> {
+                    var channel = buffer.readEnum(Sense.class);
+                    return new Sensed(buffer.readVarIntArray(channel == Sense.PESQUISA ? 65536 : 10), channel);
+                });
+        @Override public Type<Sensed> type() { return TYPE; }
+    }
+
+    public record CombatInput(Control control) implements CustomPacketPayload {
+        static final Type<CombatInput> TYPE = MagicNetwork.type("combat_input");
+        static final StreamCodec<FriendlyByteBuf, CombatInput> CODEC = StreamCodec.of(
+                (buffer, input) -> buffer.writeEnum(input.control),
+                buffer -> new CombatInput(buffer.readEnum(Control.class)));
+
+        @Override public Type<CombatInput> type() { return TYPE; }
+    }
+
+    public record LockedTarget(int entityId) implements CustomPacketPayload {
+        static final Type<LockedTarget> TYPE = MagicNetwork.type("locked_target");
+        static final StreamCodec<FriendlyByteBuf, LockedTarget> CODEC = StreamCodec.of(
+                (buffer, target) -> buffer.writeVarInt(target.entityId),
+                buffer -> new LockedTarget(buffer.readVarInt()));
+
+        @Override public Type<LockedTarget> type() { return TYPE; }
+    }
+
+    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM }
+
+    public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb, float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing, boolean water)
+            implements CustomPacketPayload {
+        public Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
+                        float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing) {
+            this(entityId, ticksLeft, guarding, motion, limb, reach, evolved, alternate, striding, climbing, false);
+        }
+        static final Type<Tendrils> TYPE = MagicNetwork.type("tendrils");
+        static final StreamCodec<FriendlyByteBuf, Tendrils> CODEC = StreamCodec.of(
+                (buffer, state) -> buffer.writeVarInt(state.entityId).writeVarInt(state.ticksLeft)
+                        .writeBoolean(state.guarding).writeEnum(state.motion).writeByte(state.limb).writeFloat(state.reach)
+                        .writeBoolean(state.evolved).writeBoolean(state.alternate).writeBoolean(state.striding).writeBoolean(state.climbing).writeBoolean(state.water),
+                buffer -> new Tendrils(buffer.readVarInt(), buffer.readVarInt(),
+                        buffer.readBoolean(), buffer.readEnum(TendrilMotion.class), buffer.readByte(), buffer.readFloat(),
+                        buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()));
+
+        @Override public Type<Tendrils> type() { return TYPE; }
+    }
+
+    public enum Effect { FLASH, BLOOD_BEAM, STEAM, LASH, MUGETSU, SPIRIT_ORB, MUGETSU_CHARGE, HOLLOW_SLASH, HOLLOW_AURA, BLACK_WHIP,
+        SONIDO, BALA, CERO, GRAN_CERO, HOLLOW_SLASH_LEFT, HOLLOW_ENTRY, CERO_DOBLE, CERO_CHARGE, GRAN_CHARGE,
+        KI_BEAM, KI_DISK, KI_BLAST, KI_FLARE, KI_AURA, KI_CHARGE, CAJA_BIND, HOLLOW_WARD, DECAY_GRIP,
+        BLOOD_ENTRY, SPIRIT_IMPACT, CENTIPEDE_SLAM, CENTIPEDE_ENTRY, DISK_CHARGE, SAIYAN_AURA,
+        BLUE_ORB, BLUE_END, DANKU_WALL, DRAGON_CHARGE, DRAGON_STRIKE, FIST_PULSE, WATER_CAGE, SWAP_DECOY,
+        SAIYAN_CHARGE, DIVERGENT_HIT, ZOLTRAAK_BOLT, ICE_LANCE, ICE_PIN, HAINAWA_ROPE, HAMON_SPARK,
+        REVERSAL_WAVE, BLACK_FLASH_BURST, SPECIAL_CHARGE, SPECIAL_BEAM, PETAL_CHARGE, PETAL_WARNING, PETAL_SWEEP,
+        HOLLOW_PURPLE_IMPACT, HOLLOW_PURPLE_CHARGE, HAMON_PUNCH, BRINGER_LIGHT, BADGE_PARRY, CRESCENT_FANG,
+        FULLBRING_ARMOR, CROSS_CHARGE, CROSS_FANG, FINAL_EXPLOSION_CHARGE, FINAL_EXPLOSION_WAVE,
+        WORLD_STOP, WORLD_RESUME, LEGACY_REMOVED_VISUAL, REBIRTH_RITUAL, REBIRTH_RISE, REBIRTH_AURA, BLACK_HORIZON, SWEEP_BEAM, AFTERSTEP_MARK, AFTERSTEP_END, BORROWED_SECONDS, VASTO_SHOCK, VASTO_CERO, BOSS_WARNING, BOSS_NOVA,
+        QUINCY_BOW, QUINCY_ARROW, QUINCY_RAIN, REISHI_STEP, QUINCY_BLUT, VOLLSTANDIG_WINGS, QUINCY_MARK,
+        CHIDORI_CHARGE, CHIDORI_THRUST, STORM_TARGET, KIRIN_DESCENT, RAIGO_ORB, RAIGO_FALL, RAIGO_WAVE,
+        RITUAL_FLASH, GUIDING_ORB, GUIDING_ORB_END, QUINCY_ASCENSION, QUINCY_RISE, BLUT_VEINS,
+        CURSED_SLASH, CURSE_TAKEOVER, CURSE_WARNING, VAMPIRE_AWAKEN, VAMPIRE_DRAIN, VAMPIRE_ICE,
+        VAMPIRE_BAT, VAMPIRE_BAT_END, LEGENDARY_RISE, INSTINCT_RISE, ASCENDED_BREAK, LEGENDARY_AURA,
+        INSTINCT_AURA, INSTINCT_DODGE, INSTINCT_STEP, TOUCH_BLAST, SHADOW_HIDE, SHADOW_SHOW, CLEAVE_CONTACT, DISMANTLE_IMPACT,
+        REPLAY_SHOT, REPLAY_PULSE, FLAME_SLASH, FLAME_CONE, ELEMENTAL_ORB, ELEMENTAL_BURST, ELEMENTAL_AURA,
+        GRAVITY_HALO, GRAVITY_TETHER, SUSANOO, DIVERGENT_HANDS, TIDAL_WALL, TIME_FIELD, BLOOD_ARC, CAST_INLAY,
+        GRAVITY_DEBRIS, EARTH_BURST, FLAME_TRAIL, FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT, SUSANOO_SLAM, RIFT_SPIKE, PHASE_SWIRL, PETAL_CYCLONE, SHADOW_SINK, WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_FISTS, WIND_FISTS_END, WIND_HEAD, MEGA_WIND_CHARGE, CRIMSON_ORB, CRIMSON_RESTRAINT, TRANSMISSION_ECHO, FIREBALL_SHELL, FIRE_BODY, INFERNAL_SHIELD, INFERNAL_BODY, NOVA_RING, BLACK_BURN, FIRE_PALM_RING, BLACK_FLAME_FIELD, FIRE_CRESCENT, FIRE_AVATAR_RISE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT, JET_STREAM_END, WIND_UPDRAFT, WATER_DRAW, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION, TIDE_BODY, OCEAN_COLLAPSE_WATER, OCEAN_COLLAPSE_VAPOR, METAL_SWORD, LIGHTNING_FLIGHT, THUNDER_BODY, LIGHTNING_HANDS, THUNDER_RISE, LIGHTNING_CLOAK_TRAIL, CRIMSON_BLOOM_FIELD, CENTIPEDE_NEST_RIBS, CLOSED_DOMAIN, INFINITY_INTERCEPT, PURPLE_FLIGHT, CURSED_SWAP, REVERSE_HEAL, DOMAIN_GATHER, ZANPAKUTO_AWAKENING, ZANPAKUTO_MEDITATION, GETSUGA_ARC, BANKAI_RELEASE, RANSOTENGAI_THREADS, BANKAI_GOLD_SHOT, BANKAI_DRAGON, BANKAI_GOLD_IMPACT, BANKAI_ICE_FIELD, BANKAI_CRIMSON_BEAM, GETSUGA_WAVE, GRAVITY_SOVEREIGN_FIELD, PROJECTILE_CONTACT, CLASH_LINK, CLASH_CORE, GATE_PORTAL, DRAGON_WISH, DRAGON_SUMMON, SUPER_PLANET, DIVINE_CHARGE, HAKAI_IMPACT, GOD_SPLIT, BLACK_KI_BEAM, ROSE_AURA, DIVINE_SCYTHE, DIVINE_RIFT_FIELD }
+
+    public record PlanetClick() implements CustomPacketPayload {
+        static final Type<PlanetClick> TYPE=MagicNetwork.type("super_ball_click");
+        static final StreamCodec<FriendlyByteBuf,PlanetClick> CODEC=StreamCodec.of((b,v)->{},b->new PlanetClick());
+        @Override public Type<PlanetClick> type(){return TYPE;}
+    }
+    public record WishMenu(String nonce,int dragon,int left,int mask,boolean test,int[] techniques) implements CustomPacketPayload {
+        static final Type<WishMenu> TYPE=MagicNetwork.type("dragon_wish_menu");
+        static final StreamCodec<FriendlyByteBuf,WishMenu> CODEC=StreamCodec.of((b,m)->{b.writeUtf(m.nonce,64);b.writeVarInt(m.dragon);b.writeVarInt(m.left);b.writeVarInt(m.mask);b.writeBoolean(m.test);b.writeVarIntArray(m.techniques);},b->new WishMenu(b.readUtf(64),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean(),b.readVarIntArray(512)));
+        @Override public Type<WishMenu> type(){return TYPE;}
+    }
+    public record WishChoice(String nonce,int wish,int technique) implements CustomPacketPayload {
+        static final Type<WishChoice> TYPE=MagicNetwork.type("dragon_wish_choice");
+        static final StreamCodec<FriendlyByteBuf,WishChoice> CODEC=StreamCodec.of((b,m)->{b.writeUtf(m.nonce,64);b.writeVarInt(m.wish);b.writeVarInt(m.technique);},b->new WishChoice(b.readUtf(64),b.readVarInt(),b.readVarInt()));
+        @Override public Type<WishChoice> type(){return TYPE;}
+    }
+
+    public record ReplayVisual(Visual visual) implements CustomPacketPayload {
+        static final Type<ReplayVisual> TYPE = MagicNetwork.type("replay_visual");
+        static final StreamCodec<FriendlyByteBuf, ReplayVisual> CODEC =
+                StreamCodec.of((buffer, frame) -> Visual.CODEC.encode(buffer, frame.visual),
+                        buffer -> new ReplayVisual(Visual.CODEC.decode(buffer)));
+        @Override public Type<ReplayVisual> type() { return TYPE; }
+    }
+
+    public record VampireStatus(int blood) implements CustomPacketPayload {
+        static final Type<VampireStatus> TYPE = MagicNetwork.type("vampire_status");
+        static final StreamCodec<FriendlyByteBuf, VampireStatus> CODEC =
+                StreamCodec.of((buffer, status) -> buffer.writeByte(status.blood), buffer -> new VampireStatus(buffer.readByte()));
+        @Override public Type<VampireStatus> type() { return TYPE; }
+    }
+
+    public record Visual(Effect effect, Vec3 start, Vec3 end, int source, float scale) implements CustomPacketPayload {
+        public Visual(Effect effect, Vec3 start, Vec3 end, int source) {
+            this(effect, start, end, source, 0);
+        }
+        static final Type<Visual> TYPE = MagicNetwork.type("visual");
+        static final StreamCodec<FriendlyByteBuf, Visual> CODEC = StreamCodec.of((buffer, visual) -> {
+            buffer.writeEnum(visual.effect);
+            Vec3.STREAM_CODEC.encode(buffer, visual.start);
+            Vec3.STREAM_CODEC.encode(buffer, visual.end);
+            buffer.writeVarInt(visual.source);
+            buffer.writeFloat(visual.scale);
+        }, buffer -> new Visual(buffer.readEnum(Effect.class), Vec3.STREAM_CODEC.decode(buffer), Vec3.STREAM_CODEC.decode(buffer), buffer.readVarInt(), buffer.readFloat()));
+
+        @Override public Type<Visual> type() { return TYPE; }
+    }
+}

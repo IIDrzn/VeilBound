@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:menos_core",
+    "maxmod:adjuchas_fang",
+    "maxmod:cero_spell"
+  ],
+  "result": {
+    "id": "maxmod:cero_doble_spell",
+    "count": 1
+  }
+}

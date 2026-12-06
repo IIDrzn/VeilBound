@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:infinity_spell",
+    "maxmod:darkness_gem",
+    "maxmod:wind_gem"
+  ],
+  "result": {
+    "id": "maxmod:blue_spell",
+    "count": 1
+  }
+}
