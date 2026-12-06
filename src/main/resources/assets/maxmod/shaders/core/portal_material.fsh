@@ -226,8 +226,10 @@ float roseTurbulence(vec2 p) {
          +roseNoise(p*4.31-vec2(1.6,3.8))*.15;
 }
 vec4 roseSprite() {
-    float mode=floor(surfaceUV.x/2.0);
-    vec2 uv=vec2(surfaceUV.x-mode*2.0,surfaceUV.y);
+    float profile=floor(surfaceUV.x/8.0);
+    float localX=surfaceUV.x-profile*8.0;
+    float mode=floor(localX/2.0);
+    vec2 uv=vec2(localX-mode*2.0,surfaceUV.y);
     float clock=GameTime*1200.0;
     vec2 p=vec2(uv.x*2.0-1.0,uv.y);
     // Multiscale upward advection; silhouette and core move at different speeds.
@@ -237,8 +239,78 @@ vec4 roseSprite() {
     vec3 violet=vec3(.29,.045,.82),hotViolet=vec3(.65,.27,1.0);
     vec3 crimson=vec3(.52,.008,.11),magenta=vec3(.86,.022,.35);
     vec3 whiteRose=vec3(1.0,.79,.96);
+    vec3 darkBase=vec3(.19,.004,.048),flare=vec3(1.0,.20,.53);
+    if(profile==1.0) {
+        darkBase=vec3(.29,.12,.008);crimson=vec3(.72,.34,.012);magenta=vec3(1.0,.69,.035);
+        violet=vec3(.95,.63,.09);hotViolet=vec3(1.0,.92,.48);whiteRose=vec3(1.0,1.0,.89);flare=vec3(1.0,.82,.24);
+    } else if(profile==2.0) {
+        darkBase=vec3(.025,.16,.008);crimson=vec3(.15,.49,.015);magenta=vec3(.44,.91,.045);
+        violet=vec3(.28,.75,.04);hotViolet=vec3(.80,1.0,.32);whiteRose=vec3(.98,1.0,.80);flare=vec3(.73,1.0,.18);
+    } else if(profile==3.0) {
+        darkBase=vec3(.055,.08,.22);crimson=vec3(.14,.27,.52);magenta=vec3(.35,.62,.85);
+        violet=vec3(.48,.71,.92);hotViolet=vec3(.78,.93,1.0);whiteRose=vec3(.96,1.0,1.0);flare=vec3(.70,.91,1.0);
+    }
     vec3 color=vec3(0.0);
     float alpha=0.0;
+    if(profile>=4.0){
+        float shape=profile-4.0;
+        vec2 q=uv*2.0-1.0;
+        float r=length(q),theta=atan(q.y,q.x+.0001);
+        vec3 tint=surfaceColor.rgb;
+        float flicker=roseTurbulence(q*5.5+vec2(clock*.23,-clock*.42));
+        if(shape<.5){ // Black Flash: dark fractured rays with crimson rims.
+            float rays=0.0,hot=0.0;
+            for(int i=0;i<9;i++){
+                float seed=float(i)*2.399963;
+                vec2 dir=vec2(cos(seed),sin(seed));
+                float along=dot(q,dir),across=dot(q,vec2(-dir.y,dir.x));
+                float bend=.075*sin(along*25.0+seed)+.035*sin(along*56.0-seed);
+                float tip=.57+.35*roseHash(vec2(float(i),3.0));
+                float span=smoothstep(.04,.12,along)*(1.0-smoothstep(tip-.10,tip,along));
+                float w=.065*max(.12,1.0-along/tip);
+                float d=abs(across-bend);
+                rays=max(rays,(1.0-smoothstep(w,w+.025,d))*span);
+                hot=max(hot,(1.0-smoothstep(.008,.026,abs(d-w)))*span);
+            }
+            color=mix(vec3(.009,.003,.012),vec3(.96,.018,.075),hot);
+            color=mix(color,vec3(1.0,.50,.53),pow(hot,6.0)*flicker*.66);
+            alpha=max((1.0-smoothstep(.10,.27,r))*.90,max(rays,hot*.95));
+        } else if(shape<1.5){ // open-centered gathering halo
+            float contour=.64+.07*sin(theta*7.0+clock*3.7)+.08*(flicker-.5);
+            float annulus=1.0-smoothstep(.045,.21,abs(r-contour));
+            float streams=smoothstep(.24,.73,flicker);
+            color=mix(tint*.20,tint,streams);
+            color=mix(color,vec3(1.0),pow(streams,5.0)*.58);
+            alpha=annulus*(.35+.60*streams)*(1.0-smoothstep(.90,1.0,r));
+        } else if(shape<2.5){ // irregular radial impact front
+            float jag=.70+.12*sin(theta*9.0+clock*.7)+.09*sin(theta*17.0);
+            float front=1.0-smoothstep(.025,.13,abs(r-jag));
+            float splinters=pow(max(0.0,.5+.5*sin(theta*13.0+flicker*2.5)),10.0);
+            float streak=splinters*smoothstep(.22,.44,r)*(1.0-smoothstep(.73,.96,r));
+            color=mix(tint*.32,tint,clamp(front+streak,0.0,1.0));
+            color=mix(color,vec3(1.0),pow(front,5.0)*.70);
+            alpha=max(front*.72,streak*.88)*(1.0-smoothstep(.90,1.0,r));
+        } else if(shape<3.5){ // world-axis beam fringe, open core
+            float across=abs(q.x);
+            float edge=.62+.11*sin(uv.y*51.0-clock*8.2)+.09*(flicker-.5);
+            float sheath=1.0-smoothstep(.025,.23,abs(across-edge));
+            float flow=smoothstep(.29,.80,flicker);
+            color=mix(tint*.22,tint,flow);
+            color=mix(color,vec3(1.0),pow(flow,5.0)*.52);
+            alpha=sheath*(.38+.59*flow)*smoothstep(.0,.055,uv.y)*(1.0-smoothstep(.90,1.0,uv.y));
+        } else { // curved slash edge art
+            float edge=.42+.12*sin(uv.y*33.0-clock*5.2);
+            float mask=(1.0-smoothstep(.04,.29,abs(abs(q.x)-edge)))*sin(uv.y*3.14159265);
+            float flow=smoothstep(.27,.86,flicker);
+            color=mix(tint*.18,tint,flow);
+            color=mix(color,vec3(1.0),pow(flow,4.0)*.66);
+            alpha=mask*(.42+.58*flow);
+        }
+        float border=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
+        alpha*=smoothstep(.004,.025,border)*surfaceColor.a;
+        if(alpha<.012)discard;
+        return vec4(color,clamp(alpha,0.0,1.0));
+    }
     if(mode<.5) {
         float y=p.y;
         float aa=max(fwidth(p.x)*1.3,.003);
@@ -254,6 +326,17 @@ vec4 roseSprite() {
         float width=max(.055,envelope+sideWaves+(n-.5)*.19*(1.0-.50*y));
         float crest=.98-.42*pow(abs(p.x),.85)+.050*sin(p.x*19.0+clock*3.4)
                     +.035*sin(p.x*31.0-clock*4.6)+(detail-.5)*.09;
+        if(profile==1.0){
+            width*=.92+.12*pow(abs(sin(y*34.0-clock*4.5)),3.0);
+            crest=.96-.49*abs(p.x)+.10*pow(abs(sin(p.x*17.0-clock*2.1)),3.0);
+        }else if(profile==2.0){
+            width=min(.91,width*1.12+.10*sin(y*14.0-clock*3.6));
+            crest=.93-.29*abs(p.x)+.08*sin(p.x*13.0+clock*3.0);
+        }else if(profile==3.0){
+            width=.58+.17*sin(y*3.14159)+.12*sin(y*12.0-clock*1.8+sign(p.x)*2.2)+(n-.5)*.16;
+            width*=1.0-.63*smoothstep(.57,1.0,y);
+            crest=.87-.28*abs(p.x)+.075*sin(p.x*11.0-clock*1.5);
+        }
         float d=min(width-abs(p.x),crest-y);
         float silhouette=smoothstep(-aa,.050+aa,d)*smoothstep(0.0,.055,y);
         // Keep the red outer flame and intense inner violet pressure visually
@@ -262,14 +345,15 @@ vec4 roseSprite() {
         float core=smoothstep(.04,.40,d);
         float flow=smoothstep(.33,.80,n*.62+detail*.38);
         float streak=smoothstep(.57,.88,detail*.7+fine*.3);
-        vec3 outer=mix(vec3(.19,.004,.048),crimson,.38+.62*flow);
+        vec3 outer=mix(darkBase,crimson,.38+.62*flow);
         outer=mix(outer,magenta,smoothstep(.36,.88,n)*.82);
         vec3 interior=mix(violet,hotViolet,flow);
         color=mix(outer,interior,core);
-        color=mix(color,vec3(1.0,.20,.53),streak*(edge*.56+core*.22));
+        color=mix(color,flare,streak*(edge*.56+core*.22));
         color=mix(color,whiteRose,pow(streak,5.0)*(.18+.44*core));
         float bodyClear=mix(.52,1.0,smoothstep(.14,.63,abs(p.x)));
         alpha=silhouette*bodyClear*(.64+.30*flow);
+        if(profile==3.0)alpha*=.53+.38*flow;
     } else if(mode<1.5) {
         vec2 q=uv*2.0-1.0;
         float r=length(q);
@@ -296,13 +380,14 @@ vec4 roseSprite() {
         // Expanded model-part surface: only moving narrow rim accents, not a
         // translucent replacement skin. Faces are otherwise fully discarded.
         float edge=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
-        float band=1.0-smoothstep(.025,.15,edge);
+        float band=smoothstep(.009,.030,edge)*(1.0-smoothstep(.055,.14,edge));
         float pulse=smoothstep(.27,.83,n*.55+detail*.45);
         color=mix(violet,hotViolet,pulse);
         color=mix(color,whiteRose,pow(pulse,5.0)*.82);
         alpha=band*(.22+.55*pulse);
     }
-    alpha*=surfaceColor.a;
+    float border=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
+    alpha*=surfaceColor.a*smoothstep(.004,.024,border);
     if(alpha<.012)discard;
     return vec4(color,clamp(alpha,0.0,1.0));
 }

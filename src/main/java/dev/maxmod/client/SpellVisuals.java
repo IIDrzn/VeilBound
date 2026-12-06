@@ -1127,8 +1127,8 @@ public final class SpellVisuals {
             }
             case WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_HEAD, MEGA_WIND_CHARGE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT ->
                     wind(pose, out, visual, start, end, forward, side, up, time, fade, tick);
-            case LEGENDARY_RISE, INSTINCT_RISE, LEGENDARY_AURA, INSTINCT_AURA ->
-                    ascended(pose, out, visual, start, time, fade);
+            case LEGENDARY_RISE, INSTINCT_RISE -> ascended(pose, out, visual, start, time, fade);
+            case LEGENDARY_AURA, INSTINCT_AURA -> { } // Hybrid art pass owns sustained auras.
             case ASCENDED_BREAK, TOUCH_BLAST, VAMPIRE_AWAKEN -> {
                 boolean green = visual.effect() == MagicNetwork.Effect.ASCENDED_BREAK && visual.scale() > 0;
                 boolean blast = visual.effect() == MagicNetwork.Effect.TOUCH_BLAST;
@@ -3124,13 +3124,7 @@ public final class SpellVisuals {
         double stage = (entry ? .42 + progress * 1.08 : .76 + visual.scale() * .086) * (green ? auraSize(visual) : 1);
         float alpha = entry ? (float) Math.min(.77, .18 + progress * .59) : .52f * Math.max(.55f, fade);
         if (!green) {
-            // Soft contour layers and drifting rounded wisps; never replace the skin or hair.
             double spread = entry ? .5 + progress * .43 : .88;
-            for (int layer = 0; layer < 3; layer++) {
-                double radius = spread * (.66 + layer * .13);
-                auraShell(pose, out, at, radius, 2.22 + layer * .12,
-                        time * .10f + layer, layer == 0 ? 0x5474b8 : 0x9ed7f5, alpha * (.19f - layer * .035f));
-            }
             for (int i = 0; i < 14; i++) {
                 double a = i * 2.39996 + time * .032;
                 double h = ((time * .029 + i * .173) % 1);

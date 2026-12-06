@@ -28,6 +28,7 @@ final class SpellMaterials {
         SpellGeometry.submit(collector, stack, LAYER, (pose, out) -> {
             for (Surface surface : surfaces) draw(pose, out, surface, camera);
         });
+        AnimeArtVisuals.submit(collector,stack,camera,surfaces);
         var wind = surfaces.stream().filter(surface -> WindSurfaces.supports(surface.effect().effect()) && !WindSurfaces.steam(surface.effect().effect()) && !WindSurfaces.water(surface.effect())).toList();
         if (!wind.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.WIND, (pose, out) -> {
             for (Surface surface : wind) WindSurfaces.world(pose, out, surface, camera);

@@ -29,6 +29,10 @@ final class RoseAuraVisuals {
     }
 
     static void world(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale) {
+        worldProfile(out,feet,time,fade,scale,1.10,3.18,1.08,0);
+    }
+    static void worldProfile(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale,
+                             double width,double tall,double field,float profile){
         Vec3 center=feet.add(0,1.05*scale,0);
         Vec3 toward=center.scale(-1).normalize();
         if(toward.lengthSqr()<.001)toward=new Vec3(0,0,1);
@@ -41,23 +45,23 @@ final class RoseAuraVisuals {
 
         // Fixed world-up: rotating the camera vertically no longer lifts the aura
         // above the head. Minimal depth separation, not a rear backdrop.
-        double half=1.10*scale*growth, height=3.18*scale*growth;
+        double half=width*scale*growth, height=tall*scale*growth;
         Vec3 bottom=feet.subtract(horizontal.scale(.08*scale)).add(0,.025*scale,0);
         Vec3 top=bottom.add(0,height,0);
         double spriteWeight=1-steep;
         if(spriteWeight>.015)
             quad(out,bottom.subtract(right.scale(half)),bottom.add(right.scale(half)),
                     top.add(right.scale(half)),top.subtract(right.scale(half)),
-                    alpha(fade*spriteWeight*reveal),0);
+                    alpha(fade*spriteWeight*reveal),profile);
 
         // The field follows feet (including in flight), not an arbitrary ground
         // position. Normal world depth testing clips it against solid terrain.
-        double radius=1.08*scale*growth;
+        double radius=field*scale*growth;
         Vec3 floor=feet.add(0,.045*scale,0);
         Vec3 x=new Vec3(radius,0,0),z=new Vec3(0,0,radius);
         quad(out,floor.subtract(x).subtract(z),floor.add(x).subtract(z),
                 floor.add(x).add(z),floor.subtract(x).add(z),
-                alpha(fade*reveal*(.13+.72*steep)),2);
+                alpha(fade*reveal*(.13+.72*steep)),profile+2);
 
         // Independent 3D tapered currents provide true depth at high and low
         // viewing angles. No closed cylinder or whole-body transparent shell.
@@ -66,18 +70,18 @@ final class RoseAuraVisuals {
         for(int i=0;i<count;i++){
             double seed=i*2.399963,phase=time*.13+seed;
             double baseAngle=seed+time*.018;
-            double length=scale*(1.52+.65*(.5+.5*Math.sin(phase)));
+            double length=scale*(1.52+.65*(.5+.5*Math.sin(phase)))*tall/3.18;
             for(int j=0;j<rows;j++)for(int k=0;k<4;k++){
                 double t=(j+(k>=2?1:0))/(double)rows;
                 boolean positive=k==1||k==2;
                 double a=baseAngle+.50*t+.21*Math.sin(t*6+phase);
                 Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
                 Vec3 tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
-                double r=scale*(.39+.36*Math.sin(t*Math.PI)*Math.pow(1-t,.28)+.065*Math.sin(phase+t*5));
+                double r=scale*(.39+.36*Math.sin(t*Math.PI)*Math.pow(1-t,.28)+.065*Math.sin(phase+t*5))*width/1.10;
                 double w=scale*(.065+.085*steep)*Math.pow(Math.sin(Math.PI*t),.65);
                 Vec3 p=feet.add(radial.scale(r)).add(0,.06*scale+length*t*growth,0)
                         .add(tangent.scale(positive?w:-w));
-                out.vertex(p,alpha(fade*reveal*(.22+.62*steep)),positive?5:4,(float)t);
+                out.vertex(p,alpha(fade*reveal*(.22+.62*steep)),profile+(positive?5:4),(float)t);
             }
         }
     }
@@ -85,10 +89,10 @@ final class RoseAuraVisuals {
     static void body(PoseStack stack,SubmitNodeCollector collector,PlayerModel model,float strength) {
         // Arms already have the accepted forearm effect. Add only subtle
         // head/torso/leg accents to connect the main flame to the actual model.
-        part(stack,collector,model.head,strength*.48f,.040);
-        part(stack,collector,model.body,strength*.54f,.045);
-        part(stack,collector,model.rightLeg,strength*.42f,.038);
-        part(stack,collector,model.leftLeg,strength*.42f,.038);
+        part(stack,collector,model.head,strength*.38f,.023);
+        part(stack,collector,model.body,strength*.42f,.025);
+        part(stack,collector,model.rightLeg,strength*.30f,.022);
+        part(stack,collector,model.leftLeg,strength*.30f,.022);
     }
 
     private static void part(PoseStack stack,SubmitNodeCollector collector,ModelPart part,float strength,double margin) {

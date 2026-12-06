@@ -102,3 +102,8 @@ Next: implement Ransōtengai server-side movement compensation and animated spir
 - Refines approved hybrid direction: main sprite half-width 1.32 to 1.10 blocks at unit scale, feet field radius 1.30 to 1.08; tighter tapered spatial currents and animated cone-like silhouette. Existing height, body placement, materials, angle blend, body attachment and gameplay retained.
 - User established hybrid aura architecture as default for all auras; updated SHARED_STANDARDS.md and visual batch checklist. Individual art identities and physical form geometry remain binding. Other aura migrations are not yet implemented.
 - Compilation and actual rendered shape acceptance pending. Width/taper values provisional.
+
+## 0.72.36 — Mod-wide hybrid visual standard, first broad migration
+- User approved hard standard for applicable energy VFX and Black Flash, not auras on every form. Guarded sprite UV boundaries and softened Rosé model rims to address reported thin line; actual cause/rendered fix unverified.
+- Shared aura geometry with distinct gold, green and silver-blue profiles for Super Saiyan, Legendary and Instinct, preserving entry secondary geometry. Added explicit Black Flash fracture, charge halo, beam fringe, impact and curved slash artwork via a shared dispatcher; physical geometry and gameplay remain. Accepted Black Kamehameha unchanged.
+- First broad migration only. Remaining discipline-specific effects, all transformed Ki profiles, form applicability, preview and manual/build acceptance outstanding.

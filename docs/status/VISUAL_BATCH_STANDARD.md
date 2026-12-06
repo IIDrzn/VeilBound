@@ -60,3 +60,12 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Full camera orbit and overhead/below views preserve close body alignment and smooth blending, with narrower auxiliary field and currents.
 - [ ] Body accents, first-person forearms, movement, cancellation and both Black Kamehameha variants remain correct.
 - [ ] Verify build and screenshot/video acceptance. Existing non-Rosé aura migration remains outstanding; test each form individually in larger batches.
+
+## Batch 0.72.36 — hybrid art expansion
+- [ ] Rosé: thin left/right edge line gone; cone, colors, body attachment, overhead views and first-person forearms unchanged.
+- [ ] Black Flash: passive-triggered black/red fractured impact, no opaque rectangle or persistent effect.
+- [ ] Super Saiyan gold angular flames, Legendary wide green pressure and Ultra Instinct silver-blue flowing wisps: entry, sustain, movement, cancellation, overhead and first person; no duplicated legacy aura.
+- [ ] Ki/Spirit/Cero/Gran Rey/Destructo Disc/Hollow Purple/Cross Fang/Special Beam charge artwork; physical charge geometry retained.
+- [ ] Ki, Cero/Doble/Gran Rey beam fringes follow real beam axis; both Black Kamehameha variants unchanged.
+- [ ] Hakai, projectile contact, Hollow Purple, Dismantle, cursed swap, transmission impacts; no detached or opaque discs.
+- [ ] Getsuga and God Split edge art follows physical slash. Verify build and screenshot/video feedback. No forced aura on physical forms.
