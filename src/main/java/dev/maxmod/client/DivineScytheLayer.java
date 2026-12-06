@@ -25,7 +25,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class DivineScytheLayer extends RenderLayer<AvatarRenderState,PlayerModel> {
     private static final Map<Integer,Long> ACTIVE=new HashMap<>();
     private static final net.minecraft.util.RandomSource CUBE=net.minecraft.util.RandomSource.create(0);
-    private static final net.minecraft.client.renderer.rendertype.RenderType SOLID=RenderTypes.entityCutout(MaxMod.id("textures/effect/surfaces/white.png"));
+    private static final net.minecraft.client.renderer.rendertype.RenderType SOLID=PortalMaterials.DIVINE_WEAPON;
     private DivineScytheLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
     static void update(int id,long tick,float scale){if(scale==0)ACTIVE.remove(id);else ACTIVE.put(id,tick+10);}
     static void clear(){ACTIVE.clear();}
@@ -46,7 +46,7 @@ public final class DivineScytheLayer extends RenderLayer<AvatarRenderState,Playe
             Vec3 a=blade(t),b=blade(u),ia=inner(t),ib=inner(u);double da=.024+.043*Math.sin(Math.PI*t),db=.024+.043*Math.sin(Math.PI*u);
             for(int side:new int[]{-1,1}){
                 Vec3 pa=a.add(side*da,0,0),pb=b.add(side*db,0,0),qa=ia.add(side*da,0,0),qb=ib.add(side*db,0,0);
-                out.vertex(pa,0xffffb8de);out.vertex(pb,0xffffb8de);out.vertex(qb,0xff941b62);out.vertex(qa,0xff941b62);
+                out.vertex(pa,0xffffb8de,0,(float)t);out.vertex(pb,0xffffb8de,0,(float)u);out.vertex(qb,0xff43132e,1,(float)u);out.vertex(qa,0xff43132e,1,(float)t);
                 Vec3 ma=pa.lerp(qa,.32),mb=pb.lerp(qb,.32);out.vertex(pa.add(side*.002,0,0),0xffffe1ee);out.vertex(pb.add(side*.002,0,0),0xffffe1ee);out.vertex(mb.add(side*.002,0,0),0xffe84d9c);out.vertex(ma.add(side*.002,0,0),0xffe84d9c);
             }
             out.vertex(a.add(-da,0,0),0xffdc438d);out.vertex(b.add(-db,0,0),0xffdc438d);out.vertex(b.add(db,0,0),0xffffafd6);out.vertex(a.add(da,0,0),0xffffafd6);

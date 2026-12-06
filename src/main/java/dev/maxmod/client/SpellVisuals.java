@@ -963,7 +963,8 @@ public final class SpellVisuals {
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET -> 1;
-            case ROSE_AURA, DRAGON_SUMMON -> 1-Mth.clamp((elapsed-7)/3,0,1);
+            case ROSE_AURA -> 1-Mth.clamp((elapsed-8)/4,0,1);
+            case DRAGON_SUMMON -> 1-Mth.clamp((elapsed-7)/3,0,1);
             case DRAGON_WISH -> 1-Mth.clamp((elapsed-24)/10,0,1);
             case CENTIPEDE_NEST_RIBS -> 1 - Mth.clamp((elapsed - 20) / 8, 0, 1);
             case GETSUGA_WAVE -> 1 - Mth.clamp((elapsed - (effect.effect().scale() >= 1000 ? 24 : 14)) / (effect.effect().scale() >= 1000 ? 10f : 9f), 0, 1);
@@ -2223,33 +2224,42 @@ public final class SpellVisuals {
             double rr=radius*(1+ripple*Math.sin(angle*5-t*21+time*.38))*Math.min(1,.52+t*12)*Math.min(1,.75+(1-t)*10);
             float light=(float)(.82+.18*Math.sin(angle*3+t*20-time*.5));
             int c=net.minecraft.util.ARGB.srgbLerp(light,0x481932,rgb)&0xffffff;
-            out.vertex(a.lerp(b,t).add(side.scale(Math.cos(angle)*rr)).add(up.scale(Math.sin(angle)*rr)),shade(ripple==0?rgb:c,alpha));
+            out.vertex(a.lerp(b,t).add(side.scale(Math.cos(angle)*rr)).add(up.scale(Math.sin(angle)*rr)),shade(ripple==0?rgb:c,alpha),(float)(angle/Math.TAU),(float)(t*3));
         }
     }
     private static void roseAura(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale){
-        double width=.86*scale,height=3.05*scale;
-        for(int shell=0;shell<3;shell++)for(int y=0;y<20;y++)for(int x=0;x<48;x++)for(int k=0;k<4;k++){
-            double t=(y+(k>=2?1:0))/20d,a=(x+(k==1||k==2?1:0))*Math.TAU/48;
-            double wave=.5+.5*Math.sin(a*9+t*13-time*.23),shape=Math.sqrt(Math.min(1,t*7))*Math.pow(1-t,.48);
-            double r=width*(.77+shell*.14)*shape*(1+.10*Math.sin(a*7+t*10-time*.27)+.06*Math.sin(a*13-t*6+time*.20));
-            double h=height*t*(.92+.10*Math.sin(a*5+time*.09)*t);
-            float opacity=(float)(fade*Math.sin(Math.PI*t)*(.11+wave*.085)*(1-shell*.18));
-            int c=shell==0?0x9a245f:shell==1?0xf15d9f:0xffb7d6;
-            out.vertex(feet.add(Math.cos(a)*r,h-.09,Math.sin(a)*r),shade(c,opacity));
+        // Narrow, asymmetrical pressure silhouette. Keep the player's face and skin visible.
+        double width=.70*scale,height=2.76*scale;
+        double reveal=Math.clamp((time+2)/20d,.12,1);
+        width*=.72+.28*reveal;
+        height*=.65+.35*reveal;
+        int steps=feet.lengthSqr()>36*36?20:32,rows=16;
+        for(int shell=0;shell<3;shell++)for(int y=0;y<rows;y++)for(int x=0;x<steps;x++)for(int k=0;k<4;k++){
+            double t=(y+(k>=2?1:0))/(double)rows,a=(x+(k==1||k==2?1:0))*Math.TAU/steps;
+            double shape=Math.sqrt(Math.min(1,t*8))*Math.pow(1-t,.37);
+            double fold=.10*Math.sin(a*5+t*8-time*.14)+.07*Math.sin(a*9-t*13+time*.22+shell*1.8);
+            double r=width*(.78+shell*.115)*shape*(1+fold);
+            double h=height*t*(.96+.06*Math.sin(a*3+time*.07)*t);
+            float opacity=(float)(fade*Math.pow(Math.sin(Math.PI*t),.8)*(.37-shell*.09));
+            int color=shell==0?0x43213f:shell==1?0xb74478:0xee76a9;
+            out.vertex(feet.add(Math.cos(a)*r,h-.035,Math.sin(a)*r),shade(color,opacity),(float)(a/Math.TAU),(float)t);
         }
-        // Broad curved flame sheets, not rigid rods; hot inner current follows each sheet.
-        for(int i=0;i<18;i++){
-            double angle=i*Math.TAU/18+time*.018,phase=time*.20+i*2.39996;
-            double heightI=height*(.72+.26*Math.sin(phase)),baseR=width*(.79+.11*Math.sin(phase*.6));
-            for(int j=0;j<16;j++)for(int k=0;k<4;k++){
-                double t=(j+(k>=2?1:0))/16d,edge=(k==1||k==2?1:-1),a=angle+.37*t+.13*Math.sin(t*5+phase);
-                double r=baseR*(.77+.29*Math.sin(t*Math.PI))*(1-.66*Math.pow(t,2));
-                Vec3 tangent=new Vec3(-Math.sin(a),0,Math.cos(a));double w=.17*scale*Math.sin(Math.PI*t)*(.6+.4*Math.sin(phase+t*3));
-                float alpha=(float)(fade*Math.sin(Math.PI*t)*(.40+.24*Math.sin(phase+t*5)));
-                out.vertex(feet.add(Math.cos(a)*r,heightI*t-.06,Math.sin(a)*r).add(tangent.scale(w*edge)),shade(edge>0?0xf35b9e:0x9d245d,alpha));
+        // Seven separate folded ribbons, with tapered geometry and independently drifting masks.
+        for(int i=0;i<7;i++){
+            double angle=i*2.399963+time*.012,phase=time*.12+i*1.91;
+            double h=height*(.80+.16*Math.sin(phase)),baseR=width*(.88+.10*Math.sin(phase*.7));
+            for(int j=0;j<24;j++)for(int k=0;k<4;k++){
+                double t=(j+(k>=2?1:0))/24d,edge=k==1||k==2?1:-1;
+                double a=angle+.46*t+.14*Math.sin(t*5+phase),r=baseR*(.92+.26*Math.sin(Math.PI*t))*(1-.53*t*t);
+                Vec3 tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
+                double w=.125*scale*Math.pow(Math.sin(Math.PI*t),.75);
+                float alpha=(float)(fade*Math.sin(Math.PI*t)*(.72+.14*Math.sin(phase+t*4)));
+                Vec3 point=feet.add(Math.cos(a)*r,h*t,Math.sin(a)*r).add(tangent.scale(w*edge));
+                out.vertex(point,shade(edge>0?0xffd2e5:0x43213f,alpha),(float)((edge+1)*.5),(float)(t*1.8+i*.17));
             }
-            double drift=(time*.034+i*.147)%1,a=angle+.30*drift;Vec3 p=feet.add(Math.cos(a)*width*(1.05-.4*drift),height*drift,Math.sin(a)*width*(1.05-.4*drift));
-            strand(pose,out,p,p.add(0,.16+.14*drift,0),new Vec3(-Math.sin(a),0,Math.cos(a)),.022*scale,.002,shade(0xffd8e9,fade*.8f*(float)Math.sin(drift*Math.PI)));
+            double drift=(time*.031+i*.147)%1,a=angle+.30*drift;
+            Vec3 p=feet.add(Math.cos(a)*width*(1.12-.4*drift),height*drift,Math.sin(a)*width*(1.12-.4*drift));
+            strand(pose,out,p,p.add(0,.15+.16*drift,0),new Vec3(-Math.sin(a),0,Math.cos(a)),.014*scale,.002,shade(0xffd2e5,fade*.68f*(float)Math.sin(drift*Math.PI)));
         }
     }
     private static void divineCrescent(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){
@@ -2268,17 +2278,19 @@ public final class SpellVisuals {
     }
     private static void divineRift(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float width){
         double open=Math.min(1,(time+1)/12d)*Math.min(1,(240-time)/24d),w=width*.5*Math.max(0,open);
+        // The damage window ends after 80 ticks; later geometry is visibly residual.
+        float activeLight=1-.72f*(float)Math.clamp((time-80)/20d,0,1);
         // Intersecting jagged membranes create a true spatial fracture with depth.
         for(int plane=0;plane<3;plane++){
             Vec3 axis=up.scale(Math.cos(plane*Math.PI/3)).add(side.scale(Math.sin(plane*Math.PI/3)));
             for(int i=0;i<64;i++)for(int k=0;k<4;k++){
                 double t=(i+(k==1||k==2?1:0))/64d,edge=k>=2?1:-1;
                 double jag=.77+.15*Math.sin(t*59)+.08*Math.sin(t*107+plane),r=w*Math.pow(Math.sin(Math.PI*t),.65)*jag;
-                Vec3 p=a.lerp(b,t).add(axis.scale(r*edge));out.vertex(p,shade(plane==0?0x17091f:0x34102e,fade*(plane==0?.86f:.52f)));
+                Vec3 p=a.lerp(b,t).add(axis.scale(r*edge));out.vertex(p,shade(plane==0?0x17091f:0x34102e,fade*(plane==0?.86f:.52f)),(float)((edge+1)*.5),(float)(t*3+plane*.41));
             }
             for(int sign:new int[]{-1,1})for(int i=0;i<64;i++)for(int k=0;k<4;k++){
                 double t=(i+(k==1||k==2?1:0))/64d,edge=k>=2?1:0,r=w*Math.pow(Math.sin(Math.PI*t),.65)*(.77+.15*Math.sin(t*59)+.08*Math.sin(t*107+plane));
-                Vec3 p=a.lerp(b,t).add(axis.scale(sign*(r+edge*.065*open)));out.vertex(p,shade(edge==0?0xffb3df:0xc13786,fade*(edge==0?.96f:.24f)));
+                Vec3 p=a.lerp(b,t).add(axis.scale(sign*(r+edge*.065*open)));out.vertex(p,shade(edge==0?0xffb3df:0xc13786,fade*activeLight*(edge==0?.96f:.24f)));
             }
         }
     }
@@ -2298,7 +2310,11 @@ public final class SpellVisuals {
                 int c0=band==0?0xff070b17:band==1?0xff0c1528:band==2?shade(color,.25f):band==3?shade(color,.48f):shade(color,.80f);
                 int c1=band==4?shade(color,.88f):band==3?shade(color,.65f):band==2?0xff101c35:0xff080d1b;
                 Vec3 p0=gatePoint(center,across,normal,width,height,z,a,r0,clock),p1=gatePoint(center,across,normal,width,height,z,b,r0,clock),p2=gatePoint(center,across,normal,width,height,z,b,r1,clock),p3=gatePoint(center,across,normal,width,height,z,a,r1,clock);
-                out.vertex(p0,c0);out.vertex(p1,c0);out.vertex(p2,c1);out.vertex(p3,c1);
+                int tint=shade(color,1);
+                out.vertex(p0,tint,(float)(8.5+Math.cos(a)*r0*.5),(float)(.5+Math.sin(a)*r0*.5));
+                out.vertex(p1,tint,(float)(8.5+Math.cos(b)*r0*.5),(float)(.5+Math.sin(b)*r0*.5));
+                out.vertex(p2,tint,(float)(8.5+Math.cos(b)*r1*.5),(float)(.5+Math.sin(b)*r1*.5));
+                out.vertex(p3,tint,(float)(8.5+Math.cos(a)*r1*.5),(float)(.5+Math.sin(a)*r1*.5));
             }
             for(int i=0;i<n;i++){
                 double a=i*Math.TAU/n,b=(i+1)*Math.TAU/n;

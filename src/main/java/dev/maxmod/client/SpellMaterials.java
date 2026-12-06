@@ -41,7 +41,7 @@ final class SpellMaterials {
             for (Surface surface : steam) WindSurfaces.world(pose, out, surface, camera);
         });
         var flames = surfaces.stream().filter(surface -> switch (surface.effect().effect()) {
-            case ROSE_AURA, FLAME_CONE, FLAME_SLASH, FLAME_TRAIL, FIREBALL_SHELL, FIRE_BODY, INFERNAL_BODY, BLACK_BURN,
+            case FLAME_CONE, FLAME_SLASH, FLAME_TRAIL, FIREBALL_SHELL, FIRE_BODY, INFERNAL_BODY, BLACK_BURN,
                     ELEMENTAL_BURST, NOVA_RING, FIRE_PALM_RING, BLACK_FLAME_FIELD, FIRE_CRESCENT, FIRE_AVATAR_RISE -> true;
             case ELEMENTAL_ORB -> Math.abs(surface.effect().scale()) > 1;
             default -> false;
@@ -63,16 +63,6 @@ final class SpellMaterials {
         if (start.lengthSqr() > 150 * 150 && end.lengthSqr() > 150 * 150) return;
         var effect = surface.effect().effect();
         float clock = surface.age();
-        if(effect==MagicNetwork.Effect.ROSE_AURA){
-            double scale=Math.max(.75,start.distanceTo(end)/2.8);
-            for(int i=0;i<14;i++){
-                double a=i*Math.TAU/14+clock*.025;Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a)),tangent=radial.cross(UP);
-                double h=(1.7+.85*(.5+.5*Math.sin(clock*.17+i*2.39996)))*scale;
-                Vec3 root=start.add(radial.scale(.68*scale)).add(0,.07,0),tip=root.add(radial.scale(-.27*scale)).add(tangent.scale(.20*Math.sin(clock*.18+i))).add(0,h,0);
-                plume(pose,out,tip,root,tangent.scale(.23*scale),clock,i,tint(0xbe276d,surface.opacity()*.48f));
-                plume(pose,out,tip.lerp(root,.16),root,tangent.scale(.11*scale),clock,i,tint(0xffa2d0,surface.opacity()*.52f));
-            }return;
-        }
         if (effect == MagicNetwork.Effect.FIRE_AVATAR_RISE) {
             double height = 1 + Math.sin(Math.min(1, clock / 32) * Math.PI * .8) * 6;
             for (int i = 0; i < 20; i++) {

@@ -37,6 +37,17 @@ final class PortalMaterials {
     private static final RenderPipeline WIND_PIPELINE = pipeline("wind_pressure", "WIND_PRESSURE", false);
     private static final RenderPipeline RIFT_PIPELINE = pipeline("spell_rift", "RIFT_DEPTH", false);
 
+    private static final RenderPipeline DIVINE_PIPELINE = pipeline("divine_current", "DIVINE_CURRENT", false);
+    private static final RenderPipeline DIVINE_RIFT_PIPELINE = pipeline("divine_rift", "DIVINE_RIFT", false);
+    private static final RenderPipeline HAKAI_PIPELINE = pipeline("hakai_depth", "HAKAI_DEPTH", false);
+    private static final RenderPipeline GATE_PIPELINE = pipeline("gate_aperture", "GATE_APERTURE", false);
+    private static final RenderPipeline DIVINE_WEAPON_PIPELINE = pipeline("divine_weapon", "DIVINE_WEAPON", true);
+    static final RenderType DIVINE = layer("divine_current", DIVINE_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/current", false);
+    static final RenderType DIVINE_RIFT = layer("divine_rift", DIVINE_RIFT_PIPELINE, "effect/veil_depth", "effect/surfaces/current", false);
+    static final RenderType HAKAI = layer("hakai_depth", HAKAI_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/curse", false);
+    static final RenderType GATE = layer("gate_aperture", GATE_PIPELINE, "effect/veil_depth", "effect/surfaces/current", false);
+    static final RenderType DIVINE_WEAPON = layer("divine_weapon", DIVINE_WEAPON_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/current", true);
+
     private static final RenderPipeline FIRE_PIPELINE = pipeline("fire_current", "FIRE_CURRENT", false);
     private static final RenderPipeline FLAME_PIPELINE = pipeline("fire_plume", "FIRE_PLUME", false);
     private static final RenderPipeline FUGA_PIPELINE = pipeline("fuga_flame", "FUGA_FLAME", false);
@@ -114,6 +125,11 @@ final class PortalMaterials {
         event.registerPipeline(STEAM_PIPELINE);
         event.registerPipeline(WATER_PIPELINE);
         event.registerPipeline(RIFT_PIPELINE);
+        event.registerPipeline(DIVINE_PIPELINE);
+        event.registerPipeline(DIVINE_RIFT_PIPELINE);
+        event.registerPipeline(HAKAI_PIPELINE);
+        event.registerPipeline(GATE_PIPELINE);
+        event.registerPipeline(DIVINE_WEAPON_PIPELINE);
         event.registerPipeline(FIRE_PIPELINE);
         event.registerPipeline(FLAME_PIPELINE);
         event.registerPipeline(FUGA_PIPELINE);

@@ -24,7 +24,8 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 @EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
 enum SpellSurfaces {
     EMBER(PortalMaterials.FIRE), MAGMA(PortalMaterials.MAGMA), WATER(PortalMaterials.WATER), BASALT, CURRENT, LIGHTNING, SHADOW,
-    MUGETSU_WAVE(PortalMaterials.MUGETSU_WAVE), CRYSTAL, CURSE, BLOOD(PortalMaterials.BLOOD), TIME, AETHER, STONE, WHITE(true);
+    MUGETSU_WAVE(PortalMaterials.MUGETSU_WAVE), DIVINE(PortalMaterials.DIVINE), DIVINE_RIFT(PortalMaterials.DIVINE_RIFT),
+    HAKAI(PortalMaterials.HAKAI), GATE(PortalMaterials.GATE), CRYSTAL, CURSE, BLOOD(PortalMaterials.BLOOD), TIME, AETHER, STONE, WHITE(true);
 
     final RenderType layer;
 
@@ -88,7 +89,12 @@ enum SpellSurfaces {
             case CHIDORI_CHARGE, CHIDORI_THRUST, LIGHTNING_FLIGHT, KIRIN_DESCENT, STORM_TARGET, RAIGO_ORB, RAIGO_FALL,
                     RAIGO_WAVE, HAMON_PUNCH, HAMON_SPARK, KI_BEAM, KI_BLAST, KI_FLARE,
                     KI_AURA, KI_CHARGE, SPECIAL_CHARGE, SPECIAL_BEAM, DIVERGENT_HANDS, FIST_PULSE -> LIGHTNING;
-            case DIVERGENT_HIT, DRAGON_WISH, DRAGON_SUMMON, SUPER_PLANET, GATE_PORTAL, DIVINE_CHARGE, HAKAI_IMPACT, GOD_SPLIT, BLACK_KI_BEAM, ROSE_AURA, DIVINE_SCYTHE, DIVINE_RIFT_FIELD -> WHITE;
+            case DIVERGENT_HIT, DRAGON_WISH, DRAGON_SUMMON, SUPER_PLANET -> WHITE;
+            case GATE_PORTAL -> GATE;
+            case DIVINE_CHARGE -> visual.scale() > 1 ? HAKAI : DIVINE;
+            case HAKAI_IMPACT -> HAKAI;
+            case GOD_SPLIT, BLACK_KI_BEAM, ROSE_AURA, DIVINE_SCYTHE -> DIVINE;
+            case DIVINE_RIFT_FIELD -> DIVINE_RIFT;
             case MUGETSU -> MUGETSU_WAVE;
             case SHADOW_SINK, PHASE_SWIRL, MUGETSU_CHARGE, BLACK_HORIZON, HOLLOW_SLASH, HOLLOW_SLASH_LEFT, HOLLOW_ENTRY, HOLLOW_AURA,
                     HOLLOW_WARD, BLACK_FLASH_BURST,
@@ -118,6 +124,8 @@ enum SpellSurfaces {
         private final VertexConsumer output;
         private final Vec3[] quad = new Vec3[4];
         private final int[] colors = new int[4];
+        private final float[] us = new float[4], vs = new float[4];
+        private final boolean[] explicit = new boolean[4];
         private final float time;
         private final int light;
         private int count, face;
@@ -137,7 +145,10 @@ enum SpellSurfaces {
             vertex(new Vec3(x, y, z), color);
         }
 
-        void vertex(Vec3 point, int color) {
+        void vertex(Vec3 point, int color) { vertex(point,color,0,0,false); }
+        void vertex(Vec3 point, int color, float u, float v) { vertex(point,color,u,v,true); }
+        private void vertex(Vec3 point, int color, float texU, float texV, boolean mapped) {
+            us[count]=texU;vs[count]=texV;explicit[count]=mapped;
             quad[count] = point;
             colors[count++] = color;
             if (count < 4) return;
@@ -151,7 +162,8 @@ enum SpellSurfaces {
             for (int i = 0; i < 4; i++) {
                 Vec3 at = quad[i];
                 output.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(colors[i])
-                        .setUv(shear + (i == 1 || i == 2 ? u : 0), time + (i >= 2 ? v : 0))
+                        .setUv(explicit[i] ? us[i] : shear + (i == 1 || i == 2 ? u : 0),
+                                explicit[i] ? vs[i] : time + (i >= 2 ? v : 0))
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
                         .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
             }

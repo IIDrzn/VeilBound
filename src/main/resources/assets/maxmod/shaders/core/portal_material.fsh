@@ -128,6 +128,71 @@ vec4 riftDepth(vec2 projected) {
 }
 #endif
 
+#if defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON)
+// Five separate animated depth samples; normalized explicit UVs for primary
+// surfaces, vertex color encodes dark body / intermediate / bright edge roles.
+vec4 divineDepth(vec2 projected) {
+    bool aperture = surfaceUV.x >= 8.0;
+    vec2 uv = aperture ? vec2(surfaceUV.x - 8.0, surfaceUV.y) : surfaceUV;
+    vec2 ray = rayTravel(uv);
+    float clock = GameTime * 150.0;
+    vec2 q = uv;
+#ifdef GATE_APERTURE
+    if (aperture) {
+        vec2 p = (uv - 0.5) * 2.0;
+        float r = length(p);
+        float a = atan(p.y, p.x + .0001) / 6.283185;
+        q = vec2(a + r * .20, r * .75);
+    }
+#endif
+    float deep = texture(Sampler0, fract(q * vec2(1.17, .83) + ray * .23 + vec2(clock * .031, -clock * .047))).r;
+    float inner = texture(Sampler1, fract(q * vec2(2.07, 1.23) + ray * .16 + vec2(-clock * .13, clock * .21))).r;
+    float middle = texture(Sampler1, fract(q * vec2(3.13, 1.51) + ray * .09 + vec2(clock * .17, -clock * .38))).g;
+    float structural = texture(Sampler1, fract(vec2(q.x * 4.1 + .13 * sin(q.y * 8.0 - clock), q.y * 2.6 - clock * .72) + ray * .047)).r;
+    float flecks = texture(Sampler0, fract(q * vec2(5.7, 3.6) + ray * .018 + vec2(-clock * .36, clock * .54))).b;
+    float field = smoothstep(.21, .86, deep * .53 + inner * .45 + middle * .32);
+    float veins = smoothstep(.54, .90, structural * .72 + middle * .33 + flecks * .16);
+    float sparks = smoothstep(.72, .96, flecks) * smoothstep(.38, .8, inner);
+    float role = clamp(max(surfaceColor.r, max(surfaceColor.g, surfaceColor.b)),0.0,1.0);
+    vec3 ink = vec3(.025,.010,.039);
+    vec3 pigment = vec3(.46,.075,.28);
+    vec3 peak = vec3(1.0,.60,.82);
+    float alpha = surfaceColor.a;
+#ifdef HAKAI_DEPTH
+    ink = vec3(.014,.005,.034);
+    pigment = vec3(.32,.09,.62);
+    peak = vec3(.83,.53,1.0);
+#elif defined(DIVINE_RIFT)
+    ink = vec3(.015,.005,.027);
+    pigment = vec3(.32,.045,.26);
+    peak = vec3(1.0,.52,.81);
+#elif defined(GATE_APERTURE)
+    ink = vec3(.008,.014,.031);
+    pigment = max(surfaceColor.rgb, vec3(.13,.23,.42));
+    peak = mix(pigment,vec3(.85,.96,1.0),.67);
+    if (aperture) {
+        float radius = length((uv - .5) * 2.0);
+        float rim = smoothstep(.76,.99,radius);
+        float funnel = smoothstep(.10,.95,radius);
+        vec3 depthColor = ink + pigment * field * (.15 + .42 * funnel)
+                + pigment * veins * (.18 + rim * .45);
+        depthColor = mix(depthColor,peak,clamp(veins * rim * .70 + sparks * .14,0.0,.85));
+        return vec4(depthColor, .96);
+    }
+#endif
+    vec3 body = mix(ink,pigment,field * (.34 + role * .39));
+    vec3 rgb = mix(body,peak,clamp(veins * (.28 + role * .53) + sparks * .12,0.0,.93));
+    // Dark portions stay dark; luminous channels are independently selected.
+    rgb = mix(rgb, surfaceColor.rgb, smoothstep(.78,.99,role) * (.32 + veins * .38));
+#ifdef DIVINE_WEAPON
+    alpha = 1.0;
+#else
+    alpha *= .72 + .28 * max(field,veins);
+#endif
+    return vec4(rgb,alpha);
+}
+#endif
+
 #ifdef VANILLA_WATER
 vec4 waterSprite(sampler2D sprite, float ticksPerFrame) {
     ivec2 sheet = textureSize(sprite, 0);
@@ -143,6 +208,8 @@ void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
 #ifdef DIVERGENT_FIST
     vec4 color = fistFlame(projected);
+#elif defined(DIVINE_CURRENT) || defined(DIVINE_RIFT) || defined(HAKAI_DEPTH) || defined(GATE_APERTURE) || defined(DIVINE_WEAPON)
+    vec4 color = divineDepth(projected);
 #elif defined(MUGETSU_WAVE)
     vec2 travel = rayTravel(surfaceUV);
     float phase = GameTime * 195.0;
