@@ -92,8 +92,10 @@ final class HeavyKi {
         Vec3 center = disc ? player.position().add(0, player.getBbHeight() + .78, 0) : hip(player, radius);
         var effect = disc ? MagicNetwork.Effect.DISK_CHARGE : MagicNetwork.Effect.KI_CHARGE;
         MagicNetwork.effect(player, effect, center, center.add(radius, 0, 0), (float) radius);
-        player.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 9,
-                radius * .48, disc ? .1 : radius * .48, radius * .48, .025);
+        // The Kamehameha charge is a concentrated energy ball, not a star field.
+        // The disk keeps its existing separate electrical accent.
+        if (disc) player.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 9,
+                radius * .48, .1, radius * .48, .025);
         if (fullPower && elapsed % 20 == 0) {
             player.sendSystemMessage(Component.translatable("message.maxmod.ultimate_charge", spell.nameText(),
                     Math.round(progress * 100)), true);

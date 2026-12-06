@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 final class AnimeArtVisuals {
     private static final Vec3 UP=new Vec3(0,1,0);
     private static final float FLASH=32, CHARGE=40, IMPACT=48, BEAM=56, SLASH=64,
-            DISC=72, SPECIAL=80, CROSS=88, WARP=96, CUT=104, DESTRUCTION=112, PURPLE=120, SPIRIT=128, CERO_ORB=136, PIERCE=144, PURPLE_IMPACT=152;
+            DISC=72, SPECIAL=80, CROSS=88, WARP=96, CUT=104, DESTRUCTION=112, PURPLE=120, SPIRIT=128, CERO_ORB=136, PIERCE=144, PURPLE_IMPACT=152, KI_CHARGE_ART=160;
     private AnimeArtVisuals(){}
     private static int tint(int rgb,double a){return ((int)(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
     private static double clamp(double n,double a,double b){return Math.clamp(n,a,b);}
@@ -171,6 +171,15 @@ final class AnimeArtVisuals {
                     case SPECIAL_CHARGE -> SPECIAL;case CROSS_CHARGE -> CROSS;default -> CHARGE;
                 };
                 Vec3 at=v.effect()==MagicNetwork.Effect.CROSS_CHARGE?start.add(forward.scale(.85)):start;
+                if(v.effect()==MagicNetwork.Effect.KI_CHARGE){
+                    // Artwork stays round and sits on the near side of the small supporting core.
+                    // No external rays, and no competing orbit meshes.
+                    double radius=Math.max(.07,distance);
+                    Vec3 toward=start.scale(-1).normalize();
+                    billboard(out,start.add(toward.scale(radius*.30)),radius*1.21,
+                            tint(0x489fff,fade),KI_CHARGE_ART);
+                    return;
+                }
                 billboard(out,at,clamp(r,.16,10),tint(rgb,fade*.98),domain);
             }
             case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM -> {

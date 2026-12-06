@@ -343,7 +343,7 @@ final class SpellMaterials {
         float time = surface.age;
         double range = start.distanceTo(end);
         switch (effect.effect()) {
-            case SPIRIT_ORB, KI_CHARGE -> sphere(pose, out, start, range * 1.013,
+            case SPIRIT_ORB -> sphere(pose, out, start, range * 1.013,
                     time, Material.CURRENT, tint(0xa4e7ff, alpha * .70f));
             case ELEMENTAL_ORB -> {
                 if (effect.scale() == 1)

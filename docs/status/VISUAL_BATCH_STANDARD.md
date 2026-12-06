@@ -86,3 +86,8 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Getsuga/God Split: filled animated crescent edge at correct angle/path; Dismantle: narrow scoring art rather than radial burst.
 - [ ] Boogie Woogie / Instant Transmission: short stylized distortion at correct location; no lasting effect.
 - [ ] Build, first/third person, orbit, multiplayer, collision/terrain, overlapping effects and FPS. Report visual acceptance separately.
+
+## Batch 0.72.38 — Kamehameha charge correction
+- [ ] Quick and full-power Kamehameha charge is a compact round blue-white energy ball, no star shape, orbit rings or pixel-cross spark particles. Bright center, moving internal currents, circular edge; artwork dominant.
+- [ ] Charge grows smoothly and stays visible at full charge; correct attachment in first/third person and orbit; no visible gray overlapping sphere.
+- [ ] Release, both Black Kamehameha variants, Spirit Ball and Destructo Disc regressions; no server balance changes. Record build and user visual acceptance.

@@ -973,6 +973,7 @@ public final class SpellVisuals {
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET -> 1;
+            case KI_CHARGE -> 1-Mth.clamp((elapsed-3)/4,0,1);
             case ROSE_AURA -> 1-Mth.clamp((elapsed-8)/4,0,1);
             case DRAGON_SUMMON -> 1-Mth.clamp((elapsed-7)/3,0,1);
             case DRAGON_WISH -> 1-Mth.clamp((elapsed-24)/10,0,1);
@@ -1240,14 +1241,9 @@ public final class SpellVisuals {
                     time, fade, visual.effect() == MagicNetwork.Effect.GRAN_CHARGE, visual.scale());
             case KI_CHARGE -> {
                 double radius=Math.max(.07,start.distanceTo(end));
-                energyOrb(pose,out,start,radius,time,0x55b7ff,0xe6faff,fade*.85f);
-                solidOrb(pose,out,start,radius*.55,false,0xffe7faff);
-                for(int i=0;i<3;i++){
-                    double a=time*.15+i*Math.TAU/3;
-                    Vec3 normal=new Vec3(Math.cos(a),.45,Math.sin(a)).normalize();
-                    Vec3 axis=Y.cross(normal).normalize();
-                    ring(pose,out,start,axis,normal.cross(axis),normal,radius*(1.18+i*.14),shade(0xa7e8ff,fade*.7f));
-                }
+                // Small spatial core only. The camera-facing art owns the
+                // rounded silhouette and animated internal energy.
+                solidOrb(pose,out,start,radius*.28,false,shade(0xe7faff,fade));
             }
             case DISK_CHARGE, KI_DISK -> disc(pose, out, visual.effect() == MagicNetwork.Effect.DISK_CHARGE ? start
                     : start.lerp(end, Mth.clamp((1 - fade) * 7, 0, 1)), Math.max(.23, visual.scale()), time);

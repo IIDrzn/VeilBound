@@ -275,6 +275,21 @@ vec4 roseSprite() {
             color=mix(vec3(.009,.003,.012),vec3(.96,.018,.075),hot);
             color=mix(color,vec3(1.0,.50,.53),pow(hot,6.0)*flicker*.66);
             alpha=max((1.0-smoothstep(.10,.27,r))*.90,max(rays,hot*.95));
+        } else if(shape>15.5){ // Kamehameha: compact, round, concentrated energy
+            float radius=.82;
+            float contour=radius+.010*sin(theta*5.0+clock*3.5)+.007*sin(theta*11.0-clock*4.8);
+            float aa=max(fwidth(r),.003);
+            float silhouette=1.0-smoothstep(contour-aa,contour+aa,r);
+            float inner=1.0-smoothstep(.25,.76,r);
+            // Moving internal currents stay inside the circular boundary.
+            float current=roseTurbulence(q*5.0+vec2(clock*.50,-clock*.82));
+            float flow=pow(.5+.5*sin(r*14.0+current*4.0-clock*2.2),5.0);
+            vec3 blue=mix(vec3(.075,.36,.98),vec3(.32,.75,1.0),current);
+            color=mix(blue,vec3(.96,.99,1.0),inner*.99);
+            color=mix(color,vec3(.76,.94,1.0),flow*.30*smoothstep(.30,.65,r));
+            float rim=(1.0-smoothstep(.012,.065,abs(r-.765)));
+            color=mix(color,vec3(.61,.88,1.0),rim*.52);
+            alpha=silhouette;
         } else if(shape<1.5 || (shape>=10.5&&shape<13.5)){ // primary charged energy artwork
             bool purple=shape>=10.5&&shape<11.5,spirit=shape>=11.5&&shape<12.5,cero=shape>=12.5;
             float turn=theta+clock*(cero?3.8:purple?2.5:1.8);
