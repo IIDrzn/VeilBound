@@ -41,7 +41,7 @@ final class RoseAuraVisuals {
 
         // Fixed world-up: rotating the camera vertically no longer lifts the aura
         // above the head. Minimal depth separation, not a rear backdrop.
-        double half=1.32*scale*growth, height=3.18*scale*growth;
+        double half=1.10*scale*growth, height=3.18*scale*growth;
         Vec3 bottom=feet.subtract(horizontal.scale(.08*scale)).add(0,.025*scale,0);
         Vec3 top=bottom.add(0,height,0);
         double spriteWeight=1-steep;
@@ -52,7 +52,7 @@ final class RoseAuraVisuals {
 
         // The field follows feet (including in flight), not an arbitrary ground
         // position. Normal world depth testing clips it against solid terrain.
-        double radius=1.30*scale*growth;
+        double radius=1.08*scale*growth;
         Vec3 floor=feet.add(0,.045*scale,0);
         Vec3 x=new Vec3(radius,0,0),z=new Vec3(0,0,radius);
         quad(out,floor.subtract(x).subtract(z),floor.add(x).subtract(z),
@@ -73,8 +73,8 @@ final class RoseAuraVisuals {
                 double a=baseAngle+.50*t+.21*Math.sin(t*6+phase);
                 Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
                 Vec3 tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
-                double r=scale*(.44+.46*Math.sin(t*Math.PI*.82)+.10*Math.sin(phase+t*5));
-                double w=scale*(.08+.10*steep)*Math.pow(Math.sin(Math.PI*t),.65);
+                double r=scale*(.39+.36*Math.sin(t*Math.PI)*Math.pow(1-t,.28)+.065*Math.sin(phase+t*5));
+                double w=scale*(.065+.085*steep)*Math.pow(Math.sin(Math.PI*t),.65);
                 Vec3 p=feet.add(radial.scale(r)).add(0,.06*scale+length*t*growth,0)
                         .add(tangent.scale(positive?w:-w));
                 out.vertex(p,alpha(fade*reveal*(.22+.62*steep)),positive?5:4,(float)t);

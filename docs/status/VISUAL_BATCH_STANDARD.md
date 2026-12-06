@@ -50,3 +50,13 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Terrain/wall occlusion, player readability, day/night, multiplayer observers and overlapping effects remain acceptable.
 - [ ] First-person forearms, transformation cancellation, accepted Black Kamehameha variants and existing skill categories remain unchanged.
 - [ ] Record build result and Pass/Polish/Rework. Hybrid art standard is conditional on actual rendered acceptance; continue larger batches after prototype direction is validated.
+
+## 0.72.34 user feedback / approved standard
+- Rosé hybrid direction positively received in user's screenshot; requested narrower, more tapered cone silhouette. Full angle, multiplayer and regression acceptance not established.
+- User directs this approach as standard for all auras. Shared standards now explicitly require hybrid architecture while retaining individual form identity and real 3D physical components.
+
+## Batch 0.72.35 — Rosé shape refinement
+- [ ] Rosé has a tighter base and width, broadest near the torso, pointed irregular flame peak; no loss of approved crimson/magenta and violet palette.
+- [ ] Full camera orbit and overhead/below views preserve close body alignment and smooth blending, with narrower auxiliary field and currents.
+- [ ] Body accents, first-person forearms, movement, cancellation and both Black Kamehameha variants remain correct.
+- [ ] Verify build and screenshot/video acceptance. Existing non-Rosé aura migration remains outstanding; test each form individually in larger batches.

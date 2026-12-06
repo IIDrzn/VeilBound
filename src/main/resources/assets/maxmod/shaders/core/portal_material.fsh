@@ -244,12 +244,16 @@ vec4 roseSprite() {
         float aa=max(fwidth(p.x)*1.3,.003);
         // A connected broad flame mass, not eleven isolated stalks. The crown
         // height varies laterally and the sides have independently rising lobes.
-        float envelope=.56+.28*sin(clamp(y,0.0,1.0)*3.65)-.20*smoothstep(.72,.99,y);
-        float sideWaves=.10*sin(y*23.0-clock*4.0+sign(p.x)*2.1)
-                       +.075*sin(y*43.0-clock*6.7+sign(p.x)*1.3);
-        float width=max(.13,envelope+sideWaves+(n-.5)*.31);
-        float crest=.86-.18*abs(p.x)+.075*sin(p.x*19.0+clock*3.4)
-                    +.065*sin(p.x*31.0-clock*4.6)+(detail-.5)*.16;
+        // Tight at the feet, fullest around the torso, then an increasingly
+        // narrow flame peak. Turbulence remains but side lobes are restrained.
+        float envelope=mix(.49,.84,smoothstep(.0,.36,y))
+                     * (1.0-.86*smoothstep(.43,1.0,y));
+        float sideWaves=(.062*sin(y*23.0-clock*4.0+sign(p.x)*2.1)
+                       +.045*sin(y*43.0-clock*6.7+sign(p.x)*1.3))
+                       *(1.0-.64*smoothstep(.65,1.0,y));
+        float width=max(.055,envelope+sideWaves+(n-.5)*.19*(1.0-.50*y));
+        float crest=.98-.42*pow(abs(p.x),.85)+.050*sin(p.x*19.0+clock*3.4)
+                    +.035*sin(p.x*31.0-clock*4.6)+(detail-.5)*.09;
         float d=min(width-abs(p.x),crest-y);
         float silhouette=smoothstep(-aa,.050+aa,d)*smoothstep(0.0,.055,y);
         // Keep the red outer flame and intense inner violet pressure visually
