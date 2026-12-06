@@ -209,48 +209,98 @@ vec4 waterSprite(sampler2D sprite, float ticksPerFrame) {
 #endif
 
 #ifdef ROSE_FLAME
-// Procedural 2D animated sprite. The silhouette is a union of hand-shaped,
-// independently moving tapered flame tongues, never a radial/egg mask.
+// Hybrid aura: four UV domains share one depth-tested, nonadditive pipeline.
+// 0: connected upright flame artwork; 2: horizontal pressure field;
+// 4: volumetric ribbons; 6: subtle model-attached rim accents.
+float roseHash(vec2 p) {
+    return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+}
+float roseNoise(vec2 p) {
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.0-2.0*f);
+    return mix(mix(roseHash(i),roseHash(i+vec2(1,0)),f.x),
+               mix(roseHash(i+vec2(0,1)),roseHash(i+vec2(1,1)),f.x),f.y);
+}
+float roseTurbulence(vec2 p) {
+    return roseNoise(p)*.55+roseNoise(p*2.13+vec2(4.1,9.2))*.30
+         +roseNoise(p*4.31-vec2(1.6,3.8))*.15;
+}
 vec4 roseSprite() {
-    vec2 p=vec2(surfaceUV.x*2.0-1.0,surfaceUV.y);
+    float mode=floor(surfaceUV.x/2.0);
+    vec2 uv=vec2(surfaceUV.x-mode*2.0,surfaceUV.y);
     float clock=GameTime*1200.0;
-    float aa=max(fwidth(p.x)*1.15,.004);
-    float outer=0.0,mid=0.0,inner=0.0,edgeLight=0.0;
-    for(int i=0;i<11;i++){
-        float k=float(i),seed=k*2.399963;
-        float root=(k-5.0)*.125;
-        float side=root<0.0?-1.0:1.0;
-        float phase=clock*(5.0+mod(k,3.0)*.47)+seed;
-        float start=.012+mod(k,3.0)*.027;
-        float h=.43+.42*(1.0-abs(root)/.78)+.13*sin(phase)+.08*cos(seed*2.1);
-        h=clamp(h,.31,.985);
-        float t=(p.y-start)/h, u=clamp(t,0.0,1.0);
-        float bend=side*(.17*u+.12*u*u)+.072*sin(u*7.0+phase)*u+.035*sin(u*17.0-phase*1.2)*u;
-        float center=root+bend;
-        float width=(.115+.045*sin(seed*1.7))*pow(max(0.0,1.0-u),.66)
-                *(.73+.27*sin(u*13.0-phase*.6));
-        float d=abs(p.x-center);
-        float vertical=smoothstep(0.0,.05,t)*(1.0-smoothstep(.91,1.0,t));
-        float a=(1.0-smoothstep(width-aa,width+aa,d))*vertical;
-        float b=(1.0-smoothstep(width*.58-aa,width*.58+aa,d))*vertical;
-        float core=(1.0-smoothstep(width*.23-aa,width*.23+aa,d))*vertical;
-        float stream=.5+.5*sin(u*28.0-clock*11.0+seed+p.x*13.0);
-        outer=max(outer,a);
-        mid=max(mid,b*(.57+.43*stream));
-        inner=max(inner,core*pow(stream,3.0));
-        edgeLight=max(edgeLight,max(0.0,a-b)*pow(stream,7.0));
+    vec2 p=vec2(uv.x*2.0-1.0,uv.y);
+    // Multiscale upward advection; silhouette and core move at different speeds.
+    float n=roseTurbulence(vec2(p.x*4.2,p.y*5.4-clock*1.05));
+    float detail=roseTurbulence(vec2(p.x*10.5,p.y*8.0-clock*1.8));
+    float fine=texture(Sampler1,fract(vec2(p.x*1.65,p.y*1.3-clock*.38))).r;
+    vec3 violet=vec3(.29,.045,.82),hotViolet=vec3(.65,.27,1.0);
+    vec3 crimson=vec3(.52,.008,.11),magenta=vec3(.86,.022,.35);
+    vec3 whiteRose=vec3(1.0,.79,.96);
+    vec3 color=vec3(0.0);
+    float alpha=0.0;
+    if(mode<.5) {
+        float y=p.y;
+        float aa=max(fwidth(p.x)*1.3,.003);
+        // A connected broad flame mass, not eleven isolated stalks. The crown
+        // height varies laterally and the sides have independently rising lobes.
+        float envelope=.56+.28*sin(clamp(y,0.0,1.0)*3.65)-.20*smoothstep(.72,.99,y);
+        float sideWaves=.10*sin(y*23.0-clock*4.0+sign(p.x)*2.1)
+                       +.075*sin(y*43.0-clock*6.7+sign(p.x)*1.3);
+        float width=max(.13,envelope+sideWaves+(n-.5)*.31);
+        float crest=.86-.18*abs(p.x)+.075*sin(p.x*19.0+clock*3.4)
+                    +.065*sin(p.x*31.0-clock*4.6)+(detail-.5)*.16;
+        float d=min(width-abs(p.x),crest-y);
+        float silhouette=smoothstep(-aa,.050+aa,d)*smoothstep(0.0,.055,y);
+        // Keep the red outer flame and intense inner violet pressure visually
+        // distinct, as in the supplied Rosé reference. Center stays translucent.
+        float edge=1.0-smoothstep(.035,.29,d);
+        float core=smoothstep(.04,.40,d);
+        float flow=smoothstep(.33,.80,n*.62+detail*.38);
+        float streak=smoothstep(.57,.88,detail*.7+fine*.3);
+        vec3 outer=mix(vec3(.19,.004,.048),crimson,.38+.62*flow);
+        outer=mix(outer,magenta,smoothstep(.36,.88,n)*.82);
+        vec3 interior=mix(violet,hotViolet,flow);
+        color=mix(outer,interior,core);
+        color=mix(color,vec3(1.0,.20,.53),streak*(edge*.56+core*.22));
+        color=mix(color,whiteRose,pow(streak,5.0)*(.18+.44*core));
+        float bodyClear=mix(.52,1.0,smoothstep(.14,.63,abs(p.x)));
+        alpha=silhouette*bodyClear*(.64+.30*flow);
+    } else if(mode<1.5) {
+        vec2 q=uv*2.0-1.0;
+        float r=length(q);
+        float a=atan(q.y,q.x+.0001);
+        float swirl=roseTurbulence(vec2(a*1.8+r*6.0-clock*.65,r*5.4-clock*.42));
+        float boundary=.78+.09*sin(a*7.0-clock*3.0)+.06*sin(a*13.0+clock*2.2);
+        float field=(1.0-smoothstep(boundary-.14,boundary+.09,r))*smoothstep(.12,.48,r);
+        float hot=smoothstep(.45,.82,swirl);
+        color=mix(violet,magenta,smoothstep(.53,.86,r));
+        color=mix(color,hotViolet,hot*.55);
+        color=mix(color,whiteRose,pow(hot,5.0)*.62);
+        alpha=field*(.34+.60*swirl);
+    } else if(mode<2.5) {
+        // Real world-space ribbons. Rounded cross-section mask and tapered ends.
+        float across=abs(uv.x*2.0-1.0);
+        float taper=sin(clamp(uv.y,0.0,1.0)*3.14159265);
+        float mask=(1.0-smoothstep(.30,.98,across))*pow(max(0.0,taper),.65);
+        float channel=smoothstep(.37,.84,detail*.67+fine*.33);
+        color=mix(violet,magenta,smoothstep(.2,.94,across));
+        color=mix(color,hotViolet,channel*.72);
+        color=mix(color,whiteRose,pow(channel,4.0)*(1.0-across)*.82);
+        alpha=mask*(.50+.46*channel);
+    } else {
+        // Expanded model-part surface: only moving narrow rim accents, not a
+        // translucent replacement skin. Faces are otherwise fully discarded.
+        float edge=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
+        float band=1.0-smoothstep(.025,.15,edge);
+        float pulse=smoothstep(.27,.83,n*.55+detail*.45);
+        color=mix(violet,hotViolet,pulse);
+        color=mix(color,whiteRose,pow(pulse,5.0)*.82);
+        alpha=band*(.22+.55*pulse);
     }
-    // Narrow independent hot streaks travel upward through the flame silhouettes.
-    float streak=texture(Sampler1,fract(vec2(p.x*2.8,p.y*1.4-clock*.38))).r;
-    float fine=smoothstep(.57,.91,streak)*mid;
-    vec3 color=mix(vec3(.13,.008,.34),vec3(.45,.012,.66),outer);
-    color=mix(color,vec3(.91,.025,.30),mid*.93);
-    color=mix(color,vec3(1.0,.26,.60),clamp(inner*.77+fine*.34+edgeLight*.22,0.0,1.0));
-    color=mix(color,vec3(1.0,.92,.97),clamp(pow(inner,4.0)*.92+pow(fine,4.0)*.54,0.0,1.0));
-    // Only the illustrated flames have opacity. No rectangular background.
-    float alpha=outer*(.76+.24*max(mid,inner))*surfaceColor.a;
+    alpha*=surfaceColor.a;
     if(alpha<.012)discard;
-    return vec4(color,alpha);
+    return vec4(color,clamp(alpha,0.0,1.0));
 }
 #endif
 

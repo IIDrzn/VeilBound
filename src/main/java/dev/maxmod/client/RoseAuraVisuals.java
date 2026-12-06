@@ -1,0 +1,114 @@
+package dev.maxmod.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+
+/** Rosé hybrid: upright artwork, high-angle pressure field, sparse volumetric
+ * currents and body-attached rim accents. All world vertices are camera-relative. */
+final class RoseAuraVisuals {
+    private static final Vec3 UP = new Vec3(0,1,0);
+    private static final RandomSource CUBE = RandomSource.create(0);
+    private RoseAuraVisuals() {}
+
+    private static int alpha(double strength) {
+        return ((int)(255*Math.clamp(strength,0,1))<<24)|0xffffff;
+    }
+    private static double smooth(double a,double b,double x) {
+        double t=Math.clamp((x-a)/(b-a),0,1);
+        return t*t*(3-2*t);
+    }
+    private static void quad(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float domain) {
+        out.vertex(a,color,domain,0);
+        out.vertex(b,color,domain+1,0);
+        out.vertex(c,color,domain+1,1);
+        out.vertex(d,color,domain,1);
+    }
+
+    static void world(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale) {
+        Vec3 center=feet.add(0,1.05*scale,0);
+        Vec3 toward=center.scale(-1).normalize();
+        if(toward.lengthSqr()<.001)toward=new Vec3(0,0,1);
+        Vec3 horizontal=new Vec3(toward.x,0,toward.z).normalize();
+        if(horizontal.lengthSqr()<.001)horizontal=new Vec3(0,0,1);
+        Vec3 right=UP.cross(horizontal).normalize();
+        double steep=smooth(Math.sin(Math.toRadians(35)),Math.sin(Math.toRadians(75)),Math.abs(toward.y));
+        double reveal=smooth(0,12,time+2);
+        double growth=.55+.45*reveal;
+
+        // Fixed world-up: rotating the camera vertically no longer lifts the aura
+        // above the head. Minimal depth separation, not a rear backdrop.
+        double half=1.32*scale*growth, height=3.18*scale*growth;
+        Vec3 bottom=feet.subtract(horizontal.scale(.08*scale)).add(0,.025*scale,0);
+        Vec3 top=bottom.add(0,height,0);
+        double spriteWeight=1-steep;
+        if(spriteWeight>.015)
+            quad(out,bottom.subtract(right.scale(half)),bottom.add(right.scale(half)),
+                    top.add(right.scale(half)),top.subtract(right.scale(half)),
+                    alpha(fade*spriteWeight*reveal),0);
+
+        // The field follows feet (including in flight), not an arbitrary ground
+        // position. Normal world depth testing clips it against solid terrain.
+        double radius=1.30*scale*growth;
+        Vec3 floor=feet.add(0,.045*scale,0);
+        Vec3 x=new Vec3(radius,0,0),z=new Vec3(0,0,radius);
+        quad(out,floor.subtract(x).subtract(z),floor.add(x).subtract(z),
+                floor.add(x).add(z),floor.subtract(x).add(z),
+                alpha(fade*reveal*(.13+.72*steep)),2);
+
+        // Independent 3D tapered currents provide true depth at high and low
+        // viewing angles. No closed cylinder or whole-body transparent shell.
+        boolean distant=center.lengthSqr()>36*36;
+        int count=distant?5:8,rows=distant?12:20;
+        for(int i=0;i<count;i++){
+            double seed=i*2.399963,phase=time*.13+seed;
+            double baseAngle=seed+time*.018;
+            double length=scale*(1.52+.65*(.5+.5*Math.sin(phase)));
+            for(int j=0;j<rows;j++)for(int k=0;k<4;k++){
+                double t=(j+(k>=2?1:0))/(double)rows;
+                boolean positive=k==1||k==2;
+                double a=baseAngle+.50*t+.21*Math.sin(t*6+phase);
+                Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
+                Vec3 tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
+                double r=scale*(.44+.46*Math.sin(t*Math.PI*.82)+.10*Math.sin(phase+t*5));
+                double w=scale*(.08+.10*steep)*Math.pow(Math.sin(Math.PI*t),.65);
+                Vec3 p=feet.add(radial.scale(r)).add(0,.06*scale+length*t*growth,0)
+                        .add(tangent.scale(positive?w:-w));
+                out.vertex(p,alpha(fade*reveal*(.22+.62*steep)),positive?5:4,(float)t);
+            }
+        }
+    }
+
+    static void body(PoseStack stack,SubmitNodeCollector collector,PlayerModel model,float strength) {
+        // Arms already have the accepted forearm effect. Add only subtle
+        // head/torso/leg accents to connect the main flame to the actual model.
+        part(stack,collector,model.head,strength*.48f,.040);
+        part(stack,collector,model.body,strength*.54f,.045);
+        part(stack,collector,model.rightLeg,strength*.42f,.038);
+        part(stack,collector,model.leftLeg,strength*.42f,.038);
+    }
+
+    private static void part(PoseStack stack,SubmitNodeCollector collector,ModelPart part,float strength,double margin) {
+        var cube=part.getRandomCube(CUBE);
+        double x0=cube.minX/16d-margin,x1=cube.maxX/16d+margin;
+        double y0=cube.minY/16d-margin,y1=cube.maxY/16d+margin;
+        double z0=cube.minZ/16d-margin,z1=cube.maxZ/16d+margin;
+        Vec3 a=new Vec3(x0,y0,z0),b=new Vec3(x1,y0,z0);
+        Vec3 c=new Vec3(x1,y1,z0),d=new Vec3(x0,y1,z0);
+        Vec3 e=new Vec3(x0,y0,z1),f=new Vec3(x1,y0,z1);
+        Vec3 g=new Vec3(x1,y1,z1),h=new Vec3(x0,y1,z1);
+        int tint=alpha(strength);
+        stack.pushPose();
+        part.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,PortalMaterials.ROSE_FLAME,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0);
+            quad(out,a,b,c,d,tint,6);quad(out,f,e,h,g,tint,6);
+            quad(out,e,a,d,h,tint,6);quad(out,b,f,g,c,tint,6);
+            quad(out,e,f,b,a,tint,6);quad(out,d,c,g,h,tint,6);
+        });
+        stack.popPose();
+    }
+}

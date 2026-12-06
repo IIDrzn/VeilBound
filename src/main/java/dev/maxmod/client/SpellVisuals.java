@@ -2253,24 +2253,7 @@ public final class SpellVisuals {
         }
     }
     private static void roseAura(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale){
-        // One camera-facing animated sprite per observer; coordinates are already camera-relative.
-        // Anchor the bottom to the feet, keep the plane on the far side of the wearer, and
-        // retain the existing terrain/entity depth test. No closed surface or front curtain.
-        Vec3 toward=feet.add(0,1.10*scale,0).scale(-1).normalize();
-        if(toward.lengthSqr()<.001)toward=new Vec3(0,0,1);
-        Vec3 right=Y.cross(toward).normalize();
-        if(right.lengthSqr()<.001)right=new Vec3(1,0,0);
-        Vec3 up=toward.cross(right).normalize();
-        Vec3 horizontal=new Vec3(toward.x,0,toward.z).normalize();
-        double reveal=Math.clamp((time+2)/12d,.12,1);
-        double half=1.18*scale*(.8+.2*reveal),height=3.02*scale*(.65+.35*reveal);
-        Vec3 bottom=feet.subtract(horizontal.scale(.68*scale)).add(0,.035*scale,0);
-        Vec3 top=bottom.add(up.scale(height));
-        int tint=shade(0xffffff,fade);
-        out.vertex(bottom.subtract(right.scale(half)),tint,0,0);
-        out.vertex(bottom.add(right.scale(half)),tint,1,0);
-        out.vertex(top.add(right.scale(half)),tint,1,1);
-        out.vertex(top.subtract(right.scale(half)),tint,0,1);
+        RoseAuraVisuals.world(out,feet,time,fade,scale);
     }
     private static void divineCrescent(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){
         Vec3 axis=side.scale(.82).add(up.scale(.57)).normalize(),normal=forward.cross(axis).normalize();double reach=a.distanceTo(b),size=Math.min(2.4,reach*.45)*Math.max(.8,scale);

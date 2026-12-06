@@ -37,6 +37,11 @@ public final class DivineScytheLayer extends RenderLayer<AvatarRenderState,Playe
     @Override public void submit(PoseStack stack,SubmitNodeCollector collector,int light,AvatarRenderState player,float yaw,float pitch){
         if(player.isInvisible||player.isSpectator)return;
         var model=getParentModel();boolean right=player.mainArm==HumanoidArm.RIGHT;
+        var game=Minecraft.getInstance();
+        if(game.level!=null){
+            float rose=SpellVisuals.divineVisualStrength(player.id,game.level.getGameTime(),MagicNetwork.Effect.ROSE_AURA);
+            if(rose>0)RoseAuraVisuals.body(stack,collector,model,Math.clamp(rose,0,1));
+        }
         handEffects(stack,collector,model.rightArm,player.id,right);
         handEffects(stack,collector,model.leftArm,player.id,!right);
         float assembly=reveal(player.id);if(assembly>0)render(stack,collector,right?model.rightArm:model.leftArm,assembly);

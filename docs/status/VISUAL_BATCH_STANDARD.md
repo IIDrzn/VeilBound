@@ -37,3 +37,16 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Base Black Kamehameha charge has no stray pink accents; both previously accepted beam variants remain intact.
 - [ ] Forms lists normal Infernal once; Black Flame Attunement unlocks Black Infernal via alternate cast on that entry; both casts work.
 - [ ] Record build result and user Pass/Polish/Rework; do not declare sprite standard accepted before in-game feedback.
+
+## 0.72.33 visual feedback
+- Rework: sprite was visibly offset behind player and appeared as detached crown/fan from elevated views; reference identity not met. Other 0.72.33 checks not independently established.
+
+## Batch 0.72.34 — hybrid Rosé manual acceptance
+- [ ] Front, side and back: aura closely surrounds torso and full body, with no visible rear offset or detached crown.
+- [ ] Crimson/magenta outer flame and intense inner violet with rose-white accent channels match supplied reference; broad connected silhouette rather than isolated stalks.
+- [ ] Orbit 360 degrees and move camera smoothly from horizontal to overhead (and below while flying); no sudden jumps, inversion, edge-on disappearance or obvious planar seams.
+- [ ] Above and below: feet-relative pressure field and sparse 3D ribbons maintain energy around body without producing a solid disk or cage.
+- [ ] Head, torso and leg accents follow animated model during sprint, crouch and flight; no solid tinted skin or thick rectangular wireframe.
+- [ ] Terrain/wall occlusion, player readability, day/night, multiplayer observers and overlapping effects remain acceptable.
+- [ ] First-person forearms, transformation cancellation, accepted Black Kamehameha variants and existing skill categories remain unchanged.
+- [ ] Record build result and Pass/Polish/Rework. Hybrid art standard is conditional on actual rendered acceptance; continue larger batches after prototype direction is validated.
