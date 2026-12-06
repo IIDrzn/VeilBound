@@ -14,7 +14,11 @@ public final class FightingStylePose {
     private static float drive(float t){return Mth.sin(Mth.PI*Mth.clamp(t/.72f,0,1));}
     public static void apply(Player player,MagicClient.StylePose p,ModelPart body,ModelPart head,
             ModelPart right,ModelPart left,ModelPart rightLeg,ModelPart leftLeg){
-        boolean cursed=p.style()==FightingStyle.CURSED_ENERGY;
+        if(p.style()==FightingStyle.CURSED_ENERGY){
+            CursedComboAnimation.apply(player,p,body,head,right,left,rightLeg,leftLeg);
+            return;
+        }
+        boolean cursed=false;
         boolean main=p.step()!=1;
         ModelPart primary=player.getMainArm()==HumanoidArm.RIGHT?right:left;
         ModelPart secondary=primary==right?left:right;
@@ -35,6 +39,10 @@ public final class FightingStylePose {
         }
     }
     public static void hand(PoseStack pose,MagicClient.StylePose p,boolean main,HumanoidArm arm,float scale){
+        if(p.style()==FightingStyle.CURSED_ENERGY){
+            CursedComboAnimation.hand(pose,p,main,arm,scale);
+            return;
+        }
         float w=p.weight()*scale,d=drive(p.progress()),side=arm==HumanoidArm.RIGHT?1:-1;
         boolean active=main==(p.step()!=1),cursed=p.style()==FightingStyle.CURSED_ENERGY;
         pose.translate(-side*.12*w,.14*w,active?-.30*w*d:0);

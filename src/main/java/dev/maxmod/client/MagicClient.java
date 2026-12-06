@@ -568,7 +568,7 @@ public final class MagicClient {
     }
 
     private static dev.maxmod.FightingStyle fightingStyle=dev.maxmod.FightingStyle.UNARMED;
-    private record StyleAnimation(dev.maxmod.FightingStyle style,int step,double start,int ticks,double canceled){}
+    private record StyleAnimation(dev.maxmod.FightingStyle style,int step,double start,int ticks,double canceled,float entryWeight){}
     private static final Map<Integer,StyleAnimation> STYLE_ANIMATIONS=new HashMap<>();
     public record StylePose(dev.maxmod.FightingStyle style,int step,float progress,float weight){}
     static dev.maxmod.FightingStyle fightingStyle(){return fightingStyle;}
@@ -587,23 +587,55 @@ public final class MagicClient {
         var old=STYLE_ANIMATIONS.get(strike.entityId());
         if(strike.ticks()==0){
             if(old!=null&&old.canceled()<0)STYLE_ANIMATIONS.put(strike.entityId(),
-                    new StyleAnimation(old.style(),old.step(),old.start(),old.ticks(),now));
+                    new StyleAnimation(old.style(),old.step(),old.start(),old.ticks(),now,old.entryWeight()));
             return;
         }
         var style=dev.maxmod.FightingStyle.byId(strike.id());
-        if(style!=null&&strike.step()>=0&&strike.step()<3&&strike.ticks()>0&&strike.ticks()<=40)
-            STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1));
+        if(style!=null&&strike.step()>=0&&strike.step()<style.steps()&&strike.ticks()>0&&strike.ticks()<=40){
+            boolean linked=style==dev.maxmod.FightingStyle.CURSED_ENERGY&&old!=null&&old.style()==style
+                    &&old.canceled()<0&&old.step()+1==strike.step()
+                    &&now>=old.start()+old.ticks()-1&&now<=old.start()+old.ticks()+3;
+            float entry=linked?styleWeight(old,now):0;
+            STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1,entry));
+        }
+    }
+    private static float styleWeight(StyleAnimation pose,double now){
+        double sample=pose.canceled()>=0?Math.min(now,pose.canceled()):now;
+        double age=sample-pose.start();
+        float progress=Mth.clamp((float)(age/pose.ticks()),0,1);
+        boolean cursed=pose.style()==dev.maxmod.FightingStyle.CURSED_ENERGY;
+        float weight;
+        if(cursed){
+            float entry=pose.entryWeight();
+            float enterT=Mth.clamp((float)age/2,0,1);
+            float enter=Mth.lerp(enterT*enterT*(3-2*enterT),entry,1);
+            // Linked clips share a stance at their endpoints. Hold it across
+            // packet boundaries, then release over two ticks if no link arrives.
+            double tail=pose.step()+1<pose.style().steps()?pose.ticks()+3:pose.ticks();
+            float exit=Mth.clamp((float)(tail-age)/2,0,1);
+            weight=enter*exit*exit*(3-2*exit);
+        }else{
+            weight=Mth.clamp(progress*8,0,1)*Mth.clamp((1-progress)*4,0,1);
+            weight=weight*weight*(3-2*weight);
+        }
+        if(pose.canceled()>=0){
+            float release=Mth.clamp((float)(1-(now-pose.canceled())/2),0,1);
+            weight*=release*release*(3-2*release);
+        }
+        return weight;
     }
     public static StylePose stylePose(int id,float partial){
         var level=Minecraft.getInstance().level;
         var pose=STYLE_ANIMATIONS.get(id);
         if(level==null||pose==null)return null;
         double now=level.getGameTime()+partial;
-        float progress=Mth.clamp((float)((now-pose.start())/pose.ticks()),0,1);
-        float weight=Mth.clamp(progress*8,0,1)*Mth.clamp((1-progress)*4,0,1);
-        if(pose.canceled()>=0)weight*=Mth.clamp((float)(1-(now-pose.canceled())/2),0,1);
-        if(progress>=1||pose.canceled()>=0&&now-pose.canceled()>=2){STYLE_ANIMATIONS.remove(id);return null;}
-        return new StylePose(pose.style(),pose.step(),progress,weight*weight*(3-2*weight));
+        double sample=pose.canceled()>=0?Math.min(now,pose.canceled()):now;
+        float progress=Mth.clamp((float)((sample-pose.start())/pose.ticks()),0,1);
+        boolean hold=pose.style()==dev.maxmod.FightingStyle.CURSED_ENERGY&&pose.step()+1<pose.style().steps();
+        if(now>=pose.start()+pose.ticks()+(hold?3:0)||pose.canceled()>=0&&now-pose.canceled()>=2){
+            STYLE_ANIMATIONS.remove(id);return null;
+        }
+        return new StylePose(pose.style(),pose.step(),progress,styleWeight(pose,now));
     }
 
     private record Dodge(long start, float side) {}

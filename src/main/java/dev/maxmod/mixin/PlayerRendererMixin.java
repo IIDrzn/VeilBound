@@ -32,6 +32,7 @@ abstract class PlayerRendererMixin {
                                    int light, net.minecraft.resources.Identifier texture,
                                    net.minecraft.client.model.geom.ModelPart arm, boolean sleeve, CallbackInfo callback) {
         dev.maxmod.client.DivergentFistLayer.firstPerson(stack, collector, arm);
+        dev.maxmod.client.CursedComboAnimation.firstPersonTrail(stack,collector,arm);
         dev.maxmod.client.AccessoryLayer.firstPerson(stack, collector, arm, light, sleeve);
         dev.maxmod.client.QuincyBowLayer.firstPerson(stack, collector, arm);
         dev.maxmod.client.DivineScytheLayer.firstPerson(stack, collector, arm);
@@ -76,6 +77,13 @@ abstract class PlayerRendererMixin {
             float age = game.level.getGameTime() - pose.start() + state.partialTick;
             float angle = 360 * Math.clamp(age / dev.maxmod.SteamTechniques.rotationTicks(), 0, 1);
             stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-angle));
+        }
+        var strike=MagicClient.stylePose(state.id,state.partialTick);
+        if(strike!=null&&strike.style()==dev.maxmod.FightingStyle.CURSED_ENERGY&&pose==null
+                &&clash==null&&MagicClient.dodge(state.id,state.partialTick)==0
+                &&MagicClient.gravityAxis(state.id)==null&&player.getMainHandItem().isEmpty()
+                &&player.getOffhandItem().isEmpty()){
+            dev.maxmod.client.CursedComboAnimation.root(stack,strike,player.getMainArm());
         }
         float sink = MagicClient.shadowSink(state.id, state.partialTick);
         if (sink > 0) stack.translate(0, -1.08f * sink * sink, 0);

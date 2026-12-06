@@ -115,6 +115,18 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
+        var strike=MagicClient.stylePose(player.id,player.partialTick);
+        if(strike!=null&&strike.style()==dev.maxmod.FightingStyle.CURSED_ENERGY
+                &&MagicClient.pose(player.id)==null&&MagicClient.dodge(player.id,player.partialTick)==0
+                &&MagicClient.clashPose(player.id)==null&&!player.isFallFlying&&!player.isVisuallySwimming
+                &&!player.isPassenger&&level.getEntity(player.id) instanceof net.minecraft.world.entity.player.Player actual
+                &&actual.getMainHandItem().isEmpty()&&actual.getOffhandItem().isEmpty()){
+            boolean rightMain=player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT;
+            boolean kick=strike.style().kick(strike.step());
+            boolean right=kick?(strike.step()==2?rightMain:!rightMain):rightMain;
+            var limb=kick?(right?model.rightLeg:model.leftLeg):(right?model.rightArm:model.leftArm);
+            CursedComboAnimation.trail(stack,collector,limb,strike,kick);
+        }
         crimsonBlade(stack, collector, player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT
                 ? model.rightArm : model.leftArm, player.id, level.getGameTime());
         float charge = SpellVisuals.chidoriCharge(player.id, level.getGameTime());

@@ -38,8 +38,8 @@ final class FightingStyleScreen extends MatrixScreen {
             g.fill(left+12,y,left+15,y+69,style.color);
             g.text(font,style.label,left+22,y+7,style.color,true);
             g.text(font,"Unlocked",left+226,y+7,MUTED,false);
-            g.text(font,i==0?"Jab > Cross > Rising strike":"Drive > Sweep > Heavy finish",left+22,y+20,TEXT,false);
-            g.text(font,i==0?"Quick, balanced three-hit chain":"Slower, stronger finishing chain",left+22,y+32,MUTED,false);
+            g.text(font,i==0?"Jab > Cross > Rising strike":"Straight > Kick > Knee > Spin > Fist",left+22,y+20,TEXT,false);
+            g.text(font,i==0?"Quick, balanced three-hit chain":"Five-hit acrobatic chain",left+22,y+32,MUTED,false);
             g.text(font,i==0?"Native melee / short recovery":"Existing cursed passives still apply",left+22,y+45,MUTED,false);
         }
         g.text(font,"Mastery and acquisition coming later.",left+12,top+193,MUTED,false);
