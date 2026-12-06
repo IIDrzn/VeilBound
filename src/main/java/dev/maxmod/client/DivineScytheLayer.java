@@ -2,6 +2,8 @@ package dev.maxmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.maxmod.MaxMod;
+import dev.maxmod.Spell;
+import dev.maxmod.MagicNetwork;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -23,16 +25,75 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /** The divine scythe is a temporary hand-mounted effect, never an inventory item. */
 @EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
 public final class DivineScytheLayer extends RenderLayer<AvatarRenderState,PlayerModel> {
-    private static final Map<Integer,Long> ACTIVE=new HashMap<>();
+    private record Appearance(long began,long until) {}
+    private static final Map<Integer,Appearance> ACTIVE=new HashMap<>();
     private static final net.minecraft.util.RandomSource CUBE=net.minecraft.util.RandomSource.create(0);
     private static final net.minecraft.client.renderer.rendertype.RenderType SOLID=PortalMaterials.DIVINE_WEAPON;
     private DivineScytheLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
-    static void update(int id,long tick,float scale){if(scale==0)ACTIVE.remove(id);else ACTIVE.put(id,tick+10);}
+    static void update(int id,long tick,float scale){if(scale==0)ACTIVE.remove(id);else ACTIVE.compute(id,(k,old)->new Appearance(old==null||old.until()<=tick?tick:old.began(),tick+10));}
     static void clear(){ACTIVE.clear();}
-    private static boolean active(int id){var level=Minecraft.getInstance().level;if(level==null)return false;ACTIVE.values().removeIf(t->t<=level.getGameTime());return ACTIVE.containsKey(id);}
+    private static float reveal(int id){var game=Minecraft.getInstance();if(game.level==null)return 0;long now=game.level.getGameTime();ACTIVE.values().removeIf(t->t.until()<=now);var state=ACTIVE.get(id);return state==null?0:Math.clamp((now-state.began()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false)+1)/16f,.06f,1);}
     @SubscribeEvent public static void register(EntityRenderersEvent.AddLayers event){for(var skin:event.getSkins()){var renderer=event.getPlayerRenderer(skin);if(renderer!=null)renderer.addLayer(new DivineScytheLayer(renderer));}}
-    @Override public void submit(PoseStack stack,SubmitNodeCollector collector,int light,AvatarRenderState player,float yaw,float pitch){if(player.isInvisible||player.isSpectator||!active(player.id))return;var model=getParentModel();render(stack,collector,player.mainArm==HumanoidArm.RIGHT?model.rightArm:model.leftArm,1);}
-    public static void firstPerson(PoseStack stack,SubmitNodeCollector collector,ModelPart arm){var p=Minecraft.getInstance().player;if(p==null||!active(p.getId())||(arm.x<0)!=(p.getMainArm()==HumanoidArm.RIGHT))return;render(stack,collector,arm,.72f);}
+    @Override public void submit(PoseStack stack,SubmitNodeCollector collector,int light,AvatarRenderState player,float yaw,float pitch){
+        if(player.isInvisible||player.isSpectator)return;
+        var model=getParentModel();boolean right=player.mainArm==HumanoidArm.RIGHT;
+        handEffects(stack,collector,model.rightArm,player.id,right);
+        handEffects(stack,collector,model.leftArm,player.id,!right);
+        float assembly=reveal(player.id);if(assembly>0)render(stack,collector,right?model.rightArm:model.leftArm,assembly);
+    }
+    public static void firstPerson(PoseStack stack,SubmitNodeCollector collector,ModelPart arm){
+        var p=Minecraft.getInstance().player;if(p==null)return;
+        boolean main=(arm.x<0)==(p.getMainArm()==HumanoidArm.RIGHT);
+        handEffects(stack,collector,arm,p.getId(),main);
+        float assembly=reveal(p.getId());if(main&&assembly>0)render(stack,collector,arm,.72f*assembly);
+    }
+    private static void handEffects(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,int id,boolean main){
+        var game=Minecraft.getInstance();if(game.level==null)return;
+        long now=game.level.getGameTime();float time=now%24000+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float rose=SpellVisuals.divineVisualStrength(id,now,MagicNetwork.Effect.ROSE_AURA);
+        float charge=SpellVisuals.divineVisualStrength(id,now,MagicNetwork.Effect.DIVINE_CHARGE);
+        var cast=MagicClient.pose(id);
+        Spell spell=cast!=null&&cast.phase()==MagicNetwork.CastPhase.CHARGE?cast.spell():null;
+        boolean blade=main&&charge>0&&spell==Spell.GOD_SPLIT_CUT;
+        boolean sphere=main&&charge>0&&(spell==Spell.HAKAI||spell==Spell.DIVINE_RIFT);
+        boolean beam=charge>0&&spell==Spell.BLACK_KAMEHAMEHA;
+        if(rose<=0&&!blade&&!sphere&&!beam)return;
+        stack.pushPose();arm.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,spell==Spell.HAKAI&&sphere?PortalMaterials.HAKAI:PortalMaterials.DIVINE,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0);
+            if(rose>0||beam)handShell(out,time,Math.max(rose*.42f,beam?.74f:0));
+            if(blade)handBlade(out,Math.clamp((now-cast.start()+1)/5f,.18f,1));
+            if(sphere)chargeOrb(out,time,spell==Spell.HAKAI?.22:.16);
+        });
+        stack.popPose();
+    }
+    private static int tint(int rgb,double alpha){return ((int)(255*Math.clamp(alpha,0,1))<<24)|(rgb&0xffffff);}
+    private static void handShell(SpellSurfaces.Writer out,float time,float strength){
+        for(int shell=0;shell<2;shell++)for(int y=0;y<10;y++)for(int x=0;x<20;x++)for(int k=0;k<4;k++){
+            double t=(y+(k>=2?1:0))/10d,a=(x+(k==1||k==2?1:0))*Math.TAU/20;
+            double r=(.135+shell*.025)*(1+.08*Math.sin(a*3+t*9-time*.15));
+            double alpha=strength*Math.sin(Math.PI*t)*(.72-shell*.24);
+            out.vertex(new Vec3(r*Math.cos(a),.32+t*.29,r*Math.sin(a)),tint(shell==0?0x43213f:0xee76a9,alpha),(float)(a/Math.TAU),(float)t);
+        }
+    }
+    private static void handBlade(SpellSurfaces.Writer out,float growth){
+        // Tapered 3D blade with dark core and separate luminous edges, following the actual grip.
+        for(int y=0;y<28;y++)for(int x=0;x<12;x++)for(int k=0;k<4;k++){
+            double t=(y+(k>=2?1:0))/28d,a=(x+(k==1||k==2?1:0))*Math.TAU/12;
+            double taper=Math.pow(1-t,.65),width=.115*taper,depth=.034*taper;
+            double bend=.09*t*t;
+            Vec3 p=new Vec3(width*Math.cos(a)+bend,.58+t*.84*growth,depth*Math.sin(a)-.04);
+            out.vertex(p,tint(Math.abs(Math.cos(a))>.86?0xffd2e5:0x43213f,.92),(float)(a/Math.TAU),(float)t);
+        }
+    }
+    private static void chargeOrb(SpellSurfaces.Writer out,float time,double radius){
+        for(int shell=0;shell<3;shell++)for(int y=0;y<12;y++)for(int x=0;x<24;x++)for(int k=0;k<4;k++){
+            double lat=Math.PI*((y+(k>=2?1:0))/12d-.5),a=(x+(k==1||k==2?1:0))*Math.TAU/24;
+            double r=radius*(.66+shell*.16)*(1+.04*Math.sin(a*5+lat*4-time*.14));
+            Vec3 p=new Vec3(r*Math.cos(lat)*Math.cos(a),.70+r*Math.sin(lat),-.08+r*Math.cos(lat)*Math.sin(a));
+            out.vertex(p,tint(shell==0?0x210d38:shell==1?0x9b327c:0xffd2e5,.87-shell*.26),(float)(a/Math.TAU),(float)(lat/Math.PI+.5));
+        }
+    }
     private static void render(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,float scale){var cube=arm.getRandomCube(CUBE);stack.pushPose();arm.translateAndRotate(stack);stack.translate((cube.minX+cube.maxX)/32d,(cube.maxY-.5)/16d,(cube.minZ+cube.maxZ)/32d);stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(48));stack.scale(scale,scale,scale);collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->geometry(new SpellSurfaces.Writer(pose,vertices,0,0xf000f0)));stack.popPose();}
     private static void geometry(SpellSurfaces.Writer out){
         Vec3 bottom=new Vec3(0,.74,0),top=new Vec3(0,-1.62,0);

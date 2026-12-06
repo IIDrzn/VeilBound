@@ -441,6 +441,12 @@ public final class SpellVisuals {
         EFFECTS.removeIf(effect -> effect.effect().source() == entity && effect.effect().effect() == type);
     }
 
+    static float divineVisualStrength(int entityId,long tick,MagicNetwork.Effect type){
+        for(var active:EFFECTS)if(active.effect().source()==entityId&&active.effect().effect()==type
+                &&tick-active.updatedAt()<active.lifetime())return active.effect().scale();
+        return 0;
+    }
+
     static float chidoriCharge(int entityId, long tick) {
         for (var active : EFFECTS) {
             var visual = active.effect();
@@ -768,6 +774,10 @@ public final class SpellVisuals {
                 }
             }
             if(visual.effect()==MagicNetwork.Effect.DIVINE_CHARGE && game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster){
+                var cast=MagicClient.pose(visual.source());
+                // The player hand layer supplies these charges; use the old world origin for unknown/nonplayer casters.
+                if(caster instanceof net.minecraft.world.entity.player.Player && cast!=null && cast.phase()==MagicNetwork.CastPhase.CHARGE
+                        &&(cast.spell()==Spell.HAKAI||cast.spell()==Spell.GOD_SPLIT_CUT||cast.spell()==Spell.DIVINE_RIFT))continue;
                 Vec3 dir=caster.getViewVector(partial),at=caster.getPosition(partial).add(0,caster.getBbHeight()*.78,0).add(dir.scale(.66));
                 visual=new MagicNetwork.Visual(visual.effect(),at,at.add(dir),visual.source(),visual.scale());
             }
