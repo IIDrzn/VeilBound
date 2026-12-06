@@ -1086,8 +1086,8 @@ public final class SpellVisuals {
         Vec3 side = Y.cross(forward).normalize();
         if (side.lengthSqr() < 0.1) side = new Vec3(1, 0, 0);
         Vec3 up = forward.cross(side).normalize();
-        float support=AnimeArtVisuals.supportWeight(visual.effect(),start,end,time);
-        if(AnimeArtVisuals.adaptiveBeam(visual.effect())&&support<=.002f)return;
+        float support=AnimeArtVisuals.supportWeight(visual,start,end,time,fade);
+        if(AnimeArtVisuals.adaptive(visual.effect())&&support<=.002f)return;
         out.opacityScale(support);
         switch (visual.effect()) {
             case WIND_UPDRAFT, JET_STREAM_END, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION -> { }
@@ -1247,8 +1247,8 @@ public final class SpellVisuals {
                 // rounded silhouette and animated internal energy.
                 solidOrb(pose,out,start,radius*.28,false,shade(0xe7faff,fade));
             }
-            case DISK_CHARGE, KI_DISK -> disc(pose, out, visual.effect() == MagicNetwork.Effect.DISK_CHARGE ? start
-                    : start.lerp(end, Mth.clamp((1 - fade) * 7, 0, 1)), Math.max(.23, visual.scale()), time);
+            case DISK_CHARGE, KI_DISK -> disc(pose,out,AnimeArtVisuals.diskCenter(visual.effect(),start,end,fade),
+                    Math.max(.23,visual.scale()),time);
             case BLOOD_BEAM -> blood(pose, out, start, end, forward, side, up, time, fade);
             case LASH -> {
                 if(visual.scale()<0){
@@ -2040,8 +2040,12 @@ public final class SpellVisuals {
                 impactArcs(pose, out, start, forward, side, up, time, .8f, size, 0xb34dff, 0xffe76a);
             }
             case SPECIAL_BEAM -> {
-                double front = Math.min(1, (time + 1) / 4);
+                double front = AnimeArtVisuals.beamReach(visual.effect(),visual.scale(),time);
                 Vec3 tip = start.lerp(end, front);
+                // Genuine round core for end-on views, in addition to the
+                // existing violet helix. The shared support weight fades it.
+                tubeStroke(pose,out,start,tip,.15*fade,.055*fade,shade(0xffd66b,fade));
+                tubeStroke(pose,out,start,tip,.075*fade,.032*fade,shade(0xffffef,fade));
                 strand(pose, out, start, tip, side, .29 * fade, .09 * fade, shade(0xff941f, fade));
                 strand(pose, out, start, tip, up, .24 * fade, .08 * fade, shade(0xffc948, fade));
                 strand(pose, out, start, tip, side, .105 * fade, .04 * fade, shade(0xfff9b7, fade));
@@ -2196,7 +2200,7 @@ public final class SpellVisuals {
                 impactArcs(pose,out,start,forward,side,up,time*.55f,fade,.65,0x3d1459,0xd49bff);
                 for(int k=0;k<30;k++){double a=k*2.39996,dy=Math.sin(k*1.79),rr=radius*(.4+progress);Vec3 at=start.add(Math.cos(a)*rr,dy*rr,Math.sin(a)*rr);strand(pose,out,at,at.add(Math.cos(a)*.18,.1+progress*.5,Math.sin(a)*.18),side,.05*(1-progress),.003,shade(k%3==0?0xf1d6ff:0x8e46c5,fade));}
             }
-            case GOD_SPLIT -> divineCrescent(out,start,end,forward,side,up,time,fade,visual.scale());
+            case GOD_SPLIT -> divineCrescent(pose,out,start,end,forward,side,up,time,fade,visual.scale());
             case BLACK_KI_BEAM -> {
                 boolean rose=visual.scale()>0;
                 double r=Math.max(.15,Math.abs(visual.scale())),reach=Math.min(1,(time+1)/4d);
@@ -2254,9 +2258,18 @@ public final class SpellVisuals {
     private static void roseAura(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale){
         RoseAuraVisuals.world(out,feet,time,fade,scale);
     }
-    private static void divineCrescent(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){
+    private static void divineCrescent(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){
         Vec3 axis=side.scale(.82).add(up.scale(.57)).normalize(),normal=forward.cross(axis).normalize();double reach=a.distanceTo(b),size=Math.min(2.4,reach*.45)*Math.max(.8,scale);
-        Vec3 c=a.lerp(b,Math.min(1,(time+1)/6d));
+        Vec3 c=AnimeArtVisuals.slashCenter(a,b,time,true);
+        // The two original blade faces alone can disappear edge-on; connect
+        // the curved cutting edge with true depth geometry for the fallback.
+        Vec3 previous=null;
+        for(int i=0;i<=32;i++){
+            double t=-1+2*i/32d,w=Math.max(0,1-t*t);
+            Vec3 point=c.add(axis.scale(t*size)).subtract(forward.scale(t*t*size*.92));
+            if(previous!=null)tubeStroke(pose,out,previous,point,.025+.065*w,.025+.065*w,shade(0xffb9df,fade));
+            previous=point;
+        }
         for(int face=0;face<2;face++)for(int i=0;i<64;i++)for(int k=0;k<4;k++){
             double t=-1+2*(i+(k==1||k==2?1:0))/64d,edge=k>=2?1:0,w=Math.pow(Math.max(0,1-t*t),.75);
             Vec3 point=c.add(axis.scale(t*size)).subtract(forward.scale(t*t*size*.92+edge*w*size*.34)).add(normal.scale((face==0?1:-1)*(.035+.065*w)));
@@ -4212,7 +4225,7 @@ public final class SpellVisuals {
 
     private static void granCone(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start, Vec3 end, Vec3 forward,
                                  Vec3 side, Vec3 up, float time, float fade, float finalRadius) {
-        float reach = Mth.clamp(.18f + time / 4, 0, 1);
+        float reach = (float)AnimeArtVisuals.beamReach(MagicNetwork.Effect.GRAN_CERO,finalRadius,time);
         Vec3 head = start.lerp(end, reach);
         double width = Mth.lerp(reach, .35, Math.max(.35, finalRadius));
         float alpha = Math.min(1, fade * 1.75f);
@@ -4440,7 +4453,7 @@ public final class SpellVisuals {
         double width = (ki ? scale > 0 ? scale : 1.12 : .58 * Math.max(1, Math.abs(scale))) * Math.sqrt(fade);
         int bright = ki ? 0x81afff : dual && scale >= 0 ? 0xffa02d : 0xff364f;
         int core = 0xffffff;
-        Vec3 tip = sustained ? end : start.lerp(end, ki?AnimeArtVisuals.kiBeamReach(time):Mth.clamp(.15 + time * .48, 0, 1));
+        Vec3 tip = start.lerp(end,AnimeArtVisuals.beamReach(effect,scale,time));
         if (!ki && !sustained) {
             float ignition = Mth.clamp(1 - time / 5, 0, 1);
             solidOrb(pose, out, start.add(forward.scale(.22)), width * (.46 + ignition * .30),

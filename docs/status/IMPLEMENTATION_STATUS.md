@@ -120,3 +120,8 @@ Next: implement Ransōtengai server-side movement compensation and animated spir
 ## 0.72.39 — Angle-adaptive ordinary Ki beam prototype
 - User requests 2D art at favorable angles and 3D only at unfavorable angles, like the hybrid aura. Ordinary KI_BEAM/SWEEP_BEAM now share a camera-relative axial blend: full volume at 0–15 degrees, smoothly transitioning to full art at 45 degrees and above. Symmetric for both beam ends. All existing competing geometry/flow passes use that weight, skip zero support; art skipped at zero art weight. Shared visible beam reach eliminates startup mismatch between the two renderers.
 - No shader, gameplay, charge, Black Kamehameha or other effect changes. New thresholds provisional; actual perceived crossfade, near-axis camera behavior, first-person visibility and compilation remain unverified. Source checkpoint only.
+
+## 0.72.40 — Extend angle-adaptive energy effects (source checkpoint)
+- User approved 0.72.39 directional rendering direction and requested continuation. Expanded shared per-observer beam weights to Cero/Doble/Gran Rey and Special Beam Cannon; unified visible reach, weighted legacy core/flow, added round Special Beam Cannon support core. Existing side artwork retained. Ordinary Ki beam behavior preserved.
+- Added world-plane blend for Getsuga/God Split and Destructo Disc (charge and flight): art from face-on, physical depth edge-on. Removed duplicate crossed slash art, connected God Split cutting edge with true thickness. No server gameplay or registry changes.
+- Thresholds provisional, source committed only; compilation and manual visual acceptance pending. Remaining discipline migrations and full profile modernization outstanding.

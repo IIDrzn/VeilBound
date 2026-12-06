@@ -38,7 +38,23 @@ final class AnimeArtVisuals {
         };
     }
     static boolean adaptiveBeam(MagicNetwork.Effect e){
-        return e==MagicNetwork.Effect.KI_BEAM||e==MagicNetwork.Effect.SWEEP_BEAM;
+        return switch(e){
+            case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM -> true;
+            default -> false;
+        };
+    }
+    static boolean adaptivePlane(MagicNetwork.Effect e){
+        return e==MagicNetwork.Effect.GETSUGA_ARC||e==MagicNetwork.Effect.GOD_SPLIT
+                ||e==MagicNetwork.Effect.DISK_CHARGE||e==MagicNetwork.Effect.KI_DISK;
+    }
+    static boolean adaptive(MagicNetwork.Effect e){return adaptiveBeam(e)||adaptivePlane(e);}
+    static double beamReach(MagicNetwork.Effect e,float scale,float age){
+        return switch(e){
+            case CERO_DOBLE -> scale!=0?1:kiBeamReach(age);
+            case GRAN_CERO -> clamp(.18+age/4d,0,1);
+            case SPECIAL_BEAM -> clamp((age+1)/4d,0,1);
+            default -> kiBeamReach(age);
+        };
     }
     static double kiBeamReach(float age){
         return clamp(.15+age*.48,0,1);
@@ -57,8 +73,38 @@ final class AnimeArtVisuals {
                 (Math.sin(Math.toRadians(45))-Math.sin(Math.toRadians(15))),0,1);
         return (float)(1-x*x*(3-2*x));
     }
-    static float supportWeight(MagicNetwork.Effect e,Vec3 start,Vec3 end,float age){
-        return adaptiveBeam(e)?beamVolumeWeight(start,start.lerp(end,kiBeamReach(age))):supportWeight(e);
+    // The face normal is the actual world-space shape orientation. Near an
+    // edge-on view, restore the mesh rather than turn the strike toward camera.
+    static float planeVolumeWeight(Vec3 center,Vec3 normal){
+        if(center.lengthSqr()<1e-8||normal.lengthSqr()<1e-8)return 1;
+        double facing=Math.abs(normal.normalize().dot(center.normalize()));
+        double x=clamp((facing-Math.sin(Math.toRadians(12)))/
+                (Math.sin(Math.toRadians(42))-Math.sin(Math.toRadians(12))),0,1);
+        return (float)(1-x*x*(3-2*x));
+    }
+    static Vec3 diskCenter(MagicNetwork.Effect e,Vec3 start,Vec3 end,float fade){
+        return e==MagicNetwork.Effect.DISK_CHARGE?start:start.lerp(end,clamp((1-fade)*7,0,1));
+    }
+    static Vec3 slashAxis(Vec3 forward,boolean god){
+        Vec3 side=UP.cross(forward).normalize();
+        if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
+        Vec3 up=forward.cross(side).normalize();
+        return side.scale(god?.82:.77).add(up.scale(god?.57:.64)).normalize();
+    }
+    static Vec3 slashCenter(Vec3 start,Vec3 end,float age,boolean god){
+        return start.lerp(end,clamp((age+1)/(god?6d:8d),0,1));
+    }
+    static float supportWeight(MagicNetwork.Visual visual,Vec3 start,Vec3 end,float age,float fade){
+        var e=visual.effect();
+        if(adaptiveBeam(e))return beamVolumeWeight(start,start.lerp(end,beamReach(e,visual.scale(),age)));
+        if(e==MagicNetwork.Effect.KI_DISK||e==MagicNetwork.Effect.DISK_CHARGE)
+            return planeVolumeWeight(diskCenter(e,start,end,fade),UP);
+        if(e==MagicNetwork.Effect.GETSUGA_ARC||e==MagicNetwork.Effect.GOD_SPLIT){
+            boolean god=e==MagicNetwork.Effect.GOD_SPLIT;
+            Vec3 forward=end.subtract(start).normalize();
+            return planeVolumeWeight(slashCenter(start,end,age,god),forward.cross(slashAxis(forward,god)));
+        }
+        return supportWeight(e);
     }
     static void submit(SubmitNodeCollector collector,PoseStack stack,Vec3 camera,List<SpellMaterials.Surface> all){
         var selected=all.stream().filter(s->supports(s.effect().effect())&&s.opacity()>0).toList();
@@ -104,14 +150,11 @@ final class AnimeArtVisuals {
     }
     private static void slash(SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 axis,double length,double bend,double width,int color){
         Vec3 normal=forward.cross(axis).normalize();
-        Vec3 view=center.scale(-1).normalize();
-        // Two thin curved art surfaces, the second visible only at steep
-        // obliquity; keep the strike path fixed in world space.
-        double facing=Math.abs(normal.dot(view));
-        for(int pass=0;pass<2;pass++){
-            if(pass==1&&facing>.65)continue;
-            int rgba=pass==0?color:tint(color&0xffffff,(color>>>24)/255d*(1-facing)*.70);
-            Vec3 edgeAxis=pass==0?forward:normal;
+        // One authored surface in the true slash plane. The existing physical
+        // slash takes over edge-on, not another camera-facing duplicate.
+        {
+            int rgba=color;
+            Vec3 edgeAxis=forward;
             for(int i=0;i<32;i++)for(int k=0;k<4;k++){
                 double t=(i+(k>=2?1:0))/32d,x=t*2-1;
                 boolean edge=k==1||k==2;
@@ -173,9 +216,12 @@ final class AnimeArtVisuals {
                 }
                 if(v.effect()==MagicNetwork.Effect.DISK_CHARGE||v.effect()==MagicNetwork.Effect.KI_DISK){
                     // Keep the disk in its real horizontal plane, not a camera-facing sphere.
-                    Vec3 at=v.effect()==MagicNetwork.Effect.DISK_CHARGE?start:start.lerp(end,clamp((1-fade)*7,0,1));
+                    Vec3 at=diskCenter(v.effect(),start,end,fade);
+                    float art=1-supportWeight(v,start,end,age,fade);
+                    if(art<=.002f)return;
                     double r=Math.max(.23,scale)*1.14;
-                    plane(out,at.add(0,.027,0),new Vec3(r,0,0),new Vec3(0,0,r),tint(0xffce49,fade),DISC);
+                    double lift=at.y>0?-.027:.027;
+                    plane(out,at.add(0,lift,0),new Vec3(r,0,0),new Vec3(0,0,r),tint(0xffce49,fade*art),DISC);
                     return;
                 }
                 int rgb=switch(v.effect()){
@@ -209,13 +255,13 @@ final class AnimeArtVisuals {
                 boolean ki=v.effect()==MagicNetwork.Effect.KI_BEAM||v.effect()==MagicNetwork.Effect.SWEEP_BEAM;
                 boolean gran=v.effect()==MagicNetwork.Effect.GRAN_CERO,dual=v.effect()==MagicNetwork.Effect.CERO_DOBLE;
                 boolean special=v.effect()==MagicNetwork.Effect.SPECIAL_BEAM;
-                double reach=ki?kiBeamReach(age):dual&&scale!=0?1:gran?clamp(.18+age/4d,0,1):special?clamp((age+1)/4d,0,1):clamp(.15+age*.48,0,1);
+                double reach=beamReach(v.effect(),scale,age);
                 double r=gran?(.35+(Math.max(.35,scale)-.35)*reach):ki?(scale>0?scale:1.12):special?.57:.58*Math.max(1,size);
                 int rgb=gran?0x54c5ff:ki?0x81afff:special?0xffc24e:dual&&scale>=0?0xffa02d:0xff364f;
                 Vec3 tip=start.lerp(end,reach);
-                float art=ki?1-beamVolumeWeight(start,tip):1;
-                // Do not submit the longitudinal sheet at unfavorable angles.
-                // Its former circular tip billboard is not needed for adaptive Ki.
+                float art=1-supportWeight(v,start,end,age,fade);
+                // Every migrated beam now uses the same angle-dependent
+                // complementary artwork/volume weights, not a fixed overlay.
                 if(art>.002f)beam(out,start,tip,r*(gran?1:Math.sqrt(fade)),tint(rgb,fade*art),gran,special?PIERCE:BEAM);
             }
             case HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,CURSED_SWAP,TRANSMISSION_ECHO -> {
@@ -250,12 +296,14 @@ final class AnimeArtVisuals {
                 Vec3 side=side(forward),up=forward.cross(side).normalize();
                 boolean god=v.effect()==MagicNetwork.Effect.GOD_SPLIT;
                 double travel=Math.min(1,(age+1)/(god?6d:8d));
-                Vec3 axis=side.scale(god?.82:.77).add(up.scale(god?.57:.64)).normalize();
+                Vec3 axis=slashAxis(forward,god);
+                float art=1-supportWeight(v,start,end,age,fade);
+                if(art<=.002f)return;
                 double power=scale==0?1:scale< -4?-scale-4:scale<= -3?-scale-2:Math.abs(scale);
                 double length=god?Math.min(2.4,distance*.45)*Math.max(.8,scale):(1.14+travel*.5)*power;
                 int rgb=god?0xf65fa7:scale< -4?0xd9dbea:scale<0?0xf24468:0x83cbff;
-                slash(out,start.lerp(end,travel),forward,axis,length,god?.92:1.42,
-                    god?length*.23:.32*Math.max(.5,power),tint(rgb,fade));
+                slash(out,slashCenter(start,end,age,god),forward,axis,length,god?.92:1.42,
+                    god?length*.23:.32*Math.max(.5,power),tint(rgb,fade*art));
             }
             default -> {}
         }

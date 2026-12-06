@@ -98,3 +98,11 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Rotate around the beam, including diagonals and above/below: smooth blend without flicker, harsh pop, detached art or double-brightness.
 - [ ] Charge/release, quick/full, sweeping, first/third person, moving observer and multiplayer: aligned origin, growth and extent. Verify performance and both accepted Black Kamehameha variants unchanged.
 - [ ] Record build and actual visual acceptance; extend to other directional effects only after prototype feedback.
+
+## Batch 0.72.40 — directional effect expansion
+- [ ] Cero and both Cero Doble streams: side artwork, end-on volume, correct color and synchronized extension; no cap billboard or double image during rotation.
+- [ ] Gran Rey Cero: widening cone maintained in both modes; strong head-on depth, smooth transition.
+- [ ] Special Beam Cannon: golden core/violet spiral remains recognizable from side and end-on; no invisible central beam.
+- [ ] Getsuga (including dark/Hollow/Dangai variants) and God Split: primary curved artwork when face visible; existing thick slash and connected cutting edge fallback edge-on; correct diagonal, travel and impact timing.
+- [ ] Destructo Disc: horizontal serrated art from above/below; thin 3D edge from level angle, smooth blend; verify charge and flight separately.
+- [ ] Ordinary Kamehameha/sweep, Rosé, Black Flash, Divergent Fist and both Black Kamehameha variants remain unchanged. Check near-camera views, multiplayer, FPS and build.
