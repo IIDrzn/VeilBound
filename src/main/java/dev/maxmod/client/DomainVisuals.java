@@ -64,7 +64,7 @@ final class DomainVisuals {
         if (center.lengthSqr() >= radius * radius) return;
         double reach = Math.sqrt(Math.max(0, radius * radius - height * height));
         Vec3 base = center.add(0, -height + .012, 0);
-        int tint = Math.round(opacity * (layered ? 155 : 135)) << 24 | (layered ? 0xffffff : 0x174858);
+        int tint = Math.round(opacity * (layered ? 155 : 135)) << 24 | (layered ? 0xff2838 : 0x4b0711);
         for (int i = 0; i < 64; i++) {
             double a = i * Math.TAU / 64, b = (i + 1) * Math.TAU / 64;
             floorVertex(pose, out, base, 0, 0, reach, tint);

@@ -891,17 +891,19 @@ void main() {
         float drift = sin(flow.x + sin(flow.y * .82 - clock * .14) * 1.6 + clock * .22);
         float swell = sin(flow.y * .58 + flow.x * .44 - clock * .18);
         float mist = smoothstep(-.4, 1.5, drift * .66 + swell * .56);
-        rgb = vec3(.011,.047,.074) + vec3(.026,.14,.20) * mist;
+        rgb = vec3(.034,.002,.004) + vec3(.34,.018,.025) * mist;
+        float fissure=pow(max(0.,sin(flow.x*.57+flow.y*.83+mid*5.)),24.);
+        rgb += vec3(.48,.025,.032)*fissure*(.25+.75*line);
     } else if (interior && shrine) {
         float sky = 1.0 - smoothstep(.47, .55, uv.y);
         float storm = smoothstep(.30, .77, deep * .73 + mid * .49);
         float redVeins = smoothstep(.55, .83, line * .72 + deep * .31);
-        rgb = vec3(.023,.010,.024);
+        rgb = vec3(.032,.003,.005);
         rgb += sky * (vec3(.38,.018,.046) * storm + vec3(.39,.045,.043) * redVeins * storm);
         float horizon = exp(-pow((uv.y - .57) * 5.9, 2.0));
         float mist = .25 + .75 * smoothstep(.17,.80,mid * .7 + deep * .5);
-        rgb += vec3(.057,.30,.41) * horizon * mist * (1. - sky);
-        rgb += vec3(.10,.38,.53) * pow(line, 6.) * horizon * (1. - sky);
+        rgb += vec3(.36,.018,.026) * horizon * mist * (1. - sky);
+        rgb += vec3(.62,.026,.035) * pow(line, 6.) * horizon * (1. - sky);
     } else if (interior) {
         float longitude = fract(uv.x - .25 + .5) - .5;
         vec2 celestial = vec2(longitude * 6.28318 * cos((uv.y - .5) * 3.14159), (uv.y - .41) * 3.14159);

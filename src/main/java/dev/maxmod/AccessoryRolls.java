@@ -9,6 +9,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.component.CustomData;
 
 import java.util.ArrayList;
@@ -28,6 +30,17 @@ public final class AccessoryRolls {
     private static final int VERSION = 2;
 
     private AccessoryRolls() {}
+
+    private static final EquipmentSlot[] ARMOR_SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
+    public static boolean armor(ItemStack stack){
+        if(stack.isEmpty()||Accessories.accepts(stack))return false;
+        var equip=stack.get(DataComponents.EQUIPPABLE);
+        if(equip==null||!Arrays.asList(ARMOR_SLOTS).contains(equip.slot()))return false;
+        if(stack.is(ItemTags.HEAD_ARMOR)||stack.is(ItemTags.CHEST_ARMOR)||stack.is(ItemTags.LEG_ARMOR)||stack.is(ItemTags.FOOT_ARMOR))return true;
+        var mods=stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        return mods!=null&&mods.modifiers().stream().anyMatch(e->e.attribute().equals(Attributes.ARMOR)||e.attribute().equals(Attributes.ARMOR_TOUGHNESS));
+    }
+    private static boolean rollable(ItemStack stack){return Accessories.accepts(stack)||armor(stack);}
 
     // =========================
     // RARITY
@@ -233,12 +246,13 @@ TECHNIQUE_DAMAGE(
         throw new IllegalStateException("Empty accessory roll selection");
     }
     public static boolean ensureRoll(ServerPlayer player, ItemStack stack) {
-        if (stack.isEmpty() || !Accessories.accepts(stack)) return false;
+        if (stack.isEmpty() || !rollable(stack)) return false;
         var old = tag(stack);
         if (hasRoll(old)) return colorName(stack, rarity(old));
         boolean legacy = old.contains(RARITY_KEY) && old.contains(Stat.MAX_HEALTH.dataKey());
         Rarity selected = legacy ? rarity(old) : rollRarity(player);
         int count = selected.minStats + player.getRandom().nextInt(selected.maxStats - selected.minStats + 1);
+        boolean armor=armor(stack);
         var available = new ArrayList<>(Arrays.asList(Stat.values()));
         var rolled = new EnumMap<Stat, Integer>(Stat.class);
         if (legacy && value(old, Stat.MAX_HEALTH) > 0) {
@@ -248,7 +262,8 @@ TECHNIQUE_DAMAGE(
         while (rolled.size() < count && !available.isEmpty()) {
             Stat stat = weightedStat(player, stack, available);
             int min = AccessoryBalance.min(stat, selected), max = AccessoryBalance.max(stat, selected);
-            rolled.put(stat, min + player.getRandom().nextInt(max - min + 1));
+            int amount=min + player.getRandom().nextInt(max - min + 1);
+            rolled.put(stat, armor ? Math.max(1,(amount+1)/2) : amount);
         }
         CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
             data.putInt(VERSION_KEY, VERSION);
@@ -259,16 +274,17 @@ TECHNIQUE_DAMAGE(
         return true;
     }
     public static void appendTooltip(ItemStack stack, List<Component> tooltip) {
-        if (!Accessories.accepts(stack)) return;
+        if (!rollable(stack)) return;
+        String type=armor(stack)?"Armor":"Accessory";
         var data = tag(stack);
         if (!hasRoll(data)) {
-            tooltip.add(Component.literal("◆ Unrolled Accessory").withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(Component.literal("◆ Unrolled "+type).withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
         Rarity rarity = rarity(data);
         if (!tooltip.isEmpty()) tooltip.set(0, tooltip.get(0).copy().withStyle(rarity.color));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("✦ " + rarity.name.toUpperCase(java.util.Locale.ROOT) + " ACCESSORY ✦")
+        tooltip.add(Component.literal("✦ " + rarity.name.toUpperCase(java.util.Locale.ROOT) + " "+type.toUpperCase(java.util.Locale.ROOT)+" ✦")
                 .withStyle(rarity.color, ChatFormatting.BOLD));
         tooltip.add(Component.literal("────────────────").withStyle(ChatFormatting.DARK_GRAY));
         for (boolean physical : new boolean[]{true, false}) {
@@ -323,6 +339,14 @@ TECHNIQUE_DAMAGE(
             if (!hasRoll(data) || !counted.add(stack.getItem())) continue;
             for (Stat stat : Stat.values()) totals[stat.ordinal()] += value(data, stat);
         }
+        for(EquipmentSlot slot:ARMOR_SLOTS){
+            ItemStack stack=player.getItemBySlot(slot);
+            if(!armor(stack)||stack.get(DataComponents.EQUIPPABLE).slot()!=slot)continue;
+            if(roll&&ensureRoll(player,stack))player.getInventory().setChanged();
+            var data=tag(stack);
+            if(!hasRoll(data))continue;
+            for(Stat stat:Stat.values())totals[stat.ordinal()]+=value(data,stat);
+        }
         for (Stat stat : Stat.values()) totals[stat.ordinal()] = Math.min(totals[stat.ordinal()], AccessoryBalance.cap(stat));
         return totals;
     }
@@ -335,6 +359,11 @@ TECHNIQUE_DAMAGE(
             if (!Accessories.accepts(stack)) continue;
             var data = tag(stack);
             if (hasRoll(data) && counted.add(stack.getItem())) total += value(data, stat);
+        }
+        for(EquipmentSlot slot:ARMOR_SLOTS){
+            ItemStack stack=player.getItemBySlot(slot);
+            if(!armor(stack)||stack.get(DataComponents.EQUIPPABLE).slot()!=slot)continue;
+            var data=tag(stack);if(hasRoll(data))total+=value(data,stat);
         }
         return Math.min(total, AccessoryBalance.cap(stat));
     }

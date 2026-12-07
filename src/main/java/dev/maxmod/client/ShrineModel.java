@@ -104,7 +104,7 @@ final class ShrineModel {
             int shade = material == 3 ? 255 : face == 4 ? 255 : face == 5 ? 135 : 200 + (face & 1) * 25;
             int tint = switch (material) {
                 case 1 -> 0xff834b;
-                case 4 -> 0x658d96;
+                case 4 -> 0x8c252d;
                 case 5 -> 0x121b29;
                 case 6 -> 0xfff3dd;
                 default -> 0xffffff;
