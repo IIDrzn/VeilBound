@@ -33,7 +33,7 @@ final class SpellMaterials {
         if(!heian.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
             for(Surface surface:heian){
                 float age=surface.age();
-                double burst=Math.clamp((age-90)/18,0,1)*(1-Math.clamp((age-144)/16,0,1));
+                double burst=Math.clamp((age-88)/8,0,1)*(1-Math.clamp((age-119)/32,0,1));
                 if(burst<=.001)continue;
                 Vec3 at=surface.effect().start().subtract(camera);
                 var writer=new SpellSurfaces.Writer(pose,out,0);
@@ -77,8 +77,8 @@ final class SpellMaterials {
     }
 
     private static Vec3 heianPoint(Vec3 root,float u,float v,float age,double burst){
-        double a=u*Math.TAU,r=burst*(3.8-1.9*v+.24*Math.sin(a*7-v*16+age*.23));
-        return root.add(Math.cos(a)*r,v*74*burst,Math.sin(a)*r);
+        double a=u*Math.TAU,r=burst*(7.2-3.1*v+.72*Math.sin(a*9-v*16+age*.23));
+        return root.add(Math.cos(a)*r,v*96*burst,Math.sin(a)*r);
     }
     private static void flamePlumes(PoseStack.Pose pose, VertexConsumer out, Surface surface, Vec3 camera) {
         Vec3 start = surface.effect().start().subtract(camera), end = surface.effect().end().subtract(camera);

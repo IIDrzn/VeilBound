@@ -319,6 +319,7 @@ public final class SpellVisuals {
             case CURSED_SLASH -> visual.scale()>10?24:12;
             case HEIAN_STATE -> 0;
             case HEIAN_RISE -> 160;
+            case HEIAN_AURA -> 18;
             case INFINITY_INTERCEPT -> 17;
             case CURSED_SWAP -> 9;
             case DOMAIN_GATHER -> (int) Math.ceil(visual.end().y - visual.start().y);
@@ -375,7 +376,7 @@ public final class SpellVisuals {
             for(int i=0;i<EFFECTS.size();i++){Active prior=EFFECTS.get(i);if(prior.effect().effect()==visual.effect()&&prior.effect().start().distanceToSqr(visual.start())<.01){EFFECTS.set(i,new Active(visual,prior.startedAt(),now,duration,visual.start()));return;}}
         }
         if (visual.source() != -1 && switch (visual.effect()) {
-            case DIVINE_CHARGE, ROSE_AURA, DIVINE_SCYTHE, SUPER_PLANET, DRAGON_SUMMON, DRAGON_WISH, BLOOD_BEAM, HOLLOW_AURA, MUGETSU_CHARGE, BLACK_WHIP, CERO_CHARGE, GRAN_CHARGE,
+            case HEIAN_AURA, DIVINE_CHARGE, ROSE_AURA, DIVINE_SCYTHE, SUPER_PLANET, DRAGON_SUMMON, DRAGON_WISH, BLOOD_BEAM, HOLLOW_AURA, MUGETSU_CHARGE, BLACK_WHIP, CERO_CHARGE, GRAN_CHARGE,
                     KI_CHARGE, SPIRIT_ORB, DISK_CHARGE, KI_DISK, BALA, SAIYAN_AURA,
                     BLUE_ORB, DANKU_WALL, DRAGON_CHARGE, WATER_CAGE, SWAP_DECOY, SAIYAN_CHARGE,
                     SPECIAL_CHARGE, PETAL_CHARGE, CROSS_CHARGE, FINAL_EXPLOSION_CHARGE, REBIRTH_AURA, SWEEP_BEAM,
@@ -421,7 +422,7 @@ public final class SpellVisuals {
                 && now - active.startedAt() < 60 && entity.distanceToSqr(active.effect().start()) <= 64);
     }
 
-    static void endHeian(int entity){EFFECTS.removeIf(a->a.effect().source()==entity&&a.effect().effect()==MagicNetwork.Effect.HEIAN_RISE);}
+    static void endHeian(int entity){EFFECTS.removeIf(a->a.effect().source()==entity&&(a.effect().effect()==MagicNetwork.Effect.HEIAN_RISE||a.effect().effect()==MagicNetwork.Effect.HEIAN_AURA));}
     static void stopBeam(int entity) {
         EFFECTS.removeIf(effect -> effect.effect().source() == entity
                 && (effect.effect().effect() == MagicNetwork.Effect.BLOOD_BEAM
@@ -795,7 +796,7 @@ public final class SpellVisuals {
                 Vec3 dir=caster.getViewVector(partial),at=caster.getPosition(partial).add(0,caster.getBbHeight()*.78,0).add(dir.scale(.66));
                 visual=new MagicNetwork.Visual(visual.effect(),at,at.add(dir),visual.source(),visual.scale());
             }
-            if(visual.effect()==MagicNetwork.Effect.DODGE_CURSED_AURA&&Math.abs(visual.scale())>=.75f){
+            if(visual.effect()==MagicNetwork.Effect.HEIAN_AURA||visual.effect()==MagicNetwork.Effect.DODGE_CURSED_AURA&&Math.abs(visual.scale())>=.75f){
                 if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)||!wearer.isAlive())continue;
                 if(wearer==game.player&&game.options.getCameraType().isFirstPerson())continue;
                 Vec3 at=wearer.getPosition(partial);
@@ -997,7 +998,7 @@ public final class SpellVisuals {
 
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
-            case SUPER_PLANET -> 1;
+            case SUPER_PLANET, HEIAN_AURA -> 1;
             case KI_CHARGE -> 1-Mth.clamp((elapsed-3)/4,0,1);
             case ROSE_AURA -> 1-Mth.clamp((elapsed-8)/4,0,1);
             case DODGE_CURSED_AURA -> Math.abs(effect.effect().scale())<.75f?1-Mth.clamp(elapsed/8,0,1):1-Mth.clamp((elapsed-10)/8,0,1);
@@ -1368,6 +1369,7 @@ public final class SpellVisuals {
                 }
             }
             case DODGE_CURSED_AURA -> CursedAuraVisuals.draw(out,start,end,time,fade,visual.scale());
+            case HEIAN_AURA -> CursedAuraVisuals.draw(out,start,end,time,fade*(visual.scale()>=2?1:Math.min(1,visual.scale()*1.8f)),-1,true);
             case COMBAT_PURSUIT -> {
                 double t=Math.clamp(time/7f,0,1);
                 Vec3 travel=end.subtract(start);
@@ -2142,18 +2144,18 @@ public final class SpellVisuals {
                     visual.effect() == MagicNetwork.Effect.QUINCY_RISE, (int) visual.scale());
             case BLUT_VEINS -> { }
             case HEIAN_RISE -> {
-                double gather=Math.clamp(time/95,0,1);
-                double burst=Math.clamp((time-90)/18,0,1)*(1-Math.clamp((time-144)/16,0,1));
+                double gather=Math.clamp(time/76,0,1);
+                double burst=Math.clamp((time-88)/8,0,1)*(1-Math.clamp((time-119)/32,0,1));
                 Vec3 x=new Vec3(1,0,0),z=new Vec3(0,0,1);
-                for(int j=0;j<4;j++){double r=(2+j*1.15)*(1-.55*gather);ring(pose,out,start.add(0,.1+j*.28,0),x,z,Y,r,shade(0xe72447,(float)(.7*gather*(1-burst*.4))));}
+                for(int j=0;j<5;j++){double r=(2.6+j*1.35)*(1-.52*gather);ring(pose,out,start.add(0,.1+j*.09,0),x,z,Y,r,shade(0xa81839,(float)(.8*gather*(1-burst*.3))));}
                 if(burst>0){
-                    Vec3 top=start.add(0,74*burst,0);
-                    // Shader mantle is submitted separately; only the luminous core here.
-                    tubeStroke(pose,out,start,top,1.8*burst,1.0*burst,shade(0xe6173a,(float)burst));
-                    tubeStroke(pose,out,start,top,.95*burst,.62*burst,shade(0xffa1a4,(float)burst));
-                    for(int j=0;j<5;j++){double q=Math.clamp((time-90-j*7)/40,0,1);if(q>0&&q<1)ring(pose,out,start.add(0,.2+j*.12,0),x,z,Y,2+q*24,shade(0xff4051,(float)(1-q)));}
+                    Vec3 top=start.add(0,96*burst,0);
+                    tubeStroke(pose,out,start,top,2.5*burst,1.35*burst,shade(0xde1037,(float)burst));
+                    tubeStroke(pose,out,start,top,.85*burst,.58*burst,shade(0xffb3bc,(float)burst));
+                    for(int j=0;j<7;j++){double q=Math.clamp((time-88-j*4)/42,0,1);if(q>0&&q<1)ring(pose,out,start.add(0,.12+j*.28,0),x,z,Y,2+q*(35+j*3),shade(0xff304b,(float)(1-q)));}
+                    for(int i=0;i<36;i++){double a=i*2.399963+time*.017,r=(5+i%6*1.55)*burst;Vec3 foot=start.add(Math.cos(a)*r,.07,Math.sin(a)*r);tubeStroke(pose,out,foot,foot.add(0,(16+i%9*5)*burst,0),.08+burst*.14,0,shade(i%4==0?0xff8d9c:0xba092a,(float)burst));}
                 }
-                for(int j=0;j<16;j++){double a=j*Math.TAU/16+time*.07;Vec3 root=start.add(Math.cos(a)*4*(1-gather*.7),.1,Math.sin(a)*4*(1-gather*.7));tubeStroke(pose,out,root,root.add(0,1.5+gather*3,0),.045,.008,shade(0xf3284a,(float)gather));}
+                for(int j=0;j<32;j++){double a=j*2.399963+time*.045,ph=(time*.025+j*.381966)%1,r=(1.2+j%6*.44)*(1+.9*burst);Vec3 p=start.add(Math.cos(a)*r,.2+ph*5.8,Math.sin(a)*r);tubeStroke(pose,out,p,p.add(0,.12+.38*ph,0),.022,.005,shade(0xff314c,(float)(Math.sin(Math.PI*ph)*gather)));}
             }
             case HEIAN_STATE -> {}
             case CURSED_SLASH -> {

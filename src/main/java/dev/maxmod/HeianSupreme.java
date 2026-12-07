@@ -47,7 +47,7 @@ final class HeianSupreme {
         CHANTS.remove(p);
         MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CHARGE);
         Vec3 at=p.position();
-        MagicNetwork.effect(p,MagicNetwork.Effect.HEIAN_RISE,at,at.add(0,74,0),1);
+        MagicNetwork.effect(p,MagicNetwork.Effect.HEIAN_RISE,at,at.add(0,96,0),1);
         p.level().playSound(null,p.blockPosition(),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.PLAYERS,2,.55f);
         state(p,.01f);sync(p);
     }
@@ -60,7 +60,7 @@ final class HeianSupreme {
         if(age<ENTRY){
             p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.resetFallDistance();
             if(age%5==0)state(p,Math.max(.01f,age/(float)ENTRY));
-            if(age==100)p.level().playSound(null,p.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,3,.52f);
+            if(age==88||age==104)p.level().playSound(null,p.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,3,.52f);
         }else{
             if(age%5==0||age==ENTRY)state(p,2);
             if(age==ENTRY){MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.RELEASE);p.sendSystemMessage(Component.literal("Heian Era · King of Curses"),true);}

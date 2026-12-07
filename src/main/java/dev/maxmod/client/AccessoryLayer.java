@@ -70,11 +70,12 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             float reveal=Math.clamp((heian-.35f)/.25f,0,1);
             float time=player.ageInTicks;
             var cast=MagicClient.pose(player.id);
-            boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.HEIAN_ERA||cast.spell()==dev.maxmod.Spell.SHRINE_DOMAIN||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION);
+            boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION);
+            boolean domain=cast!=null&&cast.spell()==dev.maxmod.Spell.SHRINE_DOMAIN;
+            float guard=MagicClient.guardBlend(player.id,player.partialTick);
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
-            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,chanting,slashing,rightSwing,leftSwing));
-            if(heian>=2)geometry(bends,stack,collector,model.body,PortalMaterials.HEIAN,0xf000f0,out->heianAura(out,time));
+            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing));
             geometry(bends,stack,collector,model.head,light,out->{markFace(out,face-.004);box(out,.014,-.405,face-.042,.229,-.146,face-.003,0xff92606a);box(out,.040,-.324,face-.053,.192,-.288,face-.041,0xff241019);box(out,.067,-.237,face-.053,.196,-.207,face-.042,0xff241019);});
             geometry(bends,stack,collector,model.head,0xf000f0,out->{box(out,.085,-.317,face-.057,.148,-.295,face-.052,0xffff3548);box(out,.101,-.231,face-.057,.162,-.212,face-.052,0xffff3548);});
             geometry(bends,stack,collector,model.body,light,out->markTorso(out,chest-.003));
@@ -624,37 +625,38 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             quad(out,a.add(offset),b.add(offset),b.subtract(offset),a.subtract(offset),color);
         }
     }
-    private static void heianAura(SpellSurfaces.Writer out,float age){
-        for(int j=0;j<32;j++)for(int k=0;k<12;k++){
-            float u=j/32f,U=(j+1)/32f,v=k/12f,V=(k+1)/12f;
-            int color=0x55ff3748;
-            out.vertex(heianAuraPoint(u,v,age),color,u,v);
-            out.vertex(heianAuraPoint(U,v,age),color,U,v);
-            out.vertex(heianAuraPoint(U,V,age),color,U,V);
-            out.vertex(heianAuraPoint(u,V,age),color,u,V);
-        }
-    }
-    private static Vec3 heianAuraPoint(float u,float v,float age){
-        double a=u*Math.TAU,r=.52+.19*Math.sin(Math.PI*v)+.06*Math.sin(a*5+v*9-age*.13);
-        return new Vec3(Math.cos(a)*r,.93-1.65*v,Math.sin(a)*r*.79);
-    }
-    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,boolean chant,boolean slash,float rightSwing,float leftSwing){
+    // Native arms are the upper pair. Lower arms attach to the rib cage;
+    // cuboid segments have fixed length and close against the torso.
+    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing){
         for(int sign:new int[]{-1,1}){
-            double swing=Math.sin(age*.23+sign*1.6);
-            double strike=Math.clamp(-(sign<0?rightSwing:leftSwing),0,1.2);
-            Vec3 shoulder=new Vec3(sign*.245,.33,0);
-            Vec3 elbow=shoulder.add(sign*(.19+.04*swing)*reveal,(chant?.08:.29)*reveal,(slash?-.27:chant?-.20:.035*swing-.18*strike)*reveal);
-            Vec3 hand=elbow.add(sign*(chant?-.13:slash?.25:.06)*reveal,(chant?-.22:.24)*reveal,(chant?-.20:slash?-.20:.065*swing-.20*strike)*reveal);
             if(reveal<.02)continue;
-            tapered(out,shoulder,elbow,.125*reveal,.112*reveal,0xffc3a08c);
-            tapered(out,elbow,hand,.116*reveal,.090*reveal,0xffb68e7e);
-            Vec3 direction=hand.subtract(elbow).normalize();
-            tapered(out,hand,hand.add(direction.scale(.12*reveal)),.099*reveal,.083*reveal,0xffd0ad96);
-            Vec3 mark=shoulder.lerp(elbow,.45);
-            tapered(out,mark,mark.add(elbow.subtract(shoulder).scale(.10)),.129*reveal,.125*reveal,0xff29141e);
-            Vec3 wrist=elbow.lerp(hand,.76);
-            tapered(out,wrist,wrist.add(hand.subtract(elbow).scale(.10)),.113*reveal,.106*reveal,0xff29141e);
+            double sway=Math.sin(age*.13+sign*1.6)*.026;
+            double strike=Math.clamp(-(sign<0?rightSwing:leftSwing),0,1.1);
+            boolean entry=phase<2;
+            double open=entry?Math.clamp((phase-.73)/.23,0,1):1;
+            Vec3 shoulder=new Vec3(sign*.235,.345,.018);
+            Vec3 upper=entry?new Vec3(sign*(.22+.18*open),.19-.11*open,-.32+.14*open):
+                domain?new Vec3(sign*.12,.15,.03):chant||guard>.4?new Vec3(sign*.18,.08,-.36):
+                slash?new Vec3(sign*.42,.10,-.26):new Vec3(sign*.18,.29,-.11+sway-.14*strike);
+            Vec3 elbow=shoulder.add(upper.normalize().scale(.315*reveal));
+            Vec3 lower=entry?new Vec3(sign*(-.42+.55*open),-.26-.06*open,-.24):
+                domain?new Vec3(sign*.05,.31,.04):chant||guard>.4?new Vec3(-sign*.25,-.27,-.13):
+                slash?new Vec3(sign*.40,-.12,-.37):new Vec3(-sign*.14,.14,-.25-.14*strike);
+            Vec3 hand=elbow.add(lower.normalize().scale(.305*reveal));
+            limbBox(out,shoulder.subtract(upper.normalize().scale(.08*reveal)),elbow,.113*reveal,.113*reveal,0xffbd9784);
+            limbBox(out,elbow.subtract(lower.normalize().scale(.032*reveal)),hand,.105*reveal,.102*reveal,0xffc8a18b);
+            limbBox(out,elbow.lerp(hand,.71),elbow.lerp(hand,.83),.109*reveal,.106*reveal,0xff28141d);
+            limbBox(out,shoulder.lerp(elbow,.32),shoulder.lerp(elbow,.43),.116*reveal,.116*reveal,0xff28141d);
         }
+    }
+    private static void limbBox(SpellSurfaces.Writer out,Vec3 a,Vec3 b,double w,double h,int color){
+        Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;
+        Vec3 u=axis.cross(new Vec3(0,0,1)).normalize();if(u.lengthSqr()<.001)u=axis.cross(new Vec3(1,0,0)).normalize();
+        Vec3 v=axis.cross(u).normalize();u=u.scale(w);v=v.scale(h);
+        Vec3[] q={u.add(v),u.subtract(v),u.scale(-1).subtract(v),v.subtract(u)};
+        for(int i=0;i<4;i++){int k=(i+1)%4;quad(out,a.add(q[i]),a.add(q[k]),b.add(q[k]),b.add(q[i]),color);}
+        quad(out,a.add(q[3]),a.add(q[2]),a.add(q[1]),a.add(q[0]),color);
+        quad(out,b.add(q[0]),b.add(q[1]),b.add(q[2]),b.add(q[3]),color);
     }
     private static void box(SpellSurfaces.Writer out,double x,double y,double z,double X,double Y,double Z,int color) {
         Vec3 a=new Vec3(x,y,z),b=new Vec3(X,y,z),c=new Vec3(X,Y,z),d=new Vec3(x,Y,z);

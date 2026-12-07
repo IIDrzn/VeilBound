@@ -1482,7 +1482,14 @@ public final class MagicClient {
             return;
         }
         int source = visual.source();
-        if(visual.effect()==MagicNetwork.Effect.HEIAN_STATE){if(visual.scale()<=0){HEIAN.remove(source);SpellVisuals.endHeian(source);}else HEIAN.put(source,new HeianFrame(visual.scale(),clock+16));return;}
+        if(visual.effect()==MagicNetwork.Effect.HEIAN_STATE){
+            if(visual.scale()<=0){HEIAN.remove(source);SpellVisuals.endHeian(source);}
+            else{
+                HEIAN.put(source,new HeianFrame(visual.scale(),clock+16));
+                SpellVisuals.add(new MagicNetwork.Visual(MagicNetwork.Effect.HEIAN_AURA,visual.start(),visual.end(),source,visual.scale()),clock);
+            }
+            return;
+        }
         if(visual.effect()==MagicNetwork.Effect.DIVINE_SCYTHE){DivineScytheLayer.update(source,clock,visual.scale());return;}
         switch (visual.effect()) {
             case INFERNAL_BODY -> {

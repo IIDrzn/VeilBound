@@ -37,6 +37,11 @@ abstract class HumanoidModelMixin {
         if(strike!=null
                 &&MagicClient.pose(avatar.id)==null&&dev.maxmod.client.CombatAnimationLibrary.eligible(player,strike.style()))
             dev.maxmod.client.FightingStylePose.apply(player,strike,body,head,rightArm,leftArm,rightLeg,leftLeg);
+        if(MagicClient.heian(avatar.id)>=2){
+            // Raise the native shoulders slightly, clear the lower pair and preserve vanilla animation.
+            rightArm.y-=.55f;leftArm.y-=.55f;rightArm.x-=.30f;leftArm.x+=.30f;
+            if(MagicClient.pose(avatar.id)==null){rightArm.zRot+=.10f;leftArm.zRot-=.10f;}
+        }
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
         if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
     }
