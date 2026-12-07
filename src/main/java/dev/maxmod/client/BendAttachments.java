@@ -64,11 +64,13 @@ final class BendAttachments {
         }catch(ReflectiveOperationException|RuntimeException error){report(error);return 0;}
     }
     static final class Frame {
+        private final int owner;
         private final Map<ModelPart,UnaryOperator<Vec3>> parts=new IdentityHashMap<>();
+        private Frame(int owner){this.owner=owner;}
     }
     static Frame capture(AvatarRenderState state,Player player,PlayerModel model){
-        if(!nativeBendAvailable())return null;
-        Frame frame=new Frame();
+        Frame frame=new Frame(state.id);
+        if(!nativeBendAvailable())return frame;
         bind(frame,model.body,model.jacket,player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.JACKET));
         bind(frame,model.rightArm,model.rightSleeve,player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.RIGHT_SLEEVE));
         bind(frame,model.leftArm,model.leftSleeve,player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.LEFT_SLEEVE));
@@ -77,9 +79,9 @@ final class BendAttachments {
         return frame;
     }
     static UnaryOperator<Vec3> mapping(Frame frame,ModelPart part,Vec3 offset){
-        var rubber=RubberLimbVisuals.mapping(part,offset);
-        if(rubber!=null)return rubber;
         if(frame==null)return IDENTITY;
+        var rubber=RubberLimbVisuals.profile(part,frame.owner);
+        if(rubber!=null)return point->rubber.deform(point.add(offset)).subtract(offset);
         var transform=frame.parts.get(part);
         if(transform==null)return IDENTITY;
         if(offset.equals(Vec3.ZERO))return transform;
@@ -87,6 +89,7 @@ final class BendAttachments {
     }
     @SuppressWarnings("unchecked")
     private static void bind(Frame frame,ModelPart part,ModelPart outer,boolean shown){
+        if(RubberLimbVisuals.profile(part,frame.owner)!=null)return;
         try{
             // Match the visible skin/sleeve cube rather than assuming identical
             // bend planes on inflated and classic/slim geometry.
