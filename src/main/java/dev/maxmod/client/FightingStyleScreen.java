@@ -15,7 +15,7 @@ final class FightingStyleScreen extends MatrixScreen {
         super(navigation,MatrixNavigation.Section.FIGHTING_STYLE,Component.literal("Fighting Style"));
     }
     @Override protected void init(){
-        super.init();left=contentLeft();panelHeight=218;top=topFor(panelHeight);
+        super.init();left=contentLeft();panelHeight=224;top=topFor(panelHeight);
         addRenderableWidget(themed(Button.builder(Component.literal("Animations"),
                 b->Minecraft.getInstance().setScreenAndShow(new CombatAnimationScreen(navigation)))
                 .bounds(left+202,top+7,82,17)));

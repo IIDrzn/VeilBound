@@ -627,7 +627,9 @@
         "hit": 0.28,
         "damage": 0.85,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "cursed_energy_2": {
@@ -1256,7 +1258,9 @@
         "hit": 0.34,
         "damage": 1,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": true,
+        "primary": false
       }
     },
     "cursed_energy_3": {
@@ -1885,7 +1889,9 @@
         "hit": 0.34,
         "damage": 1.05,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": true,
+        "primary": true
       }
     },
     "cursed_energy_4": {
@@ -2558,7 +2564,9 @@
         "hit": 0.32,
         "damage": 1.15,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": true,
+        "primary": false
       }
     },
     "cursed_energy_5": {
@@ -3187,7 +3195,9 @@
         "hit": 0.32,
         "damage": 1.5,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_1": {
@@ -3816,7 +3826,9 @@
         "hit": 0.25,
         "damage": 1,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_2": {
@@ -4445,7 +4457,9 @@
         "hit": 0.32,
         "damage": 1,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": false
       }
     },
     "unarmed_3": {
@@ -5074,7 +5088,9 @@
         "hit": 0.33,
         "damage": 1.25,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_1": {
@@ -5703,7 +5719,9 @@
         "hit": 0.32,
         "damage": 0.95,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_2": {
@@ -6332,7 +6350,9 @@
         "hit": 0.34,
         "damage": 1.05,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": false
       }
     },
     "ghoul_3": {
@@ -6961,7 +6981,9 @@
         "hit": 0.35,
         "damage": 1.15,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_4": {
@@ -7590,7 +7612,9 @@
         "hit": 0.34,
         "damage": 1.45,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_1": {
@@ -8195,7 +8219,9 @@
         "hit": 0.34,
         "damage": 0.9,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_2": {
@@ -8800,7 +8826,9 @@
         "hit": 0.34,
         "damage": 0.95,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_3": {
@@ -9405,7 +9433,9 @@
         "hit": 0.36,
         "damage": 1.05,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_4": {
@@ -10010,7 +10040,9 @@
         "hit": 0.4,
         "damage": 1.1,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_5": {
@@ -10615,7 +10647,9 @@
         "hit": 0.36,
         "damage": 1.35,
         "route": "normal",
-        "mastery": 0
+        "mastery": 0,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_4": {
@@ -11244,7 +11278,9 @@
         "hit": 0.25,
         "damage": 1,
         "route": "alternate_opener",
-        "mastery": 10
+        "mastery": 10,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_5": {
@@ -11873,7 +11909,9 @@
         "hit": 0.32,
         "damage": 1.1,
         "route": "dodge_counter",
-        "mastery": 25
+        "mastery": 25,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_6": {
@@ -12478,7 +12516,9 @@
         "hit": 0.33,
         "damage": 1.05,
         "route": "aerial",
-        "mastery": 50
+        "mastery": 50,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_7": {
@@ -13107,7 +13147,9 @@
         "hit": 0.33,
         "damage": 1.3,
         "route": "alternate_finisher",
-        "mastery": 75
+        "mastery": 75,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_8": {
@@ -13736,7 +13778,9 @@
         "hit": 0.33,
         "damage": 1.5,
         "route": "signature",
-        "mastery": 100
+        "mastery": 100,
+        "kick": false,
+        "primary": true
       }
     },
     "cursed_energy_6": {
@@ -14365,7 +14409,9 @@
         "hit": 0.28,
         "damage": 1,
         "route": "alternate_opener",
-        "mastery": 10
+        "mastery": 10,
+        "kick": false,
+        "primary": true
       }
     },
     "cursed_energy_7": {
@@ -14994,7 +15040,9 @@
         "hit": 0.34,
         "damage": 1.1,
         "route": "dodge_counter",
-        "mastery": 25
+        "mastery": 25,
+        "kick": true,
+        "primary": false
       }
     },
     "cursed_energy_8": {
@@ -15599,7 +15647,9 @@
         "hit": 0.34,
         "damage": 1.05,
         "route": "aerial",
-        "mastery": 50
+        "mastery": 50,
+        "kick": true,
+        "primary": true
       }
     },
     "cursed_energy_9": {
@@ -16228,7 +16278,9 @@
         "hit": 0.32,
         "damage": 1.3,
         "route": "alternate_finisher",
-        "mastery": 75
+        "mastery": 75,
+        "kick": false,
+        "primary": true
       }
     },
     "cursed_energy_10": {
@@ -16857,7 +16909,9 @@
         "hit": 0.32,
         "damage": 1.5,
         "route": "signature",
-        "mastery": 100
+        "mastery": 100,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_5": {
@@ -17486,7 +17540,9 @@
         "hit": 0.32,
         "damage": 1,
         "route": "alternate_opener",
-        "mastery": 10
+        "mastery": 10,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_6": {
@@ -18115,7 +18171,9 @@
         "hit": 0.34,
         "damage": 1.1,
         "route": "dodge_counter",
-        "mastery": 25
+        "mastery": 25,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_7": {
@@ -18720,7 +18778,9 @@
         "hit": 0.35,
         "damage": 1.05,
         "route": "aerial",
-        "mastery": 50
+        "mastery": 50,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_8": {
@@ -19349,7 +19409,9 @@
         "hit": 0.34,
         "damage": 1.3,
         "route": "alternate_finisher",
-        "mastery": 75
+        "mastery": 75,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_9": {
@@ -19978,7 +20040,9 @@
         "hit": 0.34,
         "damage": 1.5,
         "route": "signature",
-        "mastery": 100
+        "mastery": 100,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_6": {
@@ -20583,7 +20647,9 @@
         "hit": 0.34,
         "damage": 1,
         "route": "alternate_opener",
-        "mastery": 10
+        "mastery": 10,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_7": {
@@ -21188,7 +21254,9 @@
         "hit": 0.34,
         "damage": 1.1,
         "route": "dodge_counter",
-        "mastery": 25
+        "mastery": 25,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_8": {
@@ -21793,7 +21861,9 @@
         "hit": 0.36,
         "damage": 1.05,
         "route": "aerial",
-        "mastery": 50
+        "mastery": 50,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_9": {
@@ -22398,7 +22468,9 @@
         "hit": 0.36,
         "damage": 1.3,
         "route": "alternate_finisher",
-        "mastery": 75
+        "mastery": 75,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_10": {
@@ -23003,7 +23075,9 @@
         "hit": 0.36,
         "damage": 1.5,
         "route": "signature",
-        "mastery": 100
+        "mastery": 100,
+        "kick": false,
+        "primary": true
       }
     },
     "unarmed_9": {
@@ -23632,7 +23706,9 @@
         "hit": 0.38,
         "damage": 1.08,
         "route": "extension",
-        "mastery": 50
+        "mastery": 50,
+        "kick": false,
+        "primary": true
       }
     },
     "cursed_energy_11": {
@@ -24261,7 +24337,9 @@
         "hit": 0.38,
         "damage": 1.08,
         "route": "extension",
-        "mastery": 50
+        "mastery": 50,
+        "kick": false,
+        "primary": true
       }
     },
     "ghoul_10": {
@@ -24890,7 +24968,9 @@
         "hit": 0.38,
         "damage": 1.08,
         "route": "extension",
-        "mastery": 50
+        "mastery": 50,
+        "kick": false,
+        "primary": true
       }
     },
     "swordsmanship_11": {
@@ -25495,7 +25575,9 @@
         "hit": 0.38,
         "damage": 1.08,
         "route": "extension",
-        "mastery": 50
+        "mastery": 50,
+        "kick": false,
+        "primary": true
       }
     }
   }

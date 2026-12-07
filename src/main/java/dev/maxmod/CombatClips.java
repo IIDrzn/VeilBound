@@ -12,7 +12,7 @@ public final class CombatClips {
     public static final String[] BONES={"torso","head","right_arm","left_arm","right_leg","left_leg"};
     private static final Map<String,Clip> BUILTIN=loadBuiltin();
     public record Key(float t,float[] xyz){}
-    public record Clip(int ticks,float hit,float damage,String route,int mastery,Map<String,List<Key>> channels){
+    public record Clip(int ticks,float hit,float damage,String route,int mastery,boolean kick,boolean primary,Map<String,List<Key>> channels){
         public float[] sample(String bone,String channel,float progress){
             var keys=channels.get(bone+"/"+channel);if(keys==null||keys.isEmpty())return new float[3];
             float t=Math.clamp(progress,0,1);
@@ -27,8 +27,19 @@ public final class CombatClips {
     private CombatClips(){}
     public static String id(FightingStyle style,int step){return style.id+"_"+(step+1);}
     public static Clip get(FightingStyle style,int step){
-        Clip clip=BUILTIN.get(id(style,Math.clamp(step,0,style.steps()-1)));
+        Clip clip=BUILTIN.get(id(style,step));
         if(clip==null)throw new IllegalStateException("Missing built-in combat clip "+id(style,step));return clip;
+    }
+    public static int count(FightingStyle style){
+        int n=0;while(BUILTIN.containsKey(id(style,n)))n++;
+        if(n==0)throw new IllegalStateException("No clips for "+style.id);return n;
+    }
+    public static int[] normal(FightingStyle style){
+        return java.util.stream.IntStream.range(0,count(style)).filter(i->get(style,i).route().equals("normal")).toArray();
+    }
+    public static int route(FightingStyle style,String route){
+        for(int i=0;i<count(style);i++)if(get(style,i).route().equals(route))return i;
+        return -1;
     }
     public static Map<String,Clip> read(Reader reader){
         var root=JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("animations");
@@ -55,7 +66,7 @@ public final class CombatClips {
                     tracks.put(bone.getKey()+"/"+channel,List.copyOf(keys));
                 }
             }
-            out.put(entry.getKey(),new Clip(ticks,hit,damage,m.get("route").getAsString(),m.get("mastery").getAsInt(),Map.copyOf(tracks)));
+            out.put(entry.getKey(),new Clip(ticks,hit,damage,m.get("route").getAsString(),m.get("mastery").getAsInt(),m.has("kick")&&m.get("kick").getAsBoolean(),!m.has("primary")||m.get("primary").getAsBoolean(),Map.copyOf(tracks)));
         }
         return Map.copyOf(out);
     }

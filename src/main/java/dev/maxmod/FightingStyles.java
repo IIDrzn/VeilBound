@@ -14,7 +14,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** One native hit per accepted action. No secondary damage or passive rolls. */
+/** One server-timed native attack per accepted action, preserving vanilla/passive listeners. */
 final class FightingStyles {
     private static final String KEY="fighting_style";
     private static final int BUFFER=4,CHAIN_WINDOW=16;
@@ -94,19 +94,25 @@ final class FightingStyles {
         FightingStyle style=selected(p);
         if(style.sword()&&p.getMainHandItem().is(MaxMod.ASAUCHI.get())&&!AsauchiItem.wield(p,p.getMainHandItem())){e.setCanceled(true);return;}
         int level=CombatMastery.level(p,style),normal=style.normalSteps();
-        int step=now<=s.chainUntil&&style==s.active?s.next:0;
-        if(level>=25&&CombatControls.recentDodge(p,now))step=normal+1;
-        else if(level>=100&&step==normal-1&&p.isSprinting())step=normal+4;
-        else if(level>=75&&step==normal-1&&p.isShiftKeyDown())step=normal+3;
-        else if(level>=50&&step>=1&&!p.onGround()&&s.step!=normal+2)step=normal+2;
-        else if(level>=50&&step==normal-1&&s.step!=normal+5)step=normal+5;
-        else if(level>=10&&step==0&&p.isShiftKeyDown())step=normal;
+        int opener=style.normalAt(0),finisher=style.normalAt(normal-1);
+        int step=now<=s.chainUntil&&style==s.active?s.next:opener;
+        int chosen=-1;
+        if(unlocked(style,"dodge_counter",level)&&CombatControls.recentDodge(p,now))chosen=style.route("dodge_counter");
+        else if(step==finisher&&p.isSprinting()&&unlocked(style,"signature",level))chosen=style.route("signature");
+        else if(step==finisher&&p.isShiftKeyDown()&&unlocked(style,"alternate_finisher",level))chosen=style.route("alternate_finisher");
+        else if(step!=opener&&!p.onGround()&&s.step!=style.route("aerial")&&unlocked(style,"aerial",level))chosen=style.route("aerial");
+        else if(step==finisher&&s.step!=style.route("extension")&&unlocked(style,"extension",level))chosen=style.route("extension");
+        else if(step==opener&&p.isShiftKeyDown()&&unlocked(style,"alternate_opener",level))chosen=style.route("alternate_opener");
+        if(chosen>=0)step=chosen;
         int duration=style.recovery(step,level);
         s.active=style;s.step=step;s.next=0;s.chainUntil=0;s.readyAt=now+duration;
         s.impactAt=now+CombatClips.get(style,step).hitTick(duration);
         s.held=p.getMainHandItem().copy();s.attemptTick=Long.MIN_VALUE;s.target=target;s.source=null;s.buffer=null;s.animated=true;
         e.setCanceled(true);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),style.id,step,duration));
+    }
+    private static boolean unlocked(FightingStyle style,String route,int level){
+        int slot=style.route(route);return slot>=0&&level>=CombatClips.get(style,slot).mastery();
     }
     static void damage(LivingIncomingDamageEvent e){
         if(e.isCanceled()||e.getAmount()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)
@@ -125,8 +131,15 @@ final class FightingStyles {
         if(s==null||s.level!=p.level()||s.attemptTick!=p.level().getGameTime()
                 ||s.target!=e.getEntity()||s.source!=e.getSource())return;
         int step=s.step;
-        int normal=s.active.normalSteps();
-        s.next=step<normal?(step+1)%normal:step==normal||step==normal+1?1:step==normal+2?Math.min(2,normal-1):step==normal+5?normal-1:0;
+        int normal=s.active.normalSteps(),index=s.active.normalIndex(step);
+        String route=CombatClips.get(s.active,step).route();
+        s.next=index>=0?s.active.normalAt((index+1)%normal):
+            switch(route){
+                case "alternate_opener","dodge_counter"->s.active.normalAt(1);
+                case "aerial"->s.active.normalAt(2);
+                case "extension"->s.active.normalAt(normal-1);
+                default->s.active.normalAt(0);
+            };
         s.chainUntil=s.readyAt+CHAIN_WINDOW;
         LAST_HIT.put(e.getEntity(),new LastHit(p,p.level().getGameTime()));
         if(CombatMastery.legitimate(p,e.getEntity()))CombatMastery.grant(p,s.active,s.active.finalStep(step)?4:1);
@@ -170,7 +183,7 @@ final class FightingStyles {
                 // Only shorten immunity from this same player's immediately preceding
                 // confirmed style hit. An intervening damage event invalidates the token.
                 LastHit last=LAST_HIT.get(target);int prior=target.invulnerableTime;
-                boolean own=last!=null&&last.attacker()==p&&now-last.tick()>=4&&now-last.tick()<=10;
+                boolean own=last!=null&&last.attacker()==p&&now-last.tick()>=1&&now-last.tick()<=10;
                 s.attemptTick=now;IMPACT.add(p);
                 try{if(own)target.invulnerableTime=0;p.attack(target);}
                 finally{IMPACT.remove(p);if(own)target.invulnerableTime=Math.max(prior,target.invulnerableTime);}

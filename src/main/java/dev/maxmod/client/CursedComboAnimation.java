@@ -127,9 +127,7 @@ public final class CursedComboAnimation {
         if(p.style()==FightingStyle.GHOUL&&p.step()>=2||main==mainLimb(p))trail(stack,collector,arm,p,false);
     }
     static boolean mainLimb(MagicClient.StylePose p){
-        if(p.style().sword())return true;
-        if(p.style()==FightingStyle.CURSED_ENERGY)return !p.style().kick(p.step())||p.step()==2||p.step()==p.style().normalSteps()+2;
-        return p.step()!=1;
+        return CombatAnimationLibrary.clip(p.style(),p.step()).primary();
     }
     /** A temporal sweep sampled from the actual authored joint track (not a spinning billboard).
      * The parent renderer has already applied visual root motion. The pivot is the current model part. */
