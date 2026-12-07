@@ -32,7 +32,7 @@ final class GumGumProgression {
         final ServerLevel level;int gear=1;long expires,transition;
         Pending pending;Followup follow;Rocket rocket;State(ServerLevel level){this.level=level;}
     }
-    private record Rocket(Vec3 goal,long until,double speed){}
+    private record Rocket(Vec3 goal,long pullAt,long until,double speed){}
     private record Followup(Spell spell,int gear,int pulses,int index,long due,Vec3 direction){}
     private record Pending(Spell spell,int gear,int pulses,int index,long due,Vec3 direction,Vec3 endpoint,int hand){}
     private GumGumProgression(){}
@@ -155,7 +155,8 @@ final class GumGumProgression {
             Vec3 offset=AdvancedMagic.stepOffset(p,goal.normalize(),Math.min(goal.length(),range(spell,gear)));
             if(offset.lengthSqr()<1||!CombatControls.approve(p,p.position().add(offset)))return false;
             double speed=gear==2?3.0:gear==3?2.1:gear==4?3.5:2.5;
-            s.rocket=new Rocket(p.position().add(offset),p.level().getGameTime()+24,speed);
+            long pullAt=p.level().getGameTime()+windup(gear);
+            s.rocket=new Rocket(p.position().add(offset),pullAt,pullAt+24,speed);
             MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,origin(p,0),anchor,visualCode(gear,0,true)+1);
             driveRocket(p,s);
             Spellbook.practice(p,spell);return true;
@@ -195,12 +196,16 @@ final class GumGumProgression {
     }
     private static void stopRocket(ServerPlayer p,State s){
         if(s.rocket==null)return;
-        s.rocket=null;p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.resetFallDistance();
+        s.rocket=null;
+        MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,p.position(),p.position(),s.gear*100+39);
+        p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.resetFallDistance();
     }
     private static void driveRocket(ServerPlayer p,State s){
         Rocket rocket=s.rocket;if(rocket==null)return;
         Vec3 remaining=rocket.goal().subtract(p.position());
         if(p.level().getGameTime()>=rocket.until()||remaining.length()<.85||!Spellbook.equipped(p,Spell.GUM_ROCKET)||CombatControls.guarding(p)){stopRocket(p,s);return;}
+        // Start pulling only after the hands reach the anchor.
+        if(p.level().getGameTime()<rocket.pullAt())return;
         double step=Math.min(rocket.speed(),remaining.length());
         Vec3 move=AdvancedMagic.stepOffset(p,remaining.normalize(),step);
         if(move.length()<.15||!CombatControls.pathAllowed(p,p.position().add(move))){stopRocket(p,s);return;}
