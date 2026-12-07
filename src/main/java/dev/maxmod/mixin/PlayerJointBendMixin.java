@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Lower mixin priority than PAL and Bendable Cuboids: final native mesh bend after their pose setup. */
+/** Final Veilbound native player pose and rubber profile setup. */
 @Mixin(value=PlayerModel.class,priority=500)
 abstract class PlayerJointBendMixin {
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("HEAD"))

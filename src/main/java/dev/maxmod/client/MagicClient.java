@@ -324,7 +324,6 @@ public final class MagicClient {
         if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
                 || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
             releasePendant();
-        PalCombatBridge.tick(game);
         COMBAT_REACTIONS.entrySet().removeIf(e->now>=e.getValue().start()+e.getValue().ticks()||game.level.getEntity(e.getKey())==null);
         STYLE_ANIMATIONS.entrySet().removeIf(entry->now>entry.getValue().start()+entry.getValue().ticks()+3
                 ||game.level.getEntity(entry.getKey())==null);
@@ -583,7 +582,7 @@ public final class MagicClient {
         if(value.kind()<=0||value.kind()>6||value.ticks()<=0){COMBAT_REACTIONS.remove(value.entityId());return;}
         if(value.ticks()>44)return;
         COMBAT_REACTIONS.put(value.entityId(),new Reaction(value.kind(),game.level.getGameTime(),value.ticks()));
-        STYLE_ANIMATIONS.remove(value.entityId());PalCombatBridge.stop(game,value.entityId());
+        STYLE_ANIMATIONS.remove(value.entityId());
     }
     public static float reactionWeight(int id,float partial){
         var level=Minecraft.getInstance().level;var r=COMBAT_REACTIONS.get(id);if(level==null||r==null)return 0;
@@ -610,7 +609,6 @@ public final class MagicClient {
         double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var old=STYLE_ANIMATIONS.get(strike.entityId());
         if(strike.ticks()==0){
-            PalCombatBridge.stop(game,strike.entityId());
             if(old!=null&&old.canceled()<0)STYLE_ANIMATIONS.put(strike.entityId(),
                     new StyleAnimation(old.style(),old.step(),old.start(),old.ticks(),now,old.entryWeight()));
             return;
@@ -622,7 +620,6 @@ public final class MagicClient {
                     &&now>=old.start()+1&&now<=old.start()+old.ticks()+3;
             float entry=linked?styleWeight(old,now):0;
             STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1,entry));
-            PalCombatBridge.play(game,strike.entityId(),style,strike.step(),strike.ticks(),linked);
         }
     }
     private static float styleWeight(StyleAnimation pose,double now){
@@ -669,7 +666,7 @@ public final class MagicClient {
         if(!Float.isFinite(packet.worldX())||!Float.isFinite(packet.worldZ()))return;
         double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         DODGE_MOTIONS.put(packet.entityId(),new DodgeMotion(packet.spell(),Math.clamp(packet.worldX(),-1,1),Math.clamp(packet.worldZ(),-1,1),now,packet.ticks()));
-        PalCombatBridge.stop(game,packet.entityId());STYLE_ANIMATIONS.remove(packet.entityId());
+        STYLE_ANIMATIONS.remove(packet.entityId());
     }
     public static DirectionalDodge directionalDodge(int id,float partial){
         var level=Minecraft.getInstance().level;var d=DODGE_MOTIONS.get(id);if(level==null||d==null)return null;
@@ -852,7 +849,6 @@ public final class MagicClient {
             preset = 0;
         }
         DODGES.clear();DODGE_MOTIONS.clear();
-        PalCombatBridge.clear();
         STYLE_ANIMATIONS.clear();COMBAT_REACTIONS.clear();
         if(game.level==null||currentLevel==null){fightingStyle=dev.maxmod.FightingStyle.UNARMED;java.util.Arrays.fill(STYLE_XP,0);}
         GUARDS.clear();

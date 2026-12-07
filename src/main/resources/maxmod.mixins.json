@@ -26,7 +26,6 @@
     "HumanoidModelMixin",
     "PlayerJointBendMixin",
     "RubberModelPartMixin",
-    "SwordStyleItemBendMixin",
     "GameRendererMixin",
     "PlayerRendererMixin",
     "ZangetsuHeldHandMixin",

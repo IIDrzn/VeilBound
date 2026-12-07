@@ -4,26 +4,11 @@ plugins {
 }
 
 group = 'dev.maxmod'
-version = '0.75.14'
+version = '0.75.15'
 base.archivesName = 'veil-bound-26.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
-// Pinned NeoForge 26.2 releases; More Rotation embeds Bendable Cuboids.
-repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = "Modrinth"
-                url = "https://api.modrinth.com/maven"
-            }
-        }
-        filter { includeGroup "maven.modrinth" }
-    }
-}
-dependencies {
-    implementation "maven.modrinth:ha1mEyJS:HehiWi0E"
-    implementation "maven.modrinth:wPBs7ljG:XPKMqgiA"
-}
+// Native Veilbound animations only; no external player animation dependencies.
 
 neoForge {
     version = '26.2.0.95'
