@@ -30,8 +30,9 @@ final class GumGumProgression {
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State {
         final ServerLevel level;int gear=1;long expires,transition,lastCredit=-1000;
-        Pending pending;Followup follow;State(ServerLevel level){this.level=level;}
+        Pending pending;Followup follow;Rocket rocket;State(ServerLevel level){this.level=level;}
     }
+    private record Rocket(Vec3 goal,long until,double speed){}
     private record Followup(Spell spell,int gear,int pulses,int index,long due,Vec3 direction){}
     private record Pending(Spell spell,int gear,int pulses,int index,long due,Vec3 direction,Vec3 endpoint,int hand){}
     private GumGumProgression(){}
@@ -66,7 +67,7 @@ final class GumGumProgression {
     }
     static boolean cycle(ServerPlayer p,boolean shift){
         if(!valid(p)||!Spellbook.equipped(p,Spell.GUM_GEARS)||stage(p)<2)return false;
-        State s=state(p);long now=p.level().getGameTime();if(s.pending!=null||s.follow!=null||now<s.transition)return false;
+        State s=state(p);long now=p.level().getGameTime();if(s.pending!=null||s.follow!=null||s.rocket!=null||now<s.transition)return false;
         int next=s.gear==1?2:shift?Math.min(stage(p),s.gear+1):1;
         if(next==s.gear){p.sendSystemMessage(Component.literal("No further gear unlocked."),true);return false;}
         if(next>1){
@@ -87,7 +88,7 @@ final class GumGumProgression {
         Spellbook.practice(p,spell);Spellbook.sync(p);publish(p);
     }
     private static double range(Spell spell,int gear){
-        if(spell==Spell.GUM_ROCKET)return gear==2?15:gear==3?10:gear==4?18:12;
+        if(spell==Spell.GUM_ROCKET)return gear==2?40:gear==3?28:gear==4?48:32;
         if(spell==Spell.GUM_BAZOOKA)return gear==3?9:gear==4?11:6.5;
         return gear==2?11:gear==3?12:gear==4?10:8;
     }
@@ -110,15 +111,21 @@ final class GumGumProgression {
     }
     static boolean cast(ServerPlayer p,Spell spell){
         if(!valid(p)||!active(p)||!Spellbook.equipped(p,spell))return false;
-        State s=state(p);if(s.pending!=null||s.follow!=null)return false;int gear=s.gear;
+        State s=state(p);if(s.pending!=null||s.follow!=null||s.rocket!=null)return false;int gear=s.gear;
         Vec3 dir=TargetLock.aim(p,p.getEyePosition()).normalize();
         if(spell==Spell.GUM_ROCKET){
-            var hit=AdvancedMagic.traceBlock(p,p.getEyePosition(),p.getEyePosition().add(dir.scale(range(spell,gear))));
+            Vec3 eye=p.getEyePosition();
+            // Terrain mobility follows the crosshair, even during combat lock-on.
+            var hit=AdvancedMagic.traceBlock(p,eye,eye.add(p.getLookAngle().scale(range(spell,gear))));
             if(hit.getType()!=HitResult.Type.BLOCK)return false;
-            Vec3 goal=hit.getLocation().subtract(p.position()),offset=AdvancedMagic.stepOffset(p,goal.normalize(),Math.min(goal.length(),range(spell,gear)));
+            Vec3 anchor=hit.getLocation(),goal=anchor.subtract(0,p.getBbHeight()*.55,0).subtract(p.position());
+            if(goal.length()<2)return false;
+            Vec3 offset=AdvancedMagic.stepOffset(p,goal.normalize(),Math.min(goal.length(),range(spell,gear)));
             if(offset.lengthSqr()<1||!CombatControls.approve(p,p.position().add(offset)))return false;
-            MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,origin(p,0),hit.getLocation(),visualCode(gear,0,true));
-            p.setDeltaMovement(offset.normalize().scale(gear==2?1.85:gear==3?1.05:gear==4?2.05:1.45).add(0,.10,0));p.hurtMarked=true;p.resetFallDistance();
+            double speed=gear==2?3.0:gear==3?2.1:gear==4?3.5:2.5;
+            s.rocket=new Rocket(p.position().add(offset),p.level().getGameTime()+24,speed);
+            MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,origin(p,0),anchor,visualCode(gear,0,true)+1);
+            driveRocket(p,s);
             Spellbook.practice(p,spell);return true;
         }
         if(spell!=Spell.GUM_PISTOL&&spell!=Spell.GUM_GATLING&&spell!=Spell.GUM_BAZOOKA)return false;
@@ -154,21 +161,35 @@ final class GumGumProgression {
         }
         return qualified;
     }
+    private static void stopRocket(ServerPlayer p,State s){
+        if(s.rocket==null)return;
+        s.rocket=null;p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.resetFallDistance();
+    }
+    private static void driveRocket(ServerPlayer p,State s){
+        Rocket rocket=s.rocket;if(rocket==null)return;
+        Vec3 remaining=rocket.goal().subtract(p.position());
+        if(p.level().getGameTime()>=rocket.until()||remaining.length()<.85||!Spellbook.equipped(p,Spell.GUM_ROCKET)||CombatControls.guarding(p)){stopRocket(p,s);return;}
+        double step=Math.min(rocket.speed(),remaining.length());
+        Vec3 move=AdvancedMagic.stepOffset(p,remaining.normalize(),step);
+        if(move.length()<.15||!CombatControls.pathAllowed(p,p.position().add(move))){stopRocket(p,s);return;}
+        p.setDeltaMovement(move);p.hurtMarked=true;p.resetFallDistance();
+    }
     static boolean rebound(ServerPlayer p,Vec3 dir){
-        if(!valid(p)||!active(p))return false;int g=gear(p);
+        if(!valid(p)||!active(p))return false;int g=gear(p);var state=STATES.get(p);if(state!=null)stopRocket(p,state);
         Vec3 offset=AdvancedMagic.stepOffset(p,dir, g==2?5:g==3?3:g==4?6:4);
         if(offset.lengthSqr()<.25||!CombatControls.approve(p,p.position().add(offset)))return false;
         Vec3 at=p.position();
         p.setDeltaMovement(offset.normalize().scale(g==2?1.4:g==3?.85:g==4?1.55:1.1).add(0,g==4?.48:.22,0));p.hurtMarked=true;p.resetFallDistance();
-        MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,origin(p,2),at.subtract(dir.scale(1.3)),visualCode(g,2,false));
+        MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,origin(p,2),at.subtract(dir.scale(1.3)),g*100+40);
         CombatControls.completeAdvanced(p,Spell.RUBBER_REBOUND,offset);return true;
     }
     static void tick(ServerPlayer p){
         State s=STATES.get(p);if(s==null)return;
         if(s.level!=p.level()||!valid(p)||!active(p)){clear(p);return;}
         long now=p.level().getGameTime();
-        if(s.gear>1&&(!Spellbook.equipped(p,Spell.GUM_GEARS)||now>=s.expires)){s.pending=null;s.follow=null;applyGear(p,s,1);}
-        if((s.gear==2||s.gear==4)&&now%6==0){
+        if(s.gear>1&&(!Spellbook.equipped(p,Spell.GUM_GEARS)||now>=s.expires)){s.pending=null;s.follow=null;stopRocket(p,s);applyGear(p,s,1);}
+        driveRocket(p,s);
+        if(s.gear==2&&now%6==0){
             Vec3 at=p.position().add(0,1.05,0);
             MagicNetwork.effect(p,MagicNetwork.Effect.STEAM_CLOUD,at,at.add(0,.8,0),s.gear==2?.62f:.88f);
         }
@@ -192,9 +213,9 @@ final class GumGumProgression {
         if(e.getSource().is(DamageTypes.FALL))e.setAmount(e.getAmount()*.25f);
         else if(e.getSource().is(DamageTypes.LIGHTNING_BOLT))e.setAmount(e.getAmount()*.15f);
     }
-    static void prune(ServerPlayer p){if(!active(p)){clear(p);return;}var s=STATES.get(p);if(s==null)return;if(s.gear>1&&!Spellbook.equipped(p,Spell.GUM_GEARS)){s.pending=null;s.follow=null;applyGear(p,s,1);}if(s.pending!=null&&!Spellbook.equipped(p,s.pending.spell()))s.pending=null;if(s.follow!=null&&!Spellbook.equipped(p,s.follow.spell()))s.follow=null;}
+    static void prune(ServerPlayer p){if(!active(p)){clear(p);return;}var s=STATES.get(p);if(s==null)return;if(!Spellbook.equipped(p,Spell.GUM_ROCKET))stopRocket(p,s);if(s.gear>1&&!Spellbook.equipped(p,Spell.GUM_GEARS)){s.pending=null;s.follow=null;applyGear(p,s,1);}if(s.pending!=null&&!Spellbook.equipped(p,s.pending.spell()))s.pending=null;if(s.follow!=null&&!Spellbook.equipped(p,s.follow.spell()))s.follow=null;}
     static void clear(ServerPlayer p){
-        var s=STATES.remove(p);var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);if(speed!=null)speed.removeModifier(SPEED);
+        var s=STATES.remove(p);if(s!=null)stopRocket(p,s);var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);if(speed!=null)speed.removeModifier(SPEED);
         if(s!=null&&s.gear>1)publish(p);
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)clear(p);}

@@ -268,7 +268,7 @@ public enum Spell {
     GUM_PISTOL("gum_pistol",0xc091e8,Tier.B,Category.COMBAT,80,"Pistol / Jet Stamp / Giant Pistol / Kong Gun. Changes with your active gear."),
     GUM_GATLING("gum_gatling",0xc091e8,Tier.B,Category.COMBAT,120,"Gatling / Jet Gatling / Giant Gatling / Kong Organ. Changes with your active gear."),
     GUM_BAZOOKA("gum_bazooka",0xc091e8,Tier.A,Category.COMBAT,160,"Bazooka / Jet Bazooka / Giant Axe / King Kong Gun. Changes with your active gear."),
-    GUM_ROCKET("gum_rocket",0xc091e8,Tier.B,Category.UTILITY,85,"Rocket / Jet Rocket / Giant Rocket / Bound Rocket. Elastic terrain-assisted movement."),
+    GUM_ROCKET("gum_rocket",0xc091e8,Tier.B,Category.UTILITY,85,"Rocket / Jet Rocket / Giant Rocket / Bound Rocket. Elastic terrain-assisted movement with sustained pull toward distant terrain."),
     GUM_GEARS("gum_gears",0xc091e8,Tier.A,Category.FORMS,0,"Tap to enter Gear Second or return to base. Shift + cast to advance through unlocked gears."),
     RUBBER_PHYSIOLOGY("rubber_physiology",0xc091e8,Tier.B,Category.PASSIVES,0,"Reduced fall and lightning damage while a rubber technique is equipped. Submersion suppresses rubber power."),
     RUBBER_REBOUND("rubber_rebound",0xc091e8,Tier.B,Category.DODGE,100,"Elastic directional spring dodge; changes with your gear.");

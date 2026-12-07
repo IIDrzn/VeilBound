@@ -23,7 +23,7 @@ public final class RubberLimbVisuals {
     static void receive(MagicNetwork.Visual v,long now){
         int code=Math.round(v.scale()),gear=Math.clamp(code/100,1,4),kind=code%100/10;
         // units digit = sustained Rocket grasp marker; kind 4 = rebound's leg.
-        int hold=code%10==1?18:0;
+        int hold=code%10==1?20:0;
         ACTIVE.put(v.source(),new Stretch(v.end(),gear,kind,now,hold));
     }
     static void clear(){ACTIVE.clear();}

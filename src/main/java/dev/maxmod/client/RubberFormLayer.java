@@ -77,7 +77,7 @@ public final class RubberFormLayer extends RenderLayer<AvatarRenderState,PlayerM
     }
     private static Vec3 corner(double x0,double x1,double z,int i){return switch(i){case 0->new Vec3(x0,0,-z);case 1->new Vec3(x1,0,-z);case 2->new Vec3(x1,0,z);default->new Vec3(x0,0,z);};}
     private static void face(PoseStack.Pose pose,VertexConsumer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int tint,int light){
-        Vec3 n=b.subtract(a).cross(d.subtract(a)).normalize();Vec3[] points={a,b,c,d};
+        Vec3 n=d.subtract(a).cross(b.subtract(a)).normalize();Vec3[] points={a,d,c,b};
         for(int i=0;i<4;i++){Vec3 p=points[i];out.addVertex(pose,(float)p.x,(float)p.y,(float)p.z).setColor(tint)
             .setUv(.5f,.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);}
     }
