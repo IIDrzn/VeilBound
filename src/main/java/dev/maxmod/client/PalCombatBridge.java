@@ -17,7 +17,7 @@ public final class PalCombatBridge {
     private static boolean failed;
     private PalCombatBridge(){}
     private static boolean available(){
-        return !failed&&ModList.get().isLoaded("player_animation_library")
+        return !failed&&BendAttachments.nativeBendAvailable()&&ModList.get().isLoaded("player_animation_library")
                 &&ModList.get().isLoaded("playeranimationlibrarymorerotation")
                 &&!ModList.get().isLoaded("bettercombat");
     }

@@ -37,28 +37,30 @@ public final class BlutVeinLayer extends RenderLayer<AvatarRenderState, PlayerMo
                 || !(level.getEntity(state.id) instanceof Player wearer)) return;
         boolean red = MagicClient.blutRed(state.id);
         var model = getParentModel();
+        var bends = BendAttachments.capture(state,wearer,model);
         double head = wearer.isModelPartShown(PlayerModelPart.HAT) ? .285 : .254;
         double body = wearer.isModelPartShown(PlayerModelPart.JACKET) ? .145 : .129;
-        paint(stack,collector,model.body,0,.25,body,.025,.70,red,false,state.ageInTicks);
-        paint(stack,collector,model.head,0,.25,head,-.46,-.035,red,true,state.ageInTicks);
-        limb(stack,collector,model.rightArm,wearer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE),red,state.ageInTicks);
-        limb(stack,collector,model.leftArm,wearer.isModelPartShown(PlayerModelPart.LEFT_SLEEVE),red,state.ageInTicks+6);
+        paint(bends,stack,collector,model.body,0,.25,body,.025,.70,red,false,state.ageInTicks);
+        paint(bends,stack,collector,model.head,0,.25,head,-.46,-.035,red,true,state.ageInTicks);
+        limb(bends,stack,collector,model.rightArm,wearer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE),red,state.ageInTicks);
+        limb(bends,stack,collector,model.leftArm,wearer.isModelPartShown(PlayerModelPart.LEFT_SLEEVE),red,state.ageInTicks+6);
         if (!red) {
-            limb(stack,collector,model.rightLeg,wearer.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG),false,state.ageInTicks+3);
-            limb(stack,collector,model.leftLeg,wearer.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG),false,state.ageInTicks+9);
+            limb(bends,stack,collector,model.rightLeg,wearer.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG),false,state.ageInTicks+3);
+            limb(bends,stack,collector,model.leftLeg,wearer.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG),false,state.ageInTicks+9);
         }
     }
-    private static void limb(PoseStack stack,SubmitNodeCollector collector,ModelPart part,boolean sleeve,boolean red,float age) {
+    private static void limb(BendAttachments.Frame bends,PoseStack stack,SubmitNodeCollector collector,ModelPart part,boolean sleeve,boolean red,float age) {
         var cube=part.getRandomCube(CUBE);
         double center=(cube.minX+cube.maxX)/32.0;
         double half=(cube.maxX-cube.minX)/32.0;
-        paint(stack,collector,part,center,half,.129+(sleeve?.016:0),cube.minY/16.0+.035,cube.maxY/16.0-.035,red,false,age);
+        paint(bends,stack,collector,part,center,half,.129+(sleeve?.016:0),cube.minY/16.0+.035,cube.maxY/16.0-.035,red,false,age);
     }
-    private static void paint(PoseStack stack,SubmitNodeCollector collector,ModelPart part,double center,double half,double depth,
+    private static void paint(BendAttachments.Frame bends,PoseStack stack,SubmitNodeCollector collector,ModelPart part,double center,double half,double depth,
             double top,double bottom,boolean red,boolean face,float age) {
+        var deform=BendAttachments.mapping(bends,part,Vec3.ZERO);
         stack.pushPose();part.translateAndRotate(stack);
         collector.submitCustomGeometry(stack,RenderTypes.entityCutout(MaxMod.id("textures/effect/surfaces/white.png")),(pose,vertices)->{
-            var out=new SpellSurfaces.Writer(pose,vertices,0,0xf000f0);
+            var out=new SpellSurfaces.Writer(pose,vertices,0,0xf000f0).deform(deform);
             for(int side:new int[]{-1,1}) {
                 if(face && side==1) continue;
                 int dark=red?0xff642439:0xff204a7d;
