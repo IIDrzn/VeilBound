@@ -2163,32 +2163,17 @@ public final class SpellVisuals {
                 for(int j=0;j<32;j++){double a=j*2.399963+time*.045,ph=(time*.025+j*.381966)%1,r=(1.2+j%6*.44)*(1+.9*burst);Vec3 p=start.add(Math.cos(a)*r,.2+ph*5.8,Math.sin(a)*r);tubeStroke(pose,out,p,p.add(0,.12+.38*ph,0),.022,.005,shade(0xff314c,(float)(Math.sin(Math.PI*ph)*gather)));}
             }
             case HEIAN_SLASH -> {
-                // One continuous spatial fault, not a row of cross-shaped cuts.
-                double t=Math.clamp((time+1)/5,0,1),h=Math.abs(visual.scale())*.70;
-                Vec3 blade=up.add(side.scale(.18)).normalize(),front=start.lerp(end,t);
-                Vec3 a=start.subtract(blade.scale(h*.38)),b=front.subtract(blade.scale(h)),c=front.add(blade.scale(h)),d=start.add(blade.scale(h*.38));
-                out.vertex(a,shade(0x100d18,fade*.92f));out.vertex(b,shade(0x100d18,fade*.92f));out.vertex(c,shade(0x100d18,fade*.92f));out.vertex(d,shade(0x100d18,fade*.92f));
-                tubeStroke(pose,out,a,b,.17,.08,shade(0xfff2ed,fade));
-                tubeStroke(pose,out,d,c,.17,.08,shade(0xfff2ed,fade));
-                tubeStroke(pose,out,start,front,.10,.045,shade(0xffffff,fade*.92f));
-                for(int i=0;i<10;i++){
-                    double f=(i+.5)/10;if(f>t)break;
-                    Vec3 root=start.lerp(end,f),edge=root.add(blade.scale((i%2==0?1:-1)*h*(.5+.4*f)));
-                    tubeStroke(pose,out,edge,edge.add(forward.scale(-2.0-i%3)).add(blade.scale((i%2==0?1:-1)*1.4)),.046,.003,shade(0xffc9d2,fade*.68f));
-                }
+                Vec3 blade=visual.scale()<0?side:up;
+                HeianVisuals.spatialCut(out,start,end,blade,Math.abs(visual.scale())*.70,time,fade);
             }
             case HEIAN_CLEAVE -> {
                 double r=Math.abs(visual.scale()),t=Math.clamp((time+1)/8,0,1);
-                if(visual.scale()<0){
-                    // Negative scale encodes a surface hit; end-start is its face normal.
-                    HeianVisuals.web(out,start,forward,r,t,fade);
-                }else{
-                    for(int i=0;i<7;i++){
-                        double a=i*Math.TAU/7;Vec3 axis=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
-                        Vec3 c=start.add(forward.scale((i%3-1)*.42));
-                        scoringCut(pose,out,c,axis,r*(.55+.45*t),.14+.10*t,fade);
-                    }
-                    for(int i=0;i<3;i++){double q=Math.clamp((time-i*3)/18,0,1);if(q>0&&q<1)ring(pose,out,start.add(0,-.65+i*.17,0),new Vec3(1,0,0),new Vec3(0,0,1),Y,r*q,shade(0xffd9df,(float)(fade*(1-q))));}
+                if(visual.scale()<0)HeianVisuals.web(out,start,forward,r,t,fade);
+                else for(int i=0;i<7;i++){
+                    double a=i*Math.TAU/7;Vec3 axis=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                    Vec3 cross=forward.cross(axis).normalize();
+                    Vec3 c=start.add(forward.scale((i%3-1)*.32));
+                    HeianVisuals.flatCut(out,c,axis,cross,r*(.55+.45*t),.13+.12*t,fade);
                 }
             }
             case HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);

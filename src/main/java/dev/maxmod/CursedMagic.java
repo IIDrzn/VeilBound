@@ -26,6 +26,8 @@ final class CursedMagic {
     static final int RADIUS = 18;
     static final int TAKEOVER_WINDUP = 38;
     private static final Map<ServerPlayer, ServerLevel> CLEAVE = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Long> WEB_READY = new WeakHashMap<>();
+    private static final double WEB_RADIUS = 5.5;
     private static final Map<ServerPlayer, Takeover> TAKEOVERS = new WeakHashMap<>();
 
     private CursedMagic() {}
@@ -133,15 +135,48 @@ final class CursedMagic {
     }
 
     static void blockCleave(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAction()!=net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)
+                || event.getAction()!=net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START
                 || !cleaving(player) || !HeianSupreme.active(player) || event.getFace()==null) return;
-        var face=event.getFace();
-        Vec3 normal=new Vec3(face.getStepX(),face.getStepY(),face.getStepZ());
         BlockPos pos=event.getPos();
-        if(!player.level().hasChunkAt(pos)||player.level().getBlockState(pos).isAir())return;
+        if(!player.level().hasChunkAt(pos)||player.level().getBlockState(pos).isAir()
+                || player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos))>64) return;
+        var face=event.getFace();
+        surfaceCleave(player,pos,new Vec3(face.getStepX(),face.getStepY(),face.getStepZ()),null);
+    }
+
+    private static void surfaceCleave(ServerPlayer player,BlockPos pos,Vec3 normal,LivingEntity primary){
+        ServerLevel level=player.level();
+        long now=time(player);
+        if(now<WEB_READY.getOrDefault(player,0L)||CurtainVeils.noMagic(player)
+                || CurtainVeils.protectsTerrain(level,Vec3.atCenterOf(pos)))return;
+        WEB_READY.put(player,now+18);
         Vec3 center=Vec3.atCenterOf(pos).add(normal.scale(.505));
-        MagicNetwork.effect(player,MagicNetwork.Effect.HEIAN_CLEAVE,center,center.add(normal),-5.5f);
-        // Do not cancel mining or directly mutate wall blocks from the input event.
+        Vec3 x=normal.cross(new Vec3(0,1,0)).normalize();
+        if(x.lengthSqr()<.001)x=new Vec3(1,0,0);
+        Vec3 y=normal.cross(x).normalize();
+        MagicNetwork.effect(player,MagicNetwork.Effect.HEIAN_CLEAVE,center,center.add(normal),(float)-WEB_RADIUS);
+        for(LivingEntity victim:level.getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(WEB_RADIUS+2),
+                entity->entity!=primary&&AdvancedMagic.canHit(player,entity))){
+            Vec3 contact=normal.y>.5?victim.position():victim.getBoundingBox().getCenter();
+            Vec3 d=contact.subtract(center);double depth=d.dot(normal);
+            if(depth<-.3||depth>(normal.y>.5?1.45:1.9)||d.subtract(normal.scale(depth)).lengthSqr()>WEB_RADIUS*WEB_RADIUS
+                    || ExpansionMagic.shielded(level,player,center,victim))continue;
+            if(QuincyMagic.damage(player,Spell.CLEAVE,victim,24,center)&&victim instanceof net.minecraft.world.entity.monster.Enemy)
+                Spellbook.practice(player,Spell.CLEAVE);
+        }
+        if(player.mayBuild()){
+            for(int a=-5;a<=5;a++)for(int b=-5;b<=5;b++){
+                double r=Math.hypot(a,b);if(r>WEB_RADIUS)continue;
+                double theta=Math.atan2(b,a),spoke=Math.abs(Math.sin(theta*5))*r;
+                double ring=Math.abs(r-Math.round(r/(WEB_RADIUS/4))*(WEB_RADIUS/4));
+                if(r>1&&spoke>.66&&ring>.40)continue;
+                Vec3 delta=x.scale(a).add(y.scale(b));
+                BlockPos hit=pos.offset((int)Math.round(delta.x),(int)Math.round(delta.y),(int)Math.round(delta.z));
+                if(!level.hasChunkAt(hit)||!level.getBlockState(hit.offset((int)normal.x,(int)normal.y,(int)normal.z)).isAir())continue;
+                FracturedTerrain.fracture(player,hit,FracturedTerrain.FIGHT_RECOVERY_TICKS);
+            }
+        }
     }
 
     static void melee(LivingDamageEvent.Pre event) {
@@ -161,13 +196,9 @@ final class CursedMagic {
                 .xRot((player.getRandom().nextFloat() - .5f) * .95f);
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_CLEAVE:MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
                 Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?4.5f:1));
-        if(supreme&&player.mayBuild()){
+        if(supreme){
             BlockPos foot=target.blockPosition().below();
-            if(!player.level().getBlockState(foot).isAir()){
-                Vec3 surface=Vec3.atCenterOf(foot).add(0,.505,0);
-                MagicNetwork.effect(player,MagicNetwork.Effect.HEIAN_CLEAVE,surface,surface.add(0,1,0),-5.5f);
-            }
-            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(x*x+z*z<=5)FracturedTerrain.fracture(player,foot.offset(x,0,z),FracturedTerrain.FIGHT_RECOVERY_TICKS);
+            if(!player.level().getBlockState(foot).isAir())surfaceCleave(player,foot,new Vec3(0,1,0),target);
         }
         if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.CLEAVE);
         DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
@@ -191,16 +222,25 @@ final class CursedMagic {
             Vec3 domain=ClosedDomains.barrier(player.level(),start,end);if(domain!=null)end=domain;
         }else end=player.mayBuild()&&!precise?FracturedTerrain.beam(player,start,desired,13).end():AdvancedMagic.traceAttack(player,start,desired);
         if (start.distanceToSqr(end) < .10) return false;
-        MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?13:awakened?4.0f:3.25f);
-        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(supreme?6:awakened?2.6:2.2),
+        MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?(player.isShiftKeyDown()?-13:13):awakened?4.0f:3.25f);
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(supreme?10:awakened?2.6:2.2),
                 victim -> AdvancedMagic.canHit(player, victim))) {
             double width = supreme?5:precise?.72:1.7;
             if (awakened && target instanceof net.minecraft.world.entity.monster.Enemy) width += .5;
             var box = target.getBoundingBox().inflate(width, supreme?3.0:.9, width);
             Vec3 targetEnd = awakened && target instanceof ServerPlayer
                     && end.distanceToSqr(start) > normalEnd.distanceToSqr(start) ? normalEnd : end;
-            if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !supreme&&(!player.hasLineOfSight(target)
-                    || ExpansionMagic.shielded(player.level(), player, start, target))) continue;
+            if(supreme){
+                Vec3 side=new Vec3(0,1,0).cross(direction).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+                Vec3 blade=player.isShiftKeyDown()?side:direction.cross(side).normalize();
+                Vec3 normal=direction.cross(blade).normalize(),d=target.getBoundingBox().getCenter().subtract(start);
+                double along=d.dot(direction),length=start.distanceTo(targetEnd);
+                if(along<-.5||along>length+.5)continue;
+                double span=9.1*Math.pow(Math.sin(Math.PI*Math.clamp(along/Math.max(.01,length),0,1)),.72);
+                if(Math.abs(d.dot(blade))>span+target.getBbHeight()*.5
+                        ||Math.abs(d.dot(normal))>1.1+target.getBbWidth()*.5+Math.abs(normal.y)*target.getBbHeight()*.5)continue;
+            }else if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
+                    || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
             if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?1.35f:1f), start)) {
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.DISMANTLE);
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);

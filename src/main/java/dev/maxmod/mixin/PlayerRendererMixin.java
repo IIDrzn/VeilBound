@@ -34,7 +34,11 @@ abstract class PlayerRendererMixin {
         dev.maxmod.client.RubberLimbVisuals.restoreHand(arm);
         if((Object)this instanceof AvatarRenderer<?> renderer){
             var model=renderer.getModel();
-            dev.maxmod.client.RubberLimbVisuals.restoreHand(arm==model.rightArm?model.rightSleeve:model.leftSleeve);
+            var outer=arm==model.rightArm?model.rightSleeve:model.leftSleeve;
+            dev.maxmod.client.RubberLimbVisuals.restoreHand(outer);
+            var local=net.minecraft.client.Minecraft.getInstance().player;
+            boolean heian=local!=null&&MagicClient.heian(local.getId())>.35f;
+            arm.skipDraw=heian;outer.skipDraw=heian;
         }
     }
     @Inject(method = "renderHand", at = @At("TAIL"))

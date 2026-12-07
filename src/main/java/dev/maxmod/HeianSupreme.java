@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class HeianSupreme {
     static final int ENTRY=160,DURATION=2400,RECOVERY=36000;
     private static final String READY="heian_ready", TEST="heian_test_unlock";
-    private record Form(ServerLevel level,long start,long end){}
+    private record Form(ServerLevel level,long start,long end,double originY){}
     private record Chant(ServerLevel level,long end,int charges){}
     private static final WeakHashMap<ServerPlayer,Form> FORMS=new WeakHashMap<>();
     private static final WeakHashMap<ServerPlayer,Chant> CHANTS=new WeakHashMap<>();
@@ -42,7 +42,7 @@ final class HeianSupreme {
         MagicCasting.suppress(p);
         FireProgression.finishInfernal(p);DisciplineAwakening.end(p,null);
         long time=now(p);
-        FORMS.put(p,new Form(p.level(),time,time+ENTRY+DURATION));
+        FORMS.put(p,new Form(p.level(),time,time+ENTRY+DURATION,p.getY()));
         Spellbook.data(p).putLong(READY,time+ENTRY+DURATION+RECOVERY);
         CHANTS.remove(p);
         MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CHARGE);
@@ -58,7 +58,11 @@ final class HeianSupreme {
         long time=now(p),age=time-f.start();
         if(!p.isAlive()||p.isSpectator()||p.isPassenger()||p.level()!=f.level()||time>=f.end()||!Spellbook.equipped(p,Spell.HEIAN_ERA)||Fullbring.sealed(p)||CurtainVeils.noMagic(p)){end(p);return;}
         if(age<ENTRY){
-            p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.resetFallDistance();
+            double t=Math.clamp((age-15)/70d,0,1),ease=t*t*(3-2*t);
+            double target=f.originY()+3.4*ease;
+            double dy=Math.clamp((target-p.getY())*.22,-.10,.12);
+            if(dy>0&&!p.level().noCollision(p,p.getBoundingBox().move(0,dy+.06,0)))dy=0;
+            p.setDeltaMovement(new Vec3(0,dy,0));p.hurtMarked=true;p.resetFallDistance();
             if(age%5==0)state(p,Math.max(.01f,age/(float)ENTRY));
             if(age==88||age==104)p.level().playSound(null,p.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,3,.52f);
         }else{

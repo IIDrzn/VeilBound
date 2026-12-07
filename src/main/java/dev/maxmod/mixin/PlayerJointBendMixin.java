@@ -13,12 +13,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class PlayerJointBendMixin {
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("HEAD"))
     private void veilbound$resetJointMesh(AvatarRenderState state,CallbackInfo ci){
-        dev.maxmod.client.RubberLimbVisuals.before((PlayerModel)(Object)this);
+        PlayerModel model=(PlayerModel)(Object)this;
+        model.rightArm.skipDraw=false;model.leftArm.skipDraw=false;
+        model.rightSleeve.skipDraw=false;model.leftSleeve.skipDraw=false;
+        dev.maxmod.client.RubberLimbVisuals.before(model);
         CombatJointBends.before((PlayerModel)(Object)this);
     }
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("RETURN"))
     private void veilbound$applyJointMesh(AvatarRenderState state,CallbackInfo ci){
         CombatJointBends.after((PlayerModel)(Object)this,state);
         dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
+        PlayerModel model=(PlayerModel)(Object)this;
+        boolean heian=dev.maxmod.client.MagicClient.heian(state.id)>.35f;
+        model.rightArm.skipDraw=heian;model.leftArm.skipDraw=heian;
+        model.rightSleeve.skipDraw=heian;model.leftSleeve.skipDraw=heian;
     }
 }

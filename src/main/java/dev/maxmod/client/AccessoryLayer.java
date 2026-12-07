@@ -75,7 +75,12 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             float guard=MagicClient.guardBlend(player.id,player.partialTick);
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
-            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing));
+            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,false));
+            heianNativeArm(bends,stack,collector,model.rightArm,light);
+            heianNativeArm(bends,stack,collector,model.leftArm,light);
+            if(MagicClient.divergentArms(player.id))
+                geometry(bends,stack,collector,model.body,SpellSurfaces.WHITE.layer,0xf000f0,
+                    out->heianArms(out,time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,true));
             geometry(bends,stack,collector,model.head,light,out->heianFace(out,face));
             geometry(bends,stack,collector,model.head,0xf000f0,out->{
                 box(out,.101,-.318,face-.036,.145,-.300,face-.030,0xffe33d45);
@@ -252,7 +257,8 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         var player = Minecraft.getInstance().player;
         if (player == null || player.isInvisible() || player.isSpectator()) return;
         boolean right = arm.x < 0;
-        if (worn(player.getId(), Accessories.MARK)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.MARK);
+        if(MagicClient.heian(player.getId())>.35f)heianNativeArm(null,stack,collector,arm,light);
+        else if (worn(player.getId(), Accessories.MARK)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.MARK);
         if (!right && worn(player.getId(), Accessories.IRON_ARMLET)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.IRON_ARMLET);
         if (right != (player.getMainArm() == HumanoidArm.RIGHT)) {
             if (worn(player.getId(), Accessories.GALE_BRACER)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.GALE_BRACER);
@@ -648,9 +654,20 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         line(out,z-.005,-.145,.425,0,.407,.010,INK);
         line(out,z-.005,0,.407,.145,.425,.010,INK);
     }
-    // Native upper arms retain the real player model and equipment transforms.
+    private static void heianNativeArm(BendAttachments.Frame bends,PoseStack stack,SubmitNodeCollector collector,ModelPart arm,int light){
+        var cube=arm.getRandomCube(ARM_CUBE);
+        double x=cube.minX/16d,X=cube.maxX/16d,y=cube.minY/16d,Y=cube.maxY/16d,z=cube.minZ/16d,Z=cube.maxZ/16d;
+        geometry(bends,stack,collector,arm,light,out->{
+            box(out,x,y,z,X,Y,Z,0xffbd9784);
+            for(double t:new double[]{.28,.76}){
+                double at=y+(Y-y)*t;
+                box(out,x-.004,at-.036,z-.004,X+.004,at+.036,Z+.004,0xff28141d);
+            }
+        });
+    }
+    // Upper arms retain the animated equipment transforms but replace the original skin.
     // Lower arm root stays at the rib cage; outward elbows keep both pairs separated.
-    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing){
+    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing,boolean auraOnly){
         for(int sign:new int[]{-1,1}){
             if(reveal<.02)continue;
             double sway=Math.sin(age*.13+sign*1.6)*.018;
@@ -666,6 +683,20 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
                 domain?new Vec3(-sign*.04,.30,-.10):chant||guard>.4?new Vec3(-sign*.32,-.07,-.27):
                 slash?new Vec3(sign*.30,.03,-.40):new Vec3(-sign*.22,.12,-.32-.10*strike);
             Vec3 hand=elbow.add(lower.normalize().scale(.30*reveal));
+            if(auraOnly){
+                Vec3 d=hand.subtract(elbow).normalize(),right=d.cross(new Vec3(0,1,0)).normalize();
+                if(right.lengthSqr()<.001)right=new Vec3(1,0,0);
+                Vec3 up=d.cross(right).normalize();
+                for(int i=0;i<12;i++){
+                    double a=i*Math.TAU/12+age*.16,b=a+Math.TAU/12;
+                    Vec3 u=right.scale(Math.cos(a)).add(up.scale(Math.sin(a))),v=right.scale(Math.cos(b)).add(up.scale(Math.sin(b)));
+                    double radius=.15+.025*Math.sin(age*.45+i*2);
+                    Vec3 root=elbow.lerp(hand,.48);
+                    quad(out,root.add(u.scale(radius)),root.add(v.scale(radius)),hand.add(v.scale(radius*.82)).add(d.scale(.09)),hand.add(u.scale(radius*.82)).add(d.scale(.09)),0x9ce52c4b);
+                    quad(out,hand.add(u.scale(.085)),hand.add(v.scale(.085)),hand.add(v.scale(.16)).add(d.scale(.16)),hand.add(u.scale(.16)).add(d.scale(.16)),0xbaffc2cb);
+                }
+                continue;
+            }
             limbBox(out,shoulder.subtract(upper.normalize().scale(.055*reveal)),elbow,.102*reveal,.105*reveal,0xffbd9784);
             limbBox(out,elbow.subtract(lower.normalize().scale(.032*reveal)),hand,.093*reveal,.097*reveal,0xffc8a18b);
             limbBox(out,elbow.lerp(hand,.70),elbow.lerp(hand,.82),.097*reveal,.101*reveal,0xff28141d);

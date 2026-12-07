@@ -8,7 +8,7 @@ final class HeianVisuals {
     private static final Vec3 UP=new Vec3(0,1,0);
     private HeianVisuals(){}
     static boolean supports(MagicNetwork.Effect effect){return switch(effect){
-        case HEIAN_SLASH,HEIAN_CLEAVE,HEIAN_FURNACE_CHARGE,HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT -> true;
+        case HEIAN_FURNACE_CHARGE,HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT -> true;
         default -> false;
     };}
     private static int tint(int rgb,float a){return (Math.round(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
@@ -49,6 +49,26 @@ final class HeianVisuals {
         double scale=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE?Math.max(.15,Math.abs(v.scale())):1;
         Vec3 root=a.subtract(axis.scale(1.8*scale)),nose=b.add(axis.scale(2.8*scale));
         volume(out,root,nose,1.1*scale,.06,age,tint(0xffba63,fade),20,10);
+    }
+    static void flatCut(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,double length,double width,float fade){
+        Vec3 a=center.subtract(axis.scale(length)),b=center.add(axis.scale(length)),w=widthAxis.normalize().scale(width);
+        face(out,a,center.subtract(w),b,center.add(w),tint(0x190e18,fade),0,1,0,1);
+        w=w.scale(.42);
+        face(out,a,center.subtract(w),b,center.add(w),tint(0xfff1f2,fade),0,1,0,1);
+    }
+    static void spatialCut(SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 blade,double span,float age,float fade){
+        double progress=Math.clamp((age+1)/5,0,1);
+        for(int i=0;i<30;i++){
+            double a=i/30d,b=(i+1)/30d;if(a>=progress)break;b=Math.min(b,progress);
+            Vec3 p=start.lerp(end,a),q=start.lerp(end,b);
+            double w=span*Math.pow(Math.sin(Math.PI*a),.72),W=span*Math.pow(Math.sin(Math.PI*b),.72);
+            for(int sign:new int[]{-1,1}){
+                Vec3 u=p.add(blade.scale(sign*w)),v=q.add(blade.scale(sign*W));
+                face(out,p,q,v,u,tint(0x190f1c,fade*.86f),(float)a,(float)b,0,1);
+                Vec3 inner=p.add(blade.scale(sign*w*.94)),in=q.add(blade.scale(sign*W*.94));
+                face(out,inner,in,v,u,tint(0xfff5f3,fade),(float)a,(float)b,0,1);
+            }
+        }
     }
     // Surface-locked concentric polygon web with irregular radial spokes.
     static void web(SpellSurfaces.Writer out,Vec3 center,Vec3 normal,double radius,double grow,float fade){

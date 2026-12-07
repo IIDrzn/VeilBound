@@ -192,7 +192,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         }
         boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
         handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain, player.ageInTicks, charge);
-        boolean cursed = AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
+        boolean cursed = MagicClient.heian(player.id)>.35f||AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
         fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind);
         fist(stack, collector, model.leftArm, player.ageInTicks + 3, false, cursed, flame, wind);
     }
@@ -221,7 +221,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (jet != null && !wind) windLimb(stack, collector, arm, time, jet.storm(), false);
         if (!flame && !wind) return;
         fist(stack, collector, arm, time,
-                arm.x < 0, AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
+                arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
     }
 
     static void lightningHand(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,

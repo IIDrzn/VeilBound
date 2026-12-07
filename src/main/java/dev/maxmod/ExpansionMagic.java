@@ -181,7 +181,7 @@ final class ExpansionMagic {
     }
 
     static boolean cursedFistActive(ServerPlayer p) {
-        return divergentActive(p) && Accessories.wearing(p, Accessories.MARK);
+        return divergentActive(p) && (HeianSupreme.active(p)||Accessories.wearing(p, Accessories.MARK));
     }
 
     private static float divergentBase(LivingEntity victim) { return victim instanceof ServerPlayer ? 2f : 4f; }
