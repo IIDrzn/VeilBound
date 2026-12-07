@@ -23,6 +23,11 @@ public final class CombatMastery {
         return target instanceof Enemy||CombatInteractions.hostile(p,target)
             ||target instanceof net.minecraft.world.entity.Mob mob&&mob.getTarget()==p;
     }
+    static void maxAll(ServerPlayer p){
+        var book=Spellbook.data(p);var tag=book.getCompoundOrEmpty(KEY);
+        for(FightingStyle style:FightingStyle.values())tag.putInt(style.id,1000);
+        book.put(KEY,tag);FightingStyles.sync(p);
+    }
     static void grant(ServerPlayer p,FightingStyle style,int amount){
         if(p.isCreative()||p.isSpectator()||amount<=0)return;
         int old=xp(p,style),next=Math.min(1000,old+amount);if(next==old)return;

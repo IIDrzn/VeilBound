@@ -1,0 +1,3 @@
+# Combat V3 — 0.75.2
+
+Swordsmanship: broad alternating main-hand arcs, counterbalancing off-hand, timed contact trails and first-person hand adjustment. Existing IDs/timing/routes preserved; no multi-target damage expansion. Unlockall sets all four combat style XP records to 1000. Dedicated dodge motion packet uses actual horizontal displacement, including rebounds and return steps; six pose profiles including basic dodge. Restored Hirenkyaku (limited aerial glides) and Aegis Step (short blink and Resistance I) as selectable Dodge Matrix skills, retaining prior spell IDs. Protocol bumped to 88. Ultra Instinct automatic evade remains a separate form mechanic. No runtime or compilation verification performed.

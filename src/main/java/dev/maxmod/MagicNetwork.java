@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("87");
+        var registrar = event.registrar("88");
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
@@ -108,6 +108,9 @@ public final class MagicNetwork {
         });
         registrar.playToServer(DefenseInput.TYPE,DefenseInput.CODEC,(input,context)->{
             if(context.player() instanceof ServerPlayer player)CombatControls.input(player,input);
+        });
+        registrar.playToClient(DodgeMotion.TYPE,DodgeMotion.CODEC,(motion,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(motion);
         });
         registrar.playToClient(GuardState.TYPE,GuardState.CODEC,(guard,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(guard);
@@ -624,6 +627,13 @@ public final class MagicNetwork {
             (buf,input)->buf.writeEnum(input.action).writeVarInt(input.value).writeByte(input.controls),
             buf->new DefenseInput(buf.readEnum(DefenseAction.class),buf.readVarInt(),buf.readUnsignedByte()&15));
         @Override public Type<DefenseInput> type(){return TYPE;}
+    }
+    public record DodgeMotion(int entityId,int spell,float forward,float right,int ticks) implements CustomPacketPayload {
+        static final Type<DodgeMotion> TYPE=MagicNetwork.type("dodge_motion");
+        static final StreamCodec<FriendlyByteBuf,DodgeMotion> CODEC=StreamCodec.of(
+            (b,p)->b.writeVarInt(p.entityId).writeVarInt(p.spell).writeFloat(p.forward).writeFloat(p.right).writeVarInt(p.ticks),
+            b->new DodgeMotion(b.readVarInt(),b.readVarInt(),b.readFloat(),b.readFloat(),b.readVarInt()));
+        @Override public Type<DodgeMotion> type(){return TYPE;}
     }
     public record GuardState(int entityId,int ticks) implements CustomPacketPayload {
         static final Type<GuardState> TYPE=MagicNetwork.type("guard_state");

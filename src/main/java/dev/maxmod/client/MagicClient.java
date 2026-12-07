@@ -659,6 +659,23 @@ public final class MagicClient {
     }
 
     private record Dodge(long start, float side) {}
+    public record DirectionalDodge(int spell,float forward,float right,float progress,float weight){}
+    private record DodgeMotion(int spell,float forward,float right,double start,int ticks){}
+    private static final java.util.Map<Integer,DodgeMotion> DODGE_MOTIONS=new java.util.HashMap<>();
+    public static void receive(MagicNetwork.DodgeMotion packet){
+        var game=Minecraft.getInstance();updateLevel(game);if(game.level==null||packet.ticks()<1||packet.ticks()>20)return;
+        if(!Float.isFinite(packet.forward())||!Float.isFinite(packet.right()))return;
+        double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        DODGE_MOTIONS.put(packet.entityId(),new DodgeMotion(packet.spell(),Math.clamp(packet.forward(),-1,1),Math.clamp(packet.right(),-1,1),now,packet.ticks()));
+        PalCombatBridge.stop(game,packet.entityId());STYLE_ANIMATIONS.remove(packet.entityId());
+    }
+    public static DirectionalDodge directionalDodge(int id,float partial){
+        var level=Minecraft.getInstance().level;var d=DODGE_MOTIONS.get(id);if(level==null||d==null)return null;
+        float t=(float)((level.getGameTime()+partial-d.start())/d.ticks());
+        if(t>=1){DODGE_MOTIONS.remove(id);return null;}
+        t=Math.clamp(t,0,1);float w=(float)Math.sin(Math.PI*Math.clamp(t/.9f+.10f,0,1));
+        return new DirectionalDodge(d.spell(),d.forward(),d.right(),t,w);
+    }
     private static final java.util.Map<Integer, Dodge> DODGES = new java.util.HashMap<>();
     private record Guard(float from,double changed,long expires,boolean raised){
         float blend(double now){
@@ -820,7 +837,7 @@ public final class MagicClient {
             noCooldowns = false;
             preset = 0;
         }
-        DODGES.clear();
+        DODGES.clear();DODGE_MOTIONS.clear();
         PalCombatBridge.clear();
         STYLE_ANIMATIONS.clear();COMBAT_REACTIONS.clear();
         if(game.level==null||currentLevel==null){fightingStyle=dev.maxmod.FightingStyle.UNARMED;java.util.Arrays.fill(STYLE_XP,0);}

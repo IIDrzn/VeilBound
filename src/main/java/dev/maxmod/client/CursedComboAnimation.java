@@ -46,9 +46,17 @@ public final class CursedComboAnimation {
         int i=main?6:9;
         float side=arm==HumanoidArm.RIGHT?1:-1,w=p.weight()*scale;
         boolean active=p.style().kick(p.step())?false:
-                p.style()==FightingStyle.GHOUL?p.step()>=2||main==(p.step()==0):main==(p.step()!=1);
+                p.style().sword()?main:p.style()==FightingStyle.GHOUL?p.step()>=2||main==(p.step()==0):main==(p.step()!=1);
         float thrust=active?Mth.clamp((-v[i]-.75f)*1.15f,0,1):0;
         float reach=p.style()==FightingStyle.GHOUL?.28f:.40f;
+        if(p.style().sword()){
+            if(!main)return;
+            pose.translate(side*.30*w*Math.sin(v[i+1]*side),.08*w,-.28*w);
+            pose.mulPose(Axis.YP.rotation(w*v[i+1]*side));
+            pose.mulPose(Axis.ZP.rotation(w*v[i+2]*side));
+            pose.mulPose(Axis.XP.rotation(w*(v[i]+1.45f)*.65f));
+            return;
+        }
         pose.translate(-side*.13*w,.15*w,-reach*w*thrust);
         if(p.style()==FightingStyle.GHOUL&&p.step()==3)pose.translate(0,-.14*w*thrust,0);
         pose.mulPose(Axis.YP.rotationDegrees(w*(v[i+1]*side*28)));
@@ -100,7 +108,8 @@ public final class CursedComboAnimation {
     }
     static void swordTrail(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,MagicClient.StylePose p){
         if(dev.maxmod.CombatClips.get(p.style(),p.step()).route().equals("pursuit"))return;
-        float t=p.progress(),w=p.weight()*Mth.sin(Mth.PI*Mth.clamp((t-.10f)/.66f,0,1));
+        float t=p.progress(),hit=CombatAnimationLibrary.clip(p.style(),p.step()).hit();
+        float w=p.weight()*Mth.sin(Mth.PI*Mth.clamp((t-hit+.12f)/.34f,0,1));
         if(w<.01f)return;
         stack.pushPose();arm.translateAndRotate(stack);
         stack.translate(0,.25,0);stack.mulPose(Axis.XP.rotation(BendAttachments.actualAngle(arm)));
@@ -108,8 +117,8 @@ public final class CursedComboAnimation {
         SpellGeometry.submit(collector,stack,SpellSurfaces.WHITE.layer,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,t);
             for(int i=0;i<18;i++){
-                double u=i/18.0,v=(i+1)/18.0,a=-1.3+u*2.5,b=-1.3+v*2.5;
-                double r=.60+.36*t;
+                double u=i/18.0,v=(i+1)/18.0,a=-1.65+u*3.3,b=-1.65+v*3.3;
+                double r=.85+.48*t;
                 Vec3 from=new Vec3(Math.sin(a)*r,.02+Math.cos(a)*r,-.10);
                 Vec3 to=new Vec3(Math.sin(b)*r,.02+Math.cos(b)*r,-.10);
                 double width=.085*Math.sin(Math.PI*u)*w,tip=.085*Math.sin(Math.PI*v)*w;

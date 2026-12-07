@@ -233,7 +233,7 @@ final class MagicCasting {
             Vec3 to = session.afterstep;
             session.afterstep = null;
             MagicNetwork.effect(player, MagicNetwork.Effect.AFTERSTEP_END, to, to.add(0, 1, 0));
-            if (UtilityMagic.safe(player, to) && UtilityMagic.approveTeleport(player, to)) {
+            if (UtilityMagic.safe(player, to) && (!CombatControls.castingDodge(player)||CombatControls.pathAllowed(player,to)) && UtilityMagic.approveTeleport(player, to)) {
                 player.teleportTo(to.x, to.y, to.z);
                 AccessoryEffects.aerialDash(player, airborneBeforeCast);
                 MagicNetwork.effect(player, MagicNetwork.Effect.FLASH, from, to);
@@ -744,7 +744,7 @@ final class MagicCasting {
             if (!noCooldowns && !onCooldown && Accessories.wearing(player, Accessories.SPEEDSTER))
                 session.dashReserves.add(spell);
             else if (!hollowFollowup) session.dashReserves.remove(spell);
-            if (spell == Spell.SONIDO || spell == Spell.FLASH_STEP || session.dashReserves.contains(spell)) {
+            if (spell == Spell.SONIDO || spell == Spell.FLASH_STEP || spell==Spell.HIRENKYAKU || spell==Spell.AEGIS_STEP || session.dashReserves.contains(spell)) {
                 boolean available = session.dashReserves.contains(spell) || spell == Spell.SONIDO && session.sonidoReserve
                         || spell == Spell.FLASH_STEP && session.bankaiStep;
                 sendCooldown(player, spell, available ? 0 : (int) Math.max(0, session.readyAt[spell.ordinal()] - now));

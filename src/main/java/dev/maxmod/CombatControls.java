@@ -115,21 +115,28 @@ final class CombatControls {
                 if(s.readyAt>now)return;
                 FightingStyles.interrupt(p);
                 s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&15;
-                Spell spell=selected(p);Vec3 from=p.position();
+                Spell spell=selected(p);Vec3 from=p.position();float yaw=p.getYRot();
                 if(spell!=null){
                     s.casting=true;
                     try{MagicCasting.cast(p,Spell.SLOT_COUNT,s.controls);}
                     finally{s.casting=false;}
-                    if(from.distanceToSqr(p.position())>.01){s.readyAt=now+5;s.dodgeSuccess=now;CombatFlow.escapeAir(p);CombatMastery.dodge(p);}
+                    if(from.distanceToSqr(p.position())>.01){s.readyAt=now+5;s.dodgeSuccess=now;publishDodge(p,spell,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);}
                 }else{
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
                     p.teleportTo(end.x,end.y,end.z);
-                    s.readyAt=now+20;s.dodgeSuccess=now;CombatFlow.escapeAir(p);CombatMastery.dodge(p);
+                    s.readyAt=now+20;s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
                 }
             }
             case RELEASE -> {}
         }
+    }
+    private static void publishDodge(ServerPlayer p,Spell spell,Vec3 from,float yaw){
+        Vec3 movement=p.position().subtract(from).multiply(1,0,1).normalize();
+        if(movement.lengthSqr()<.01)movement=direction(p);
+        Vec3 forward=Vec3.directionFromRotation(0,yaw),right=new Vec3(-forward.z,0,forward.x);
+        int ticks=spell==Spell.FLASH_STEP?6:spell==Spell.SONIDO?7:spell==Spell.BRINGER_LIGHT?10:spell==Spell.HIRENKYAKU?12:spell==Spell.AEGIS_STEP?9:10;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.DodgeMotion(p.getId(),spell==null?-1:spell.ordinal(),(float)movement.dot(forward),(float)movement.dot(right),ticks));
     }
     static void airPursuitUsed(ServerPlayer p){
         State s=state(p);long now=p.level().getGameTime();

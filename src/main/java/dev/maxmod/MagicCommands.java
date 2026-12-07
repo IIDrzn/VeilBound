@@ -201,6 +201,7 @@ final class MagicCommands {
 
     private static int unlock(net.minecraft.commands.CommandSourceStack source, ServerPlayer player) {
         int learned = Spellbook.unlockAll(player);
+        CombatMastery.maxAll(player);
         source.sendSuccess(() -> Component.translatable("message.maxmod.unlock_all", learned, player.getDisplayName()), true);
         return Command.SINGLE_SUCCESS;
     }

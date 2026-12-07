@@ -9,7 +9,7 @@ public enum Spell {
     MUD_WALL("mud_wall", 0xe2a467, Tier.D, Category.UTILITY, 120, "Raise a temporary wall of summoned mud."),
     STEAM_BEAM("steam_beam", 0xf4dbd2, Tier.C, Category.COMBAT, 94, "Sweep a beam of scalding steam."),
     SPIRIT_BALL("spirit_ball", 0x8ae8ff, Tier.S, Category.ULTIMATES, 600, "Charge overhead. Recast to throw."),
-    FLASH_STEP("flash_step", 0xd3b3ff, Tier.B, Category.UTILITY, 45, "Blink in the direction you are looking."),
+    FLASH_STEP("flash_step", 0xd3b3ff, Tier.B, Category.UTILITY, 45, "Long directional blink; alternate casts mark a return point."),
     DECAY_GRASP("decay_grasp", 0xc4d367, Tier.B, Category.COMBAT, 150, "Pull in and wither the closest target."),
     BLOOD_TENDRILS("blood_tendrils", 0xd93257, Tier.C, Category.FORMS, 90, "Grow four tendrils. Cast again to cancel."),
     BLOOD_BEAM("blood_beam", 0xff385a, Tier.B, Category.COMBAT, 120, "Channel a piercing beam. Recast to stop."),
@@ -25,7 +25,7 @@ public enum Spell {
     MENDER("mender", 0xf4ad80, Tier.C, Category.UTILITY, 220, "Spend two levels to repair a held gathering tool."),
     PROSPECTOR("prospector", 0xffa182, Tier.C, Category.TOGGLES, 0, "Toggle a trail to visible, exposed ore."),
     PESQUISA("pesquisa", 0xa98dff, Tier.A, Category.TOGGLES, 0, "Toggle private marks on hostile mobs through walls."),
-    SONIDO("sonido", 0xecd9ff, Tier.B, Category.UTILITY, 56, "Dodge in your movement direction."),
+    SONIDO("sonido", 0xecd9ff, Tier.B, Category.UTILITY, 56, "Short Hollow blink; evolved Hollow forms can gain a reserve step."),
     GRAN_REY_CERO("gran_rey_cero", 0x58deff, Tier.S, Category.ULTIMATES, 600, "Charge a widening blast that carves terrain."),
     BALA("bala", 0xf26ea5, Tier.B, Category.COMBAT, 54, "Launch a small, fast Hollow orb."),
     CERO("cero", 0xfc577e, Tier.A, Category.COMBAT, 140, "Charge and release a destructive beam."),
@@ -70,7 +70,7 @@ public enum Spell {
     LEGACY_REMOVED_TECHNIQUE("removed_technique", 0, Tier.SS, Category.COMBAT, 0, ""),
     HOLLOW_REBIRTH("hollow_rebirth", 0xe82652, Tier.SS, Category.FORMS, 0, ""),
     HOLLOW_REHEARSAL("hollow_rehearsal", 0xe82652, Tier.SS, Category.FORMS, 0, "Creative only. Preview the secret Hollow awakening."),
-    AEGIS_STEP("aegis_step", 0xe4ba7c, Tier.C, Category.UTILITY, 200, "Blink four blocks and gain brief resistance."),
+    AEGIS_STEP("aegis_step", 0xe4ba7c, Tier.C, Category.UTILITY, 200, "Four-block directional ward step with two seconds of Resistance I."),
     RIFT_PIN("rift_pin", 0xc891ee, Tier.C, Category.COMBAT, 130, "Fire a spirit line that slows hostile mobs."),
     SUTURE("suture", 0x8de7bd, Tier.C, Category.UTILITY, 340, "Heal an aimed-at living target and clear poison."),
     CLASS_DRAW_CUT("class_draw_cut", 0xe0c4a5, Tier.D, Category.CLASS, 55, "Step forward with a quick sword slash."),
@@ -130,7 +130,7 @@ public enum Spell {
     CLASS_RALLY("class_rally", 0xa5e7ae, Tier.S, Category.CLASS, 800, "Give nearby allies temporary absorption and a limited cleanse."),
     CLASS_SANCTUARY("class_sanctuary", 0xa5e7ae, Tier.SS, Category.CLASS, 1800, "Charge a visible field that pulses capped healing and removes one harmful effect per ally during its lifetime."),
     HEILIG_BOGEN("heilig_bogen", 0x85ecff, Tier.C, Category.COMBAT, 52, "Hold your cast key to draw. Release to fire a spirit arrow."),
-    HIRENKYAKU("hirenkyaku", 0xa8efff, Tier.B, Category.UTILITY, 84, "Glide in your movement direction. One aerial glide per jump."),
+    HIRENKYAKU("hirenkyaku", 0xa8efff, Tier.B, Category.UTILITY, 84, "Reishi glide in your movement direction; one aerial glide per jump (two when ascended)."),
     BLUT_VENE("blut_vene", 0x72a9ff, Tier.B, Category.UTILITY, 180, "Blue veins guard the next three hits. Time the first for a stronger guard."),
     BLUT_ARTERIE("blut_arterie", 0xf192ba, Tier.A, Category.COMBAT, 180, "Empower your next fully drawn spirit arrow, or three releases in Vollständig."),
     VOLLSTANDIG("vollstandig", 0xcaf9ff, Tier.S, Category.FORMS, 950, "Awaken Reishi wings and enhance ordinary Quincy techniques. Base duration 30 seconds."),
@@ -326,7 +326,7 @@ public enum Spell {
             case KI_FLIGHT, DIVINE_ENERGY_SCYTHE -> Category.TOGGLES;
             case THE_WORLD -> Category.ULTIMATES;
             case SPEED_DEMON -> Category.UTILITY;
-            case FLASH_STEP, SONIDO, BRINGER_LIGHT -> Category.DODGE;
+            case FLASH_STEP, SONIDO, BRINGER_LIGHT, HIRENKYAKU, AEGIS_STEP -> Category.DODGE;
             default -> category;
         };
     }
@@ -446,13 +446,13 @@ public enum Spell {
     }
 
     public boolean retired() {
-        return this == LEGACY_REMOVED_TECHNIQUE || this == NEGACION || this == AEGIS_STEP || this == KI_BARRIER
-                || this == HIRENKYAKU || this == BADGE_GUARD || this == ENLIGHTENMENT || this == SHRINE_MANIFESTATION
+        return this == LEGACY_REMOVED_TECHNIQUE || this == NEGACION || this == KI_BARRIER
+                || this == BADGE_GUARD || this == ENLIGHTENMENT || this == SHRINE_MANIFESTATION
                 || this == BLACK_FLASH || this == RESURRECCION || this == DIVINE_KNOWLEDGE;
     }
 
     public boolean movementDash() {
-        return this == FLASH_STEP || this == SONIDO || this == BRINGER_LIGHT;
+        return this == FLASH_STEP || this == SONIDO || this == BRINGER_LIGHT || this == HIRENKYAKU || this == AEGIS_STEP;
     }
 
     public boolean passive() { return category == Category.PASSIVES; }

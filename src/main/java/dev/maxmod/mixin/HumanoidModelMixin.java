@@ -32,7 +32,7 @@ abstract class HumanoidModelMixin {
         var game=net.minecraft.client.Minecraft.getInstance();
         if(game.level==null||!(game.level.getEntity(avatar.id) instanceof Player player)
                 ||player.isPassenger()||MagicClient.clashPose(avatar.id)!=null
-                ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0)return;
+                ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0||MagicClient.directionalDodge(avatar.id,avatar.partialTick)!=null)return;
         var strike=MagicClient.stylePose(avatar.id,avatar.partialTick);
         if(strike!=null&&!dev.maxmod.client.PalCombatBridge.owns(player)
                 &&MagicClient.pose(avatar.id)==null&&dev.maxmod.client.CombatAnimationLibrary.eligible(player,strike.style()))
@@ -62,6 +62,11 @@ abstract class HumanoidModelMixin {
             head.yRot = Mth.clamp((float) Math.atan2(Math.sin(yaw), Math.cos(yaw)), -1.40f, 1.40f);
             head.xRot = Mth.clamp((float) -Math.atan2(localLook.y, Math.hypot(localLook.x, localLook.z)), -1.49f, 1.49f);
             head.zRot = 0;
+        }
+        var directional=MagicClient.directionalDodge(avatar.id,avatar.partialTick);
+        if(directional!=null){
+            dev.maxmod.client.DirectionalDodgePose.apply(player,directional,body,head,rightArm,leftArm,rightLeg,leftLeg);
+            return;
         }
         float dodge = MagicClient.dodge(avatar.id, Mth.frac(state.ageInTicks));
         if (dodge != 0) {

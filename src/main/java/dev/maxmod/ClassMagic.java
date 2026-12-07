@@ -25,9 +25,10 @@ final class ClassMagic {
     private static boolean aegisStep(ServerPlayer player) {
         if (player.isPassenger() || player.isFallFlying()) return false;
         Vec3 from = player.position();
-        Vec3 offset = AdvancedMagic.stepOffset(player, Vec3.directionFromRotation(0, player.getYRot()), 4);
+        Vec3 offset = AdvancedMagic.stepOffset(player, CombatControls.castingDodge(player)?CombatControls.direction(player):Vec3.directionFromRotation(0, player.getYRot()), 4);
         if (offset.lengthSqr() < .25) return false;
         Vec3 end = from.add(offset);
+        if(!CombatControls.pathAllowed(player,end)||!UtilityMagic.approveTeleport(player,end))return false;
         player.teleportTo(end.x, end.y, end.z);
         player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 40, 0, false, true, true));
         MagicNetwork.effect(player, MagicNetwork.Effect.BRINGER_LIGHT, from, end);

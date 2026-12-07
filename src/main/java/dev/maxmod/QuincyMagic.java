@@ -229,10 +229,12 @@ final class QuincyMagic {
         int heading = ((controls & 1) != 0 ? 1 : 0) - ((controls & 2) != 0 ? 1 : 0);
         int sideways = ((controls & 4) != 0 ? 1 : 0) - ((controls & 8) != 0 ? 1 : 0);
         Vec3 direction = heading == 0 && sideways == 0 ? forward : forward.scale(heading).add(side.scale(sideways)).normalize();
+        if(CombatControls.castingDodge(player))direction=CombatControls.direction(player);
         Vec3 start = player.position();
         Vec3 offset = AdvancedMagic.stepOffset(player, direction, state.formUntil > state.level.getGameTime() ? 7.5 : 6);
         if (offset.lengthSqr() < .30) return false;
         Vec3 end = start.add(offset);
+        if(CombatControls.castingDodge(player)&&!CombatControls.pathAllowed(player,end))return false;
         var event = NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player, player.level(), end.x, end.y, end.z));
         if (event.isCanceled() || event.getTarget().distanceToSqr(end) > .0001) return false;
         if (!player.onGround()) state.airGlides++;
