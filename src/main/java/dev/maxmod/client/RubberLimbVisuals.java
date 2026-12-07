@@ -16,22 +16,31 @@ import net.minecraft.world.phys.Vec3;
  * ordinary animation. Each limb has its own recovery, including Gatling pulses. */
 public final class RubberLimbVisuals {
     private RubberLimbVisuals(){}
-    private record Stretch(Vec3 target,Vec3 direction,int gear,long start,int hold,boolean rebound){}
+    private record Stretch(Vec3 target,Vec3 direction,int gear,long start,int hold,boolean rebound,long releaseAt,float releaseWeight){}
     private static final Map<Integer,Stretch[]> ACTIVE=new HashMap<>();
     static int lifetime(int gear){return gear==2?8:gear==3?16:gear==4?13:11;}
     private static int contact(int gear){return gear==2?2:gear==3?6:4;}
     private static float smooth(float t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     private static float amount(Stretch s,float age){
         int hit=contact(s.gear()),length=lifetime(s.gear())+s.hold();
+        if(s.releaseAt()>=0)return s.releaseWeight()*(1-smooth((age-(s.releaseAt()-s.start()))/5f));
         if(age<0||age>=length)return 0;
         return age<=hit?smooth(age/hit):age<=hit+s.hold()?1:1-smooth((age-hit-s.hold())/(length-hit-s.hold()));
     }
     static void receive(MagicNetwork.Visual v,long now){
         int code=Math.round(v.scale()),gear=Math.clamp(code/100,1,4),kind=code%100/10;
-        int hold=code%10==1?20:0;
+        if(code%10==9){
+            Stretch[] tracks=ACTIVE.get(v.source());if(tracks==null)return;
+            for(int i=0;i<2;i++){
+                Stretch old=tracks[i];if(old==null||old.hold()==0||old.releaseAt()>=0)continue;
+                tracks[i]=new Stretch(old.target(),old.direction(),old.gear(),old.start(),old.hold(),old.rebound(),now,amount(old,now-old.start()));
+            }
+            return;
+        }
+        int hold=code%10==1?24:0;
         Stretch[] tracks=ACTIVE.computeIfAbsent(v.source(),id->new Stretch[4]);
         Vec3 direction=v.end().subtract(v.start()).normalize();
-        Stretch s=new Stretch(v.end(),direction,gear,now,hold,kind==4);
+        Stretch s=new Stretch(v.end(),direction,gear,now,hold,kind==4,-1,0);
         switch(kind){
             case 0 -> tracks[0]=s;
             case 1 -> tracks[1]=s;
@@ -75,7 +84,7 @@ public final class RubberLimbVisuals {
             for(int i=0;i<4;i++){
                 Stretch s=tracks[i];if(s==null)continue;
                 float age=game.level.getGameTime()-s.start()+state.partialTick;
-                if(age>=lifetime(s.gear())+s.hold()||age<0||s.gear()!=gear){tracks[i]=null;continue;}
+                if((s.releaseAt()>=0?game.level.getGameTime()-s.releaseAt()+state.partialTick>=5:age>=lifetime(s.gear())+s.hold())||age<0||s.gear()!=gear){tracks[i]=null;continue;}
                 weights[i]=amount(s,age);active=true;
             }
             if(!active)ACTIVE.remove(state.id);
