@@ -1,3 +1,5 @@
 # Combat 0.75.3 — Dodge expansion
 
 Eight appended stable spell IDs, automatically accessible via existing discipline milestones or unlockall. No new scroll items. Dedicated Dodge Matrix only. Lightning Flicker: four 3.2-block steps at ticks 0, 10, 20, 30 unless interrupted/blocked. Gravity Shift: three separately aimed steps in a 50-tick window, jump/sneak vertical, 72% gravity reduction for 40 ticks after each step. Shadow Step: 30 ticks invisibility. Wind Step: 3.5–7 blocks based on Wind Momentum. Ki and Kagune use velocity. Substitution uses a temporary harmless running clone. Cursed aura uses attached procedural blue/red strands; Kagune uses a single curved tapered mesh. All values besides explicitly requested timings are initial tuning decisions. Source only; compilation and visual verification outstanding.
+
+Sonido: every successful blink clears all incoming Veilbound player target locks in the same dimension via the existing unlock packet. The caster's outgoing lock is preserved; opponents can manually reacquire immediately. Failed or canceled blinks do not clear locks.

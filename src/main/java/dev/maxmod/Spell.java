@@ -25,7 +25,7 @@ public enum Spell {
     MENDER("mender", 0xf4ad80, Tier.C, Category.UTILITY, 220, "Spend two levels to repair a held gathering tool."),
     PROSPECTOR("prospector", 0xffa182, Tier.C, Category.TOGGLES, 0, "Toggle a trail to visible, exposed ore."),
     PESQUISA("pesquisa", 0xa98dff, Tier.A, Category.TOGGLES, 0, "Toggle private marks on hostile mobs through walls."),
-    SONIDO("sonido", 0xecd9ff, Tier.B, Category.UTILITY, 56, "Short Hollow blink; evolved Hollow forms can gain a reserve step."),
+    SONIDO("sonido", 0xecd9ff, Tier.B, Category.UTILITY, 56, "Short Hollow blink that breaks enemy target locks; evolved Hollow forms can gain a reserve step."),
     GRAN_REY_CERO("gran_rey_cero", 0x58deff, Tier.S, Category.ULTIMATES, 600, "Charge a widening blast that carves terrain."),
     BALA("bala", 0xf26ea5, Tier.B, Category.COMBAT, 54, "Launch a small, fast Hollow orb."),
     CERO("cero", 0xfc577e, Tier.A, Category.COMBAT, 140, "Charge and release a destructive beam."),

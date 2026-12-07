@@ -79,6 +79,16 @@ final class TargetLock {
         return target.getBoundingBox().getCenter().add(0, target.getBbHeight() * .22, 0).subtract(from).normalize();
     }
 
+    /** Sonido drops incoming locks only, including all simultaneous opponents. */
+    static void breakIncoming(ServerPlayer target) {
+        var lockers = LOCKS.entrySet().stream()
+                .filter(entry -> entry.getKey() != target
+                        && entry.getValue().level() == target.level()
+                        && entry.getValue().entity() == target.getId())
+                .map(Map.Entry::getKey).filter(java.util.Objects::nonNull).toList();
+        for (ServerPlayer locker : lockers) clear(locker);
+    }
+
     static void clear(ServerPlayer player) {
         LOCKS.remove(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.LockedTarget(-1));

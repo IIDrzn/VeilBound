@@ -109,6 +109,7 @@ final class HuecoMagic {
         var event = NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player, player.level(), end.x, end.y, end.z));
         if (event.isCanceled() || event.getTarget().distanceToSqr(end) > .0001) return false;
         player.teleportTo(end.x, end.y, end.z);
+        TargetLock.breakIncoming(player);
         MagicNetwork.effect(player, MagicNetwork.Effect.SONIDO, start, end);
         if (profile != HollowProgression.Profile.ORDINARY)
             MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMISSION_ECHO, start, end, 1);
