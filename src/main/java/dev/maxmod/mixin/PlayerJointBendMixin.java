@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class PlayerJointBendMixin {
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("HEAD"))
     private void veilbound$resetJointMesh(AvatarRenderState state,CallbackInfo ci){
+        dev.maxmod.client.RubberLimbVisuals.before((PlayerModel)(Object)this);
         CombatJointBends.before((PlayerModel)(Object)this);
     }
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("RETURN"))
