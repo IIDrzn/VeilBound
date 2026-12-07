@@ -60,37 +60,49 @@ public final class RubberLimbVisuals {
     }
     // Part transforms are shared anchors. The actual rubber skin and clothing
     // are emitted as closed procedural meshes, not Bendable Cuboids.
-    record Profile(double y0,double y1,double center,double lengthScale,boolean previousSkip){
+    record Profile(double y0,double y1,double center,double widthScale,double lengthScale,double depthScale,
+                   boolean previousSkip,int owner){
         Vec3 deform(Vec3 p){
-            double t=(p.y-y0)/(y1-y0),scale=Math.max(1,lengthScale);
-            if(scale<=1.001)return p;
-            // Maintain the shoulder and wrist/ankle sections at normal length.
-            // The center section absorbs the stretch, with a gentle shaft taper.
-            double edge=.25/scale;
-            double mapped=t<.25?t/scale:t>.75?1+(t-1)/scale:edge+(t-.25)*2*(1-2*edge);
-            double taper=1-.26*Math.sin(Math.PI*Math.clamp(t,0,1))*Math.min(1,(scale-1)/3);
-            return new Vec3(center+(p.x-center)*taper,y0+(y1-y0)*mapped,p.z*taper);
+            double span=y1-y0,t=(p.y-y0)/span,scale=Math.max(.85,lengthScale);
+            // All dimensions are expressed here, once. The ModelPart carries only
+            // translation and rotation. Keep the proximal cap anchored and preserve
+            // the end sections, including the outer skin dilation beyond the caps.
+            double distance;
+            if(scale<=1)distance=(p.y-y0)*scale;
+            else if(t<=.25)distance=span*t;
+            else if(t>=.75)distance=span*(scale+t-1);
+            else distance=span*(.25+(t-.25)*(2*scale-1));
+            double taper=1-.22*Math.sin(Math.PI*Math.clamp(t,0,1))*Math.min(1,Math.max(0,scale-1)/3);
+            return new Vec3(center+(p.x-center)*widthScale*taper,y0+distance,p.z*depthScale*taper);
         }
     }
     private static final Map<ModelPart,Profile> REPLACED=new WeakHashMap<>();
     static Profile profile(ModelPart p){return REPLACED.get(p);}
+    static Profile profile(ModelPart p,int owner){
+        Profile profile=REPLACED.get(p);return profile!=null&&profile.owner()==owner?profile:null;
+    }
     static UnaryOperator<Vec3> mapping(ModelPart part,Vec3 offset){
         Profile p=profile(part);
         return p==null?null:point->p.deform(point.add(offset)).subtract(offset);
     }
     private static void restore(ModelPart p){
-        Profile old=REPLACED.remove(p);if(old!=null)p.skipDraw=old.previousSkip();
+        Profile old=REPLACED.remove(p);
+        if(old!=null){p.skipDraw=old.previousSkip();p.xScale=p.yScale=p.zScale=1f;}
     }
     public static void before(PlayerModel m){
         for(ModelPart p:new ModelPart[]{m.body,m.jacket,m.rightArm,m.leftArm,m.rightSleeve,m.leftSleeve,m.rightLeg,m.leftLeg,m.rightPants,m.leftPants})restore(p);
     }
     public static void restoreHand(ModelPart p){if(profile(p)!=null){restore(p);p.resetPose();}}
-    private static void replacePart(ModelPart part,ModelPart outer,boolean arm,boolean right,boolean slim){
+    private static void replacePart(ModelPart part,ModelPart outer,boolean arm,boolean right,boolean slim,int owner){
         double y0=arm?-.125:0,y1=arm?.625:.75;
         double center=arm?(right?-1:1)*(slim?.03125:.0625):0;
-        REPLACED.put(part,new Profile(y0,y1,center,part.yScale,part.skipDraw));
-        REPLACED.put(outer,new Profile(y0,y1,center,part.yScale,outer.skipDraw));
+        double width=part.xScale,length=part.yScale,depth=part.zScale;
+        REPLACED.put(part,new Profile(y0,y1,center,width,length,depth,part.skipDraw,owner));
+        REPLACED.put(outer,new Profile(y0,y1,center,width,length,depth,outer.skipDraw,owner));
         part.skipDraw=true;outer.skipDraw=true;
+        // Never put a second scale on the pose stack or on an accessory anchor.
+        part.xScale=part.yScale=part.zScale=1f;
+        outer.xScale=outer.yScale=outer.zScale=1f;
     }
     static void clear(){ACTIVE.clear();}
     private static void copy(ModelPart to,ModelPart from){
@@ -151,10 +163,10 @@ public final class RubberLimbVisuals {
         }
         copy(model.jacket,model.body);copy(model.rightSleeve,model.rightArm);copy(model.leftSleeve,model.leftArm);
         copy(model.rightPants,model.rightLeg);copy(model.leftPants,model.leftLeg);
-        if(gear==4)replacePart(model.body,model.jacket,false,false,slim);
+        if(gear==4)replacePart(model.body,model.jacket,false,false,slim,state.id);
         ModelPart[] limbs={model.rightArm,model.leftArm,model.rightLeg,model.leftLeg};
         ModelPart[] overlays={model.rightSleeve,model.leftSleeve,model.rightPants,model.leftPants};
-        for(int i=0;i<4;i++)if(gear==4||weights[i]>.001f)replacePart(limbs[i],overlays[i],i<2,i%2==0,slim);
+        for(int i=0;i<4;i++)if(gear==4||weights[i]>.001f)replacePart(limbs[i],overlays[i],i<2,i%2==0,slim,state.id);
     }
     private static float blendAngle(float w,float a,float b){return a+(float)Math.atan2(Math.sin(b-a),Math.cos(b-a))*w;}
     private static void stretch(ModelPart part,Vec3 feet,Vec3 forward,Vec3 right,Vec3 target,float w,int gear,boolean leg,boolean rebound,double entityScale){
@@ -170,21 +182,11 @@ public final class RubberLimbVisuals {
         part.xRot=blendAngle(w,part.xRot,pitch);
         part.yRot=blendAngle(w,part.yRot,0);
         part.zRot=blendAngle(w,part.zRot,roll);
-        // Vanilla arm extends from -2 to +10 pixels about the shoulder.
-        // Scaling around its pivot alone creates a long piece behind the
-        // shoulder. Offset along the rotated axis so the proximal cap stays put.
+        // The mesh now grows from its proximal cap, so moving the shoulder by
+        // the stretch factor is both unnecessary and visibly incorrect.
         float proximal=leg?0:2;
-        float oldScale=part.yScale;
         float desired=(float)Math.clamp((length*16+proximal)/12,.85,70);
-        float newScale=Mth.lerp(w,oldScale,desired);
-        part.yScale=newScale;
-        float shift=proximal*(newScale-oldScale);
-        double sx=Math.sin(part.xRot),cx=Math.cos(part.xRot);
-        double sy=Math.sin(part.yRot),cy=Math.cos(part.yRot);
-        double sz=Math.sin(part.zRot),cz=Math.cos(part.zRot);
-        part.x+=(float)((cz*sy*sx-sz*cx)*shift);
-        part.y+=(float)((sz*sy*sx+cz*cx)*shift);
-        part.z+=(float)(cy*sx*shift);
+        part.yScale=Mth.lerp(w,part.yScale,desired);
         // Inflate more gradually than extension; don't turn the whole arm
         // into an oversized plank. Skin/overlay dimensions and UVs stay native.
         float bulk=gear==3?(leg?1.9f:2.25f):gear==4?1.08f:1;
