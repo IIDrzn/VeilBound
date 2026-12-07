@@ -27,6 +27,16 @@ abstract class PlayerRendererMixin {
         return form == 0 ? texture : dev.maxmod.MaxMod.id("textures/entity/infernal_body_hidden.png");
     }
 
+    @Inject(method = "renderHand", at = @At("HEAD"))
+    private void veilBound$restoreRubberHand(PoseStack stack, net.minecraft.client.renderer.SubmitNodeCollector collector,
+                                   int light, net.minecraft.resources.Identifier texture,
+                                   net.minecraft.client.model.geom.ModelPart arm, boolean sleeve, CallbackInfo callback) {
+        dev.maxmod.client.RubberLimbVisuals.restoreHand(arm);
+        if((Object)this instanceof AvatarRenderer<?> renderer){
+            var model=renderer.getModel();
+            dev.maxmod.client.RubberLimbVisuals.restoreHand(arm==model.rightArm?model.rightSleeve:model.leftSleeve);
+        }
+    }
     @Inject(method = "renderHand", at = @At("TAIL"))
     private void veilBound$handAura(PoseStack stack, net.minecraft.client.renderer.SubmitNodeCollector collector,
                                    int light, net.minecraft.resources.Identifier texture,
