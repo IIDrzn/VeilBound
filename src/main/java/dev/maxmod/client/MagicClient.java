@@ -569,6 +569,9 @@ public final class MagicClient {
     }
 
     private static dev.maxmod.FightingStyle fightingStyle=dev.maxmod.FightingStyle.UNARMED;
+    private static final int[] STYLE_XP=new int[dev.maxmod.FightingStyle.values().length];
+    static int styleXp(dev.maxmod.FightingStyle style){return STYLE_XP[style.ordinal()];}
+    static int styleLevel(dev.maxmod.FightingStyle style){return styleXp(style)/10;}
     private record StyleAnimation(dev.maxmod.FightingStyle style,int step,double start,int ticks,double canceled,float entryWeight){}
     private static final Map<Integer,StyleAnimation> STYLE_ANIMATIONS=new HashMap<>();
     public record StylePose(dev.maxmod.FightingStyle style,int step,float progress,float weight){}
@@ -581,6 +584,8 @@ public final class MagicClient {
         updateLevel(Minecraft.getInstance());
         var style=dev.maxmod.FightingStyle.byId(choice.id());
         if(style!=null)fightingStyle=style;
+        int[] xp={choice.unarmed(),choice.cursed(),choice.ghoul(),choice.sword()};
+        for(int i=0;i<STYLE_XP.length;i++)STYLE_XP[i]=Math.clamp(xp[i],0,1000);
     }
     public static void receive(MagicNetwork.StyleStrike strike){
         var game=Minecraft.getInstance();updateLevel(game);if(game.level==null)return;
@@ -595,7 +600,7 @@ public final class MagicClient {
         var style=dev.maxmod.FightingStyle.byId(strike.id());
         if(style!=null&&strike.step()>=0&&strike.step()<style.steps()&&strike.ticks()>0&&strike.ticks()<=40){
             boolean linked=old!=null&&old.style()==style
-                    &&old.canceled()<0&&old.step()+1==strike.step()
+                    &&old.canceled()<0&&!style.finalStep(old.step())
                     &&now>=old.start()+old.ticks()-1&&now<=old.start()+old.ticks()+3;
             float entry=linked?styleWeight(old,now):0;
             STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1,entry));
@@ -612,7 +617,7 @@ public final class MagicClient {
             float enter=Mth.lerp(enterT*enterT*(3-2*enterT),entry,1);
             // Linked clips share a stance at their endpoints. Hold it across
             // packet boundaries, then release over two ticks if no link arrives.
-            double tail=pose.step()+1<pose.style().steps()?pose.ticks()+3:pose.ticks();
+            double tail=!pose.style().finalStep(pose.step())?pose.ticks()+3:pose.ticks();
             float exit=Mth.clamp((float)(tail-age)/2,0,1);
             weight=enter*exit*exit*(3-2*exit);
         }
@@ -629,7 +634,7 @@ public final class MagicClient {
         double now=level.getGameTime()+partial;
         double sample=pose.canceled()>=0?Math.min(now,pose.canceled()):now;
         float progress=Mth.clamp((float)((sample-pose.start())/pose.ticks()),0,1);
-        boolean hold=pose.step()+1<pose.style().steps();
+        boolean hold=!pose.style().finalStep(pose.step());
         if(now>=pose.start()+pose.ticks()+(hold?3:0)||pose.canceled()>=0&&now-pose.canceled()>=2){
             STYLE_ANIMATIONS.remove(id);return null;
         }
@@ -801,7 +806,7 @@ public final class MagicClient {
         DODGES.clear();
         PalCombatBridge.clear();
         STYLE_ANIMATIONS.clear();
-        if(game.level==null||currentLevel==null)fightingStyle=dev.maxmod.FightingStyle.UNARMED;
+        if(game.level==null||currentLevel==null){fightingStyle=dev.maxmod.FightingStyle.UNARMED;java.util.Arrays.fill(STYLE_XP,0);}
         GUARDS.clear();
         clearRenderedLock();
         BATS.clear();

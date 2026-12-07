@@ -98,7 +98,8 @@ final class FightingStyles {
         if(level>=25&&CombatControls.recentDodge(p,now))step=normal+1;
         else if(level>=100&&step==normal-1&&p.isSprinting())step=normal+4;
         else if(level>=75&&step==normal-1&&p.isShiftKeyDown())step=normal+3;
-        else if(level>=50&&step>=1&&!p.onGround())step=normal+2;
+        else if(level>=50&&step>=1&&!p.onGround()&&s.step!=normal+2)step=normal+2;
+        else if(level>=50&&step==normal-1&&s.step!=normal+5)step=normal+5;
         else if(level>=10&&step==0&&p.isShiftKeyDown())step=normal;
         int duration=style.recovery(step,level);
         s.active=style;s.step=step;s.next=0;s.chainUntil=0;s.readyAt=now+duration;
@@ -125,7 +126,7 @@ final class FightingStyles {
                 ||s.target!=e.getEntity()||s.source!=e.getSource())return;
         int step=s.step;
         int normal=s.active.normalSteps();
-        s.next=step<normal?(step+1)%normal:step==normal||step==normal+1?1:step==normal+2?Math.min(2,normal-1):0;
+        s.next=step<normal?(step+1)%normal:step==normal||step==normal+1?1:step==normal+2?Math.min(2,normal-1):step==normal+5?normal-1:0;
         s.chainUntil=s.readyAt+CHAIN_WINDOW;
         LAST_HIT.put(e.getEntity(),new LastHit(p,p.level().getGameTime()));
         if(CombatMastery.legitimate(p,e.getEntity()))CombatMastery.grant(p,s.active,s.active.finalStep(step)?4:1);

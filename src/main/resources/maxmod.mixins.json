@@ -24,6 +24,7 @@
     "ClientInputAccessor",
     "HumanoidModelMixin",
     "PlayerJointBendMixin",
+    "SwordStyleItemBendMixin",
     "GameRendererMixin",
     "PlayerRendererMixin",
     "ZangetsuHeldHandMixin",
