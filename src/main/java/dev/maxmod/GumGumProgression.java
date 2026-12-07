@@ -128,12 +128,12 @@ final class GumGumProgression {
     private static boolean impact(ServerPlayer p,Pending a){
         Vec3 start=origin(p,a.hand()),end=AdvancedMagic.traceAttack(p,start,a.endpoint());
         final double width=(a.gear()==3?.8:a.gear()==4?.62:.28)+(a.spell()==Spell.GUM_BAZOOKA?.48:0);
-        float power=a.spell()==Spell.GUM_GATLING()?4:a.spell()==Spell.GUM_BAZOOKA()?16:10;
+        float power=a.spell()==Spell.GUM_GATLING?4:a.spell()==Spell.GUM_BAZOOKA?16:10;
         power*=a.gear()==2?.85f:a.gear()==3?1.65f:a.gear()==4?1.8f:1;
         var hits=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(start,end).inflate(width),target->{
             if(!AdvancedMagic.canHit(p,target)||!p.hasLineOfSight(target))return false;
             return target.getBoundingBox().inflate(width).clip(start,end).isPresent();
-        }).stream().sorted(java.util.Comparator.comparingDouble(p::distanceToSqr)).limit(a.spell()==Spell.GUM_BAZOOKA()?4:1).toList();
+        }).stream().sorted(java.util.Comparator.comparingDouble(p::distanceToSqr)).limit(a.spell()==Spell.GUM_BAZOOKA?4:1).toList();
         boolean qualified=false;
         java.util.Set<LivingEntity> struck=new java.util.HashSet<>();
         for(var target:hits){
