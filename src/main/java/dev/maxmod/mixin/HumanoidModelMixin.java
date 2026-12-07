@@ -136,6 +136,15 @@ abstract class HumanoidModelMixin {
         ModelPart off = main == rightArm ? leftArm : rightArm;
         float sign = main == rightArm ? 1 : -1;
         switch (pose.spell()) {
+            case HEIAN_ERA -> {
+                float phase=MagicClient.heian(avatar.id),open=Mth.clamp((phase-.72f)/.23f,0,1);
+                float w=blend*Mth.clamp(elapsed/15,0,1);
+                body.xRot=Mth.lerp(w,body.xRot,.34f*(1-open));head.xRot=Mth.lerp(w,head.xRot,.26f*(1-open));
+                rightArm.xRot=Mth.lerp(w,rightArm.xRot,-2.45f+open*1.92f);leftArm.xRot=Mth.lerp(w,leftArm.xRot,-2.45f+open*1.92f);
+                rightArm.yRot=Mth.lerp(w,rightArm.yRot,.31f*(1-open));leftArm.yRot=Mth.lerp(w,leftArm.yRot,-.31f*(1-open));
+                rightArm.zRot=Mth.lerp(w,rightArm.zRot,.24f+open*.31f);leftArm.zRot=Mth.lerp(w,leftArm.zRot,-.24f-open*.31f);
+                rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,-.24f*(1-open));leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,-.24f*(1-open));
+            }
             case STEAM_SPLIT -> {
                 rightArm.xRot = leftArm.xRot = 0;
                 rightArm.yRot = leftArm.yRot = 0;
@@ -488,15 +497,21 @@ abstract class HumanoidModelMixin {
                 head.xRot = Mth.lerp(blend, head.xRot, -.15f * lift);
             }
             case INFINITE_VOID, SHRINE_DOMAIN -> {
-                boolean shrine = pose.spell() == Spell.SHRINE_DOMAIN;
-                float gather = Mth.clamp(elapsed / 9, 0, 1);
-                float release = charging ? 0 : Mth.clamp(elapsed / 10, 0, 1);
-                main.xRot = Mth.lerp(blend, main.xRot, -1.3f - gather * .63f + release * 1.22f);
-                main.yRot = Mth.lerp(blend, main.yRot, sign * (.34f + gather * .22f - release * .30f));
-                main.zRot = Mth.lerp(blend, main.zRot, sign * .14f);
-                off.xRot = Mth.lerp(blend, off.xRot, shrine ? -1.24f - gather * .68f + release : -.30f);
-                if (shrine) off.yRot = Mth.lerp(blend, off.yRot, -sign * (.40f + gather * .16f - release * .28f));
-                head.xRot = Mth.lerp(blend, head.xRot, .11f * gather * (1 - release));
+                boolean shrine=pose.spell()==Spell.SHRINE_DOMAIN;
+                boolean incomplete=shrine&&MagicClient.heian(avatar.id)>=2;
+                float gather=Mth.clamp(elapsed/9,0,1),release=charging?0:Mth.clamp(elapsed/10,0,1);
+                if(shrine&&!incomplete){
+                    main.xRot=Mth.lerp(blend,main.xRot,-1.67f-gather*.22f+release*.95f);
+                    off.xRot=Mth.lerp(blend,off.xRot,-1.67f-gather*.22f+release*.95f);
+                    main.yRot=Mth.lerp(blend,main.yRot,sign*.52f);off.yRot=Mth.lerp(blend,off.yRot,-sign*.52f);
+                    main.zRot=Mth.lerp(blend,main.zRot,sign*.09f);off.zRot=Mth.lerp(blend,off.zRot,-sign*.09f);
+                }else{
+                    main.xRot=Mth.lerp(blend,main.xRot,(incomplete?-1.68f:-2.38f)+release*.75f);
+                    main.yRot=Mth.lerp(blend,main.yRot,sign*(incomplete?.16f:.28f));
+                    main.zRot=Mth.lerp(blend,main.zRot,sign*(incomplete?.28f:.10f));
+                    off.xRot=Mth.lerp(blend,off.xRot,0);off.yRot=Mth.lerp(blend,off.yRot,0);off.zRot=Mth.lerp(blend,off.zRot,-sign*.07f);
+                }
+                head.xRot=Mth.lerp(blend,head.xRot,.11f*gather*(1-release));
             }
             case BOOGIE_WOOGIE -> {
                 float clap = Mth.sin(Mth.clamp(elapsed / 12, 0, 1) * Mth.PI);

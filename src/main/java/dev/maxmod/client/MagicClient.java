@@ -806,7 +806,7 @@ public final class MagicClient {
     private static MagicNetwork.GumStatus localGum(){var p=Minecraft.getInstance().player;return p==null?null:GUM_STATUS.get(p.getId());}
     private record HeianFrame(float phase,long until){}
     private static final Map<Integer,HeianFrame> HEIAN=new HashMap<>();
-    static float heian(int id){var level=Minecraft.getInstance().level;var f=HEIAN.get(id);return level==null||f==null||level.getGameTime()>=f.until()?0:f.phase();}
+    public static float heian(int id){var level=Minecraft.getInstance().level;var f=HEIAN.get(id);return level==null||f==null||level.getGameTime()>=f.until()?0:f.phase();}
     private static void updateLevel(Minecraft game) {
         if (game.level == currentLevel) return;
         GUM_STATUS.clear();HEIAN.clear();

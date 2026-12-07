@@ -40,7 +40,17 @@ public final class AccessoryRolls {
         var mods=stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
         return mods!=null&&mods.modifiers().stream().anyMatch(e->e.attribute().equals(Attributes.ARMOR)||e.attribute().equals(Attributes.ARMOR_TOUGHNESS));
     }
-    private static boolean rollable(ItemStack stack){return Accessories.accepts(stack)||armor(stack);}
+    public static boolean weapon(ItemStack stack){
+        if(stack.isEmpty()||Accessories.accepts(stack)||armor(stack))return false;
+        if(stack.is(ItemTags.SWORDS)||stack.is(ItemTags.AXES))return true;
+        var item=stack.getItem();
+        if(item instanceof net.minecraft.world.item.BowItem||item instanceof net.minecraft.world.item.CrossbowItem
+                ||item instanceof net.minecraft.world.item.TridentItem||item instanceof net.minecraft.world.item.MaceItem)return true;
+        if(stack.is(ItemTags.PICKAXES)||stack.is(ItemTags.SHOVELS)||stack.is(ItemTags.HOES))return false;
+        var mods=stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        return mods!=null&&mods.modifiers().stream().anyMatch(e->e.attribute().equals(Attributes.ATTACK_DAMAGE));
+    }
+    private static boolean rollable(ItemStack stack){return Accessories.accepts(stack)||armor(stack)||weapon(stack);}
 
     // =========================
     // RARITY
@@ -212,6 +222,7 @@ TECHNIQUE_DAMAGE(
         return true;
     }
     private static java.util.Set<Stat> preferred(ItemStack stack) {
+        if(weapon(stack))return java.util.Set.of(Stat.ATTACK_DAMAGE,Stat.ATTACK_SPEED,Stat.TECHNIQUE_DAMAGE,Stat.TECHNIQUE_RANGE);
         if (stack.is(MaxMod.DISGRACED_MARK.get())) return java.util.Set.of(Stat.ATTACK_DAMAGE, Stat.ATTACK_SPEED, Stat.TECHNIQUE_DAMAGE, Stat.SPIRITUAL_RESISTANCE);
         if (stack.is(MaxMod.GALE_BRACER.get())) return java.util.Set.of(Stat.MOVEMENT_SPEED, Stat.JUMP_STRENGTH, Stat.COOLDOWN_REDUCTION);
         if (stack.is(MaxMod.DRAGON_EARRING.get())) return java.util.Set.of(Stat.TECHNIQUE_DAMAGE, Stat.ATTACK_DAMAGE, Stat.PROJECTILE_SPEED);
@@ -275,7 +286,7 @@ TECHNIQUE_DAMAGE(
     }
     public static void appendTooltip(ItemStack stack, List<Component> tooltip) {
         if (!rollable(stack)) return;
-        String type=armor(stack)?"Armor":"Accessory";
+        String type=armor(stack)?"Armor":weapon(stack)?"Weapon":"Accessory";
         var data = tag(stack);
         if (!hasRoll(data)) {
             tooltip.add(Component.literal("◆ Unrolled "+type).withStyle(ChatFormatting.DARK_GRAY));
@@ -287,6 +298,7 @@ TECHNIQUE_DAMAGE(
         tooltip.add(Component.literal("✦ " + rarity.name.toUpperCase(java.util.Locale.ROOT) + " "+type.toUpperCase(java.util.Locale.ROOT)+" ✦")
                 .withStyle(rarity.color, ChatFormatting.BOLD));
         tooltip.add(Component.literal("────────────────").withStyle(ChatFormatting.DARK_GRAY));
+        if(weapon(stack))tooltip.add(Component.literal("Rolled bonuses active in main hand only").withStyle(ChatFormatting.GRAY));
         for (boolean physical : new boolean[]{true, false}) {
             boolean heading = false;
             for (Stat stat : Stat.values()) {
@@ -347,6 +359,12 @@ TECHNIQUE_DAMAGE(
             if(!hasRoll(data))continue;
             for(Stat stat:Stat.values())totals[stat.ordinal()]+=value(data,stat);
         }
+        ItemStack held=player.getMainHandItem();
+        if(weapon(held)){
+            if(roll&&ensureRoll(player,held))player.getInventory().setChanged();
+            var data=tag(held);
+            if(hasRoll(data))for(Stat stat:Stat.values())totals[stat.ordinal()]+=value(data,stat);
+        }
         for (Stat stat : Stat.values()) totals[stat.ordinal()] = Math.min(totals[stat.ordinal()], AccessoryBalance.cap(stat));
         return totals;
     }
@@ -365,6 +383,8 @@ TECHNIQUE_DAMAGE(
             if(!armor(stack)||stack.get(DataComponents.EQUIPPABLE).slot()!=slot)continue;
             var data=tag(stack);if(hasRoll(data))total+=value(data,stat);
         }
+        ItemStack held=player.getMainHandItem();
+        if(weapon(held)){var data=tag(held);if(hasRoll(data))total+=value(data,stat);}
         return Math.min(total, AccessoryBalance.cap(stat));
     }
     public static float multiplier(ServerPlayer player, Stat stat) { return 1f + total(player, stat) / 100f; }

@@ -918,12 +918,16 @@ public final class SpellVisuals {
                         if (!layeredDomain || stage != 1)
                             DomainVisuals.shell(pose, vertices, visual.start().subtract(frame.camera()), radius,
                                     visual.scale() < 0, fade * (stage > 2 ? .75f : 1), age, layeredDomain);
-                        if (visual.scale() < 0 && stage <= 2)
+                        if (visual.scale() < 0 && stage <= 2 && stage != 1)
                             DomainVisuals.shrineFloor(pose, vertices, visual.start().subtract(frame.camera()),
                                     radius, fade, layeredDomain);
                     }
                 });
         var shrines = domains.stream().filter(active -> active.effect().scale() < 0).toList();
+        var floors=shrines.stream().filter(a->a.effect().end().y-a.effect().start().y==1).toList();
+        if(!floors.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),PortalMaterials.SEALED_DOMAIN,(pose,vertices)->{
+            for(Active active:floors){var visual=active.effect();DomainVisuals.shrineFloor(pose,vertices,visual.start().subtract(frame.camera()),Math.abs(visual.scale()),1,true);}
+        });
         for (Active active : shrines) {
             var visual = active.effect();
             if (visual.end().y - visual.start().y != 1) continue;

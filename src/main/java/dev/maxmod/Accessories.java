@@ -178,7 +178,7 @@ public static void describe(
 ) {
     var stack = event.getItemStack();
 
-    if(AccessoryRolls.armor(stack)){
+    if(AccessoryRolls.armor(stack)||AccessoryRolls.weapon(stack)){
         AccessoryRolls.appendTooltip(stack,event.getToolTip());
         return;
     }
