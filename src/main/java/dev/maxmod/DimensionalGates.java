@@ -75,7 +75,7 @@ final class DimensionalGates {
         static Member load(CompoundTag t){var m=new Member(UUID.fromString(t.getStringOr("id","")));m.inside=t.getBooleanOr("inside",false);m.contribution=t.getBooleanOr("contribution",false);return m;}
     }
     private static final class Gate {
-        final UUID id;final Rank rank;final Environment env;final Variant variant;final BlockPos origin;final boolean simulated;
+        final UUID id;final Rank rank;final Environment env;final Variant variant;final BlockPos origin;boolean simulated;
         final long born; long expires,next,deadline; State state=State.OPEN; int slot=-1,stage=1,wave,rune;boolean puzzle;
         UUID owner; final Map<UUID,Member> members=new LinkedHashMap<>(); final Set<UUID> invites=new HashSet<>(),alive=new HashSet<>();
         Gate(UUID id,Rank rank,Environment env,Variant variant,BlockPos origin,boolean simulated,long born,long expires){this.id=id;this.rank=rank;this.env=env;this.variant=variant;this.origin=origin;this.simulated=simulated;this.born=born;this.expires=expires;}
@@ -144,11 +144,11 @@ final class DimensionalGates {
     private static int status(ServerPlayer p){var d=data(p.level());var g=memberGate(p);if(g==null){say(p,"No active instance. Open natural gates: "+d.gates.values().stream().filter(x->x.state==State.OPEN&&!x.simulated).count()+" · breaches: "+d.breaches+" · rewards: "+d.rewards.stream().filter(r->r.player.equals(p.getUUID())).count());
         say(p,"Gate dimension: "+(dungeon(p.level())==null?"MISSING":"loaded")+" · natural: "+GateBalance.NATURAL.get()+" · creative previews: "+GateBalance.CREATIVE_PREVIEW.get());
         say(p,"Natural check interval: "+GateBalance.INTERVAL.get()/20+"s · chance: "+Math.round(GateBalance.CHANCE.get()*100)+"% · next check in "+Math.max(0,Math.min(d.nextSpawn-now(p.level()),GateBalance.INTERVAL.get()))/20+"s");
-        if(p.level().dimension()!=Level.OVERWORLD)say(p,"Manifestation runs only in the Overworld.");else if(p.isCreative())say(p,"Creative: simulated gates only. /veil gate testmanifest tests placement immediately.");
+        if(p.level().dimension()!=Level.OVERWORLD)say(p,"Manifestation runs only in the Overworld.");else if(p.isCreative())say(p,"Creative: real gates can manifest; switch to Survival to enter. /veil gate simulate remains a test instance.");
         return 1;}say(p,label(g)+" · "+g.state+" · stage "+g.stage+" · wave "+g.wave+"/"+g.waves()+" · remaining "+g.alive.size());if(g.variant==Variant.UNSTABLE)say(p,"Collapse in "+Math.max(0,(g.deadline-now(p.level()))/20)+"s");if(g.variant==Variant.TREASURE&&!g.puzzle){String[] n={"red","blue","green"};say(p,"Runes: "+n[g.sequence(0)]+" → "+n[g.sequence(1)]+" → "+n[g.sequence(2)]+" · progress "+g.rune+"/3");}return 1;}
-    private static Gate nearest(ServerPlayer p,double radius){if(p.level().dimension()!=Level.OVERWORLD)return null;return data(p.level()).gates.values().stream().filter(g->g.simulated==p.isCreative()&&(!g.simulated||p.getUUID().equals(g.owner))&&g.state==State.OPEN&&g.origin.distSqr(p.blockPosition())<=radius*radius).min(Comparator.comparingDouble(g->g.origin.distSqr(p.blockPosition()))).orElse(null);}
-    private static int find(ServerPlayer p){var g=nearest(p,1024);if(g==null){say(p,"No open "+(p.isCreative()?"simulated":"natural")+" dimensional gate within 1024 blocks.");return 0;}say(p,label(g)+" at "+g.origin.getX()+", "+g.origin.getY()+", "+g.origin.getZ()+" · "+Math.round(Math.sqrt(g.origin.distSqr(p.blockPosition())))+" blocks");return 1;}
-    private static int enter(ServerPlayer p){var g=nearest(p,6);if(g==null){say(p,"Stand within six blocks of an open gate.");return 0;}if(p.isSpectator()||p.isCreative()!=g.simulated){say(p,"Natural gates require Survival; simulated gates require Creative.");return 0;}return begin(p,g);}
+    private static Gate nearest(ServerPlayer p,double radius){if(p.level().dimension()!=Level.OVERWORLD)return null;return data(p.level()).gates.values().stream().filter(g->(!g.simulated||p.isCreative()&&p.getUUID().equals(g.owner))&&g.state==State.OPEN&&g.origin.distSqr(p.blockPosition())<=radius*radius).min(Comparator.comparingDouble(g->g.origin.distSqr(p.blockPosition()))).orElse(null);}
+    private static int find(ServerPlayer p){var g=nearest(p,1024);if(g==null){say(p,"No open "+(p.isCreative()?"real or simulated":"natural")+" dimensional gate within 1024 blocks.");return 0;}say(p,label(g)+" at "+g.origin.getX()+", "+g.origin.getY()+", "+g.origin.getZ()+" · "+Math.round(Math.sqrt(g.origin.distSqr(p.blockPosition())))+" blocks");return 1;}
+    private static int enter(ServerPlayer p){var g=nearest(p,6);if(g==null){say(p,"Stand within six blocks of an open gate.");return 0;}if(p.isSpectator()||g.simulated&&!p.isCreative()){say(p,"Simulation requires Creative; real gates require Survival to enter.");return 0;}if(!g.simulated&&p.isCreative()){say(p,"Real gate located. Switch to Survival to enter and earn rewards.");return 0;}return begin(p,g);}
     static boolean wishGate(ServerPlayer p){
         if(p.isCreative()||p.isSpectator()||p.level().dimension()!=Level.OVERWORLD||memberGate(p)!=null||dungeon(p.level())==null)return false;
         var d=data(p.level());if(d.gates.size()>=100)return false;
@@ -165,7 +165,7 @@ final class DimensionalGates {
         var dir=Vec3.directionFromRotation(0,p.getYRot());var pos=BlockPos.containing(p.position().add(dir.scale(4)));
         pos=pos.atY(p.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ()));
         if(!safe(p.level(),pos)){say(p,"Choose a flat open spot for the preview.");return 0;}
-        var g=new Gate(UUID.randomUUID(),rank,env,v,pos,true,now(p.level()),now(p.level())+12000);g.owner=p.getUUID();d.gates.put(g.id,g);d.setDirty();say(p,"Simulated portal spawned. Right-click the ground at its base or /veil gate enter.");return 1;
+        var g=new Gate(UUID.randomUUID(),rank,env,v,pos,false,now(p.level()),now(p.level())+GateBalance.LIFETIME.get());d.gates.put(g.id,g);d.setDirty();say(p,"Real dimensional gate spawned. Enter in Survival; /veil gate find locates it.");return 1;
     }
     private static int simulate(ServerPlayer p,Rank rank,Environment env,Variant v){if(p.level().dimension()!=Level.OVERWORLD||memberGate(p)!=null||!p.isCreative()||p.isSpectator()){say(p,"Start a simulation in the Overworld, outside any instance.");return 0;}var d=data(p.level());if(d.gates.size()>=100)return 0;var g=new Gate(UUID.randomUUID(),rank,env,v,p.blockPosition(),true,now(p.level()),Long.MAX_VALUE);d.gates.put(g.id,g);d.setDirty();if(begin(p,g)==0){d.gates.remove(g.id);d.setDirty();return 0;}return 1;}
     private static int begin(ServerPlayer p,Gate g){if(!g.simulated&&(UtilityMagic.combatTagged(p)||ClosedDomains.locked(p)||TemporalMagic.frozen(p)||p.isPassenger()||p.isSleeping())){say(p,"Cannot enter a gate while restrained or in combat.");return 0;}var source=p.level();var d=data(source);var room=dungeon(source);if(room==null||memberGate(p)!=null||d.nextSlot>=MAX_SLOT||g.state!=State.OPEN){say(p,"Instance unavailable.");return 0;}g.owner=p.getUUID();g.slot=d.nextSlot++;g.members.put(p.getUUID(),new Member(p.getUUID()));g.state=State.PREPARING;g.next=now(source)+GateBalance.PREPARE.get();g.deadline=now(source)+GateBalance.UNSTABLE.get();build(room,g);d.setDirty();if(!transfer(p,room,entry(g))){g.members.clear();g.state=State.FAILED;d.setDirty();say(p,"Gate travel blocked.");return 0;}say(p,label(g)+" · /veil gate status, exit. Rewards are in the Matrix. "+(g.variant==Variant.TREASURE?"Solve the rune sequence before the guardian.":"Waves begin after preparation."));return 1;}
@@ -228,9 +228,11 @@ final class DimensionalGates {
         // Separate non-rewarding preview schedule for solo creative development.
         if(GateBalance.CREATIVE_PREVIEW.get()&&now%GateBalance.PREVIEW_INTERVAL.get()==0&&d.gates.size()<100)for(var p:home.players()){
             if(!p.isCreative()||p.isSpectator()||!p.isAlive()||memberGate(p)!=null||hasPreview(p,d,128))continue;
-            if(manifest(home,p,d,now,true))break;
+            if(d.gates.values().stream().filter(g->!g.simulated&&!g.finished()).count()>=GateBalance.LIMIT.get())break;
+            if(manifest(home,p,d,now,false))break;
         }
-        for(var g:List.copyOf(d.gates.values())){if(g.state==State.OPEN){if(now>=g.expires){if(g.simulated)d.gates.remove(g.id);else {g.state=State.BREACH;g.expires=now+2400;d.breaches++;}d.setDirty();continue;}if(now%10==0&&home.hasChunkAt(g.origin)){var at=Vec3.atBottomCenterOf(g.origin);MagicNetwork.effect(home,MagicNetwork.Effect.GATE_PORTAL,at,at.add(0,3,0),~(g.variant==Variant.RED?0xf1415b:g.env.color),1+g.rank.ordinal()*.12f);}continue;}
+        for(var g:List.copyOf(d.gates.values())){if(g.state==State.OPEN){
+            if(g.simulated){g.simulated=false;g.owner=null;g.expires=now+GateBalance.LIFETIME.get();d.setDirty();}if(now>=g.expires){if(g.simulated)d.gates.remove(g.id);else {g.state=State.BREACH;g.expires=now+2400;d.breaches++;}d.setDirty();continue;}if(now%10==0&&home.hasChunkAt(g.origin)){var at=Vec3.atBottomCenterOf(g.origin);MagicNetwork.effect(home,MagicNetwork.Effect.GATE_PORTAL,at,at.add(0,3,0),~(g.variant==Variant.RED?0xf1415b:g.env.color),1+g.rank.ordinal()*.12f);}continue;}
             if(g.state==State.BREACH){
                 if(now>=g.expires||g.wave>0&&g.alive.isEmpty()){discard(home,g);d.gates.remove(g.id);d.setDirty();continue;}
                 if(g.wave==0&&home.hasChunkAt(g.origin)&&home.players().stream().anyMatch(p->p.blockPosition().distSqr(g.origin)<64*64)){
@@ -254,14 +256,14 @@ final class DimensionalGates {
         if(now%20==0)for(var p:List.copyOf(room.players()))if(memberGate(p)==null){var pos=home.getRespawnData().pos();transfer(p,home,Vec3.atBottomCenterOf(pos.above()));}
     }
     private static boolean hasPreview(ServerPlayer p,Ledger d,double radius){
-        return d.gates.values().stream().anyMatch(g->g.simulated&&g.state==State.OPEN&&p.getUUID().equals(g.owner)&&g.origin.distSqr(p.blockPosition())<=radius*radius);
+        return d.gates.values().stream().anyMatch(g->g.state==State.OPEN&&(!g.simulated||p.getUUID().equals(g.owner))&&g.origin.distSqr(p.blockPosition())<=radius*radius);
     }
     private static int testManifest(ServerPlayer p){
         if(p.level().dimension()!=Level.OVERWORLD||memberGate(p)!=null){say(p,"Test manifestation in the Overworld, outside a dungeon.");return 0;}
         if(dungeon(p.level())==null){say(p,"Gate dimension is missing. Check the dimension resource files and latest.log.");return 0;}
-        var d=data(p.level());if(hasPreview(p,d,128)){say(p,"A simulated portal already exists nearby.");return find(p);}
+        var d=data(p.level());if(hasPreview(p,d,128)){say(p,"A portal already exists nearby.");return find(p);}
         if(d.gates.size()>=100){say(p,"Gate ledger capacity reached.");return 0;}
-        if(manifest(p.level(),p,d,now(p.level()),true))return 1;
+        if(manifest(p.level(),p,d,now(p.level()),false))return 1;
         say(p,"No suitable loaded surface found in 40 placement attempts. Try a flat open Overworld area.");return 0;
     }
     private static boolean manifest(ServerLevel home,ServerPlayer p,Ledger d,long now,boolean simulated){

@@ -96,64 +96,64 @@ public final class MaxMod {
                     .addAttributeModifier(Attributes.ATTACK_SPEED, id("black_flash_focus"), .08,
                             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     private static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, ID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, "veil");
     public static final java.util.function.Supplier<EntityType<VeilEcho>> VEIL_ECHO =
             ENTITIES.register("veil_echo", () -> EntityType.Builder.of(VeilEcho::new, MobCategory.MONSTER)
-                    .sized(.60f,1.95f).noLootTable().clientTrackingRange(8).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,id("veil_echo"))));
+                    .sized(.60f,1.95f).noLootTable().clientTrackingRange(8).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,entityId("veil_echo"))));
     public static final java.util.function.Supplier<EntityType<ParallaxKeeper>> PARALLAX_KEEPER =
             ENTITIES.register("parallax_keeper", () -> EntityType.Builder.of(ParallaxKeeper::new, MobCategory.MONSTER)
-                    .sized(.8f, 2.55f).fireImmune().clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id("parallax_keeper"))));
+                    .sized(.8f, 2.55f).fireImmune().clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, entityId("parallax_keeper"))));
     public static final java.util.function.Supplier<EntityType<GravityGuardian>> GRAVITY_GUARDIAN =
             ENTITIES.register("gravity_guardian", () -> EntityType.Builder.of(GravityGuardian::new, MobCategory.MONSTER)
-                    .sized(.8f,2.55f).noLootTable().clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,id("gravity_guardian"))));
+                    .sized(.8f,2.55f).noLootTable().clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,entityId("gravity_guardian"))));
     public static final java.util.function.Supplier<EntityType<ShadowClone>> SHADOW_CLONE =
             ENTITIES.register("shadow_clone", () -> EntityType.Builder.of(ShadowClone::new, MobCategory.MISC)
                     .sized(.6f, 1.8f).clientTrackingRange(8).build(net.minecraft.resources.ResourceKey.create(
-                            net.minecraft.core.registries.Registries.ENTITY_TYPE, id("shadow_clone"))));
+                            net.minecraft.core.registries.Registries.ENTITY_TYPE, entityId("shadow_clone"))));
     public static final java.util.function.Supplier<EntityType<TempestAvatar>> TEMPEST_AVATAR =
             ENTITIES.register("tempest_avatar", () -> EntityType.Builder.of(TempestAvatar::new, MobCategory.MONSTER)
                     .sized(.8f, 2.55f).noLootTable().clientTrackingRange(10)
                     .build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
-                            id("tempest_avatar"))));
+                            entityId("tempest_avatar"))));
     public static final java.util.function.Supplier<EntityType<StormGuardian>> STORM_GUARDIAN =
             ENTITIES.register("storm_guardian", () -> EntityType.Builder.of(StormGuardian::new, MobCategory.MONSTER)
                     .sized(.76f, 2.42f).noLootTable().clientTrackingRange(10)
                     .build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
-                            id("storm_guardian"))));
+                            entityId("storm_guardian"))));
     public static final java.util.function.Supplier<EntityType<CentipedeSpawn>> CENTIPEDE_SPAWN =
             ENTITIES.register("centipede_spawn", () -> EntityType.Builder.of(CentipedeSpawn::new, MobCategory.MONSTER)
                     .sized(1.4f, .95f).noLootTable().clientTrackingRange(10)
                     .build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
-                            id("centipede_spawn"))));
+                            entityId("centipede_spawn"))));
     public static final java.util.function.Supplier<EntityType<FlameAvatarMob>> FLAME_AVATAR =
             ENTITIES.register("flame_avatar", () -> EntityType.Builder.of(FlameAvatarMob::new, MobCategory.MONSTER)
                     .sized(.8f, 2.55f).fireImmune().noLootTable().clientTrackingRange(10)
                     .build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
-                            id("flame_avatar"))));
+                            entityId("flame_avatar"))));
     public static final java.util.function.Supplier<EntityType<TrainingDummy>> TRAINING_DUMMY =
             ENTITIES.register("training_dummy", () -> EntityType.Builder.of(TrainingDummy::new, MobCategory.MISC)
                     .sized(.62f, 1.82f).fireImmune().noLootTable().clientTrackingRange(8).build(net.minecraft.resources.ResourceKey.create(
-                            net.minecraft.core.registries.Registries.ENTITY_TYPE, id("training_dummy"))));
+                            net.minecraft.core.registries.Registries.ENTITY_TYPE, entityId("training_dummy"))));
     public static final java.util.function.Supplier<EntityType<ZangetsuSpirit>> ZANGETSU =
             ENTITIES.register("zangetsu_spirit", () -> EntityType.Builder.of(ZangetsuSpirit::new, MobCategory.MONSTER)
                     .sized(.70f, 2.20f).noLootTable().clientTrackingRange(9)
-                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, id("zangetsu_spirit"))));
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, entityId("zangetsu_spirit"))));
     public static final java.util.function.Supplier<EntityType<ZangetsuSpirit>> INNER_HOLLOW =
             ENTITIES.register("inner_hollow", () -> EntityType.Builder.of(ZangetsuSpirit::new, MobCategory.MONSTER)
                     .sized(.72f, 2).noLootTable().clientTrackingRange(9)
-                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, id("inner_hollow"))));
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, entityId("inner_hollow"))));
     public static final java.util.function.Supplier<EntityType<ZangetsuSpirit>> COMBINED_ZANPAKUTO_SPIRIT =
             ENTITIES.register("combined_zanpakuto_spirit", () -> EntityType.Builder.of(ZangetsuSpirit::new, MobCategory.MONSTER)
                     .sized(.75f, 2.15f).noLootTable().clientTrackingRange(9)
-                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, id("combined_zanpakuto_spirit"))));
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, entityId("combined_zanpakuto_spirit"))));
     public static final java.util.function.Supplier<EntityType<QuincyAscendant>> QUINCY_ASCENDANT =
             ENTITIES.register("quincy_ascendant", () -> EntityType.Builder.of(QuincyAscendant::new, MobCategory.MONSTER)
                     .sized(.66f, 2.02f).noLootTable().clientTrackingRange(10)
-                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, id("quincy_ascendant"))));
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, entityId("quincy_ascendant"))));
     public static final java.util.function.Supplier<EntityType<RogueNinja>> ROGUE_NINJA =
             ENTITIES.register("rogue_ninja", () -> EntityType.Builder.of(RogueNinja::new, MobCategory.MONSTER)
                     .sized(.6f, 1.95f).noLootTable().clientTrackingRange(10)
-                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, id("rogue_ninja"))));
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, entityId("rogue_ninja"))));
     private static final Map<BankaiRelics.Kind, java.util.function.Supplier<EntityType<BankaiCaptain>>> BANKAI_CAPTAINS =
             new EnumMap<>(BankaiRelics.Kind.class);
     public static EntityType<BankaiCaptain> bankaiCaptainType(BankaiRelics.Kind kind) { return BANKAI_CAPTAINS.get(kind).get(); }
@@ -372,13 +372,13 @@ public final class MaxMod {
             BANKAI_CAPTAINS.put(kind, ENTITIES.register(kind.captainId(), () -> EntityType.Builder.<BankaiCaptain>of(
                     (type, level) -> new BankaiCaptain(type, level, kind), MobCategory.MONSTER)
                     .sized(.66f, 1.95f).noLootTable().clientTrackingRange(10)
-                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, id(kind.captainId())))));
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, entityId(kind.captainId())))));
             BANKAI_MEDALLIONS.put(kind, ITEMS.registerItem(kind.itemId(),
                     props -> new BankaiMedallionItem(props, kind), props -> props.stacksTo(1)));
         }
         for (HollowMob.Kind kind : HollowMob.Kind.values()) {
             HOLLOWS.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<HollowMob>of(HollowMob::new, MobCategory.MONSTER)
-                    .sized(kind.width, kind.height).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id(kind.id)))));
+                    .sized(kind.width, kind.height).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, entityId(kind.id)))));
             var item = ITEMS.registerSimpleItem(kind.drop);
             HOLLOW_DROPS.put(kind, item);
             MATERIALS.add(item);
@@ -512,7 +512,8 @@ public final class MaxMod {
         for(var register:java.util.List.<DeferredRegister<?>>of(BLOCKS,ITEMS,EFFECTS,ENTITIES,STRUCTURES,SOUNDS,BLOCK_ENTITIES,CREATIVE_TABS,Accessories.TYPES,MatrixStorage.TYPES)){
             for(var entry:register.getEntries()){
                 var original=entry.getId();
-                register.addAlias(Identifier.fromNamespaceAndPath("veil",original.getPath()),original);
+                String alias=original.getNamespace().equals("veil")?ID:"veil";
+                register.addAlias(Identifier.fromNamespaceAndPath(alias,original.getPath()),original);
             }
         }
         BLOCKS.register(bus);
@@ -752,6 +753,8 @@ public final class MaxMod {
                 TemporalMagic.sync(event.getEntity()));
 
     }
+
+    public static Identifier entityId(String path){return Identifier.fromNamespaceAndPath("veil",path);}
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(ID, path);

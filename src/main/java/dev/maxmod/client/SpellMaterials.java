@@ -47,7 +47,7 @@ final class SpellMaterials {
             }
         });
         var furnace=surfaces.stream().filter(surface->switch(surface.effect().effect()){
-            case FUGA_CHARGE,FUGA_ARROW,FUGA_IMPACT -> true;
+            case FUGA_CHARGE,FUGA_ARROW,FUGA_IMPACT,HEIAN_FURNACE_CHARGE -> true;
             default -> false;
         }).toList();
         if(!furnace.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.FUGA,(pose,out)->{
@@ -210,11 +210,12 @@ final class SpellMaterials {
             }
             return;
         }
-        if (effect == MagicNetwork.Effect.FUGA_CHARGE || effect == MagicNetwork.Effect.FUGA_IMPACT
+        if (effect == MagicNetwork.Effect.FUGA_CHARGE || effect == MagicNetwork.Effect.HEIAN_FURNACE_CHARGE || effect == MagicNetwork.Effect.FUGA_IMPACT
                 || effect == MagicNetwork.Effect.ELEMENTAL_BURST) {
-            boolean charging = effect == MagicNetwork.Effect.FUGA_CHARGE;
+            boolean supreme=effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE;
+            boolean charging = effect == MagicNetwork.Effect.FUGA_CHARGE||supreme;
             boolean black = surface.effect().scale() < 0;
-            double strength = charging ? Math.abs(surface.effect().scale()) : Math.min(1, clock / 14);
+            double strength = charging ? Math.abs(surface.effect().scale())*(supreme?1.5:1) : Math.min(1, clock / 14);
             double radius = charging ? 1.08 + strength * 1.52 : .32 + strength * Math.abs(surface.effect().scale()) * .58;
             Vec3 ground = charging ? start.subtract(end.subtract(start).normalize().scale(.54)).add(0, -1.27, 0) : start;
             if (charging) {
@@ -224,7 +225,7 @@ final class SpellMaterials {
                 fugaHead(pose, out, start.add(direction.scale(.74 + strength * 1.67)), direction,
                         right, right.cross(direction), .34 + strength * .86, clock, surface.opacity(), black);
             }
-            for (int i = 0; i < (charging ? 28 : 32); i++) {
+            for (int i = 0; i < (charging ? (supreme?42:28) : 32); i++) {
                 double angle = i * 2.39996 + clock * (.084 + i % 3 * .028);
                 Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle)), tangent = radial.cross(UP);
                 double orbit = radius * (.66 + (i % 5) * .085);

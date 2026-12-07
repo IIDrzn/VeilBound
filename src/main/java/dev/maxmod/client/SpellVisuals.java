@@ -766,8 +766,7 @@ public final class SpellVisuals {
             if ((visual.effect() == MagicNetwork.Effect.FUGA_CHARGE||visual.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE)
                     && game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster) {
                 Vec3 aim = caster.getViewVector(partial);
-                boolean supreme=visual.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE;
-                Vec3 at = caster.getEyePosition(partial).add(0, supreme?-.48:-.24, 0).add(aim.scale(supreme?.72:.54));
+                Vec3 at = caster.getEyePosition(partial).add(0, -.24, 0).add(aim.scale(.54));
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(aim), visual.source(), visual.scale());
             }
             if (visual.effect() == MagicNetwork.Effect.FUGA_ARROW) {
@@ -2170,14 +2169,14 @@ public final class SpellVisuals {
             case HEIAN_CLEAVE -> {
                 double r=Math.abs(visual.scale()),t=Math.clamp((time+1)/8,0,1);
                 if(visual.scale()<0)HeianVisuals.web(out,start,forward,r,t,fade);
-                else for(int i=0;i<7;i++){
-                    double a=i*Math.TAU/7;Vec3 axis=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
-                    Vec3 cross=forward.cross(axis).normalize();
-                    Vec3 c=start.add(forward.scale((i%3-1)*.32));
-                    HeianVisuals.flatCut(out,c,axis,cross,r*(.55+.45*t),.13+.12*t,fade);
+                else for(int i=-2;i<=2;i++){
+                    double extent=r*(.55+.45*t),offset=i*extent*.36;
+                    double half=extent*(1-.10*Math.abs(i));
+                    HeianVisuals.flatCut(out,start.add(up.scale(offset)),side,up,half,.095+.045*t,fade);
+                    HeianVisuals.flatCut(out,start.add(side.scale(offset)).add(forward.scale(.018)),up,side,half,.095+.045*t,fade);
                 }
             }
-            case HEIAN_FURNACE_CHARGE -> {} // No duplicate charge mesh.
+            case HEIAN_FURNACE_CHARGE -> furnace(pose,out,visual,start,end,forward,side,up,time,fade);
             case HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);
             case HEIAN_STATE -> {}
             case CURSED_SLASH -> {
@@ -3714,8 +3713,9 @@ public final class SpellVisuals {
             }
             return;
         }
-        boolean charging = visual.effect() == MagicNetwork.Effect.FUGA_CHARGE;
-        double progress = Math.abs(visual.scale());
+        boolean supreme=visual.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE;
+        boolean charging = visual.effect() == MagicNetwork.Effect.FUGA_CHARGE||supreme;
+        double progress = Math.abs(visual.scale())*(supreme?1.5:1);
         Vec3 tip = charging ? start.add(forward.scale(.74 + progress * 1.67)) : end;
         Vec3 tail = charging ? start.subtract(forward.scale(.43)) : start.subtract(forward.scale(.55));
         tubeStroke(pose, out, tail, tip, .13 + progress * .09, 0, ember);

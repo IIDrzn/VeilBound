@@ -8,7 +8,7 @@ final class HeianVisuals {
     private static final Vec3 UP=new Vec3(0,1,0);
     private HeianVisuals(){}
     static boolean supports(MagicNetwork.Effect effect){return switch(effect){
-        case HEIAN_FURNACE_CHARGE,HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT -> true;
+        case HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT -> true;
         default -> false;
     };}
     private static int tint(int rgb,float a){return (Math.round(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}

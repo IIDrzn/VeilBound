@@ -24,8 +24,7 @@ final class FurnaceMagic {
     static void charge(ServerPlayer player, int elapsed, boolean black) {
         if (elapsed % 3 != 0) return;
         Vec3 aim = player.getLookAngle();
-        boolean supreme=HeianSupreme.active(player);
-        Vec3 from = player.getEyePosition().add(0, supreme?-.48:-.24, 0).add(aim.scale(supreme?.72:.54));
+        Vec3 from = player.getEyePosition().add(0, -.24, 0).add(aim.scale(.54));
         float progress = Math.max(.001f, elapsed / (float) Spell.FUGA_WINDUP);
         cue(player, HeianSupreme.active(player)?MagicNetwork.Effect.HEIAN_FURNACE_CHARGE:MagicNetwork.Effect.FUGA_CHARGE, from, from.add(aim), black?-progress:progress);
         if(elapsed<=3)player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Open."),true);

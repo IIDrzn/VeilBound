@@ -956,6 +956,7 @@ final class MagicCasting {
                 || phase == MagicNetwork.CastPhase.CHANNEL) AccessoryEffects.endWindup(player, spell);
         if(spell!=Spell.BLACK_FLASH&&(phase==MagicNetwork.CastPhase.START||phase==MagicNetwork.CastPhase.CHARGE
                 ||phase==MagicNetwork.CastPhase.CHANNEL||phase==MagicNetwork.CastPhase.RELEASE))FightingStyles.interrupt(player);
+        if(phase==MagicNetwork.CastPhase.RELEASE)AbilityTitles.release(player,spell);
         SpellReplay.pose(player, spell, phase);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
                 new MagicNetwork.Cast(player.getId(), spell.ordinal(), phase, elapsed));
