@@ -74,7 +74,12 @@ final class FightingStyles {
                 &&ClosedDomains.barrier(p.level(),eye,near)==null;
     }
     static void gate(AttackEntityEvent e){
-        if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target)||!eligible(p))return;
+        if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target))return;
+        if(!eligible(p)){
+            var prior=STATES.get(p);
+            if(prior!=null&&prior.level==p.level()&&p.level().getGameTime()<prior.readyAt)e.setCanceled(true);
+            return;
+        }
         if(!ready(p)){e.setCanceled(true);return;}
         if(!reachable(p,target)){e.setCanceled(true);return;}
         State s=state(p);long now=p.level().getGameTime();

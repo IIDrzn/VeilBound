@@ -950,6 +950,93 @@
       },
       "type": "cube",
       "uuid": "74a00000-0000-4000-8000-000000000023"
+    },
+    {
+      "name": "optional_preview_sword",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "from": [
+        5,
+        10,
+        -14
+      ],
+      "to": [
+        7,
+        12,
+        -2
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        6,
+        12,
+        -2
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": null
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": null
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": null
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": null
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": null
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": null
+        }
+      },
+      "type": "cube",
+      "uuid": "74a00000-0000-4000-8000-999999999999",
+      "visibility": false,
+      "export": false
     }
   ],
   "outliner": [
@@ -1096,7 +1183,9 @@
                   "isOpen": true,
                   "locked": false,
                   "visibility": true,
-                  "children": []
+                  "children": [
+                    "74a00000-0000-4000-8000-999999999999"
+                  ]
                 }
               ]
             }

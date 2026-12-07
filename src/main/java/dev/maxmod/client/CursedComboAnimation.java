@@ -64,10 +64,13 @@ public final class CursedComboAnimation {
         stack.mulPose(Axis.YP.rotationDegrees(Mth.wrapDegrees(rot[1])*w*side));
     }
     static void trail(PoseStack stack,SubmitNodeCollector collector,ModelPart limb,MagicClient.StylePose p,boolean kick){
+        trail(stack,collector,limb,p,kick,true);
+    }
+    private static void trail(PoseStack stack,SubmitNodeCollector collector,ModelPart limb,MagicClient.StylePose p,boolean kick,boolean meshBend){
         float t=p.progress(),w=p.weight()*Mth.sin(Mth.PI*Mth.clamp((t-.08f)/.66f,0,1));
         if(w<.005f)return;
         stack.pushPose();limb.translateAndRotate(stack);
-        if(CombatAnimationLibrary.heldBendEnabled(limb)){
+        if(meshBend&&CombatAnimationLibrary.heldBendEnabled(limb)){
             float angle=BendAttachments.actualAngle(limb);
             stack.translate(0,kick?.375:.25,0);
             stack.mulPose(Axis.XP.rotation(angle));
@@ -124,7 +127,7 @@ public final class CursedComboAnimation {
                 ||!game.player.getOffhandItem().isEmpty())return;
         boolean right=arm.x<0;
         boolean main=right==(game.player.getMainArm()==HumanoidArm.RIGHT);
-        if(p.style()==FightingStyle.GHOUL&&p.step()>=2||main==mainLimb(p))trail(stack,collector,arm,p,false);
+        if(p.style()==FightingStyle.GHOUL&&p.step()>=2||main==mainLimb(p))trail(stack,collector,arm,p,false,false);
     }
     static boolean mainLimb(MagicClient.StylePose p){
         return CombatAnimationLibrary.clip(p.style(),p.step()).primary();

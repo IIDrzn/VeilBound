@@ -14,9 +14,14 @@ public final class CombatMastery {
     static int xp(ServerPlayer p,FightingStyle style){return Math.clamp(Spellbook.data(p).getCompoundOrEmpty(KEY).getIntOr(style.id,0),0,1000);}
     static int level(ServerPlayer p,FightingStyle style){return xp(p,style)/10;}
     static boolean legitimate(ServerPlayer p,LivingEntity target){
-        return !p.isCreative()&&!p.isSpectator()&&target!=p&&CombatInteractions.hostile(p,target)
-            &&(target instanceof Enemy||target instanceof ServerPlayer other&&!other.isCreative()&&!other.isSpectator()
-               ||target instanceof net.minecraft.world.entity.Mob mob&&mob.getTarget()==p);
+        if(p.isCreative()||p.isSpectator()||target==p||p.isAlliedTo(target)||target instanceof TrainingDummy)return false;
+        if(target instanceof ServerPlayer other)
+            return !other.isCreative()&&!other.isSpectator()&&CombatInteractions.hostile(p,other);
+        // CombatInteractions.hostile intentionally only recognizes explicit
+        // supernatural clash participants. Vanilla hostile mobs must also
+        // qualify for mastery, including a lethal hit that has just landed.
+        return target instanceof Enemy||CombatInteractions.hostile(p,target)
+            ||target instanceof net.minecraft.world.entity.Mob mob&&mob.getTarget()==p;
     }
     static void grant(ServerPlayer p,FightingStyle style,int amount){
         if(p.isCreative()||p.isSpectator()||amount<=0)return;

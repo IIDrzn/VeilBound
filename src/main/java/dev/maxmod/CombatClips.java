@@ -70,10 +70,25 @@ public final class CombatClips {
         }
         return Map.copyOf(out);
     }
+    private static void validateBuiltin(Map<String,Clip> clips){
+        for(String style:new String[]{"unarmed","cursed_energy","ghoul","swordsmanship"}){
+            var routes=new HashMap<String,Integer>();int count=0,normal=0;
+            for(var entry:clips.entrySet())if(entry.getKey().startsWith(style+"_")){
+                count++;var clip=entry.getValue();routes.merge(clip.route(),1,Integer::sum);
+                if(clip.route().equals("normal"))normal++;
+            }
+            if(count<8||normal<2||!clips.containsKey(style+"_1")||!clips.get(style+"_1").route().equals("normal"))
+                throw new IllegalArgumentException("Invalid normal combat chain "+style);
+            for(int i=1;i<=count;i++)if(!clips.containsKey(style+"_"+i))throw new IllegalArgumentException("Noncontiguous combat clip IDs "+style);
+            for(String route:new String[]{"alternate_opener","dodge_counter","aerial","extension","alternate_finisher","signature"})
+                if(routes.getOrDefault(route,0)!=1)throw new IllegalArgumentException("Invalid route "+style+"/"+route);
+        }
+    }
     private static Map<String,Clip> loadBuiltin(){
         try(var input=CombatClips.class.getClassLoader().getResourceAsStream(PATH)){
             if(input==null)throw new IOException(PATH);
-            return read(new InputStreamReader(input,StandardCharsets.UTF_8));
+            var clips=read(new InputStreamReader(input,StandardCharsets.UTF_8));
+            validateBuiltin(clips);return clips;
         }catch(IOException|RuntimeException ex){throw new IllegalStateException("Invalid built-in combat animation data",ex);}
     }
 }
