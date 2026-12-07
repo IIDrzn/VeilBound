@@ -147,7 +147,7 @@ final class CursedMagic {
         Vec3 away = center.subtract(player.getEyePosition()).normalize()
                 .yRot((player.getRandom().nextFloat() - .5f) * 1.7f)
                 .xRot((player.getRandom().nextFloat() - .5f) * .95f);
-        MagicNetwork.effect(player, MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
+        MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_CLEAVE:MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
                 Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?3:1));
         if(supreme&&player.mayBuild()){
             BlockPos foot=target.blockPosition().below();
@@ -175,7 +175,7 @@ final class CursedMagic {
             Vec3 domain=ClosedDomains.barrier(player.level(),start,end);if(domain!=null)end=domain;
         }else end=player.mayBuild()&&!precise?FracturedTerrain.beam(player,start,desired,13).end():AdvancedMagic.traceAttack(player,start,desired);
         if (start.distanceToSqr(end) < .10) return false;
-        MagicNetwork.effect(player, MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?13:awakened?4.0f:3.25f);
+        MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?13:awakened?4.0f:3.25f);
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(supreme?6:awakened?2.6:2.2),
                 victim -> AdvancedMagic.canHit(player, victim))) {
             double width = supreme?5:precise?.72:1.7;

@@ -26,7 +26,7 @@ final class FurnaceMagic {
         Vec3 aim = player.getLookAngle();
         Vec3 from = player.getEyePosition().add(0, -.24, 0).add(aim.scale(.54));
         float progress = Math.max(.001f, elapsed / (float) Spell.FUGA_WINDUP);
-        cue(player, MagicNetwork.Effect.FUGA_CHARGE, from, from.add(aim), black ? -progress : progress*(HeianSupreme.active(player)?2.5f:1));
+        cue(player, HeianSupreme.active(player)?MagicNetwork.Effect.HEIAN_FURNACE_CHARGE:MagicNetwork.Effect.FUGA_CHARGE, from, from.add(aim), black?-progress:progress);
         if (elapsed % 24 == 0) player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT,
                 SoundSource.PLAYERS, .9f, .66f + elapsed * .008f);
     }
@@ -80,7 +80,7 @@ final class FurnaceMagic {
                 hit = true;
             }
         }
-        cue(player, MagicNetwork.Effect.FUGA_ARROW, from, impact, arrow.black?-1:arrow.supreme?3:1);
+        cue(player, arrow.supreme?MagicNetwork.Effect.HEIAN_FURNACE_SHOT:MagicNetwork.Effect.FUGA_ARROW, from, impact, arrow.black?-1:arrow.supreme?3:1);
         if (!hit && arrow.segments > 1) {
             SHOTS.put(player, new Arrow(arrow.level, end, arrow.direction, arrow.segments - 1,
                     arrow.black, arrow.shrineAwakened,arrow.supreme,arrow.contact));
@@ -94,7 +94,7 @@ final class FurnaceMagic {
         ServerLevel level = player.level();
         if (CurtainVeils.noMagic(level, center)) return;
         int radius = supreme?48:awakened?28:24;
-        cue(player, MagicNetwork.Effect.FUGA_IMPACT, center, center.add(0, supreme?84:44, 0), (black ? -1 : 1) * (radius + 2));
+        cue(player, supreme?MagicNetwork.Effect.HEIAN_FURNACE_IMPACT:MagicNetwork.Effect.FUGA_IMPACT, center, center.add(0, supreme?84:44, 0), (black ? -1 : 1) * (radius + 2));
         level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 3.0f, .51f);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 1, center.z, 42, 4, 2, 4, .09);

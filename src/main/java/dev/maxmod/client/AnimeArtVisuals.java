@@ -132,6 +132,7 @@ final class AnimeArtVisuals {
             Vec3 tip=windTip(visual,start,end);
             return beamVolumeWeight(start,tip);
         }
+        if(e==MagicNetwork.Effect.HEIAN_SLASH||e==MagicNetwork.Effect.HEIAN_CLEAVE||e==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||e==MagicNetwork.Effect.HEIAN_FURNACE_SHOT||e==MagicNetwork.Effect.HEIAN_FURNACE_IMPACT)return 1;
         if(e==MagicNetwork.Effect.FUGA_IMPACT)
             return .20f+.80f*beamVolumeWeight(start,start.add(0,Math.max(.2,31*clamp(age/13d,0,1)),0));
         return switch(e){

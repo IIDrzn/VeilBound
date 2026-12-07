@@ -46,6 +46,11 @@ final class SpellMaterials {
                 }
             }
         });
+        var supreme=surfaces.stream().filter(surface->HeianVisuals.supports(surface.effect().effect())).toList();
+        if(!supreme.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
+            var writer=new SpellSurfaces.Writer(pose,out,0);
+            for(Surface surface:supreme)HeianVisuals.material(writer,surface,camera);
+        });
         var wind = surfaces.stream().filter(surface -> WindSurfaces.supports(surface.effect().effect()) && !WindSurfaces.steam(surface.effect().effect()) && !WindSurfaces.water(surface.effect())).toList();
         if (!wind.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.WIND, (pose, out) -> {
             for (Surface surface : wind) WindSurfaces.world(pose, out, surface, camera);

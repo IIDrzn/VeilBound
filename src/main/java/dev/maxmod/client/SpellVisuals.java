@@ -320,6 +320,11 @@ public final class SpellVisuals {
             case HEIAN_STATE -> 0;
             case HEIAN_RISE -> 160;
             case HEIAN_AURA -> 18;
+            case HEIAN_SLASH -> 34;
+            case HEIAN_CLEAVE -> 24;
+            case HEIAN_FURNACE_CHARGE -> 10;
+            case HEIAN_FURNACE_SHOT -> 5;
+            case HEIAN_FURNACE_IMPACT -> 80;
             case INFINITY_INTERCEPT -> 17;
             case CURSED_SWAP -> 9;
             case DOMAIN_GATHER -> (int) Math.ceil(visual.end().y - visual.start().y);
@@ -376,7 +381,7 @@ public final class SpellVisuals {
             for(int i=0;i<EFFECTS.size();i++){Active prior=EFFECTS.get(i);if(prior.effect().effect()==visual.effect()&&prior.effect().start().distanceToSqr(visual.start())<.01){EFFECTS.set(i,new Active(visual,prior.startedAt(),now,duration,visual.start()));return;}}
         }
         if (visual.source() != -1 && switch (visual.effect()) {
-            case HEIAN_AURA, DIVINE_CHARGE, ROSE_AURA, DIVINE_SCYTHE, SUPER_PLANET, DRAGON_SUMMON, DRAGON_WISH, BLOOD_BEAM, HOLLOW_AURA, MUGETSU_CHARGE, BLACK_WHIP, CERO_CHARGE, GRAN_CHARGE,
+            case HEIAN_AURA, HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, DIVINE_CHARGE, ROSE_AURA, DIVINE_SCYTHE, SUPER_PLANET, DRAGON_SUMMON, DRAGON_WISH, BLOOD_BEAM, HOLLOW_AURA, MUGETSU_CHARGE, BLACK_WHIP, CERO_CHARGE, GRAN_CHARGE,
                     KI_CHARGE, SPIRIT_ORB, DISK_CHARGE, KI_DISK, BALA, SAIYAN_AURA,
                     BLUE_ORB, DANKU_WALL, DRAGON_CHARGE, WATER_CAGE, SWAP_DECOY, SAIYAN_CHARGE,
                     SPECIAL_CHARGE, PETAL_CHARGE, CROSS_CHARGE, FINAL_EXPLOSION_CHARGE, REBIRTH_AURA, SWEEP_BEAM,
@@ -2157,6 +2162,23 @@ public final class SpellVisuals {
                 }
                 for(int j=0;j<32;j++){double a=j*2.399963+time*.045,ph=(time*.025+j*.381966)%1,r=(1.2+j%6*.44)*(1+.9*burst);Vec3 p=start.add(Math.cos(a)*r,.2+ph*5.8,Math.sin(a)*r);tubeStroke(pose,out,p,p.add(0,.12+.38*ph,0),.022,.005,shade(0xff314c,(float)(Math.sin(Math.PI*ph)*gather)));}
             }
+            case HEIAN_SLASH -> {
+                double t=Math.clamp(time/8,0,1),w=visual.scale()*1.12;
+                Vec3 c=start.lerp(end,t),axis=side.add(up.scale(.65)).normalize();
+                for(int i=0;i<11;i++){double f=i/10d;if(f>t+.12)break;Vec3 at=start.lerp(end,f);
+                    scoringCut(pose,out,at,axis,w*(.68+.32*Math.sin(f*Math.PI)),.24,fade*.75f);
+                    scoringCut(pose,out,at.add(up.scale(.16*Math.sin(i*2.3))),axis,w*.94,.055,fade);
+                }
+                scoringCut(pose,out,c,axis,w*1.22,.44,fade);
+                for(int i=0;i<5;i++){double q=Math.clamp((time-i*2)/22,0,1);if(q>0&&q<1)ring(pose,out,c,side,up,forward,1+q*w,shade(0xf52b48,(float)(fade*(1-q))));}
+            }
+            case HEIAN_CLEAVE -> {
+                double r=visual.scale(),t=Math.clamp(time/12,0,1);
+                for(int i=0;i<9;i++){double a=i*Math.TAU/9;Vec3 axis=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                    Vec3 c=start.add(forward.scale((i%3-1)*.4));scoringCut(pose,out,c,axis,r*(.75+.65*t),.19,fade);}
+                for(int i=0;i<3;i++){double q=Math.clamp((time-i*3)/18,0,1);if(q>0&&q<1)ring(pose,out,start.add(0,-.65+i*.17,0),new Vec3(1,0,0),new Vec3(0,0,1),Y,r*q*2.2,shade(0xff2341,(float)(fade*(1-q))));}
+            }
+            case HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);
             case HEIAN_STATE -> {}
             case CURSED_SLASH -> {
                 Vec3 cut = start.lerp(end, Mth.clamp((time + 1) / 5f, 0, 1));

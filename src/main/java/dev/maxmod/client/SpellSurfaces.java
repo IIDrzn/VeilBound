@@ -79,6 +79,8 @@ enum SpellSurfaces {
             case HEIAN_RISE -> CURSE;
             case HEIAN_STATE -> WHITE;
             case HEIAN_AURA -> CURSED_AURA;
+            case HEIAN_SLASH, HEIAN_CLEAVE -> CURSE;
+            case HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> EMBER;
             case CAST_INLAY -> forSchool(Spell.byIndex(Math.round(visual.scale())).school());
             case EARTH_BURST, GRAVITY_DEBRIS -> BASALT;
             case SWAP_DECOY -> STONE;
