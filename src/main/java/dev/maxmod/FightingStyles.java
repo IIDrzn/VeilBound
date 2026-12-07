@@ -22,11 +22,12 @@ final class FightingStyles {
     private static final Map<LivingEntity,LastHit> LAST_HIT=new WeakHashMap<>();
     private static final java.util.Set<ServerPlayer> IMPACT=java.util.Collections.newSetFromMap(new WeakHashMap<>());
     static boolean impacting(ServerPlayer p){return IMPACT.contains(p);}
+    public static boolean fullStrength(ServerPlayer p){return impacting(p);}
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State{
         ServerLevel level;long readyAt,chainUntil,attemptTick=Long.MIN_VALUE,bufferUntil;
         int next,step;LivingEntity target,buffer;
-        long impactAt=-1;net.minecraft.world.item.ItemStack held;
+        long impactAt=-1,comboAt,defenseAt;boolean bufferedSneak,bufferReplay;net.minecraft.world.item.ItemStack held;
         FightingStyle active;net.minecraft.world.damagesource.DamageSource source;
         boolean animated;
     }
@@ -59,14 +60,14 @@ final class FightingStyles {
                 &&!BloodMagic.active(p)&&(!BankaiRelics.active(p)||sword&&!BankaiRelics.busy(p))&&!HollowRebirth.active(p)
                 &&!EyeMagic.manifested(p)&&!VampireMagic.bat(p);
     }
-    private static boolean ready(ServerPlayer p){
-        return eligible(p)&&p.isAlive()&&!p.isSpectator()&&!p.isSleeping()&&!p.isPassenger()
+    static boolean ready(ServerPlayer p){
+        return eligible(p)&&!CombatFlow.stunned(p)&&p.isAlive()&&!p.isSpectator()&&!p.isSleeping()&&!p.isPassenger()
                 &&!p.isFallFlying()&&!p.isUsingItem()&&!CombatControls.guarding(p)
                 &&!TemporalMagic.locked(p)&&!Fullbring.sealed(p)&&!GravityMagic.infinity(p)
                 &&!CurtainVeils.noMagic(p)&&MagicCasting.relicAvailable(p);
     }
     private static boolean reachable(ServerPlayer p,LivingEntity target){
-        if(target.level()!=p.level()||!AdvancedMagic.canHit(p,target)||!p.hasLineOfSight(target))return false;
+        if(target.level()!=p.level()||!AdvancedMagic.canHit(p,target)||!p.hasLineOfSight(target)||target instanceof ServerPlayer other&&!CombatInteractions.hostile(p,other))return false;
         var box=target.getBoundingBox();Vec3 eye=p.getEyePosition();
         Vec3 near=new Vec3(Math.clamp(eye.x,box.minX,box.maxX),Math.clamp(eye.y,box.minY,box.maxY),Math.clamp(eye.z,box.minZ,box.maxZ));
         double reach=p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
@@ -75,6 +76,7 @@ final class FightingStyles {
     }
     static void gate(AttackEntityEvent e){
         if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target))return;
+        if(CombatFlow.stunned(p)){e.setCanceled(true);return;}
         if(!eligible(p)){
             var prior=STATES.get(p);
             if(prior!=null&&prior.level==p.level()&&p.level().getGameTime()<prior.readyAt)e.setCanceled(true);
@@ -85,9 +87,10 @@ final class FightingStyles {
         State s=state(p);long now=p.level().getGameTime();
         if(impacting(p)||CombatMelee.replaying(p))return;
         if(CombatClashes.pending(p,CombatInteractions.Delivery.MELEE)){e.setCanceled(true);return;}
-        if(now<s.readyAt){
+        long next=nextAttack(s,now);
+        if(now<next){
             e.setCanceled(true);
-            if(s.readyAt-now<=BUFFER){s.buffer=target;s.bufferUntil=s.readyAt+2;}
+            if(next-now<=BUFFER){s.buffer=target;s.bufferUntil=next+2;s.bufferedSneak=p.isShiftKeyDown();}
         }
     }
     static void accepted(AttackEntityEvent e){
@@ -95,26 +98,47 @@ final class FightingStyles {
                 ||!ready(p)||!reachable(p,target))return;
         if(impacting(p))return;
         State s=state(p);long now=p.level().getGameTime();
-        if(now<s.readyAt){e.setCanceled(true);return;}
+        if(now<nextAttack(s,now)){e.setCanceled(true);return;}
         FightingStyle style=selected(p);
         if(style.sword()&&p.getMainHandItem().is(MaxMod.ASAUCHI.get())&&!AsauchiItem.wield(p,p.getMainHandItem())){e.setCanceled(true);return;}
         int level=CombatMastery.level(p,style),normal=style.normalSteps();
         int opener=style.normalAt(0),finisher=style.normalAt(normal-1);
+        boolean sneak=s.bufferReplay?s.bufferedSneak:p.isShiftKeyDown();
         int step=now<=s.chainUntil&&style==s.active?s.next:opener;
         int chosen=-1;
-        if(unlocked(style,"dodge_counter",level)&&CombatControls.recentDodge(p,now))chosen=style.route("dodge_counter");
-        else if(step==finisher&&p.isSprinting()&&unlocked(style,"signature",level))chosen=style.route("signature");
-        else if(step==finisher&&p.isShiftKeyDown()&&unlocked(style,"alternate_finisher",level))chosen=style.route("alternate_finisher");
+        String air=CombatFlow.airRoute(p,target,sneak);
+        if(air!=null)chosen=style.route(air);
+        else if(sneak&&p.onGround())chosen=style.route("launcher");
+        else if(unlocked(style,"dodge_counter",level)&&CombatControls.recentDodge(p,now))chosen=style.route("dodge_counter");
+        else if(step==finisher&&p.isSprinting()&&!p.onGround()&&unlocked(style,"signature",level))chosen=style.route("signature");
+        else if(step==finisher&&p.isSprinting()&&unlocked(style,"alternate_finisher",level))chosen=style.route("alternate_finisher");
         else if(step!=opener&&!p.onGround()&&s.step!=style.route("aerial")&&unlocked(style,"aerial",level))chosen=style.route("aerial");
         else if(step==finisher&&s.step!=style.route("extension")&&unlocked(style,"extension",level))chosen=style.route("extension");
-        else if(step==opener&&p.isShiftKeyDown()&&unlocked(style,"alternate_opener",level))chosen=style.route("alternate_opener");
+        else if(step==opener&&p.isSprinting()&&unlocked(style,"alternate_opener",level))chosen=style.route("alternate_opener");
         if(chosen>=0)step=chosen;
-        int duration=style.recovery(step,level);
+        int duration=style.recovery(step,level);var clip=CombatClips.get(style,step);
         s.active=style;s.step=step;s.next=0;s.chainUntil=0;s.readyAt=now+duration;
-        s.impactAt=now+CombatClips.get(style,step).hitTick(duration);
+        s.impactAt=now+clip.hitTick(duration);s.comboAt=now+clip.comboTick(duration);s.defenseAt=now+clip.defenseTick(duration);
         s.held=p.getMainHandItem().copy();s.attemptTick=Long.MIN_VALUE;s.target=target;s.source=null;s.buffer=null;s.animated=true;
+        CombatFlow.beginAttack(p,target,clip);
         e.setCanceled(true);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),style.id,step,duration));
+    }
+    private static long nextAttack(State s,long now){
+        // Only confirmed hits open a combo cancel. Whiffs pay full recovery.
+        return s.chainUntil>now&&s.impactAt<0?Math.min(s.readyAt,s.comboAt):s.readyAt;
+    }
+    static boolean canDefend(ServerPlayer p){
+        var s=STATES.get(p);return s==null||s.level!=p.level()||!s.animated||p.level().getGameTime()>=s.defenseAt;
+    }
+    static boolean pursue(ServerPlayer p){
+        if(!ready(p)||!canDefend(p)||!CombatFlow.pursue(p))return false;
+        State s=state(p);long now=p.level().getGameTime();FightingStyle style=selected(p);
+        int step=style.route("pursuit"),ticks=style.recovery(step);
+        s.active=style;s.step=step;s.target=null;s.source=null;s.impactAt=-1;s.held=null;s.buffer=null;s.animated=true;
+        s.readyAt=now+ticks;s.comboAt=s.readyAt;s.defenseAt=now+2;s.chainUntil=0;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),style.id,step,ticks));
+        return true;
     }
     private static boolean unlocked(FightingStyle style,String route,int level){
         int slot=style.route(route);return slot>=0&&level>=CombatClips.get(style,slot).mastery();
@@ -126,7 +150,7 @@ final class FightingStyles {
         if(s==null||s.level!=p.level()||s.attemptTick!=p.level().getGameTime()
                 ||s.target!=e.getEntity()||s.source!=null||s.active==null)return;
         s.source=e.getSource();
-        e.setAmount(e.getAmount()*s.active.multiplier(s.step));
+        e.setAmount(e.getAmount()*s.active.multiplier(s.step)*CombatFlow.damageScale(p,e.getEntity()));
     }
     static void landed(LivingDamageEvent.Post e){
         if(e.getInflictedDamage()<=0)return;
@@ -147,6 +171,7 @@ final class FightingStyles {
             };
         s.chainUntil=s.readyAt+CHAIN_WINDOW;
         LAST_HIT.put(e.getEntity(),new LastHit(p,p.level().getGameTime()));
+        CombatFlow.landed(p,e.getEntity(),CombatClips.get(s.active,step));
         if(CombatMastery.legitimate(p,e.getEntity()))CombatMastery.grant(p,s.active,s.active.finalStep(step)?4:1);
         {
             LivingEntity victim=s.target;
@@ -166,6 +191,7 @@ final class FightingStyles {
     }
     static void interrupt(ServerPlayer p){
         State s=STATES.get(p);
+        CombatFlow.release(p);
         if(s==null||s.level!=p.level())return;
         s.buffer=null;s.next=0;s.chainUntil=0;s.target=null;s.source=null;s.impactAt=-1;s.held=null;
         if(s.animated){
@@ -200,9 +226,9 @@ final class FightingStyles {
         if(s.buffer==null)return;
         LivingEntity target=s.buffer;
         if(now>s.bufferUntil||!reachable(p,target)){s.buffer=null;return;}
-        if(now<s.readyAt||CombatClashes.pending(p,CombatInteractions.Delivery.MELEE))return;
-        s.buffer=null;
-        p.attack(target);
+        if(now<nextAttack(s,now)||CombatClashes.pending(p,CombatInteractions.Delivery.MELEE))return;
+        s.buffer=null;s.bufferReplay=true;
+        try{p.attack(target);}finally{s.bufferReplay=false;}
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
         if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}

@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("86");
+        var registrar = event.registrar("87");
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
@@ -102,6 +102,9 @@ public final class MagicNetwork {
         });
         registrar.playToClient(StyleStrike.TYPE,StyleStrike.CODEC,(strike,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(strike);
+        });
+        registrar.playToClient(CombatReaction.TYPE,CombatReaction.CODEC,(reaction,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(reaction);
         });
         registrar.playToServer(DefenseInput.TYPE,DefenseInput.CODEC,(input,context)->{
             if(context.player() instanceof ServerPlayer player)CombatControls.input(player,input);
@@ -607,6 +610,13 @@ public final class MagicNetwork {
         @Override public Type<StyleStrike> type(){return TYPE;}
     }
 
+    public record CombatReaction(int entityId,int kind,int ticks) implements CustomPacketPayload {
+        static final Type<CombatReaction> TYPE=MagicNetwork.type("combat_reaction");
+        static final StreamCodec<FriendlyByteBuf,CombatReaction> CODEC=StreamCodec.of(
+            (b,p)->b.writeVarInt(p.entityId).writeVarInt(p.kind).writeVarInt(p.ticks),
+            b->new CombatReaction(b.readVarInt(),b.readVarInt(),b.readVarInt()));
+        @Override public Type<CombatReaction> type(){return TYPE;}
+    }
     public enum DefenseAction { DODGE, GUARD, RELEASE, SELECT }
     public record DefenseInput(DefenseAction action,int value,int controls) implements CustomPacketPayload {
         static final Type<DefenseInput> TYPE=MagicNetwork.type("defense_input");

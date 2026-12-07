@@ -121,7 +121,7 @@ final class MagicCasting {
 
     static void cast(ServerPlayer player, int slot, int controls) {
         if(slot==Spell.SLOT_COUNT&&!CombatControls.castingDodge(player))return;
-        if(CombatControls.guarding(player))return;
+        if(CombatFlow.stunned(player)||CombatControls.guarding(player)||!FightingStyles.canDefend(player))return;
         if(CombatClashes.input(player,slot))return;
         if (ClosedDomains.locked(player) || BankaiRelics.busy(player) || BloodTechniques.blooming(player)) return;
         Spell spell = Spellbook.bound(player, slot);
@@ -1186,6 +1186,7 @@ final class MagicCasting {
         CurtainVeils.tick(level);
         ClosedDomains.tick(level, now);
         TemporalMagic.tick(level);
+        CombatFlow.tick(level);
         TimeTechniques.tick(level);
         EyeMagic.tickPocket(level);
         EyeMagic.tickDrops(level);

@@ -12,7 +12,7 @@ public final class CombatClips {
     public static final String[] BONES={"torso","head","right_arm","left_arm","right_leg","left_leg"};
     private static final Map<String,Clip> BUILTIN=loadBuiltin();
     public record Key(float t,float[] xyz){}
-    public record Clip(int ticks,float hit,float damage,String route,int mastery,boolean kick,boolean primary,Map<String,List<Key>> channels){
+    public record Clip(int ticks,float hit,float damage,String route,int mastery,boolean kick,boolean primary,String reaction,int stun,float lunge,float cancel,float defend,Map<String,List<Key>> channels){
         public float[] sample(String bone,String channel,float progress){
             var keys=channels.get(bone+"/"+channel);if(keys==null||keys.isEmpty())return new float[3];
             float t=Math.clamp(progress,0,1);
@@ -23,6 +23,8 @@ public final class CombatClips {
             u=u*u*(3-2*u);float[] v=new float[3];for(int j=0;j<3;j++)v[j]=a.xyz()[j]+(b.xyz()[j]-a.xyz()[j])*u;return v;
         }
         public int hitTick(int duration){return Math.clamp((int)Math.ceil(duration*hit),1,duration-1);}
+        public int comboTick(int duration){return Math.clamp(Math.max(hitTick(duration)+1,(int)Math.ceil(cancel*duration)),2,duration);}
+        public int defenseTick(int duration){return Math.clamp((int)Math.ceil(defend*duration),1,duration);}
     }
     private CombatClips(){}
     public static String id(FightingStyle style,int step){return style.id+"_"+(step+1);}
@@ -50,6 +52,12 @@ public final class CombatClips {
             float seconds=a.get("animation_length").getAsFloat();int ticks=Math.round(seconds*20);
             float hit=m.get("hit").getAsFloat(),damage=m.get("damage").getAsFloat();
             if(!Float.isFinite(seconds)||ticks<4||ticks>40||!Float.isFinite(hit)||hit<=0||hit>=1||!Float.isFinite(damage)||damage<.1f||damage>2)throw new IllegalArgumentException("Invalid combat metadata "+entry.getKey());
+            String reaction=m.has("reaction")?m.get("reaction").getAsString():"light";
+            int stun=m.has("stun")?m.get("stun").getAsInt():4;
+            float lunge=m.has("lunge")?m.get("lunge").getAsFloat():.4f,cancel=m.has("cancel")?m.get("cancel").getAsFloat():.65f,defend=m.has("defend")?m.get("defend").getAsFloat():.5f;
+            if(!Set.of("light","heavy","launcher","air","slam","none").contains(reaction)||stun<0||stun>16
+                ||!Float.isFinite(lunge)||lunge<0||lunge>1.5f||!Float.isFinite(cancel)||cancel<hit||cancel>1
+                ||!Float.isFinite(defend)||defend<0||defend>1)throw new IllegalArgumentException("Invalid combat flow "+entry.getKey());
             Map<String,List<Key>> tracks=new HashMap<>();
             for(var bone:a.getAsJsonObject("bones").entrySet()){
                 var object=bone.getValue().getAsJsonObject();
@@ -66,7 +74,7 @@ public final class CombatClips {
                     tracks.put(bone.getKey()+"/"+channel,List.copyOf(keys));
                 }
             }
-            out.put(entry.getKey(),new Clip(ticks,hit,damage,m.get("route").getAsString(),m.get("mastery").getAsInt(),m.has("kick")&&m.get("kick").getAsBoolean(),!m.has("primary")||m.get("primary").getAsBoolean(),Map.copyOf(tracks)));
+            out.put(entry.getKey(),new Clip(ticks,hit,damage,m.get("route").getAsString(),m.get("mastery").getAsInt(),m.has("kick")&&m.get("kick").getAsBoolean(),!m.has("primary")||m.get("primary").getAsBoolean(),reaction,stun,lunge,cancel,defend,Map.copyOf(tracks)));
         }
         return Map.copyOf(out);
     }
@@ -80,7 +88,7 @@ public final class CombatClips {
             if(count<8||normal<2||!clips.containsKey(style+"_1")||!clips.get(style+"_1").route().equals("normal"))
                 throw new IllegalArgumentException("Invalid normal combat chain "+style);
             for(int i=1;i<=count;i++)if(!clips.containsKey(style+"_"+i))throw new IllegalArgumentException("Noncontiguous combat clip IDs "+style);
-            for(String route:new String[]{"alternate_opener","dodge_counter","aerial","extension","alternate_finisher","signature"})
+            for(String route:new String[]{"alternate_opener","dodge_counter","aerial","extension","alternate_finisher","signature","launcher","pursuit","air_one","air_two","air_finish"})
                 if(routes.getOrDefault(route,0)!=1)throw new IllegalArgumentException("Invalid route "+style+"/"+route);
         }
     }

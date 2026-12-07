@@ -42,7 +42,7 @@ final class CombatControls {
         FightingStyles.sync(p);
     }
     private static boolean valid(ServerPlayer p){
-        return p.isAlive()&&!p.isSpectator()&&!p.isSleeping()&&!CombatClashes.busy(p)
+        return p.isAlive()&&!CombatFlow.stunned(p)&&!p.isSpectator()&&!p.isSleeping()&&!CombatClashes.busy(p)
             &&!ClosedDomains.locked(p)&&!ClosedDomains.forming(p)&&!TemporalMagic.locked(p)
             &&!CursedMagic.taken(p)&&!VampireMagic.bat(p)&&!HollowRebirth.entering(p);
     }
@@ -98,14 +98,21 @@ final class CombatControls {
                 MagicCasting.prunePreset(p);sync(p);
             }
             case GUARD -> {
-                if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()){
+                if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()&&FightingStyles.canDefend(p)){
                     FightingStyles.interrupt(p);
                     if(!guarding(p))s.guardRaised=now;
                     s.guardUntil=now+12;publish(p,s,true);
                 }
             }
             case DODGE -> {
-                if(s.lastDodge==now||s.readyAt>now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p))return;
+                if(s.lastDodge==now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p)||!FightingStyles.canDefend(p))return;
+                // A fresh launcher has its own one-use pursuit window; normal
+                // dodge cooldown does not swallow this follow-up.
+                if(FightingStyles.pursue(p)){
+                    s.lastDodge=now;s.readyAt=Math.max(s.readyAt,now+8);s.guardUntil=0;
+                    if(s.guardPublished)publish(p,s,false);return;
+                }
+                if(s.readyAt>now)return;
                 FightingStyles.interrupt(p);
                 s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&15;
                 Spell spell=selected(p);Vec3 from=p.position();
@@ -123,6 +130,12 @@ final class CombatControls {
             }
             case RELEASE -> {}
         }
+    }
+    static boolean perfectGuard(ServerPlayer p){
+        State s=STATES.get(p);return guarding(p)&&s!=null&&p.level().getGameTime()-s.guardRaised<=4;
+    }
+    static void breakGuard(ServerPlayer p){
+        State s=STATES.get(p);if(s!=null){s.guardUntil=0;if(s.guardPublished)publish(p,s,false);}
     }
     static boolean recentDodge(ServerPlayer p,long now){State s=STATES.get(p);if(s==null||now-s.dodgeSuccess>10||now<s.dodgeSuccess)return false;s.dodgeSuccess=-100;return true;}
     static void attack(AttackEntityEvent e){
