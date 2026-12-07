@@ -14,11 +14,10 @@ final class CursedFingerItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (player instanceof ServerPlayer server && PlayerCurse.occupied(server)) {
+        if (player instanceof ServerPlayer server && CursedMagic.owned(server)) {
             server.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.curse.occupied"), true);
             return InteractionResult.FAIL;
         }
-        if(player instanceof ServerPlayer server&&!StarterQuest.curseAccess(server))return InteractionResult.FAIL;
         return super.use(level, player, hand);
     }
 

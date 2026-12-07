@@ -44,7 +44,8 @@ final class VampireMagic {
         return tag;
     }
 
-    static boolean vampire(ServerPlayer player) { return saved(player, false).getBooleanOr(VAMPIRE, false); }
+    static boolean owned(ServerPlayer player) { return saved(player, false).getBooleanOr(VAMPIRE, false); }
+    static boolean vampire(ServerPlayer player) { return owned(player)&&Spellbook.presetContains(player,Spell.BLOOD_SUCK,Spell.FREEZING_GRASP); }
     static int blood(ServerPlayer player) { return Math.clamp(saved(player, false).getIntOr(BLOOD, 0), 0, MAX_BLOOD); }
 
     static void sync(ServerPlayer player) {
@@ -67,7 +68,7 @@ final class VampireMagic {
     }
 
     static boolean awaken(ServerPlayer player) {
-        if (PlayerCurse.occupied(player)||!StarterQuest.curseAccess(player)) return false;
+        if (owned(player)) return false;
         var tag = saved(player, true);
         tag.putBoolean(VAMPIRE, true);
         tag.putInt(BLOOD, 12);
@@ -80,7 +81,7 @@ final class VampireMagic {
     }
 
     static boolean cleanse(ServerPlayer player) {
-        if (!vampire(player)) return false;
+        if (!owned(player)) return false;
         clear(player);
         var data = saved(player, false);
         data.remove(VAMPIRE);
@@ -94,7 +95,7 @@ final class VampireMagic {
 
     static void maskDamage(LivingDamageEvent.Post event) {
         if (event.getInflictedDamage() <= 0 || !(event.getEntity() instanceof ServerPlayer player) || !player.isAlive()
-                || vampire(player) || !player.getItemBySlot(EquipmentSlot.HEAD).is(MaxMod.VAMPIRE_MASK.get())) return;
+                || owned(player) || !player.getItemBySlot(EquipmentSlot.HEAD).is(MaxMod.VAMPIRE_MASK.get())) return;
         if (awaken(player)) player.setItemSlot(EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
     }
 
@@ -159,7 +160,9 @@ final class VampireMagic {
         }
     }
 
+    static void prune(ServerPlayer player){if(!vampire(player))clear(player);sync(player);}
     static void tick(ServerPlayer player) {
+        if(!vampire(player)){clear(player);return;}
         Bat bat = BATS.get(player);
         if (bat != null && (player.level() != bat.level() || !player.isAlive() || player.isSpectator()
                 || Fullbring.sealed(player) || blood(player) <= 0)) land(player);

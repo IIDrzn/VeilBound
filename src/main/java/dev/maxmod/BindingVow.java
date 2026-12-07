@@ -57,7 +57,7 @@ final class BindingVow {
         Spell chosen = Spell.byIndex(choice);
         if (kind == null || !player.isAlive() || player.isSpectator() || Fullbring.sealed(player)
                 || TemporalMagic.locked(player) || UtilityMagic.combatTagged(player) || CurtainVeils.noMagic(player)) return;
-        if (PlayerCurse.occupied(player)) {
+        if (active(player)) {
             player.sendSystemMessage(Component.translatable("message.maxmod.curse.occupied"), true);
             return;
         }

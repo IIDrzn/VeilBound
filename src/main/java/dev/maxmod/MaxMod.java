@@ -609,6 +609,9 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(CursedMagic::logout);
         NeoForge.EVENT_BUS.addListener(CursedMagic::loot);
         NeoForge.EVENT_BUS.addListener(GumGumProgression::loot);
+        NeoForge.EVENT_BUS.addListener(GumGumProgression::damage);
+        NeoForge.EVENT_BUS.addListener(GumGumProgression::tracking);
+        NeoForge.EVENT_BUS.addListener(GumGumProgression::logout);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, QuincyMagic::guard);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, SparringCurtain::limitDamage);
         NeoForge.EVENT_BUS.addListener(QuincyMagic::damaged);

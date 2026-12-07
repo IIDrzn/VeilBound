@@ -76,7 +76,7 @@ final class Spellbook {
             return data(player).getBooleanOr("shrine_domain_command_unlock", false) || ClosedDomains.ordinaryShrine(player);
         if (spell == Spell.CLEAVE) return CursedMagic.knowsCleave(player);
         if (spell == Spell.DISMANTLE) return CursedMagic.knowsDismantle(player);
-        if (spell == Spell.BLOOD_SUCK || spell == Spell.FREEZING_GRASP) return VampireMagic.vampire(player);
+        if (spell == Spell.BLOOD_SUCK || spell == Spell.FREEZING_GRASP) return VampireMagic.owned(player);
         if (spell == Spell.BLACK_FLAME_ATTUNEMENT) return ElementalMagic.blackFlame(player);
         if (spell == Spell.FLAME_RESISTANCE || spell == Spell.INFERNAL_HEART) return FireProgression.unlockPassive(player, spell);
         if (spell == Spell.BLACK_INFERNAL_MANIFESTATION) return ElementalMagic.blackFlame(player);
@@ -562,6 +562,13 @@ static int cooldown(ServerPlayer player, Spell spell) {
         return null;
     }
 
+    static boolean presetContains(ServerPlayer player,Spell... spells){
+        var slots=bindings(data(player));
+        for(int i=0;i<Spell.SLOT_COUNT;i++)if(!BindingVow.locked(player,i)){
+            String id=slots.getStringOr("slot"+i,"");for(Spell spell:spells)if(spell.id.equals(id))return true;
+        }
+        return false;
+    }
     static boolean equipped(ServerPlayer player, Spell spell) {
         if (!knows(player, spell)) return false;
         if(spell.movementDash()&&CombatControls.selected(player)==spell)return true;
@@ -818,6 +825,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         BloodVitality.sync(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.WaterStatus(WaterProgression.stage(player)));
         EyeMagic.sync(player);
+        VampireMagic.sync(player);
     }
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) {

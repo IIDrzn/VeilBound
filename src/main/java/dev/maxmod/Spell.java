@@ -264,7 +264,14 @@ public enum Spell {
     KAGUNE_VAULT("kagune_vault", 0xe54870, Tier.B, Category.DODGE, 120, "Push off using one opposing kagune tendril and gain a little height."),
     CURSED_REINFORCEMENT_STEP("cursed_reinforcement_step", 0x58b9ff, Tier.B, Category.DODGE, 120, "Short dodge with a full-body cursed aura; red when afflicted by Sukuna."),
     SHADOW_STEP("shadow_step", 0x68558d, Tier.B, Category.DODGE, 160, "Hop into the shadows and become invisible for 1.5 seconds."),
-    GRAVITY_SHIFT("gravity_shift", 0xb4a1ff, Tier.A, Category.DODGE, 220, "Three omnidirectional steps with temporarily reduced gravity.");
+    GRAVITY_SHIFT("gravity_shift", 0xb4a1ff, Tier.A, Category.DODGE, 220, "Three omnidirectional steps with temporarily reduced gravity."),
+    GUM_PISTOL("gum_pistol",0xc091e8,Tier.B,Category.COMBAT,80,"Pistol / Jet Stamp / Giant Pistol / Kong Gun. Changes with your active gear."),
+    GUM_GATLING("gum_gatling",0xc091e8,Tier.B,Category.COMBAT,120,"Gatling / Jet Gatling / Giant Gatling / Kong Organ. Changes with your active gear."),
+    GUM_BAZOOKA("gum_bazooka",0xc091e8,Tier.A,Category.COMBAT,160,"Bazooka / Jet Bazooka / Giant Axe / King Kong Gun. Changes with your active gear."),
+    GUM_ROCKET("gum_rocket",0xc091e8,Tier.B,Category.UTILITY,85,"Rocket / Jet Rocket / Giant Rocket / Bound Rocket. Elastic terrain-assisted movement."),
+    GUM_GEARS("gum_gears",0xc091e8,Tier.A,Category.FORMS,0,"Tap to enter Gear Second or return to base. Shift + cast to advance through unlocked gears."),
+    RUBBER_PHYSIOLOGY("rubber_physiology",0xc091e8,Tier.B,Category.PASSIVES,0,"Reduced fall and lightning damage while a rubber technique is equipped. Submersion suppresses rubber power."),
+    RUBBER_REBOUND("rubber_rebound",0xc091e8,Tier.B,Category.DODGE,100,"Elastic directional spring dodge; changes with your gear.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -361,6 +368,7 @@ public enum Spell {
 
     public School school() {
         return switch (this) {
+            case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> School.QUIRK;
             case SUBSTITUTION -> School.SHARINGAN;
             case WIND_STEP -> School.WIND;
             case LIGHTNING_FLICKER -> School.LIGHTNING;
@@ -471,8 +479,9 @@ public enum Spell {
         return this == FLASH_STEP || this == SONIDO || this == BRINGER_LIGHT || this == HIRENKYAKU || this == AEGIS_STEP || advancedDodge();
     }
 
+    public boolean gumGum(){return switch(this){case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> true;default -> false;};}
     public boolean advancedDodge(){return switch(this){
-        case SUBSTITUTION,WIND_STEP,LIGHTNING_FLICKER,KI_BURST_STEP,KAGUNE_VAULT,CURSED_REINFORCEMENT_STEP,SHADOW_STEP,GRAVITY_SHIFT -> true;
+        case SUBSTITUTION,WIND_STEP,LIGHTNING_FLICKER,KI_BURST_STEP,KAGUNE_VAULT,CURSED_REINFORCEMENT_STEP,SHADOW_STEP,GRAVITY_SHIFT,RUBBER_REBOUND -> true;
         default -> false;
     };}
 
@@ -586,7 +595,7 @@ float damage(
     }
 
     boolean usesStandardDisciplineRanks() {
-        return this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
+        return gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
                 || KiProgression.usesKiRanks(this) || WaterProgression.usesWaterRanks(this)
                 || EarthProgression.usesRanks(this) || WindTechniques.usesWindRanks(this)
                 || BloodTechniques.usesBloodRanks(this) || this == BLOOD_REGENERATION || HollowProgression.usesRanks(this)
@@ -656,7 +665,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
-        if(advancedDodge())return true;
+        if(gumGum()||advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
                     WATER_VAPOR, STEAM_ENGINE, STEAM_SPLIT, PRESSURE_RELEASE, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE, BLOOD_REGENERATION -> true;
@@ -665,7 +674,7 @@ float damage(
     }
 
     public boolean hasScroll() {
-        if(advancedDodge())return false;
+        if(gumGum()||advancedDodge())return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
         return this != LEGACY_REMOVED_TECHNIQUE && this != HOLLOW_REBIRTH && this != CLEAVE && this != DISMANTLE && this != FUGA && this != BLOOD_SUCK && this != BLOOD_REGENERATION
                 && this != FREEZING_GRASP && this != BLACK_FLAME_ATTUNEMENT && school() != School.SHARINGAN

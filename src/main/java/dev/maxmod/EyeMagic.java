@@ -94,7 +94,7 @@ final class EyeMagic {
     static boolean learned(ServerPlayer player) { return ExtrasData.get(player).getBooleanOr("sharingan", false); }
 
     static boolean implant(ServerPlayer player) {
-        if (learned(player)||!StarterQuest.curseAccess(player)) return false;
+        if (learned(player)) return false;
         var data = ExtrasData.get(player);
         data.putInt(VERSION, 1);
         data.putBoolean("sharingan", true);

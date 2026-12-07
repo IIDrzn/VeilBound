@@ -49,24 +49,28 @@ final class CursedMagic {
         return tag;
     }
 
-    static boolean afflicted(ServerPlayer player) {
+    static boolean owned(ServerPlayer player) {
         return player.getPersistentData().getCompoundOrEmpty("PlayerPersisted").getBooleanOr(CURSE, false);
+    }
+    /** Drawbacks/marking only while a Shrine technique occupies an active slot. */
+    static boolean afflicted(ServerPlayer player) {
+        return owned(player)&&Spellbook.presetContains(player,Spell.CLEAVE,Spell.DISMANTLE,Spell.FUGA,Spell.SHRINE_DOMAIN,Spell.SHRINE_MANIFESTATION);
     }
 
     static boolean knowsFuga(ServerPlayer player) {
         return Spellbook.fugaGranted(player) || shrineAccess(player, CurseBalance.FUGA.get());
     }
 
-    static boolean knowsCleave(ServerPlayer player) { return shrineAccess(player, CurseBalance.CLEAVE.get()); }
+    static boolean knowsCleave(ServerPlayer player) { return owned(player); }
     static boolean knowsDismantle(ServerPlayer player) { return shrineAccess(player, CurseBalance.DISMANTLE.get()); }
 
     static boolean hasOrdinaryShrineAccess(ServerPlayer player) {
-        return afflicted(player) && saved(player).getIntOr(EXPOSURE, 0)
+        return owned(player) && saved(player).getIntOr(EXPOSURE, 0)
                 >= Math.max(CurseBalance.FUGA.get(), Math.max(CurseBalance.CLEAVE.get(), CurseBalance.DISMANTLE.get()));
     }
 
     private static boolean shrineAccess(ServerPlayer player, int threshold) {
-        return afflicted(player) && (player.isCreative() || Spellbook.fugaGranted(player)
+        return owned(player) && (player.isCreative() || Spellbook.fugaGranted(player)
                 || player.getPersistentData().getCompoundOrEmpty("PlayerPersisted").getIntOr(EXPOSURE, 0) >= threshold);
     }
 
@@ -90,7 +94,7 @@ final class CursedMagic {
     }
 
     static boolean inflict(ServerPlayer player) {
-        if (PlayerCurse.occupied(player)||!StarterQuest.curseAccess(player)) return false;
+        if (owned(player)) return false;
         var tag = saved(player);
         tag.putBoolean(CURSE, true);
         tag.putLong(NEXT, time(player) + 20 * 60 * 20);
@@ -100,7 +104,7 @@ final class CursedMagic {
     }
 
     static void cleanse(ServerPlayer player) {
-        if (!afflicted(player)) return;
+        if (!owned(player)) return;
         var tag = saved(player);
         tag.remove(CURSE);
         tag.remove(NEXT);
@@ -202,7 +206,7 @@ final class CursedMagic {
     }
 
     static void tick(ServerPlayer player) {
-        if (!afflicted(player)) return;
+        if (!afflicted(player)) {if(TAKEOVERS.containsKey(player)||CLEAVE.containsKey(player))clear(player);return;}
         if (player.isAlive() && !player.isSpectator()) tickExposure(player);
         var event = TAKEOVERS.get(player);
         if (event != null) {
@@ -242,6 +246,7 @@ final class CursedMagic {
     }
 
     static void prune(ServerPlayer player) {
+        if(!afflicted(player)){clear(player);return;}
         if (!Spellbook.equipped(player, Spell.CLEAVE) && CLEAVE.remove(player) != null)
             MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
     }

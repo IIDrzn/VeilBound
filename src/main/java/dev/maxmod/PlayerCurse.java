@@ -6,7 +6,7 @@ enum PlayerCurse {
     VAMPIRE, SUKUNA;
 
     static boolean occupied(ServerPlayer player) {
-        return VampireMagic.vampire(player) || CursedMagic.afflicted(player) || BindingVow.active(player);
+        return BindingVow.active(player);
     }
 
     boolean apply(ServerPlayer player) {
@@ -18,12 +18,12 @@ enum PlayerCurse {
 
     static boolean cleanse(ServerPlayer player) {
         boolean vampire = VampireMagic.cleanse(player);
-        boolean sukuna = CursedMagic.afflicted(player);
+        boolean sukuna = CursedMagic.owned(player);
         if (sukuna) CursedMagic.cleanse(player);
         return BindingVow.cleanse(player) || vampire || sukuna;
     }
 
     static void reconcile(ServerPlayer player) {
-        if (VampireMagic.vampire(player) && CursedMagic.afflicted(player)) VampireMagic.cleanse(player);
+        // Independent unlocks: no destructive reconciliation of existing paths.
     }
 }

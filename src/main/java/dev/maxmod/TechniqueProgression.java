@@ -161,6 +161,7 @@ public final class TechniqueProgression {
     }
 
     public static String discipline(Spell spell) {
+        if(spell.gumGum())return "Gum-Gum";
         return switch (spell) {
             case WAYLIGHT, WATERLUNG, FEATHERFALL, GUIDING_LIGHT, PROSPECTOR, WAYMARK, RECALL, CLEANSE,
                     MENDER, SUTURE, LOCK_ON, TILL_THE_WORLD, WATER_WALKING -> "General Magic";

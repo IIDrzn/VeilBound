@@ -292,6 +292,18 @@ final class MagicCasting {
             return;
         }
         boolean noCooldowns = Spellbook.noCooldowns(player);
+        if(spell==Spell.GUM_GEARS){
+            if(session.pending==null)GumGumProgression.cycle(player,(controls&16)!=0||player.isShiftKeyDown());
+            return;
+        }
+        if(spell.gumGum()&&!spell.advancedDodge()){
+            if(session.pending!=null||(!noCooldowns&&now<session.readyAt[spell.ordinal()]))return;
+            if(GumGumProgression.cast(player,spell)){
+                session.readyAt[spell.ordinal()]=now+GumGumProgression.cooldown(player,spell);
+                sendCooldown(player,spell,noCooldowns?0:(int)(session.readyAt[spell.ordinal()]-now));
+            }
+            return;
+        }
         if(spell.advancedDodge()){
             if(slot!=Spell.SLOT_COUNT||session.pending!=null||DodgeTechniques.activeLightning(player))return;
             boolean follow=spell==Spell.GRAVITY_SHIFT&&DodgeTechniques.gravityFollowup(player);
@@ -321,6 +333,7 @@ final class MagicCasting {
         boolean geologicalThrow = EarthMaterials.chargedThrow(spell);
         EarthMaterials.Supply earth = geologicalThrow || spell == Spell.LAVA_CARVE ? EarthMaterials.Supply.FREE : EarthMaterials.prepare(player, spell);
         if (earth == null) return;
+        if (spell.category == Spell.Category.FORMS) GumGumProgression.clear(player);
         if (spell.category == Spell.Category.FORMS && spell!=Spell.SUPER_SAIYAN_ROSE) DivineCombat.endRose(player);
         if (spell.category == Spell.Category.FORMS && spell != Spell.SUSANO_FORM) EyeMagic.endForm(player);
         if (spell.category == Spell.Category.FORMS && !FireProgression.isForm(spell)) FireProgression.finishInfernal(player);
@@ -1004,6 +1017,8 @@ final class MagicCasting {
     }
 
     static void prunePreset(ServerPlayer player) {
+        GumGumProgression.prune(player);
+        VampireMagic.prune(player);
         DivineCombat.prune(player);
         Spell infernal = FireProgression.form(player);
         if (infernal != null && !FireProgression.equippedForm(player)) FireProgression.finishInfernal(player);
@@ -1091,6 +1106,7 @@ final class MagicCasting {
         ReverseTechnique.clear(player);
         AscendedMagic.end(player);
         VampireMagic.clear(player);
+        GumGumProgression.clear(player);
         ShadowMagic.clear(player);
         ExplosiveTouch.clear(player);
         RitualSpells.clear(player);
@@ -1134,6 +1150,7 @@ final class MagicCasting {
         ReverseTechnique.clear(player);
         AscendedMagic.end(player);
         VampireMagic.clear(player);
+        GumGumProgression.clear(player);
         ShadowMagic.clear(player);
         ExplosiveTouch.clear(player);
         RitualSpells.clear(player);
@@ -1240,6 +1257,7 @@ final class MagicCasting {
                 continue;
             }
             VampireMagic.tick(player);
+            GumGumProgression.tick(player);
             if (CurtainVeils.noMagic(player)) {
                 EyeMagic.clear(player);
                 QuincyMagic.clear(player);
