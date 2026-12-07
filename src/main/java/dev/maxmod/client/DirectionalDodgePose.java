@@ -35,7 +35,7 @@ public final class DirectionalDodgePose {
         var p=profile(Spell.byIndex(d.spell()));float w=d.weight();
         stack.translate(0,.82,0);
         stack.mulPose(Axis.XP.rotationDegrees(-p.pitch()*d.forward()*w));
-        stack.mulPose(Axis.ZP.rotationDegrees(p.roll()*d.right()*w));
+        stack.mulPose(Axis.ZP.rotationDegrees(-p.roll()*d.right()*w));
         stack.translate(0,-.82,0);
     }
     public static void apply(Player player,MagicClient.DirectionalDodge d,ModelPart body,ModelPart head,

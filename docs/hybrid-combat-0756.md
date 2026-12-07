@@ -1,0 +1,3 @@
+# 0.75.6
+
+Dodge animation packets now carry actual horizontal world displacement, projected against interpolated rendered body yaw on the client. Root roll sign corrected. Dodge travel unchanged. Protocol 90. Lock reticles use Matrix colors and a persistent selection of Brackets, Diamond, Circle, Cross, Minimal, with live preview in Combat HUD settings. Gum-Gum Fruit added as a unique edible item in a separate 2% shipwreck treasure loot pool. Consuming starts persistent stage 1 and records discovery; subsequent abilities, mechanics, evolutions and balancing remain pending user approval. Original 32px fruit icon. Source only, no compile/runtime verification.

@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("89");
+        var registrar = event.registrar("90");
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
@@ -628,10 +628,10 @@ public final class MagicNetwork {
             buf->new DefenseInput(buf.readEnum(DefenseAction.class),buf.readVarInt(),buf.readUnsignedByte()&63));
         @Override public Type<DefenseInput> type(){return TYPE;}
     }
-    public record DodgeMotion(int entityId,int spell,float forward,float right,int ticks) implements CustomPacketPayload {
+    public record DodgeMotion(int entityId,int spell,float worldX,float worldZ,int ticks) implements CustomPacketPayload {
         static final Type<DodgeMotion> TYPE=MagicNetwork.type("dodge_motion");
         static final StreamCodec<FriendlyByteBuf,DodgeMotion> CODEC=StreamCodec.of(
-            (b,p)->b.writeVarInt(p.entityId).writeVarInt(p.spell).writeFloat(p.forward).writeFloat(p.right).writeVarInt(p.ticks),
+            (b,p)->b.writeVarInt(p.entityId).writeVarInt(p.spell).writeFloat(p.worldX).writeFloat(p.worldZ).writeVarInt(p.ticks),
             b->new DodgeMotion(b.readVarInt(),b.readVarInt(),b.readFloat(),b.readFloat(),b.readVarInt()));
         @Override public Type<DodgeMotion> type(){return TYPE;}
     }

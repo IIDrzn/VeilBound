@@ -855,5 +855,9 @@
   "item.maxmod.kagune_vault_spell": "Kagune Vault",
   "item.maxmod.cursed_reinforcement_step_spell": "Cursed Reinforcement Step",
   "item.maxmod.shadow_step_spell": "Shadow Step",
-  "item.maxmod.gravity_shift_spell": "Gravity Shift"
+  "item.maxmod.gravity_shift_spell": "Gravity Shift",
+  "item.maxmod.gum_gum_fruit": "Gum-Gum Fruit",
+  "message.maxmod.gum_gum.unlocked": "Gum-Gum Fruit awakened. Your rubber progression has begun.",
+  "message.maxmod.gum_gum.already": "You have already awakened the Gum-Gum Fruit.",
+  "archive.maxmod.gum_gum_fruit": "Gum-Gum Fruit"
 }

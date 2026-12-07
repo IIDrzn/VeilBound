@@ -39,6 +39,8 @@ final class MatrixTheme {
     boolean blur, collapseSidebar, disciplineAccents = true, progressNotices = true, archiveOpenKnowledge;
     java.util.Set<String> favorites = new java.util.HashSet<>();
     java.util.Map<String, String> pinnedTechniques = new java.util.HashMap<>();
+    LockReticle.Style lockStyle = LockReticle.Style.BRACKETS;
+    LockReticle.Style lockStyle(){return lockStyle==null?LockReticle.Style.BRACKETS:lockStyle;}
     MatrixHudLayout.Preset hudPreset = MatrixHudLayout.Preset.CLASSIC;
     java.util.EnumMap<MatrixHudLayout.Preset, MatrixHudLayout.Settings> hudLayouts =
             new java.util.EnumMap<>(MatrixHudLayout.Preset.class);

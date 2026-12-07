@@ -662,13 +662,13 @@ public final class MagicClient {
 
     private record Dodge(long start, float side) {}
     public record DirectionalDodge(int spell,float forward,float right,float progress,float weight){}
-    private record DodgeMotion(int spell,float forward,float right,double start,int ticks){}
+    private record DodgeMotion(int spell,float worldX,float worldZ,double start,int ticks){}
     private static final java.util.Map<Integer,DodgeMotion> DODGE_MOTIONS=new java.util.HashMap<>();
     public static void receive(MagicNetwork.DodgeMotion packet){
         var game=Minecraft.getInstance();updateLevel(game);if(game.level==null||packet.ticks()<1||packet.ticks()>20)return;
-        if(!Float.isFinite(packet.forward())||!Float.isFinite(packet.right()))return;
+        if(!Float.isFinite(packet.worldX())||!Float.isFinite(packet.worldZ()))return;
         double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        DODGE_MOTIONS.put(packet.entityId(),new DodgeMotion(packet.spell(),Math.clamp(packet.forward(),-1,1),Math.clamp(packet.right(),-1,1),now,packet.ticks()));
+        DODGE_MOTIONS.put(packet.entityId(),new DodgeMotion(packet.spell(),Math.clamp(packet.worldX(),-1,1),Math.clamp(packet.worldZ(),-1,1),now,packet.ticks()));
         PalCombatBridge.stop(game,packet.entityId());STYLE_ANIMATIONS.remove(packet.entityId());
     }
     public static DirectionalDodge directionalDodge(int id,float partial){
@@ -677,7 +677,13 @@ public final class MagicClient {
         if(t>=1){DODGE_MOTIONS.remove(id);return null;}
         t=Math.clamp(t,0,1);float in=Math.clamp(t/.20f,0,1),out=Math.clamp((1-t)/.35f,0,1);
         float w=in*in*(3-2*in)*out*out*(3-2*out);
-        return new DirectionalDodge(d.spell(),d.forward(),d.right(),t,w);
+        // Project confirmed movement onto the rendered body, not the camera/head.
+        var entity=level.getEntity(id);
+        if(!(entity instanceof LivingEntity body))return null;
+        float yaw=Mth.rotLerp(partial,body.yBodyRotO,body.yBodyRot);
+        Vec3 forward=Vec3.directionFromRotation(0,yaw),right=new Vec3(-forward.z,0,forward.x);
+        Vec3 world=new Vec3(d.worldX(),0,d.worldZ());
+        return new DirectionalDodge(d.spell(),(float)world.dot(forward),(float)world.dot(right),t,w);
     }
     private static final java.util.Map<Integer, Dodge> DODGES = new java.util.HashMap<>();
     private record Guard(float from,double changed,long expires,boolean raised){
@@ -1973,21 +1979,9 @@ public final class MagicClient {
         if (target == null) return;
         int x = graphics.guiWidth() / 2;
         int y = graphics.guiHeight() / 2;
-        int color = 0xffedab87;
-        graphics.verticalLine(x - 13, y - 7, y + 7, color);
-        graphics.verticalLine(x + 13, y - 7, y + 7, color);
-        graphics.horizontalLine(x - 13, x - 9, y - 7, color);
-        graphics.horizontalLine(x + 9, x + 13, y - 7, color);
-        graphics.horizontalLine(x - 13, x - 9, y + 7, color);
-        graphics.horizontalLine(x + 9, x + 13, y + 7, color);
-        graphics.centeredText(game.font, target.getDisplayName(), x, y + 16, color);
-        float health = target.getHealth();
-        float maximum = Math.max(1, target.getMaxHealth());
-        int fill = Math.round(66 * Mth.clamp(health / maximum, 0f, 1f));
-        graphics.fill(x - 34, y + 28, x + 34, y + 34, 0xee160f1b);
-        if (fill > 0) graphics.fill(x - 33, y + 29, x - 33 + fill, y + 33, 0xffdf4756);
-        graphics.centeredText(game.font, net.minecraft.network.chat.Component.translatable("hud.maxmod.lock_health",
-                (int) Math.ceil(health), (int) Math.ceil(maximum)), x, y + 37, 0xfff5c8bb);
+        float health=target.getHealth(),maximum=Math.max(1,target.getMaxHealth());
+        LockReticle.draw(graphics,game.font,x,y,MatrixTheme.get().lockStyle(),target.getDisplayName(),
+                Mth.clamp(health/maximum,0f,1f),(int)Math.ceil(health),(int)Math.ceil(maximum));
         if (game.player != null && Accessories.wearing(game.player, Accessories.MONOCLE)) {
             String scan = "Armor " + target.getArmorValue() + "  |  "
                     + String.format(java.util.Locale.ROOT, "%.1f m", game.player.distanceTo(target));

@@ -42,6 +42,9 @@ final class MatrixHudScreen extends MatrixScreen {
             theme.hudLayouts.remove(theme.hudPreset);
             rebuildWidgets();
         }).bounds(left + 151, top + 198, 132, 18)));
+        addRenderableWidget(themed(Button.builder(Component.literal("Lock: " + theme.lockStyle().label), ignored -> {
+            theme.lockStyle=theme.lockStyle().next();theme.save();rebuildWidgets();
+        }).bounds(left + 105, top + 4, 117, 16)));
         addRenderableWidget(themed(Button.builder(Component.literal("Back"), ignored ->
                 minecraft.setScreenAndShow(new MatrixSettingsScreen(navigation))).bounds(left + 226, top + 4, 57, 16)));
     }
@@ -81,6 +84,7 @@ final class MatrixHudScreen extends MatrixScreen {
         var settings = theme.hud();
         g.fill(x, y, x + PREVIEW_W, y + PREVIEW_H, 0xff111929);
         g.centeredText(font, "Drag to move the technique group", x + PREVIEW_W / 2, y + 4, MUTED);
+        LockReticle.draw(g,font,x+PREVIEW_W/2,y+36,theme.lockStyle(),Component.literal("Target"),.75f,15,20);
         g.enableScissor(x, y, x + PREVIEW_W, y + PREVIEW_H);
         g.pose().pushMatrix().translate(x, y).scale(.72f);
         for (int i = 0; i < Spell.SLOT_COUNT; i++) {

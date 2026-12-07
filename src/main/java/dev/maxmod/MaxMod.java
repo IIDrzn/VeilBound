@@ -242,6 +242,11 @@ public final class MaxMod {
     static final DeferredBlock<Block> MANA_ORE = BLOCKS.registerSimpleBlock("mana_ore",
             () -> BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
     static final DeferredItem<Item> MANA_GEM = ITEMS.registerSimpleItem("mana_gem");
+    static final DeferredItem<GumGumFruitItem> GUM_GUM_FRUIT = ITEMS.register("gum_gum_fruit",
+            () -> new GumGumFruitItem(new Item.Properties()
+                    .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("gum_gum_fruit")))
+                    .stacksTo(1).food(new net.minecraft.world.food.FoodProperties.Builder()
+                            .nutrition(4).saturationModifier(.3f).alwaysEdible().build())));
     static final DeferredItem<CursedFingerItem> CURSED_FINGER = ITEMS.register("cursed_finger",
             () -> new CursedFingerItem(new Item.Properties()
                     .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("cursed_finger")))
@@ -458,6 +463,7 @@ public final class MaxMod {
                     output.accept(SPIRIT_GOURD.get());
                     output.accept(VAMPIRE_MASK.get());
                     output.accept(CURSED_FINGER.get());
+                    output.accept(GUM_GUM_FRUIT.get());
                     output.accept(HOLY_WATER.get());
                     output.accept(TRAINING_DUMMY_ITEM.get());
                     output.accept(REPLAY_CRYSTAL.get());
@@ -602,6 +608,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(CursedMagic::melee);
         NeoForge.EVENT_BUS.addListener(CursedMagic::logout);
         NeoForge.EVENT_BUS.addListener(CursedMagic::loot);
+        NeoForge.EVENT_BUS.addListener(GumGumProgression::loot);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, QuincyMagic::guard);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, SparringCurtain::limitDamage);
         NeoForge.EVENT_BUS.addListener(QuincyMagic::damaged);
