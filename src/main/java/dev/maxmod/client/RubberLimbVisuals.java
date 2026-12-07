@@ -2,6 +2,8 @@ package dev.maxmod.client;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.UnaryOperator;
 import dev.maxmod.MagicNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -11,9 +13,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Final native player pose: one skin part and its matching overlay per limb.
- * Rubber owns the active limb's bend while stretching; other joints keep their
- * ordinary animation. Each limb has its own recovery, including Gatling pulses. */
+/** Rubber pose controller. Active parts are drawn exclusively by RubberFormLayer;
+ * native split cuboids never receive the stretched skin or overlay draw. */
 public final class RubberLimbVisuals {
     private RubberLimbVisuals(){}
     private record Stretch(Vec3 target,Vec3 direction,int gear,long start,int hold,boolean rebound,long releaseAt,float releaseWeight){}
@@ -57,6 +58,40 @@ public final class RubberLimbVisuals {
             default -> {}
         }
     }
+    // Part transforms are shared anchors. The actual rubber skin and clothing
+    // are emitted as closed procedural meshes, not Bendable Cuboids.
+    record Profile(double y0,double y1,double center,double lengthScale,boolean previousSkip){
+        Vec3 deform(Vec3 p){
+            double t=(p.y-y0)/(y1-y0),scale=Math.max(1,lengthScale);
+            if(scale<=1.001)return p;
+            // Maintain the shoulder and wrist/ankle sections at normal length.
+            // The center section absorbs the stretch, with a gentle shaft taper.
+            double edge=.25/scale;
+            double mapped=t<.25?t/scale:t>.75?1+(t-1)/scale:edge+(t-.25)*2*(1-2*edge);
+            double taper=1-.26*Math.sin(Math.PI*Math.clamp(t,0,1))*Math.min(1,(scale-1)/3);
+            return new Vec3(center+(p.x-center)*taper,y0+(y1-y0)*mapped,p.z*taper);
+        }
+    }
+    private static final Map<ModelPart,Profile> REPLACED=new WeakHashMap<>();
+    static Profile profile(ModelPart p){return REPLACED.get(p);}
+    static UnaryOperator<Vec3> mapping(ModelPart part,Vec3 offset){
+        Profile p=profile(part);
+        return p==null?null:point->p.deform(point.add(offset)).subtract(offset);
+    }
+    private static void restore(ModelPart p){
+        Profile old=REPLACED.remove(p);if(old!=null)p.skipDraw=old.previousSkip();
+    }
+    public static void before(PlayerModel m){
+        for(ModelPart p:new ModelPart[]{m.body,m.jacket,m.rightArm,m.leftArm,m.rightSleeve,m.leftSleeve,m.rightLeg,m.leftLeg,m.rightPants,m.leftPants})restore(p);
+    }
+    public static void restoreHand(ModelPart p){restore(p);}
+    private static void replacePart(ModelPart part,ModelPart outer,boolean arm,boolean leg,boolean right,boolean slim){
+        double y0=arm?-.125:0,y1=arm?.625:.75;
+        double center=arm?(right?-1:1)*(slim?.03125:.0625):0;
+        REPLACED.put(part,new Profile(y0,y1,center,part.yScale,part.skipDraw));
+        REPLACED.put(outer,new Profile(y0,y1,center,part.yScale,outer.skipDraw));
+        part.skipDraw=true;outer.skipDraw=true;
+    }
     static void clear(){ACTIVE.clear();}
     private static void copy(ModelPart to,ModelPart from){
         to.x=from.x;to.y=from.y;to.z=from.z;
@@ -66,17 +101,10 @@ public final class RubberLimbVisuals {
     private static void scale(ModelPart part,float width,float depth){
         part.xScale*=width;part.zScale*=depth;
     }
-    private static void straighten(ModelPart skin,ModelPart outer){
-        // Do not combine nonuniform extension with a split, bent native cuboid.
-        // Both cubes and accessory mappings must read the same neutral bend.
-        if(BendAttachments.nativeBendAvailable()){
-            BendAttachments.apply(skin,0f);
-            BendAttachments.apply(outer,0f);
-        }
-    }
     public static void apply(PlayerModel model,AvatarRenderState state){
         var game=Minecraft.getInstance();
-        if(game.level==null||state.isSpectator||!(game.level.getEntity(state.id) instanceof Player player))return;
+        if(game.level==null||state.isInvisible||state.isSpectator||state.isPassenger||state.isFallFlying||state.isVisuallySwimming||!(game.level.getEntity(state.id) instanceof net.minecraft.client.player.AbstractClientPlayer player))return;
+        boolean slim=player.getSkin().model().name().equalsIgnoreCase("SLIM");
         int gear=MagicClient.gumGear(state.id);
         Stretch[] tracks=ACTIVE.get(state.id);
         float[] weights=new float[4];boolean active=false;
@@ -95,10 +123,6 @@ public final class RubberLimbVisuals {
             scale(model.rightArm,1.55f,1.55f);scale(model.leftArm,1.55f,1.55f);
             scale(model.rightLeg,1.14f,1.18f);scale(model.leftLeg,1.14f,1.18f);
             model.rightArm.x-=.55f;model.leftArm.x+=.55f;
-            // Keep the coating and its underlying geometry on the same rigid joint.
-            straighten(model.rightArm,model.rightSleeve);straighten(model.leftArm,model.leftSleeve);
-            straighten(model.rightLeg,model.rightPants);straighten(model.leftLeg,model.leftPants);
-            straighten(model.body,model.jacket);
             if(!active&&player.onGround()&&!player.isUsingItem()&&MagicClient.pose(state.id)==null){
                 float bob=(float)Math.sin(state.ageInTicks*.23f)*.05f;
                 model.rightArm.zRot+=.20f+bob;model.leftArm.zRot-=.20f+bob;
@@ -113,7 +137,6 @@ public final class RubberLimbVisuals {
             for(int i=0;i<4;i++){
                 Stretch s=tracks[i];float w=weights[i];
                 if(s==null||w<=.001f)continue;
-                straighten(limbs[i],overlays[i]);
                 Vec3 target=s.target();
                 if(s.rebound()){
                     // A moving dodge is a body-relative spring, not a grapple to
@@ -129,6 +152,10 @@ public final class RubberLimbVisuals {
         }
         copy(model.jacket,model.body);copy(model.rightSleeve,model.rightArm);copy(model.leftSleeve,model.leftArm);
         copy(model.rightPants,model.rightLeg);copy(model.leftPants,model.leftLeg);
+        if(gear==4)replacePart(model.body,model.jacket,false,false,false,slim);
+        ModelPart[] limbs={model.rightArm,model.leftArm,model.rightLeg,model.leftLeg};
+        ModelPart[] overlays={model.rightSleeve,model.leftSleeve,model.rightPants,model.leftPants};
+        for(int i=0;i<4;i++)if(gear==4||weights[i]>.001f)replacePart(limbs[i],overlays[i],i<2,i>=2,i%2==0,slim);
     }
     private static float blendAngle(float w,float a,float b){return a+(float)Math.atan2(Math.sin(b-a),Math.cos(b-a))*w;}
     private static void stretch(ModelPart part,Vec3 feet,Vec3 forward,Vec3 right,Vec3 target,float w,int gear,boolean leg,boolean rebound,double entityScale){
@@ -149,7 +176,7 @@ public final class RubberLimbVisuals {
         // shoulder. Offset along the rotated axis so the proximal cap stays put.
         float proximal=leg?0:2;
         float oldScale=part.yScale;
-        float desired=(float)Math.clamp((length*16+proximal)/12,.65,70);
+        float desired=(float)Math.clamp((length*16+proximal)/12,.85,70);
         float newScale=Mth.lerp(w,oldScale,desired);
         part.yScale=newScale;
         float shift=proximal*(newScale-oldScale);
@@ -161,7 +188,7 @@ public final class RubberLimbVisuals {
         part.z+=(float)(cy*sx*shift);
         // Inflate more gradually than extension; don't turn the whole arm
         // into an oversized plank. Skin/overlay dimensions and UVs stay native.
-        float bulk=gear==3?(leg?1.9f:2.25f):gear==4?1.12f:1;
+        float bulk=gear==3?(leg?1.9f:2.25f):gear==4?1.08f:1;
         float swell=smooth(w);
         part.xScale*=Mth.lerp(swell,1,bulk);part.zScale*=Mth.lerp(swell,1,bulk);
     }
