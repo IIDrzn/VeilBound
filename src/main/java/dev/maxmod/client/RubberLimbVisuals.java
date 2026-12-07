@@ -84,8 +84,8 @@ public final class RubberLimbVisuals {
     public static void before(PlayerModel m){
         for(ModelPart p:new ModelPart[]{m.body,m.jacket,m.rightArm,m.leftArm,m.rightSleeve,m.leftSleeve,m.rightLeg,m.leftLeg,m.rightPants,m.leftPants})restore(p);
     }
-    public static void restoreHand(ModelPart p){restore(p);}
-    private static void replacePart(ModelPart part,ModelPart outer,boolean arm,boolean leg,boolean right,boolean slim){
+    public static void restoreHand(ModelPart p){if(profile(p)!=null){restore(p);p.resetPose();}}
+    private static void replacePart(ModelPart part,ModelPart outer,boolean arm,boolean right,boolean slim){
         double y0=arm?-.125:0,y1=arm?.625:.75;
         double center=arm?(right?-1:1)*(slim?.03125:.0625):0;
         REPLACED.put(part,new Profile(y0,y1,center,part.yScale,part.skipDraw));
@@ -133,7 +133,6 @@ public final class RubberLimbVisuals {
             Vec3 feet=player.getPosition(state.partialTick);
             Vec3 f=Vec3.directionFromRotation(0,state.bodyRot),r=new Vec3(-f.z,0,f.x);
             ModelPart[] limbs={model.rightArm,model.leftArm,model.rightLeg,model.leftLeg};
-            ModelPart[] overlays={model.rightSleeve,model.leftSleeve,model.rightPants,model.leftPants};
             for(int i=0;i<4;i++){
                 Stretch s=tracks[i];float w=weights[i];
                 if(s==null||w<=.001f)continue;
@@ -152,10 +151,10 @@ public final class RubberLimbVisuals {
         }
         copy(model.jacket,model.body);copy(model.rightSleeve,model.rightArm);copy(model.leftSleeve,model.leftArm);
         copy(model.rightPants,model.rightLeg);copy(model.leftPants,model.leftLeg);
-        if(gear==4)replacePart(model.body,model.jacket,false,false,false,slim);
+        if(gear==4)replacePart(model.body,model.jacket,false,false,slim);
         ModelPart[] limbs={model.rightArm,model.leftArm,model.rightLeg,model.leftLeg};
         ModelPart[] overlays={model.rightSleeve,model.leftSleeve,model.rightPants,model.leftPants};
-        for(int i=0;i<4;i++)if(gear==4||weights[i]>.001f)replacePart(limbs[i],overlays[i],i<2,i>=2,i%2==0,slim);
+        for(int i=0;i<4;i++)if(gear==4||weights[i]>.001f)replacePart(limbs[i],overlays[i],i<2,i%2==0,slim);
     }
     private static float blendAngle(float w,float a,float b){return a+(float)Math.atan2(Math.sin(b-a),Math.cos(b-a))*w;}
     private static void stretch(ModelPart part,Vec3 feet,Vec3 forward,Vec3 right,Vec3 target,float w,int gear,boolean leg,boolean rebound,double entityScale){
