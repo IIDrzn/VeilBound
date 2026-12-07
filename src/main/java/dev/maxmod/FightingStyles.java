@@ -105,13 +105,18 @@ final class FightingStyles {
                 ||s.target!=e.getEntity()||s.source!=e.getSource())return;
         int step=s.step;
         s.next=(step+1)%s.active.steps();s.chainUntil=s.readyAt+CHAIN_WINDOW;
-        if(s.active==FightingStyle.CURSED_ENERGY){
+        {
             LivingEntity victim=s.target;
             Vec3 at=victim.getBoundingBox().getCenter();
             Vec3 dir=at.subtract(p.getEyePosition()).normalize();
             if(dir.lengthSqr()<.001)dir=p.getLookAngle();
             at=at.subtract(dir.scale(victim.getBbWidth()*.46));
-            MagicNetwork.effect(p,MagicNetwork.Effect.STYLE_CURSED_CONTACT,at,at.add(dir),step+1);
+            var effect=switch(s.active){
+                case UNARMED -> MagicNetwork.Effect.STYLE_UNARMED_CONTACT;
+                case CURSED_ENERGY -> MagicNetwork.Effect.STYLE_CURSED_CONTACT;
+                case GHOUL -> MagicNetwork.Effect.STYLE_GHOUL_CONTACT;
+            };
+            MagicNetwork.effect(p,effect,at,at.add(dir),step+1);
         }
         s.source=null;s.target=null;
     }
@@ -131,7 +136,8 @@ final class FightingStyles {
         if(s.level!=p.level()||!p.isAlive()){STATES.remove(p);return;}
         long now=p.level().getGameTime();
         if(!ready(p)){interrupt(p);return;}
-        if(now>=s.readyAt)s.animated=false;
+        // The client holds its shared stance for up to three ticks between links.
+        if(now>=s.readyAt+3)s.animated=false;
         if(s.buffer==null)return;
         LivingEntity target=s.buffer;
         if(now>s.bufferUntil||!reachable(p,target)){s.buffer=null;return;}
