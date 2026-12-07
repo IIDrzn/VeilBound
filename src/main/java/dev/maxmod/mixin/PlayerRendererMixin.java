@@ -79,7 +79,7 @@ abstract class PlayerRendererMixin {
             stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-angle));
         }
         var strike=MagicClient.stylePose(state.id,state.partialTick);
-        if(strike!=null&&strike.style()==dev.maxmod.FightingStyle.CURSED_ENERGY&&pose==null
+        if(strike!=null&&pose==null
                 &&clash==null&&MagicClient.dodge(state.id,state.partialTick)==0
                 &&MagicClient.gravityAxis(state.id)==null&&player.getMainHandItem().isEmpty()
                 &&player.getOffhandItem().isEmpty()){

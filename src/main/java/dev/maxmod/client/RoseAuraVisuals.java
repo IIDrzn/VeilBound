@@ -49,10 +49,23 @@ final class RoseAuraVisuals {
         Vec3 bottom=feet.subtract(horizontal.scale(.08*scale)).add(0,.025*scale,0);
         Vec3 top=bottom.add(0,height,0);
         double spriteWeight=1-steep;
-        if(spriteWeight>.015)
-            quad(out,bottom.subtract(right.scale(half)),bottom.add(right.scale(half)),
-                    top.add(right.scale(half)),top.subtract(right.scale(half)),
-                    alpha(fade*spriteWeight*reveal),profile);
+        boolean ssj=profile==8;
+        if(spriteWeight>.015){
+            int color=alpha(fade*spriteWeight*reveal);
+            if(ssj){
+                // Preserve a single longitudinal artwork UV domain while tapering
+                // its geometry into a wide-base, sharp-tip flame cone.
+                int bands=24;
+                for(int j=0;j<bands;j++)for(int k=0;k<4;k++){
+                    double t=(j+(k>=2?1:0))/(double)bands;
+                    boolean positive=k==1||k==2;
+                    double r=half*cone(t);
+                    Vec3 p=bottom.add(0,height*t,0).add(right.scale(positive?r:-r));
+                    out.vertex(p,color,profile+(positive?1:0),(float)t);
+                }
+            }else quad(out,bottom.subtract(right.scale(half)),bottom.add(right.scale(half)),
+                    top.add(right.scale(half)),top.subtract(right.scale(half)),color,profile);
+        }
 
         // The field follows feet (including in flight), not an arbitrary ground
         // position. Normal world depth testing clips it against solid terrain.
@@ -70,20 +83,27 @@ final class RoseAuraVisuals {
         for(int i=0;i<count;i++){
             double seed=i*2.399963,phase=time*.13+seed;
             double baseAngle=seed+time*.018;
-            double length=scale*(1.52+.65*(.5+.5*Math.sin(phase)))*tall/3.18;
+            double length=ssj?height*(.78+.20*(.5+.5*Math.sin(phase))):
+                    scale*(1.52+.65*(.5+.5*Math.sin(phase)))*tall/3.18;
             for(int j=0;j<rows;j++)for(int k=0;k<4;k++){
                 double t=(j+(k>=2?1:0))/(double)rows;
                 boolean positive=k==1||k==2;
                 double a=baseAngle+.50*t+.21*Math.sin(t*6+phase);
                 Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
                 Vec3 tangent=new Vec3(-Math.sin(a),0,Math.cos(a));
-                double r=scale*(.39+.36*Math.sin(t*Math.PI)*Math.pow(1-t,.28)+.065*Math.sin(phase+t*5))*width/1.10;
-                double w=scale*(.065+.085*steep)*Math.pow(Math.sin(Math.PI*t),.65);
-                Vec3 p=feet.add(radial.scale(r)).add(0,.06*scale+length*t*growth,0)
+                double r=ssj?half*(.73+.045*Math.sin(phase+t*6))*cone(t):
+                        scale*(.39+.36*Math.sin(t*Math.PI)*Math.pow(1-t,.28)+.065*Math.sin(phase+t*5))*width/1.10;
+                double w=scale*(.065+.085*steep)*Math.pow(Math.sin(Math.PI*t),.65)*(ssj?.7+.3*(1-t):1);
+                Vec3 p=feet.add(radial.scale(r)).add(0,.06*scale+length*t*(ssj?1:growth),0)
                         .add(tangent.scale(positive?w:-w));
                 out.vertex(p,alpha(fade*reveal*(.22+.62*steep)),profile+(positive?5:4),(float)t);
             }
         }
+    }
+
+    private static double cone(double t){
+        double q=Math.clamp(t,0,1);
+        return .12+.88*Math.pow(1-q,.88)+.075*Math.sin(Math.PI*Math.min(q/.28,1));
     }
 
     static void body(PoseStack stack,SubmitNodeCollector collector,PlayerModel model,float strength) {

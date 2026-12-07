@@ -592,7 +592,7 @@ public final class MagicClient {
         }
         var style=dev.maxmod.FightingStyle.byId(strike.id());
         if(style!=null&&strike.step()>=0&&strike.step()<style.steps()&&strike.ticks()>0&&strike.ticks()<=40){
-            boolean linked=style==dev.maxmod.FightingStyle.CURSED_ENERGY&&old!=null&&old.style()==style
+            boolean linked=old!=null&&old.style()==style
                     &&old.canceled()<0&&old.step()+1==strike.step()
                     &&now>=old.start()+old.ticks()-1&&now<=old.start()+old.ticks()+3;
             float entry=linked?styleWeight(old,now):0;
@@ -602,10 +602,8 @@ public final class MagicClient {
     private static float styleWeight(StyleAnimation pose,double now){
         double sample=pose.canceled()>=0?Math.min(now,pose.canceled()):now;
         double age=sample-pose.start();
-        float progress=Mth.clamp((float)(age/pose.ticks()),0,1);
-        boolean cursed=pose.style()==dev.maxmod.FightingStyle.CURSED_ENERGY;
         float weight;
-        if(cursed){
+        {
             float entry=pose.entryWeight();
             float enterT=Mth.clamp((float)age/2,0,1);
             float enter=Mth.lerp(enterT*enterT*(3-2*enterT),entry,1);
@@ -614,9 +612,6 @@ public final class MagicClient {
             double tail=pose.step()+1<pose.style().steps()?pose.ticks()+3:pose.ticks();
             float exit=Mth.clamp((float)(tail-age)/2,0,1);
             weight=enter*exit*exit*(3-2*exit);
-        }else{
-            weight=Mth.clamp(progress*8,0,1)*Mth.clamp((1-progress)*4,0,1);
-            weight=weight*weight*(3-2*weight);
         }
         if(pose.canceled()>=0){
             float release=Mth.clamp((float)(1-(now-pose.canceled())/2),0,1);
@@ -631,7 +626,7 @@ public final class MagicClient {
         double now=level.getGameTime()+partial;
         double sample=pose.canceled()>=0?Math.min(now,pose.canceled()):now;
         float progress=Mth.clamp((float)((sample-pose.start())/pose.ticks()),0,1);
-        boolean hold=pose.style()==dev.maxmod.FightingStyle.CURSED_ENERGY&&pose.step()+1<pose.style().steps();
+        boolean hold=pose.step()+1<pose.style().steps();
         if(now>=pose.start()+pose.ticks()+(hold?3:0)||pose.canceled()>=0&&now-pose.canceled()>=2){
             STYLE_ANIMATIONS.remove(id);return null;
         }

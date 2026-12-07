@@ -252,6 +252,8 @@ public final class SpellVisuals {
             case DRAGON_STRIKE -> 24;
             case FIST_PULSE -> 10;
             case STYLE_CURSED_CONTACT -> visual.scale()>=5?12:7;
+            case STYLE_GHOUL_CONTACT -> visual.scale()>=4?11:8;
+            case STYLE_UNARMED_CONTACT -> visual.scale()>=3?7:5;
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
@@ -1315,6 +1317,43 @@ public final class SpellVisuals {
                 double radius = visual.scale() * (.35 + time * .11);
                 ring(pose, out, start, side, up, forward, radius, shade(0x9cdfff, fade));
                 ring(pose, out, start, forward, side, up, radius * .77, shade(0xf5fcff, fade));
+            }
+            case STYLE_UNARMED_CONTACT -> {
+                boolean finish=visual.scale()>=3;
+                double r=(finish?.47:.25)*(.5+time*.15);
+                for(int i=0;i<(finish?7:4);i++){
+                    double a=i*Math.TAU/(finish?7:4)+visual.scale()*.6;
+                    Vec3 d=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                    strand(pose,out,start.add(d.scale(r*.18)),start.add(d.scale(r)),forward,
+                            .024*(1+fade),0,shade(0xe5f3ff,fade*.82f));
+                }
+                if(finish)ring(pose,out,start,side,up,forward,r*1.55,shade(0xc6e6ff,fade*.42f));
+            }
+            case STYLE_GHOUL_CONTACT -> {
+                int step=Math.clamp(Math.round(visual.scale())-1,0,3);
+                boolean bite=step==3;
+                double t=Math.clamp(time/(bite?11f:8f),0,1);
+                double size=bite?.70:step==2?.62:.48;
+                // Abstract crimson energy crescents: no wounds, blood or victim animation.
+                int arcs=bite?2:step==2?3:2;
+                for(int i=0;i<arcs;i++){
+                    double sign=i%2==0?1:-1;
+                    Vec3 axis=side.scale(Math.cos(step*.52)).add(up.scale(Math.sin(step*.52))).normalize();
+                    Vec3 across=forward.cross(axis).normalize();
+                    for(int j=0;j<18;j++){
+                        double a=j/18.0,b=(j+1)/18.0;
+                        double sweep=(bite?Math.PI*.85:Math.PI*.62);
+                        double angle0=(a-.5)*sweep,angle1=(b-.5)*sweep;
+                        double radius=size*(bite?1.08-.30*Math.min(1,t*3):.70+.68*t);
+                        double offset=(i/2)*.12;
+                        Vec3 from=start.add(axis.scale(Math.sin(angle0)*radius)).add(across.scale(sign*Math.cos(angle0)*radius+offset));
+                        Vec3 to=start.add(axis.scale(Math.sin(angle1)*radius)).add(across.scale(sign*Math.cos(angle1)*radius+offset));
+                        double w=.08*Math.pow(Math.sin(Math.PI*(a+b)*.5),.65);
+                        strand(pose,out,from,to,forward,w,w*.94,shade(0x220713,fade*.85f));
+                        strand(pose,out,from,to,forward,w*.33,w*.30,shade(0xff597b,fade));
+                    }
+                }
+                if(step>=2)ring(pose,out,start,side,up,forward,size*(.45+1.0*t),shade(0xffa4b1,fade*.38f));
             }
             case STYLE_CURSED_CONTACT -> {
                 int step=Math.clamp(Math.round(visual.scale())-1,0,4);

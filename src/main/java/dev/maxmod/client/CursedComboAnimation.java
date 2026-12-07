@@ -2,6 +2,7 @@ package dev.maxmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.maxmod.FightingStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -10,7 +11,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Authored full-body tracks, sampled at render partial ticks. All angular data is in radians. */
+/** Independently authored full-body tracks for all three styles, sampled at render partial ticks.
+ * Historical name retained to avoid breaking renderer integration. Angular data is in radians. */
 public final class CursedComboAnimation {
     private CursedComboAnimation(){}
     // body, head, main arm, off arm, main leg, off leg (pitch/yaw/roll each).
@@ -46,9 +48,51 @@ public final class CursedComboAnimation {
          k(.49,f(.33,-.62,-.12, -.12,.48,.05, -1.70,-.31,.19, -1.11,.54,-.30, -.40,-.10,.12,.48,.10,-.06)),
          k(.73,f(.16,-.16,-.04, -.08,.14,.02, -1.20,-.33,.16, -1.20,.37,-.22, -.22,0,.06,.22,0,-.06)),k(1,BASE)}
     };
+    private static final float[] UBASE=f(.08,0,0, -.04,0,0, -.78,-.24,.13, -.88,.29,-.15, -.13,0,.04,.13,0,-.04);
+    private static final Key[][] UNARMED={
+        // Compact jab: light step, direct extension, quick recoil.
+        {k(0,UBASE),k(.12,f(.13,.20,.03, -.04,-.17,0, -.66,.25,.18, -1.03,.32,-.12, -.25,0,.06,.21,0,-.05)),
+         k(.25,f(.22,-.34,-.06, -.08,.28,.02, -1.61,-.10,.04, -.95,.39,-.14, -.36,-.04,.07,.34,.05,-.06)),
+         k(.45,f(.13,-.20,-.03, -.04,.15,.01, -1.15,-.15,.12, -.96,.34,-.14, -.21,0,.05,.20,0,-.05)),
+         k(.72,f(.08,0,0, -.04,0,0, -.81,-.24,.13, -.88,.29,-.15, -.13,0,.04,.13,0,-.04)),k(1,UBASE)},
+        // Cross: shift weight to the opposite side, shoulder and hip counterturn.
+        {k(0,UBASE),k(.15,f(.16,-.35,-.06, -.07,.27,.02, -1.10,-.28,.16, -.69,-.45,-.28, .24,-.08,.06,-.29,.06,-.08)),
+         k(.32,f(.27,.49,.10, -.11,-.39,-.03, -1.00,-.42,.26, -1.73,.16,-.10, .39,.07,.08,-.41,-.06,-.10)),
+         k(.52,f(.20,.32,.06, -.07,-.24,-.02, -.96,-.36,.18, -1.29,.22,-.13, .25,.03,.05,-.27,-.02,-.06)),
+         k(.76,f(.09,.02,0, -.04,-.02,0, -.80,-.24,.13, -.91,.29,-.15, -.10,0,.04,.10,0,-.04)),k(1,UBASE)},
+        // Rising finisher: compact crouch, rising silhouette and broad follow-through.
+        {k(0,UBASE),k(.16,f(.34,.22,.06, -.18,-.18,-.03, -.54,.24,.25, -1.06,.39,-.16, -.42,0,.10,.45,0,-.07)),
+         k(.33,f(-.13,-.39,-.10, .02,.32,.04, -2.18,-.18,.17, -.91,.40,-.26, -.30,-.05,.08,.43,.06,-.07)),
+         k(.54,f(-.06,-.27,-.05, -.01,.21,.02, -1.88,-.12,.12, -.94,.35,-.19, -.21,0,.06,.26,0,-.05)),
+         k(.79,f(.08,.02,0, -.04,-.02,0, -.85,-.24,.14, -.88,.29,-.15, -.14,0,.04,.14,0,-.04)),k(1,UBASE)}
+    };
+    private static final float[] GBASE=f(.31,0,-.025, -.22,0,.03, -.61,-.38,.40, -.78,.42,-.44, -.24,.04,.11,.24,-.04,-.11);
+    private static final Key[][] GHOUL={
+        // Feral swipe: low silhouette, broad asymmetric arm arc.
+        {k(0,GBASE),k(.13,f(.38,.49,.15, -.28,-.38,-.07, -.49,.91,.72, -1.08,.39,-.43, -.38,.10,.18,.39,-.06,-.13)),
+         k(.32,f(.43,-.78,-.20, -.28,.57,.10, -1.44,-.87,.21, -.55,.65,-.58, -.42,-.14,.16,.52,.13,-.18)),
+         k(.49,f(.35,-.53,-.13, -.23,.39,.06, -1.20,-.61,.30, -.68,.53,-.45, -.32,-.08,.13,.36,.07,-.14)),
+         k(.76,f(.31,-.05,-.025, -.22,.04,.03, -.64,-.40,.40, -.80,.42,-.44, -.24,.04,.11,.24,-.04,-.11)),k(1,GBASE)},
+        // Reverse rake: opposite-handed rising diagonal and strong counterbalance.
+        {k(0,GBASE),k(.15,f(.38,-.55,-.14, -.29,.42,.08, -1.08,-.44,.49, -.44,-.92,-.72, .38,-.12,.13,-.42,.09,-.17)),
+         k(.34,f(.22,.82,.17, -.17,-.61,-.10, -.56,-.72,.62, -2.04,.79,-.22, .45,.15,.18,-.37,-.12,-.15)),
+         k(.52,f(.25,.54,.10, -.18,-.40,-.06, -.70,-.57,.50, -1.56,.55,-.30, .29,.07,.14,-.28,-.05,-.12)),
+         k(.76,f(.31,.05,-.02, -.22,-.04,.03, -.64,-.38,.40, -.84,.42,-.43, -.19,.04,.11,.19,-.04,-.11)),k(1,GBASE)},
+        // Pounce: coiled stance into a short airborne-looking flourish, then land.
+        {k(0,GBASE),k(.16,f(.66,.08,.06, -.43,-.07,-.02, .52,-.45,.65, .39,.52,-.67, -.63,.07,.18,.58,-.06,-.17)),
+         k(.35,f(.49,-.08,-.06, -.32,.07,.03, -1.75,-.48,.35, -1.66,.47,-.38, -.75,-.08,.19,.72,.08,-.19)),
+         k(.53,f(.62,.02,-.035, -.40,-.02,.02, -1.24,-.30,.25, -1.19,.32,-.27, -.49,.05,.14,.51,-.04,-.14)),
+         k(.76,f(.36,0,-.02, -.25,0,.03, -.71,-.38,.40, -.82,.42,-.44, -.28,.04,.11,.28,-.04,-.11)),k(1,GBASE)},
+        // Stylized bite finisher: head/torso lunge, braced arms, distinct recoil.
+        {k(0,GBASE),k(.15,f(.21,-.12,.02, -.30,.10,-.04, -1.05,-.58,.60, -1.10,.58,-.63, -.31,.03,.14,.30,-.03,-.14)),
+         k(.34,f(.75,.06,-.04, .25,-.05,.02, -1.38,-.67,.22, -1.41,.70,-.25, -.43,-.06,.14,.59,.07,-.13)),
+         k(.51,f(.56,-.04,-.06, -.05,.04,.05, -1.03,-.45,.30, -1.08,.47,-.34, -.31,-.03,.12,.40,.04,-.12)),
+         k(.78,f(.31,0,-.025, -.22,0,.03, -.65,-.38,.40, -.80,.42,-.44, -.24,.04,.11,.24,-.04,-.11)),k(1,GBASE)}
+    };
     private static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
-    private static float[] sample(int step,float progress){
-        Key[] keys=TRACKS[Math.clamp(step,0,TRACKS.length-1)];
+    private static float[] sample(FightingStyle style,int step,float progress){
+        Key[][] tracks=switch(style){case UNARMED->UNARMED;case CURSED_ENERGY->TRACKS;case GHOUL->GHOUL;};
+        Key[] keys=tracks[Math.clamp(step,0,tracks.length-1)];
         int i=0;while(i+1<keys.length-1&&progress>keys[i+1].time())i++;
         Key a=keys[i],b=keys[i+1];
         float span=b.time()-a.time();
@@ -76,26 +120,34 @@ public final class CursedComboAnimation {
     }
     public static void apply(Player player,MagicClient.StylePose p,ModelPart body,ModelPart head,
             ModelPart right,ModelPart left,ModelPart rightLeg,ModelPart leftLeg){
-        float[] v=sample(p.step(),p.progress());
+        float[] v=sample(p.style(),p.step(),p.progress());
         float side=player.getMainArm()==HumanoidArm.RIGHT?1:-1,w=p.weight();
         ModelPart main=side>0?right:left,off=side>0?left:right;
         ModelPart lead=side>0?rightLeg:leftLeg,back=side>0?leftLeg:rightLeg;
-        part(body,v,0,side,w);part(head,v,3,side,w*.55f);
+        part(body,v,0,side,w);part(head,v,3,side,w*(p.style()==FightingStyle.GHOUL?.88f:.55f));
         part(main,v,6,side,w);part(off,v,9,side,w);
         part(lead,v,12,side,w);part(back,v,15,side,w);
         // Modest chambering offsets add visible joint travel without altering hitboxes.
         float chamber=Mth.sin(Mth.PI*Mth.clamp((p.progress()-.10f)/.58f,0,1))*w;
-        if(p.step()==2){lead.y-=1.8f*chamber;lead.z-=1.25f*chamber;}
-        if(p.step()==1||p.step()==3){back.y-=.8f*chamber;back.x-=side*.65f*chamber;}
-        if(p.step()==0||p.step()==4){main.z-=1.25f*chamber;off.z+=.35f*chamber;}
+        if(p.style()==FightingStyle.CURSED_ENERGY){
+            if(p.step()==2){lead.y-=1.8f*chamber;lead.z-=1.25f*chamber;}
+            if(p.step()==1||p.step()==3){back.y-=.8f*chamber;back.x-=side*.65f*chamber;}
+            if(p.step()==0||p.step()==4){main.z-=1.25f*chamber;off.z+=.35f*chamber;}
+        }else if(p.style()==FightingStyle.GHOUL){
+            if(p.step()==2){body.y+=1.3f*chamber;head.y+=1.1f*chamber;main.z-=1.2f*chamber;off.z-=1.2f*chamber;}
+            if(p.step()==3){head.z-=2.2f*chamber;head.y+=.7f*chamber;body.z-=.8f*chamber;}
+        }else if(p.step()==2){main.z-=.9f*chamber;lead.y-=.45f*chamber;}
     }
     public static void hand(PoseStack pose,MagicClient.StylePose p,boolean main,HumanoidArm arm,float scale){
-        float[] v=sample(p.step(),p.progress());
+        float[] v=sample(p.style(),p.step(),p.progress());
         int i=main?6:9;
         float side=arm==HumanoidArm.RIGHT?1:-1,w=p.weight()*scale;
-        boolean punch=p.step()==0||p.step()==4;
-        float thrust=punch&&main?Mth.clamp((-v[i]-.95f)*1.1f,0,1):0;
-        pose.translate(-side*.13*w,.15*w,-.40*w*thrust);
+        boolean active=p.style().kick(p.step())?false:
+                p.style()==FightingStyle.GHOUL?p.step()>=2||main==(p.step()==0):main==(p.step()!=1);
+        float thrust=active?Mth.clamp((-v[i]-.75f)*1.15f,0,1):0;
+        float reach=p.style()==FightingStyle.GHOUL?.28f:.40f;
+        pose.translate(-side*.13*w,.15*w,-reach*w*thrust);
+        if(p.style()==FightingStyle.GHOUL&&p.step()==3)pose.translate(0,-.14*w*thrust,0);
         pose.mulPose(Axis.YP.rotationDegrees(w*(v[i+1]*side*28)));
         pose.mulPose(Axis.XP.rotationDegrees(w*((v[i]+1)*32)));
         pose.mulPose(Axis.ZP.rotationDegrees(w*v[i+2]*side*30));
@@ -103,7 +155,16 @@ public final class CursedComboAnimation {
     public static void root(PoseStack stack,MagicClient.StylePose p,HumanoidArm arm){
         float t=p.progress(),w=p.weight(),side=arm==HumanoidArm.RIGHT?1:-1;
         float rise=Mth.sin(Mth.PI*Mth.clamp((t-.08f)/.67f,0,1))*w;
-        if(p.step()==2)stack.translate(0,.20*rise,0);
+        if(p.style()==FightingStyle.GHOUL){
+            if(p.step()==2)stack.translate(0,.24*rise,0);
+            if(p.step()==3)stack.translate(0,-.055*rise,0);
+            return;
+        }
+        if(p.style()==FightingStyle.UNARMED){
+            if(p.step()==2)stack.translate(0,.08*rise,0);
+            return;
+        }
+        if(p.step()==2)stack.translate(0,.25*rise,0);
         if(p.step()==3){
             // 360-degree visual-only turn; weight fades without an abrupt angle reset.
             float turn=ease((t-.10f)/.62f);
@@ -119,17 +180,20 @@ public final class CursedComboAnimation {
         stack.translate(0,kick?(p.step()==2?.30:.63):.57,0);
         SpellGeometry.submit(collector,stack,SpellSurfaces.WHITE.layer,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,t);
-            double radius=(kick?.17:.13)*(p.step()==4?1.28:1);
-            double length=(kick?.42:.29)*(p.step()==4?1.45:1);
-            for(int ribbon=0;ribbon<3;ribbon++){
-                double phase=ribbon*Math.TAU/3+t*9;
+            boolean ghoul=p.style()==FightingStyle.GHOUL,unarmed=p.style()==FightingStyle.UNARMED;
+            double radius=(kick?.19:.14)*(p.step()==p.style().steps()-1?1.28:1);
+            double length=(kick?.54:.36)*(p.step()==p.style().steps()-1?1.45:1);
+            int ribbons=unarmed?2:4;
+            for(int ribbon=0;ribbon<ribbons;ribbon++){
+                double phase=ribbon*Math.TAU/ribbons+t*9;
                 for(int j=0;j<11;j++){
                     double a=j/11.0,b=(j+1)/11.0;
                     Vec3 from=trailPoint(a,phase,radius,length),to=trailPoint(b,phase,radius,length);
                     double width=.043*(1-a)*w,tip=.043*(1-b)*w;
                     Vec3 normal=new Vec3(Math.cos(phase+a*4),0,Math.sin(phase+a*4));
-                    quad(out,from,to,normal,width,tip,tint(0x070e20,w*.82f));
-                    quad(out,from,to,normal,width*.32,tip*.32,tint(0x61c9ff,w*.94f));
+                    if(!unarmed)quad(out,from,to,normal,width,tip,tint(ghoul?0x210710:0x070e20,w*.82f));
+                    quad(out,from,to,normal,width*(unarmed?.65:.32),tip*(unarmed?.65:.32),
+                            tint(ghoul?0xff547c:unarmed?0xddeeff:0x61c9ff,w*(unarmed?.55f:.94f)));
                 }
             }
         });stack.popPose();
@@ -138,13 +202,60 @@ public final class CursedComboAnimation {
         var game=Minecraft.getInstance();if(game.player==null||game.level==null)return;
         float partial=game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var p=MagicClient.stylePose(game.player.getId(),partial);
-        if(p==null||p.style()!=dev.maxmod.FightingStyle.CURSED_ENERGY||p.style().kick(p.step())
+        if(p==null||p.style().kick(p.step())
                 ||MagicClient.pose(game.player.getId())!=null||MagicClient.dodge(game.player.getId(),partial)!=0
                 ||MagicClient.clashPose(game.player.getId())!=null||!game.player.getMainHandItem().isEmpty()
                 ||!game.player.getOffhandItem().isEmpty())return;
         boolean right=arm.x<0;
-        if(right!=(game.player.getMainArm()==HumanoidArm.RIGHT))return;
-        trail(stack,collector,arm,p,false);
+        boolean main=right==(game.player.getMainArm()==HumanoidArm.RIGHT);
+        if(p.style()==FightingStyle.GHOUL&&p.step()>=2||main==mainLimb(p))trail(stack,collector,arm,p,false);
+    }
+    static boolean mainLimb(MagicClient.StylePose p){
+        if(p.style()==FightingStyle.CURSED_ENERGY)return !p.style().kick(p.step())||p.step()==2;
+        return p.step()!=1;
+    }
+    /** A temporal sweep sampled from the actual authored joint track (not a spinning billboard).
+     * The parent renderer has already applied visual root motion. The pivot is the current model part. */
+    static void sweep(PoseStack stack,SubmitNodeCollector collector,ModelPart limb,MagicClient.StylePose p,
+            boolean rightMain,boolean primary,boolean leg){
+        float t=p.progress();
+        float w=p.weight()*Mth.sin(Mth.PI*Mth.clamp((t-.08f)/.72f,0,1));
+        if(w<.015f)return;
+        int channel=leg?(primary?12:15):(primary?6:9);
+        float sign=rightMain?1:-1;
+        Vec3 pivot=new Vec3(limb.x/16.0,limb.y/16.0,limb.z/16.0);
+        double length=leg?(p.step()==2?.34:.66):.58;
+        boolean ghoul=p.style()==FightingStyle.GHOUL,unarmed=p.style()==FightingStyle.UNARMED;
+        int dark=ghoul?0x320713:0x101f42,bright=ghoul?0xff5d81:unarmed?0xf0f7ff:0x79d8ff;
+        // Keep the afterimage short and deterministic at every FPS.
+        int n=14;Vec3[] pts=new Vec3[n+1];
+        for(int i=0;i<=n;i++){
+            float phase=Math.max(0,t-.25f*i/n);
+            pts[i]=endpoint(sample(p.style(),p.step(),phase),channel,sign,pivot,length);
+        }
+        SpellGeometry.submit(collector,stack,SpellSurfaces.WHITE.layer,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,t);
+            for(int i=0;i<n;i++){
+                Vec3 a=pts[i],b=pts[i+1],tangent=b.subtract(a);
+                if(tangent.lengthSqr()<1e-8)continue;
+                Vec3 normal=tangent.cross(a.subtract(pivot)).normalize();
+                if(normal.lengthSqr()<.001)normal=new Vec3(0,1,0);
+                float fade=w*(1-i/(float)n);
+                double width=(unarmed?.034:ghoul?.085:.071)*fade;
+                if(!unarmed)quad(out,a,b,normal,width,width*.86,tint(dark,fade*.75f));
+                quad(out,a,b,normal,width*(unarmed?1:.36),width*.30,tint(bright,fade*.9f));
+                if(!unarmed&&i%3==0){
+                    Vec3 offset=a.subtract(pivot).normalize().scale(.055);
+                    quad(out,a.add(offset),b.add(offset),normal,width*.17,0,tint(0xf9efff,fade*.65f));
+                }
+            }
+        });
+    }
+    private static Vec3 endpoint(float[] v,int i,float sign,Vec3 pivot,double length){
+        double xrot=v[i],yrot=v[i+1]*sign,zrot=v[i+2]*sign;
+        double y=length*Math.cos(xrot),z=length*Math.sin(xrot);
+        double x=z*Math.sin(yrot);z*=Math.cos(yrot);
+        return pivot.add(x*Math.cos(zrot)-y*Math.sin(zrot),x*Math.sin(zrot)+y*Math.cos(zrot),z);
     }
     private static Vec3 trailPoint(double t,double phase,double r,double length){
         double a=phase+t*4.0,rad=r*(1+.58*t);
