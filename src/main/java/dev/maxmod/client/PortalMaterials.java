@@ -40,6 +40,8 @@ final class PortalMaterials {
     private static final RenderPipeline BLACK_KI_BASE_PIPELINE = pipeline("black_ki_base", "BLACK_KI_BASE", false);
     private static final RenderPipeline ROSE_FLAME_PIPELINE = pipeline("rose_flame", "ROSE_FLAME", false);
     private static final RenderPipeline CURSED_AURA_PIPELINE = pipeline("cursed_aura", "CURSED_AURA", false);
+    private static final RenderPipeline HEIAN_PIPELINE = pipeline("heian_crimson", "HEIAN_CRIMSON", false);
+    static final RenderType HEIAN = layer("heian_crimson", HEIAN_PIPELINE, "effect/surfaces/curse", "effect/surfaces/current", false);
     static final RenderType CURSED_AURA = layer("cursed_aura", CURSED_AURA_PIPELINE, "effect/surfaces/curse", "effect/surfaces/current", false);
     static final RenderType BLACK_KI_BASE = layer("black_ki_base", BLACK_KI_BASE_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/current", false);
     static final RenderType ROSE_FLAME = layer("rose_flame", ROSE_FLAME_PIPELINE, "effect/surfaces/ember", "effect/surfaces/current", false);
@@ -134,6 +136,7 @@ final class PortalMaterials {
         event.registerPipeline(BLACK_KI_BASE_PIPELINE);
         event.registerPipeline(ROSE_FLAME_PIPELINE);
         event.registerPipeline(CURSED_AURA_PIPELINE);
+        event.registerPipeline(HEIAN_PIPELINE);
         event.registerPipeline(DIVINE_PIPELINE);
         event.registerPipeline(DIVINE_RIFT_PIPELINE);
         event.registerPipeline(HAKAI_PIPELINE);

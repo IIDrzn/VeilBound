@@ -2144,8 +2144,8 @@ public final class SpellVisuals {
                 for(int j=0;j<4;j++){double r=(2+j*1.15)*(1-.55*gather);ring(pose,out,start.add(0,.1+j*.28,0),x,z,Y,r,shade(0xe72447,(float)(.7*gather*(1-burst*.4))));}
                 if(burst>0){
                     Vec3 top=start.add(0,74*burst,0);
-                    tubeStroke(pose,out,start,top,5.2*burst,3.4*burst,shade(0x9e0628,(float)burst));
-                    tubeStroke(pose,out,start,top,2.7*burst,1.7*burst,shade(0xff2645,(float)burst));
+                    // Shader mantle is submitted separately; only the luminous core here.
+                    tubeStroke(pose,out,start,top,1.8*burst,1.0*burst,shade(0xe6173a,(float)burst));
                     tubeStroke(pose,out,start,top,.95*burst,.62*burst,shade(0xffa1a4,(float)burst));
                     for(int j=0;j<5;j++){double q=Math.clamp((time-90-j*7)/40,0,1);if(q>0&&q<1)ring(pose,out,start.add(0,.2+j*.12,0),x,z,Y,2+q*24,shade(0xff4051,(float)(1-q)));}
                 }

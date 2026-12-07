@@ -48,8 +48,8 @@ final class FurnaceMagic {
         for(ServerPlayer p:level.players()){
             Arrow a=SHOTS.get(p);if(a==null||a.level!=level||!CursedMagic.knowsFuga(p)||a.black)continue;
             Vec3 v=a.direction.scale(3.4);
-            CombatInteractions.register(contacts,a,a.contact,p,Spell.FUGA,a.position,v,.46,
-                ()->CombatInteractions.travelLimit(p,a.position,v,.46f,.8,e->e instanceof LivingEntity target&&AdvancedMagic.canHit(p,target)));
+            CombatInteractions.register(contacts,a,a.contact,p,Spell.FUGA,a.position,v,a.supreme?1.3:.46,
+                ()->CombatInteractions.travelLimit(p,a.position,v,a.supreme?1.3f:.46f,a.supreme?1.8:.8,e->e instanceof LivingEntity target&&AdvancedMagic.canHit(p,target)));
         }
     }
     static void consumeContacts(ServerLevel level,java.util.Set<Object> consumed){SHOTS.entrySet().removeIf(e->e.getValue().level==level&&consumed.contains(e.getValue()));}
@@ -71,9 +71,9 @@ final class FurnaceMagic {
         Vec3 end = AdvancedMagic.traceAttack(player, from, desired);
         Vec3 impact = end;
         boolean hit = end.distanceToSqr(desired) > .001;
-        for (LivingEntity target : arrow.level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(.8),
+        for (LivingEntity target : arrow.level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(arrow.supreme?1.8:.8),
                 victim -> AdvancedMagic.canHit(player, victim))) {
-            var box = target.getBoundingBox().inflate(.46);
+            var box = target.getBoundingBox().inflate(arrow.supreme?1.3:.46);
             Vec3 point = box.contains(from) ? from : box.clip(from, end).orElse(null);
             if (point != null && from.distanceToSqr(point) <= from.distanceToSqr(impact)) {
                 impact = point;

@@ -748,6 +748,24 @@ void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
 #ifdef CURSED_AURA
     vec4 color = cursedAuraSprite();
+#elif defined(HEIAN_CRIMSON)
+    vec2 uv=surfaceUV;
+    vec2 ray=rayTravel(uv);
+    float clock=GameTime*240.0;
+    float depth=0.0;
+    for(int i=0;i<4;i++){
+        float d=float(i);
+        vec2 q=uv*vec2(5.0+d*2.0,1.6+d*.9)+ray*(.025+d*.05);
+        q.y-=clock*(.85+d*.21);
+        q.x+=.17*sin(q.y*4.0+clock*.36+d);
+        depth+=texture(Sampler1,fract(q)).r*(.40-d*.075);
+    }
+    float vein=smoothstep(.44,.78,depth);
+    float ink=smoothstep(.18,.40,depth);
+    float cap=smoothstep(0.0,.06,uv.y)*(1.0-smoothstep(.94,1.0,uv.y));
+    vec3 crimson=mix(vec3(.055,.002,.009),vec3(.92,.008,.058),ink);
+    crimson+=vec3(.75,.055,.086)*vein;
+    vec4 color=vec4(min(crimson,vec3(1.0)),surfaceColor.a*cap*(.28+.72*ink));
 #elif defined(ROSE_FLAME)
     vec4 color = roseSprite();
 #elif defined(DIVERGENT_FIST)

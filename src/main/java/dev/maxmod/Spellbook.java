@@ -430,6 +430,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if (!knows(player, Spell.FUGA)) learned++;
         book.putBoolean("fuga_command_unlock", true);
         progress.putInt(Spell.FUGA.id, Spell.FUGA.perfectedGoal());
+        for(Spell shrine:new Spell[]{Spell.CLEAVE,Spell.DISMANTLE,Spell.SHRINE_DOMAIN})progress.putInt(shrine.id,shrine.perfectedGoal());
         for (Spell fire : List.of(Spell.FLAME_RESISTANCE, Spell.INFERNAL_HEART, Spell.BLACK_INFERNAL_MANIFESTATION)) {
             if (fire != Spell.BLACK_INFERNAL_MANIFESTATION || ElementalMagic.blackFlame(player))
                 progress.putInt(fire.id, fire.perfectedGoal());

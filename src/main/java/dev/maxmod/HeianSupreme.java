@@ -56,7 +56,7 @@ final class HeianSupreme {
         Form f=FORMS.get(p);
         if(f==null)return;
         long time=now(p),age=time-f.start();
-        if(!p.isAlive()||p.isSpectator()||p.level()!=f.level()||time>=f.end()||!Spellbook.equipped(p,Spell.HEIAN_ERA)||Fullbring.sealed(p)||CurtainVeils.noMagic(p)){end(p);return;}
+        if(!p.isAlive()||p.isSpectator()||p.isPassenger()||p.level()!=f.level()||time>=f.end()||!Spellbook.equipped(p,Spell.HEIAN_ERA)||Fullbring.sealed(p)||CurtainVeils.noMagic(p)){end(p);return;}
         if(age<ENTRY){
             p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.resetFallDistance();
             if(age%5==0)state(p,Math.max(.01f,age/(float)ENTRY));

@@ -72,7 +72,9 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             var cast=MagicClient.pose(player.id);
             boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.HEIAN_ERA||cast.spell()==dev.maxmod.Spell.SHRINE_DOMAIN||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION);
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
-            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,chanting,slashing));
+            float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
+            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,chanting,slashing,rightSwing,leftSwing));
+            if(heian>=2)geometry(bends,stack,collector,model.body,PortalMaterials.HEIAN,0xf000f0,out->heianAura(out,time));
             geometry(bends,stack,collector,model.head,light,out->{markFace(out,face-.004);box(out,.014,-.405,face-.042,.229,-.146,face-.003,0xff92606a);box(out,.040,-.324,face-.053,.192,-.288,face-.041,0xff241019);box(out,.067,-.237,face-.053,.196,-.207,face-.042,0xff241019);});
             geometry(bends,stack,collector,model.head,0xf000f0,out->{box(out,.085,-.317,face-.057,.148,-.295,face-.052,0xffff3548);box(out,.101,-.231,face-.057,.162,-.212,face-.052,0xffff3548);});
             geometry(bends,stack,collector,model.body,light,out->markTorso(out,chest-.003));
@@ -622,12 +624,27 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             quad(out,a.add(offset),b.add(offset),b.subtract(offset),a.subtract(offset),color);
         }
     }
-    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,boolean chant,boolean slash){
+    private static void heianAura(SpellSurfaces.Writer out,float age){
+        for(int j=0;j<32;j++)for(int k=0;k<12;k++){
+            float u=j/32f,U=(j+1)/32f,v=k/12f,V=(k+1)/12f;
+            int color=0x55ff3748;
+            out.vertex(heianAuraPoint(u,v,age),color,u,v);
+            out.vertex(heianAuraPoint(U,v,age),color,U,v);
+            out.vertex(heianAuraPoint(U,V,age),color,U,V);
+            out.vertex(heianAuraPoint(u,V,age),color,u,V);
+        }
+    }
+    private static Vec3 heianAuraPoint(float u,float v,float age){
+        double a=u*Math.TAU,r=.52+.19*Math.sin(Math.PI*v)+.06*Math.sin(a*5+v*9-age*.13);
+        return new Vec3(Math.cos(a)*r,.93-1.65*v,Math.sin(a)*r*.79);
+    }
+    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,boolean chant,boolean slash,float rightSwing,float leftSwing){
         for(int sign:new int[]{-1,1}){
             double swing=Math.sin(age*.23+sign*1.6);
+            double strike=Math.clamp(-(sign<0?rightSwing:leftSwing),0,1.2);
             Vec3 shoulder=new Vec3(sign*.245,.33,0);
-            Vec3 elbow=shoulder.add(sign*(.19+.04*swing)*reveal,(chant?.08:.29)*reveal,(slash?-.27:chant?-.20:.035*swing)*reveal);
-            Vec3 hand=elbow.add(sign*(chant?-.13:slash?.25:.06)*reveal,(chant?-.22:.24)*reveal,(chant?-.20:slash?-.20:.065*swing)*reveal);
+            Vec3 elbow=shoulder.add(sign*(.19+.04*swing)*reveal,(chant?.08:.29)*reveal,(slash?-.27:chant?-.20:.035*swing-.18*strike)*reveal);
+            Vec3 hand=elbow.add(sign*(chant?-.13:slash?.25:.06)*reveal,(chant?-.22:.24)*reveal,(chant?-.20:slash?-.20:.065*swing-.20*strike)*reveal);
             if(reveal<.02)continue;
             tapered(out,shoulder,elbow,.125*reveal,.112*reveal,0xffc3a08c);
             tapered(out,elbow,hand,.116*reveal,.090*reveal,0xffb68e7e);

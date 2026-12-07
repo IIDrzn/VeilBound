@@ -29,6 +29,23 @@ final class SpellMaterials {
             for (Surface surface : surfaces) draw(pose, out, surface, camera);
         });
         AnimeArtVisuals.submit(collector,stack,camera,surfaces);
+        var heian=surfaces.stream().filter(surface->surface.effect().effect()==MagicNetwork.Effect.HEIAN_RISE).toList();
+        if(!heian.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
+            for(Surface surface:heian){
+                float age=surface.age();
+                double burst=Math.clamp((age-90)/18,0,1)*(1-Math.clamp((age-144)/16,0,1));
+                if(burst<=.001)continue;
+                Vec3 at=surface.effect().start().subtract(camera);
+                var writer=new SpellSurfaces.Writer(pose,out,0);
+                for(int j=0;j<48;j++)for(int k=0;k<24;k++){
+                    float u0=j/48f,u1=(j+1)/48f,v0=k/24f,v1=(k+1)/24f;
+                    writer.vertex(heianPoint(at,u0,v0,age,burst),0xdfff3248,u0,v0);
+                    writer.vertex(heianPoint(at,u1,v0,age,burst),0xdfff3248,u1,v0);
+                    writer.vertex(heianPoint(at,u1,v1,age,burst),0xdfff3248,u1,v1);
+                    writer.vertex(heianPoint(at,u0,v1,age,burst),0xdfff3248,u0,v1);
+                }
+            }
+        });
         var wind = surfaces.stream().filter(surface -> WindSurfaces.supports(surface.effect().effect()) && !WindSurfaces.steam(surface.effect().effect()) && !WindSurfaces.water(surface.effect())).toList();
         if (!wind.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.WIND, (pose, out) -> {
             for (Surface surface : wind) WindSurfaces.world(pose, out, surface, camera);
@@ -59,6 +76,10 @@ final class SpellMaterials {
         });
     }
 
+    private static Vec3 heianPoint(Vec3 root,float u,float v,float age,double burst){
+        double a=u*Math.TAU,r=burst*(3.8-1.9*v+.24*Math.sin(a*7-v*16+age*.23));
+        return root.add(Math.cos(a)*r,v*74*burst,Math.sin(a)*r);
+    }
     private static void flamePlumes(PoseStack.Pose pose, VertexConsumer out, Surface surface, Vec3 camera) {
         Vec3 start = surface.effect().start().subtract(camera), end = surface.effect().end().subtract(camera);
         if (start.lengthSqr() > 150 * 150 && end.lengthSqr() > 150 * 150) return;

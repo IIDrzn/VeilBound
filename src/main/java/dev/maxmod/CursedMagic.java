@@ -221,6 +221,7 @@ final class CursedMagic {
         if (!afflicted(player)) {if(TAKEOVERS.containsKey(player)||CLEAVE.containsKey(player))clear(player);return;}
         if(!owned(player))return; // Unlock All preview does not impose curse takeover.
         if (player.isAlive() && !player.isSpectator()) tickExposure(player);
+        if(HeianSupreme.present(player))return; // The completed incarnation suppresses ordinary takeover events.
         var event = TAKEOVERS.get(player);
         if (event != null) {
             if (!player.isAlive() || player.level() != event.level || player.isSpectator()) {

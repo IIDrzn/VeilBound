@@ -66,7 +66,7 @@ final class SpellReplay {
         switch (visual.effect()) {
             case HOLLOW_AURA, KI_AURA, SAIYAN_AURA, REBIRTH_AURA, BLUT_VEINS, INSTINCT_AURA, LEGENDARY_AURA,
                     WORLD_STOP, WORLD_RESUME, VAMPIRE_BAT, VAMPIRE_BAT_END, SHADOW_HIDE, SHADOW_SHOW, SHADOW_SINK,
-                    BOSS_WARNING, BOSS_NOVA, CURSE_WARNING, RITUAL_FLASH, LIGHTNING_HANDS, LIGHTNING_CLOAK_TRAIL, DRAGON_WISH -> { return; }
+                    BOSS_WARNING, BOSS_NOVA, CURSE_WARNING, RITUAL_FLASH, LIGHTNING_HANDS, LIGHTNING_CLOAK_TRAIL, DRAGON_WISH, HEIAN_STATE -> { return; }
             default -> { }
         }
         var state = STATES.computeIfAbsent(player, key -> new State());
