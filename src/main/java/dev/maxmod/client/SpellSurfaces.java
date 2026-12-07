@@ -66,6 +66,7 @@ enum SpellSurfaces {
             case WATER, WIND, ICE, STEAM -> CURRENT;
             case LIGHTNING, KI -> LIGHTNING;
             case SHADOW, HOLLOW, WITHER, QUIRK, NINJUTSU -> SHADOW;
+            case DEVIL_FRUIT -> WHITE;
             case QUINCY, FULLBRING, SHARINGAN, KIDO -> CRYSTAL;
             case CURSE, BLOOD, KAGUNE, VAMPIRISM -> CURSE;
             case TIME -> TIME;

@@ -360,7 +360,7 @@ public enum Spell {
         QUINCY("Quincy"), LIGHTNING("Lightning"), SHADOW("Shadow"), CURSE("Curse"), TIME("Time"),
         FULLBRING("Fullbring"), ARCANE("Arcane"), HAMON("Hamon"), KIDO("Kidō"),
         NINJUTSU("Ninjutsu"), QUIRK("Quirk"), STAND("Stand"), VAMPIRISM("Vampirism"), KAGUNE("Kagune"),
-        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal");
+        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit");
 
         public final String label;
         School(String label) { this.label = label; }
@@ -368,7 +368,7 @@ public enum Spell {
 
     public School school() {
         return switch (this) {
-            case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> School.QUIRK;
+            case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> School.DEVIL_FRUIT;
             case SUBSTITUTION -> School.SHARINGAN;
             case WIND_STEP -> School.WIND;
             case LIGHTNING_FLICKER -> School.LIGHTNING;
@@ -463,7 +463,7 @@ public enum Spell {
                 case HAMON -> Element.LIGHT;
                 case CURSE, SHARINGAN -> Element.CURSED;
                 case WITHER -> Element.DECAY;
-                case QUIRK, NINJUTSU, STAND -> Element.PHYSICAL;
+                case QUIRK, NINJUTSU, STAND, DEVIL_FRUIT -> Element.PHYSICAL;
                 case ARCANE -> Element.ARCANE;
             };
         };

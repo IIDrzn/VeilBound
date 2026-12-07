@@ -86,7 +86,7 @@ abstract class PlayerRendererMixin {
         }
         var directional=MagicClient.directionalDodge(state.id,state.partialTick);
         if(directional!=null&&MagicClient.gravityAxis(state.id)==null){
-            dev.maxmod.client.DirectionalDodgePose.root(stack,directional);
+            if(directional.spell()!=dev.maxmod.Spell.RUBBER_REBOUND.ordinal())dev.maxmod.client.DirectionalDodgePose.root(stack,directional);
             return;
         }
         float sink = MagicClient.shadowSink(state.id, state.partialTick);

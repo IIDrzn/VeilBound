@@ -89,6 +89,7 @@ public final class SpellVisuals {
     }
 
     static void add(MagicNetwork.Visual visual, long now, int age) {
+        if(visual.effect()==MagicNetwork.Effect.GUM_LIMB){RubberLimbVisuals.receive(visual,now);return;}
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (visual.effect() == MagicNetwork.Effect.DIVERGENT_HIT && (visual.scale() == 0 || visual.scale() >= 10)) {
             EFFECTS.removeIf(active -> active.effect().effect() == MagicNetwork.Effect.DIVERGENT_HIT
@@ -644,6 +645,7 @@ public final class SpellVisuals {
         if(dark){if(summonWeatherLevel==null){summonWeatherLevel=level;priorRain=level.getRainLevel(1);priorThunder=level.getThunderLevel(1);}level.setRainLevel(.40f);level.setThunderLevel(1f);}
     }
     static void clear() {
+        RubberLimbVisuals.clear();
         if(summonWeatherLevel!=null){summonWeatherLevel.setRainLevel(priorRain);summonWeatherLevel.setThunderLevel(priorThunder);summonWeatherLevel=null;}
         DivergentFistLayer.clearWind();
         QuincyBowLayer.clear();
@@ -947,13 +949,6 @@ public final class SpellVisuals {
                             ShrineModel.draw(pose, vertices, base.add(0, -.035, 0), facing, -.65f, visibility * .32f);
                     }
                 });
-        for(Active active:frame.effects())if(active.effect().effect()==MagicNetwork.Effect.GUM_LIMB){
-            var game=Minecraft.getInstance();var visual=active.effect();
-            if(game.level!=null&&game.level.getEntity(visual.source()) instanceof net.minecraft.client.player.AbstractClientPlayer p){
-                float age=frame.tick()-active.startedAt()+frame.partial();
-                RubberLimbVisuals.submit(event.getSubmitNodeCollector(),event.getPoseStack(),p,visual,frame.camera(),frame.partial(),age);
-            }
-        }
         var byMaterial = new java.util.EnumMap<SpellSurfaces, List<Active>>(SpellSurfaces.class);
         for (Active effect : frame.effects()) {
             if(effect.effect().effect()==MagicNetwork.Effect.GUM_LIMB)continue;
