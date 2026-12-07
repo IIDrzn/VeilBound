@@ -113,7 +113,8 @@ final class HuecoMagic {
         MagicNetwork.effect(player, MagicNetwork.Effect.SONIDO, start, end);
         if (profile != HollowProgression.Profile.ORDINARY)
             MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMISSION_ECHO, start, end, 1);
-        player.level().playSound(null, player.blockPosition(), MaxMod.FLASH_STEP_SOUND.get(), SoundSource.PLAYERS, .75f, 1.55f);
+        player.level().playSound(null, player.blockPosition(), MaxMod.SONIDO_SOUND.get(), SoundSource.PLAYERS, 1.08f, 1);
+        player.level().playSound(null,BlockPos.containing(start),SoundEvents.WARDEN_SONIC_BOOM,SoundSource.PLAYERS,.20f,1.85f);
         return true;
     }
 

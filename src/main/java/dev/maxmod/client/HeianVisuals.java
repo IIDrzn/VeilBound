@@ -8,7 +8,7 @@ final class HeianVisuals {
     private static final Vec3 UP=new Vec3(0,1,0);
     private HeianVisuals(){}
     static boolean supports(MagicNetwork.Effect effect){return switch(effect){
-        case HEIAN_FURNACE_CHARGE,HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT -> true;
+        case HEIAN_FURNACE_CHARGE,HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT,FUGA_CHARGE,FUGA_ARROW,FUGA_IMPACT -> true;
         default -> false;
     };}
     private static int tint(int rgb,float a){return (Math.round(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
@@ -40,15 +40,38 @@ final class HeianVisuals {
     }
     static void furnace(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 a,Vec3 b,float age,float fade){
         Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;
-        if(v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_IMPACT){
-            double grow=Math.clamp(age/18,0,1),radius=Math.abs(v.scale())*Math.clamp(age/32,0,1);
-            for(int i=0;i<7;i++){double q=Math.clamp((age-i*4)/38,0,1);if(q>0&&q<1)ring(out,a.add(0,.12+i*.23,0),q*Math.abs(v.scale()),1.2+2*q,tint(0xff6a33,fade*(float)(1-q)));}
-            volume(out,a,a.add(0,84*grow,0),5+radius*.14,1+radius*.055,age,tint(0xff9b44,fade),24,16);
+        boolean supreme=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_SHOT||v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_IMPACT;
+        boolean charge=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||v.effect()==MagicNetwork.Effect.FUGA_CHARGE;
+        boolean impact=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_IMPACT||v.effect()==MagicNetwork.Effect.FUGA_IMPACT;
+        boolean black=v.scale()<0;int hot=black?0xb873ff:0xffa647,core=black?0xf2d6ff:0xffffda8f,dark=black?0x472169:0xe73c17;
+        double scale=supreme?1.65:1;
+        if(impact){
+            double grow=Math.clamp((age+1)/14,0,1),radius=Math.abs(v.scale())*Math.clamp(age/24,0,1),height=(supreme?84:44)*grow;
+            for(int i=0;i<4;i++){double q=Math.clamp((age-i*4)/32,0,1);if(q>0&&q<1)ring(out,a.add(0,.15+i*.3,0),q*Math.abs(v.scale()),(.65+i*.35)*scale,tint(core,fade*(float)(1-q)));}
+            for(int i=0;i<13;i++){
+                double angle=i*2.399963+age*.013;
+                Vec3 d=new Vec3(Math.cos(angle),0,Math.sin(angle));
+                Vec3 root=a.add(d.scale(radius*(.06+.045*(i%8))));
+                Vec3 tip=a.add(d.scale(radius*(.18+.04*(i%4)))).add(0,height*(.52+.08*(i%7)),0);
+                volume(out,root,tip,(1.4+radius*.11)*scale,.12,age+i,tint(i%3==0?core:hot,fade*.82f),12,12);
+            }
+            volume(out,a,a.add(0,height*.92,0),Math.max(.1,radius*.13),.12,age,tint(core,fade*.88f),20,16);
             return;
         }
-        double scale=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE?Math.max(.15,Math.abs(v.scale())):1;
-        Vec3 root=a.subtract(axis.scale(1.8*scale)),nose=b.add(axis.scale(2.8*scale));
-        volume(out,root,nose,1.1*scale,.06,age,tint(0xffba63,fade),20,10);
+        Vec3 x=side(axis),y=axis.cross(x).normalize();
+        double power=charge?Math.max(.12,Math.abs(v.scale())):1;
+        if(charge){
+            Vec3 root=a.add(0,-.62*scale,0),tip=a.add(0,(.45+1.1*power)*scale,0).add(axis.scale(.55*power));
+            volume(out,root,tip,.45*power*scale,.035,age,tint(core,fade),18,12);
+            for(int i=0;i<7;i++){double q=i*Math.TAU/7+age*.11;Vec3 d=x.scale(Math.cos(q)).add(axis.scale(Math.sin(q)));
+                volume(out,root.add(d.scale(.22*scale)),tip.add(d.scale(.48*scale)),.20*power*scale,.025,age+i,tint(hot,fade*.82f),9,8);}
+        }else{
+            Vec3 tail=a.subtract(axis.scale(.8*scale)),tip=b.add(axis.scale(1.45*scale)),neck=tip.subtract(axis.scale(.9*scale));
+            volume(out,tail,tip,.18*scale,.025,age,tint(core,fade),16,10);
+            for(int i=0;i<4;i++){double q=i*Math.TAU/4;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
+                volume(out,neck.add(d.scale(.57*scale)),tip,.17*scale,.015,age+i,tint(hot,fade),10,8);
+                volume(out,tail.add(d.scale(.35*scale)),neck,.13*scale,.025,age+i,tint(dark,fade*.83f),8,8);}
+        }
     }
     static void flatCut(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,double length,double width,float fade){
         Vec3 a=center.subtract(axis.scale(length)),b=center.add(axis.scale(length)),w=widthAxis.normalize().scale(width);
@@ -98,35 +121,7 @@ final class HeianVisuals {
         var v=s.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);
         float age=s.age(),fade=s.opacity();Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;
         switch(v.effect()){
-            case HEIAN_SLASH -> {
-                double t=Math.clamp((age+1)/5,0,1),h=Math.abs(v.scale())*.70;
-                Vec3 right=side(axis),up=right.cross(axis).normalize(),blade=up.add(right.scale(-.18)).normalize(),normal=axis.cross(blade).normalize();
-                // Narrow parallax fringe along the two edges of the single white/black fault.
-                for(int sign:new int[]{-1,1}){
-                    Vec3 root=a.add(blade.scale(sign*h*.38)),tip=a.lerp(b,t).add(blade.scale(sign*h));
-                    face(out,root.add(normal.scale(.045)),tip.add(normal.scale(.045)),tip.add(blade.scale(sign*.36)).add(normal.scale(.045)),root.add(blade.scale(sign*.19)).add(normal.scale(.045)),tint(0xf45b78,fade*.72f),0,(float)t,0,1);
-                }
-            }
-            case HEIAN_CLEAVE -> {
-                if(v.scale()<0)break; // Surface web is rendered in the emissive white pass.
-                double r=Math.abs(v.scale())*Math.clamp((age+1)/8,0,1);Vec3 x=side(axis),y=axis.cross(x).normalize();
-                for(int j=0;j<7;j++){double q=j*Math.TAU/7;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
-                    volume(out,a.subtract(d.scale(r)),a.add(d.scale(r)),.15,.025,age,tint(0xfc1738,fade*.62f),8,8);}
-            }
-            case HEIAN_FURNACE_IMPACT -> {
-                double grow=Math.clamp(age/18,0,1),r=Math.abs(v.scale())*Math.clamp(age/30,0,1);
-                volume(out,a,a.add(0,84*grow,0),8+r*.18,2+r*.10,age,tint(0xff3244,fade*.92f),36,24);
-                for(int i=0;i<15;i++){double q=i*2.399963;Vec3 d=new Vec3(Math.cos(q),0,Math.sin(q)),root=a.add(d.scale(r*(.28+.04*(i%9))));
-                    volume(out,root,root.add(d.scale(3+i%5)).add(0,(8+i%7*4)*grow,0),1.0+i%3*.35,.04,age+i,tint(0xf42232,fade*.76f),8,8);}
-            }
-            case HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT -> {
-                double power=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE?Math.max(.15,Math.abs(v.scale())):1;
-                Vec3 nose=b.add(axis.scale(3*power)),root=a.subtract(axis.scale(2.6*power));
-                volume(out,root,nose,1.5*power,.05,age,tint(0xff2944,fade),24,16);
-                Vec3 x=side(axis),y=axis.cross(x).normalize();
-                for(int i=0;i<6;i++){double q=i*Math.TAU/6+age*.12;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
-                    volume(out,root.add(d.scale(1.3*power)),nose,.32*power,.025,age,tint(0xd31635,fade*.8f),8,8);}
-            }
+            case HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT, FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT -> furnace(out,v,a,b,age,fade);
             default -> {}
         }
     }

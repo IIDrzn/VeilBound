@@ -1881,7 +1881,7 @@ public final class SpellVisuals {
                 rayBurst(pose, out, start, time, 2.8, 21, mixColor(base, 0, .34f),
                         mixColor(base, 0xffffff, .38f), fade);
             }
-            case FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT -> furnace(pose, out, visual, start, end, forward, side, up, time, fade);
+            case FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);
             case NOVA_RING, FIRE_PALM_RING -> {
                 double radius = Math.abs(visual.scale()) * Math.clamp(time / (visual.effect() == MagicNetwork.Effect.FIRE_PALM_RING ? 12 : 40), 0, 1);
                 if (radius > .06) ring(pose, out, start.add(0, .08, 0), new Vec3(1, 0, 0),

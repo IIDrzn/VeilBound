@@ -109,7 +109,8 @@ final class AdvancedMagic {
         caster.teleportTo(end.x, end.y, end.z);
         MagicNetwork.effect(caster, MagicNetwork.Effect.FLASH, start, end,
                 Dangai.active(caster) ? -2 : SoulReaperShikai.bankai(caster) ? -1 : 0);
-        level.playSound(null, BlockPos.containing(end), MaxMod.FLASH_STEP_SOUND.get(), SoundSource.PLAYERS, 1.15f, 1);
+        level.playSound(null, BlockPos.containing(end), MaxMod.FLASH_STEP_SOUND.get(), SoundSource.PLAYERS, 1.05f, 1.12f);
+        level.playSound(null,BlockPos.containing(start),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.PLAYERS,.32f,1.65f);
         return true;
     }
 

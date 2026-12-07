@@ -44,6 +44,9 @@ final class ShrineModel {
                 }
             }
         }
+        box(pose,out,center,0,2.05,-1.12,1.60,1.37,.15,rise,4,alpha);
+        for(int rib=-3;rib<=3;rib++)box(pose,out,center,rib*.43,2.05,-1.31,.055,1.30,.04,rise,0,alpha);
+        box(pose,out,center,0,3.27,-1.29,1.69,.09,.08,rise,2,alpha);
         mouth(pose, out, center, 2.06, .69, 1.42, rise, alpha);
         Vec3 right = new Vec3(front.z, 0, -front.x);
         for (int side : new int[]{-1, 1}) {
@@ -60,27 +63,44 @@ final class ShrineModel {
             box(pose, out, center, rib * .187, 3.63, 1.93, .052, .070, .12, rise, 2, alpha);
     }
 
-    /** Incomplete Shrine: broken asymmetrical pillars, exposed vaulted maw and suspended fragments. */
+    /** Supreme shrine: a continuous monumental mask, eye panels, horns and cupped hands. */
     static void incomplete(PoseStack.Pose pose,VertexConsumer out,Vec3 base,Vec3 front,float rise,float opacity){
-        Placement center=new Placement(base,front);int alpha=Math.round(255*Math.clamp(opacity,0,1))<<24;
-        for(int i=0;i<4;i++)box(pose,out,center,0,.15+i*.22,0,3.9-i*.35,.13,2.7-i*.20,rise,4,alpha);
-        mouth(pose,out,center,3.65,1.65,2.35,rise,alpha);
+        Placement c=new Placement(base,front);int a=Math.round(255*Math.clamp(opacity,0,1))<<24;
+        for(int i=0;i<4;i++)box(pose,out,c,0,.16+i*.24,0,4.9-i*.46,.14,3.3-i*.26,rise,4,a);
+        for(int row=0;row<18;row++){
+            double t=row/17d,y=1.25+row*.44,w=2.1+1.75*Math.sin(Math.PI*(.12+t*.82));
+            box(pose,out,c,.24*Math.sin(t*4),y,-.72,w,.27,1.25+.42*Math.sin(t*Math.PI),rise,4,a);
+            for(int sign:new int[]{-1,1})box(pose,out,c,sign*(w-.31),y,.50,.45,.27,.82,rise,4,a);
+        }
+        mouth(pose,out,c,3.36,1.72,2.48,rise,a);
+        mouth(pose,out,c,6.78,1.14,1.19,rise,a);
+        for(int i=0;i<5;i++){
+            double x=(i%2==0?-1:1)*(1.44+(i%3)*.50),y=5.1+i*.58,z=1.49-.07*(i%2);
+            box(pose,out,c,x,y,z,.43,.31,.17,rise,5,a);
+            box(pose,out,c,x,y,z+.16,.35,.23,.10,rise,6,a);
+            box(pose,out,c,x+.06,y+.01,z+.26,.093,.19,.035,rise,4,a);
+        }
         for(int sign:new int[]{-1,1}){
-            for(int j=0;j<12;j++){
-                double t=j/11d;
-                box(pose,out,center,sign*(3.1-1.85*t+.3*Math.sin(t*5)),1.7+6.8*t,-.7,.23-.10*t,.38,.26,rise,4,alpha);
-                if(j%3!=1)box(pose,out,center,sign*(3.55-t*.48),3+j*.49,.45+Math.sin(j*.65),.21,.20,.45,rise,2,alpha);
+            for(int j=0;j<10;j++){
+                double t=j/9d;
+                box(pose,out,c,sign*(3.55-1.30*t),1.08+1.15*t,1.03+2.35*t,.44,.36,.46,rise,4,a);
             }
-        }
-        for(int j=0;j<9;j++){
-            double x=(j-4)*.69;
-            if(j==2||j==7)continue;
-            box(pose,out,center,x,6.15+.8*Math.sin(j*.8),-.1,.31,.28,1.72-Math.abs(x)*.21,rise,4,alpha);
-            box(pose,out,center,x,7.5+.6*Math.sin(j*1.7),-.6,.16,.46,.17,rise,2,alpha);
-        }
-        for(int j=0;j<18;j++){
-            double a=j*2.399963,r=4.3+j%3*.7;
-            box(pose,out,center,Math.cos(a)*r,2.9+j%5*.93,Math.sin(a)*r,.15+j%3*.09,.15+j%2*.16,.20,rise,4,alpha);
+            box(pose,out,c,sign*1.93,2.35,3.15,1.02,.35,.67,rise,4,a);
+            for(int finger=0;finger<4;finger++){
+                double x=sign*(.99+finger*.52);
+                for(int joint=0;joint<3;joint++)box(pose,out,c,x,2.44+joint*.29,3.67-joint*.13,.23,.21,.29,rise,4,a);
+            }
+            for(int rib=0;rib<10;rib++){
+                double t=rib/9d;
+                for(int seg=0;seg<5;seg++){
+                    double q=seg/4d;
+                    box(pose,out,c,sign*(2.7+1.35*q+.18*Math.sin(rib)),3.9+t*4.2+q*.68,-.68+.45*Math.sin(rib),.17-.02*seg,.22,.17,rise,rib%3==0?0:6,a);
+                }
+            }
+            for(int horn=0;horn<3;horn++)for(int j=0;j<8;j++){
+                double t=j/7d;
+                box(pose,out,c,sign*(.72+horn*.79+t*.52),8.45+t*(1.55-.16*horn),-.75+.23*horn-.45*t,.20-.12*t,.20,.20-.12*t,rise,horn==1?0:6,a);
+            }
         }
     }
 

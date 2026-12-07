@@ -173,6 +173,8 @@ public final class MaxMod {
             DeferredRegister.create(net.minecraft.core.registries.Registries.SOUND_EVENT, ID);
     static final java.util.function.Supplier<SoundEvent> FLASH_STEP_SOUND =
             SOUNDS.register("flash_step", () -> SoundEvent.createVariableRangeEvent(id("flash_step")));
+    static final java.util.function.Supplier<SoundEvent> SONIDO_SOUND =
+            SOUNDS.register("sonido", () -> SoundEvent.createVariableRangeEvent(id("sonido")));
     static final java.util.function.Supplier<SoundEvent> MUGETSU_SOUND =
             SOUNDS.register("mugetsu", () -> SoundEvent.createVariableRangeEvent(id("mugetsu")));
     static final java.util.function.Supplier<SoundEvent> BLACK_FLASH_SOUND =

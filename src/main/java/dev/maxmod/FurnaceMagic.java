@@ -27,8 +27,8 @@ final class FurnaceMagic {
         Vec3 from = player.getEyePosition().add(0, -.24, 0).add(aim.scale(.54));
         float progress = Math.max(.001f, elapsed / (float) Spell.FUGA_WINDUP);
         cue(player, HeianSupreme.active(player)?MagicNetwork.Effect.HEIAN_FURNACE_CHARGE:MagicNetwork.Effect.FUGA_CHARGE, from, from.add(aim), black?-progress:progress);
-        if (elapsed % 24 == 0) player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT,
-                SoundSource.PLAYERS, .9f, .66f + elapsed * .008f);
+        if(elapsed<=3)player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Open."),true);
+        if(elapsed%24==0)player.level().playSound(null,player.blockPosition(),SoundEvents.BLAZE_AMBIENT,SoundSource.PLAYERS,.8f,.58f+elapsed*.008f);
     }
 
     static void release(ServerPlayer player, boolean black) {
@@ -36,7 +36,8 @@ final class FurnaceMagic {
         Vec3 from = player.getEyePosition().add(0, -.23, 0).add(aim.scale(.43));
         SHOTS.put(player, new Arrow(player.level(), from, aim, HeianSupreme.active(player)?26:17, black,
                 DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION),HeianSupreme.active(player),CombatInteractions.budget(player,Spell.FUGA,HeianSupreme.active(player)?80:40)));
-        player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 2f, .58f);
+        player.level().playSound(null,player.blockPosition(),SoundEvents.BLAZE_SHOOT,SoundSource.PLAYERS,2f,.68f);
+        player.level().playSound(null,player.blockPosition(),SoundEvents.FIRECHARGE_USE,SoundSource.PLAYERS,1.5f,.54f);
     }
 
     static void tick(ServerPlayer player) {

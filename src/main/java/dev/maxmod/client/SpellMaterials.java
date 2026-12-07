@@ -72,13 +72,6 @@ final class SpellMaterials {
         if (!flames.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.FLAME, (pose, out) -> {
             for (Surface flame : flames) flamePlumes(pose, out, flame, camera);
         });
-        var fuga = surfaces.stream().filter(surface -> switch (surface.effect().effect()) {
-            case FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT -> true;
-            default -> false;
-        }).toList();
-        if (!fuga.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.FUGA, (pose, out) -> {
-            for (Surface flame : fuga) flamePlumes(pose, out, flame, camera);
-        });
     }
 
     private static Vec3 heianPoint(Vec3 root,float u,float v,float age,double burst){
