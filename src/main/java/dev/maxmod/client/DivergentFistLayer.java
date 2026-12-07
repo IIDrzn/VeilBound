@@ -119,23 +119,24 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if(strike!=null&&MagicClient.pose(player.id)==null&&MagicClient.dodge(player.id,player.partialTick)==0
                 &&MagicClient.clashPose(player.id)==null&&!player.isFallFlying&&!player.isVisuallySwimming
                 &&!player.isPassenger&&level.getEntity(player.id) instanceof net.minecraft.world.entity.player.Player actual
-                &&actual.getMainHandItem().isEmpty()&&actual.getOffhandItem().isEmpty()){
+                &&CombatAnimationLibrary.eligible(actual,strike.style())){
             boolean rightMain=player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT;
             boolean kick=strike.style().kick(strike.step());
             boolean primary=CursedComboAnimation.mainLimb(strike);
             boolean right=primary==rightMain;
             var limb=kick?(right?model.rightLeg:model.leftLeg):(right?model.rightArm:model.leftArm);
-            // The old swept geometry assumes rigid endpoints. Do not draw it
-            // in the wrong place while PAL deforms the limb. Keep the confirmed
-            // world-space contacts and native first-person effects.
-            if(!PalCombatBridge.owns(actual)){
-                CursedComboAnimation.sweep(stack,collector,limb,strike,rightMain,primary,kick);
+            if(strike.style().sword()){
+                CursedComboAnimation.swordTrail(stack,collector,rightMain?model.rightArm:model.leftArm,strike);
+            }else{
+                // Attached ribbons use the actual elbow/knee bend; retain the
+                // historical rigid sweep only in the non-bending fallback.
+                if(!PalCombatBridge.owns(actual)&&!BendAttachments.nativeBendAvailable())
+                    CursedComboAnimation.sweep(stack,collector,limb,strike,rightMain,primary,kick);
                 CursedComboAnimation.trail(stack,collector,limb,strike,kick);
-            }
-            if(!PalCombatBridge.owns(actual)&&strike.style()==dev.maxmod.FightingStyle.GHOUL&&strike.step()>=2){
-                var off=right?model.leftArm:model.rightArm;
-                CursedComboAnimation.sweep(stack,collector,off,strike,rightMain,!primary,false);
-                CursedComboAnimation.trail(stack,collector,off,strike,false);
+                if(strike.style()==dev.maxmod.FightingStyle.GHOUL&&strike.step()>=2){
+                    var off=right?model.leftArm:model.rightArm;
+                    CursedComboAnimation.trail(stack,collector,off,strike,false);
+                }
             }
         }
         crimsonBlade(stack, collector, player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT

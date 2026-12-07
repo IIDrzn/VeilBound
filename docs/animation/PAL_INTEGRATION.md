@@ -15,3 +15,6 @@ The combat bend curves now use native flat keyed vectors. Accessory and Blut Vei
 
 ### 0.73.2 final native bend pass
 The 12 style clips retain PAL whole-body poses; Veilbound explicitly applies correctly signed native bend angles after PlayerModel setup to the five skin parts and matching overlays. Accessories use the actual cuboid state. Check latest.log for "Veilbound native joint API resolved", "Veilbound final joint pass active", or missing cuboid warning. No changes to gameplay or dependencies. Compile and runtime verification pending.
+
+### 0.74.0 combat authoring
+See [COMBAT_AUTHORING.md](COMBAT_AUTHORING.md) for the reusable Blockbench project, metadata and exporter. The shared JSON now drives fallback rotations, native mesh bends, root motion, timing and markers. PAL's speed modifier uses the authoritative duration packet. Sword grip correction and bend-aware attached trails are implemented but not runtime-tested.

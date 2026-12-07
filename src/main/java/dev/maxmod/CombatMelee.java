@@ -11,7 +11,7 @@ final class CombatMelee {
     private static final Set<ServerPlayer> REPLAY=Collections.newSetFromMap(new WeakHashMap<>());
     static boolean replaying(ServerPlayer player){return REPLAY.contains(player);}
     static void attack(AttackEntityEvent e){
-        if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||REPLAY.contains(p)||!(e.getTarget() instanceof LivingEntity target))return;
+        if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||REPLAY.contains(p)||FightingStyles.impacting(p)||!(e.getTarget() instanceof LivingEntity target))return;
         if(CombatClashes.busy(p)){e.setCanceled(true);return;}
         // Better Combat owns its native attack/combo context. Delaying and
         // replaying Player.attack later loses that context (including offhand).

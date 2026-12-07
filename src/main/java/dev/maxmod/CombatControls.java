@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -16,13 +17,13 @@ final class CombatControls {
     private static final String CHOICE="combat_dodge",ALT="combat_dodge_alternate";
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State {
-        ServerLevel level;long guardUntil,readyAt,lastDodge=Long.MIN_VALUE;
+        ServerLevel level;long guardUntil,readyAt,lastDodge=Long.MIN_VALUE,guardRaised=-100,dodgeSuccess=-100;
         boolean casting,guardPublished;int controls;
     }
     private CombatControls(){}
     private static State state(ServerPlayer p){
         State s=STATES.computeIfAbsent(p,k->new State());
-        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.casting=false;s.guardPublished=false;}
+        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.guardRaised=-100;s.dodgeSuccess=-100;s.casting=false;s.guardPublished=false;}
         return s;
     }
     static Spell selected(ServerPlayer p){
@@ -99,6 +100,7 @@ final class CombatControls {
             case GUARD -> {
                 if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()){
                     FightingStyles.interrupt(p);
+                    if(!guarding(p))s.guardRaised=now;
                     s.guardUntil=now+12;publish(p,s,true);
                 }
             }
@@ -111,17 +113,18 @@ final class CombatControls {
                     s.casting=true;
                     try{MagicCasting.cast(p,Spell.SLOT_COUNT,s.controls);}
                     finally{s.casting=false;}
-                    if(from.distanceToSqr(p.position())>.01)s.readyAt=now+5;
+                    if(from.distanceToSqr(p.position())>.01){s.readyAt=now+5;s.dodgeSuccess=now;CombatMastery.dodge(p);}
                 }else{
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
                     p.teleportTo(end.x,end.y,end.z);
-                    s.readyAt=now+20;
+                    s.readyAt=now+20;s.dodgeSuccess=now;CombatMastery.dodge(p);
                 }
             }
             case RELEASE -> {}
         }
     }
+    static boolean recentDodge(ServerPlayer p,long now){State s=STATES.get(p);if(s==null||now-s.dodgeSuccess>10||now<s.dodgeSuccess)return false;s.dodgeSuccess=-100;return true;}
     static void attack(AttackEntityEvent e){
         if(e.getEntity() instanceof ServerPlayer p&&guarding(p))e.setCanceled(true);
     }
@@ -130,7 +133,11 @@ final class CombatControls {
             ||p.isUsingItem()||BloodMagic.active(p)||e.getSource().is(DamageTypeTags.BYPASSES_SHIELD)
             ||e.getSource().getEntity()==null||e.getSource().getSourcePosition()==null)return;
         Vec3 incoming=e.getSource().getSourcePosition().subtract(p.position()).multiply(1,0,1).normalize();
-        if(incoming.dot(Vec3.directionFromRotation(0,p.getYRot()))>.35)e.setAmount(e.getAmount()*.40f);
+        if(incoming.dot(Vec3.directionFromRotation(0,p.getYRot()))>.35){
+            State s=state(p);boolean perfect=p.level().getGameTime()-s.guardRaised<=4;
+            e.setAmount(e.getAmount()*(perfect?.15f:.40f));
+            if(perfect&&e.getSource().getEntity() instanceof LivingEntity attacker)CombatMastery.defense(p,attacker,3);
+        }
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
         if(e.getEntity() instanceof ServerPlayer p)STATES.remove(p);

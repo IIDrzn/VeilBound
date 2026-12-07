@@ -81,8 +81,7 @@ abstract class PlayerRendererMixin {
         var strike=MagicClient.stylePose(state.id,state.partialTick);
         if(strike!=null&&!dev.maxmod.client.PalCombatBridge.owns(player)&&pose==null
                 &&clash==null&&MagicClient.dodge(state.id,state.partialTick)==0
-                &&MagicClient.gravityAxis(state.id)==null&&player.getMainHandItem().isEmpty()
-                &&player.getOffhandItem().isEmpty()){
+                &&MagicClient.gravityAxis(state.id)==null&&dev.maxmod.client.CombatAnimationLibrary.eligible(player,strike.style())){
             dev.maxmod.client.CursedComboAnimation.root(stack,strike,player.getMainArm());
         }
         float sink = MagicClient.shadowSink(state.id, state.partialTick);
