@@ -75,18 +75,26 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             float guard=MagicClient.guardBlend(player.id,player.partialTick);
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
-            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,false));
+            boolean slim=wearer instanceof AbstractClientPlayer ap&&ap.getSkin().model().name().equalsIgnoreCase("SLIM");
+            var arms=heianArms(time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,slim);
+            geometry(bends,stack,collector,model.body,light,out->{
+                box(out,-.25,0,-.125,.25,.75,.125,HEIAN_SKIN);
+                markTorso(out,-.129);heianTorso(out,-.129);
+                for(var a:arms)drawHeianArm(out,a);
+            });
             heianNativeArm(bends,stack,collector,model.rightArm,light);
             heianNativeArm(bends,stack,collector,model.leftArm,light);
-            if(MagicClient.divergentArms(player.id))
-                geometry(bends,stack,collector,model.body,SpellSurfaces.WHITE.layer,0xf000f0,
-                    out->heianArms(out,time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,true));
+            if(MagicClient.divergentArms(player.id)){
+                stack.pushPose();model.body.translateAndRotate(stack);
+                for(var a:arms)DivergentFistLayer.heianWrist(stack,collector,a.elbow(),a.hand(),time+(a.hand().x<0?7:13),slim);
+                stack.popPose();
+            }
             geometry(bends,stack,collector,model.head,light,out->heianFace(out,face));
             geometry(bends,stack,collector,model.head,0xf000f0,out->{
                 box(out,.101,-.318,face-.036,.145,-.300,face-.030,0xffe33d45);
                 box(out,.147,-.238,face-.036,.181,-.220,face-.030,0xffe33d45);
             });
-            geometry(bends,stack,collector,model.body,light,out->{markTorso(out,chest-.003);heianTorso(out,chest);});
+
         }
         if (heian<=.35f&&worn(player.id, Accessories.MARK)) {
             geometry(bends, stack, collector, model.head, ACCESSORY_MARKING, light, out -> markFace(out, face));
@@ -654,54 +662,46 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         line(out,z-.005,-.145,.425,0,.407,.010,INK);
         line(out,z-.005,0,.407,.145,.425,.010,INK);
     }
-    private static void heianNativeArm(BendAttachments.Frame bends,PoseStack stack,SubmitNodeCollector collector,ModelPart arm,int light){
+    private static final int HEIAN_SKIN=0xffbd9784;
+    record HeianArm(Vec3 shoulder,Vec3 elbow,Vec3 hand,double half){}
+    static HeianArm upperArm(ModelPart arm,boolean firstPerson){
         var cube=arm.getRandomCube(ARM_CUBE);
-        double x=cube.minX/16d,X=cube.maxX/16d,y=cube.minY/16d,Y=cube.maxY/16d,z=cube.minZ/16d,Z=cube.maxZ/16d;
-        geometry(bends,stack,collector,arm,light,out->{
-            box(out,x,y,z,X,Y,Z,0xffbd9784);
-            for(double t:new double[]{.28,.76}){
-                double at=y+(Y-y)*t;
-                box(out,x-.004,at-.036,z-.004,X+.004,at+.036,Z+.004,0xff28141d);
-            }
-        });
+        double x=(cube.minX+cube.maxX)/32d,z=(cube.minZ+cube.maxZ)/32d;
+        double start=cube.minY/16d,end=cube.maxY/16d,half=(cube.maxX-cube.minX)/32d;
+        Vec3 shoulder=new Vec3(x,start,z),hand=new Vec3(x,end,z);
+        double side=arm.x<0?-1:1;
+        Vec3 elbow=shoulder.lerp(hand,.51).add(side*(firstPerson?.06:.14),0,firstPerson?.05:.085);
+        return new HeianArm(shoulder,elbow,hand,half);
     }
-    // Upper arms retain the animated equipment transforms but replace the original skin.
-    // Lower arm root stays at the rib cage; outward elbows keep both pairs separated.
-    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing,boolean auraOnly){
+    private static void heianNativeArm(BendAttachments.Frame bends,PoseStack stack,SubmitNodeCollector collector,ModelPart arm,int light){
+        HeianArm a=upperArm(arm,bends==null);
+        geometry(bends,stack,collector,arm,light,out->drawHeianArm(out,a));
+    }
+    private static void drawHeianArm(SpellSurfaces.Writer out,HeianArm a){
+        Vec3 s=a.shoulder(),e=a.elbow(),h=a.hand();double w=a.half();
+        Vec3 upper=e.subtract(s).normalize(),lower=h.subtract(e).normalize();
+        limbBox(out,s,e.add(upper.scale(.028)),w,w,HEIAN_SKIN);
+        limbBox(out,e.subtract(lower.scale(.045)),h,w*.94,w*.96,HEIAN_SKIN);
+        box(out,e.x-w*.82,e.y-w*.82,e.z-w*.82,e.x+w*.82,e.y+w*.82,e.z+w*.82,HEIAN_SKIN);
+        limbBox(out,s.lerp(e,.34),s.lerp(e,.49),w+.004,w+.004,0xff28141d);
+        limbBox(out,e.lerp(h,.67),e.lerp(h,.80),w*.98,w,0xff28141d);
+    }
+    private static java.util.List<HeianArm> heianArms(float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing,boolean slim){
+        var result=new java.util.ArrayList<HeianArm>();
+        if(reveal<.02)return result;
         for(int sign:new int[]{-1,1}){
-            if(reveal<.02)continue;
             double sway=Math.sin(age*.13+sign*1.6)*.018;
             double strike=Math.clamp(-(sign<0?rightSwing:leftSwing),0,1.1);
-            boolean entry=phase<2;
-            double open=entry?Math.clamp((phase-.73)/.23,0,1):1;
-            Vec3 shoulder=new Vec3(sign*.244,.355,.020);
-            Vec3 upper=entry?new Vec3(sign*(.32+.09*open),.23,-.20):
-                domain?new Vec3(sign*.29,.30,.04):chant||guard>.4?new Vec3(sign*.31,.19,-.28):
-                slash?new Vec3(sign*.43,.19,-.28):new Vec3(sign*.29,.33,-.15+sway-.12*strike);
-            Vec3 elbow=shoulder.add(upper.normalize().scale(.30*reveal));
-            Vec3 lower=entry?new Vec3(-sign*(.32-.12*open),-.08,-.29):
-                domain?new Vec3(-sign*.04,.30,-.10):chant||guard>.4?new Vec3(-sign*.32,-.07,-.27):
-                slash?new Vec3(sign*.30,.03,-.40):new Vec3(-sign*.22,.12,-.32-.10*strike);
-            Vec3 hand=elbow.add(lower.normalize().scale(.30*reveal));
-            if(auraOnly){
-                Vec3 d=hand.subtract(elbow).normalize(),right=d.cross(new Vec3(0,1,0)).normalize();
-                if(right.lengthSqr()<.001)right=new Vec3(1,0,0);
-                Vec3 up=d.cross(right).normalize();
-                for(int i=0;i<12;i++){
-                    double a=i*Math.TAU/12+age*.16,b=a+Math.TAU/12;
-                    Vec3 u=right.scale(Math.cos(a)).add(up.scale(Math.sin(a))),v=right.scale(Math.cos(b)).add(up.scale(Math.sin(b)));
-                    double radius=.15+.025*Math.sin(age*.45+i*2);
-                    Vec3 root=elbow.lerp(hand,.48);
-                    quad(out,root.add(u.scale(radius)),root.add(v.scale(radius)),hand.add(v.scale(radius*.82)).add(d.scale(.09)),hand.add(u.scale(radius*.82)).add(d.scale(.09)),0x9ce52c4b);
-                    quad(out,hand.add(u.scale(.085)),hand.add(v.scale(.085)),hand.add(v.scale(.16)).add(d.scale(.16)),hand.add(u.scale(.16)).add(d.scale(.16)),0xbaffc2cb);
-                }
-                continue;
-            }
-            limbBox(out,shoulder.subtract(upper.normalize().scale(.055*reveal)),elbow,.102*reveal,.105*reveal,0xffbd9784);
-            limbBox(out,elbow.subtract(lower.normalize().scale(.032*reveal)),hand,.093*reveal,.097*reveal,0xffc8a18b);
-            limbBox(out,elbow.lerp(hand,.70),elbow.lerp(hand,.82),.097*reveal,.101*reveal,0xff28141d);
-            limbBox(out,shoulder.lerp(elbow,.30),shoulder.lerp(elbow,.41),.106*reveal,.109*reveal,0xff28141d);
+            Vec3 shoulder=new Vec3(sign*.235,.39,.025);
+            Vec3 elbow=shoulder.add(sign*.27*reveal,.20*reveal,.035*reveal);
+            Vec3 goal=domain?new Vec3(sign*.43,.83,-.11):chant?new Vec3(sign*.28,.69,-.30):
+                slash?new Vec3(sign*.64,.69,-.24):guard>.4?new Vec3(sign*.27,.66,-.29):
+                new Vec3(sign*.32,.77,-.25+sway-.035*strike);
+            Vec3 direction=goal.subtract(elbow).normalize();
+            Vec3 hand=elbow.add(direction.scale(.31*reveal));
+            result.add(new HeianArm(shoulder,elbow,hand,(slim?.094:.112)*reveal));
         }
+        return result;
     }
     private static void limbBox(SpellSurfaces.Writer out,Vec3 a,Vec3 b,double w,double h,int color){
         Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;

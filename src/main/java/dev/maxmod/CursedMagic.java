@@ -222,6 +222,7 @@ final class CursedMagic {
             Vec3 domain=ClosedDomains.barrier(player.level(),start,end);if(domain!=null)end=domain;
         }else end=player.mayBuild()&&!precise?FracturedTerrain.beam(player,start,desired,13).end():AdvancedMagic.traceAttack(player,start,desired);
         if (start.distanceToSqr(end) < .10) return false;
+        if(supreme&&player.mayBuild())fractureWorldCut(player,start,end,player.isShiftKeyDown());
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?(player.isShiftKeyDown()?-13:13):awakened?4.0f:3.25f);
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(supreme?10:awakened?2.6:2.2),
                 victim -> AdvancedMagic.canHit(player, victim))) {
@@ -251,6 +252,28 @@ final class CursedMagic {
         }
         player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 1.22f, 1.46f);
         return true;
+    }
+
+    private static void fractureWorldCut(ServerPlayer player,Vec3 start,Vec3 end,boolean horizontal){
+        Vec3 direction=end.subtract(start).normalize();
+        Vec3 side=new Vec3(0,1,0).cross(direction).normalize();
+        if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+        Vec3 blade=horizontal?side:direction.cross(side).normalize();
+        Vec3 normal=direction.cross(blade).normalize();
+        double length=start.distanceTo(end);
+        var visited=new java.util.HashSet<BlockPos>();
+        int steps=Math.min(140,(int)Math.ceil(length*2));
+        for(int i=0;i<=steps&&visited.size()<3200;i++){
+            double t=i/(double)Math.max(1,steps);
+            Vec3 center=start.lerp(end,t);
+            double span=9.1*Math.pow(Math.sin(Math.PI*t),.72);
+            for(double offset=-span;offset<=span+.01;offset+=.5)
+                for(double depth:new double[]{-.28,.28}){
+                    BlockPos pos=BlockPos.containing(center.add(blade.scale(offset)).add(normal.scale(depth)));
+                    if(visited.size()>=3200)return;
+                    if(visited.add(pos))FracturedTerrain.clearObstacle(player,pos,FracturedTerrain.FIGHT_RECOVERY_TICKS);
+                }
+        }
     }
 
     static boolean taken(ServerPlayer player) {

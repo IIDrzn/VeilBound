@@ -14,6 +14,7 @@ abstract class PlayerJointBendMixin {
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("HEAD"))
     private void veilbound$resetJointMesh(AvatarRenderState state,CallbackInfo ci){
         PlayerModel model=(PlayerModel)(Object)this;
+        model.body.skipDraw=false;model.jacket.skipDraw=false;
         model.rightArm.skipDraw=false;model.leftArm.skipDraw=false;
         model.rightSleeve.skipDraw=false;model.leftSleeve.skipDraw=false;
         dev.maxmod.client.RubberLimbVisuals.before(model);
@@ -25,6 +26,7 @@ abstract class PlayerJointBendMixin {
         dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;
         boolean heian=dev.maxmod.client.MagicClient.heian(state.id)>.35f;
+        model.body.skipDraw=heian;model.jacket.skipDraw=heian;
         model.rightArm.skipDraw=heian;model.leftArm.skipDraw=heian;
         model.rightSleeve.skipDraw=heian;model.leftSleeve.skipDraw=heian;
     }

@@ -39,9 +39,9 @@ abstract class HumanoidModelMixin {
             dev.maxmod.client.FightingStylePose.apply(player,strike,body,head,rightArm,leftArm,rightLeg,leftLeg);
         if(MagicClient.heian(avatar.id)>=2){
             // Raise the native shoulders slightly, clear the lower pair and preserve vanilla animation.
-            rightArm.y-=.30f;leftArm.y-=.30f;
+            rightArm.y-=.18f;leftArm.y-=.18f;
             if(MagicClient.pose(avatar.id)==null&&strike==null){
-                rightArm.zRot=Math.max(rightArm.zRot,.24f);leftArm.zRot=Math.min(leftArm.zRot,-.24f);
+                rightArm.zRot=Math.max(rightArm.zRot,.42f);leftArm.zRot=Math.min(leftArm.zRot,-.42f);
             }
         }
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
@@ -487,16 +487,15 @@ abstract class HumanoidModelMixin {
                 head.xRot = Mth.lerp(blend, head.xRot, released ? .08f : -.26f);
             }
             case FUGA -> {
-                float draw=charging?Mth.clamp(elapsed/22,0,1):1;
-                float aim=pitch*Mth.DEG_TO_RAD*.38f;
-                // Two hands cradle a vertical flame formation before opening into the release.
-                main.xRot=Mth.lerp(blend,main.xRot,(charging?-1.05f-.12f*draw:-1.65f)+aim);
-                off.xRot=Mth.lerp(blend,off.xRot,(charging?-1.92f-.14f*draw:-.78f)+aim);
-                main.yRot=Mth.lerp(blend,main.yRot,-sign*(charging?.48f:.12f));
-                off.yRot=Mth.lerp(blend,off.yRot,sign*(charging?.47f:.65f));
-                main.zRot=Mth.lerp(blend,main.zRot,sign*(charging?.13f:.28f));
-                off.zRot=Mth.lerp(blend,off.zRot,-sign*(charging?.15f:.48f));
-                body.yRot=Mth.lerp(blend,body.yRot,sign*(charging?-.08f:-.27f));
+                float draw=charging?Mth.clamp(elapsed/18,0,1):1;
+                float aim=pitch*Mth.DEG_TO_RAD*.22f;
+                main.xRot=Mth.lerp(blend,main.xRot,(charging?-1.14f-.10f*draw:-1.60f)+aim);
+                off.xRot=Mth.lerp(blend,off.xRot,(charging?-1.48f-.12f*draw:-.70f)+aim);
+                main.yRot=Mth.lerp(blend,main.yRot,-sign*(charging?.24f:.10f));
+                off.yRot=Mth.lerp(blend,off.yRot,sign*(charging?.24f:.55f));
+                main.zRot=Mth.lerp(blend,main.zRot,sign*(charging?.24f:.30f));
+                off.zRot=Mth.lerp(blend,off.zRot,-sign*(charging?.24f:.48f));
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(charging?0:-.24f));
             }
             case SUDO_VASTO_LORDE -> {
                 float gather = Mth.clamp(elapsed / 40, 0, 1);
