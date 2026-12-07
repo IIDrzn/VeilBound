@@ -77,6 +77,8 @@ final class BendAttachments {
         return frame;
     }
     static UnaryOperator<Vec3> mapping(Frame frame,ModelPart part,Vec3 offset){
+        var rubber=RubberLimbVisuals.mapping(part,offset);
+        if(rubber!=null)return rubber;
         if(frame==null)return IDENTITY;
         var transform=frame.parts.get(part);
         if(transform==null)return IDENTITY;
