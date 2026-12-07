@@ -766,7 +766,8 @@ public final class SpellVisuals {
             if ((visual.effect() == MagicNetwork.Effect.FUGA_CHARGE||visual.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE)
                     && game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster) {
                 Vec3 aim = caster.getViewVector(partial);
-                Vec3 at = caster.getEyePosition(partial).add(0, -.48, 0).add(aim.scale(.72));
+                boolean supreme=visual.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE;
+                Vec3 at = caster.getEyePosition(partial).add(0, supreme?-.48:-.24, 0).add(aim.scale(supreme?.72:.54));
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(aim), visual.source(), visual.scale());
             }
             if (visual.effect() == MagicNetwork.Effect.FUGA_ARROW) {
@@ -1881,8 +1882,7 @@ public final class SpellVisuals {
                 rayBurst(pose, out, start, time, 2.8, 21, mixColor(base, 0, .34f),
                         mixColor(base, 0xffffff, .38f), fade);
             }
-            case FUGA_CHARGE -> {} // Charge is submitted in the dedicated parallax material only.
-            case FUGA_ARROW, FUGA_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);
+            case FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT -> furnace(pose,out,visual,start,end,forward,side,up,time,fade);
             case NOVA_RING, FIRE_PALM_RING -> {
                 double radius = Math.abs(visual.scale()) * Math.clamp(time / (visual.effect() == MagicNetwork.Effect.FIRE_PALM_RING ? 12 : 40), 0, 1);
                 if (radius > .06) ring(pose, out, start.add(0, .08, 0), new Vec3(1, 0, 0),

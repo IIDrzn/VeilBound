@@ -8,7 +8,7 @@ final class HeianVisuals {
     private static final Vec3 UP=new Vec3(0,1,0);
     private HeianVisuals(){}
     static boolean supports(MagicNetwork.Effect effect){return switch(effect){
-        case HEIAN_FURNACE_CHARGE,HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT,FUGA_CHARGE,FUGA_ARROW,FUGA_IMPACT -> true;
+        case HEIAN_FURNACE_CHARGE,HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT -> true;
         default -> false;
     };}
     private static int tint(int rgb,float a){return (Math.round(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
@@ -46,16 +46,17 @@ final class HeianVisuals {
         boolean black=v.scale()<0;int hot=black?0xb873ff:0xffa647,core=black?0xf2d6ff:0xffffda8f,dark=black?0x472169:0xe73c17;
         double scale=supreme?1.65:1;
         if(impact){
-            double grow=Math.clamp((age+1)/14,0,1),radius=Math.abs(v.scale())*Math.clamp(age/24,0,1),height=(supreme?84:44)*grow;
+            double grow=Math.clamp((age+1)/14,0,1),radius=Math.abs(v.scale())*Math.clamp(age/24,0,1),height=(supreme?104:44)*grow;
             for(int i=0;i<4;i++){double q=Math.clamp((age-i*4)/32,0,1);if(q>0&&q<1)ring(out,a.add(0,.15+i*.3,0),q*Math.abs(v.scale()),(.65+i*.35)*scale,tint(core,fade*(float)(1-q)));}
-            for(int i=0;i<13;i++){
+            for(int i=0;i<21;i++){
                 double angle=i*2.399963+age*.013;
                 Vec3 d=new Vec3(Math.cos(angle),0,Math.sin(angle));
                 Vec3 root=a.add(d.scale(radius*(.06+.045*(i%8))));
-                Vec3 tip=a.add(d.scale(radius*(.18+.04*(i%4)))).add(0,height*(.52+.08*(i%7)),0);
+                Vec3 tip=a.add(d.scale(radius*(.24+.085*(i%4)))).add(0,height*(.52+.08*(i%7)),0);
                 volume(out,root,tip,(1.4+radius*.11)*scale,.12,age+i,tint(i%3==0?core:hot,fade*.82f),12,12);
             }
             volume(out,a,a.add(0,height*.92,0),Math.max(.1,radius*.13),.12,age,tint(core,fade*.88f),20,16);
+            for(int i=0;i<3;i++){double q=Math.clamp((age-5-i*7)/45,0,1);if(q>0&&q<1)ring(out,a.add(0,.35+i*.22,0),Math.abs(v.scale())*q,1.2+i*.48,tint(dark,fade*(float)(1-q)));}
             return;
         }
         Vec3 x=side(axis),y=axis.cross(x).normalize();

@@ -45,3 +45,11 @@ Original procedural Flash Step (0.24s) and Sonido (0.29s) mono Vorbis cues are c
 - Compact Fuga charge below the eye line, follow caster every frame, one material pass; updated upper arm charge angles. Exact hand alignment is pending runtime verification.
 - Inner World has full rotated building volumes (including its walkable central facade, surrounding and overhead towers), no standalone arena slab. Versioned migration clears matching earlier generated shapes; room ownership and return logic preserved.
 - Source-only checkpoint: compile, performance, pose and world migration acceptance pending.
+
+## 0.75.22 feedback
+- Restore native skin, jacket, original arms and accessory anchors. Lower pair duplicates native left/right skin UVs, including enabled sleeves, and bends forward; shared FIST shader stays on all wrists.
+- Web Cleave only from direct block surface event; melee impact does not generate a ground web.
+- All Inner World skyscraper axes parallel. Migrate prior transverse volumes by clearing matching generated blocks before new generation.
+- Base Fuga restores pre-Heian charge pose, anchor and original flame plume path. Supreme Furnace has separate larger impact (56 radius, 96 strength, 104 height); values provisional.
+- Raikoben forms on arm, raises vertically, then aims near release. Gold model revised; Zabimaru uses open outward idle arc, reduced segment width and spikes.
+- `veil:` aliases for registered static content preserve legacy canonical saved IDs. Full namespace migration, including datapack dynamic registries and mod identity, is not yet complete; never bulk rename without save migration tests.

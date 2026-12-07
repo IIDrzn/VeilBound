@@ -51,8 +51,7 @@ final class SpellMaterials {
             default -> false;
         }).toList();
         if(!furnace.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.FUGA,(pose,out)->{
-            var writer=new SpellSurfaces.Writer(pose,out,0);
-            for(Surface surface:furnace)HeianVisuals.material(writer,surface,camera);
+            for(Surface surface:furnace)flamePlumes(pose,out,surface,camera);
         });
         var supreme=surfaces.stream().filter(surface->HeianVisuals.supports(surface.effect().effect())&&!furnace.contains(surface)).toList();
         if(!supreme.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{

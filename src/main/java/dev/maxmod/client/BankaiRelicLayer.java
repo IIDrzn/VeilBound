@@ -70,12 +70,21 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         double flat = Math.hypot(aim.x, aim.z);
         float pitch = (float)Math.atan2(-flat, aim.y);
         float yaw = flat < .001 ? 0 : (float)Math.atan2(-aim.x, -aim.z);
-        // Lift in the first six ticks, hold throughout preparation, relax at the end of release.
-        float blend = (float)(action.mode() == 5 ? smooth((action.duration() - elapsed) / 4.0)
-                : smooth(elapsed / Math.min(6.0, Math.max(1.0, action.duration() * .35))));
-        arm.xRot = net.minecraft.util.Mth.lerp(blend, arm.xRot, pitch);
-        arm.yRot = net.minecraft.util.Mth.lerp(blend, arm.yRot, yaw);
-        arm.zRot = net.minecraft.util.Mth.lerp(blend, arm.zRot, 0);
+        // Manifest on the arm first, lift vertically second, then aim near release.
+        double t=Math.clamp(elapsed/action.duration(),0,1);
+        if(action.mode()==3){
+            float lift=(float)smooth((t-.18)/.26);
+            float aimBlend=(float)smooth((t-.63)/.25);
+            float raised=net.minecraft.util.Mth.lerp(lift,-.15f,-2.88f);
+            arm.xRot=net.minecraft.util.Mth.lerp(aimBlend,raised,pitch);
+            arm.yRot=net.minecraft.util.Mth.lerp(aimBlend,0,yaw);
+            arm.zRot=-.23f*(1-aimBlend);
+        }else{
+            float blend=(float)smooth((action.duration()-elapsed)/4.0);
+            arm.xRot=net.minecraft.util.Mth.lerp(blend,arm.xRot,pitch);
+            arm.yRot=net.minecraft.util.Mth.lerp(blend,arm.yRot,yaw);
+            arm.zRot=net.minecraft.util.Mth.lerp(blend,arm.zRot,0);
+        }
         return true;
     }
     private static Visual current(int id){
@@ -172,9 +181,9 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
     }
     private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     private static Vec3 idle(double t,float age){
-        double a=t*Math.TAU*1.15;
-        return new Vec3(Math.sin(a)*2.05+t*.7,-Math.sin(t*Math.PI*.82)*2.45-.8*t+.10*Math.sin(age*.16+t*12)*t,
-                (1-Math.cos(a))*1.75+t*.1);
+        // Open forward/outward arc, never a full self-crossing coil around the avatar.
+        return new Vec3(-.85*Math.sin(t*Math.PI*.85),-2.5*t-.70*Math.sin(t*Math.PI),
+                -2.8*t+.12*Math.sin(age*.16+t*8)*t);
     }
     private static void serpent(SpellSurfaces.Writer out,float age,Action action,float elapsed,Vec3 aim,Vec3 root){
         int mode=action==null?-1:action.mode();
@@ -192,7 +201,8 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         Vec3[] points=new Vec3[count+1];points[0]=Vec3.ZERO;
         for(int i=1;i<=count;i++){
             double t=i/(double)count;
-            Vec3 point=idle(t,age);
+            double handed=root.x<0?1:-1;
+            Vec3 point=idle(t,age);point=new Vec3(point.x*handed,point.y,point.z);
             if(extension>0){
                 Vec3 endpoint=aim.subtract(aim.normalize().scale(Math.min(1.05,aim.length()*.35)));
                 Vec3 path=endpoint.scale(t).add(Math.sin(t*Math.PI)*.45,-Math.sin(t*Math.PI)*.85,Math.sin(t*Math.PI)*.20);
@@ -209,7 +219,7 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         for(int i=1;i<=count;i++){
             Vec3 prior=points[i-1],next=points[i];
             if(prior.distanceToSqr(next)<.0001)continue;
-            double width=.12+.25*i/count;
+            double width=.10+.18*i/count;
             Vec3 gap=prior.lerp(next,.14),bone=prior.lerp(next,.27);
             QuincyBowLayer.segment(out,prior,bone,width*.65,width*.68,0xff99213c);
             QuincyBowLayer.segment(out,gap,bone,width*.75,width*.88,0xff4e3531);
@@ -219,10 +229,10 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
             Vec3 up=side.cross(axis).normalize();
             for(int sign:new int[]{-1,1}){
                 Vec3 seed=bone.lerp(next,.38).add(side.scale(sign*width*.6));
-                QuincyBowLayer.segment(out,seed,seed.add(side.scale(sign*width*.85)).add(up.scale(width*.7)).subtract(axis.scale(.10)),width*.22,0,0xffe1cda6);
+                QuincyBowLayer.segment(out,seed,seed.add(side.scale(sign*width*.62)).add(up.scale(width*.7)).subtract(axis.scale(.10)),width*.22,0,0xffe1cda6);
             }
             Vec3 crest=bone.lerp(next,.38).add(up.scale(width*.65));
-            QuincyBowLayer.segment(out,crest,crest.add(up.scale(width*1.05)).subtract(axis.scale(.12)),width*.23,0,0xfff2e0bf);
+            QuincyBowLayer.segment(out,crest,crest.add(up.scale(width*.78)).subtract(axis.scale(.12)),width*.23,0,0xfff2e0bf);
         }
         Vec3 tip=points[count],axis=tip.subtract(points[count-1]).normalize();
         if(axis.lengthSqr()<.001)axis=new Vec3(0,0,-1);
@@ -272,22 +282,28 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
     }
     private static void gold(SpellSurfaces.Writer out,Action a,float elapsed){
         double t=Math.clamp(elapsed/a.duration(),0,1);
-        // The arm's local +Y axis runs from shoulder toward the hand.
-        // Raising the arm points this axis forward without a separate rotation animation.
-        Vec3 axis=new Vec3(0,1,0);
-        double scale=a.mode()==5?1-smooth(t):smooth(t*4);if(scale<.01)return;
-        // Broad, luminous fictional Bankai silhouette, anchored at the grip.
-        Vec3 root=axis.scale(-.75*scale),mid=axis.scale(.32*scale),shoulder=axis.scale(2.2*scale),tip=axis.scale(3.6*scale);
-        QuincyBowLayer.segment(out,root,mid,.20*scale,.48*scale,0xff987020);
-        QuincyBowLayer.segment(out,mid,shoulder,.49*scale,.39*scale,0xffd7a838);
-        QuincyBowLayer.segment(out,shoulder,tip,.39*scale,.025*scale,0xffffd16a);
-        Vec3 side=axis.cross(new Vec3(0,1,0)).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+        double scale=a.mode()==5?1-smooth(t):smooth(t/.18);
+        if(scale<.01)return;
+        Vec3 axis=new Vec3(0,1,0),side=new Vec3(1,0,0);
+        // Arm-mounted gold housing, black longitudinal seam, broad tapered nose.
+        Vec3 root=axis.scale(-.64*scale),collar=axis.scale(.08*scale),mid=axis.scale(1.35*scale);
+        Vec3 shoulder=axis.scale(2.75*scale),tip=axis.scale(4.5*scale);
+        QuincyBowLayer.segment(out,root,collar,.28*scale,.41*scale,0xff9e7528);
+        QuincyBowLayer.segment(out,collar,mid,.41*scale,.49*scale,0xffe9bf54);
+        QuincyBowLayer.segment(out,mid,shoulder,.49*scale,.36*scale,0xfff1c94f);
+        QuincyBowLayer.segment(out,shoulder,tip,.36*scale,.045*scale,0xffffdb7d);
         for(int sign:new int[]{-1,1}){
-            QuincyBowLayer.segment(out,root.add(side.scale(sign*.17*scale)),mid.add(side.scale(sign*.44*scale)),.09*scale,.09*scale,0xff392e26);
-            QuincyBowLayer.segment(out,mid.add(side.scale(sign*.44*scale)),shoulder.add(side.scale(sign*.34*scale)),.055*scale,.035*scale,0xff4d3a26);
-            QuincyBowLayer.segment(out,shoulder.add(side.scale(sign*.34*scale)),tip,.040*scale,0,0xffffe6a0);
+            Vec3 p=root.add(side.scale(sign*.27*scale)),q=collar.add(side.scale(sign*.40*scale));
+            Vec3 r=mid.add(side.scale(sign*.48*scale)),v=shoulder.add(side.scale(sign*.35*scale));
+            QuincyBowLayer.segment(out,p,q,.07*scale,.065*scale,0xff2e2822);
+            QuincyBowLayer.segment(out,q,r,.065*scale,.048*scale,0xff2e2822);
+            QuincyBowLayer.segment(out,r,v,.048*scale,.035*scale,0xff2e2822);
+            QuincyBowLayer.segment(out,v,tip,.035*scale,0,0xff2e2822);
+            Vec3 fin=collar.add(side.scale(sign*.70*scale));
+            QuincyBowLayer.segment(out,root,fin,.15*scale,.025*scale,0xffd5a83d);
+            QuincyBowLayer.segment(out,fin,mid,.15*scale,.025*scale,0xffe7bd51);
         }
-        QuincyBowLayer.segment(out,axis.scale(-.18),axis.scale(.35),.24*scale,.29*scale,0xfff5c45c);
+        QuincyBowLayer.segment(out,axis.scale(-.42*scale),axis.scale(.10*scale),.31*scale,.33*scale,0xfff5d277);
     }
     private static void iceBlade(SpellSurfaces.Writer out,Action a,float elapsed,Vec3 aim){
         Vec3 dir=a!=null&&a.mode()==4?aim.normalize():new Vec3(.12,.15,-1).normalize();
