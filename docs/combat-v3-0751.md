@@ -1,0 +1,3 @@
+# Combat V3 — 0.75.1
+
+Shared Blockbench/runtime metadata retimed for slower contact, post-contact defense, and hit-confirmed chaining. Swordsmanship retains its five stable normal clip IDs and receives distinct anticipation poses. Mastery speed reduction capped at 10%. Grounded hitstun is deliberately shorter than typical link-to-contact time. Aerial suspension is independently bounded (30 ticks on launch, 24 on air hit, 72 total), and successful dodge ends suspension; normal gravity remains unchanged. No impact frames added. Better Combat remains an optional separate native pipeline. No universal resource added. Source data checks are not a substitute for Java compilation, client playback, or multiplayer testing.

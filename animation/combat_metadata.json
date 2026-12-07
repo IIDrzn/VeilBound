@@ -1,6 +1,6 @@
 {
   "cursed_energy_1": {
-    "hit": 0.28,
+    "hit": 0.41666,
     "damage": 0.85,
     "route": "normal",
     "mastery": 0,
@@ -8,12 +8,12 @@
     "primary": true,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "cursed_energy_2": {
-    "hit": 0.34,
+    "hit": 0.41666,
     "damage": 1,
     "route": "normal",
     "mastery": 0,
@@ -21,12 +21,12 @@
     "primary": false,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "cursed_energy_3": {
-    "hit": 0.34,
+    "hit": 0.41666,
     "damage": 1.05,
     "route": "normal",
     "mastery": 0,
@@ -34,12 +34,12 @@
     "primary": true,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "cursed_energy_4": {
-    "hit": 0.32,
+    "hit": 0.41666,
     "damage": 1.15,
     "route": "normal",
     "mastery": 0,
@@ -47,25 +47,25 @@
     "primary": false,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "cursed_energy_5": {
-    "hit": 0.32,
+    "hit": 0.42105,
     "damage": 1.5,
     "route": "normal",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.55,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "unarmed_1": {
-    "hit": 0.25,
+    "hit": 0.41666,
     "damage": 1,
     "route": "normal",
     "mastery": 0,
@@ -73,12 +73,12 @@
     "primary": true,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "unarmed_2": {
-    "hit": 0.32,
+    "hit": 0.41666,
     "damage": 1,
     "route": "normal",
     "mastery": 0,
@@ -86,51 +86,51 @@
     "primary": false,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "unarmed_3": {
-    "hit": 0.33,
+    "hit": 0.42105,
     "damage": 1.25,
     "route": "normal",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.55,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "ghoul_1": {
-    "hit": 0.32,
+    "hit": 0.41666,
     "damage": 0.95,
     "route": "normal",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.85,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "ghoul_2": {
-    "hit": 0.34,
+    "hit": 0.41666,
     "damage": 1.05,
     "route": "normal",
     "mastery": 0,
     "kick": false,
     "primary": false,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.85,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "ghoul_3": {
-    "hit": 0.35,
+    "hit": 0.41666,
     "damage": 1.15,
     "route": "normal",
     "mastery": 0,
@@ -138,25 +138,25 @@
     "primary": true,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.85,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "ghoul_4": {
-    "hit": 0.34,
+    "hit": 0.42105,
     "damage": 1.45,
     "route": "normal",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.85,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "swordsmanship_1": {
-    "hit": 0.34,
+    "hit": 0.42857,
     "damage": 0.9,
     "route": "normal",
     "mastery": 0,
@@ -164,12 +164,12 @@
     "primary": true,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.38,
+    "cancel": 0.78571,
+    "defend": 0.64285
   },
   "swordsmanship_2": {
-    "hit": 0.34,
+    "hit": 0.46153,
     "damage": 0.95,
     "route": "normal",
     "mastery": 0,
@@ -177,12 +177,12 @@
     "primary": true,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.38,
+    "cancel": 0.84615,
+    "defend": 0.6923
   },
   "swordsmanship_3": {
-    "hit": 0.36,
+    "hit": 0.46666,
     "damage": 1.05,
     "route": "normal",
     "mastery": 0,
@@ -190,12 +190,12 @@
     "primary": true,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.38,
+    "cancel": 0.8,
+    "defend": 0.66666
   },
   "swordsmanship_4": {
-    "hit": 0.4,
+    "hit": 0.4375,
     "damage": 1.1,
     "route": "normal",
     "mastery": 0,
@@ -203,25 +203,25 @@
     "primary": true,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.38,
+    "cancel": 0.75,
+    "defend": 0.625
   },
   "swordsmanship_5": {
-    "hit": 0.36,
+    "hit": 0.47619,
     "damage": 1.35,
     "route": "normal",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.65,
+    "stun": 10,
+    "lunge": 0.38,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.71428
   },
   "unarmed_4": {
-    "hit": 0.25,
+    "hit": 0.41666,
     "damage": 1,
     "route": "alternate_opener",
     "mastery": 10,
@@ -229,12 +229,12 @@
     "primary": true,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "unarmed_5": {
-    "hit": 0.32,
+    "hit": 0.41666,
     "damage": 1.1,
     "route": "dodge_counter",
     "mastery": 25,
@@ -242,77 +242,77 @@
     "primary": true,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "unarmed_6": {
-    "hit": 0.33,
+    "hit": 0.41176,
     "damage": 1.05,
     "route": "aerial",
     "mastery": 50,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 10,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.48,
+    "cancel": 0.70588,
+    "defend": 0.58823
   },
   "unarmed_7": {
-    "hit": 0.33,
+    "hit": 0.42105,
     "damage": 1.3,
     "route": "alternate_finisher",
     "mastery": 75,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.55,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "unarmed_8": {
-    "hit": 0.33,
+    "hit": 0.42105,
     "damage": 1.5,
     "route": "signature",
     "mastery": 100,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.55,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "cursed_energy_6": {
-    "hit": 0.28,
+    "hit": 0.41666,
     "damage": 1,
     "route": "alternate_opener",
     "mastery": 10,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "cursed_energy_7": {
-    "hit": 0.34,
+    "hit": 0.41666,
     "damage": 1.1,
     "route": "dodge_counter",
     "mastery": 25,
     "kick": true,
     "primary": false,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "cursed_energy_8": {
-    "hit": 0.34,
+    "hit": 0.41666,
     "damage": 1.05,
     "route": "aerial",
     "mastery": 50,
@@ -320,64 +320,64 @@
     "primary": true,
     "reaction": "light",
     "stun": 6,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "cursed_energy_9": {
-    "hit": 0.32,
+    "hit": 0.42105,
     "damage": 1.3,
     "route": "alternate_finisher",
     "mastery": 75,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.55,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "cursed_energy_10": {
-    "hit": 0.32,
+    "hit": 0.42105,
     "damage": 1.5,
     "route": "signature",
     "mastery": 100,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.55,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "ghoul_5": {
-    "hit": 0.32,
+    "hit": 0.41666,
     "damage": 1,
     "route": "alternate_opener",
     "mastery": 10,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.85,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "ghoul_6": {
-    "hit": 0.34,
+    "hit": 0.41666,
     "damage": 1.1,
     "route": "dodge_counter",
     "mastery": 25,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.85,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "ghoul_7": {
-    "hit": 0.35,
+    "hit": 0.41666,
     "damage": 1.05,
     "route": "aerial",
     "mastery": 50,
@@ -385,64 +385,64 @@
     "primary": true,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.85,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.48,
+    "cancel": 0.83333,
+    "defend": 0.66666
   },
   "ghoul_8": {
-    "hit": 0.34,
+    "hit": 0.42105,
     "damage": 1.3,
     "route": "alternate_finisher",
     "mastery": 75,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.85,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "ghoul_9": {
-    "hit": 0.34,
+    "hit": 0.42105,
     "damage": 1.5,
     "route": "signature",
     "mastery": 100,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.85,
+    "stun": 10,
+    "lunge": 0.48,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.68421
   },
   "swordsmanship_6": {
-    "hit": 0.34,
+    "hit": 0.42857,
     "damage": 1,
     "route": "alternate_opener",
     "mastery": 10,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.38,
+    "cancel": 0.78571,
+    "defend": 0.64285
   },
   "swordsmanship_7": {
-    "hit": 0.34,
+    "hit": 0.42857,
     "damage": 1.1,
     "route": "dodge_counter",
     "mastery": 25,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 5,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 6,
+    "lunge": 0.38,
+    "cancel": 0.78571,
+    "defend": 0.64285
   },
   "swordsmanship_8": {
-    "hit": 0.36,
+    "hit": 0.42857,
     "damage": 1.05,
     "route": "aerial",
     "mastery": 50,
@@ -450,103 +450,103 @@
     "primary": true,
     "reaction": "light",
     "stun": 7,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "lunge": 0.38,
+    "cancel": 0.78571,
+    "defend": 0.64285
   },
   "swordsmanship_9": {
-    "hit": 0.36,
+    "hit": 0.47619,
     "damage": 1.3,
     "route": "alternate_finisher",
     "mastery": 75,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.65,
+    "stun": 10,
+    "lunge": 0.38,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.71428
   },
   "swordsmanship_10": {
-    "hit": 0.36,
+    "hit": 0.47619,
     "damage": 1.5,
     "route": "signature",
     "mastery": 100,
     "kick": false,
     "primary": true,
     "reaction": "heavy",
-    "stun": 9,
-    "lunge": 0.65,
+    "stun": 10,
+    "lunge": 0.38,
     "cancel": 1,
-    "defend": 0.48
+    "defend": 0.71428
   },
   "unarmed_9": {
-    "hit": 0.38,
+    "hit": 0.41176,
     "damage": 1.08,
     "route": "extension",
     "mastery": 50,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 10,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.48,
+    "cancel": 0.70588,
+    "defend": 0.58823
   },
   "cursed_energy_11": {
-    "hit": 0.38,
+    "hit": 0.41176,
     "damage": 1.08,
     "route": "extension",
     "mastery": 50,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 10,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.48,
+    "cancel": 0.70588,
+    "defend": 0.58823
   },
   "ghoul_10": {
-    "hit": 0.38,
+    "hit": 0.4375,
     "damage": 1.08,
     "route": "extension",
     "mastery": 50,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 9,
-    "lunge": 0.85,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.48,
+    "cancel": 0.75,
+    "defend": 0.625
   },
   "swordsmanship_11": {
-    "hit": 0.38,
+    "hit": 0.4375,
     "damage": 1.08,
     "route": "extension",
     "mastery": 50,
     "kick": false,
     "primary": true,
     "reaction": "light",
-    "stun": 9,
-    "lunge": 0.65,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.38,
+    "cancel": 0.75,
+    "defend": 0.625
   },
   "unarmed_10": {
-    "hit": 0.34,
+    "hit": 0.5,
     "damage": 1.12,
     "route": "launcher",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "launcher",
-    "stun": 16,
-    "lunge": 0.72,
+    "stun": 12,
+    "lunge": 0.5,
     "cancel": 1,
-    "defend": 0.44
+    "defend": 0.61111
   },
   "unarmed_11": {
-    "hit": 0.4,
+    "hit": 0.42857,
     "damage": 1,
     "route": "pursuit",
     "mastery": 0,
@@ -556,36 +556,36 @@
     "stun": 0,
     "lunge": 0,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   },
   "unarmed_12": {
-    "hit": 0.32,
+    "hit": 0.42857,
     "damage": 0.86,
     "route": "air_one",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "air",
-    "stun": 12,
-    "lunge": 0.45,
-    "cancel": 0.67,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.22,
+    "cancel": 0.71428,
+    "defend": 0.71428
   },
   "unarmed_13": {
-    "hit": 0.34,
+    "hit": 0.46666,
     "damage": 0.95,
     "route": "air_two",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "air",
-    "stun": 13,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 9,
+    "lunge": 0.22,
+    "cancel": 0.73333,
+    "defend": 0.73333
   },
   "unarmed_14": {
-    "hit": 0.36,
+    "hit": 0.47619,
     "damage": 1.3,
     "route": "air_finish",
     "mastery": 0,
@@ -595,23 +595,23 @@
     "stun": 12,
     "lunge": 0.15,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   },
   "cursed_energy_12": {
-    "hit": 0.34,
+    "hit": 0.5,
     "damage": 1.12,
     "route": "launcher",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "launcher",
-    "stun": 16,
-    "lunge": 0.72,
+    "stun": 12,
+    "lunge": 0.5,
     "cancel": 1,
-    "defend": 0.44
+    "defend": 0.61111
   },
   "cursed_energy_13": {
-    "hit": 0.4,
+    "hit": 0.42857,
     "damage": 1,
     "route": "pursuit",
     "mastery": 0,
@@ -621,36 +621,36 @@
     "stun": 0,
     "lunge": 0,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   },
   "cursed_energy_14": {
-    "hit": 0.32,
+    "hit": 0.42857,
     "damage": 0.86,
     "route": "air_one",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "air",
-    "stun": 12,
-    "lunge": 0.45,
-    "cancel": 0.67,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.22,
+    "cancel": 0.71428,
+    "defend": 0.71428
   },
   "cursed_energy_15": {
-    "hit": 0.34,
+    "hit": 0.46666,
     "damage": 0.95,
     "route": "air_two",
     "mastery": 0,
     "kick": true,
     "primary": false,
     "reaction": "air",
-    "stun": 13,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 9,
+    "lunge": 0.22,
+    "cancel": 0.73333,
+    "defend": 0.73333
   },
   "cursed_energy_16": {
-    "hit": 0.36,
+    "hit": 0.47619,
     "damage": 1.3,
     "route": "air_finish",
     "mastery": 0,
@@ -660,23 +660,23 @@
     "stun": 12,
     "lunge": 0.15,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   },
   "ghoul_11": {
-    "hit": 0.34,
+    "hit": 0.5,
     "damage": 1.12,
     "route": "launcher",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "launcher",
-    "stun": 16,
-    "lunge": 0.72,
+    "stun": 12,
+    "lunge": 0.5,
     "cancel": 1,
-    "defend": 0.44
+    "defend": 0.61111
   },
   "ghoul_12": {
-    "hit": 0.4,
+    "hit": 0.42857,
     "damage": 1,
     "route": "pursuit",
     "mastery": 0,
@@ -686,36 +686,36 @@
     "stun": 0,
     "lunge": 0,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   },
   "ghoul_13": {
-    "hit": 0.32,
+    "hit": 0.42857,
     "damage": 0.86,
     "route": "air_one",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "air",
-    "stun": 12,
-    "lunge": 0.45,
-    "cancel": 0.67,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.22,
+    "cancel": 0.71428,
+    "defend": 0.71428
   },
   "ghoul_14": {
-    "hit": 0.34,
+    "hit": 0.46666,
     "damage": 0.95,
     "route": "air_two",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "air",
-    "stun": 13,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 9,
+    "lunge": 0.22,
+    "cancel": 0.73333,
+    "defend": 0.73333
   },
   "ghoul_15": {
-    "hit": 0.36,
+    "hit": 0.47619,
     "damage": 1.3,
     "route": "air_finish",
     "mastery": 0,
@@ -725,23 +725,23 @@
     "stun": 12,
     "lunge": 0.15,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   },
   "swordsmanship_12": {
-    "hit": 0.34,
+    "hit": 0.5,
     "damage": 1.12,
     "route": "launcher",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "launcher",
-    "stun": 16,
-    "lunge": 0.72,
+    "stun": 12,
+    "lunge": 0.5,
     "cancel": 1,
-    "defend": 0.44
+    "defend": 0.61111
   },
   "swordsmanship_13": {
-    "hit": 0.4,
+    "hit": 0.42857,
     "damage": 1,
     "route": "pursuit",
     "mastery": 0,
@@ -751,36 +751,36 @@
     "stun": 0,
     "lunge": 0,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   },
   "swordsmanship_14": {
-    "hit": 0.32,
+    "hit": 0.42857,
     "damage": 0.86,
     "route": "air_one",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "air",
-    "stun": 12,
-    "lunge": 0.45,
-    "cancel": 0.67,
-    "defend": 0.48
+    "stun": 8,
+    "lunge": 0.22,
+    "cancel": 0.71428,
+    "defend": 0.71428
   },
   "swordsmanship_15": {
-    "hit": 0.34,
+    "hit": 0.46666,
     "damage": 0.95,
     "route": "air_two",
     "mastery": 0,
     "kick": false,
     "primary": true,
     "reaction": "air",
-    "stun": 13,
-    "lunge": 0.55,
-    "cancel": 0.68,
-    "defend": 0.48
+    "stun": 9,
+    "lunge": 0.22,
+    "cancel": 0.73333,
+    "defend": 0.73333
   },
   "swordsmanship_16": {
-    "hit": 0.36,
+    "hit": 0.47619,
     "damage": 1.3,
     "route": "air_finish",
     "mastery": 0,
@@ -790,6 +790,6 @@
     "stun": 12,
     "lunge": 0.15,
     "cancel": 1,
-    "defend": 0.6
+    "defend": 0.71428
   }
 }

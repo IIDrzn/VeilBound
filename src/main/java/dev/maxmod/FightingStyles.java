@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** One server-timed native attack per accepted action, preserving vanilla/passive listeners. */
 final class FightingStyles {
     private static final String KEY="fighting_style";
-    private static final int BUFFER=4,CHAIN_WINDOW=16;
+    private static final int BUFFER=6,CHAIN_WINDOW=22;
     private record LastHit(ServerPlayer attacker,long tick){}
     private static final Map<LivingEntity,LastHit> LAST_HIT=new WeakHashMap<>();
     private static final java.util.Set<ServerPlayer> IMPACT=java.util.Collections.newSetFromMap(new WeakHashMap<>());
@@ -134,9 +134,9 @@ final class FightingStyles {
     }
     static boolean bufferPursuit(ServerPlayer p){
         var s=STATES.get(p);long now=p.level().getGameTime();
-        if(s==null||s.level!=p.level()||s.active==null||s.impactAt<now||s.impactAt-now>4
+        if(s==null||s.level!=p.level()||s.active==null||s.impactAt<now||s.impactAt-now>6
                 ||!CombatClips.get(s.active,s.step).route().equals("launcher"))return false;
-        s.pursuitBufferedUntil=s.impactAt+5;return true;
+        s.pursuitBufferedUntil=s.impactAt+9;return true;
     }
     static boolean pursue(ServerPlayer p){
         if(!ready(p)||!canDefend(p)||!CombatFlow.pursue(p))return false;
@@ -176,7 +176,8 @@ final class FightingStyles {
                 case "extension"->s.active.normalAt(normal-1);
                 default->s.active.normalAt(0);
             };
-        s.chainUntil=s.readyAt+CHAIN_WINDOW;
+        boolean blocked=e.getEntity() instanceof ServerPlayer defender&&CombatControls.blocksFrom(defender,p.position());
+        s.chainUntil=blocked?0:s.readyAt+CHAIN_WINDOW;
         LAST_HIT.put(e.getEntity(),new LastHit(p,p.level().getGameTime()));
         CombatFlow.landed(p,e.getEntity(),CombatClips.get(s.active,step));
         if(CombatMastery.legitimate(p,e.getEntity()))CombatMastery.grant(p,s.active,s.active.finalStep(step)?4:1);
@@ -221,7 +222,7 @@ final class FightingStyles {
                 // Only shorten immunity from this same player's immediately preceding
                 // confirmed style hit. An intervening damage event invalidates the token.
                 LastHit last=LAST_HIT.get(target);int prior=target.invulnerableTime;
-                boolean own=last!=null&&last.attacker()==p&&now-last.tick()>=1&&now-last.tick()<=10;
+                boolean own=last!=null&&last.attacker()==p&&now-last.tick()>=1&&now-last.tick()<=14;
                 s.attemptTick=now;IMPACT.add(p);
                 try{if(own)target.invulnerableTime=0;p.attack(target);}
                 finally{IMPACT.remove(p);if(own)target.invulnerableTime=Math.max(prior,target.invulnerableTime);}

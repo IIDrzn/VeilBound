@@ -24,7 +24,7 @@ public final class CombatClips {
         }
         public int hitTick(int duration){return Math.clamp((int)Math.ceil(duration*hit),1,duration-1);}
         public int comboTick(int duration){return Math.clamp(Math.max(hitTick(duration)+1,(int)Math.ceil(cancel*duration)),2,duration);}
-        public int defenseTick(int duration){return Math.clamp((int)Math.ceil(defend*duration),1,duration);}
+        public int defenseTick(int duration){return Math.clamp(Math.max(hitTick(duration)+2,(int)Math.ceil(defend*duration)),1,duration);}
     }
     private CombatClips(){}
     public static String id(FightingStyle style,int step){return style.id+"_"+(step+1);}

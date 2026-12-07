@@ -120,12 +120,12 @@ final class CombatControls {
                     s.casting=true;
                     try{MagicCasting.cast(p,Spell.SLOT_COUNT,s.controls);}
                     finally{s.casting=false;}
-                    if(from.distanceToSqr(p.position())>.01){s.readyAt=now+5;s.dodgeSuccess=now;CombatMastery.dodge(p);}
+                    if(from.distanceToSqr(p.position())>.01){s.readyAt=now+5;s.dodgeSuccess=now;CombatFlow.escapeAir(p);CombatMastery.dodge(p);}
                 }else{
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
                     p.teleportTo(end.x,end.y,end.z);
-                    s.readyAt=now+20;s.dodgeSuccess=now;CombatMastery.dodge(p);
+                    s.readyAt=now+20;s.dodgeSuccess=now;CombatFlow.escapeAir(p);CombatMastery.dodge(p);
                 }
             }
             case RELEASE -> {}
@@ -135,6 +135,11 @@ final class CombatControls {
         State s=state(p);long now=p.level().getGameTime();
         s.lastDodge=now;s.readyAt=Math.max(s.readyAt,now+8);s.guardUntil=0;
         if(s.guardPublished)publish(p,s,false);
+    }
+    static boolean blocksFrom(ServerPlayer p,Vec3 origin){
+        if(!guarding(p)||BloodMagic.active(p))return false;
+        Vec3 toward=origin.subtract(p.position()).multiply(1,0,1).normalize();
+        return toward.dot(Vec3.directionFromRotation(0,p.getYRot()))>.35;
     }
     static boolean perfectGuard(ServerPlayer p){
         State s=STATES.get(p);return guarding(p)&&s!=null&&p.level().getGameTime()-s.guardRaised<=4;
@@ -150,8 +155,7 @@ final class CombatControls {
         if(e.isCanceled()||e.getAmount()<=0||!(e.getEntity() instanceof ServerPlayer p)||!guarding(p)
             ||p.isUsingItem()||BloodMagic.active(p)||e.getSource().is(DamageTypeTags.BYPASSES_SHIELD)
             ||e.getSource().getEntity()==null||e.getSource().getSourcePosition()==null)return;
-        Vec3 incoming=e.getSource().getSourcePosition().subtract(p.position()).multiply(1,0,1).normalize();
-        if(incoming.dot(Vec3.directionFromRotation(0,p.getYRot()))>.35){
+        if(blocksFrom(p,e.getSource().getSourcePosition())){
             State s=state(p);boolean perfect=p.level().getGameTime()-s.guardRaised<=4;
             e.setAmount(e.getAmount()*(perfect?.15f:.40f));
             if(perfect&&e.getSource().getEntity() instanceof LivingEntity attacker)CombatMastery.defense(p,attacker,3);

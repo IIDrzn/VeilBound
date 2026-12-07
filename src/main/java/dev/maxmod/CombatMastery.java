@@ -10,7 +10,7 @@ public final class CombatMastery {
     private static final String KEY="combat_mastery";
     private static final Map<ServerPlayer,Long> DEFENSE=new WeakHashMap<>();
     private CombatMastery(){}
-    public static double reduction(int level){return level>=100?.25:level>=75?.20:level>=50?.15:level>=25?.10:level>=10?.05:0;}
+    public static double reduction(int level){return level>=100?.10:level>=75?.08:level>=50?.06:level>=25?.04:level>=10?.02:0;}
     static int xp(ServerPlayer p,FightingStyle style){return Math.clamp(Spellbook.data(p).getCompoundOrEmpty(KEY).getIntOr(style.id,0),0,1000);}
     static int level(ServerPlayer p,FightingStyle style){return xp(p,style)/10;}
     static boolean legitimate(ServerPlayer p,LivingEntity target){
