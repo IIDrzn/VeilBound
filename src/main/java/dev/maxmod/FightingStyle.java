@@ -19,6 +19,6 @@ public enum FightingStyle {
     public float multiplier(int step){return CombatClips.get(this,step).damage();}
     public boolean kick(int step){return CombatClips.get(this,step).kick();}
     public boolean sword(){return this==SWORDSMANSHIP;}
-    public boolean finalStep(int step){String route=CombatClips.get(this,step).route();return step==normalAt(normalSteps()-1)||route.equals("alternate_finisher")||route.equals("signature");}
+    public boolean finalStep(int step){String route=CombatClips.get(this,step).route();return step==normalAt(normalSteps()-1)||route.equals("alternate_finisher")||route.equals("signature")||route.equals("air_finish");}
     public static FightingStyle byId(String id){for(var style:values())if(style.id.equals(id))return style;return null;}
 }

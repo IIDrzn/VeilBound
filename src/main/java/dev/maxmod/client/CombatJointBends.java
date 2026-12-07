@@ -27,11 +27,31 @@ public final class CombatJointBends {
     }
     public static void after(PlayerModel model,AvatarRenderState state){
         HELD_BENDS.remove(state);
-        if(!BendAttachments.nativeBendAvailable()||state.isInvisible||state.isSpectator
-                ||state.isFallFlying||state.isVisuallySwimming||state.isPassenger)return;
+        if(state.isInvisible||state.isSpectator||state.isFallFlying||state.isVisuallySwimming||state.isPassenger)return;
         var game=Minecraft.getInstance();
-        if(game.level==null||!(game.level.getEntity(state.id) instanceof Player player)
-                ||!player.isAlive()||!player.getOffhandItem().isEmpty()
+        if(game.level==null||!(game.level.getEntity(state.id) instanceof Player player)||!player.isAlive())return;
+        float reaction=MagicClient.reactionWeight(state.id,state.partialTick);
+        if(reaction>0){
+            int kind=MagicClient.reactionKind(state.id);
+            boolean air=kind==3||kind==4,slam=kind==5;
+            model.body.xRot=Mth.lerp(reaction,model.body.xRot,slam?1.05f:air?-.38f:kind==2?-.32f:.22f);
+            model.head.xRot=Mth.lerp(reaction,model.head.xRot,air?-.35f:.28f);
+            model.rightArm.xRot=Mth.lerp(reaction,model.rightArm.xRot,air?-.85f:-.4f);
+            model.leftArm.xRot=Mth.lerp(reaction,model.leftArm.xRot,air?-.65f:-.5f);
+            model.rightArm.zRot=Mth.lerp(reaction,model.rightArm.zRot,.48f);
+            model.leftArm.zRot=Mth.lerp(reaction,model.leftArm.zRot,-.48f);
+            model.rightLeg.xRot=Mth.lerp(reaction,model.rightLeg.xRot,air?-.55f:.25f);
+            model.leftLeg.xRot=Mth.lerp(reaction,model.leftLeg.xRot,air?-.25f:-.20f);
+            // Match overlay rotations explicitly (no version-dependent copyFrom API).
+            copyRotation(model.jacket,model.body);copyRotation(model.rightSleeve,model.rightArm);copyRotation(model.leftSleeve,model.leftArm);
+            copyRotation(model.rightPants,model.rightLeg);copyRotation(model.leftPants,model.leftLeg);
+            if(BendAttachments.nativeBendAvailable()){
+                apply(model,new float[]{.12f*reaction,-.55f*reaction,-.65f*reaction,.72f*reaction,.55f*reaction},false);
+                TOUCHED.add(model);
+            }
+            return;
+        }
+        if(!BendAttachments.nativeBendAvailable()||!player.getOffhandItem().isEmpty()
                 ||MagicClient.pose(state.id)!=null||MagicClient.clashPose(state.id)!=null
                 ||MagicClient.dodge(state.id,state.partialTick)!=0||MagicClient.guardBlend(state.id,state.partialTick)>.01f)return;
         var p=MagicClient.stylePose(state.id,state.partialTick);
@@ -51,6 +71,9 @@ public final class CombatJointBends {
         }else if(!present&&!missing){
             missing=true;LOG.warn("Veilbound joint pass did not find all ten bendable skin/overlay cuboids; check Bendable Cuboids and renderer compatibility");
         }
+    }
+    private static void copyRotation(ModelPart to,ModelPart from){
+        to.xRot=from.xRot;to.yRot=from.yRot;to.zRot=from.zRot;
     }
     private static boolean apply(PlayerModel m,float[] r,boolean left){
         // Do not rotate the model-part itself: rotate the lower cuboid half,

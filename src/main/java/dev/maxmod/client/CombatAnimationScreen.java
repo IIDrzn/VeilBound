@@ -45,7 +45,7 @@ final class CombatAnimationScreen extends MatrixScreen {
         int x=left+12,y=top+161,w=272;
         g.fill(x,y,x+w,y+6,0xff263744);g.fill(x,y,x+(int)(w*progress),y+6,style.color);
         int hit=x+(int)(w*clip.hit());g.fill(hit,y-3,hit+2,y+9,0xffffd166);
-        g.text(font,"Impact "+clip.hitTick(clip.ticks())+"t / "+clip.ticks()+"t",left+12,top+170,MUTED,false);
+        g.text(font,"Hit "+clip.hitTick(clip.ticks())+"t / Cancel "+clip.comboTick(clip.ticks())+"t",left+12,top+170,MUTED,false);
         g.text(font,speeds[speedIndex]+"x  "+(playing?"Playing":"Paused")+" / "+(loop?"Loop":"Once"),left+150,top+170,TEXT,false);
         g.text(font,font.plainSubstrByWidth(CombatAnimationLibrary.status(),272),left+12,top+204,MUTED,false);
     }

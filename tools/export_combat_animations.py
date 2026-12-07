@@ -17,7 +17,7 @@ META = ROOT / "animation" / "combat_metadata.json"
 TARGET = ROOT / "src/main/resources/assets/maxmod/player_animations/veilbound_combat.json"
 BONES = {"body", "torso", "head", "right_arm", "left_arm", "right_leg", "left_leg", "right_item", "left_item"}
 STYLES = ("unarmed", "cursed_energy", "ghoul", "swordsmanship")
-ROUTES = {"normal", "alternate_opener", "dodge_counter", "aerial", "extension", "alternate_finisher", "signature"}
+ROUTES = {"normal", "alternate_opener", "dodge_counter", "aerial", "extension", "alternate_finisher", "signature", "launcher", "pursuit", "air_one", "air_two", "air_finish"}
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -49,6 +49,8 @@ def export(project, metadata):
             raise ValueError(f"{name}: invalid route or mastery")
         if not 0 < float(info["hit"]) < 1 or not .1 <= float(info["damage"]) <= 2:
             raise ValueError(f"{name}: invalid impact or damage")
+        if info["reaction"] not in {"light","heavy","launcher","air","slam","none"} or not 0 <= info["stun"] <= 16 or not 0 <= info["lunge"] <= 1.5 or not info["hit"] <= info["cancel"] <= 1 or not 0 <= info["defend"] <= 1:
+            raise ValueError(f"{name}: invalid combat flow metadata")
         bones = {}
         for animator in animation["animators"].values():
             if animator.get("type") != "bone":

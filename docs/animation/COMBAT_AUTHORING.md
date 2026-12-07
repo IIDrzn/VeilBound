@@ -44,3 +44,8 @@ does not accept combat timing or damage from client resource packs.
 Run `python tools/export_combat_animations.py --check` for a round-trip data check.
 Blockbench opening and export behavior, PAL playback, native deformation, actual
 held-item transform and resource reload still require runtime verification.
+
+## 0.75.0 Combat V2
+All four styles include five new air routes. Shift + M1 while grounded chooses launcher. Dodge after a confirmed launch follows that target, then M1 attacks the same target in the air; Shift + M1 finishes early. Normal M1 after two air hits selects the finisher. The launcher and air chain do not require mastery. Metadata adds `reaction`, `stun` (ticks), `lunge` (blocks), `cancel` and `defend` (normalized clip fractions). Pursuit is movement-only, so its nominal impact marker is not used. Preserve one clip for each named route. Use exporter after edits, rebuild client/server together (protocol 87). Prior sneak mastery inputs are remapped to sprint opener and sprint finisher; signature is sprint + airborne finisher outside the pursuit chain. Full runtime and Blockbench verification pending.
+
+A dodge pressed up to four ticks before launcher contact is buffered. Heavy wall collision may rebound once within the existing stun budget. Launch/pursuit/slam have distinct procedural effects. The pursuit has no damage event. The existing lock-on can be used for aiming; subsequent M1 still requires the launched target to be a valid native attack target.

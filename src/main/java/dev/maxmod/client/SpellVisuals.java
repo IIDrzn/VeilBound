@@ -255,6 +255,8 @@ public final class SpellVisuals {
             case STYLE_GHOUL_CONTACT -> visual.scale()>=4?11:8;
             case STYLE_UNARMED_CONTACT -> visual.scale()>=3?7:5;
             case STYLE_SWORD_CONTACT -> 9;
+            case COMBAT_LAUNCH, COMBAT_SLAM -> 10;
+            case COMBAT_PURSUIT -> 7;
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
@@ -1318,6 +1320,30 @@ public final class SpellVisuals {
                 double radius = visual.scale() * (.35 + time * .11);
                 ring(pose, out, start, side, up, forward, radius, shade(0x9cdfff, fade));
                 ring(pose, out, start, forward, side, up, radius * .77, shade(0xf5fcff, fade));
+            }
+            case COMBAT_LAUNCH, COMBAT_SLAM -> {
+                boolean launch=visual.effect()==MagicNetwork.Effect.COMBAT_LAUNCH;
+                double t=Math.clamp(time/10f,0,1),radius=.20+t*(launch?.72:1.05);
+                Vec3 axis=new Vec3(0,1,0),a=new Vec3(1,0,0),b=new Vec3(0,0,1);
+                for(int j=0;j<3;j++){
+                    Vec3 c=start.add(0,(launch?1:-1)*(.12+j*.26+t*.56),0);
+                    ring(pose,out,c,a,b,axis,radius*(1-j*.18),shade(j==0?0xeaf8ff:0x8dcaff,fade*(.8f-j*.18f)));
+                }
+                for(int j=0;j<10;j++){
+                    double angle=j*Math.TAU/10;Vec3 offset=a.scale(Math.cos(angle)).add(b.scale(Math.sin(angle)));
+                    Vec3 from=start.add(offset.scale(radius*.55)),to=start.add(offset.scale(radius)).add(0,(launch?1:-1)*(.48+t*.7),0);
+                    strand(pose,out,from,to,offset,.035*fade,0,shade(0xc5e8ff,fade*.8f));
+                }
+            }
+            case COMBAT_PURSUIT -> {
+                double t=Math.clamp(time/7f,0,1);
+                Vec3 travel=end.subtract(start);
+                for(int j=0;j<9;j++){
+                    double angle=j*Math.TAU/9;Vec3 d=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+                    Vec3 from=start.add(travel.scale(t*.55)).add(d.scale(.18+t*.16));
+                    Vec3 to=start.add(travel.scale(Math.min(1,.35+t*.60))).add(d.scale(.08));
+                    strand(pose,out,from,to,d,.027*fade,0,shade(0xc8e8ff,fade*.85f));
+                }
             }
             case STYLE_SWORD_CONTACT -> {
                 double radius=.58+time*.065;double angle=visual.scale()*.72;

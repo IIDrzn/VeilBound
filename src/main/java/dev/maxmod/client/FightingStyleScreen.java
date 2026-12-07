@@ -51,7 +51,7 @@ final class FightingStyleScreen extends MatrixScreen {
             g.fill(left+22,y+29,left+22+142*xp/1000,y+33,style.color);
             g.text(font,"-"+(int)Math.round(CombatMastery.reduction(lv)*100)+"%",left+169,y+27,MUTED,false);
         }
-        g.text(font,"10 sneak opener | 25 dodge | 50 air/extension",left+12,top+202,MUTED,false);
-        g.text(font,"75 sneak finisher | 100 sprint finisher",left+12,top+211,MUTED,false);
+        g.text(font,"Shift + M1: launch | Dodge: pursue | M1: air",left+12,top+202,MUTED,false);
+        g.text(font,"Sprint opener/finish | Shift in air: slam",left+12,top+211,MUTED,false);
     }
 }
