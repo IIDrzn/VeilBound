@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="maxmod"
-version="0.65.0"
+version="0.73.0"
 displayName="Veil Bound"
 description='''Craft spells from elemental gems, master alternate casts, and discover curses and trials across worlds.'''
 
@@ -23,4 +23,19 @@ modId="minecraft"
 type="required"
 versionRange="[26.2]"
 ordering="NONE"
+side="BOTH"
+
+# The renderer bridge is optional in production; vanilla animation remains a fallback.
+[[dependencies.maxmod]]
+modId="player_animation_library"
+type="optional"
+versionRange="[1.2.9,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.maxmod]]
+modId="playeranimationlibrarymorerotation"
+type="optional"
+versionRange="[1.3.0,)"
+ordering="AFTER"
 side="BOTH"

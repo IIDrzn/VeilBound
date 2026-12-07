@@ -125,9 +125,14 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             boolean primary=CursedComboAnimation.mainLimb(strike);
             boolean right=primary==rightMain;
             var limb=kick?(right?model.rightLeg:model.leftLeg):(right?model.rightArm:model.leftArm);
-            CursedComboAnimation.sweep(stack,collector,limb,strike,rightMain,primary,kick);
-            CursedComboAnimation.trail(stack,collector,limb,strike,kick);
-            if(strike.style()==dev.maxmod.FightingStyle.GHOUL&&strike.step()>=2){
+            // The old swept geometry assumes rigid endpoints. Do not draw it
+            // in the wrong place while PAL deforms the limb. Keep the confirmed
+            // world-space contacts and native first-person effects.
+            if(!PalCombatBridge.owns(actual)){
+                CursedComboAnimation.sweep(stack,collector,limb,strike,rightMain,primary,kick);
+                CursedComboAnimation.trail(stack,collector,limb,strike,kick);
+            }
+            if(!PalCombatBridge.owns(actual)&&strike.style()==dev.maxmod.FightingStyle.GHOUL&&strike.step()>=2){
                 var off=right?model.leftArm:model.rightArm;
                 CursedComboAnimation.sweep(stack,collector,off,strike,rightMain,!primary,false);
                 CursedComboAnimation.trail(stack,collector,off,strike,false);
