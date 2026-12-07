@@ -56,6 +56,9 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         var model = getParentModel();
         var level = Minecraft.getInstance().level;
         if (level == null || !(level.getEntity(player.id) instanceof Player wearer)) return;
+        // The model renderer is deferred. Resolve the current avatar pose here
+        // before capturing attached geometry; never read the previous render.
+        if(RubberLimbVisuals.controls(player.id))model.setupAnim(player);
         var bends = BendAttachments.capture(player,wearer,model);
         boolean right = player.mainArm == HumanoidArm.RIGHT;
         boolean rightSleeve = wearer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);

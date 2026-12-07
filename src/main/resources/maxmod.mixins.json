@@ -25,6 +25,7 @@
     "ClientInputAccessor",
     "HumanoidModelMixin",
     "PlayerJointBendMixin",
+    "RubberModelPartMixin",
     "SwordStyleItemBendMixin",
     "GameRendererMixin",
     "PlayerRendererMixin",

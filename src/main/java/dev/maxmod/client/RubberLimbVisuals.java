@@ -13,8 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Rubber pose controller. Active parts are drawn exclusively by RubberFormLayer;
- * native split cuboids never receive the stretched skin or overlay draw. */
+/** Rubber pose controller. The native ModelPart compile hook owns skin and overlay geometry. */
 public final class RubberLimbVisuals {
     private RubberLimbVisuals(){}
     private record Stretch(Vec3 target,Vec3 direction,int gear,long start,int hold,boolean rebound,long releaseAt,float releaseWeight){}
@@ -61,7 +60,7 @@ public final class RubberLimbVisuals {
     // Part transforms are shared anchors. The actual rubber skin and clothing
     // are emitted as closed procedural meshes, not Bendable Cuboids.
     record Profile(double y0,double y1,double center,double widthScale,double lengthScale,double depthScale,
-                   boolean previousSkip,int owner){
+                   boolean arm,boolean right,boolean slim,boolean body,boolean outer,boolean coated,int owner){
         Vec3 deform(Vec3 p){
             double span=y1-y0,t=(p.y-y0)/span,scale=Math.max(.85,lengthScale);
             // All dimensions are expressed here, once. The ModelPart carries only
@@ -87,24 +86,26 @@ public final class RubberLimbVisuals {
     }
     private static void restore(ModelPart p){
         Profile old=REPLACED.remove(p);
-        if(old!=null){p.skipDraw=old.previousSkip();p.xScale=p.yScale=p.zScale=1f;}
+        if(old!=null){p.xScale=p.yScale=p.zScale=1f;}
     }
     public static void before(PlayerModel m){
         for(ModelPart p:new ModelPart[]{m.body,m.jacket,m.rightArm,m.leftArm,m.rightSleeve,m.leftSleeve,m.rightLeg,m.leftLeg,m.rightPants,m.leftPants})restore(p);
     }
     public static void restoreHand(ModelPart p){if(profile(p)!=null){restore(p);p.resetPose();}}
-    private static void replacePart(ModelPart part,ModelPart outer,boolean arm,boolean right,boolean slim,int owner){
+    private static void replacePart(ModelPart part,ModelPart outer,boolean arm,boolean right,boolean slim,boolean body,boolean coated,int owner){
         double y0=arm?-.125:0,y1=arm?.625:.75;
         double center=arm?(right?-1:1)*(slim?.03125:.0625):0;
         double width=part.xScale,length=part.yScale,depth=part.zScale;
-        REPLACED.put(part,new Profile(y0,y1,center,width,length,depth,part.skipDraw,owner));
-        REPLACED.put(outer,new Profile(y0,y1,center,width,length,depth,outer.skipDraw,owner));
-        part.skipDraw=true;outer.skipDraw=true;
+        REPLACED.put(part,new Profile(y0,y1,center,width,length,depth,arm,right,slim,body,false,coated,owner));
+        REPLACED.put(outer,new Profile(y0,y1,center,width,length,depth,arm,right,slim,body,true,coated,owner));
+        // No skipDraw manipulation: vanilla visibility and skin layers are preserved.
+        // The ModelPart compile hook replaces only the original cuboid vertices.
         // Never put a second scale on the pose stack or on an accessory anchor.
         part.xScale=part.yScale=part.zScale=1f;
         outer.xScale=outer.yScale=outer.zScale=1f;
     }
-    static void clear(){ACTIVE.clear();}
+    static void clear(){ACTIVE.clear();for(ModelPart part:new java.util.ArrayList<>(REPLACED.keySet()))restore(part);}
+    static boolean controls(int id){return MagicClient.gumGear(id)==4||ACTIVE.containsKey(id);}
     private static void copy(ModelPart to,ModelPart from){
         to.x=from.x;to.y=from.y;to.z=from.z;
         to.xRot=from.xRot;to.yRot=from.yRot;to.zRot=from.zRot;
@@ -134,7 +135,7 @@ public final class RubberLimbVisuals {
             scale(model.body,1.14f,1.16f);
             scale(model.rightArm,1.55f,1.55f);scale(model.leftArm,1.55f,1.55f);
             scale(model.rightLeg,1.14f,1.18f);scale(model.leftLeg,1.14f,1.18f);
-            model.rightArm.x-=.55f;model.leftArm.x+=.55f;
+            // Keep native shoulder pivots; bulk is symmetric about each limb center.
             if(!active&&player.onGround()&&!player.isUsingItem()&&MagicClient.pose(state.id)==null){
                 float bob=(float)Math.sin(state.ageInTicks*.23f)*.05f;
                 model.rightArm.zRot+=.20f+bob;model.leftArm.zRot-=.20f+bob;
@@ -163,10 +164,10 @@ public final class RubberLimbVisuals {
         }
         copy(model.jacket,model.body);copy(model.rightSleeve,model.rightArm);copy(model.leftSleeve,model.leftArm);
         copy(model.rightPants,model.rightLeg);copy(model.leftPants,model.leftLeg);
-        if(gear==4)replacePart(model.body,model.jacket,false,false,slim,state.id);
+        if(gear==4)replacePart(model.body,model.jacket,false,false,slim,true,false,state.id);
         ModelPart[] limbs={model.rightArm,model.leftArm,model.rightLeg,model.leftLeg};
         ModelPart[] overlays={model.rightSleeve,model.leftSleeve,model.rightPants,model.leftPants};
-        for(int i=0;i<4;i++)if(gear==4||weights[i]>.001f)replacePart(limbs[i],overlays[i],i<2,i%2==0,slim,state.id);
+        for(int i=0;i<4;i++)if(gear==4||weights[i]>.001f)replacePart(limbs[i],overlays[i],i<2,i%2==0,slim,false,gear==4,state.id);
     }
     private static float blendAngle(float w,float a,float b){return a+(float)Math.atan2(Math.sin(b-a),Math.cos(b-a))*w;}
     private static void stretch(ModelPart part,Vec3 feet,Vec3 forward,Vec3 right,Vec3 target,float w,int gear,boolean leg,boolean rebound,double entityScale){
