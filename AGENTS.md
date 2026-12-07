@@ -79,3 +79,8 @@ Keep tool output and final reports concise. Prefer focused file retrieval over r
 ## 8. Compact-document precedence and existing progress
 
 The new implementation edition is a working view, not a new gameplay design. AGENTS.md supersedes older instructions about reading all tabs, repeated audits, atomic tracking, per-feature builds, evidence reports and manual approval. It does not supersede substantive gameplay, production inspectors, preview functionality or visual requirements. Any source acceptance criteria moved into `docs/implementation/manual/` remain binding behavior; they are user testing references, not mandatory audit tasks. For a conflict, apply explicit approved authority, not newest filename or document order. Use current `docs/decisions.md`; `reference/decisions-snapshot.md` is a recovery/reference copy only. If the user has approved newer decisions, preserve them. Do not reset Fire, prior phases, status files, saves or existing implementation when installing these docs. Resume from the actual latest progress checkpoint.
+
+
+## Supreme and equipment production amendment
+
+For every Supreme or equipment change follow [Supreme Evolution production standard](docs/overhaul/SUPREME_EVOLUTION_STANDARD.md). This binding latest user-approved amendment overrides older conflicting rarity, activation and visual specifications.

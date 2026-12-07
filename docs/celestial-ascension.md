@@ -19,3 +19,8 @@ Armor is no longer excluded from randomized rarity/stat affixes. Native tagged p
 
 ## 0.75.17 source implementation
 Equipment rolling, equipped-only aggregation, tooltip, red Shrine floor/horizon shader and shrine tint. Supreme and celestial content above is approved design, not yet implemented; no unfinished wishes exposed. Compilation and runtime unverified.
+
+
+## 0.75.19 binding amendment
+
+See `docs/overhaul/SUPREME_EVOLUTION_STANDARD.md` for the current visual, domain pose and weapon rarity requirements. Weapon affixes now count from main hand only; the older armor/accessory-only scope is superseded. Heian is a test preview, not visual acceptance.

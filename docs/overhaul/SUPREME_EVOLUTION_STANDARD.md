@@ -1,0 +1,26 @@
+# Supreme Evolution production standard — binding user amendment (2026-12-07)
+
+Supreme Evolutions must feel like a separate tier beyond ordinary awakenings. Heian Era Sukuna is the first test case; in-game user acceptance is required before treating the visuals as the benchmark.
+
+## Gameplay and progression
+- Forms category and existing Veil Matrix technique bindings; no dedicated Supreme key. Each has its own eligible-only Super Shenron wish, permanent unlock, temporary form, long persistent cooldown, one Supreme active at a time. Unlock All is the developer test path.
+- Existing techniques evolve on the same binding and mastery. Every added technique has a playable base counterpart and a distinctly transformed version. Preserve IDs, progression and server authority. No universal energy.
+
+## Visual and animation production floor
+- Transformations must be staged cinematic events: pressure buildup, intentional posture and silhouette change, dramatic eruption, pressure waves, reveal and persistent form presentation. A recolored ordinary awakening is insufficient. Match supplied reference choreography, using original procedural assets. Heian reference: compact raised upper arms, folded lower pair, wide crimson eruption and ember-filled reveal.
+- Every evolved technique has a recognizable new shape, animation, effect timing, material behavior and gameplay. Scale alone is insufficient. World Cutting Slash is a spatial fault along its travel path; Cleave is a multi-cut contact burst with pressure and permitted terrain interaction; Divine Furnace is a dense catastrophic flame formation; Incomplete Shrine has separate asymmetric architecture and an oppressive red-only interior.
+- Heian uses the cursed reinforcement camera-facing billboard family, layered crimson/black, animated emissive edges and drifting energy fragments, not a cylindrical shell. Maintain existing procedural 3D, GLSL parallax and genuine emissivity standards for volumetric effects.
+- Extra limbs are attached and articulated, respecting the native hierarchy, classic/slim models and accessories. Native arms are the upper pair; lower pair attaches to rib cage. No copied child transforms or redundant skin passes. PAL remains removed; preserve accepted Gum-Gum implementation.
+- Domain casting: ordinary Malevolent Shrine two hands; Infinite Void one raised hand; incomplete Malevolent Shrine one command hand, remaining arms lowered. Active Shrine floor opaque and depth-writing with red fissures, not translucent. Incomplete interior strictly crimson/black, no green or cyan. Preserve permission-aware terrain restoration.
+- Camera and accessibility: avoid compulsory intense flashing or disorienting camera changes; existing configurable presentation settings remain authoritative.
+
+## Equipment
+- All armor, accessories and weapons receive persistent randomized rarity and stat affixes; existing rolls never reroll merely because equipped. Armor bonuses count only in the matching equipped slots. Weapon affixes count only from the main hand, never offhand/inventory. Shared stat caps and modifier ownership prevent duplication. Preserve vanilla defense, damage, durability, enchantments, trims, item IDs and model identity.
+- Zanpakuto remain relics and sword-compatible; sword-tagged relics receive weapon affixes. Weapon classification includes swords, axes, ranged weapons, tridents, maces and combat attack-attribute items, excluding ordinary mining tools. Other tool categories are not added by this amendment.
+- Flat inventory art remains 16x16; rarity does not recolor worn models.
+
+## Acceptance
+Source implementation is not a successful build or rendered acceptance. Validate arms from front/back/side, slim/classic, accessories, all three domain poses and active floor, evolved attacks vs base, transformation start/reveal/end, main-hand/offhand swaps and save persistence. Do not claim exact reference reproduction or in-game quality without evidence.
+
+## 0.75.19 checkpoint
+Source: redesigned arms, billboard aura, dedicated Supreme attack effects, wider eruption, opaque floor, domain poses and main-hand weapon rolls. Reference interpreted into existing eight-second sequence; no frame-exact cinematic camera recreation. Existing gameplay durations and cooldowns unchanged. Build/shader compilation and in-game visual checks pending. No Space or other Supreme implementation.

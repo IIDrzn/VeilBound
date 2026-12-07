@@ -38,3 +38,8 @@ Phase 14 completes the branch's gameplay, downstream progression, models, textur
 - Tab 20 uses some alternate technique names (e.g. Flame Palm/Fire Palm, Wind Barrier/Air Barrier). Resolve by stable registry ID, not by adding duplicates.
 - Verify actual shader capabilities, internal energy mechanics, existing registries, storage rules, and all cross-discipline dependencies in source before implementation.
 - This register is not an exhaustive semantic conflict audit. Record newly discovered conflicts here and seek approval when the source does not resolve them.
+
+
+## 2026-12-07 — Supreme presentation and equipment amendment
+
+The latest binding production standard is `docs/overhaul/SUPREME_EVOLUTION_STANDARD.md`. Supreme forms need distinct evolved attacks, dramatic reference-led transformations, attached animated limbs, discipline-specific materials and ordinary Forms bindings. Shrine uses two hands, Infinite Void and incomplete Shrine one hand; active Shrine floor must be opaque. Weapon rarity and stats are approved alongside armor/accessories; weapon bonuses only apply from the main hand. This supersedes earlier exclusive-accessory rarity rules.

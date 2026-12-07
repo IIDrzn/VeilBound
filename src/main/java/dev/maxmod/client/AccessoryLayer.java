@@ -654,9 +654,9 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         Vec3 u=axis.cross(new Vec3(0,0,1)).normalize();if(u.lengthSqr()<.001)u=axis.cross(new Vec3(1,0,0)).normalize();
         Vec3 v=axis.cross(u).normalize();u=u.scale(w);v=v.scale(h);
         Vec3[] q={u.add(v),u.subtract(v),u.scale(-1).subtract(v),v.subtract(u)};
-        for(int i=0;i<4;i++){int k=(i+1)%4;quad(out,a.add(q[i]),a.add(q[k]),b.add(q[k]),b.add(q[i]),color);}
-        quad(out,a.add(q[3]),a.add(q[2]),a.add(q[1]),a.add(q[0]),color);
-        quad(out,b.add(q[0]),b.add(q[1]),b.add(q[2]),b.add(q[3]),color);
+        for(int i=0;i<4;i++){int k=(i+1)%4;quad(out,a.add(q[k]),a.add(q[i]),b.add(q[i]),b.add(q[k]),color);}
+        quad(out,a.add(q[0]),a.add(q[1]),a.add(q[2]),a.add(q[3]),color);
+        quad(out,b.add(q[3]),b.add(q[2]),b.add(q[1]),b.add(q[0]),color);
     }
     private static void box(SpellSurfaces.Writer out,double x,double y,double z,double X,double Y,double Z,int color) {
         Vec3 a=new Vec3(x,y,z),b=new Vec3(X,y,z),c=new Vec3(X,Y,z),d=new Vec3(x,Y,z);
