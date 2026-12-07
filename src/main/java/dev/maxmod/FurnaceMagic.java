@@ -16,7 +16,7 @@ final class FurnaceMagic {
     private static final Map<ServerPlayer, Arrow> SHOTS = new WeakHashMap<>();
     private static final Map<ServerPlayer, Crater> CRATERS = new WeakHashMap<>();
 
-    private record Arrow(ServerLevel level, Vec3 position, Vec3 direction, int segments, boolean black, boolean shrineAwakened,CombatInteractions.Budget contact) {}
+    private record Arrow(ServerLevel level, Vec3 position, Vec3 direction, int segments, boolean black, boolean shrineAwakened,boolean supreme,CombatInteractions.Budget contact) {}
     private record Crater(ServerLevel level, FracturedTerrain.Blast terrain) {}
 
     private FurnaceMagic() {}
@@ -26,7 +26,7 @@ final class FurnaceMagic {
         Vec3 aim = player.getLookAngle();
         Vec3 from = player.getEyePosition().add(0, -.24, 0).add(aim.scale(.54));
         float progress = Math.max(.001f, elapsed / (float) Spell.FUGA_WINDUP);
-        cue(player, MagicNetwork.Effect.FUGA_CHARGE, from, from.add(aim), black ? -progress : progress);
+        cue(player, MagicNetwork.Effect.FUGA_CHARGE, from, from.add(aim), black ? -progress : progress*(HeianSupreme.active(player)?2.5f:1));
         if (elapsed % 24 == 0) player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT,
                 SoundSource.PLAYERS, .9f, .66f + elapsed * .008f);
     }
@@ -34,8 +34,8 @@ final class FurnaceMagic {
     static void release(ServerPlayer player, boolean black) {
         Vec3 aim = player.getLookAngle();
         Vec3 from = player.getEyePosition().add(0, -.23, 0).add(aim.scale(.43));
-        SHOTS.put(player, new Arrow(player.level(), from, aim, 17, black,
-                DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION),CombatInteractions.budget(player,Spell.FUGA,40)));
+        SHOTS.put(player, new Arrow(player.level(), from, aim, HeianSupreme.active(player)?26:17, black,
+                DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION),HeianSupreme.active(player),CombatInteractions.budget(player,Spell.FUGA,HeianSupreme.active(player)?80:40)));
         player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 2f, .58f);
     }
 
@@ -80,28 +80,28 @@ final class FurnaceMagic {
                 hit = true;
             }
         }
-        cue(player, MagicNetwork.Effect.FUGA_ARROW, from, impact, arrow.black ? -1 : 1);
+        cue(player, MagicNetwork.Effect.FUGA_ARROW, from, impact, arrow.black?-1:arrow.supreme?3:1);
         if (!hit && arrow.segments > 1) {
             SHOTS.put(player, new Arrow(arrow.level, end, arrow.direction, arrow.segments - 1,
-                    arrow.black, arrow.shrineAwakened,arrow.contact));
+                    arrow.black, arrow.shrineAwakened,arrow.supreme,arrow.contact));
             return;
         }
         SHOTS.remove(player);
-        explode(player, impact, arrow.black, arrow.shrineAwakened);
+        explode(player, impact, arrow.black, arrow.shrineAwakened,arrow.supreme);
     }
 
-    private static void explode(ServerPlayer player, Vec3 center, boolean black, boolean awakened) {
+    private static void explode(ServerPlayer player, Vec3 center, boolean black, boolean awakened,boolean supreme) {
         ServerLevel level = player.level();
         if (CurtainVeils.noMagic(level, center)) return;
-        int radius = awakened ? 28 : 24;
-        cue(player, MagicNetwork.Effect.FUGA_IMPACT, center, center.add(0, 44, 0), (black ? -1 : 1) * (radius + 2));
+        int radius = supreme?48:awakened?28:24;
+        cue(player, MagicNetwork.Effect.FUGA_IMPACT, center, center.add(0, supreme?84:44, 0), (black ? -1 : 1) * (radius + 2));
         level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 3.0f, .51f);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 1, center.z, 42, 4, 2, 4, .09);
         for (var victim : ElementalMagic.victims(player, center, radius)) {
-            if (victim instanceof ServerPlayer && victim.getBoundingBox().getCenter().distanceToSqr(center) > 24 * 24) continue;
+            if (victim instanceof ServerPlayer && victim.getBoundingBox().getCenter().distanceToSqr(center) > (supreme?radius*radius:24*24)) continue;
             if (ExpansionMagic.shielded(level, player, center, victim)) continue;
-            if (ElementalMagic.hit(player, victim, Spell.FUGA, 40, black, true, center))
+            if (ElementalMagic.hit(player, victim, Spell.FUGA, supreme?80:40, black, true, center))
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, victim);
             Vec3 push = victim.position().subtract(center).normalize().scale(.9);
             victim.push(push.x, .31, push.z);

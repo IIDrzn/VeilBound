@@ -54,15 +54,15 @@ final class CursedMagic {
     }
     /** Drawbacks/marking only while a Shrine technique occupies an active slot. */
     static boolean afflicted(ServerPlayer player) {
-        return owned(player)&&Spellbook.presetContains(player,Spell.CLEAVE,Spell.DISMANTLE,Spell.FUGA,Spell.SHRINE_DOMAIN,Spell.SHRINE_MANIFESTATION);
+        return (owned(player)||HeianSupreme.testing(player))&&Spellbook.presetContains(player,Spell.CLEAVE,Spell.DISMANTLE,Spell.FUGA,Spell.SHRINE_DOMAIN,Spell.SHRINE_MANIFESTATION,Spell.HEIAN_ERA,Spell.CURSED_INCANTATION);
     }
 
     static boolean knowsFuga(ServerPlayer player) {
         return Spellbook.fugaGranted(player) || shrineAccess(player, CurseBalance.FUGA.get());
     }
 
-    static boolean knowsCleave(ServerPlayer player) { return owned(player); }
-    static boolean knowsDismantle(ServerPlayer player) { return shrineAccess(player, CurseBalance.DISMANTLE.get()); }
+    static boolean knowsCleave(ServerPlayer player) { return owned(player)||HeianSupreme.testing(player); }
+    static boolean knowsDismantle(ServerPlayer player) { return HeianSupreme.testing(player)||shrineAccess(player, CurseBalance.DISMANTLE.get()); }
 
     static boolean hasOrdinaryShrineAccess(ServerPlayer player) {
         return owned(player) && saved(player).getIntOr(EXPOSURE, 0)
@@ -140,13 +140,19 @@ final class CursedMagic {
         float extra = target instanceof ServerPlayer ? 2.0f : Math.min(7, 2.3f + event.getNewDamage() * .40f);
         if (target instanceof net.minecraft.world.entity.monster.Enemy
                 && DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION)) extra = Math.min(9, extra * 1.25f);
+        boolean supreme=HeianSupreme.active(player);
+        if(supreme)extra*=2.5f;
         event.setNewDamage(event.getNewDamage() + extra);
         Vec3 center = target.getBoundingBox().getCenter();
         Vec3 away = center.subtract(player.getEyePosition()).normalize()
                 .yRot((player.getRandom().nextFloat() - .5f) * 1.7f)
                 .xRot((player.getRandom().nextFloat() - .5f) * .95f);
         MagicNetwork.effect(player, MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
-                Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f));
+                Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?3:1));
+        if(supreme&&player.mayBuild()){
+            BlockPos foot=target.blockPosition().below();
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(x*x+z*z<=5)FracturedTerrain.fracture(player,foot.offset(x,0,z),FracturedTerrain.FIGHT_RECOVERY_TICKS);
+        }
         if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.CLEAVE);
         DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
     }
@@ -158,27 +164,33 @@ final class CursedMagic {
         int rank = Spellbook.rank(player, Spell.DISMANTLE);
         boolean precise = rank >= 2 && player.isShiftKeyDown();
         boolean awakened = DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION);
-        Vec3 normalEnd = start.add(direction.scale(precise ? 35 : 29));
+        boolean supreme=HeianSupreme.active(player),chant=HeianSupreme.consumeChant(player);
+        Vec3 normalEnd = start.add(direction.scale(supreme?64:precise?35:29));
         Vec3 desired = awakened ? normalEnd.add(direction.scale(4)) : normalEnd;
-        Vec3 end = player.mayBuild() && !precise ? FracturedTerrain.beam(player, start, desired, 13).end()
-                : AdvancedMagic.traceAttack(player, start, desired);
+        Vec3 end;
+        if(supreme){
+            // Space-cut bypasses ordinary magical shields; preserve domain and protected veil boundaries.
+            end=desired;
+            Vec3 curtain=CurtainVeils.projectileHit(player.level(),start,end);if(curtain!=null)end=curtain;
+            Vec3 domain=ClosedDomains.barrier(player.level(),start,end);if(domain!=null)end=domain;
+        }else end=player.mayBuild()&&!precise?FracturedTerrain.beam(player,start,desired,13).end():AdvancedMagic.traceAttack(player,start,desired);
         if (start.distanceToSqr(end) < .10) return false;
-        MagicNetwork.effect(player, MagicNetwork.Effect.CURSED_SLASH, start, end, awakened ? 4.0f : 3.25f);
-        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(awakened ? 2.6 : 2.2),
+        MagicNetwork.effect(player, MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?13:awakened?4.0f:3.25f);
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(supreme?6:awakened?2.6:2.2),
                 victim -> AdvancedMagic.canHit(player, victim))) {
-            double width = precise ? .72 : 1.7;
+            double width = supreme?5:precise?.72:1.7;
             if (awakened && target instanceof net.minecraft.world.entity.monster.Enemy) width += .5;
-            var box = target.getBoundingBox().inflate(width, .9, width);
+            var box = target.getBoundingBox().inflate(width, supreme?3.0:.9, width);
             Vec3 targetEnd = awakened && target instanceof ServerPlayer
                     && end.distanceToSqr(start) > normalEnd.distanceToSqr(start) ? normalEnd : end;
-            if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
-                    || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
-            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, 38, start)) {
+            if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !supreme&&(!player.hasLineOfSight(target)
+                    || ExpansionMagic.shielded(player.level(), player, start, target))) continue;
+            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?1.35f:1f), start)) {
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.DISMANTLE);
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
                 Vec3 at = target.getBoundingBox().getCenter();
                 MagicNetwork.effect(player, MagicNetwork.Effect.DISMANTLE_IMPACT, at, at.add(direction.yRot((player.getRandom().nextFloat()-.5f)*.42f).xRot((player.getRandom().nextFloat()-.5f)*.32f)),
-                        Math.clamp(target.getBbHeight() * .65f, .5f, 2.7f));
+                        Math.clamp(target.getBbHeight() * .65f, .5f, 2.7f)*(supreme?2.8f:1));
             }
         }
         player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 1.22f, 1.46f);
@@ -207,6 +219,7 @@ final class CursedMagic {
 
     static void tick(ServerPlayer player) {
         if (!afflicted(player)) {if(TAKEOVERS.containsKey(player)||CLEAVE.containsKey(player))clear(player);return;}
+        if(!owned(player))return; // Unlock All preview does not impose curse takeover.
         if (player.isAlive() && !player.isSpectator()) tickExposure(player);
         var event = TAKEOVERS.get(player);
         if (event != null) {

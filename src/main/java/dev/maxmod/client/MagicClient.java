@@ -804,9 +804,12 @@ public final class MagicClient {
     public static void receive(MagicNetwork.GumStatus value){var game=Minecraft.getInstance();updateLevel(game);if(game.level!=null)GUM_STATUS.put(value.entityId(),value);}
     static int gumGear(int entity){var status=GUM_STATUS.get(entity);return status==null?1:Math.clamp(status.gear(),1,4);}
     private static MagicNetwork.GumStatus localGum(){var p=Minecraft.getInstance().player;return p==null?null:GUM_STATUS.get(p.getId());}
+    private record HeianFrame(float phase,long until){}
+    private static final Map<Integer,HeianFrame> HEIAN=new HashMap<>();
+    static float heian(int id){var level=Minecraft.getInstance().level;var f=HEIAN.get(id);return level==null||f==null||level.getGameTime()>=f.until()?0:f.phase();}
     private static void updateLevel(Minecraft game) {
         if (game.level == currentLevel) return;
-        GUM_STATUS.clear();
+        GUM_STATUS.clear();HEIAN.clear();
         if (game.level == null) {
             starter=new MagicNetwork.StarterStatus(-1,0,false);
             CurtainRenderer.clear();
@@ -1479,6 +1482,7 @@ public final class MagicClient {
             return;
         }
         int source = visual.source();
+        if(visual.effect()==MagicNetwork.Effect.HEIAN_STATE){if(visual.scale()<=0){HEIAN.remove(source);SpellVisuals.endHeian(source);}else HEIAN.put(source,new HeianFrame(visual.scale(),clock+16));return;}
         if(visual.effect()==MagicNetwork.Effect.DIVINE_SCYTHE){DivineScytheLayer.update(source,clock,visual.scale());return;}
         switch (visual.effect()) {
             case INFERNAL_BODY -> {
@@ -1688,6 +1692,7 @@ public final class MagicClient {
     }
 
     static ItemStack icon(Spell spell) {
+        if(spell==Spell.HEIAN_ERA||spell==Spell.CURSED_INCANTATION)return new ItemStack(net.minecraft.world.item.Items.NETHER_STAR);
         if(spell.gumGum())return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("gum_gum_fruit")));
         if (spell == Spell.SUDO_VASTO_LORDE)
             return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("hollowfication_spell")));
@@ -1744,6 +1749,8 @@ public final class MagicClient {
     }
 
     static net.minecraft.network.chat.Component spellName(Spell spell) {
+        var local=Minecraft.getInstance().player;
+        if(local!=null&&heian(local.getId())>=2){String name=switch(spell){case DISMANTLE->"World Cutting Slash";case CLEAVE->"Cataclysmic Cleave";case FUGA->"Divine Furnace";case SHRINE_DOMAIN->"Incomplete Malevolent Shrine";case CURSED_INCANTATION->"Twin Incantation";default->null;};if(name!=null)return net.minecraft.network.chat.Component.literal(name);}
         if(spell.gumGum()){
             var status=localGum();int g=status==null?1:Math.clamp(status.gear(),1,4);
             String label= switch(spell){

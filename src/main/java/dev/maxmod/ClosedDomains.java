@@ -70,10 +70,11 @@ public final class ClosedDomains {
     static void begin(ServerPlayer player, Spell spell) {
         if (FORMING.containsKey(player) || ACTIVE.containsKey(player)) return;
         int ticks = FORMATION_TICKS.get();
-        Vec3 offset = spell == Spell.SHRINE_DOMAIN ? Vec3.directionFromRotation(0, player.getYRot()).scale(-3.2) : Vec3.ZERO;
+        boolean supreme=spell==Spell.SHRINE_DOMAIN&&HeianSupreme.active(player);
+        Vec3 offset = spell == Spell.SHRINE_DOMAIN ? Vec3.directionFromRotation(0, player.getYRot()).scale(supreme?-6.4:-3.2) : Vec3.ZERO;
         Vec3 at = player.getBoundingBox().getCenter();
         int castId = CAST_IDS.decrementAndGet();
-        int radius = balance(player, spell).radius.get() * 2;
+        int radius = balance(player, spell).radius.get() * (supreme?4:2);
         Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId);
         FORMING.put(player, formation);
         showFormation(formation, 0);
@@ -303,7 +304,7 @@ public final class ClosedDomains {
             RankBalance balance = balance(owner, cast.spell);
             double floor = Math.clamp(Math.floor(owner.getY()), level.getMinY() + 1, level.getMaxY() - 1);
             var center = new Vec3(owner.getX(), floor + FLOOR_OFFSET, owner.getZ());
-            var sphere = new DomainSphere(center, balance.radius.get() * 2);
+            var sphere = new DomainSphere(center, cast.radius);
             if (ACTIVE.values().stream().anyMatch(active -> active.level == level && sphere.overlaps(active.sphere))) {
                 stopFormation(owner, cast);
                 continue;
@@ -315,7 +316,7 @@ public final class ClosedDomains {
             }
             captured.put(owner, owner.position());
             long ends = now + (cast.spell == Spell.INFINITE_VOID ? balance.voidSeconds.get() : balance.shrineSeconds.get()) * 20L;
-            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue(),
+            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.shrineOffset.lengthSqr()>25?2.4f:1f),
                     SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, new DomainTerrain(owner, sphere));
             ACTIVE.put(owner, domain);
             show(owner, domain, false);

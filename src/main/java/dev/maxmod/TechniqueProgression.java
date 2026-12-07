@@ -169,7 +169,7 @@ public final class TechniqueProgression {
             case BLUE, REVERSAL_RED, INFINITY, HOLLOW_PURPLE, ENLIGHTENMENT, INFINITE_VOID -> "Limitless";
             case GRAVITY_SOVEREIGN -> "Gravity";
             case RESURRECCION -> "Hollow";
-            case CLEAVE, DISMANTLE, FUGA, SHRINE_MANIFESTATION, SHRINE_DOMAIN -> "Shrine";
+            case HEIAN_ERA, CURSED_INCANTATION, CLEAVE, DISMANTLE, FUGA, SHRINE_MANIFESTATION, SHRINE_DOMAIN -> "Shrine";
             case SHADOW_CLONE_JUTSU, SHADOW_SNEAK -> "Shadow";
             case ULTIMATE_PLANETARY_BALL -> "Gravity";
             case THE_WORLD -> "Temporal";

@@ -152,6 +152,8 @@ final class MagicCasting {
         if (spell == null || CurtainVeils.noMagic(player) || ReverseTechnique.active(player) || !canCast(player) || TemporalMagic.locked(player) || CursedMagic.taken(player)
                 || !Fullbring.canCast(player, spell)) return;
         if (Dangai.transforming(player)) return;
+        if(HeianSupreme.entering(player)&&spell!=Spell.HEIAN_ERA)return;
+        if(HeianSupreme.present(player)&&spell.category==Spell.Category.FORMS&&spell!=Spell.HEIAN_ERA)return;
         if (spell == Spell.MUGETSU) {
             var current = SESSIONS.get(player);
             if (Dangai.active(player) || current == null || current.pending == null) Dangai.cast(player);
@@ -292,6 +294,15 @@ final class MagicCasting {
             return;
         }
         boolean noCooldowns = Spellbook.noCooldowns(player);
+        if(spell==Spell.HEIAN_ERA){if(session.pending==null)HeianSupreme.cast(player);return;}
+        if(spell==Spell.CURSED_INCANTATION){
+            if(session.pending!=null||!noCooldowns&&now<session.readyAt[spell.ordinal()]||!HeianSupreme.chant(player))return;
+            session.readyAt[spell.ordinal()]=now+Spellbook.cooldown(player,spell);
+            session.readyAt[Spell.DISMANTLE.ordinal()]=now;
+            playPose(player,spell,MagicNetwork.CastPhase.RELEASE);Spellbook.practice(player,spell);
+            sendCooldown(player,spell,noCooldowns?0:Spellbook.cooldown(player,spell));return;
+        }
+        if(spell==Spell.DISMANTLE&&HeianSupreme.prepared(player))session.readyAt[spell.ordinal()]=now;
         if(spell==Spell.GUM_GEARS){
             if(session.pending==null)GumGumProgression.cycle(player,(controls&16)!=0||player.isShiftKeyDown());
             return;
@@ -1017,6 +1028,7 @@ final class MagicCasting {
     }
 
     static void prunePreset(ServerPlayer player) {
+        if(!Spellbook.equipped(player,Spell.HEIAN_ERA))HeianSupreme.end(player);
         GumGumProgression.prune(player);
         VampireMagic.prune(player);
         DivineCombat.prune(player);
@@ -1084,6 +1096,7 @@ final class MagicCasting {
     }
 
     static void clearLife(ServerPlayer player) {
+        HeianSupreme.end(player);
         DivineCombat.endRose(player);
         GravityShrine.clear(player);
         BankaiRelics.clear(player);
@@ -1135,6 +1148,7 @@ final class MagicCasting {
     }
 
     private static void stopMagic(ServerPlayer player, boolean seal) {
+        HeianSupreme.end(player);
         DivineCombat.endRose(player);
         SoulReaperShikai.endBankai(player);
         clearDashReserves(player);
@@ -1225,6 +1239,7 @@ final class MagicCasting {
         WindTechniques.tick(level);
         var animeReady = new java.util.HashSet<ServerPlayer>();
         for (ServerPlayer player : level.players()) {
+            HeianSupreme.tick(player);
             CombatControls.tick(player);
             FightingStyles.tick(player);
             DivineCombat.tick(player);
@@ -1370,6 +1385,7 @@ final class MagicCasting {
                 var spell = Spellbook.bound(player, i);
                 if (spell == null) continue;
                 slots.add(spell.ordinal());
+                if(spell==Spell.HEIAN_ERA){slots.add(HeianSupreme.remaining(player));continue;}
                 slots.add(session.dashReserves.contains(spell) || spell == Spell.SONIDO && session.sonidoReserve
                         || spell == Spell.FLASH_STEP && session.bankaiStep
                         ? 0 : (int) Math.max(0, session.readyAt[spell.ordinal()] - now));

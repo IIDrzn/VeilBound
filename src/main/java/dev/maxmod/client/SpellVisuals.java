@@ -316,7 +316,9 @@ public final class SpellVisuals {
             case QUINCY_ASCENSION -> Spell.VOLLSTANDIG_ENTRY;
             case QUINCY_RISE -> 32;
             case BLUT_VEINS, RANSOTENGAI_THREADS -> 11;
-            case CURSED_SLASH -> 12;
+            case CURSED_SLASH -> visual.scale()>10?24:12;
+            case HEIAN_STATE -> 0;
+            case HEIAN_RISE -> 160;
             case INFINITY_INTERCEPT -> 17;
             case CURSED_SWAP -> 9;
             case DOMAIN_GATHER -> (int) Math.ceil(visual.end().y - visual.start().y);
@@ -419,6 +421,7 @@ public final class SpellVisuals {
                 && now - active.startedAt() < 60 && entity.distanceToSqr(active.effect().start()) <= 64);
     }
 
+    static void endHeian(int entity){EFFECTS.removeIf(a->a.effect().source()==entity&&a.effect().effect()==MagicNetwork.Effect.HEIAN_RISE);}
     static void stopBeam(int entity) {
         EFFECTS.removeIf(effect -> effect.effect().source() == entity
                 && (effect.effect().effect() == MagicNetwork.Effect.BLOOD_BEAM
@@ -929,7 +932,7 @@ public final class SpellVisuals {
                         Vec3 offset = new Vec3(visual.end().x - visual.start().x, 0, visual.end().z - visual.start().z);
                         Vec3 base = visual.start().add(offset).add(0, -dev.maxmod.ClosedDomains.FLOOR_OFFSET, 0)
                                 .subtract(frame.camera());
-                        ShrineModel.draw(pose, vertices, base, offset.normalize().scale(-1), 1, 1);
+                        if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,offset.normalize().scale(-1),1,1);else ShrineModel.draw(pose, vertices, base, offset.normalize().scale(-1), 1, 1);
                     });
         }
         if (!shrines.isEmpty()) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), ShrineModel.LAYER,
@@ -944,9 +947,9 @@ public final class SpellVisuals {
                         Vec3 base = visual.start().add(offset).add(0, -.9, 0).subtract(frame.camera());
                         Vec3 facing = offset.normalize().scale(-1);
                         float visibility = opacity(active, fresh);
-                        if (stage != 1) ShrineModel.draw(pose, vertices, base, facing, rise, visibility);
+                        if(stage!=1){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}
                         if (stage <= 2 && visual.start().distanceToSqr(frame.camera()) < visual.scale() * visual.scale())
-                            ShrineModel.draw(pose, vertices, base.add(0, -.035, 0), facing, -.65f, visibility * .32f);
+                            {if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base.add(0,-.035,0),facing,-.65f,visibility*.32f);else ShrineModel.draw(pose, vertices, base.add(0, -.035, 0), facing, -.65f, visibility * .32f);}
                     }
                 });
         var byMaterial = new java.util.EnumMap<SpellSurfaces, List<Active>>(SpellSurfaces.class);
@@ -2134,11 +2137,27 @@ public final class SpellVisuals {
             case QUINCY_ASCENSION, QUINCY_RISE -> ascension(pose, out, start, time,
                     visual.effect() == MagicNetwork.Effect.QUINCY_RISE, (int) visual.scale());
             case BLUT_VEINS -> { }
+            case HEIAN_RISE -> {
+                double gather=Math.clamp(time/95,0,1);
+                double burst=Math.clamp((time-90)/18,0,1)*(1-Math.clamp((time-144)/16,0,1));
+                Vec3 x=new Vec3(1,0,0),z=new Vec3(0,0,1);
+                for(int j=0;j<4;j++){double r=(2+j*1.15)*(1-.55*gather);ring(pose,out,start.add(0,.1+j*.28,0),x,z,Y,r,shade(0xe72447,(float)(.7*gather*(1-burst*.4))));}
+                if(burst>0){
+                    Vec3 top=start.add(0,74*burst,0);
+                    tubeStroke(pose,out,start,top,5.2*burst,3.4*burst,shade(0x9e0628,(float)burst));
+                    tubeStroke(pose,out,start,top,2.7*burst,1.7*burst,shade(0xff2645,(float)burst));
+                    tubeStroke(pose,out,start,top,.95*burst,.62*burst,shade(0xffa1a4,(float)burst));
+                    for(int j=0;j<5;j++){double q=Math.clamp((time-90-j*7)/40,0,1);if(q>0&&q<1)ring(pose,out,start.add(0,.2+j*.12,0),x,z,Y,2+q*24,shade(0xff4051,(float)(1-q)));}
+                }
+                for(int j=0;j<16;j++){double a=j*Math.TAU/16+time*.07;Vec3 root=start.add(Math.cos(a)*4*(1-gather*.7),.1,Math.sin(a)*4*(1-gather*.7));tubeStroke(pose,out,root,root.add(0,1.5+gather*3,0),.045,.008,shade(0xf3284a,(float)gather));}
+            }
+            case HEIAN_STATE -> {}
             case CURSED_SLASH -> {
                 Vec3 cut = start.lerp(end, Mth.clamp((time + 1) / 5f, 0, 1));
                 double spread = visual.scale() * (.48 + Math.min(5, time) * .055);
                 Vec3 diagonal = side.add(up.scale(.54)).normalize();
-                scoringCut(pose, out, cut, diagonal, spread, .071, fade);
+                scoringCut(pose, out, cut, diagonal, spread, visual.scale()>10?.27:.071, fade);
+                if(visual.scale()>10){scoringCut(pose,out,cut.add(up.scale(.32)),diagonal,spread*1.13,.075,fade*.8f);scoringCut(pose,out,cut.subtract(up.scale(.32)),diagonal,spread*1.13,.075,fade*.8f);}
             }
             case DISMANTLE_IMPACT,CLEAVE_CONTACT -> {
                 for(var cut:AnimeArtVisuals.curseCuts(visual,start,end,time,fade))
@@ -3649,7 +3668,7 @@ public final class SpellVisuals {
         if (visual.effect() == MagicNetwork.Effect.FUGA_IMPACT) {
             double rise = Math.clamp(time / 13, 0, 1);
             double radius = Math.clamp(time / 37, 0, 1) * Math.abs(visual.scale());
-            Vec3 top = start.add(0, rise * 31, 0);
+            Vec3 top = start.add(0, rise * (Math.abs(visual.scale())>=48?72:31), 0);
             tubeStroke(pose, out, start, top, .80 + radius * .22, .25 + radius * .12, ember);
             tubeStroke(pose, out, start, top, .40 + radius * .10, .11 + radius * .09, flame);
             tubeStroke(pose, out, start, top, .28 + radius * .045, .05, core);
@@ -3668,7 +3687,7 @@ public final class SpellVisuals {
             return;
         }
         boolean charging = visual.effect() == MagicNetwork.Effect.FUGA_CHARGE;
-        double progress = charging ? Math.abs(visual.scale()) : 1;
+        double progress = Math.abs(visual.scale());
         Vec3 tip = charging ? start.add(forward.scale(.74 + progress * 1.67)) : end;
         Vec3 tail = charging ? start.subtract(forward.scale(.43)) : start.subtract(forward.scale(.55));
         tubeStroke(pose, out, tail, tip, .13 + progress * .09, 0, ember);

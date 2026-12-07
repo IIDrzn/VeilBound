@@ -76,6 +76,8 @@ enum SpellSurfaces {
 
     static SpellSurfaces forEffect(Visual visual) {
         return switch (visual.effect()) {
+            case HEIAN_RISE -> CURSE;
+            case HEIAN_STATE -> WHITE;
             case CAST_INLAY -> forSchool(Spell.byIndex(Math.round(visual.scale())).school());
             case EARTH_BURST, GRAVITY_DEBRIS -> BASALT;
             case SWAP_DECOY -> STONE;

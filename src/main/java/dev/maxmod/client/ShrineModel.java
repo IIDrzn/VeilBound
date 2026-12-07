@@ -60,6 +60,30 @@ final class ShrineModel {
             box(pose, out, center, rib * .187, 3.63, 1.93, .052, .070, .12, rise, 2, alpha);
     }
 
+    /** Incomplete Shrine: broken asymmetrical pillars, exposed vaulted maw and suspended fragments. */
+    static void incomplete(PoseStack.Pose pose,VertexConsumer out,Vec3 base,Vec3 front,float rise,float opacity){
+        Placement center=new Placement(base,front);int alpha=Math.round(255*Math.clamp(opacity,0,1))<<24;
+        for(int i=0;i<4;i++)box(pose,out,center,0,.15+i*.22,0,3.9-i*.35,.13,2.7-i*.20,rise,4,alpha);
+        mouth(pose,out,center,3.65,1.65,2.35,rise,alpha);
+        for(int sign:new int[]{-1,1}){
+            for(int j=0;j<12;j++){
+                double t=j/11d;
+                box(pose,out,center,sign*(3.1-1.85*t+.3*Math.sin(t*5)),1.7+6.8*t,-.7,.23-.10*t,.38,.26,rise,4,alpha);
+                if(j%3!=1)box(pose,out,center,sign*(3.55-t*.48),3+j*.49,.45+Math.sin(j*.65),.21,.20,.45,rise,2,alpha);
+            }
+        }
+        for(int j=0;j<9;j++){
+            double x=(j-4)*.69;
+            if(j==2||j==7)continue;
+            box(pose,out,center,x,6.15+.8*Math.sin(j*.8),-.1,.31,.28,1.72-Math.abs(x)*.21,rise,4,alpha);
+            box(pose,out,center,x,7.5+.6*Math.sin(j*1.7),-.6,.16,.46,.17,rise,2,alpha);
+        }
+        for(int j=0;j<18;j++){
+            double a=j*2.399963,r=4.3+j%3*.7;
+            box(pose,out,center,Math.cos(a)*r,2.9+j%5*.93,Math.sin(a)*r,.15+j%3*.09,.15+j%2*.16,.20,rise,4,alpha);
+        }
+    }
+
     private static void mouth(PoseStack.Pose pose, VertexConsumer out, Placement center, double y,
                               double z, double size, float rise, int alpha) {
         for (int strip = -4; strip <= 4; strip++) {

@@ -63,6 +63,8 @@ final class Spellbook {
 
     static boolean knows(ServerPlayer player, Spell spell) {
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
+        if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
+        if(spell==Spell.CURSED_INCANTATION)return HeianSupreme.chantKnown(player);
         if(spell.gumGum())return GumGumProgression.knows(player,spell);
         if(spell.advancedDodge())return data(player).getBooleanOr(spell.id,false)||DodgeTechniques.unlocked(player,spell);
         if (spell == Spell.SPIRITUAL_POTENTIAL) return DragonWishes.potential(player);
@@ -220,6 +222,7 @@ static boolean accessoryCooldownEligible(Spell spell) {
 }
 
 static int cooldown(ServerPlayer player, Spell spell) {
+    if(spell==Spell.HEIAN_ERA)return HeianSupreme.RECOVERY;
 
     if (FireProgression.isForm(spell))
         return FireProgression.awakeningCooldown();
@@ -399,6 +402,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     static int unlockAll(ServerPlayer player) {
         StarterQuest.developerUnlock(player);
         GumGumProgression.debugUnlock(player);
+        HeianSupreme.debugUnlock(player);
         CompoundTag book = data(player);
         int learned = 0;
         CompoundTag progress = book.getCompoundOrEmpty("mastery");
@@ -758,6 +762,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static void sync(ServerPlayer player) {
+        HeianSupreme.sync(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(new int[]{
                 Spell.INFINITE_VOID.ordinal(), domainCooldownRemaining(player, Spell.INFINITE_VOID),
                 Spell.SHRINE_DOMAIN.ordinal(), domainCooldownRemaining(player, Spell.SHRINE_DOMAIN)}));

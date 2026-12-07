@@ -41,7 +41,8 @@ public final class DragonWishes {
         SUPREME_FORTUNE("Supreme Fortune","Receive 80 diamonds, 160 gold and 320 emeralds."),
         SUPREME_MASTERY("Supreme Mastery","Receive ten selectable mastery rank credits in Rewards."),
         SUPREME_TREASURE("Supreme Treasure","Receive ten eligible rare Artifact rewards."),
-        DIMENSIONAL_DOMINION("Dimensional Dominion","Receive ten authentic SS Gate Keys.");
+        DIMENSIONAL_DOMINION("Dimensional Dominion","Receive ten authentic SS Gate Keys."),
+        HEIAN_ASCENSION("Heian Era Sukuna","Permanently unlock the Heian Era Supreme form after perfecting Shrine techniques.");
         public final String title,detail; Wish(String t,String d){title=t;detail=d;}
         String id(){return name().toLowerCase(Locale.ROOT);}
     }
@@ -155,6 +156,7 @@ public final class DragonWishes {
         boolean test=s.getBooleanOr("test",false),sup=s.getIntOr("dragon",0)==Dragon.SUPER.ordinal();
         if(s.getBooleanOr("mastery_claim",false))return w==Wish.MASTERY&&Arrays.stream(Spell.values()).anyMatch(x->masteryEligible(p,x));
         if(w==Wish.DIVINE_KNOWLEDGE)return sup&&(test||!Spellbook.knows(p,Spell.HAKAI));
+        if(w==Wish.HEIAN_ASCENSION)return sup&&(test||HeianSupreme.eligible(p));
         boolean supreme=w.ordinal()>=Wish.SUPREME_FORTUNE.ordinal();if(sup!=supreme)return false;
         if((s.getIntOr("used",0)&(1<<w.ordinal()))!=0)return false;
         if(w==Wish.DIVINE_GUIDANCE&&s.getIntOr("dragon",0)!=Dragon.EARTH.ordinal())return false;
@@ -177,6 +179,7 @@ public final class DragonWishes {
             case SPIRITUAL_POTENTIAL->grant(p,POTENTIAL);
             case DIVINE_GUIDANCE->grant(p,GUIDANCE);
             case DIVINE_KNOWLEDGE->grant(p,"super_hakai");
+            case HEIAN_ASCENSION->HeianSupreme.grant(p);
             case TREASURE->MatrixStorage.reward(p,DimensionalGates.treasure(p));
             case DIMENSIONAL_ASCENSION->MatrixStorage.reward(p,issue(d,new ItemStack(MaxMod.SS_GATE_KEY.get()),"SS_KEY"));
         }}

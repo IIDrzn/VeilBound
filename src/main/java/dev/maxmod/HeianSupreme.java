@@ -1,0 +1,89 @@
+package dev.maxmod;
+
+import java.util.WeakHashMap;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** First Supreme form. Stable spell ID, existing form slot, persistent unlock and recovery.
+ * Active transformation is intentionally not resumed on reconnect or death. */
+final class HeianSupreme {
+    static final int ENTRY=160,DURATION=2400,RECOVERY=36000;
+    private static final String READY="heian_ready", TEST="heian_test_unlock";
+    private record Form(ServerLevel level,long start,long end){}
+    private record Chant(ServerLevel level,long end,int charges){}
+    private static final WeakHashMap<ServerPlayer,Form> FORMS=new WeakHashMap<>();
+    private static final WeakHashMap<ServerPlayer,Chant> CHANTS=new WeakHashMap<>();
+    private HeianSupreme(){}
+    private static long now(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}
+    static boolean unlocked(ServerPlayer p){return Spellbook.data(p).getBooleanOr(Spell.HEIAN_ERA.id,false);}
+    static boolean testing(ServerPlayer p){return Spellbook.data(p).getBooleanOr(TEST,false);}
+    static boolean eligible(ServerPlayer p){
+        if(unlocked(p)||!CursedMagic.owned(p))return false;
+        for(Spell s:new Spell[]{Spell.CLEAVE,Spell.DISMANTLE,Spell.FUGA,Spell.SHRINE_DOMAIN})
+            if(!Spellbook.knows(p,s)||s.disciplineMasteryRank(Spellbook.masteryCredits(p,s))<5)return false;
+        return true;
+    }
+    static void grant(ServerPlayer p){Spellbook.data(p).putBoolean(Spell.HEIAN_ERA.id,true);Spellbook.sync(p);}
+    static void debugUnlock(ServerPlayer p){Spellbook.data(p).putBoolean(TEST,true);}
+    static boolean chantKnown(ServerPlayer p){return testing(p)||CursedMagic.knowsDismantle(p)&&Spellbook.masteryCredits(p,Spell.DISMANTLE)>=50;}
+    static boolean present(ServerPlayer p){Form f=FORMS.get(p);return f!=null&&f.level()==p.level()&&now(p)<f.end();}
+    static boolean entering(ServerPlayer p){Form f=FORMS.get(p);return present(p)&&now(p)-f.start()<ENTRY;}
+    static boolean active(ServerPlayer p){return present(p)&&!entering(p);}
+    static int remaining(ServerPlayer p){return present(p)||Spellbook.noCooldowns(p)?0:(int)Math.clamp(Spellbook.data(p).getLongOr(READY,0)-now(p),0,Integer.MAX_VALUE);}
+    static void sync(ServerPlayer p){PacketDistributor.sendToPlayer(p,new MagicNetwork.CooldownClock(new int[]{Spell.HEIAN_ERA.ordinal(),remaining(p)}));}
+    static void cast(ServerPlayer p){
+        if(present(p)){end(p);return;}
+        if(!unlocked(p)||remaining(p)>0||p.isPassenger()||p.isFallFlying()||Fullbring.sealed(p)||CurtainVeils.noMagic(p))return;
+        MagicCasting.suppress(p);
+        FireProgression.finishInfernal(p);DisciplineAwakening.end(p,null);
+        long time=now(p);
+        FORMS.put(p,new Form(p.level(),time,time+ENTRY+DURATION));
+        Spellbook.data(p).putLong(READY,time+ENTRY+DURATION+RECOVERY);
+        CHANTS.remove(p);
+        MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CHARGE);
+        Vec3 at=p.position();
+        MagicNetwork.effect(p,MagicNetwork.Effect.HEIAN_RISE,at,at.add(0,74,0),1);
+        p.level().playSound(null,p.blockPosition(),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.PLAYERS,2,.55f);
+        state(p,.01f);sync(p);
+    }
+    static void state(ServerPlayer p,float phase){Vec3 at=p.position();MagicNetwork.effect(p,MagicNetwork.Effect.HEIAN_STATE,at,at.add(0,2,0),phase);}
+    static void tick(ServerPlayer p){
+        Form f=FORMS.get(p);
+        if(f==null)return;
+        long time=now(p),age=time-f.start();
+        if(!p.isAlive()||p.isSpectator()||p.level()!=f.level()||time>=f.end()||!Spellbook.equipped(p,Spell.HEIAN_ERA)||Fullbring.sealed(p)||CurtainVeils.noMagic(p)){end(p);return;}
+        if(age<ENTRY){
+            p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.resetFallDistance();
+            if(age%5==0)state(p,Math.max(.01f,age/(float)ENTRY));
+            if(age==100)p.level().playSound(null,p.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,3,.52f);
+        }else{
+            if(age%5==0||age==ENTRY)state(p,2);
+            if(age==ENTRY){MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.RELEASE);p.sendSystemMessage(Component.literal("Heian Era · King of Curses"),true);}
+        }
+        if(age%20==0)sync(p);
+    }
+    static void end(ServerPlayer p){
+        Form f=FORMS.remove(p);CHANTS.remove(p);if(f==null)return;
+        Spellbook.data(p).putLong(READY,now(p)+RECOVERY);
+        state(p,0);MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CANCEL);sync(p);
+    }
+    static boolean chant(ServerPlayer p){
+        if(!chantKnown(p))return false;
+        CHANTS.put(p,new Chant(p.level(),now(p)+240,active(p)?2:1));
+        Vec3 at=p.position();
+        MagicNetwork.effect(p,MagicNetwork.Effect.CURSE_WARNING,at,at.add(0,2,0),active(p)?2:1);
+        return true;
+    }
+    static boolean consumeChant(ServerPlayer p){
+        Chant c=CHANTS.get(p);if(c==null)return false;
+        if(c.level()!=p.level()||c.end()<=now(p)){CHANTS.remove(p);return false;}
+        if(c.charges()>1&&active(p))CHANTS.put(p,new Chant(c.level(),c.end(),c.charges()-1));else CHANTS.remove(p);
+        return true;
+    }
+    static boolean prepared(ServerPlayer p){Chant c=CHANTS.get(p);return c!=null&&c.level()==p.level()&&c.end()>now(p);}
+}

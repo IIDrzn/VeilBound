@@ -58,14 +58,26 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         if (level == null || !(level.getEntity(player.id) instanceof Player wearer)) return;
         // Resolve the current avatar pose before capturing attached geometry.
         // Child skin overlays retain their bind pose; accessories use the parent anchor.
-        if(RubberLimbVisuals.controls(player.id))model.setupAnim(player);
+        float heian=MagicClient.heian(player.id);
+        if(RubberLimbVisuals.controls(player.id)||heian>0)model.setupAnim(player);
         var bends = BendAttachments.capture(player,wearer,model);
         boolean right = player.mainArm == HumanoidArm.RIGHT;
         boolean rightSleeve = wearer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
         boolean leftSleeve = wearer.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
         double face = wearer.isModelPartShown(PlayerModelPart.HAT) ? -.284 : -.253;
         double chest = wearer.isModelPartShown(PlayerModelPart.JACKET) ? -.144 : -.128;
-        if (worn(player.id, Accessories.MARK)) {
+        if(heian>.35f){
+            float reveal=Math.clamp((heian-.35f)/.25f,0,1);
+            float time=player.ageInTicks;
+            var cast=MagicClient.pose(player.id);
+            boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.HEIAN_ERA||cast.spell()==dev.maxmod.Spell.SHRINE_DOMAIN||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION);
+            boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
+            geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,chanting,slashing));
+            geometry(bends,stack,collector,model.head,light,out->{markFace(out,face-.004);box(out,.014,-.405,face-.042,.229,-.146,face-.003,0xff92606a);box(out,.040,-.324,face-.053,.192,-.288,face-.041,0xff241019);box(out,.067,-.237,face-.053,.196,-.207,face-.042,0xff241019);});
+            geometry(bends,stack,collector,model.head,0xf000f0,out->{box(out,.085,-.317,face-.057,.148,-.295,face-.052,0xffff3548);box(out,.101,-.231,face-.057,.162,-.212,face-.052,0xffff3548);});
+            geometry(bends,stack,collector,model.body,light,out->markTorso(out,chest-.003));
+        }
+        if (heian<=.35f&&worn(player.id, Accessories.MARK)) {
             geometry(bends, stack, collector, model.head, ACCESSORY_MARKING, light, out -> markFace(out, face));
             geometry(bends, stack, collector, model.body, ACCESSORY_MARKING, light, out -> markTorso(out, chest));
             arm(bends, stack, collector, model.rightArm, true, rightSleeve, light, Accessories.MARK);
@@ -608,6 +620,23 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         else {
             Vec3 offset = b.subtract(a).cross(new Vec3(0,0,1)).normalize().scale(width);
             quad(out,a.add(offset),b.add(offset),b.subtract(offset),a.subtract(offset),color);
+        }
+    }
+    private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,boolean chant,boolean slash){
+        for(int sign:new int[]{-1,1}){
+            double swing=Math.sin(age*.23+sign*1.6);
+            Vec3 shoulder=new Vec3(sign*.245,.33,0);
+            Vec3 elbow=shoulder.add(sign*(.19+.04*swing)*reveal,(chant?.08:.29)*reveal,(slash?-.27:chant?-.20:.035*swing)*reveal);
+            Vec3 hand=elbow.add(sign*(chant?-.13:slash?.25:.06)*reveal,(chant?-.22:.24)*reveal,(chant?-.20:slash?-.20:.065*swing)*reveal);
+            if(reveal<.02)continue;
+            tapered(out,shoulder,elbow,.125*reveal,.112*reveal,0xffc3a08c);
+            tapered(out,elbow,hand,.116*reveal,.090*reveal,0xffb68e7e);
+            Vec3 direction=hand.subtract(elbow).normalize();
+            tapered(out,hand,hand.add(direction.scale(.12*reveal)),.099*reveal,.083*reveal,0xffd0ad96);
+            Vec3 mark=shoulder.lerp(elbow,.45);
+            tapered(out,mark,mark.add(elbow.subtract(shoulder).scale(.10)),.129*reveal,.125*reveal,0xff29141e);
+            Vec3 wrist=elbow.lerp(hand,.76);
+            tapered(out,wrist,wrist.add(hand.subtract(elbow).scale(.10)),.113*reveal,.106*reveal,0xff29141e);
         }
     }
     private static void box(SpellSurfaces.Writer out,double x,double y,double z,double X,double Y,double Z,int color) {
