@@ -803,8 +803,13 @@ public final class MagicClient {
         if (Minecraft.getInstance().gui.screen() instanceof MatrixStorageScreen screen) screen.receive(state);
     }
 
+    private static final Map<Integer,MagicNetwork.GumStatus> GUM_STATUS=new HashMap<>();
+    public static void receive(MagicNetwork.GumStatus value){var game=Minecraft.getInstance();updateLevel(game);if(game.level!=null)GUM_STATUS.put(value.entityId(),value);}
+    static int gumGear(int entity){var status=GUM_STATUS.get(entity);return status==null?1:Math.clamp(status.gear(),1,4);}
+    private static MagicNetwork.GumStatus localGum(){var p=Minecraft.getInstance().player;return p==null?null:GUM_STATUS.get(p.getId());}
     private static void updateLevel(Minecraft game) {
         if (game.level == currentLevel) return;
+        GUM_STATUS.clear();
         if (game.level == null) {
             starter=new MagicNetwork.StarterStatus(-1,0,false);
             CurtainRenderer.clear();
@@ -1687,6 +1692,7 @@ public final class MagicClient {
     }
 
     static ItemStack icon(Spell spell) {
+        if(spell.gumGum())return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("gum_gum_fruit")));
         if (spell == Spell.SUDO_VASTO_LORDE)
             return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("hollowfication_spell")));
         if (spell == Spell.INFINITE_VOID || spell == Spell.SHRINE_DOMAIN || spell == Spell.GETSUGA_TENSHO || spell == Spell.FULL_POWER_GETSUGA
@@ -1742,12 +1748,28 @@ public final class MagicClient {
     }
 
     static net.minecraft.network.chat.Component spellName(Spell spell) {
+        if(spell.gumGum()){
+            var status=localGum();int g=status==null?1:Math.clamp(status.gear(),1,4);
+            String label= switch(spell){
+                case GUM_PISTOL -> new String[]{"Gum-Gum Pistol","Jet Stamp","Giant Pistol","Kong Gun"}[g-1];
+                case GUM_GATLING -> new String[]{"Gum-Gum Gatling","Jet Gatling","Giant Gatling","Kong Organ"}[g-1];
+                case GUM_BAZOOKA -> new String[]{"Gum-Gum Bazooka","Jet Bazooka","Giant Axe","King Kong Gun"}[g-1];
+                case GUM_ROCKET -> new String[]{"Gum-Gum Rocket","Jet Rocket","Giant Rocket","Bound Rocket"}[g-1];
+                case RUBBER_REBOUND -> new String[]{"Rubber Rebound","Jet Rebound","Giant Rebound","Bound Rebound"}[g-1];
+                case GUM_GEARS -> "Gum-Gum · Gear "+g;
+                default -> "Rubber Physiology";
+            };return net.minecraft.network.chat.Component.literal(label);
+        }
         var player = Minecraft.getInstance().player;
         return spell == Spell.DIVERGENT_FIST && player != null && Accessories.wearing(player, Accessories.MARK)
                 ? net.minecraft.network.chat.Component.literal("Cursed Fist") : spell.nameText();
     }
 
     static String spellDescription(Spell spell) {
+        if(spell.gumGum()){
+            var status=localGum();int n=status==null?0:status.training(),unlocked=status==null?0:status.unlocked();
+            return spell.description+" | Gear "+unlocked+" unlocked. Training "+n+"/100. Gear 2: 15, Gear 3: 50, Gear 4: 100.";
+        }
         var player = Minecraft.getInstance().player;
         return spell == Spell.DIVERGENT_FIST && player != null && Accessories.wearing(player, Accessories.MARK)
                 ? "Reinforce melee hits immediately with 35% more cursed-energy bonus damage."

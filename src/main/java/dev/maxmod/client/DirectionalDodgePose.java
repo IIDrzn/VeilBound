@@ -28,6 +28,7 @@ public final class DirectionalDodgePose {
             case CURSED_REINFORCEMENT_STEP -> new Profile(11,11,.35f,.24f,.18f);
             case SHADOW_STEP -> new Profile(17,15,.36f,.28f,.22f);
             case GRAVITY_SHIFT -> new Profile(5,11,.20f,.10f,.06f);
+            case RUBBER_REBOUND -> new Profile(14,14,.35f,.36f,.22f);
             default -> new Profile(13,14,.35f,.34f,.16f);
         };
     }

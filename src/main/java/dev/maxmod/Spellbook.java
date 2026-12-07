@@ -63,6 +63,7 @@ final class Spellbook {
 
     static boolean knows(ServerPlayer player, Spell spell) {
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
+        if(spell.gumGum())return GumGumProgression.knows(player,spell);
         if(spell.advancedDodge())return data(player).getBooleanOr(spell.id,false)||DodgeTechniques.unlocked(player,spell);
         if (spell == Spell.SPIRITUAL_POTENTIAL) return DragonWishes.potential(player);
         if (spell == Spell.HAKAI) return DragonWishes.hakai(player) || player.isCreative() && data(player).getBooleanOr(spell.id,false);
@@ -396,6 +397,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
 
     static int unlockAll(ServerPlayer player) {
         StarterQuest.developerUnlock(player);
+        GumGumProgression.debugUnlock(player);
         CompoundTag book = data(player);
         int learned = 0;
         CompoundTag progress = book.getCompoundOrEmpty("mastery");
@@ -826,6 +828,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.WaterStatus(WaterProgression.stage(player)));
         EyeMagic.sync(player);
         VampireMagic.sync(player);
+        GumGumProgression.sync(player);
     }
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) {

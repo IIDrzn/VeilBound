@@ -258,6 +258,7 @@ public final class SpellVisuals {
             case COMBAT_LAUNCH, COMBAT_SLAM -> 10;
             case COMBAT_PURSUIT -> 7;
             case DODGE_KAGUNE -> 10;
+            case GUM_LIMB -> RubberLimbVisuals.lifetime(Math.round(visual.scale())/100);
             case DODGE_CURSED_AURA -> Math.abs(visual.scale())<.75f?8:18;
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
@@ -946,8 +947,16 @@ public final class SpellVisuals {
                             ShrineModel.draw(pose, vertices, base.add(0, -.035, 0), facing, -.65f, visibility * .32f);
                     }
                 });
+        for(Active active:frame.effects())if(active.effect().effect()==MagicNetwork.Effect.GUM_LIMB){
+            var game=Minecraft.getInstance();var visual=active.effect();
+            if(game.level!=null&&game.level.getEntity(visual.source()) instanceof net.minecraft.client.player.AbstractClientPlayer p){
+                float age=frame.tick()-active.startedAt()+frame.partial();
+                RubberLimbVisuals.submit(event.getSubmitNodeCollector(),event.getPoseStack(),p,visual,frame.camera(),frame.partial(),age);
+            }
+        }
         var byMaterial = new java.util.EnumMap<SpellSurfaces, List<Active>>(SpellSurfaces.class);
         for (Active effect : frame.effects()) {
+            if(effect.effect().effect()==MagicNetwork.Effect.GUM_LIMB)continue;
             if (WindSurfaces.water(effect.effect()) || effect.effect().effect() == MagicNetwork.Effect.STEAM
                     || effect.effect().effect() == MagicNetwork.Effect.WATER_CAGE) continue;
             byMaterial.computeIfAbsent(SpellSurfaces.forEffect(effect.effect()), key -> new ArrayList<>()).add(effect);
