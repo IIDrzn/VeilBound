@@ -106,11 +106,10 @@ public final class RubberLimbVisuals {
     }
     static void clear(){ACTIVE.clear();for(ModelPart part:new java.util.ArrayList<>(REPLACED.keySet()))restore(part);}
     static boolean controls(int id){return MagicClient.gumGear(id)==4||ACTIVE.containsKey(id);}
-    private static void copy(ModelPart to,ModelPart from){
-        to.x=from.x;to.y=from.y;to.z=from.z;
-        to.xRot=from.xRot;to.yRot=from.yRot;to.zRot=from.zRot;
-        to.xScale=from.xScale;to.yScale=from.yScale;to.zScale=from.zScale;
-    }
+    // Modern PlayerModel skin overlays are child parts, authored at zero
+    // local transform. They inherit the limb transform during recursive rendering.
+    // Copying the limb's pose to its child duplicates the translation and rotation.
+    private static void resetOverlay(ModelPart outer){outer.resetPose();}
     private static void scale(ModelPart part,float width,float depth){
         part.xScale*=width;part.zScale*=depth;
     }
@@ -162,8 +161,8 @@ public final class RubberLimbVisuals {
                 stretch(limbs[i],feet,f,r,target,w,s.gear(),i>=2,s.rebound(),player.getScale());
             }
         }
-        copy(model.jacket,model.body);copy(model.rightSleeve,model.rightArm);copy(model.leftSleeve,model.leftArm);
-        copy(model.rightPants,model.rightLeg);copy(model.leftPants,model.leftLeg);
+        resetOverlay(model.jacket);resetOverlay(model.rightSleeve);resetOverlay(model.leftSleeve);
+        resetOverlay(model.rightPants);resetOverlay(model.leftPants);
         if(gear==4)replacePart(model.body,model.jacket,false,false,slim,true,false,state.id);
         ModelPart[] limbs={model.rightArm,model.leftArm,model.rightLeg,model.leftLeg};
         ModelPart[] overlays={model.rightSleeve,model.leftSleeve,model.rightPants,model.leftPants};

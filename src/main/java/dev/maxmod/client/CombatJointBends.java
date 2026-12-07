@@ -31,12 +31,9 @@ public final class CombatJointBends {
             model.leftArm.zRot=Mth.lerp(reaction,model.leftArm.zRot,-.48f);
             model.rightLeg.xRot=Mth.lerp(reaction,model.rightLeg.xRot,air?-.55f:.25f);
             model.leftLeg.xRot=Mth.lerp(reaction,model.leftLeg.xRot,air?-.25f:-.20f);
-            // Match overlay rotations explicitly (no version-dependent copyFrom API).
-            copyRotation(model.jacket,model.body);copyRotation(model.rightSleeve,model.rightArm);copyRotation(model.leftSleeve,model.leftArm);
-            copyRotation(model.rightPants,model.rightLeg);copyRotation(model.leftPants,model.leftLeg);
+            // Overlays are nested children. Their local pose stays at bind pose.
+            model.jacket.resetPose();model.rightSleeve.resetPose();model.leftSleeve.resetPose();
+            model.rightPants.resetPose();model.leftPants.resetPose();
         }
-    }
-    private static void copyRotation(ModelPart to,ModelPart from){
-        to.xRot=from.xRot;to.yRot=from.yRot;to.zRot=from.zRot;
     }
 }

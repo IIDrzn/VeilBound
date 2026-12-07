@@ -18,7 +18,7 @@ public final class RubberFormLayer {
         Bounds b=new Bounds(x0/16,(x0+w)/16,p.y0(),p.y1(),-.125,.125,w,12,4);
         if(p.outer())b=b.expanded(.25/16);
         int u,v;
-        if(p.body()){u=20;v=p.outer()?32:16;}
+        if(p.body()){u=p.outer()?16:16;v=p.outer()?32:16;}
         else if(p.arm()&&p.right()){u=40;v=p.outer()?32:16;}
         else if(p.arm()){u=p.outer()?48:32;v=48;}
         else if(p.right()){u=0;v=p.outer()?32:16;}

@@ -1,0 +1,5 @@
+# 0.75.16 — Rubber skin hierarchy correction
+
+The 9.4-second user recording after removing PAL shows a connected base limb and displaced sleeve-like geometry, including during extension/retraction. Modern PlayerModel sleeves, pants and jacket are child parts, so copying the parent pose into them applies the same translation and rotation twice. The same erroneous copy existed in the native reaction pose. Replaced those copies with local bind-pose reset; rubber replacement geometry retains the same parent/child deformation profile and one native geometry pass. Corrected the torso skin UV origin to 16,16 (jacket 16,32). PAL remains removed. No server mechanics or other features changed.
+
+Source basis: inspected 26.3 PlayerModel source (adjacent version), which explicitly nests overlays with PartPose.ZERO. 26.2 mappings expose the same player parts but do not prove their hierarchy by themselves. Local 26.2 compilation and in-game visual validation are still required. Test with skin layers enabled and disabled, both classic and slim, Gear Four idle and the reported casts. If a further artifact survives, isolate accessory layers rather than repeating mesh rewrites.
