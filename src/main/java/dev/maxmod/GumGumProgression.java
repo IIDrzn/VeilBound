@@ -13,7 +13,6 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.core.particles.ParticleTypes;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -101,8 +100,11 @@ final class GumGumProgression {
     private static int windup(int gear){return gear==2?2:gear==3?6:4;}
     private static Pending schedule(ServerPlayer p,Spell spell,int gear,int pulses,int index,Vec3 dir){
         int hand=hand(spell,gear,index);Vec3 at=origin(p,hand);Vec3 endpoint=AdvancedMagic.traceAttack(p,at,at.add(dir.scale(range(spell,gear))));
+        final Vec3 limit=endpoint;
+        endpoint=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(at,limit).inflate(.8),e->AdvancedMagic.canHit(p,e)&&p.hasLineOfSight(e)&&e.getBoundingBox().inflate(.25).clip(at,limit).isPresent()).stream()
+            .map(e->e.getBoundingBox().inflate(.25).clip(at,limit).orElse(limit)).min(java.util.Comparator.comparingDouble(at::distanceToSqr)).orElse(limit);
         int delay=windup(gear);
-        boolean pair=spell==Spell.GUM_BAZOOKA&&gear!=3;
+        boolean pair=(spell==Spell.GUM_BAZOOKA&&gear!=3)||(spell==Spell.GUM_GATLING&&gear==4);
         MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,at,endpoint,visualCode(gear,hand,pair));
         return new Pending(spell,gear,pulses,index,p.level().getGameTime()+delay,dir,endpoint,hand);
     }
@@ -133,13 +135,22 @@ final class GumGumProgression {
             return target.getBoundingBox().inflate(width).clip(start,end).isPresent();
         }).stream().sorted(java.util.Comparator.comparingDouble(p::distanceToSqr)).limit(a.spell()==Spell.GUM_BAZOOKA()?4:1).toList();
         boolean qualified=false;
+        java.util.Set<LivingEntity> struck=new java.util.HashSet<>();
         for(var target:hits){
             if(!QuincyMagic.damage(p,a.spell(),target,power,start))continue;
+            struck.add(target);
             if(target instanceof Enemy)qualified=true;
             Vec3 push=a.direction().scale(a.spell()==Spell.GUM_BAZOOKA?.8:a.gear()>=3?.42:.15);
             if(a.spell()==Spell.GUM_BAZOOKA&&a.gear()==3)push=new Vec3(push.x,-.75,push.z);
             target.setDeltaMovement(target.getDeltaMovement().add(push));target.hurtMarked=true;
             MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_SLAM,target.getBoundingBox().getCenter(),target.getBoundingBox().getCenter().add(a.direction()),.65f);
+        }
+        if(a.spell()==Spell.GUM_BAZOOKA&&a.gear()==4&&!struck.isEmpty()){
+            Vec3 at=end;for(var target:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(at,at).inflate(2.4),e->!struck.contains(e)&&AdvancedMagic.canHit(p,e)&&p.hasLineOfSight(e)&&e.distanceToSqr(at)<5.76)){
+                if(AdvancedMagic.traceAttack(p,at,target.getBoundingBox().getCenter()).distanceToSqr(target.getBoundingBox().getCenter())>.1)continue;
+                if(QuincyMagic.damage(p,a.spell(),target,8,at)&&target instanceof Enemy)qualified=true;
+            }
+            MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_SLAM,at,at.add(0,1,0),1.6f);
         }
         return qualified;
     }
@@ -157,7 +168,10 @@ final class GumGumProgression {
         if(s.level!=p.level()||!valid(p)||!active(p)){clear(p);return;}
         long now=p.level().getGameTime();
         if(s.gear>1&&(!Spellbook.equipped(p,Spell.GUM_GEARS)||now>=s.expires)){s.pending=null;s.follow=null;applyGear(p,s,1);}
-        if(s.gear==2&&now%4==0)p.level().sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.85,p.getZ(),7,.34,.5,.34,.035);
+        if((s.gear==2||s.gear==4)&&now%6==0){
+            Vec3 at=p.position().add(0,1.05,0);
+            MagicNetwork.effect(p,MagicNetwork.Effect.STEAM_CLOUD,at,at.add(0,.8,0),s.gear==2?.62f:.88f);
+        }
         if(s.follow!=null&&now>=s.follow.due()){
             Followup f=s.follow;s.follow=null;
             if(f.gear()==s.gear&&Spellbook.equipped(p,f.spell())&&!CombatControls.guarding(p))

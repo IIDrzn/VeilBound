@@ -312,6 +312,8 @@ final class VeilCodexScreen extends MatrixScreen {
                 case BRINGER_LIGHT -> "After the first Mugetsu release, craft the Lost Badge and complete the Recovery Trial.";
                 case CRESCENT_FANG, FULLBRING_MANTLE -> "Use the Lost Badge after Recovery and defeat the Blade Trial swordsman.";
                 case CROSS_FANG -> "Defeat the Mantle Warden with Fullbring Mantle active. This also completes Spiritual Restoration.";
+                case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> "Eat a rare Gum-Gum Fruit found in shipwreck treasure. All four active bindings change with your gear.";
+                case GUM_GEARS -> "Earn 15 qualifying combat uses for Gear Second, 50 for Third, and 100 for Fourth. Tap to return to base; Shift + cast advances an unlocked gear.";
                 case INTANGIBILITY -> "Defeat a naturally spawned Rogue Ninja, then use its Uchiha Eye.";
                 case PHASE_DROP -> "Automatically unlocks at Intangibility M2.";
                 case KAMUI -> "Automatically unlocks at Phase Drop M2. Spend qualifying time in your personal Kamui room.";
@@ -382,7 +384,7 @@ final class VeilCodexScreen extends MatrixScreen {
             detail.append("\nCaptured opponents lose movement and casting. Recast to release the domain early.");
         if (known && spell == Spell.SHRINE_DOMAIN)
             detail.append("\nCaptured opponents take repeated slash damage. Recast to release the domain early."
-                    + " Cleansing Sukuna's curse removes ordinary access and preserves mastery.");
+                    + " Shrine drawbacks and exposure only run while a Shrine technique is in your current preset. Cleansing removes ordinary access and preserves mastery.");
         if (known && (spell == Spell.FLASH_STEP || spell == Spell.HAINAWA || spell == Spell.DANKU))
             detail.append("\nReach M2 in Flash Step, Hainawa and Danku, then sneak-use your bound Zanpakutō to meditate.");
         if (known && spell == Spell.DIVERGENT_FIST)

@@ -544,7 +544,7 @@
   "message.maxmod.ritual.waystone_unavailable": "The other waystone is missing, unloaded, or obstructed.",
   "message.maxmod.ritual.sentry_alert": "Sentry Seal detected %s near %s, %s, %s.",
   "message.maxmod.ritual.sentry_range": "Sentry Seal range set to %s blocks.",
-  "message.maxmod.curse.bound": "You swallowed a Cursed Finger. Sukuna's curse has taught you Cleave and Dismantle.",
+  "message.maxmod.curse.bound": "Shrine awakened. Equip a Shrine technique to use it; drawbacks apply only while equipped.",
   "message.maxmod.curse.cleansed": "Sukuna's curse has been cleansed.",
   "message.maxmod.curse.takeover": "Sukuna is taking over.",
   "item.maxmod.vampire_mask": "Stone Mask",
@@ -576,7 +576,7 @@
   "message.maxmod.explosive_touch.reset": "Explosive mark abandoned.",
   "hud.maxmod.lock_health": "%s / %s HP",
   "item.maxmod.holy_water": "Holy Water",
-  "message.maxmod.curse.occupied": "Only one curse can bind a player. Drink Holy Water to remove the current curse.",
+  "message.maxmod.curse.occupied": "This path or vow is already unlocked or active.",
   "message.maxmod.curse.command_added": "Applied a curse to %s.",
   "message.maxmod.curse.command_removed": "Removed the curse from %s.",
   "message.maxmod.curse.command_none": "That player is free of curses.",
@@ -859,5 +859,12 @@
   "item.maxmod.gum_gum_fruit": "Gum-Gum Fruit",
   "message.maxmod.gum_gum.unlocked": "Gum-Gum Fruit awakened. Your rubber progression has begun.",
   "message.maxmod.gum_gum.already": "You have already awakened the Gum-Gum Fruit.",
-  "archive.maxmod.gum_gum_fruit": "Gum-Gum Fruit"
+  "archive.maxmod.gum_gum_fruit": "Gum-Gum Fruit",
+  "item.maxmod.gum_pistol_spell": "Gum-Gum Pistol",
+  "item.maxmod.gum_gatling_spell": "Gum-Gum Gatling",
+  "item.maxmod.gum_bazooka_spell": "Gum-Gum Bazooka",
+  "item.maxmod.gum_rocket_spell": "Gum-Gum Rocket",
+  "item.maxmod.gum_gears_spell": "Gum-Gum Gears",
+  "item.maxmod.rubber_physiology_spell": "Rubber Physiology",
+  "item.maxmod.rubber_rebound_spell": "Rubber Rebound"
 }
