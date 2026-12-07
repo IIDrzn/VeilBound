@@ -61,15 +61,17 @@ final class HeianVisuals {
         Vec3 x=side(axis),y=axis.cross(x).normalize();
         double power=charge?Math.max(.12,Math.abs(v.scale())):1;
         if(charge){
-            Vec3 root=a.add(0,-.62*scale,0),tip=a.add(0,(.45+1.1*power)*scale,0).add(axis.scale(.55*power));
-            Vec3 shoulder=root.lerp(tip,.70);
-            volume(out,root,shoulder,.12*power*scale,.58*power*scale,age,tint(hot,fade*.90f),24,14);
-            volume(out,root,tip,.09*power*scale,.045,age,tint(core,fade),18,14);
-            for(int i=0;i<12;i++){
-                double q=i*Math.TAU/12+age*.11;Vec3 d=x.scale(Math.cos(q)).add(axis.scale(Math.sin(q)));
-                Vec3 tongue=tip.add(d.scale((.30+.04*(i%4))*power*scale)).add(0,(i%3)*.15*power,0);
-                volume(out,root.add(d.scale(.09*scale)),tongue,.15*power*scale,.025,age+i,tint(i%3==0?core:hot,fade*.86f),9,8);
+            // Hand-scale flame formation: one compact mass, not a shaft obscuring the player.
+            double size=(supreme?.48:.34)*(.28+.72*power);
+            Vec3 root=a.add(0,-size*.66,0),tip=a.add(0,size*.9,0).add(axis.scale(.10));
+            for(int i=0;i<9;i++){
+                double q=i*Math.TAU/9+age*.13;
+                Vec3 d=x.scale(Math.cos(q)).add(axis.scale(Math.sin(q)));
+                Vec3 from=root.add(d.scale(size*.18));
+                Vec3 to=tip.add(d.scale(size*(.28+.10*(i%3)))).add(0,size*.14*Math.sin(age*.2+i),0);
+                volume(out,from,to,size*.17,.012,age+i,tint(i%3==0?core:hot,fade*.82f),8,8);
             }
+            volume(out,root,tip,size*.20,.022,age,tint(core,fade*.90f),12,10);
         }else{
             Vec3 tail=a.subtract(axis.scale(.8*scale)),tip=b.add(axis.scale(1.45*scale)),neck=tip.subtract(axis.scale(.9*scale));
             volume(out,tail,tip,.18*scale,.025,age,tint(core,fade),16,10);

@@ -22,3 +22,11 @@ All entries below require build and client verification, not runtime acceptance.
 - [x] Dedicated base Fuga material routing retained; Supreme uses its own parallax material. Fuga upper-hand charge/release pose and cancel cleanup updated.
 - [ ] Runtime listening and exact reference comparison (the audio is original, not copied from anime).
 - [ ] Build and in-game checks above remain open; no GitHub workflow run was present for the previous checkpoint.
+
+## 0.75.21 user feedback regression checks
+- [ ] Bent upper/lower arms do not intersect face or torso in all views; item anchor and accessories remain aligned.
+- [ ] Body/jacket replacement matches arm skin and marks, no visible shoulder gap.
+- [ ] Four Heian wrists use same parallax FIST renderer; first-person remains consistent.
+- [ ] Vertical/horizontal World Cut fractures permitted blocks, respects protections, restores terrain and does not stall server.
+- [ ] Fuga hand-scale charge and new pose no longer cover face; base/Heian/black profiles.
+- [ ] New and migrated Inner World rooms are sideways skyscraper volumes on all sides; walkable center, no old panels or upright towers, Hollow palette and spirit spawning intact.

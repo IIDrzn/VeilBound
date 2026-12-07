@@ -38,3 +38,10 @@ Source: redesigned arms, billboard aura, dedicated Supreme attack effects, wider
 
 ### 0.75.20 audio and choreography checkpoint
 Original procedural Flash Step (0.24s) and Sonido (0.29s) mono Vorbis cues are committed; source binary Git hashes verified. These are distinct anime-inspired cues, not extracted anime audio. Fuga charge now uses an opening, widening flame funnel between upper hands, a separate release pose and cancellation handling. Version bumped to 0.75.20; runtime acceptance remains open.
+
+## 0.75.21 feedback correction
+- Upper and lower arms have elbow segments; upper wrist endpoint remains on the native item anchor. Suppress body and jacket geometry in Heian and emit matching skin/marking geometry with the arms. Lower arms remain below chest level with outward elbows. All third-person Heian wrists now call the same native FIST material, wrap and shed implementation.
+- World Cutting Slash fractures a bounded tapered planar region in both orientations using the existing clearObstacle permission and restoration path; capped at 3200 candidate blocks per cast. No permanent terrain deletion or registry changes.
+- Compact Fuga charge below the eye line, follow caster every frame, one material pass; updated upper arm charge angles. Exact hand alignment is pending runtime verification.
+- Inner World has full rotated building volumes (including its walkable central facade, surrounding and overhead towers), no standalone arena slab. Versioned migration clears matching earlier generated shapes; room ownership and return logic preserved.
+- Source-only checkpoint: compile, performance, pose and world migration acceptance pending.

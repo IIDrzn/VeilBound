@@ -17,7 +17,8 @@ final class InnerWorldCity {
     static void prepare(ServerLevel level, BlockPos center, boolean hollow) {
         var marker=center.below(4);
         var version=center.below(5);
-        if(level.getBlockState(version).is(Blocks.CRYING_OBSIDIAN))return;
+        var cityVersion=center.below(6);
+        if(level.getBlockState(cityVersion).is(Blocks.LODESTONE))return;
         if(level.getBlockState(marker).is(Blocks.LODESTONE)){
             tower(level,center,-25,-19,8,3,11,43,hollow,-1);
             tower(level,center,-15,-28,3,7,13,32,hollow,-1);
@@ -34,32 +35,83 @@ final class InnerWorldCity {
                 clear(level,center,x+1,y-1,z,hollow?Blocks.TINTED_GLASS:Blocks.POLISHED_ANDESITE);
                 if(hollow)clear(level,center,x-1,y+3,z,Blocks.POLISHED_BLACKSTONE);
             }
+            if(level.getBlockState(version).is(Blocks.CRYING_OBSIDIAN))clearSlabCity(level,center,hollow);
+            else clearOriginalFloor(level,center,hollow);
         }
+        // The encounter surface is itself the facade of a sideways skyscraper.
+        sideways(level,center,-9,-13,-37,19,13,75,false,hollow);
+        sideways(level,center,-28,-13,-34,17,13,69,false,hollow);
+        sideways(level,center,12,-13,-38,18,13,77,false,hollow);
+        // Opposite banks, suspended buildings and crossed axes; full cross-sections, not slabs.
+        sideways(level,center,-48,-7,-39,14,16,78,false,hollow);
+        sideways(level,center,35,-7,-40,14,16,80,false,hollow);
+        sideways(level,center,-40,14,-30,12,13,80,true,hollow);
+        sideways(level,center,-47,22,22,15,16,92,true,hollow);
+        sideways(level,center,-45,36,-49,14,14,86,true,hollow);
+        sideways(level,center,-34,17,-50,13,13,85,false,hollow);
+        sideways(level,center,24,32,-46,13,12,78,false,hollow);
+        // Narrow windowsill bridges connect walkable facades without a separate arena slab.
+        for(int z=-18;z<=18;z+=12)for(int x=-12;x<=12;x++){
+            if(x>=-9&&x<=9)continue;
+            place(level,center,x,-1,z,hollow?Blocks.POLISHED_BLACKSTONE:Blocks.POLISHED_DEEPSLATE);
+        }
+        level.setBlock(marker,Blocks.LODESTONE.defaultBlockState(),FLAGS);
+        level.setBlock(version,Blocks.CRYING_OBSIDIAN.defaultBlockState(),FLAGS);
+        level.setBlock(cityVersion,Blocks.LODESTONE.defaultBlockState(),FLAGS);
+    }
+    // Local tower coordinates: floor is the long axis, width and depth form a real rectangular tower volume.
+    private static void sideways(ServerLevel level,BlockPos c,int x0,int y0,int z0,int width,int depth,int length,boolean acrossX,boolean hollow){
+        Block frame=hollow?Blocks.POLISHED_BLACKSTONE:Blocks.DYED_TERRACOTTA.blue();
+        Block glass=hollow?Blocks.TINTED_GLASS:Blocks.STAINED_GLASS.blue();
+        Block mullion=hollow?Blocks.POLISHED_DEEPSLATE:Blocks.POLISHED_ANDESITE;
+        for(int floor=0;floor<length;floor++)for(int w=0;w<width;w++)for(int d=0;d<depth;d++){
+            boolean edge=w==0||w==width-1||d==0||d==depth-1;
+            boolean cap=floor==0||floor==length-1;
+            boolean structural=floor%5==0||w%4==0&&d%4==0;
+            // Opaque top support provides a walkable facade; internal floor plates preserve tower depth.
+            boolean backing=d==depth-2;
+            if(!edge&&!cap&&!backing&&floor%5!=0)continue;
+            boolean corner=(w==0||w==width-1)&&(d==0||d==depth-1);
+            Block block=backing&&!edge&&!cap?frame:cap||corner||floor%5==0?frame:
+                structural?mullion:edge?glass:frame;
+            int xx=x0+(acrossX?floor:w),zz=z0+(acrossX?w:floor);
+            place(level,c,xx,y0+d,zz,block);
+        }
+    }
+    private static void clearSlabCity(ServerLevel level,BlockPos c,boolean hollow){
         for(int x=-24;x<=24;x++)for(int z=-24;z<=24;z++){
             int edge=Math.max(Math.abs(x),Math.abs(z));
             boolean seam=Math.floorMod(x+2,6)==0||Math.floorMod(z+2,9)==0;
             Block solid=hollow?Blocks.POLISHED_BLACKSTONE:Blocks.DYED_TERRACOTTA.blue();
             Block pane=hollow?Blocks.TINTED_GLASS:Blocks.STAINED_GLASS.blue();
-            place(level,center,x,-2,z,solid);
-            place(level,center,x,-1,z,edge==24?Blocks.POLISHED_DEEPSLATE:seam?(hollow?Blocks.POLISHED_DEEPSLATE:Blocks.SMOOTH_QUARTZ):pane);
-            if(edge==23&&(x%8==0||z%8==0))place(level,center,x,-1,z,Blocks.SEA_LANTERN);
+            clear(level,c,x,-2,z,solid);
+            Block top=edge==24?Blocks.POLISHED_DEEPSLATE:seam?(hollow?Blocks.POLISHED_DEEPSLATE:Blocks.SMOOTH_QUARTZ):pane;
+            if(edge==23&&(x%8==0||z%8==0))top=Blocks.SEA_LANTERN;
+            clear(level,c,x,-1,z,top);
         }
-        panel(level,center,-39,17,-18,8,36,false,hollow);
-        panel(level,center,31,23,-28,10,39,false,hollow);
-        panel(level,center,-23,31,-37,9,43,true,hollow);
-        panel(level,center,-17,14,32,11,38,true,hollow);
+        panel(level,c,-39,17,-18,8,36,false,hollow);
+        panel(level,c,31,23,-28,10,39,false,hollow);
+        panel(level,c,-23,31,-37,9,43,true,hollow);
+        panel(level,c,-17,14,32,11,38,true,hollow);
         for(int i=0;i<11;i++){
             int x=(int)Math.round(Math.cos(i*2.399963)*45),z=(int)Math.round(Math.sin(i*2.399963)*45);
             int y=18+i%5*6;
             if(!hollow)for(int j=0;j<9;j++){
                 int shift=(int)Math.round(Math.sin(j*.55+i)*2);
-                place(level,center,x+shift,y+j,z,Blocks.CALCITE);
-                if(j>1&&j<6)place(level,center,x+shift+1,y+j,z,Blocks.SMOOTH_QUARTZ);
-            }
-            else place(level,center,x,y,z,Blocks.CHISELED_DEEPSLATE);
+                clear(level,c,x+shift,y+j,z,Blocks.CALCITE);
+                if(j>1&&j<6)clear(level,c,x+shift+1,y+j,z,Blocks.SMOOTH_QUARTZ);
+            }else clear(level,c,x,y,z,Blocks.CHISELED_DEEPSLATE);
         }
-        level.setBlock(marker,Blocks.LODESTONE.defaultBlockState(),FLAGS);
-        level.setBlock(version,Blocks.CRYING_OBSIDIAN.defaultBlockState(),FLAGS);
+    }
+    private static void clearOriginalFloor(ServerLevel level,BlockPos c,boolean hollow){
+        for(int x=-18;x<=18;x++)for(int z=-18;z<=18;z++){
+            int edge=Math.max(Math.abs(x),Math.abs(z));
+            Block surface=hollow?hollowFloor(x,z,edge):edge==18?Blocks.POLISHED_DEEPSLATE:
+                edge>=15?Blocks.STAINED_GLASS.lightBlue():Math.abs(x)==12||Math.abs(z)==12?Blocks.CALCITE:Blocks.SMOOTH_QUARTZ;
+            if(!hollow&&(edge==12||edge==17)&&x%6==0&&z%6==0)surface=Blocks.SEA_LANTERN;
+            clear(level,c,x,-1,z,surface);
+            if(edge>=15)clear(level,c,x,-2,z,hollow?Blocks.BLACKSTONE:Blocks.DYED_TERRACOTTA.cyan());
+        }
     }
     private static void panel(ServerLevel level,BlockPos c,int x0,int y0,int z0,int width,int length,boolean acrossX,boolean hollow){
         for(int x=0;x<width;x++)for(int z=0;z<length;z++){
@@ -67,8 +119,8 @@ final class InnerWorldCity {
             boolean seam=x==0||x==width-1||z==0||z==length-1||x%4==0||z%6==0;
             Block b=seam?(hollow?Blocks.POLISHED_BLACKSTONE:Blocks.SMOOTH_QUARTZ):(hollow?Blocks.TINTED_GLASS:Blocks.STAINED_GLASS.blue());
             int xx=x0+(acrossX?z:x),zz=z0+(acrossX?x:z);
-            place(level,c,xx,y,zz,b);
-            place(level,c,xx,y-1,zz,hollow?Blocks.POLISHED_BLACKSTONE:Blocks.DYED_TERRACOTTA.blue());
+            clear(level,c,xx,y,zz,b);
+            clear(level,c,xx,y-1,zz,hollow?Blocks.POLISHED_BLACKSTONE:Blocks.DYED_TERRACOTTA.blue());
         }
     }
     private static void clear(ServerLevel level,BlockPos c,int x,int y,int z,Block old){
