@@ -38,18 +38,19 @@ public final class RubberFormLayer extends RenderLayer<AvatarRenderState,PlayerM
         var model=getParentModel();
         boolean slim=p.getSkin().model().name().equalsIgnoreCase("SLIM");
         boolean fourth=MagicClient.gumGear(state.id)==4;
+        if(RubberLimbVisuals.profile(model.body,state.id)==null&&RubberLimbVisuals.profile(model.rightArm,state.id)==null&&RubberLimbVisuals.profile(model.leftArm,state.id)==null&&RubberLimbVisuals.profile(model.rightLeg,state.id)==null&&RubberLimbVisuals.profile(model.leftLeg,state.id)==null)return;
         RenderType skin=RenderTypes.entityCutout(p.getSkin().body().texturePath());
-        draw(stack,collector,light,skin,model.body,model.jacket,false,false,false,
+        draw(stack,collector,light,skin,state.id,model.body,model.jacket,false,false,false,
             p.isModelPartShown(PlayerModelPart.JACKET),20,16,20,32,false);
-        draw(stack,collector,light,skin,model.rightArm,model.rightSleeve,true,true,slim,
+        draw(stack,collector,light,skin,state.id,model.rightArm,model.rightSleeve,true,true,slim,
             p.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE),40,16,40,32,fourth);
-        draw(stack,collector,light,skin,model.leftArm,model.leftSleeve,true,false,slim,
+        draw(stack,collector,light,skin,state.id,model.leftArm,model.leftSleeve,true,false,slim,
             p.isModelPartShown(PlayerModelPart.LEFT_SLEEVE),32,48,48,48,fourth);
-        draw(stack,collector,light,skin,model.rightLeg,model.rightPants,false,true,false,
+        draw(stack,collector,light,skin,state.id,model.rightLeg,model.rightPants,false,true,false,
             p.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG),0,16,0,32,fourth);
-        draw(stack,collector,light,skin,model.leftLeg,model.leftPants,false,false,false,
+        draw(stack,collector,light,skin,state.id,model.leftLeg,model.leftPants,false,false,false,
             p.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG),16,48,0,48,fourth);
-        if(fourth&&RubberLimbVisuals.profile(model.body)!=null)scarf(stack,collector,model.body,state.ageInTicks);
+        // Gear Four steam scarf intentionally disabled while the limb render is verified.
     }
     private record Bounds(double x0,double x1,double y0,double y1,double z0,double z1,int w,int h,int d){
         Bounds expanded(double a){return new Bounds(x0-a,x1+a,y0-a,y1+a,z0-a,z1+a,w,h,d);}
@@ -62,10 +63,10 @@ public final class RubberFormLayer extends RenderLayer<AvatarRenderState,PlayerM
         double x0=body?-4:arm?(right?(slim?-2:-3):-1):-2;
         return new Bounds(x0/16,(x0+w)/16,arm?-.125:0,arm?.625:.75,-.125,.125,w,12,4);
     }
-    private static void draw(PoseStack stack,SubmitNodeCollector collector,int light,RenderType skin,
+    private static void draw(PoseStack stack,SubmitNodeCollector collector,int light,RenderType skin,int owner,
                              ModelPart part,ModelPart outer,boolean arm,boolean right,boolean slim,
                              boolean showOuter,int u,int v,int ou,int ov,boolean coated){
-        var profile=RubberLimbVisuals.profile(part);
+        var profile=RubberLimbVisuals.profile(part,owner);
         if(profile==null||!part.visible)return;
         boolean body=!arm&&u==20;
         Bounds b=bounds(arm,right,slim,body);
@@ -92,10 +93,18 @@ public final class RubberFormLayer extends RenderLayer<AvatarRenderState,PlayerM
             quad(pose,out,profile,a,d,c,bb,0xffffffff,light,
                 us[side],v+b.d()+b.h()*t,us[side]+widths[side],v+b.d()+b.h()*n);
         }
-        quad(pose,out,profile,b.vertex(0,0),b.vertex(1,0),b.vertex(2,0),b.vertex(3,0),
-            0xffffffff,light,u+b.d(),v,u+b.d()+b.w(),v+b.d());
-        quad(pose,out,profile,b.vertex(3,1),b.vertex(2,1),b.vertex(1,1),b.vertex(0,1),
-            0xffffffff,light,u+b.d()+b.w(),v,u+b.d()+2*b.w(),v+b.d());
+        cap(pose,out,profile,b,0,u+b.d(),v,0xffffffff,light);
+        cap(pose,out,profile,b,1,u+b.d()+b.w(),v,0xffffffff,light);
+    }
+    private static void cap(PoseStack.Pose pose,VertexConsumer out,RubberLimbVisuals.Profile profile,Bounds b,int end,int u,int v,int tint,int light){
+        int[] order=end==0?new int[]{0,1,2,3}:new int[]{3,2,1,0};
+        for(int i:order){
+            Vec3 p=profile.deform(b.vertex(i,end));
+            float texU=(u+(i==1||i==2?b.w():0))/64f;
+            float texV=(v+(i>=2?b.d():0))/64f;
+            out.addVertex(pose,(float)p.x,(float)p.y,(float)p.z).setColor(tint)
+                .setUv(texU,texV).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,0,end==0?-1:1,0);
+        }
     }
     private static void armament(PoseStack.Pose pose,VertexConsumer out,int light,Bounds b,RubberLimbVisuals.Profile profile,boolean arm){
         double start=arm?.30:.43;
@@ -130,24 +139,5 @@ public final class RubberFormLayer extends RenderLayer<AvatarRenderState,PlayerM
         float[] v={(float)(v0/64),(float)(v1/64),(float)(v1/64),(float)(v0/64)};
         for(int i=0;i<4;i++)out.addVertex(pose,(float)p[i].x,(float)p[i].y,(float)p[i].z).setColor(tint)
             .setUv(u[i],v[i]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);
-    }
-    private static void scarf(PoseStack stack,SubmitNodeCollector collector,ModelPart body,float time){
-        stack.pushPose();body.translateAndRotate(stack);
-        SpellGeometry.submit(collector,stack,PortalMaterials.STEAM,(pose,vertices)->{
-            var out=new SpellSurfaces.Writer(pose,vertices,time*.018f);
-            // Open across the chest and face; narrow trails curl behind both shoulders.
-            for(int i=0;i<40;i++){
-                double t=i/40d,n=(i+1)/40d;
-                Vec3 p=steam(t,time),q=steam(n,time);
-                double w=.064*Math.sin(Math.PI*t),w2=.064*Math.sin(Math.PI*n);
-                int color=0x9ae4ebff;
-                out.vertex(p.add(0,-w,0),color,(float)t*3,0);out.vertex(q.add(0,-w2,0),color,(float)n*3,0);
-                out.vertex(q.add(0,w2,0),color,(float)n*3,1);out.vertex(p.add(0,w,0),color,(float)t*3,1);
-            }
-        });stack.popPose();
-    }
-    private static Vec3 steam(double t,float time){
-        double a=Math.PI*t;
-        return new Vec3(.49*Math.cos(a),.04+.075*Math.sin(a*3+time*.10),.36*Math.sin(a)+.055);
     }
 }
