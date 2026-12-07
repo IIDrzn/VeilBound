@@ -11,20 +11,42 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Deform the existing player parts, not extra limb geometry. Vanilla slim/classic
- * cubes, skin UVs and the outer clothing retain their original geometry. */
+/** Final native player pose: one skin part and its matching overlay per limb.
+ * Rubber owns the active limb's bend while stretching; other joints keep their
+ * ordinary animation. Each limb has its own recovery, including Gatling pulses. */
 public final class RubberLimbVisuals {
     private RubberLimbVisuals(){}
-    private record Stretch(Vec3 target,int gear,int kind,long start,int hold){}
-    private static final Map<Integer,Stretch> ACTIVE=new HashMap<>();
-    static int lifetime(int gear){return gear==2?7:gear==3?16:gear==4?13:11;}
+    private record Stretch(Vec3 target,Vec3 direction,int gear,long start,int hold,boolean rebound){}
+    private static final Map<Integer,Stretch[]> ACTIVE=new HashMap<>();
+    static int lifetime(int gear){return gear==2?8:gear==3?16:gear==4?13:11;}
     private static int contact(int gear){return gear==2?2:gear==3?6:4;}
     private static float smooth(float t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
+    private static float amount(Stretch s,float age){
+        int hit=contact(s.gear()),length=lifetime(s.gear())+s.hold();
+        if(age<0||age>=length)return 0;
+        return age<=hit?smooth(age/hit):age<=hit+s.hold()?1:1-smooth((age-hit-s.hold())/(length-hit-s.hold()));
+    }
     static void receive(MagicNetwork.Visual v,long now){
         int code=Math.round(v.scale()),gear=Math.clamp(code/100,1,4),kind=code%100/10;
-        // units digit = sustained Rocket grasp marker; kind 4 = rebound's leg.
         int hold=code%10==1?20:0;
-        ACTIVE.put(v.source(),new Stretch(v.end(),gear,kind,now,hold));
+        Stretch[] tracks=ACTIVE.computeIfAbsent(v.source(),id->new Stretch[4]);
+        Vec3 direction=v.end().subtract(v.start()).normalize();
+        Stretch s=new Stretch(v.end(),direction,gear,now,hold,kind==4);
+        switch(kind){
+            case 0 -> tracks[0]=s;
+            case 1 -> tracks[1]=s;
+            case 2 -> tracks[2]=s;
+            case 3 -> {tracks[0]=s;tracks[1]=s;}
+            case 4 -> {
+                // Choose a single leg once; don't change sides as the body moves.
+                var level=Minecraft.getInstance().level;
+                if(level!=null&&level.getEntity(v.source()) instanceof Player p){
+                    Vec3 f=Vec3.directionFromRotation(0,p.getYRot()),r=new Vec3(-f.z,0,f.x);
+                    tracks[r.dot(direction)<0?3:2]=s;
+                }else tracks[2]=s;
+            }
+            default -> {}
+        }
     }
     static void clear(){ACTIVE.clear();}
     private static void copy(ModelPart to,ModelPart from){
@@ -35,43 +57,67 @@ public final class RubberLimbVisuals {
     private static void scale(ModelPart part,float width,float depth){
         part.xScale*=width;part.zScale*=depth;
     }
+    private static void straighten(ModelPart skin,ModelPart outer){
+        // Do not combine nonuniform extension with a split, bent native cuboid.
+        // Both cubes and accessory mappings must read the same neutral bend.
+        if(BendAttachments.nativeBendAvailable()){
+            BendAttachments.apply(skin,0f);
+            BendAttachments.apply(outer,0f);
+        }
+    }
     public static void apply(PlayerModel model,AvatarRenderState state){
         var game=Minecraft.getInstance();
         if(game.level==null||state.isSpectator||!(game.level.getEntity(state.id) instanceof Player player))return;
         int gear=MagicClient.gumGear(state.id);
-        Stretch s=ACTIVE.get(state.id);float amount=0;
-        if(s!=null){
-            float age=game.level.getGameTime()-s.start()+state.partialTick;
-            int hit=contact(s.gear()),length=lifetime(s.gear())+s.hold();
-            if(age>=length||age<0){ACTIVE.remove(state.id);s=null;}
-            else amount=age<=hit?smooth(age/hit):age<=hit+s.hold()?1:1-smooth((age-hit-s.hold())/(length-hit-s.hold()));
+        Stretch[] tracks=ACTIVE.get(state.id);
+        float[] weights=new float[4];boolean active=false;
+        if(tracks!=null){
+            for(int i=0;i<4;i++){
+                Stretch s=tracks[i];if(s==null)continue;
+                float age=game.level.getGameTime()-s.start()+state.partialTick;
+                if(age>=lifetime(s.gear())+s.hold()||age<0||s.gear()!=gear){tracks[i]=null;continue;}
+                weights[i]=amount(s,age);active=true;
+            }
+            if(!active)ACTIVE.remove(state.id);
         }
-        if(gear!=4&&(s==null||amount<.001))return;
+        if(gear!=4&&!active)return;
         if(gear==4){
             scale(model.body,1.14f,1.16f);
-            scale(model.rightArm,1.70f,1.70f);scale(model.leftArm,1.70f,1.70f);
-            scale(model.rightLeg,1.20f,1.25f);scale(model.leftLeg,1.20f,1.25f);
-            // Expand shoulder spacing, not just the silhouette.
-            model.rightArm.x-=.8f;model.leftArm.x+=.8f;
-            if(s==null&&player.onGround()&&!player.isUsingItem()&&MagicClient.pose(state.id)==null){
+            scale(model.rightArm,1.55f,1.55f);scale(model.leftArm,1.55f,1.55f);
+            scale(model.rightLeg,1.14f,1.18f);scale(model.leftLeg,1.14f,1.18f);
+            model.rightArm.x-=.55f;model.leftArm.x+=.55f;
+            // Keep the coating and its underlying geometry on the same rigid joint.
+            straighten(model.rightArm,model.rightSleeve);straighten(model.leftArm,model.leftSleeve);
+            straighten(model.rightLeg,model.rightPants);straighten(model.leftLeg,model.leftPants);
+            straighten(model.body,model.jacket);
+            if(!active&&player.onGround()&&!player.isUsingItem()&&MagicClient.pose(state.id)==null){
                 float bob=(float)Math.sin(state.ageInTicks*.23f)*.05f;
-                model.rightArm.zRot+=.23f+bob;model.leftArm.zRot-=.23f+bob;
-                model.rightArm.xRot-=.18f;model.leftArm.xRot-=.18f;
+                model.rightArm.zRot+=.20f+bob;model.leftArm.zRot-=.20f+bob;
+                model.rightArm.xRot-=.14f;model.leftArm.xRot-=.14f;
             }
         }
-        if(s!=null&&amount>.001){
+        if(active){
             Vec3 feet=player.getPosition(state.partialTick);
-            float yaw=state.bodyRot;
-            Vec3 f=Vec3.directionFromRotation(0,yaw),r=new Vec3(-f.z,0,f.x);
-            if(s.kind()==0||s.kind()==3)stretch(model.rightArm,feet,f,r,s.target(),amount,s.gear(),false,false,player.getScale());
-            if(s.kind()==1||s.kind()==3)stretch(model.leftArm,feet,f,r,s.target(),amount,s.gear(),false,false,player.getScale());
-            if(s.kind()==2||s.kind()==4){
-                boolean left=s.kind()==4&&r.dot(s.target().subtract(feet))<0;
-                stretch(left?model.leftLeg:model.rightLeg,feet,f,r,s.target(),amount,s.gear(),true,s.kind()==4,player.getScale());
+            Vec3 f=Vec3.directionFromRotation(0,state.bodyRot),r=new Vec3(-f.z,0,f.x);
+            ModelPart[] limbs={model.rightArm,model.leftArm,model.rightLeg,model.leftLeg};
+            ModelPart[] overlays={model.rightSleeve,model.leftSleeve,model.rightPants,model.leftPants};
+            for(int i=0;i<4;i++){
+                Stretch s=tracks[i];float w=weights[i];
+                if(s==null||w<=.001f)continue;
+                straighten(limbs[i],overlays[i]);
+                Vec3 target=s.target();
+                if(s.rebound()){
+                    // A moving dodge is a body-relative spring, not a grapple to
+                    // an old world coordinate. Keep it local to the moving leg.
+                    Vec3 behind=s.direction().multiply(1,0,1).normalize();
+                    target=feet.add(behind.scale(.9)).add(0,.12,0);
+                }else if(i<2&&tracks[0]==tracks[1]){
+                    // Parallel palms meet the same area without overlapping.
+                    target=target.add(r.scale(i==0?.13:-.13));
+                }
+                stretch(limbs[i],feet,f,r,target,w,s.gear(),i>=2,s.rebound(),player.getScale());
             }
         }
-        // These are actual vanilla overlay parts; matching full transforms
-        // also keeps BendAttachments and all existing accessory anchors coherent.
         copy(model.jacket,model.body);copy(model.rightSleeve,model.rightArm);copy(model.leftSleeve,model.leftArm);
         copy(model.rightPants,model.rightLeg);copy(model.leftPants,model.leftLeg);
     }
@@ -80,20 +126,34 @@ public final class RubberLimbVisuals {
         double scale=Math.max(.1,entityScale);
         Vec3 root=feet.add(right.scale(-part.x/16d*scale)).add(forward.scale(-part.z/16d*scale)).add(0,(1.501-part.y/16d)*scale,0);
         Vec3 delta=target.subtract(root);
-        // Rebound stretches the leg behind the moving body, never back to an
-        // old world position after the player has traveled several blocks.
-        if(rebound&&delta.length()>2.0*scale)delta=delta.normalize().scale(2.0*scale);
+        if(rebound&&delta.length()>1.65*scale)delta=delta.normalize().scale(1.65*scale);
         double length=delta.length()/scale;
-        if(length<.05)return;
+        if(length<.05||!Double.isFinite(length))return;
         Vec3 n=delta.normalize();
         double x=-n.dot(right),y=-n.y,z=-n.dot(forward);
-        float pitch=(float)Math.asin(Math.clamp(z,-1,1)),roll=(float)Math.atan2(-x,y);
+        float pitch=(float)Math.atan2(z,Math.hypot(x,y)),roll=(float)Math.atan2(-x,y);
         part.xRot=blendAngle(w,part.xRot,pitch);
         part.yRot=blendAngle(w,part.yRot,0);
         part.zRot=blendAngle(w,part.zRot,roll);
-        float rest=leg?.75f:.625f;
-        part.yScale*=Mth.lerp(w,1,Math.max(.65f,(float)(length/rest)));
-        float bulk=gear==3?(leg?2.8f:3.1f):gear==4?1.30f:1;
-        part.xScale*=Mth.lerp(w,1,bulk);part.zScale*=Mth.lerp(w,1,bulk);
+        // Vanilla arm extends from -2 to +10 pixels about the shoulder.
+        // Scaling around its pivot alone creates a long piece behind the
+        // shoulder. Offset along the rotated axis so the proximal cap stays put.
+        float proximal=leg?0:2;
+        float oldScale=part.yScale;
+        float desired=(float)Math.clamp((length*16+proximal)/12,.65,70);
+        float newScale=Mth.lerp(w,oldScale,desired);
+        part.yScale=newScale;
+        float shift=proximal*(newScale-oldScale);
+        double sx=Math.sin(part.xRot),cx=Math.cos(part.xRot);
+        double sy=Math.sin(part.yRot),cy=Math.cos(part.yRot);
+        double sz=Math.sin(part.zRot),cz=Math.cos(part.zRot);
+        part.x+=(float)((cz*sy*sx-sz*cx)*shift);
+        part.y+=(float)((sz*sy*sx+cz*cx)*shift);
+        part.z+=(float)(cy*sx*shift);
+        // Inflate more gradually than extension; don't turn the whole arm
+        // into an oversized plank. Skin/overlay dimensions and UVs stay native.
+        float bulk=gear==3?(leg?1.9f:2.25f):gear==4?1.12f:1;
+        float swell=smooth(w);
+        part.xScale*=Mth.lerp(swell,1,bulk);part.zScale*=Mth.lerp(swell,1,bulk);
     }
 }
