@@ -150,6 +150,7 @@ final class Spellbook {
         extras.remove("blood_vitality_recover_at");
         extras.remove("blood_regeneration_at");
         extras.remove("blood_regeneration_fraction");
+        GumGumProgression.resetMastery(player);
         MagicCasting.prunePreset(player);
         MagicCasting.resetCooldowns(player);
         sync(player);
@@ -764,6 +765,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new MagicNetwork.FormColor(form.ordinal(), FormColors.get(player, form)));
         CompoundTag book = data(player);
+        GumGumProgression.refresh(player);
         EyeMagic.updateUnlocks(player, book);
         unlockFireTechniques(player, book);
         WindProgression.unlockAutomatic(player, book);

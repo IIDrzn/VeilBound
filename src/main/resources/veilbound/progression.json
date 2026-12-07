@@ -943,5 +943,83 @@
       "m5": 250,
       "interval_ticks": 600
     }
+  },
+  "gum_pistol": {
+    "objective": "HIT",
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "gum_gatling": {
+    "objective": "HIT",
+    "requires": [
+      "gum_pistol:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "gum_bazooka": {
+    "objective": "HIT",
+    "requires": [
+      "gum_gatling:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "gum_rocket": {
+    "objective": "CAST",
+    "requires": [
+      "gum_bazooka:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "rubber_rebound": {
+    "objective": "CAST",
+    "requires": [
+      "gum_rocket:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "gum_gears": {
+    "objective": "CONTROL_FORM",
+    "requires": [
+      "rubber_rebound:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "rubber_physiology": {
+    "objective": "DISCOVER"
   }
 }

@@ -24,12 +24,12 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 
 /** Four shared active bindings; one form binding; no Gear Fifth or Haki. */
 final class GumGumProgression {
-    private static final String KEY="gum_gum_stage",TRAINING="gum_gum_training";
-    private static final int[] GOALS={0,0,15,50,100};
+    private static final String KEY="gum_gum_stage";
+    private static final Spell[] PATH={Spell.GUM_PISTOL,Spell.GUM_GATLING,Spell.GUM_BAZOOKA,Spell.GUM_ROCKET,Spell.RUBBER_REBOUND,Spell.GUM_GEARS};
     private static final net.minecraft.resources.Identifier SPEED=MaxMod.id("gum_gear_speed");
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State {
-        final ServerLevel level;int gear=1;long expires,transition,lastCredit=-1000;
+        final ServerLevel level;int gear=1;long expires,transition;
         Pending pending;Followup follow;Rocket rocket;State(ServerLevel level){this.level=level;}
     }
     private record Rocket(Vec3 goal,long until,double speed){}
@@ -38,7 +38,40 @@ final class GumGumProgression {
     private GumGumProgression(){}
     static boolean unlocked(ServerPlayer player){return stage(player)>0;}
     static int stage(ServerPlayer p){return Math.clamp(ExtrasData.get(p).getIntOr(KEY,0),0,4);}
-    static boolean knows(ServerPlayer p,Spell spell){return unlocked(p)&&(spell!=Spell.GUM_GEARS||stage(p)>=2);}
+    static boolean knows(ServerPlayer p,Spell spell){
+        if(!unlocked(p)||!spell.gumGum())return false;
+        if(spell==Spell.GUM_GEARS)return stage(p)>=2;
+        // Preserve already acquired gears and their base arsenal on legacy saves.
+        if(stage(p)>=2||spell==Spell.RUBBER_PHYSIOLOGY)return true;
+        return prerequisites(p,spell);
+    }
+    private static boolean prerequisites(ServerPlayer p,Spell spell){
+        return TechniqueProgression.forSpell(spell).requirements().stream()
+            .allMatch(req->knows(p,req.spell())&&Spellbook.masteryCredits(p,req.spell())>=req.credits());
+    }
+    static void refresh(ServerPlayer p){
+        int old=stage(p);if(old==0)return;
+        int next=old;
+        if(next==1&&prerequisites(p,Spell.GUM_GEARS))next=2;
+        int mastery=Spellbook.masteryCredits(p,Spell.GUM_GEARS);
+        if(next==2&&mastery>=15)next=3;
+        if(next==3&&mastery>=50)next=4;
+        if(next>old){
+            ExtrasData.get(p).putInt(KEY,next);
+            for(int gear=old+1;gear<=next;gear++)p.sendSystemMessage(Component.literal("Gear "+gear+" unlocked."),false);
+        }
+        var book=Spellbook.data(p);
+        var announced=book.getCompoundOrEmpty("gum_gum_announced");
+        for(Spell spell:PATH)if(knows(p,spell)&&!announced.getBooleanOr(spell.id,false)){
+            announced.putBoolean(spell.id,true);
+            p.sendSystemMessage(Component.translatable("message.maxmod.learned",spell.nameText()),true);
+        }
+        book.put("gum_gum_announced",announced);
+    }
+    static void resetMastery(ServerPlayer p){
+        if(unlocked(p))ExtrasData.get(p).putInt(KEY,1);
+        clear(p);
+    }
     static boolean active(ServerPlayer p){return unlocked(p)&&(Spellbook.presetContains(p,Spell.GUM_PISTOL,Spell.GUM_GATLING,Spell.GUM_BAZOOKA,Spell.GUM_ROCKET,Spell.GUM_GEARS)||CombatControls.selected(p)==Spell.RUBBER_REBOUND);}
     static boolean begin(ServerPlayer player){
         if(unlocked(player))return false;
@@ -47,13 +80,13 @@ final class GumGumProgression {
         MatrixRecords.event(player,MatrixRecords.Kind.DISCOVERY,"gum_gum_fruit",1);
         Spellbook.sync(player);return true;
     }
-    static void debugUnlock(ServerPlayer p){ExtrasData.get(p).putInt(KEY,4);ExtrasData.get(p).putInt(TRAINING,100);}
+    static void debugUnlock(ServerPlayer p){ExtrasData.get(p).putInt(KEY,4);}
     private static State state(ServerPlayer p){
         var s=STATES.get(p);if(s==null||s.level!=p.level()){clear(p);s=new State(p.level());STATES.put(p,s);}return s;
     }
     static int gear(ServerPlayer p){var s=STATES.get(p);return s==null||s.level!=p.level()?1:s.gear;}
-    static void sync(ServerPlayer p){PacketDistributor.sendToPlayer(p,new MagicNetwork.GumStatus(p.getId(),stage(p),gear(p),ExtrasData.get(p).getIntOr(TRAINING,0)));}
-    private static void publish(ServerPlayer p){PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.GumStatus(p.getId(),stage(p),gear(p),ExtrasData.get(p).getIntOr(TRAINING,0)));}
+    static void sync(ServerPlayer p){PacketDistributor.sendToPlayer(p,new MagicNetwork.GumStatus(p.getId(),stage(p),gear(p),Spellbook.masteryCredits(p,Spell.GUM_GEARS)));}
+    private static void publish(ServerPlayer p){PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.GumStatus(p.getId(),stage(p),gear(p),Spellbook.masteryCredits(p,Spell.GUM_GEARS)));}
     static void tracking(PlayerEvent.StartTracking e){if(e.getEntity() instanceof ServerPlayer viewer&&e.getTarget() instanceof ServerPlayer p)PacketDistributor.sendToPlayer(viewer,new MagicNetwork.GumStatus(p.getId(),stage(p),gear(p),0));}
     private static boolean valid(ServerPlayer p){return p.isAlive()&&!p.isSpectator()&&!p.isPassenger()&&!p.isFallFlying()
         &&!p.isUnderWater()&&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p)&&!TemporalMagic.locked(p)&&!CombatFlow.stunned(p);}
@@ -80,12 +113,11 @@ final class GumGumProgression {
         int base=Spellbook.cooldown(p,spell);return Math.max(15,(int)(base*(gear(p)==2?.72:gear(p)==3?1.18:gear(p)==4?1.05:1)));
     }
     private static void credit(ServerPlayer p,Spell spell){
-        State s=state(p);long now=p.level().getGameTime();if(p.isCreative()||DimensionalGates.simulated(p)||TrainingDummy.practicing(p)||now-s.lastCredit<40)return;
-        s.lastCredit=now;int n=Math.min(100,ExtrasData.get(p).getIntOr(TRAINING,0)+1);
-        ExtrasData.get(p).putInt(TRAINING,n);int stage=stage(p),next=stage;
-        while(next<4&&n>=GOALS[next+1])next++;
-        if(next>stage){ExtrasData.get(p).putInt(KEY,next);p.sendSystemMessage(Component.literal("Gear "+next+" unlocked."),false);}
-        Spellbook.practice(p,spell);Spellbook.sync(p);publish(p);
+        if(p.isCreative()||p.isSpectator()||DimensionalGates.simulated(p)||TrainingDummy.practicing(p))return;
+        // Capture the current stage before practice() triggers a book sync.
+        int current=gear(p),unlocked=stage(p);
+        Spellbook.practice(p,spell);
+        if(current>=2&&current==unlocked)Spellbook.practice(p,Spell.GUM_GEARS);
     }
     private static double range(Spell spell,int gear){
         if(spell==Spell.GUM_ROCKET)return gear==2?40:gear==3?28:gear==4?48:32;
@@ -181,7 +213,8 @@ final class GumGumProgression {
         Vec3 at=p.position();
         p.setDeltaMovement(offset.normalize().scale(g==2?1.4:g==3?.85:g==4?1.55:1.1).add(0,g==4?.48:.22,0));p.hurtMarked=true;p.resetFallDistance();
         MagicNetwork.effect(p,MagicNetwork.Effect.GUM_LIMB,origin(p,2),at.subtract(dir.scale(1.3)),g*100+40);
-        CombatControls.completeAdvanced(p,Spell.RUBBER_REBOUND,offset);return true;
+        CombatControls.completeAdvanced(p,Spell.RUBBER_REBOUND,offset);
+        Spellbook.practice(p,Spell.RUBBER_REBOUND);return true;
     }
     static void tick(ServerPlayer p){
         State s=STATES.get(p);if(s==null)return;

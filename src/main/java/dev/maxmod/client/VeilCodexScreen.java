@@ -312,8 +312,12 @@ final class VeilCodexScreen extends MatrixScreen {
                 case BRINGER_LIGHT -> "After the first Mugetsu release, craft the Lost Badge and complete the Recovery Trial.";
                 case CRESCENT_FANG, FULLBRING_MANTLE -> "Use the Lost Badge after Recovery and defeat the Blade Trial swordsman.";
                 case CROSS_FANG -> "Defeat the Mantle Warden with Fullbring Mantle active. This also completes Spiritual Restoration.";
-                case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> "Eat a rare Gum-Gum Fruit found in shipwreck treasure. All four active bindings change with your gear.";
-                case GUM_GEARS -> "Earn 15 qualifying combat uses for Gear Second, 50 for Third, and 100 for Fourth. Tap to return to base; Shift + cast advances an unlocked gear.";
+                case GUM_PISTOL,RUBBER_PHYSIOLOGY -> "Eat a rare Gum-Gum Fruit found in shipwreck treasure.";
+                case GUM_GATLING -> "Unlocks automatically at Pistol M2.";
+                case GUM_BAZOOKA -> "Unlocks automatically at Gatling M2.";
+                case GUM_ROCKET -> "Unlocks automatically at Bazooka M3.";
+                case RUBBER_REBOUND -> "Unlocks automatically at Rocket M2. Successful rebound movement trains this technique.";
+                case GUM_GEARS -> "Unlocks Gear Second at Rubber Rebound M2. Gear Third requires form M2 in Gear Second; Gear Fourth requires form M3 in Gear Third. Tap to return to base; Shift + cast advances an unlocked gear.";
                 case INTANGIBILITY -> "Defeat a naturally spawned Rogue Ninja, then use its Uchiha Eye.";
                 case PHASE_DROP -> "Automatically unlocks at Intangibility M2.";
                 case KAMUI -> "Automatically unlocks at Phase Drop M2. Spend qualifying time in your personal Kamui room.";
@@ -456,6 +460,7 @@ final class VeilCodexScreen extends MatrixScreen {
     }
 
     static boolean hidden(boolean known, Spell spell) {
+        if(spell.gumGum())return false;
         return spell == Spell.BLACK_INFERNAL_MANIFESTATION || !known && !spell.hasScroll() && spell != Spell.FLAME_RESISTANCE && spell != Spell.INFERNAL_HEART
                 && spell != Spell.WIND_MOMENTUM && spell != Spell.AERODYNAMIC && spell != Spell.FEATHER_BODY && spell != Spell.JET_STREAM && spell != Spell.TEMPEST_SOVEREIGN && spell != Spell.ATMOSPHERIC_COLLAPSE && spell != Spell.WATER_VAPOR && spell != Spell.STEAM_ENGINE && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.PRIMORDIAL_TIDE && spell != Spell.OCEANIC_COLLAPSE && spell != Spell.MINERAL_AFFINITY
                 && spell != Spell.GEOLOGICAL_AFFINITY && spell != Spell.STONE_SKIN

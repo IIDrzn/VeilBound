@@ -1768,7 +1768,8 @@ public final class MagicClient {
     static String spellDescription(Spell spell) {
         if(spell.gumGum()){
             var status=localGum();int n=status==null?0:status.training(),unlocked=status==null?0:status.unlocked();
-            return spell.description+" | Gear "+unlocked+" unlocked. Training "+n+"/100. Gear 2: 15, Gear 3: 50, Gear 4: 100.";
+            if(spell==Spell.GUM_GEARS)return spell.description+" | Gear "+unlocked+" unlocked. Gear Third: form M2 (15); Fourth: form M3 (50). Train with your highest unlocked gear against hostile mobs.";
+            return spell.description;
         }
         var player = Minecraft.getInstance().player;
         return spell == Spell.DIVERGENT_FIST && player != null && Accessories.wearing(player, Accessories.MARK)
