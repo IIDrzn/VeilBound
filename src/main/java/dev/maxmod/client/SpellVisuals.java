@@ -258,7 +258,7 @@ public final class SpellVisuals {
             case COMBAT_LAUNCH, COMBAT_SLAM -> 10;
             case COMBAT_PURSUIT -> 7;
             case DODGE_KAGUNE -> 10;
-            case DODGE_CURSED_AURA -> 18;
+            case DODGE_CURSED_AURA -> Math.abs(visual.scale())<.75f?8:18;
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
@@ -789,8 +789,11 @@ public final class SpellVisuals {
                 Vec3 dir=caster.getViewVector(partial),at=caster.getPosition(partial).add(0,caster.getBbHeight()*.78,0).add(dir.scale(.66));
                 visual=new MagicNetwork.Visual(visual.effect(),at,at.add(dir),visual.source(),visual.scale());
             }
-            if(visual.effect()==MagicNetwork.Effect.DODGE_CURSED_AURA&&game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer){
-                Vec3 at=wearer.getPosition(partial);visual=new MagicNetwork.Visual(visual.effect(),at,at.add(0,wearer.getBbHeight(),0),visual.source(),visual.scale());
+            if(visual.effect()==MagicNetwork.Effect.DODGE_CURSED_AURA&&Math.abs(visual.scale())>=.75f){
+                if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)||!wearer.isAlive())continue;
+                if(wearer==game.player&&game.options.getCameraType().isFirstPerson())continue;
+                Vec3 at=wearer.getPosition(partial);
+                visual=new MagicNetwork.Visual(visual.effect(),at,at.add(0,wearer.getBbHeight(),0),visual.source(),visual.scale());
             }
             if (switch (visual.effect()) {
                 case ROSE_AURA, SAIYAN_AURA, SAIYAN_CHARGE, FINAL_EXPLOSION_CHARGE, LEGENDARY_AURA, LEGENDARY_RISE,
@@ -986,6 +989,7 @@ public final class SpellVisuals {
             case SUPER_PLANET -> 1;
             case KI_CHARGE -> 1-Mth.clamp((elapsed-3)/4,0,1);
             case ROSE_AURA -> 1-Mth.clamp((elapsed-8)/4,0,1);
+            case DODGE_CURSED_AURA -> Math.abs(effect.effect().scale())<.75f?1-Mth.clamp(elapsed/8,0,1):1-Mth.clamp((elapsed-10)/8,0,1);
             case DRAGON_SUMMON -> 1-Mth.clamp((elapsed-7)/3,0,1);
             case DRAGON_WISH -> 1-Mth.clamp((elapsed-24)/10,0,1);
             case CENTIPEDE_NEST_RIBS -> 1 - Mth.clamp((elapsed - 20) / 8, 0, 1);
@@ -1352,22 +1356,7 @@ public final class SpellVisuals {
                     previous=next;
                 }
             }
-            case DODGE_CURSED_AURA -> {
-                int dark=visual.scale()<0?0x34050e:0x061532,bright=visual.scale()<0?0xff263e:0x48baff;
-                double h=Math.max(1.6,start.distanceTo(end));
-                for(int i=0;i<18;i++){
-                    double angle=i*Math.TAU/18+time*.13;
-                    Vec3 radial=new Vec3(Math.cos(angle),0,Math.sin(angle));
-                    Vec3 prev=start.add(radial.scale(.43));
-                    for(int j=1;j<=12;j++){
-                        double u=j/12d,r=.46+.13*Math.sin(u*10+time*.6+i)-.23*u;
-                        Vec3 next=start.add(radial.scale(r)).add(0,u*h*1.4,0);
-                        strand(pose,out,prev,next,radial,.105*(1-u)+.012,.02,shade(dark,fade*.82f));
-                        strand(pose,out,prev,next,radial,.045*(1-u)+.006,.006,shade(bright,fade*.94f));
-                        prev=next;
-                    }
-                }
-            }
+            case DODGE_CURSED_AURA -> CursedAuraVisuals.draw(out,start,end,time,fade,visual.scale());
             case COMBAT_PURSUIT -> {
                 double t=Math.clamp(time/7f,0,1);
                 Vec3 travel=end.subtract(start);

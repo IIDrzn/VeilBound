@@ -683,9 +683,72 @@ vec4 roseSprite() {
 }
 #endif
 
+#ifdef CURSED_AURA
+// Procedural animated billboard artwork. No static texture frame or line mesh.
+// A continuously advected multiscale noise field forms the black ink contour
+// and the translucent cyan/crimson pressure inside it.
+float curseAuraHash(vec2 p){
+    return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+}
+float curseAuraNoise(vec2 p){
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+    return mix(mix(curseAuraHash(i),curseAuraHash(i+vec2(1,0)),f.x),
+               mix(curseAuraHash(i+vec2(0,1)),curseAuraHash(i+vec2(1,1)),f.x),f.y);
+}
+float curseAuraField(vec2 p){
+    return .57*curseAuraNoise(p)+.28*curseAuraNoise(p*2.17+vec2(3.4,9.1))
+         +.15*curseAuraNoise(p*4.31-vec2(7.2,1.8));
+}
+vec4 cursedAuraSprite(){
+    vec2 uv=surfaceUV;
+    float seed=surfaceColor.b*31.0;
+    float clock=GameTime*1800.0;
+    bool red=surfaceColor.r>.5, scrap=surfaceColor.g>.5;
+    vec2 p=vec2(uv.x*2.0-1.0,uv.y);
+    float broad=curseAuraField(vec2(p.x*3.5+seed,p.y*5.4-clock*.85));
+    float ragged=curseAuraField(vec2(p.x*16.0+seed,p.y*18.0-clock*1.7));
+    float fine=curseAuraField(vec2(p.x*43.0-seed,p.y*41.0-clock*2.2));
+    float field=texture(Sampler1,fract(vec2(p.x*1.8+seed,p.y*2.0-clock*.25))).r;
+    vec2 parallax=rayTravel(uv)*.045;
+    float depth=curseAuraField(vec2((p.x+parallax.x)*5.0+seed,(p.y+parallax.y)*7.0-clock*1.2));
+    float silhouette;
+    if(scrap){
+        vec2 q=(uv-.5)*2.0;
+        silhouette=1.0-length(q)*1.18+(ragged-.5)*.58+(fine-.5)*.13;
+    }else{
+        // Wide shoulder/torso envelope, rounded lower edge and irregular flame crest.
+        float taper=pow(max(0.0,sin(3.14159265*clamp((p.y+.02)/1.05,0.0,1.0))),.40);
+        float width=.77*taper*(.94+.12*sin(p.y*9.0+seed))+(broad-.5)*.34;
+        float sway=(broad-.5)*.24+.06*sin(p.y*8.0-clock+seed);
+        silhouette=width-abs(p.x+sway)+(ragged-.5)*.14+(fine-.5)*.055;
+        silhouette=min(silhouette,min(p.y-.02,.985-p.y)*3.0);
+    }
+    float aa=max(.009,fwidth(silhouette)*1.2);
+    float mask=smoothstep(-aa,aa,silhouette);
+    float edgeWidth=scrap?.19:.065+.025*ragged;
+    float ink=1.0-smoothstep(edgeWidth,edgeWidth+.025,silhouette);
+    float luminousBand=smoothstep(edgeWidth*.7,edgeWidth+.055,silhouette)
+                    *(1.0-smoothstep(edgeWidth+.065,edgeWidth+.23,silhouette));
+    float currents=smoothstep(.30,.82,broad*.36+depth*.34+field*.30);
+    vec3 pigment=red?vec3(.84,.014,.055):vec3(.025,.56,.78);
+    vec3 bright=red?vec3(1.0,.14,.25):vec3(.32,.97,1.0);
+    vec3 dark=red?vec3(.20,.005,.018):vec3(.006,.07,.12);
+    vec3 inkColor=vec3(.005,.007,.012);
+    vec3 rgb=mix(dark,pigment,.42+.58*currents);
+    rgb=mix(rgb,bright,luminousBand*.90+pow(currents,4.0)*.10);
+    rgb=mix(rgb,inkColor,ink*.99);
+    float alpha=mask*surfaceColor.a*mix(.24+.34*currents,.94, max(ink,luminousBand*.88));
+    if(scrap)alpha=mask*surfaceColor.a*mix(.78,.98,ink);
+    if(alpha<.012)discard;
+    return vec4(rgb,clamp(alpha,0.0,1.0));
+}
+#endif
+
 void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
-#ifdef ROSE_FLAME
+#ifdef CURSED_AURA
+    vec4 color = cursedAuraSprite();
+#elif defined(ROSE_FLAME)
     vec4 color = roseSprite();
 #elif defined(DIVERGENT_FIST)
     vec4 color = fistFlame(projected);

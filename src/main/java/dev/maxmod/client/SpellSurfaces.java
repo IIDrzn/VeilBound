@@ -24,7 +24,7 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 @EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
 enum SpellSurfaces {
     EMBER(PortalMaterials.FIRE), MAGMA(PortalMaterials.MAGMA), WATER(PortalMaterials.WATER), BASALT, CURRENT, LIGHTNING, SHADOW,
-    MUGETSU_WAVE(PortalMaterials.MUGETSU_WAVE), DIVINE(PortalMaterials.DIVINE), BLACK_KI_BASE(PortalMaterials.BLACK_KI_BASE), ROSE_FLAME(PortalMaterials.ROSE_FLAME), DIVINE_RIFT(PortalMaterials.DIVINE_RIFT),
+    MUGETSU_WAVE(PortalMaterials.MUGETSU_WAVE), DIVINE(PortalMaterials.DIVINE), BLACK_KI_BASE(PortalMaterials.BLACK_KI_BASE), ROSE_FLAME(PortalMaterials.ROSE_FLAME), CURSED_AURA(PortalMaterials.CURSED_AURA), DIVINE_RIFT(PortalMaterials.DIVINE_RIFT),
     HAKAI(PortalMaterials.HAKAI), GATE(PortalMaterials.GATE), CRYSTAL, CURSE, BLOOD(PortalMaterials.BLOOD), TIME, AETHER, STONE, WHITE(true);
 
     final RenderType layer;
@@ -96,7 +96,7 @@ enum SpellSurfaces {
             case HAKAI_IMPACT -> HAKAI;
             case BLACK_KI_BEAM -> visual.scale() < 0 ? BLACK_KI_BASE : DIVINE;
             case ROSE_AURA -> ROSE_FLAME;
-            case DODGE_CURSED_AURA -> CURSE;
+            case DODGE_CURSED_AURA -> CURSED_AURA;
             case DODGE_KAGUNE -> BLOOD;
             case GOD_SPLIT, DIVINE_SCYTHE -> DIVINE;
             case DIVINE_RIFT_FIELD -> DIVINE_RIFT;
