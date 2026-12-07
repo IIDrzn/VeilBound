@@ -31,6 +31,7 @@ public final class CombatAnimationLibrary {
     }
     static String status(){return status;}
     public static boolean eligible(Player p,FightingStyle style){
+        if(dev.maxmod.CombatMode.STYLES_VAULTED)return false;
         return p.getOffhandItem().isEmpty()&&(style.sword()?p.getMainHandItem().is(ItemTags.SWORDS):p.getMainHandItem().isEmpty());
     }
     static boolean heldBendEnabled(ModelPart limb){return BendAttachments.nativeBendAvailable();}

@@ -27,6 +27,8 @@ public final class CombatJointBends {
     }
     public static void after(PlayerModel model,AvatarRenderState state){
         HELD_BENDS.remove(state);
+        if(dev.maxmod.CombatMode.STYLES_VAULTED)return;
+        if(MagicClient.directionalDodge(state.id,state.partialTick)!=null)return;
         if(state.isInvisible||state.isSpectator||state.isFallFlying||state.isVisuallySwimming||state.isPassenger)return;
         var game=Minecraft.getInstance();
         if(game.level==null||!(game.level.getEntity(state.id) instanceof Player player)||!player.isAlive())return;

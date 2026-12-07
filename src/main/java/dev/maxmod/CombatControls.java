@@ -144,7 +144,7 @@ final class CombatControls {
     private static void publishDodgeVector(ServerPlayer p,Spell spell,Vec3 movement,float yaw){
         Vec3 forward=Vec3.directionFromRotation(0,yaw),right=new Vec3(-forward.z,0,forward.x);
         movement=movement.multiply(1,0,1).normalize();
-        int ticks=spell==Spell.FLASH_STEP?6:spell==Spell.SONIDO?7:spell==Spell.BRINGER_LIGHT?10:spell==Spell.HIRENKYAKU?12:spell==Spell.AEGIS_STEP?9:10;
+        int ticks=spell==Spell.FLASH_STEP?6:spell==Spell.SONIDO?7:spell==Spell.BRINGER_LIGHT?10:spell==Spell.HIRENKYAKU?12:spell==Spell.AEGIS_STEP?9:spell==Spell.KAGUNE_VAULT?18:10;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.DodgeMotion(p.getId(),spell==null?-1:spell.ordinal(),(float)movement.dot(forward),(float)movement.dot(right),ticks));
     }
     static void airPursuitUsed(ServerPlayer p){

@@ -84,6 +84,11 @@ abstract class PlayerRendererMixin {
                 &&MagicClient.gravityAxis(state.id)==null&&dev.maxmod.client.CombatAnimationLibrary.eligible(player,strike.style())){
             dev.maxmod.client.CursedComboAnimation.root(stack,strike,player.getMainArm());
         }
+        var directional=MagicClient.directionalDodge(state.id,state.partialTick);
+        if(directional!=null&&MagicClient.gravityAxis(state.id)==null){
+            dev.maxmod.client.DirectionalDodgePose.root(stack,directional);
+            return;
+        }
         float sink = MagicClient.shadowSink(state.id, state.partialTick);
         if (sink > 0) stack.translate(0, -1.08f * sink * sink, 0);
         float dodge = MagicClient.dodge(state.id, state.partialTick);

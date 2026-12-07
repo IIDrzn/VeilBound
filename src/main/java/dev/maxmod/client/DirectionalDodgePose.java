@@ -1,48 +1,59 @@
 package dev.maxmod.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.maxmod.Spell;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 
-/** Server-confirmed movement vector, sampled as a smooth local-space dodge pose. */
+/** Keep the vanilla skeleton and all its attachment pivots intact. Directional
+ * lean is applied to the complete avatar, not to the torso in isolation. */
 public final class DirectionalDodgePose {
     private DirectionalDodgePose(){}
-    private static void part(ModelPart p,float x,float y,float z,float w){
-        p.xRot=Mth.lerp(w,p.xRot,x);p.yRot=Mth.lerp(w,p.yRot,y);p.zRot=Mth.lerp(w,p.zRot,z);
+    private record Profile(float pitch,float roll,float arm,float stride,float tuck){}
+    private static Profile profile(Spell spell){
+        if(spell==null)return new Profile(13,14,.35f,.34f,.16f);
+        return switch(spell){
+            case FLASH_STEP -> new Profile(19,16,.48f,.28f,.10f);
+            case SONIDO -> new Profile(11,20,.32f,.30f,.22f);
+            case BRINGER_LIGHT -> new Profile(13,15,.34f,.42f,.22f);
+            case HIRENKYAKU -> new Profile(6,7,.20f,.12f,.03f);
+            case AEGIS_STEP -> new Profile(8,9,.25f,.20f,.14f);
+            case SUBSTITUTION -> new Profile(12,14,.35f,.30f,.18f);
+            case WIND_STEP -> new Profile(8,10,.24f,.15f,.08f);
+            case LIGHTNING_FLICKER -> new Profile(22,17,.52f,.30f,.12f);
+            case KI_BURST_STEP -> new Profile(24,10,.48f,.15f,.04f);
+            case KAGUNE_VAULT -> new Profile(10,13,.30f,.34f,.28f);
+            case CURSED_REINFORCEMENT_STEP -> new Profile(11,11,.35f,.24f,.18f);
+            case SHADOW_STEP -> new Profile(17,15,.36f,.28f,.22f);
+            case GRAVITY_SHIFT -> new Profile(5,11,.20f,.10f,.06f);
+            default -> new Profile(13,14,.35f,.34f,.16f);
+        };
     }
-    public static void apply(Player p,MagicClient.DirectionalDodge d,ModelPart body,ModelPart head,
+    public static void root(PoseStack stack,MagicClient.DirectionalDodge d){
+        var p=profile(Spell.byIndex(d.spell()));float w=d.weight();
+        stack.translate(0,.82,0);
+        stack.mulPose(Axis.XP.rotationDegrees(-p.pitch()*d.forward()*w));
+        stack.mulPose(Axis.ZP.rotationDegrees(p.roll()*d.right()*w));
+        stack.translate(0,-.82,0);
+    }
+    public static void apply(Player player,MagicClient.DirectionalDodge d,ModelPart body,ModelPart head,
             ModelPart right,ModelPart left,ModelPart rightLeg,ModelPart leftLeg){
-        float f=d.forward(),r=d.right(),t=d.progress(),w=d.weight();
-        Spell spell=Spell.byIndex(d.spell());
-        float lean=.55f,roll=.52f,turn=.36f,arm=.9f,knee=.70f;
-        if(spell==Spell.FLASH_STEP){lean=.82f;roll=.70f;turn=.50f;arm=1.05f;knee=.38f;}
-        else if(spell==Spell.SONIDO){lean=.34f;roll=.85f;turn=.22f;arm=.55f;knee=.95f;}
-        else if(spell==Spell.BRINGER_LIGHT){lean=.40f;roll=.76f;turn=.60f;arm=-.50f;knee=1.12f;}
-        else if(spell==Spell.HIRENKYAKU){lean=.16f;roll=.30f;turn=.20f;arm=-.20f;knee=.30f;}
-        else if(spell==Spell.AEGIS_STEP){lean=.25f;roll=.32f;turn=.30f;arm=-1.15f;knee=.62f;}
-        else if(spell==Spell.SUBSTITUTION){lean=.42f;roll=.80f;turn=.65f;arm=-.70f;knee=.92f;}
-        else if(spell==Spell.WIND_STEP){lean=.19f;roll=.44f;turn=.20f;arm=-.25f;knee=.32f;}
-        else if(spell==Spell.LIGHTNING_FLICKER){lean=.95f;roll=.72f;turn=.42f;arm=1.1f;knee=.65f;}
-        else if(spell==Spell.KI_BURST_STEP){lean=1.02f;roll=.40f;turn=.28f;arm=.92f;knee=.22f;}
-        else if(spell==Spell.KAGUNE_VAULT){lean=.30f;roll=.80f;turn=.42f;arm=-.52f;knee=1.28f;}
-        else if(spell==Spell.CURSED_REINFORCEMENT_STEP){lean=.48f;roll=.42f;turn=.22f;arm=-1.1f;knee=.72f;}
-        else if(spell==Spell.SHADOW_STEP){lean=.78f;roll=.65f;turn=.55f;arm=-.8f;knee=1.15f;}
-        else if(spell==Spell.GRAVITY_SHIFT){lean=.12f;roll=.56f;turn=.38f;arm=-.32f;knee=.18f;}
-        float stride=(float)Math.sin(Math.PI*t),back=Math.max(0,-f);
-        part(body,lean*f-.15f*back,-turn*r,-roll*r,w);
-        part(head,-.24f*f,turn*r*.35f,roll*r*.33f,w);
-        if(spell==Spell.HIRENKYAKU){
-            part(right,arm,-.25f,.72f+.18f*r,w);part(left,arm,.25f,-.72f+.18f*r,w);
-        }else if(spell==Spell.AEGIS_STEP){
-            ModelPart main=p.getMainArm()==HumanoidArm.RIGHT?right:left,off=main==right?left:right;
-            float side=main==right?1:-1;
-            part(main,-1.08f,-.36f*side,.18f*side,w);part(off,-1.42f,.28f*side,-.36f*side,w);
-        }else{
-            part(right,arm*f-.45f*back+.38f*r,-.28f*r,.22f+.48f*r,w);
-            part(left,arm*f-.45f*back-.38f*r,-.28f*r,-.22f+.48f*r,w);
-        }
-        part(rightLeg,-knee*(.48f+.45f*f+.30f*r)*stride,.16f*r,.25f*r,w);
-        part(leftLeg,-knee*(.48f-.45f*f-.30f*r)*stride,.16f*r,.25f*r,w);
+        // Never change part position, scale, or torso/head rotation. The renderer
+        // owns the coherent root lean; the vanilla player model owns its pivots.
+        Spell spell=Spell.byIndex(d.spell());var p=profile(spell);
+        float f=d.forward(),r=d.right(),w=d.weight();
+        float a=p.arm(),s=p.stride(),t=p.tuck();
+        float targetRight=spell==Spell.AEGIS_STEP?-.85f:a*f-.20f*r;
+        float targetLeft=spell==Spell.AEGIS_STEP?-1.02f:a*f+.20f*r;
+        right.xRot=Mth.lerp(w,right.xRot,targetRight);
+        left.xRot=Mth.lerp(w,left.xRot,targetLeft);
+        right.zRot=Mth.lerp(w,right.zRot,.12f+.16f*r);
+        left.zRot=Mth.lerp(w,left.zRot,-.12f+.16f*r);
+        rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,-t-s*f*.65f-s*r*.35f);
+        leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,-t+s*f*.65f+s*r*.35f);
+        rightLeg.zRot=Mth.lerp(w,rightLeg.zRot,.06f+.13f*r);
+        leftLeg.zRot=Mth.lerp(w,leftLeg.zRot,-.06f+.13f*r);
     }
 }

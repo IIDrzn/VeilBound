@@ -605,6 +605,7 @@ public final class MagicClient {
         for(int i=0;i<STYLE_XP.length;i++)STYLE_XP[i]=Math.clamp(xp[i],0,1000);
     }
     public static void receive(MagicNetwork.StyleStrike strike){
+        if(dev.maxmod.CombatMode.STYLES_VAULTED)return;
         var game=Minecraft.getInstance();updateLevel(game);if(game.level==null)return;
         double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var old=STYLE_ANIMATIONS.get(strike.entityId());
@@ -645,6 +646,7 @@ public final class MagicClient {
         return weight;
     }
     public static StylePose stylePose(int id,float partial){
+        if(dev.maxmod.CombatMode.STYLES_VAULTED)return null;
         var level=Minecraft.getInstance().level;
         var pose=STYLE_ANIMATIONS.get(id);
         if(level==null||pose==null)return null;
@@ -673,7 +675,8 @@ public final class MagicClient {
         var level=Minecraft.getInstance().level;var d=DODGE_MOTIONS.get(id);if(level==null||d==null)return null;
         float t=(float)((level.getGameTime()+partial-d.start())/d.ticks());
         if(t>=1){DODGE_MOTIONS.remove(id);return null;}
-        t=Math.clamp(t,0,1);float w=(float)Math.sin(Math.PI*Math.clamp(t/.9f+.10f,0,1));
+        t=Math.clamp(t,0,1);float in=Math.clamp(t/.20f,0,1),out=Math.clamp((1-t)/.35f,0,1);
+        float w=in*in*(3-2*in)*out*out*(3-2*out);
         return new DirectionalDodge(d.spell(),d.forward(),d.right(),t,w);
     }
     private static final java.util.Map<Integer, Dodge> DODGES = new java.util.HashMap<>();

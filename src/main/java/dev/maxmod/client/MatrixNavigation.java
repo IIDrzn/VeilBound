@@ -54,6 +54,7 @@ final class MatrixNavigation {
 
     void show(Section section) {
         if(!MagicClient.starterUnlocked())return;
+        if(dev.maxmod.CombatMode.STYLES_VAULTED&&section==Section.FIGHTING_STYLE)section=Section.TECHNIQUES;
         var minecraft = Minecraft.getInstance();
         var page = screens.computeIfAbsent(section, this::create);
         if (minecraft.gui.screen() != page) {

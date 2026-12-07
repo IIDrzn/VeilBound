@@ -17,6 +17,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** One server-timed native attack per accepted action, preserving vanilla/passive listeners. */
 final class FightingStyles {
     private static final String KEY="fighting_style";
+    private record NativeHit(ServerLevel level,LivingEntity target,long tick,String route){}
+    private static final Map<ServerPlayer,NativeHit> NATIVE_HITS=new WeakHashMap<>();
     private static final int BUFFER=6,CHAIN_WINDOW=22;
     private record LastHit(ServerPlayer attacker,long tick){}
     private static final Map<LivingEntity,LastHit> LAST_HIT=new WeakHashMap<>();
@@ -44,6 +46,7 @@ final class FightingStyles {
         PacketDistributor.sendToPlayer(p,new MagicNetwork.StyleSelection(selected(p).id,CombatMastery.xp(p,FightingStyle.UNARMED),CombatMastery.xp(p,FightingStyle.CURSED_ENERGY),CombatMastery.xp(p,FightingStyle.GHOUL),CombatMastery.xp(p,FightingStyle.SWORDSMANSHIP)));
     }
     static void select(ServerPlayer p,String id){
+        if(CombatMode.STYLES_VAULTED)return;
         var style=FightingStyle.byId(id);
         if(style==null||!p.isAlive())return;
         if(selected(p)!=style){interrupt(p);Spellbook.data(p).putString(KEY,style.id);}
@@ -81,6 +84,7 @@ final class FightingStyles {
     static void gate(AttackEntityEvent e){
         if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target))return;
         if(CombatFlow.stunned(p)){e.setCanceled(true);return;}
+        if(CombatMode.STYLES_VAULTED)return;
         if(!eligible(p)){
             var prior=STATES.get(p);
             if(prior!=null&&prior.level==p.level()&&p.level().getGameTime()<prior.readyAt)e.setCanceled(true);
@@ -98,6 +102,7 @@ final class FightingStyles {
         }
     }
     static void accepted(AttackEntityEvent e){
+        if(CombatMode.STYLES_VAULTED){nativeAttack(e);return;}
         if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target)
                 ||!ready(p)||!reachable(p,target))return;
         if(impacting(p))return;
@@ -128,20 +133,53 @@ final class FightingStyles {
         e.setCanceled(true);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),style.id,step,duration));
     }
+    /** Observe native melee without canceling, replaying, or changing its timing/damage. */
+    private static void nativeAttack(AttackEntityEvent e){
+        if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target))return;
+        NATIVE_HITS.remove(p);
+        if(!reachable(p,target)||!hybridReady(p))return;
+        String route=CombatFlow.airRoute(p,target,p.isShiftKeyDown());
+        if(route==null&&p.isShiftKeyDown()&&p.onGround()&&p.getAttackStrengthScale(.5f)>=.85f)route="launcher";
+        NATIVE_HITS.put(p,new NativeHit(p.level(),target,p.level().getGameTime(),route));
+    }
+    private static boolean hybridReady(ServerPlayer p){
+        return CombatControls.valid(p)&&!p.isPassenger()&&!p.isFallFlying()&&!p.isUsingItem()
+                &&!p.isInWater()&&!CombatControls.guarding(p)&&!Fullbring.sealed(p)
+                &&!GravityMagic.infinity(p)&&!CurtainVeils.noMagic(p)&&MagicCasting.relicAvailable(p);
+    }
+    private static void nativeLanded(LivingDamageEvent.Post e){
+        if(e.getInflictedDamage()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)
+                ||!e.getSource().is(DamageTypes.PLAYER_ATTACK))return;
+        var n=NATIVE_HITS.get(p);
+        if(n==null||n.level()!=p.level()||n.target()!=e.getEntity()||n.tick()!=p.level().getGameTime())return;
+        NATIVE_HITS.remove(p);
+        OPPONENTS.put(p,new Opponent(e.getEntity(),p.level().getGameTime()));
+        if(n.route()==null)return;
+        switch(n.route()){
+            case "launcher" -> CombatFlow.landed(p,e.getEntity(),"launcher",12);
+            case "air_one" -> CombatFlow.landed(p,e.getEntity(),"air",8);
+            case "air_two" -> CombatFlow.landed(p,e.getEntity(),"air",9);
+            case "air_finish" -> CombatFlow.landed(p,e.getEntity(),"slam",12);
+            default -> {}
+        }
+    }
     private static long nextAttack(State s,long now){
         // Only confirmed hits open a combo cancel. Whiffs pay full recovery.
         return s.chainUntil>now&&s.impactAt<0?Math.min(s.readyAt,s.comboAt):s.readyAt;
     }
     static boolean canDefend(ServerPlayer p){
+        if(CombatMode.STYLES_VAULTED)return true;
         var s=STATES.get(p);return s==null||s.level!=p.level()||!s.animated||p.level().getGameTime()>=s.defenseAt;
     }
     static boolean bufferPursuit(ServerPlayer p){
+        if(CombatMode.STYLES_VAULTED)return false;
         var s=STATES.get(p);long now=p.level().getGameTime();
         if(s==null||s.level!=p.level()||s.active==null||s.impactAt<now||s.impactAt-now>6
                 ||!CombatClips.get(s.active,s.step).route().equals("launcher"))return false;
         s.pursuitBufferedUntil=s.impactAt+9;return true;
     }
     static boolean pursue(ServerPlayer p){
+        if(CombatMode.STYLES_VAULTED)return hybridReady(p)&&CombatFlow.pursue(p);
         if(!ready(p)||!canDefend(p)||!CombatFlow.pursue(p))return false;
         State s=state(p);long now=p.level().getGameTime();FightingStyle style=selected(p);
         int step=style.route("pursuit"),ticks=style.recovery(step);
@@ -154,6 +192,7 @@ final class FightingStyles {
         int slot=style.route(route);return slot>=0&&level>=CombatClips.get(style,slot).mastery();
     }
     static void damage(LivingIncomingDamageEvent e){
+        if(CombatMode.STYLES_VAULTED)return;
         if(e.isCanceled()||e.getAmount()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)
                 ||!e.getSource().is(DamageTypes.PLAYER_ATTACK))return;
         State s=STATES.get(p);
@@ -163,6 +202,7 @@ final class FightingStyles {
         e.setAmount(e.getAmount()*s.active.multiplier(s.step)*CombatFlow.damageScale(p,e.getEntity()));
     }
     static void landed(LivingDamageEvent.Post e){
+        if(CombatMode.STYLES_VAULTED){nativeLanded(e);return;}
         if(e.getInflictedDamage()<=0)return;
         LAST_HIT.remove(e.getEntity());
         if(!(e.getSource().getDirectEntity() instanceof ServerPlayer p))return;
@@ -213,6 +253,7 @@ final class FightingStyles {
         // Do not reset recovery: guard/dodge cannot bypass attack cadence.
     }
     static void tick(ServerPlayer p){
+        if(CombatMode.STYLES_VAULTED){var n=NATIVE_HITS.get(p);if(n!=null&&(n.level()!=p.level()||n.tick()<p.level().getGameTime()))NATIVE_HITS.remove(p);return;}
         State s=STATES.get(p);
         if(s==null)return;
         if(s.level!=p.level()||!p.isAlive()){STATES.remove(p);return;}
@@ -247,6 +288,6 @@ final class FightingStyles {
         try{p.attack(target);}finally{s.bufferReplay=false;}
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
-        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);OPPONENTS.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}
+        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);NATIVE_HITS.remove(p);OPPONENTS.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}
     }
 }

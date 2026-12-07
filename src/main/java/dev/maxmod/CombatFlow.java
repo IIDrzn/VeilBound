@@ -90,13 +90,14 @@ public final class CombatFlow {
         var r=REACTIONS.get(target);if(r==null||r.level!=p.level()||!r.owner.equals(p.getUUID())||(!stunned(target)&&!suspended(target)))return 1;
         return Math.max(.50f,1-.12f*r.hits);
     }
-    static void landed(ServerPlayer p,LivingEntity target,CombatClips.Clip clip){
+    static void landed(ServerPlayer p,LivingEntity target,CombatClips.Clip clip){landed(p,target,clip.reaction(),clip.stun());}
+    static void landed(ServerPlayer p,LivingEntity target,String type,int stun){
         if(!valid(p,target)||target.isDeadOrDying())return;
         long now=p.level().getGameTime();
         if(now<ESCAPE_UNTIL.getOrDefault(target,Long.MIN_VALUE))return;
         boolean guarded=target instanceof ServerPlayer defender&&CombatControls.blocksFrom(defender,p.position());
         if(guarded&&CombatControls.perfectGuard((ServerPlayer)target))return;
-        String type=clip.reaction();int kind=switch(type){case "launcher"->LAUNCH;case "air"->AIR;case "slam"->SLAM;case "heavy"->HEAVY;case "none"->0;default->LIGHT;};
+        int kind=switch(type){case "launcher"->LAUNCH;case "air"->AIR;case "slam"->SLAM;case "heavy"->HEAVY;case "none"->0;default->LIGHT;};
         if(kind==0)return;
         // Confirmed hits against airborne targets refresh suspension, rather than relaunching them.
         if(!target.onGround()&&(kind==LIGHT||kind==HEAVY))kind=AIR;
@@ -112,7 +113,7 @@ public final class CombatFlow {
         var r=same?old:new Reaction(p.level(),p.getUUID(),now);
         if(old!=null&&!same&&now<Math.max(old.until,old.floatUntil))return; // no multi-attacker stun extensions
         int limit=(kind==LAUNCH||kind==AIR||kind==SLAM)?MAX_AIR:MAX_STUN;
-        int duration=Math.min(clip.stun(),Math.max(1,limit-(int)(now-r.started)));
+        int duration=Math.min(stun,Math.max(1,limit-(int)(now-r.started)));
         if(r.hits>=5||now>=r.started+limit){endReaction(target,r,now);ESCAPE_UNTIL.put(target,now+ESCAPE);release(p);return;}
         Vec3 away=target.position().subtract(p.position()).multiply(1,0,1).normalize();
         if(away.lengthSqr()<.01)away=p.getLookAngle().multiply(1,0,1).normalize();

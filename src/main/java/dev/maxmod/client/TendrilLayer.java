@@ -54,7 +54,10 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (game.level == null) return;
         var active = MagicClient.tendrils(player.id);
         var form = active == null ? MagicClient.retractingTendrils(player.id) : active;
-        if (form == null || player.isInvisible || player.isSpectator) return;
+        if (player.isInvisible || player.isSpectator) return;
+        var dodge=MagicClient.directionalDodge(player.id,player.partialTick);
+        boolean vault=dodge!=null&&dodge.spell()==dev.maxmod.Spell.KAGUNE_VAULT.ordinal();
+        if(form==null&&!vault)return;
         if (active != null && form.evolved()) {
             stack.pushPose();
             getParentModel().head.translateAndRotate(stack);
@@ -66,6 +69,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             });
             stack.popPose();
         }
+        if(vault){submitVault(stack,collector,light,dodge,form!=null&&!form.water());return;}
         long tick = game.level.getGameTime();
         float partialTick = game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float now = ((float) (tick % 24000) + partialTick) * dev.maxmod.BloodVitality.animationSpeed();
@@ -199,6 +203,35 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
 
     private static float pulse(float elapsed, float duration) {
         return elapsed >= 0 && elapsed < duration ? Mth.sin(elapsed / duration * Mth.PI) : 0;
+    }
+
+    /** Reuse the four ordinary kagune meshes and their actual back roots.
+     * Local positive Z and X point opposite the forward/right dodge axes. */
+    private void submitVault(PoseStack stack,SubmitNodeCollector collector,int light,MagicClient.DirectionalDodge d,boolean alreadyManifested){
+        float t=d.progress();
+        float reveal=alreadyManifested?1:Math.clamp(Math.min(t/.18f,(1-t)/.32f),0,1);
+        reveal=reveal*reveal*(3-2*reveal);
+        float push=(float)Math.sin(Math.PI*Math.clamp(t/.78f,0,1));
+        Vec3[][] limbs=new Vec3[4][];
+        for(int i=0;i<4;i++){
+            boolean upper=i<2;int side=i%2==0?-1:1;
+            Vec3[] points=idle(side,upper,t*15+i*5);
+            Vec3 origin=points[0];
+            for(int j=1;j<points.length;j++){
+                double u=j/(double)(points.length-1);
+                Vec3 spring=origin.add(side*(.16+.66*u),1.65*u,
+                    .24*Math.sin(Math.PI*u)).add(d.right()*2.0*u,0,d.forward()*2.0*u);
+                points[j]=origin.lerp(points[j].lerp(spring,push),reveal);
+            }
+            limbs[i]=points;
+        }
+        final float width=Math.max(.02f,reveal);
+        stack.pushPose();
+        getParentModel().body.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,bloodMaterial(),(pose,vertices)->{
+            for(Vec3[] points:limbs)tube(pose,vertices,points,width,false,light,false);
+        });
+        stack.popPose();
     }
 
     private static Vec3 root(int side, boolean upper) {

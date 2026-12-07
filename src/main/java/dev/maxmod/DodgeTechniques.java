@@ -123,8 +123,7 @@ final class DodgeTechniques {
             }
             case KAGUNE_VAULT -> {
                 if(!boost(p,spell,dir.add(0,.36,0),1.15,3.8))return false;
-                Vec3 root=from.add(0,.92,0),tip=root.subtract(dir.scale(2.0)).add(0,-.83,0);
-                MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,root,tip,1);
+                // DodgeMotion drives the existing four-tendril player render layer.
             }
             case CURSED_REINFORCEMENT_STEP -> {
                 if(!blink(p,spell,dir,2.8,MagicNetwork.Effect.COMBAT_PURSUIT,1))return false;

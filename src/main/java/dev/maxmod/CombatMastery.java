@@ -29,6 +29,7 @@ public final class CombatMastery {
         book.put(KEY,tag);FightingStyles.sync(p);
     }
     static void grant(ServerPlayer p,FightingStyle style,int amount){
+        if(CombatMode.STYLES_VAULTED)return;
         if(p.isCreative()||p.isSpectator()||amount<=0)return;
         int old=xp(p,style),next=Math.min(1000,old+amount);if(next==old)return;
         var book=Spellbook.data(p);var tag=book.getCompoundOrEmpty(KEY);tag.putInt(style.id,next);book.put(KEY,tag);
