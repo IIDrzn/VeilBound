@@ -193,17 +193,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
         handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain, player.ageInTicks, charge);
         boolean cursed = MagicClient.heian(player.id)>.35f||AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
-        if(MagicClient.heian(player.id)>.35f&&flame){
-            for(ModelPart arm:new ModelPart[]{model.rightArm,model.leftArm}){
-                var a=AccessoryLayer.upperArm(arm,false);
-                stack.pushPose();arm.translateAndRotate(stack);
-                heianWrist(stack,collector,a.elbow(),a.hand(),player.ageInTicks+(arm==model.rightArm?0:3),a.half()<.11);
-                stack.popPose();
-            }
-        }else{
-            fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind);
-            fist(stack, collector, model.leftArm, player.ageInTicks + 3, false, cursed, flame, wind);
-        }
+        fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind);
+        fist(stack, collector, model.leftArm, player.ageInTicks + 3, false, cursed, flame, wind);
     }
 
     public static void firstPerson(PoseStack stack, SubmitNodeCollector collector, ModelPart arm) {

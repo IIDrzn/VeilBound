@@ -18,7 +18,13 @@ final class InnerWorldCity {
         var marker=center.below(4);
         var version=center.below(5);
         var cityVersion=center.below(6);
-        if(level.getBlockState(cityVersion).is(Blocks.LODESTONE))return;
+        var parallelVersion=center.below(7);
+        if(level.getBlockState(parallelVersion).is(Blocks.LODESTONE))return;
+        if(level.getBlockState(cityVersion).is(Blocks.LODESTONE)){
+            sideways(level,center,-40,14,-30,12,13,80,true,hollow,true);
+            sideways(level,center,-47,22,22,15,16,92,true,hollow,true);
+            sideways(level,center,-45,36,-49,14,14,86,true,hollow,true);
+        }else{
         if(level.getBlockState(marker).is(Blocks.LODESTONE)){
             tower(level,center,-25,-19,8,3,11,43,hollow,-1);
             tower(level,center,-15,-28,3,7,13,32,hollow,-1);
@@ -38,6 +44,7 @@ final class InnerWorldCity {
             if(level.getBlockState(version).is(Blocks.CRYING_OBSIDIAN))clearSlabCity(level,center,hollow);
             else clearOriginalFloor(level,center,hollow);
         }
+        }
         // The encounter surface is itself the facade of a sideways skyscraper.
         sideways(level,center,-9,-13,-37,19,13,75,false,hollow);
         sideways(level,center,-28,-13,-34,17,13,69,false,hollow);
@@ -45,9 +52,9 @@ final class InnerWorldCity {
         // Opposite banks, suspended buildings and crossed axes; full cross-sections, not slabs.
         sideways(level,center,-48,-7,-39,14,16,78,false,hollow);
         sideways(level,center,35,-7,-40,14,16,80,false,hollow);
-        sideways(level,center,-40,14,-30,12,13,80,true,hollow);
-        sideways(level,center,-47,22,22,15,16,92,true,hollow);
-        sideways(level,center,-45,36,-49,14,14,86,true,hollow);
+        sideways(level,center,-16,14,-40,12,13,80,false,hollow);
+        sideways(level,center,4,22,-47,15,16,92,false,hollow);
+        sideways(level,center,-7,36,-45,14,14,86,false,hollow);
         sideways(level,center,-34,17,-50,13,13,85,false,hollow);
         sideways(level,center,24,32,-46,13,12,78,false,hollow);
         // Narrow windowsill bridges connect walkable facades without a separate arena slab.
@@ -58,9 +65,13 @@ final class InnerWorldCity {
         level.setBlock(marker,Blocks.LODESTONE.defaultBlockState(),FLAGS);
         level.setBlock(version,Blocks.CRYING_OBSIDIAN.defaultBlockState(),FLAGS);
         level.setBlock(cityVersion,Blocks.LODESTONE.defaultBlockState(),FLAGS);
+        level.setBlock(parallelVersion,Blocks.LODESTONE.defaultBlockState(),FLAGS);
     }
     // Local tower coordinates: floor is the long axis, width and depth form a real rectangular tower volume.
     private static void sideways(ServerLevel level,BlockPos c,int x0,int y0,int z0,int width,int depth,int length,boolean acrossX,boolean hollow){
+        sideways(level,c,x0,y0,z0,width,depth,length,acrossX,hollow,false);
+    }
+    private static void sideways(ServerLevel level,BlockPos c,int x0,int y0,int z0,int width,int depth,int length,boolean acrossX,boolean hollow,boolean remove){
         Block frame=hollow?Blocks.POLISHED_BLACKSTONE:Blocks.DYED_TERRACOTTA.blue();
         Block glass=hollow?Blocks.TINTED_GLASS:Blocks.STAINED_GLASS.blue();
         Block mullion=hollow?Blocks.POLISHED_DEEPSLATE:Blocks.POLISHED_ANDESITE;
@@ -75,7 +86,7 @@ final class InnerWorldCity {
             Block block=backing&&!edge&&!cap?frame:cap||corner||floor%5==0?frame:
                 structural?mullion:edge?glass:frame;
             int xx=x0+(acrossX?floor:w),zz=z0+(acrossX?w:floor);
-            place(level,c,xx,y0+d,zz,block);
+            if(remove)clear(level,c,xx,y0+d,zz,block);else place(level,c,xx,y0+d,zz,block);
         }
     }
     private static void clearSlabCity(ServerLevel level,BlockPos c,boolean hollow){

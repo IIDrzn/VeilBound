@@ -196,10 +196,6 @@ final class CursedMagic {
                 .xRot((player.getRandom().nextFloat() - .5f) * .95f);
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_CLEAVE:MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
                 Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?4.5f:1));
-        if(supreme){
-            BlockPos foot=target.blockPosition().below();
-            if(!player.level().getBlockState(foot).isAir())surfaceCleave(player,foot,new Vec3(0,1,0),target);
-        }
         if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.CLEAVE);
         DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
     }

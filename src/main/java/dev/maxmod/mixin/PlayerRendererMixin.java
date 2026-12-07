@@ -38,7 +38,7 @@ abstract class PlayerRendererMixin {
             dev.maxmod.client.RubberLimbVisuals.restoreHand(outer);
             var local=net.minecraft.client.Minecraft.getInstance().player;
             boolean heian=local!=null&&MagicClient.heian(local.getId())>.35f;
-            arm.skipDraw=heian;outer.skipDraw=heian;
+            arm.skipDraw=false;outer.skipDraw=false;
         }
     }
     @Inject(method = "renderHand", at = @At("TAIL"))

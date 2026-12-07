@@ -26,8 +26,6 @@ abstract class PlayerJointBendMixin {
         dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;
         boolean heian=dev.maxmod.client.MagicClient.heian(state.id)>.35f;
-        model.body.skipDraw=heian;model.jacket.skipDraw=heian;
-        model.rightArm.skipDraw=heian;model.leftArm.skipDraw=heian;
-        model.rightSleeve.skipDraw=heian;model.leftSleeve.skipDraw=heian;
+        // Preserve native skin, sleeves, jacket and item anchors during Heian.
     }
 }

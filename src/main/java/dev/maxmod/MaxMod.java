@@ -509,6 +509,12 @@ public final class MaxMod {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, HollowBalance.VISUALS, "veilbound-hollow-visuals.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, CurseBalance.VISUALS, "veilbound-curse-visuals.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, BloodVitality.VISUALS, "veilbound-blood-visuals.toml");
+        for(var register:java.util.List.<DeferredRegister<?>>of(BLOCKS,ITEMS,EFFECTS,ENTITIES,STRUCTURES,SOUNDS,BLOCK_ENTITIES,CREATIVE_TABS,Accessories.TYPES,MatrixStorage.TYPES)){
+            for(var entry:register.getEntries()){
+                var original=entry.getId();
+                register.addAlias(Identifier.fromNamespaceAndPath("veil",original.getPath()),original);
+            }
+        }
         BLOCKS.register(bus);
         ITEMS.register(bus);
         Accessories.TYPES.register(bus);

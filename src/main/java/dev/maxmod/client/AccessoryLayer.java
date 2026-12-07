@@ -77,13 +77,15 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
             boolean slim=wearer instanceof AbstractClientPlayer ap&&ap.getSkin().model().name().equalsIgnoreCase("SLIM");
             var arms=heianArms(time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,slim);
-            geometry(bends,stack,collector,model.body,light,out->{
-                box(out,-.25,0,-.125,.25,.75,.125,HEIAN_SKIN);
-                markTorso(out,-.129);heianTorso(out,-.129);
-                for(var a:arms)drawHeianArm(out,a);
-            });
-            heianNativeArm(bends,stack,collector,model.rightArm,light);
-            heianNativeArm(bends,stack,collector,model.leftArm,light);
+            if(wearer instanceof AbstractClientPlayer skinPlayer){
+                stack.pushPose();model.body.translateAndRotate(stack);
+                for(var a:arms){
+                    boolean isRight=a.shoulder().x<0;
+                    duplicateSkinArm(stack,collector,light,skinPlayer,a,isRight,slim,isRight?rightSleeve:leftSleeve);
+                }
+                stack.popPose();
+            }
+            geometry(bends,stack,collector,model.body,ACCESSORY_MARKING,light,out->markTorso(out,chest));
             if(MagicClient.divergentArms(player.id)){
                 stack.pushPose();model.body.translateAndRotate(stack);
                 for(var a:arms)DivergentFistLayer.heianWrist(stack,collector,a.elbow(),a.hand(),time+(a.hand().x<0?7:13),slim);
@@ -265,8 +267,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         var player = Minecraft.getInstance().player;
         if (player == null || player.isInvisible() || player.isSpectator()) return;
         boolean right = arm.x < 0;
-        if(MagicClient.heian(player.getId())>.35f)heianNativeArm(null,stack,collector,arm,light);
-        else if (worn(player.getId(), Accessories.MARK)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.MARK);
+        if (worn(player.getId(), Accessories.MARK)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.MARK);
         if (!right && worn(player.getId(), Accessories.IRON_ARMLET)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.IRON_ARMLET);
         if (right != (player.getMainArm() == HumanoidArm.RIGHT)) {
             if (worn(player.getId(), Accessories.GALE_BRACER)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.GALE_BRACER);
@@ -677,6 +678,44 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         HeianArm a=upperArm(arm,bends==null);
         geometry(bends,stack,collector,arm,light,out->drawHeianArm(out,a));
     }
+    private static void duplicateSkinArm(PoseStack stack,SubmitNodeCollector collector,int light,AbstractClientPlayer wearer,HeianArm arm,boolean right,boolean slim,boolean sleeve){
+        var skin=RenderTypes.entityCutout(wearer.getSkin().body().texturePath());
+        collector.submitCustomGeometry(stack,skin,(pose,vertices)->{
+            skinSegment(pose,vertices,light,arm.shoulder(),arm.elbow(),arm.half(),right,slim,false,0,0.5);
+            skinSegment(pose,vertices,light,arm.elbow(),arm.hand(),arm.half(),right,slim,false,0.5,1);
+        });
+        if(sleeve){
+            var outer=RenderTypes.entityTranslucent(wearer.getSkin().body().texturePath());
+            collector.submitCustomGeometry(stack,outer,(pose,vertices)->{
+                skinSegment(pose,vertices,light,arm.shoulder(),arm.elbow(),arm.half()+.015625,right,slim,true,0,0.5);
+                skinSegment(pose,vertices,light,arm.elbow(),arm.hand(),arm.half()+.015625,right,slim,true,0.5,1);
+            });
+        }
+    }
+    private static void skinSegment(PoseStack.Pose pose,com.mojang.blaze3d.vertex.VertexConsumer out,int light,Vec3 a,Vec3 b,double half,boolean right,boolean slim,boolean outer,double t0,double t1){
+        Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;
+        Vec3 x=new Vec3(1,0,0).subtract(axis.scale(axis.x)).normalize();if(x.lengthSqr()<.001)x=new Vec3(0,0,1);
+        Vec3 z=x.cross(axis).normalize();
+        double depth=half*(slim?4.0/3.0:1);
+        Vec3[] q={x.scale(-half).add(z.scale(-depth)),x.scale(half).add(z.scale(-depth)),x.scale(half).add(z.scale(depth)),x.scale(-half).add(z.scale(depth))};
+        int w=slim?3:4,u=right?40:outer?48:32,v=right?(outer?32:16):48;
+        int[] us={u+4,u+4+w,u+8+w,u},ws={w,4,w,4};
+        for(int i=0;i<4;i++){
+            int j=(i+1)%4;Vec3 n=q[i].add(q[j]).normalize();
+            float U=us[i]/64f,V=(us[i]+ws[i])/64f,y=(float)((v+4+12*t0)/64),Y=(float)((v+4+12*t1)/64);
+            skinVertex(pose,out,a.add(q[i]),U,y,n,light);skinVertex(pose,out,b.add(q[i]),U,Y,n,light);
+            skinVertex(pose,out,b.add(q[j]),V,Y,n,light);skinVertex(pose,out,a.add(q[j]),V,y,n,light);
+        }
+        for(int end=0;end<2;end++){
+            if(end==0&&t0>0||end==1&&t1<1)continue;
+            Vec3 center=end==0?a:b,n=axis.scale(end==0?-1:1);
+            int[] order=end==0?new int[]{0,1,2,3}:new int[]{3,2,1,0};
+            for(int i:order)skinVertex(pose,out,center.add(q[i]),(u+4+end*w+(i==1||i==2?w:0))/64f,(v+(i>=2?4:0))/64f,n,light);
+        }
+    }
+    private static void skinVertex(PoseStack.Pose pose,com.mojang.blaze3d.vertex.VertexConsumer out,Vec3 p,float u,float v,Vec3 n,int light){
+        out.addVertex(pose,(float)p.x,(float)p.y,(float)p.z).setColor(0xffffffff).setUv(u,v).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);
+    }
     private static void drawHeianArm(SpellSurfaces.Writer out,HeianArm a){
         Vec3 s=a.shoulder(),e=a.elbow(),h=a.hand();double w=a.half();
         Vec3 upper=e.subtract(s).normalize(),lower=h.subtract(e).normalize();
@@ -693,10 +732,10 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             double sway=Math.sin(age*.13+sign*1.6)*.018;
             double strike=Math.clamp(-(sign<0?rightSwing:leftSwing),0,1.1);
             Vec3 shoulder=new Vec3(sign*.235,.39,.025);
-            Vec3 elbow=shoulder.add(sign*.27*reveal,.20*reveal,.035*reveal);
-            Vec3 goal=domain?new Vec3(sign*.43,.83,-.11):chant?new Vec3(sign*.28,.69,-.30):
+            Vec3 elbow=shoulder.add(sign*.19*reveal,.23*reveal,-.055*reveal);
+            Vec3 goal=domain?new Vec3(sign*.43,.66,-.36):chant?new Vec3(sign*.34,.57,-.42):
                 slash?new Vec3(sign*.64,.69,-.24):guard>.4?new Vec3(sign*.27,.66,-.29):
-                new Vec3(sign*.32,.77,-.25+sway-.035*strike);
+                new Vec3(sign*.40,.62,-.40+sway-.045*strike);
             Vec3 direction=goal.subtract(elbow).normalize();
             Vec3 hand=elbow.add(direction.scale(.31*reveal));
             result.add(new HeianArm(shoulder,elbow,hand,(slim?.094:.112)*reveal));
