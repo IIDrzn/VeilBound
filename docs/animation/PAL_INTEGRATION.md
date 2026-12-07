@@ -12,3 +12,6 @@ The JSON contains twelve editable Blockbench-compatible clips with new bend curv
 
 ### 0.73.1 attachment repair
 The combat bend curves now use native flat keyed vectors. Accessory and Blut Vein mesh vertices use the same native Bendable Cuboids deformation as the underlying skin, captured per avatar render-state. No library or missing native bend API uses the procedural fallback. Third-person specialized ability VFX remain a separate migration, and first-person continues to use native rigid rendering.
+
+### 0.73.2 final native bend pass
+The 12 style clips retain PAL whole-body poses; Veilbound explicitly applies correctly signed native bend angles after PlayerModel setup to the five skin parts and matching overlays. Accessories use the actual cuboid state. Check latest.log for "Veilbound native joint API resolved", "Veilbound final joint pass active", or missing cuboid warning. No changes to gameplay or dependencies. Compile and runtime verification pending.
