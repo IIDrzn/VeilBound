@@ -131,6 +131,7 @@ final class CursedMagic {
         if (CLEAVE.remove(player) == null) {
             CLEAVE.put(player, player.level());
             player.sendSystemMessage(Component.literal("Cleave enabled"), true);
+            if(HeianSupreme.active(player))AbilityTitles.release(player,Spell.CLEAVE);
         } else MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
     }
 
@@ -218,6 +219,7 @@ final class CursedMagic {
             Vec3 domain=ClosedDomains.barrier(player.level(),start,end);if(domain!=null)end=domain;
         }else end=player.mayBuild()&&!precise?FracturedTerrain.beam(player,start,desired,13).end():AdvancedMagic.traceAttack(player,start,desired);
         if (start.distanceToSqr(end) < .10) return false;
+        if(supreme)AbilityTitles.release(player,Spell.DISMANTLE);
         if(supreme&&player.mayBuild())fractureWorldCut(player,start,end,player.isShiftKeyDown());
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?(player.isShiftKeyDown()?-13:13):awakened?4.0f:3.25f);
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(supreme?10:awakened?2.6:2.2),

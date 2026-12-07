@@ -183,6 +183,7 @@ public final class BankaiRelics {
             ACTIVE.put(player,new Active(kind,player.level(),player.level().getGameTime()+duration,rank,flight));
             modifier(player,SPEED,kind==Kind.ZABIMARU?-.10:.20);
             form(player,kind,duration);
+            AbilityTitles.show(player,kind.label);
             MagicNetwork.effect(player,MagicNetwork.Effect.BANKAI_RELEASE,player.position(),player.position().add(0,2,0),kind.color);
         }
         tell(player,kind.label+" · M"+rank);
@@ -372,6 +373,7 @@ public final class BankaiRelics {
             Vec3 direction=pending.end().subtract(pending.start()).normalize();
             Vec3 start=eye;
             motion(player,5,12,pending.end(),0);
+            AbilityTitles.show(player,pending.kind().label);
             launch(player,pending.kind(),pending.rank(),start,direction,AccessoryRolls.range(player,64));
             MagicNetwork.effect(player,MagicNetwork.Effect.BANKAI_GOLD_IMPACT,start,start.add(0,1,0),2.4f);
         } else {

@@ -53,3 +53,9 @@ Original procedural Flash Step (0.24s) and Sonido (0.29s) mono Vorbis cues are c
 - Base Fuga restores pre-Heian charge pose, anchor and original flame plume path. Supreme Furnace has separate larger impact (56 radius, 96 strength, 104 height); values provisional.
 - Raikoben forms on arm, raises vertically, then aims near release. Gold model revised; Zabimaru uses open outward idle arc, reduced segment width and spikes.
 - `veil:` aliases for registered static content preserve legacy canonical saved IDs. Full namespace migration, including datapack dynamic registries and mod identity, is not yet complete; never bulk rename without save migration tests.
+
+## 0.75.23
+- Canonical entity registry namespace `veil`; `maxmod` aliases retained, both entity translation prefixes and loot table namespaces preserved. The mod ID, block/item registries, data attachments and dimension/worldgen IDs are not migrated in this checkpoint. Do not rename them without a tested data migration.
+- Divine Furnace uses base Fuga charge anchor, pose, core and flame-plume implementation, 1.5x strength and 42 vs 28 tongues; preserve separate release and impact. Heian contact Cleave is a five-by-five orthogonal cut grid; terrain web remains separate.
+- Creative preview/automatic manifestation creates real gates with survival-only entry/reward; explicit simulation stays non-rewarding. Previously open previews convert on tick. Major releases show brief rate-limited vanilla titles.
+- No compile or runtime acceptance asserted.

@@ -755,6 +755,7 @@ final class MagicCasting {
                 session.readyAt[spell.ordinal()] = Math.max(session.readyAt[spell.ordinal()], now + ticks);
             }
         }
+        if(session.pending==null)AbilityTitles.release(player,spell);
         if (!ElementalMagic.charging(player) && !(spell == Spell.CERO_DOBLE && session.dobleHits != null)) {
             int skip = spell == Spell.SENBONZAKURA_KAGEYOSHI ? AnimeMagic.windup(spell) - session.remaining : 0;
             playPose(player, spell, spell == Spell.CRIMSON_BLOOM ? MagicNetwork.CastPhase.CHARGE : MagicNetwork.CastPhase.START, skip);

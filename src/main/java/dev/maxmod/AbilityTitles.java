@@ -23,6 +23,13 @@ final class AbilityTitles {
             case HAKAI -> "Hakai";
             case SUPER_SAIYAN_ROSE -> "Super Saiyan Rosé";
             case GUM_GEARS -> "Gear Transformation";
+            case GUM_GATLING -> "Gum-Gum Gatling";
+            case GUM_BAZOOKA -> "Gum-Gum Bazooka";
+            case GUM_ROCKET -> "Gum-Gum Rocket";
+            case SENBONZAKURA_KAGEYOSHI -> "Senbonzakura Kageyoshi";
+            case BLACK_KAMEHAMEHA -> "Black Kamehameha";
+            case GOD_SPLIT_CUT -> "God Split Cut";
+            case FINAL_EXPLOSION -> "Final Explosion";
             case ULTRA_INSTINCT -> "Ultra Instinct";
             case SUDO_VASTO_LORDE -> "Vasto Lorde";
             case BANKAI -> "Bankai";

@@ -161,7 +161,7 @@ final class DimensionalGates {
     }
     private static int preview(ServerPlayer p,Rank rank,Environment env,Variant v){
         if(p.level().dimension()!=Level.OVERWORLD||!p.isCreative()||memberGate(p)!=null)return 0;
-        var d=data(p.level());if(d.gates.size()>=100)return 0;
+        var d=data(p.level());if(d.gates.size()>=100||d.gates.values().stream().filter(g->!g.simulated&&!g.finished()).count()>=GateBalance.LIMIT.get()){say(p,"Real gate limit reached.");return 0;}
         var dir=Vec3.directionFromRotation(0,p.getYRot());var pos=BlockPos.containing(p.position().add(dir.scale(4)));
         pos=pos.atY(p.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ()));
         if(!safe(p.level(),pos)){say(p,"Choose a flat open spot for the preview.");return 0;}
@@ -262,7 +262,7 @@ final class DimensionalGates {
         if(p.level().dimension()!=Level.OVERWORLD||memberGate(p)!=null){say(p,"Test manifestation in the Overworld, outside a dungeon.");return 0;}
         if(dungeon(p.level())==null){say(p,"Gate dimension is missing. Check the dimension resource files and latest.log.");return 0;}
         var d=data(p.level());if(hasPreview(p,d,128)){say(p,"A portal already exists nearby.");return find(p);}
-        if(d.gates.size()>=100){say(p,"Gate ledger capacity reached.");return 0;}
+        if(d.gates.size()>=100||d.gates.values().stream().filter(g->!g.simulated&&!g.finished()).count()>=GateBalance.LIMIT.get()){say(p,"Real gate limit reached.");return 0;}
         if(manifest(p.level(),p,d,now(p.level()),false))return 1;
         say(p,"No suitable loaded surface found in 40 placement attempts. Try a flat open Overworld area.");return 0;
     }
