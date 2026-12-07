@@ -46,7 +46,15 @@ final class SpellMaterials {
                 }
             }
         });
-        var supreme=surfaces.stream().filter(surface->HeianVisuals.supports(surface.effect().effect())).toList();
+        var furnace=surfaces.stream().filter(surface->switch(surface.effect().effect()){
+            case FUGA_CHARGE,FUGA_ARROW,FUGA_IMPACT -> true;
+            default -> false;
+        }).toList();
+        if(!furnace.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.FUGA,(pose,out)->{
+            var writer=new SpellSurfaces.Writer(pose,out,0);
+            for(Surface surface:furnace)HeianVisuals.material(writer,surface,camera);
+        });
+        var supreme=surfaces.stream().filter(surface->HeianVisuals.supports(surface.effect().effect())&&!furnace.contains(surface)).toList();
         if(!supreme.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
             var writer=new SpellSurfaces.Writer(pose,out,0);
             for(Surface surface:supreme)HeianVisuals.material(writer,surface,camera);

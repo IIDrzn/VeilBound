@@ -2,7 +2,7 @@
   "flash_step": {
     "subtitle": "subtitle.maxmod.flash_step",
     "sounds": [
-      "maxmod:flash_step"
+      "maxmod:flash_step_rework"
     ]
   },
   "mugetsu": {
@@ -32,12 +32,7 @@
   "sonido": {
     "subtitle": "subtitle.maxmod.sonido",
     "sounds": [
-      {
-        "name": "minecraft:entity.enderman.teleport",
-        "type": "event",
-        "pitch": 0.7,
-        "volume": 0.8
-      }
+      "maxmod:sonido"
     ]
   }
 }
