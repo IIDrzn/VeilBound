@@ -15,3 +15,10 @@ All entries below require build and client verification, not runtime acceptance.
 - [ ] Base and Heian Fuga charge, projectile and impact; black palette, cancellation, damage snapshot.
 - [ ] Flash Step and Sonido separate sound cues; listening and subtitles.
 - [ ] Gradle compile, resource/shader validation, dedicated-server test, multiplayer, rendered comparison and user approval.
+
+## Source checkpoint 0.75.20
+
+- [x] Both original movement sounds synthesized, encoded as Ogg Vorbis, decoded locally without errors, and Git blob hashes verified. Separate events and English subtitles wired.
+- [x] Dedicated base Fuga material routing retained; Supreme uses its own parallax material. Fuga upper-hand charge/release pose and cancel cleanup updated.
+- [ ] Runtime listening and exact reference comparison (the audio is original, not copied from anime).
+- [ ] Build and in-game checks above remain open; no GitHub workflow run was present for the previous checkpoint.

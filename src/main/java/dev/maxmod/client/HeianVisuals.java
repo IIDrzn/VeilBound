@@ -62,9 +62,14 @@ final class HeianVisuals {
         double power=charge?Math.max(.12,Math.abs(v.scale())):1;
         if(charge){
             Vec3 root=a.add(0,-.62*scale,0),tip=a.add(0,(.45+1.1*power)*scale,0).add(axis.scale(.55*power));
-            volume(out,root,tip,.45*power*scale,.035,age,tint(core,fade),18,12);
-            for(int i=0;i<7;i++){double q=i*Math.TAU/7+age*.11;Vec3 d=x.scale(Math.cos(q)).add(axis.scale(Math.sin(q)));
-                volume(out,root.add(d.scale(.22*scale)),tip.add(d.scale(.48*scale)),.20*power*scale,.025,age+i,tint(hot,fade*.82f),9,8);}
+            Vec3 shoulder=root.lerp(tip,.70);
+            volume(out,root,shoulder,.12*power*scale,.58*power*scale,age,tint(hot,fade*.90f),24,14);
+            volume(out,root,tip,.09*power*scale,.045,age,tint(core,fade),18,14);
+            for(int i=0;i<12;i++){
+                double q=i*Math.TAU/12+age*.11;Vec3 d=x.scale(Math.cos(q)).add(axis.scale(Math.sin(q)));
+                Vec3 tongue=tip.add(d.scale((.30+.04*(i%4))*power*scale)).add(0,(i%3)*.15*power,0);
+                volume(out,root.add(d.scale(.09*scale)),tongue,.15*power*scale,.025,age+i,tint(i%3==0?core:hot,fade*.86f),9,8);
+            }
         }else{
             Vec3 tail=a.subtract(axis.scale(.8*scale)),tip=b.add(axis.scale(1.45*scale)),neck=tip.subtract(axis.scale(.9*scale));
             volume(out,tail,tip,.18*scale,.025,age,tint(core,fade),16,10);

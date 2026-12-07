@@ -667,7 +667,7 @@ public final class SpellVisuals {
         EFFECTS.removeIf(active -> active.effect().source() == entity && switch (active.effect().effect()) {
             case QUINCY_BOW -> spell == Spell.HEILIG_BOGEN;
             case VOLLSTANDIG_WINGS, QUINCY_ASCENSION -> spell == Spell.VOLLSTANDIG;
-            case FUGA_CHARGE -> spell == Spell.FUGA;
+            case FUGA_CHARGE, HEIAN_FURNACE_CHARGE -> spell == Spell.FUGA;
             case CHIDORI_CHARGE -> spell == Spell.CHIDORI;
             case RAIGO_ORB -> spell == Spell.RAIGO;
             case STORM_TARGET -> spell == Spell.RAIGO || spell == Spell.KIRIN;
@@ -1017,7 +1017,7 @@ public final class SpellVisuals {
             case CERO_DOBLE -> effect.effect().scale() == 0 ? 1 - Mth.clamp(elapsed / effect.lifetime(), 0, 1)
                     : 1 - Mth.clamp((elapsed - 2) / 2, 0, 1);
             case TIDE_BODY -> 1 - Mth.clamp((elapsed - 6) / 8, 0, 1);
-            case FUGA_CHARGE -> 1 - Mth.clamp((elapsed - 4) / 6, 0, 1);
+            case FUGA_CHARGE, HEIAN_FURNACE_CHARGE -> 1 - Mth.clamp((elapsed - 4) / 6, 0, 1);
             case FIRE_BODY, INFERNAL_BODY, BLACK_BURN -> 1 - Mth.clamp((elapsed - 6) / 8, 0, 1);
             case BLACK_FLAME_FIELD -> Math.min(Math.clamp((elapsed + 1) / 4, 0, 1),
                     Math.clamp((effect.lifetime() - elapsed) / 12, 0, 1));

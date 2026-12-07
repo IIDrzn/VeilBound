@@ -487,12 +487,16 @@ abstract class HumanoidModelMixin {
                 head.xRot = Mth.lerp(blend, head.xRot, released ? .08f : -.26f);
             }
             case FUGA -> {
-                float draw = charging ? Mth.clamp(elapsed / 22, 0, 1) : 1;
-                main.xRot = Mth.lerp(blend, main.xRot, -1.52f + pitch * Mth.DEG_TO_RAD);
-                main.yRot = Mth.lerp(blend, main.yRot, -sign * .18f);
-                off.xRot = Mth.lerp(blend, off.xRot, -1.50f - .82f * draw);
-                off.yRot = Mth.lerp(blend, off.yRot, sign * (.42f + .48f * draw));
-                body.yRot = Mth.lerp(blend, body.yRot, sign * -.30f);
+                float draw=charging?Mth.clamp(elapsed/22,0,1):1;
+                float aim=pitch*Mth.DEG_TO_RAD*.38f;
+                // Two hands cradle a vertical flame formation before opening into the release.
+                main.xRot=Mth.lerp(blend,main.xRot,(charging?-1.05f-.12f*draw:-1.65f)+aim);
+                off.xRot=Mth.lerp(blend,off.xRot,(charging?-1.92f-.14f*draw:-.78f)+aim);
+                main.yRot=Mth.lerp(blend,main.yRot,-sign*(charging?.48f:.12f));
+                off.yRot=Mth.lerp(blend,off.yRot,sign*(charging?.47f:.65f));
+                main.zRot=Mth.lerp(blend,main.zRot,sign*(charging?.13f:.28f));
+                off.zRot=Mth.lerp(blend,off.zRot,-sign*(charging?.15f:.48f));
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(charging?-.08f:-.27f));
             }
             case SUDO_VASTO_LORDE -> {
                 float gather = Mth.clamp(elapsed / 40, 0, 1);
