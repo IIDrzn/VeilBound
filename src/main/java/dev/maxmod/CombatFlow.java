@@ -60,7 +60,7 @@ public final class CombatFlow {
     }
     static boolean pursue(ServerPlayer p){
         var a=chain(p);long now=p.level().getGameTime();
-        if(a==null||a.pursued||now>a.pursueUntil||p.distanceToSqr(a.target)>81||a.target.onGround())return false;
+        if(a==null||a.pursued||now>a.pursueUntil||p.distanceToSqr(a.target)>81||a.target.onGround()||!stunned(a.target))return false;
         Vec3 toward=a.target.position().subtract(p.position());double distance=toward.length();
         if(distance<.15)return false;
         Vec3 path=AdvancedMagic.stepOffset(p,toward.normalize(),Math.min(.95,distance));
@@ -111,7 +111,7 @@ public final class CombatFlow {
         };
         REACTIONS.put(target,r);
         if(target instanceof ServerPlayer defender)FightingStyles.interrupt(defender);
-        if(kind==LAUNCH)AIR_CHAINS.put(p,new AirChain(p,target,now));
+        if(kind==LAUNCH){AIR_CHAINS.put(p,new AirChain(p,target,now));LUNGES.remove(p);}
         else if(kind==AIR){var a=chain(p);if(a!=null&&a.target==target)a.hits++;}
         else if(kind==SLAM)release(p);
         publish(target,kind,duration);

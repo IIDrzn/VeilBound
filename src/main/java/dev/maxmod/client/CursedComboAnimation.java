@@ -67,6 +67,7 @@ public final class CursedComboAnimation {
         trail(stack,collector,limb,p,kick,true);
     }
     private static void trail(PoseStack stack,SubmitNodeCollector collector,ModelPart limb,MagicClient.StylePose p,boolean kick,boolean meshBend){
+        if(dev.maxmod.CombatClips.get(p.style(),p.step()).route().equals("pursuit"))return;
         float t=p.progress(),w=p.weight()*Mth.sin(Mth.PI*Mth.clamp((t-.08f)/.66f,0,1));
         if(w<.005f)return;
         stack.pushPose();limb.translateAndRotate(stack);
