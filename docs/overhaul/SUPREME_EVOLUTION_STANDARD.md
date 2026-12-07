@@ -24,3 +24,8 @@ Source implementation is not a successful build or rendered acceptance. Validate
 
 ## 0.75.19 checkpoint
 Source: redesigned arms, billboard aura, dedicated Supreme attack effects, wider eruption, opaque floor, domain poses and main-hand weapon rolls. Reference interpreted into existing eight-second sequence; no frame-exact cinematic camera recreation. Existing gameplay durations and cooldowns unchanged. Build/shader compilation and in-game visual checks pending. No Space or other Supreme implementation.
+
+## December 7 — Heian reference correction
+- The world-cut is one continuous, predominantly white/black spatial plane with a narrow crimson parallax fringe, never repeated red crossbars. Cataclysmic Cleave is a visibly greater multi-cut contact burst; a direct ground or wall hit emits a radial polygon web in the actual hit-face plane. Direct block input does not independently destroy terrain; existing entity-hit fractures retain their permission-aware restoration.
+- Keep the upper native arms out of the head silhouette during entry. Lower pair uses rib-cage attachment, outward elbows and independent folded/guard/cast poses. Do not rerun native pose setup just to render Heian accessories. Keep the asymmetrical face plate inside the head profile and preserve the player's ordinary eye and mouth.
+- Source patch only: exact skin sampling, surface conformity on uneven blocks, compile, shader, multiplayer and rendered visual acceptance are still open. Do not mark these as accepted until verified.

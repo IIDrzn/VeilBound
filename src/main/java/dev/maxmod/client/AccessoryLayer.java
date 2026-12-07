@@ -59,7 +59,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         // Resolve the current avatar pose before capturing attached geometry.
         // Child skin overlays retain their bind pose; accessories use the parent anchor.
         float heian=MagicClient.heian(player.id);
-        if(RubberLimbVisuals.controls(player.id)||heian>0)model.setupAnim(player);
+        if(RubberLimbVisuals.controls(player.id))model.setupAnim(player);
         var bends = BendAttachments.capture(player,wearer,model);
         boolean right = player.mainArm == HumanoidArm.RIGHT;
         boolean rightSleeve = wearer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
@@ -76,9 +76,12 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
             geometry(bends,stack,collector,model.body,light,out->heianArms(out,time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing));
-            geometry(bends,stack,collector,model.head,light,out->{markFace(out,face-.004);box(out,.014,-.405,face-.042,.229,-.146,face-.003,0xff92606a);box(out,.040,-.324,face-.053,.192,-.288,face-.041,0xff241019);box(out,.067,-.237,face-.053,.196,-.207,face-.042,0xff241019);});
-            geometry(bends,stack,collector,model.head,0xf000f0,out->{box(out,.085,-.317,face-.057,.148,-.295,face-.052,0xffff3548);box(out,.101,-.231,face-.057,.162,-.212,face-.052,0xffff3548);});
-            geometry(bends,stack,collector,model.body,light,out->markTorso(out,chest-.003));
+            geometry(bends,stack,collector,model.head,light,out->heianFace(out,face));
+            geometry(bends,stack,collector,model.head,0xf000f0,out->{
+                box(out,.101,-.318,face-.036,.145,-.300,face-.030,0xffe33d45);
+                box(out,.147,-.238,face-.036,.181,-.220,face-.030,0xffe33d45);
+            });
+            geometry(bends,stack,collector,model.body,light,out->{markTorso(out,chest-.003);heianTorso(out,chest);});
         }
         if (heian<=.35f&&worn(player.id, Accessories.MARK)) {
             geometry(bends, stack, collector, model.head, ACCESSORY_MARKING, light, out -> markFace(out, face));
@@ -625,28 +628,48 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             quad(out,a.add(offset),b.add(offset),b.subtract(offset),a.subtract(offset),color);
         }
     }
-    // Native arms are the upper pair. Lower arms attach to the rib cage;
-    // cuboid segments have fixed length and close against the torso.
+    private static void heianFace(SpellSurfaces.Writer out,double z){
+        markFace(out,z-.003);
+        // A stepped asymmetric plate, contained within the native head bounds.
+        // Leave the ordinary eye and central nose/mouth readable.
+        box(out,.104,-.444,z-.019,.220,-.365,z-.002,0xffaa7971);
+        box(out,.074,-.365,z-.027,.231,-.278,z-.002,0xffbd8c7e);
+        box(out,.122,-.278,z-.023,.231,-.191,z-.002,0xffb18175);
+        box(out,.178,-.191,z-.015,.230,-.165,z-.002,0xffaa7971);
+        box(out,.085,-.331,z-.032,.205,-.291,z-.027,0xff28191f);
+        box(out,.135,-.248,z-.032,.213,-.213,z-.027,0xff28191f);
+        line(out,z-.034,.095,-.345,.195,-.363,.008,INK);
+        line(out,z-.034,.145,-.265,.218,-.278,.007,INK);
+    }
+    private static void heianTorso(SpellSurfaces.Writer out,double z){
+        // Stylized closed abdominal mouth marking, not a floating face plate.
+        line(out,z-.005,-.145,.425,0,.466,.012,INK);
+        line(out,z-.005,0,.466,.145,.425,.012,INK);
+        line(out,z-.005,-.145,.425,0,.407,.010,INK);
+        line(out,z-.005,0,.407,.145,.425,.010,INK);
+    }
+    // Native upper arms retain the real player model and equipment transforms.
+    // Lower arm root stays at the rib cage; outward elbows keep both pairs separated.
     private static void heianArms(SpellSurfaces.Writer out,float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing){
         for(int sign:new int[]{-1,1}){
             if(reveal<.02)continue;
-            double sway=Math.sin(age*.13+sign*1.6)*.026;
+            double sway=Math.sin(age*.13+sign*1.6)*.018;
             double strike=Math.clamp(-(sign<0?rightSwing:leftSwing),0,1.1);
             boolean entry=phase<2;
             double open=entry?Math.clamp((phase-.73)/.23,0,1):1;
-            Vec3 shoulder=new Vec3(sign*.235,.345,.018);
-            Vec3 upper=entry?new Vec3(sign*(.22+.18*open),.19-.11*open,-.32+.14*open):
-                domain?new Vec3(sign*.12,.15,.03):chant||guard>.4?new Vec3(sign*.18,.08,-.36):
-                slash?new Vec3(sign*.42,.10,-.26):new Vec3(sign*.18,.29,-.11+sway-.14*strike);
-            Vec3 elbow=shoulder.add(upper.normalize().scale(.315*reveal));
-            Vec3 lower=entry?new Vec3(sign*(-.42+.55*open),-.26-.06*open,-.24):
-                domain?new Vec3(sign*.05,.31,.04):chant||guard>.4?new Vec3(-sign*.25,-.27,-.13):
-                slash?new Vec3(sign*.40,-.12,-.37):new Vec3(-sign*.14,.14,-.25-.14*strike);
-            Vec3 hand=elbow.add(lower.normalize().scale(.305*reveal));
-            limbBox(out,shoulder.subtract(upper.normalize().scale(.08*reveal)),elbow,.113*reveal,.113*reveal,0xffbd9784);
-            limbBox(out,elbow.subtract(lower.normalize().scale(.032*reveal)),hand,.105*reveal,.102*reveal,0xffc8a18b);
-            limbBox(out,elbow.lerp(hand,.71),elbow.lerp(hand,.83),.109*reveal,.106*reveal,0xff28141d);
-            limbBox(out,shoulder.lerp(elbow,.32),shoulder.lerp(elbow,.43),.116*reveal,.116*reveal,0xff28141d);
+            Vec3 shoulder=new Vec3(sign*.244,.355,.020);
+            Vec3 upper=entry?new Vec3(sign*(.32+.09*open),.23,-.20):
+                domain?new Vec3(sign*.29,.30,.04):chant||guard>.4?new Vec3(sign*.31,.19,-.28):
+                slash?new Vec3(sign*.43,.19,-.28):new Vec3(sign*.29,.33,-.15+sway-.12*strike);
+            Vec3 elbow=shoulder.add(upper.normalize().scale(.30*reveal));
+            Vec3 lower=entry?new Vec3(-sign*(.32-.12*open),-.08,-.29):
+                domain?new Vec3(-sign*.04,.30,-.10):chant||guard>.4?new Vec3(-sign*.32,-.07,-.27):
+                slash?new Vec3(sign*.30,.03,-.40):new Vec3(-sign*.22,.12,-.32-.10*strike);
+            Vec3 hand=elbow.add(lower.normalize().scale(.30*reveal));
+            limbBox(out,shoulder.subtract(upper.normalize().scale(.055*reveal)),elbow,.102*reveal,.105*reveal,0xffbd9784);
+            limbBox(out,elbow.subtract(lower.normalize().scale(.032*reveal)),hand,.093*reveal,.097*reveal,0xffc8a18b);
+            limbBox(out,elbow.lerp(hand,.70),elbow.lerp(hand,.82),.097*reveal,.101*reveal,0xff28141d);
+            limbBox(out,shoulder.lerp(elbow,.30),shoulder.lerp(elbow,.41),.106*reveal,.109*reveal,0xff28141d);
         }
     }
     private static void limbBox(SpellSurfaces.Writer out,Vec3 a,Vec3 b,double w,double h,int color){

@@ -132,6 +132,18 @@ final class CursedMagic {
         } else MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
     }
 
+    static void blockCleave(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAction()!=net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START
+                || !cleaving(player) || !HeianSupreme.active(player) || event.getFace()==null) return;
+        var face=event.getFace();
+        Vec3 normal=new Vec3(face.getStepX(),face.getStepY(),face.getStepZ());
+        BlockPos pos=event.getPos();
+        if(!player.level().hasChunkAt(pos)||player.level().getBlockState(pos).isAir())return;
+        Vec3 center=Vec3.atCenterOf(pos).add(normal.scale(.505));
+        MagicNetwork.effect(player,MagicNetwork.Effect.HEIAN_CLEAVE,center,center.add(normal),-5.5f);
+        // Do not cancel mining or directly mutate wall blocks from the input event.
+    }
+
     static void melee(LivingDamageEvent.Pre event) {
         if (event.getNewDamage() <= 0 || !(event.getSource().getDirectEntity() instanceof ServerPlayer player)
                 || !event.getSource().is(DamageTypes.PLAYER_ATTACK) || !cleaving(player)
@@ -148,9 +160,13 @@ final class CursedMagic {
                 .yRot((player.getRandom().nextFloat() - .5f) * 1.7f)
                 .xRot((player.getRandom().nextFloat() - .5f) * .95f);
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_CLEAVE:MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
-                Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?3:1));
+                Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?4.5f:1));
         if(supreme&&player.mayBuild()){
             BlockPos foot=target.blockPosition().below();
+            if(!player.level().getBlockState(foot).isAir()){
+                Vec3 surface=Vec3.atCenterOf(foot).add(0,.505,0);
+                MagicNetwork.effect(player,MagicNetwork.Effect.HEIAN_CLEAVE,surface,surface.add(0,1,0),-5.5f);
+            }
             for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(x*x+z*z<=5)FracturedTerrain.fracture(player,foot.offset(x,0,z),FracturedTerrain.FIGHT_RECOVERY_TICKS);
         }
         if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.CLEAVE);

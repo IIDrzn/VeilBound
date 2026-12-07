@@ -39,8 +39,10 @@ abstract class HumanoidModelMixin {
             dev.maxmod.client.FightingStylePose.apply(player,strike,body,head,rightArm,leftArm,rightLeg,leftLeg);
         if(MagicClient.heian(avatar.id)>=2){
             // Raise the native shoulders slightly, clear the lower pair and preserve vanilla animation.
-            rightArm.y-=.55f;leftArm.y-=.55f;rightArm.x-=.30f;leftArm.x+=.30f;
-            if(MagicClient.pose(avatar.id)==null){rightArm.zRot+=.10f;leftArm.zRot-=.10f;}
+            rightArm.y-=.30f;leftArm.y-=.30f;
+            if(MagicClient.pose(avatar.id)==null&&strike==null){
+                rightArm.zRot=Math.max(rightArm.zRot,.24f);leftArm.zRot=Math.min(leftArm.zRot,-.24f);
+            }
         }
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
         if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
@@ -145,9 +147,9 @@ abstract class HumanoidModelMixin {
                 float phase=MagicClient.heian(avatar.id),open=Mth.clamp((phase-.72f)/.23f,0,1);
                 float w=blend*Mth.clamp(elapsed/15,0,1);
                 body.xRot=Mth.lerp(w,body.xRot,.34f*(1-open));head.xRot=Mth.lerp(w,head.xRot,.26f*(1-open));
-                rightArm.xRot=Mth.lerp(w,rightArm.xRot,-2.45f+open*1.92f);leftArm.xRot=Mth.lerp(w,leftArm.xRot,-2.45f+open*1.92f);
-                rightArm.yRot=Mth.lerp(w,rightArm.yRot,.31f*(1-open));leftArm.yRot=Mth.lerp(w,leftArm.yRot,-.31f*(1-open));
-                rightArm.zRot=Mth.lerp(w,rightArm.zRot,.24f+open*.31f);leftArm.zRot=Mth.lerp(w,leftArm.zRot,-.24f-open*.31f);
+                rightArm.xRot=Mth.lerp(w,rightArm.xRot,-1.78f+open*1.25f);leftArm.xRot=Mth.lerp(w,leftArm.xRot,-1.78f+open*1.25f);
+                rightArm.yRot=Mth.lerp(w,rightArm.yRot,-.12f*(1-open));leftArm.yRot=Mth.lerp(w,leftArm.yRot,.12f*(1-open));
+                rightArm.zRot=Mth.lerp(w,rightArm.zRot,.56f-open*.18f);leftArm.zRot=Mth.lerp(w,leftArm.zRot,-.56f+open*.18f);
                 rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,-.24f*(1-open));leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,-.24f*(1-open));
             }
             case STEAM_SPLIT -> {

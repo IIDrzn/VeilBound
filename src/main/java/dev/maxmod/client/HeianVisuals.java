@@ -50,24 +50,48 @@ final class HeianVisuals {
         Vec3 root=a.subtract(axis.scale(1.8*scale)),nose=b.add(axis.scale(2.8*scale));
         volume(out,root,nose,1.1*scale,.06,age,tint(0xffba63,fade),20,10);
     }
+    // Surface-locked concentric polygon web with irregular radial spokes.
+    static void web(SpellSurfaces.Writer out,Vec3 center,Vec3 normal,double radius,double grow,float fade){
+        Vec3 x=side(normal),y=normal.cross(x).normalize();
+        Vec3 origin=center.add(normal.scale(.035));
+        int count=10;
+        Vec3[][] points=new Vec3[4][count];
+        for(int k=0;k<4;k++)for(int i=0;i<count;i++){
+            double a=(i+.10*Math.sin(i*2.4))*Math.TAU/count;
+            double r=radius*(k+1)/4d*(.88+.12*Math.sin(i*3.1+k*.7))*grow;
+            points[k][i]=origin.add(x.scale(Math.cos(a)*r)).add(y.scale(Math.sin(a)*r));
+        }
+        for(int i=0;i<count;i++){
+            webLine(out,origin,points[3][i],normal,.09,fade);
+            for(int k=0;k<4;k++)webLine(out,points[k][i],points[k][(i+1)%count],normal,.064,fade);
+        }
+    }
+    private static void webLine(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 normal,double width,float fade){
+        Vec3 offset=b.subtract(a).cross(normal).normalize();
+        if(offset.lengthSqr()<.001)return;
+        Vec3 w=offset.scale(width);
+        face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0x220e19,fade),0,1,0,1);
+        a=a.add(normal.scale(.006));b=b.add(normal.scale(.006));w=offset.scale(width*.38);
+        face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0xffe9e9,fade),0,1,0,1);
+    }
     static void material(SpellSurfaces.Writer out,SpellMaterials.Surface s,Vec3 camera){
         var v=s.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);
         float age=s.age(),fade=s.opacity();Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;
         switch(v.effect()){
             case HEIAN_SLASH -> {
-                double t=Math.clamp(age/8,0,1),w=Math.abs(v.scale())*1.2;
-                Vec3 right=side(axis),up=axis.cross(right).normalize(),cut=right.add(up.scale(.65)).normalize(),normal=axis.cross(cut).normalize();
-                for(int j=0;j<28;j++){
-                    double f=j/28d,g=(j+1)/28d;if(f>t+.08)break;
-                    double h=w*(.72+.28*Math.sin(Math.PI*f)),H=w*(.72+.28*Math.sin(Math.PI*g));
-                    Vec3 p=a.lerp(b,f),q=a.lerp(b,g);
-                    for(int sign:new int[]{-1,1})face(out,p.add(cut.scale(-h)).add(normal.scale(sign*.11)),q.add(cut.scale(-H)).add(normal.scale(sign*.11)),q.add(cut.scale(H)).add(normal.scale(sign*.11)),p.add(cut.scale(h)).add(normal.scale(sign*.11)),tint(0xe41e43,fade*.82f),(float)f,(float)g,0,1);
+                double t=Math.clamp((age+1)/5,0,1),h=Math.abs(v.scale())*.70;
+                Vec3 right=side(axis),up=right.cross(axis).normalize(),blade=up.add(right.scale(-.18)).normalize(),normal=axis.cross(blade).normalize();
+                // Narrow parallax fringe along the two edges of the single white/black fault.
+                for(int sign:new int[]{-1,1}){
+                    Vec3 root=a.add(blade.scale(sign*h*.38)),tip=a.lerp(b,t).add(blade.scale(sign*h));
+                    face(out,root.add(normal.scale(.045)),tip.add(normal.scale(.045)),tip.add(blade.scale(sign*.36)).add(normal.scale(.045)),root.add(blade.scale(sign*.19)).add(normal.scale(.045)),tint(0xf45b78,fade*.72f),0,(float)t,0,1);
                 }
             }
             case HEIAN_CLEAVE -> {
-                double r=Math.abs(v.scale())*Math.clamp(age/10,0,1);Vec3 x=side(axis),y=axis.cross(x).normalize();
-                for(int j=0;j<6;j++){double q=j*Math.TAU/6;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
-                    volume(out,a.subtract(d.scale(r)),a.add(d.scale(r)),.19,.03,age,tint(0xfc1738,fade*.9f),8,8);}
+                if(v.scale()<0)break; // Surface web is rendered in the emissive white pass.
+                double r=Math.abs(v.scale())*Math.clamp((age+1)/8,0,1);Vec3 x=side(axis),y=axis.cross(x).normalize();
+                for(int j=0;j<7;j++){double q=j*Math.TAU/7;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
+                    volume(out,a.subtract(d.scale(r)),a.add(d.scale(r)),.15,.025,age,tint(0xfc1738,fade*.62f),8,8);}
             }
             case HEIAN_FURNACE_IMPACT -> {
                 double grow=Math.clamp(age/18,0,1),r=Math.abs(v.scale())*Math.clamp(age/30,0,1);
