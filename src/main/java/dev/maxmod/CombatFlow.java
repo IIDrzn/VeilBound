@@ -21,7 +21,7 @@ public final class CombatFlow {
     private static final Map<LivingEntity,Long> ESCAPE_UNTIL=new WeakHashMap<>();
     private static final class Reaction{
         final ServerLevel level;final UUID owner;final long started;
-        long until;int kind,hits;boolean pending=true;Vec3 impulse;
+        long until;int kind,hits;boolean pending=true,bounced;Vec3 impulse;
         Reaction(ServerLevel level,UUID owner,long now){this.level=level;this.owner=owner;started=now;}
     }
     private static final class AirChain{
@@ -60,12 +60,17 @@ public final class CombatFlow {
     }
     static boolean pursue(ServerPlayer p){
         var a=chain(p);long now=p.level().getGameTime();
-        if(a==null||a.pursued||now>a.pursueUntil||p.distanceToSqr(a.target)>81||a.target.onGround()||!stunned(a.target))return false;
-        Vec3 toward=a.target.position().subtract(p.position());double distance=toward.length();
+        if(a==null||a.pursued||now>a.pursueUntil||p.distanceToSqr(a.target)>81||!stunned(a.target))return false;
+        var reaction=REACTIONS.get(a.target);
+        if(a.target.onGround()&&(reaction==null||!reaction.pending||reaction.kind!=LAUNCH))return false;
+        Vec3 toward=a.target.position().subtract(p.position());
+        if(a.target.onGround())toward=toward.add(0,.65,0);
+        double distance=toward.length();
         if(distance<.15)return false;
         Vec3 path=AdvancedMagic.stepOffset(p,toward.normalize(),Math.min(.95,distance));
         if(path.lengthSqr()<.04||!CombatControls.pathAllowed(p,p.position().add(path)))return false;
         a.pursued=true;a.pursuitTicks=5;LUNGES.remove(p);
+        MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_PURSUIT,p.getBoundingBox().getCenter(),a.target.getBoundingBox().getCenter(),1);
         return true;
     }
     static void release(ServerPlayer p){AIR_CHAINS.remove(p);LUNGES.remove(p);}
@@ -98,7 +103,7 @@ public final class CombatFlow {
         if(old!=null&&!same&&now<old.until)return; // no multi-attacker stun extensions
         int limit=(kind==LAUNCH||kind==AIR||kind==SLAM)?MAX_AIR:MAX_STUN;
         int duration=Math.min(clip.stun(),Math.max(1,limit-(int)(now-r.started)));
-        if(r.hits>=5||now>=r.started+limit){endReaction(target,r,now);release(p);return;}
+        if(r.hits>=5||now>=r.started+limit){endReaction(target,r,now);ESCAPE_UNTIL.put(target,now+ESCAPE);release(p);return;}
         Vec3 away=target.position().subtract(p.position()).multiply(1,0,1).normalize();
         if(away.lengthSqr()<.01)away=p.getLookAngle().multiply(1,0,1).normalize();
         r.hits++;r.kind=kind;r.until=Math.min(r.started+limit,now+duration);r.pending=true;
@@ -111,20 +116,33 @@ public final class CombatFlow {
         };
         REACTIONS.put(target,r);
         if(target instanceof ServerPlayer defender)FightingStyles.interrupt(defender);
-        if(kind==LAUNCH){AIR_CHAINS.put(p,new AirChain(p,target,now));LUNGES.remove(p);}
-        else if(kind==AIR){var a=chain(p);if(a!=null&&a.target==target)a.hits++;}
-        else if(kind==SLAM)release(p);
+        if(kind==LAUNCH){
+            AIR_CHAINS.put(p,new AirChain(p,target,now));LUNGES.remove(p);
+            Vec3 at=target.getBoundingBox().getCenter();
+            MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_LAUNCH,at,at.add(0,1.8,0),1);
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Dodge to pursue"),true);
+        }else if(kind==AIR){var a=chain(p);if(a!=null&&a.target==target)a.hits++;}
+        else if(kind==SLAM){
+            Vec3 at=target.getBoundingBox().getCenter();
+            MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_SLAM,at,at.add(0,-1.8,0),1);
+            release(p);
+        }
         publish(target,kind,duration);
     }
     private static void publish(LivingEntity e,int kind,int ticks){
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(e,new MagicNetwork.CombatReaction(e.getId(),kind,ticks));
     }
     private static void endReaction(LivingEntity e,Reaction r,long now){
-        REACTIONS.remove(e);ESCAPE_UNTIL.put(e,now+ESCAPE);
+        REACTIONS.remove(e);
+        if(r.hits>=5||now-r.started>=MAX_STUN-1)ESCAPE_UNTIL.put(e,now+ESCAPE);
         if(e.isAlive()&&e.level()==r.level)publish(e,0,0);
     }
     static void incoming(LivingIncomingDamageEvent e){
         if(e.isCanceled())return;
+        if(e.getSource().getDirectEntity() instanceof ServerPlayer p&&FightingStyles.impacting(p)
+                &&e.getSource().is(DamageTypes.PLAYER_ATTACK)&&!FightingStyles.primaryImpact(p,e.getEntity())){
+            e.setCanceled(true);return;
+        }
         // Prevent ordinary mob melee attacks during reaction, but not already
         // launched projectiles or independent world damage.
         if(e.getSource().getDirectEntity() instanceof LivingEntity attacker&&stunned(attacker)
@@ -150,6 +168,12 @@ public final class CombatFlow {
                 motion(e,r.impulse);
             }else if(r.kind==LAUNCH||r.kind==AIR){
                 motion(e,new Vec3(v.x*.55,Math.max(-.10,Math.min(.62,v.y)),v.z*.55));
+            }else if(r.kind==HEAVY&&e.horizontalCollision&&!r.bounced&&r.impulse.horizontalDistanceSqr()>.04){
+                // Single bounded wall rebound, not an extra damage event.
+                r.bounced=true;
+                motion(e,r.impulse.multiply(-.65,0,-.65).add(0,.17,0));
+                r.until=Math.min(r.started+MAX_STUN,r.until+3);
+                publish(e,HEAVY,(int)Math.max(1,r.until-now));
             }else if(r.kind!=SLAM)motion(e,new Vec3(v.x*.45,v.y,v.z*.45));
             else if(e.onGround()&&now>r.started+1)motion(e,Vec3.ZERO);
         }

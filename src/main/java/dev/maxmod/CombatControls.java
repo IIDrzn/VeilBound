@@ -105,13 +105,13 @@ final class CombatControls {
                 }
             }
             case DODGE -> {
-                if(s.lastDodge==now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p)||!FightingStyles.canDefend(p))return;
+                if(s.lastDodge==now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p))return;
+                // Buffer a dodge in the last four ticks before launcher contact.
+                if(FightingStyles.bufferPursuit(p)){s.lastDodge=now;return;}
+                if(!FightingStyles.canDefend(p))return;
                 // A fresh launcher has its own one-use pursuit window; normal
                 // dodge cooldown does not swallow this follow-up.
-                if(FightingStyles.pursue(p)){
-                    s.lastDodge=now;s.readyAt=Math.max(s.readyAt,now+8);s.guardUntil=0;
-                    if(s.guardPublished)publish(p,s,false);return;
-                }
+                if(FightingStyles.pursue(p)){airPursuitUsed(p);return;}
                 if(s.readyAt>now)return;
                 FightingStyles.interrupt(p);
                 s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&15;
@@ -130,6 +130,11 @@ final class CombatControls {
             }
             case RELEASE -> {}
         }
+    }
+    static void airPursuitUsed(ServerPlayer p){
+        State s=state(p);long now=p.level().getGameTime();
+        s.lastDodge=now;s.readyAt=Math.max(s.readyAt,now+8);s.guardUntil=0;
+        if(s.guardPublished)publish(p,s,false);
     }
     static boolean perfectGuard(ServerPlayer p){
         State s=STATES.get(p);return guarding(p)&&s!=null&&p.level().getGameTime()-s.guardRaised<=4;

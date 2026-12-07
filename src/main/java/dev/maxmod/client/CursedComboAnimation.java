@@ -99,6 +99,7 @@ public final class CursedComboAnimation {
         });stack.popPose();
     }
     static void swordTrail(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,MagicClient.StylePose p){
+        if(dev.maxmod.CombatClips.get(p.style(),p.step()).route().equals("pursuit"))return;
         float t=p.progress(),w=p.weight()*Mth.sin(Mth.PI*Mth.clamp((t-.10f)/.66f,0,1));
         if(w<.01f)return;
         stack.pushPose();arm.translateAndRotate(stack);

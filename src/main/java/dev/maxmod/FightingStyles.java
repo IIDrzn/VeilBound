@@ -23,11 +23,12 @@ final class FightingStyles {
     private static final java.util.Set<ServerPlayer> IMPACT=java.util.Collections.newSetFromMap(new WeakHashMap<>());
     static boolean impacting(ServerPlayer p){return IMPACT.contains(p);}
     public static boolean fullStrength(ServerPlayer p){return impacting(p);}
+    static boolean primaryImpact(ServerPlayer p,LivingEntity target){var s=STATES.get(p);return s!=null&&s.target==target;}
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State{
         ServerLevel level;long readyAt,chainUntil,attemptTick=Long.MIN_VALUE,bufferUntil;
         int next,step;LivingEntity target,buffer;
-        long impactAt=-1,comboAt,defenseAt;boolean bufferedSneak,bufferReplay;net.minecraft.world.item.ItemStack held;
+        long impactAt=-1,comboAt,defenseAt,pursuitBufferedUntil=-1;boolean bufferedSneak,bufferReplay;net.minecraft.world.item.ItemStack held;
         FightingStyle active;net.minecraft.world.damagesource.DamageSource source;
         boolean animated;
     }
@@ -131,12 +132,18 @@ final class FightingStyles {
     static boolean canDefend(ServerPlayer p){
         var s=STATES.get(p);return s==null||s.level!=p.level()||!s.animated||p.level().getGameTime()>=s.defenseAt;
     }
+    static boolean bufferPursuit(ServerPlayer p){
+        var s=STATES.get(p);long now=p.level().getGameTime();
+        if(s==null||s.level!=p.level()||s.active==null||s.impactAt<now||s.impactAt-now>4
+                ||!CombatClips.get(s.active,s.step).route().equals("launcher"))return false;
+        s.pursuitBufferedUntil=s.impactAt+5;return true;
+    }
     static boolean pursue(ServerPlayer p){
         if(!ready(p)||!canDefend(p)||!CombatFlow.pursue(p))return false;
         State s=state(p);long now=p.level().getGameTime();FightingStyle style=selected(p);
         int step=style.route("pursuit"),ticks=style.recovery(step);
         s.active=style;s.step=step;s.target=null;s.source=null;s.impactAt=-1;s.held=null;s.buffer=null;s.animated=true;
-        s.readyAt=now+ticks;s.comboAt=s.readyAt;s.defenseAt=now+2;s.chainUntil=0;
+        s.readyAt=now+ticks;s.comboAt=s.readyAt;s.defenseAt=now+2;s.chainUntil=0;s.pursuitBufferedUntil=-1;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),style.id,step,ticks));
         return true;
     }
@@ -193,7 +200,7 @@ final class FightingStyles {
         State s=STATES.get(p);
         CombatFlow.release(p);
         if(s==null||s.level!=p.level())return;
-        s.buffer=null;s.next=0;s.chainUntil=0;s.target=null;s.source=null;s.impactAt=-1;s.held=null;
+        s.buffer=null;s.next=0;s.chainUntil=0;s.target=null;s.source=null;s.impactAt=-1;s.held=null;s.pursuitBufferedUntil=-1;
         if(s.animated){
             s.animated=false;
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),selected(p).id,0,0));
@@ -220,6 +227,10 @@ final class FightingStyles {
                 finally{IMPACT.remove(p);if(own)target.invulnerableTime=Math.max(prior,target.invulnerableTime);}
             }
             s.target=null;s.source=null;s.held=null;s.attemptTick=Long.MIN_VALUE;
+        }
+        if(s.pursuitBufferedUntil>=0){
+            if(now>s.pursuitBufferedUntil)s.pursuitBufferedUntil=-1;
+            else if(s.impactAt<0&&pursue(p)){CombatControls.airPursuitUsed(p);return;}
         }
         // The client holds its shared stance for up to three ticks between links.
         if(now>=s.readyAt+3)s.animated=false;
