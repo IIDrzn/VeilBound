@@ -254,6 +254,7 @@ public final class SpellVisuals {
             case STYLE_CURSED_CONTACT -> visual.scale()>=5?12:7;
             case STYLE_GHOUL_CONTACT -> visual.scale()>=4?11:8;
             case STYLE_UNARMED_CONTACT -> visual.scale()>=3?7:5;
+            case STYLE_SWORD_CONTACT -> 9;
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
@@ -1317,6 +1318,18 @@ public final class SpellVisuals {
                 double radius = visual.scale() * (.35 + time * .11);
                 ring(pose, out, start, side, up, forward, radius, shade(0x9cdfff, fade));
                 ring(pose, out, start, forward, side, up, radius * .77, shade(0xf5fcff, fade));
+            }
+            case STYLE_SWORD_CONTACT -> {
+                double radius=.58+time*.065;double angle=visual.scale()*.72;
+                Vec3 axis=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+                Vec3 cross=forward.cross(axis).normalize();
+                for(int i=0;i<22;i++){
+                    double a=-1.15+i*2.3/22,b=-1.15+(i+1)*2.3/22;
+                    Vec3 va=start.add(axis.scale(Math.cos(a)*radius)).add(cross.scale(Math.sin(a)*radius));
+                    Vec3 vb=start.add(axis.scale(Math.cos(b)*radius)).add(cross.scale(Math.sin(b)*radius));
+                    strand(pose,out,va,vb,forward,.055*fade,0,shade(0xe1f6ff,fade*.9f));
+                    strand(pose,out,va.add(forward.scale(.04)),vb.add(forward.scale(.04)),forward,.019*fade,0,shade(0xffe7ae,fade));
+                }
             }
             case STYLE_UNARMED_CONTACT -> {
                 boolean finish=visual.scale()>=3;

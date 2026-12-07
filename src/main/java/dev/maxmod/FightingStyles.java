@@ -18,10 +18,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class FightingStyles {
     private static final String KEY="fighting_style";
     private static final int BUFFER=4,CHAIN_WINDOW=16;
+    private record LastHit(ServerPlayer attacker,long tick){}
+    private static final Map<LivingEntity,LastHit> LAST_HIT=new WeakHashMap<>();
+    private static final java.util.Set<ServerPlayer> IMPACT=java.util.Collections.newSetFromMap(new WeakHashMap<>());
+    static boolean impacting(ServerPlayer p){return IMPACT.contains(p);}
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State{
         ServerLevel level;long readyAt,chainUntil,attemptTick=Long.MIN_VALUE,bufferUntil;
         int next,step;LivingEntity target,buffer;
+        long impactAt=-1;net.minecraft.world.item.ItemStack held;
         FightingStyle active;net.minecraft.world.damagesource.DamageSource source;
         boolean animated;
     }
@@ -31,7 +36,7 @@ final class FightingStyles {
         return style==null?FightingStyle.UNARMED:style;
     }
     static void sync(ServerPlayer p){
-        PacketDistributor.sendToPlayer(p,new MagicNetwork.StyleSelection(selected(p).id));
+        PacketDistributor.sendToPlayer(p,new MagicNetwork.StyleSelection(selected(p).id,CombatMastery.xp(p,FightingStyle.UNARMED),CombatMastery.xp(p,FightingStyle.CURSED_ENERGY),CombatMastery.xp(p,FightingStyle.GHOUL),CombatMastery.xp(p,FightingStyle.SWORDSMANSHIP)));
     }
     static void select(ServerPlayer p,String id){
         var style=FightingStyle.byId(id);
@@ -47,9 +52,11 @@ final class FightingStyles {
         return s;
     }
     private static boolean eligible(ServerPlayer p){
-        return p.getMainHandItem().isEmpty()&&p.getOffhandItem().isEmpty()
+        boolean sword=selected(p).sword();
+        var held=p.getMainHandItem();
+        return (sword?held.is(net.minecraft.tags.ItemTags.SWORDS):held.isEmpty())&&p.getOffhandItem().isEmpty()
                 &&!net.neoforged.fml.ModList.get().isLoaded("bettercombat")
-                &&!BloodMagic.active(p)&&!BankaiRelics.active(p)&&!HollowRebirth.active(p)
+                &&!BloodMagic.active(p)&&(!BankaiRelics.active(p)||sword&&!BankaiRelics.busy(p))&&!HollowRebirth.active(p)
                 &&!EyeMagic.manifested(p)&&!VampireMagic.bat(p);
     }
     private static boolean ready(ServerPlayer p){
@@ -71,7 +78,7 @@ final class FightingStyles {
         if(!ready(p)){e.setCanceled(true);return;}
         if(!reachable(p,target)){e.setCanceled(true);return;}
         State s=state(p);long now=p.level().getGameTime();
-        if(CombatMelee.replaying(p))return;
+        if(impacting(p)||CombatMelee.replaying(p))return;
         if(CombatClashes.pending(p,CombatInteractions.Delivery.MELEE)){e.setCanceled(true);return;}
         if(now<s.readyAt){
             e.setCanceled(true);
@@ -81,13 +88,24 @@ final class FightingStyles {
     static void accepted(AttackEntityEvent e){
         if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target)
                 ||!ready(p)||!reachable(p,target))return;
+        if(impacting(p))return;
         State s=state(p);long now=p.level().getGameTime();
         if(now<s.readyAt){e.setCanceled(true);return;}
         FightingStyle style=selected(p);
+        if(style.sword()&&p.getMainHandItem().is(MaxMod.ASAUCHI.get())&&!AsauchiItem.wield(p,p.getMainHandItem())){e.setCanceled(true);return;}
+        int level=CombatMastery.level(p,style),normal=style.normalSteps();
         int step=now<=s.chainUntil&&style==s.active?s.next:0;
-        s.active=style;s.step=step;s.next=0;s.chainUntil=0;s.readyAt=now+style.recovery(step);
-        s.attemptTick=now;s.target=target;s.source=null;s.buffer=null;s.animated=true;
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),style.id,step,style.recovery(step)));
+        if(level>=25&&CombatControls.recentDodge(p,now))step=normal+1;
+        else if(level>=100&&step==normal-1&&p.isSprinting())step=normal+4;
+        else if(level>=75&&step==normal-1&&p.isShiftKeyDown())step=normal+3;
+        else if(level>=50&&step>=1&&!p.onGround())step=normal+2;
+        else if(level>=10&&step==0&&p.isShiftKeyDown())step=normal;
+        int duration=style.recovery(step,level);
+        s.active=style;s.step=step;s.next=0;s.chainUntil=0;s.readyAt=now+duration;
+        s.impactAt=now+CombatClips.get(style,step).hitTick(duration);
+        s.held=p.getMainHandItem().copy();s.attemptTick=Long.MIN_VALUE;s.target=target;s.source=null;s.buffer=null;s.animated=true;
+        e.setCanceled(true);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),style.id,step,duration));
     }
     static void damage(LivingIncomingDamageEvent e){
         if(e.isCanceled()||e.getAmount()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)
@@ -99,12 +117,18 @@ final class FightingStyles {
         e.setAmount(e.getAmount()*s.active.multiplier(s.step));
     }
     static void landed(LivingDamageEvent.Post e){
-        if(e.getInflictedDamage()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p))return;
+        if(e.getInflictedDamage()<=0)return;
+        LAST_HIT.remove(e.getEntity());
+        if(!(e.getSource().getDirectEntity() instanceof ServerPlayer p))return;
         State s=STATES.get(p);
         if(s==null||s.level!=p.level()||s.attemptTick!=p.level().getGameTime()
                 ||s.target!=e.getEntity()||s.source!=e.getSource())return;
         int step=s.step;
-        s.next=(step+1)%s.active.steps();s.chainUntil=s.readyAt+CHAIN_WINDOW;
+        int normal=s.active.normalSteps();
+        s.next=step<normal?(step+1)%normal:step==normal||step==normal+1?1:step==normal+2?Math.min(2,normal-1):0;
+        s.chainUntil=s.readyAt+CHAIN_WINDOW;
+        LAST_HIT.put(e.getEntity(),new LastHit(p,p.level().getGameTime()));
+        if(CombatMastery.legitimate(p,e.getEntity()))CombatMastery.grant(p,s.active,s.active.finalStep(step)?4:1);
         {
             LivingEntity victim=s.target;
             Vec3 at=victim.getBoundingBox().getCenter();
@@ -115,6 +139,7 @@ final class FightingStyles {
                 case UNARMED -> MagicNetwork.Effect.STYLE_UNARMED_CONTACT;
                 case CURSED_ENERGY -> MagicNetwork.Effect.STYLE_CURSED_CONTACT;
                 case GHOUL -> MagicNetwork.Effect.STYLE_GHOUL_CONTACT;
+                case SWORDSMANSHIP -> MagicNetwork.Effect.STYLE_SWORD_CONTACT;
             };
             MagicNetwork.effect(p,effect,at,at.add(dir),step+1);
         }
@@ -123,7 +148,7 @@ final class FightingStyles {
     static void interrupt(ServerPlayer p){
         State s=STATES.get(p);
         if(s==null||s.level!=p.level())return;
-        s.buffer=null;s.next=0;s.chainUntil=0;s.target=null;s.source=null;
+        s.buffer=null;s.next=0;s.chainUntil=0;s.target=null;s.source=null;s.impactAt=-1;s.held=null;
         if(s.animated){
             s.animated=false;
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.StyleStrike(p.getId(),selected(p).id,0,0));
@@ -136,6 +161,21 @@ final class FightingStyles {
         if(s.level!=p.level()||!p.isAlive()){STATES.remove(p);return;}
         long now=p.level().getGameTime();
         if(!ready(p)){interrupt(p);return;}
+        if(s.impactAt>=0&&now>=s.impactAt){
+            s.impactAt=-1;LivingEntity target=s.target;
+            if(target!=null&&target.isAlive()&&reachable(p,target)&&selected(p)==s.active
+                    &&s.held!=null&&net.minecraft.world.item.ItemStack.isSameItemSameComponents(s.held,p.getMainHandItem())
+                    &&!CombatClashes.pending(p,CombatInteractions.Delivery.MELEE)){
+                // Only shorten immunity from this same player's immediately preceding
+                // confirmed style hit. An intervening damage event invalidates the token.
+                LastHit last=LAST_HIT.get(target);int prior=target.invulnerableTime;
+                boolean own=last!=null&&last.attacker()==p&&now-last.tick()>=4&&now-last.tick()<=10;
+                s.attemptTick=now;IMPACT.add(p);
+                try{if(own)target.invulnerableTime=0;p.attack(target);}
+                finally{IMPACT.remove(p);if(own)target.invulnerableTime=Math.max(prior,target.invulnerableTime);}
+            }
+            s.target=null;s.source=null;s.held=null;s.attemptTick=Long.MIN_VALUE;
+        }
         // The client holds its shared stance for up to three ticks between links.
         if(now>=s.readyAt+3)s.animated=false;
         if(s.buffer==null)return;
@@ -146,6 +186,6 @@ final class FightingStyles {
         p.attack(target);
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
-        if(e.getEntity() instanceof ServerPlayer p)STATES.remove(p);
+        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}
     }
 }
