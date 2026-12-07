@@ -847,5 +847,13 @@
   "item.maxmod.divine_energy_scythe_spell": "Divine Energy Scythe",
   "item.maxmod.divine_rift_spell": "Divine Rift",
   "key.maxmod.dodge": "Dodge",
-  "key.maxmod.block": "Block"
+  "key.maxmod.block": "Block",
+  "item.maxmod.substitution_spell": "Substitution",
+  "item.maxmod.wind_step_spell": "Wind Step",
+  "item.maxmod.lightning_flicker_spell": "Lightning Flicker",
+  "item.maxmod.ki_burst_step_spell": "Ki Burst Step",
+  "item.maxmod.kagune_vault_spell": "Kagune Vault",
+  "item.maxmod.cursed_reinforcement_step_spell": "Cursed Reinforcement Step",
+  "item.maxmod.shadow_step_spell": "Shadow Step",
+  "item.maxmod.gravity_shift_spell": "Gravity Shift"
 }

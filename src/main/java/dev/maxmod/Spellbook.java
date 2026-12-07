@@ -63,6 +63,7 @@ final class Spellbook {
 
     static boolean knows(ServerPlayer player, Spell spell) {
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
+        if(spell.advancedDodge())return data(player).getBooleanOr(spell.id,false)||DodgeTechniques.unlocked(player,spell);
         if (spell == Spell.SPIRITUAL_POTENTIAL) return DragonWishes.potential(player);
         if (spell == Spell.HAKAI) return DragonWishes.hakai(player) || player.isCreative() && data(player).getBooleanOr(spell.id,false);
         if (spell == Spell.DIVINE_KNOWLEDGE) return DragonWishes.knowledge(player);
@@ -692,7 +693,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if (slot < 0 || slot >= Spell.SLOT_COUNT || !player.isAlive() || player.isSpectator()
                 || TemporalMagic.locked(player) || BindingVow.locked(player, slot)) return;
         Spell spell = Spell.byIndex(index);
-        if (index != -1 && !canBind(player, spell, alternate)) return;
+        if (index != -1 && (!canBind(player, spell, alternate)||spell.advancedDodge())) return;
         CompoundTag book = data(player);
         CompoundTag bindings = bindings(book);
         String current = bindings.getStringOr("slot" + slot, "");

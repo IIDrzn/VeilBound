@@ -25,6 +25,9 @@ final class FightingStyles {
     public static boolean fullStrength(ServerPlayer p){return impacting(p);}
     static boolean primaryImpact(ServerPlayer p,LivingEntity target){var s=STATES.get(p);return s!=null&&s.target==target;}
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
+    private record Opponent(LivingEntity entity,long tick){}
+    private static final Map<ServerPlayer,Opponent> OPPONENTS=new WeakHashMap<>();
+    static LivingEntity lastOpponent(ServerPlayer p){var o=OPPONENTS.get(p);return o!=null&&o.entity().isAlive()&&o.entity().level()==p.level()&&p.level().getGameTime()-o.tick()<=100&&AdvancedMagic.canHit(p,o.entity())?o.entity():null;}
     private static final class State{
         ServerLevel level;long readyAt,chainUntil,attemptTick=Long.MIN_VALUE,bufferUntil;
         int next,step;LivingEntity target,buffer;
@@ -178,6 +181,7 @@ final class FightingStyles {
             };
         boolean blocked=e.getEntity() instanceof ServerPlayer defender&&CombatControls.blocksFrom(defender,p.position());
         s.chainUntil=blocked?0:s.readyAt+CHAIN_WINDOW;
+        OPPONENTS.put(p,new Opponent(e.getEntity(),p.level().getGameTime()));
         LAST_HIT.put(e.getEntity(),new LastHit(p,p.level().getGameTime()));
         CombatFlow.landed(p,e.getEntity(),CombatClips.get(s.active,step));
         if(CombatMastery.legitimate(p,e.getEntity()))CombatMastery.grant(p,s.active,s.active.finalStep(step)?4:1);
@@ -243,6 +247,6 @@ final class FightingStyles {
         try{p.attack(target);}finally{s.bufferReplay=false;}
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
-        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}
+        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);OPPONENTS.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}
     }
 }

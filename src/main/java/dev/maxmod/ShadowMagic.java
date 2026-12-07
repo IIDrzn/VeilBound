@@ -83,7 +83,7 @@ final class ShadowMagic {
 
     static void mobTarget(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
         if (event.getEntity() instanceof net.minecraft.world.entity.Mob
-                && event.getNewAboutToBeSetTarget() instanceof ServerPlayer player && hidden(player))
+                && event.getNewAboutToBeSetTarget() instanceof ServerPlayer player && (hidden(player)||DodgeTechniques.shadowed(player)))
             event.setCanceled(true);
     }
 

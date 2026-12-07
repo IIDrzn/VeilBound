@@ -41,7 +41,7 @@ final class CombatControls {
         PacketDistributor.sendToPlayer(p,new MagicNetwork.DodgeSelection(spell==null?-1:spell.ordinal(),alternate(p)));
         FightingStyles.sync(p);
     }
-    private static boolean valid(ServerPlayer p){
+    static boolean valid(ServerPlayer p){
         return p.isAlive()&&!CombatFlow.stunned(p)&&!p.isSpectator()&&!p.isSleeping()&&!CombatClashes.busy(p)
             &&!ClosedDomains.locked(p)&&!ClosedDomains.forming(p)&&!TemporalMagic.locked(p)
             &&!CursedMagic.taken(p)&&!VampireMagic.bat(p)&&!HollowRebirth.entering(p);
@@ -56,6 +56,7 @@ final class CombatControls {
             raised?(int)Math.max(0,s.guardUntil-p.level().getGameTime()):0));
     }
     static void tick(ServerPlayer p){
+        DodgeTechniques.tick(p);
         State s=STATES.get(p);if(s==null||s.level!=p.level())return;
         if(s.guardPublished&&!guarding(p)){s.guardUntil=0;publish(p,s,false);}
     }
@@ -114,13 +115,13 @@ final class CombatControls {
                 if(FightingStyles.pursue(p)){airPursuitUsed(p);return;}
                 if(s.readyAt>now)return;
                 FightingStyles.interrupt(p);
-                s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&15;
+                s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&63;
                 Spell spell=selected(p);Vec3 from=p.position();float yaw=p.getYRot();
                 if(spell!=null){
                     s.casting=true;
                     try{MagicCasting.cast(p,Spell.SLOT_COUNT,s.controls);}
                     finally{s.casting=false;}
-                    if(from.distanceToSqr(p.position())>.01){s.readyAt=now+5;s.dodgeSuccess=now;publishDodge(p,spell,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);}
+                    if(!spell.advancedDodge()&&from.distanceToSqr(p.position())>.01){s.readyAt=now+5;s.dodgeSuccess=now;publishDodge(p,spell,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);}
                 }else{
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
@@ -134,7 +135,15 @@ final class CombatControls {
     private static void publishDodge(ServerPlayer p,Spell spell,Vec3 from,float yaw){
         Vec3 movement=p.position().subtract(from).multiply(1,0,1).normalize();
         if(movement.lengthSqr()<.01)movement=direction(p);
+        publishDodgeVector(p,spell,movement,yaw);
+    }
+    static void completeAdvanced(ServerPlayer p,Spell spell,Vec3 movement){
+        State s=state(p);long now=p.level().getGameTime();s.readyAt=now+5;s.dodgeSuccess=now;
+        publishDodgeVector(p,spell,movement,p.getYRot());CombatFlow.escapeAir(p);CombatMastery.dodge(p);
+    }
+    private static void publishDodgeVector(ServerPlayer p,Spell spell,Vec3 movement,float yaw){
         Vec3 forward=Vec3.directionFromRotation(0,yaw),right=new Vec3(-forward.z,0,forward.x);
+        movement=movement.multiply(1,0,1).normalize();
         int ticks=spell==Spell.FLASH_STEP?6:spell==Spell.SONIDO?7:spell==Spell.BRINGER_LIGHT?10:spell==Spell.HIRENKYAKU?12:spell==Spell.AEGIS_STEP?9:10;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.DodgeMotion(p.getId(),spell==null?-1:spell.ordinal(),(float)movement.dot(forward),(float)movement.dot(right),ticks));
     }
@@ -169,6 +178,6 @@ final class CombatControls {
         }
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
-        if(e.getEntity() instanceof ServerPlayer p)STATES.remove(p);
+        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);DodgeTechniques.clear(p);}
     }
 }

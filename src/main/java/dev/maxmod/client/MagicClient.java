@@ -422,7 +422,7 @@ public final class MagicClient {
             if(blockSent)sendDefense(MagicNetwork.DefenseAction.RELEASE,0,0);
             blockSent=false;
             int controls=(game.options.keyUp.isDown()?1:0)|(game.options.keyDown.isDown()?2:0)
-                |(game.options.keyLeft.isDown()?4:0)|(game.options.keyRight.isDown()?8:0);
+                |(game.options.keyLeft.isDown()?4:0)|(game.options.keyRight.isDown()?8:0)|(game.options.keyJump.isDown()?16:0)|(game.options.keyShift.isDown()?32:0);
             sendDefense(MagicNetwork.DefenseAction.DODGE,0,controls);
         }else if(guard!=blockSent||guard&&now>=blockRefresh){
             sendDefense(guard?MagicNetwork.DefenseAction.GUARD:MagicNetwork.DefenseAction.RELEASE,0,0);

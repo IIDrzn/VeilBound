@@ -256,7 +256,15 @@ public enum Spell {
     BLACK_KAMEHAMEHA("black_kamehameha", 0xcf4d9a, Tier.A, Category.COMBAT, 440, "Charge and release a concentrated divine beam."),
     SUPER_SAIYAN_ROSE("super_saiyan_rose", 0xe58bc4, Tier.SS, Category.FORMS, 3600, "Manifest the fourth Ki awakening."),
     DIVINE_ENERGY_SCYTHE("divine_energy_scythe", 0xd44298, Tier.S, Category.COMBAT, 600, "Manifest a temporary divine scythe during Rosé."),
-    DIVINE_RIFT("divine_rift", 0xb445ac, Tier.S, Category.COMBAT, 1200, "Open a bounded divine rupture with the manifested scythe.");
+    DIVINE_RIFT("divine_rift", 0xb445ac, Tier.S, Category.COMBAT, 1200, "Open a bounded divine rupture with the manifested scythe."),
+    SUBSTITUTION("substitution", 0xcbb5e0, Tier.B, Category.DODGE, 180, "Leave a decoy that runs toward your opponent and dissolves in smoke."),
+    WIND_STEP("wind_step", 0xb6ffe8, Tier.B, Category.DODGE, 100, "Airy directional dodge; range scales with Wind Momentum."),
+    LIGHTNING_FLICKER("lightning_flicker", 0x8ce7ff, Tier.A, Category.DODGE, 240, "Four lightning-coated steps spaced half a second apart."),
+    KI_BURST_STEP("ki_burst_step", 0xffdc8a, Tier.B, Category.DODGE, 100, "Boost in your full three-dimensional look direction."),
+    KAGUNE_VAULT("kagune_vault", 0xe54870, Tier.B, Category.DODGE, 120, "Push off using one opposing kagune tendril and gain a little height."),
+    CURSED_REINFORCEMENT_STEP("cursed_reinforcement_step", 0x58b9ff, Tier.B, Category.DODGE, 120, "Short dodge with a full-body cursed aura; red when afflicted by Sukuna."),
+    SHADOW_STEP("shadow_step", 0x68558d, Tier.B, Category.DODGE, 160, "Hop into the shadows and become invisible for 1.5 seconds."),
+    GRAVITY_SHIFT("gravity_shift", 0xb4a1ff, Tier.A, Category.DODGE, 220, "Three omnidirectional steps with temporarily reduced gravity.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -353,6 +361,14 @@ public enum Spell {
 
     public School school() {
         return switch (this) {
+            case SUBSTITUTION -> School.SHARINGAN;
+            case WIND_STEP -> School.WIND;
+            case LIGHTNING_FLICKER -> School.LIGHTNING;
+            case KI_BURST_STEP -> School.KI;
+            case KAGUNE_VAULT -> School.KAGUNE;
+            case CURSED_REINFORCEMENT_STEP -> School.CURSE;
+            case SHADOW_STEP -> School.SHADOW;
+            case GRAVITY_SHIFT -> School.GRAVITY;
             case HAMON_OVERDRIVE -> School.HAMON;
             case FIREBALL, FLAME_BLADE, SPEED_DEMON, SUPER_NOVA, FIRE_PALM, FIRE_CLONE, FLAME_SHIELD,
                     FLAME_MIRAGE, BLACK_FLAME_ATTUNEMENT, GUIDING_LIGHT, INFERNAL_MANIFESTATION,
@@ -452,8 +468,13 @@ public enum Spell {
     }
 
     public boolean movementDash() {
-        return this == FLASH_STEP || this == SONIDO || this == BRINGER_LIGHT || this == HIRENKYAKU || this == AEGIS_STEP;
+        return this == FLASH_STEP || this == SONIDO || this == BRINGER_LIGHT || this == HIRENKYAKU || this == AEGIS_STEP || advancedDodge();
     }
+
+    public boolean advancedDodge(){return switch(this){
+        case SUBSTITUTION,WIND_STEP,LIGHTNING_FLICKER,KI_BURST_STEP,KAGUNE_VAULT,CURSED_REINFORCEMENT_STEP,SHADOW_STEP,GRAVITY_SHIFT -> true;
+        default -> false;
+    };}
 
     public boolean passive() { return category == Category.PASSIVES; }
 
@@ -635,6 +656,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
+        if(advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
                     WATER_VAPOR, STEAM_ENGINE, STEAM_SPLIT, PRESSURE_RELEASE, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE, BLOOD_REGENERATION -> true;
@@ -643,6 +665,7 @@ float damage(
     }
 
     public boolean hasScroll() {
+        if(advancedDodge())return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
         return this != LEGACY_REMOVED_TECHNIQUE && this != HOLLOW_REBIRTH && this != CLEAVE && this != DISMANTLE && this != FUGA && this != BLOOD_SUCK && this != BLOOD_REGENERATION
                 && this != FREEZING_GRASP && this != BLACK_FLAME_ATTUNEMENT && school() != School.SHARINGAN

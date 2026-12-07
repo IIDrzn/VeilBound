@@ -292,6 +292,15 @@ final class MagicCasting {
             return;
         }
         boolean noCooldowns = Spellbook.noCooldowns(player);
+        if(spell.advancedDodge()){
+            if(slot!=Spell.SLOT_COUNT||session.pending!=null||DodgeTechniques.activeLightning(player))return;
+            boolean follow=spell==Spell.GRAVITY_SHIFT&&DodgeTechniques.gravityFollowup(player);
+            if(!follow&&!noCooldowns&&now<session.readyAt[spell.ordinal()])return;
+            if(!DodgeTechniques.cast(player,spell,controls))return;
+            if(!follow){session.readyAt[spell.ordinal()]=now+Spellbook.cooldown(player,spell);Spellbook.practice(player,spell);}
+            sendCooldown(player,spell,(spell==Spell.GRAVITY_SHIFT&&DodgeTechniques.gravityFollowup(player)||noCooldowns)?0:(int)Math.max(0,session.readyAt[spell.ordinal()]-now));
+            return;
+        }
         boolean onCooldown = ClosedDomains.isDomain(spell)
                 ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()];
         boolean ringFollowup = onCooldown && session.dashReserves.contains(spell)
@@ -752,6 +761,9 @@ final class MagicCasting {
         }
     }
 
+    static void refreshDodgeCooldown(ServerPlayer player,Spell spell){
+        var session=SESSIONS.get(player);if(session!=null&&session.level==player.level())sendCooldown(player,spell,Spellbook.noCooldowns(player)?0:(int)Math.max(0,session.readyAt[spell.ordinal()]-player.level().getGameTime()));
+    }
     private static void sendCooldown(ServerPlayer player, Spell spell, int remaining) {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(new int[]{spell.ordinal(), remaining}));
     }

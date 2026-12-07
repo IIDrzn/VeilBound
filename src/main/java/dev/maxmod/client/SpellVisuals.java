@@ -257,6 +257,8 @@ public final class SpellVisuals {
             case STYLE_SWORD_CONTACT -> 9;
             case COMBAT_LAUNCH, COMBAT_SLAM -> 10;
             case COMBAT_PURSUIT -> 7;
+            case DODGE_KAGUNE -> 10;
+            case DODGE_CURSED_AURA -> 18;
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
@@ -786,6 +788,9 @@ public final class SpellVisuals {
                         &&(cast.spell()==Spell.HAKAI||cast.spell()==Spell.GOD_SPLIT_CUT||cast.spell()==Spell.DIVINE_RIFT))continue;
                 Vec3 dir=caster.getViewVector(partial),at=caster.getPosition(partial).add(0,caster.getBbHeight()*.78,0).add(dir.scale(.66));
                 visual=new MagicNetwork.Visual(visual.effect(),at,at.add(dir),visual.source(),visual.scale());
+            }
+            if(visual.effect()==MagicNetwork.Effect.DODGE_CURSED_AURA&&game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer){
+                Vec3 at=wearer.getPosition(partial);visual=new MagicNetwork.Visual(visual.effect(),at,at.add(0,wearer.getBbHeight(),0),visual.source(),visual.scale());
             }
             if (switch (visual.effect()) {
                 case ROSE_AURA, SAIYAN_AURA, SAIYAN_CHARGE, FINAL_EXPLOSION_CHARGE, LEGENDARY_AURA, LEGENDARY_RISE,
@@ -1333,6 +1338,34 @@ public final class SpellVisuals {
                     double angle=j*Math.TAU/10;Vec3 offset=a.scale(Math.cos(angle)).add(b.scale(Math.sin(angle)));
                     Vec3 from=start.add(offset.scale(radius*.55)),to=start.add(offset.scale(radius)).add(0,(launch?1:-1)*(.48+t*.7),0);
                     strand(pose,out,from,to,offset,.035*fade,0,shade(0xc5e8ff,fade*.8f));
+                }
+            }
+            case DODGE_KAGUNE -> {
+                double extension=Math.sin(Math.PI*Math.clamp((time+1)/11,0,1));
+                Vec3 tip=start.lerp(end,extension),previous=start;
+                for(int i=1;i<=24;i++){
+                    double u=i/24d;
+                    Vec3 next=start.lerp(tip,u).add(0,.6*Math.sin(Math.PI*u),0);
+                    double r=.16*Math.pow(1-u,.7)+.018;
+                    tubeStroke(pose,out,previous,next,r+.025,r,shade(0x591024,fade));
+                    tubeStroke(pose,out,previous.add(0,r*.45,0),next.add(0,r*.45,0),r*.42,r*.26,shade(0xef3b68,fade));
+                    previous=next;
+                }
+            }
+            case DODGE_CURSED_AURA -> {
+                int dark=visual.scale()<0?0x34050e:0x061532,bright=visual.scale()<0?0xff263e:0x48baff;
+                double h=Math.max(1.6,start.distanceTo(end));
+                for(int i=0;i<18;i++){
+                    double angle=i*Math.TAU/18+time*.13;
+                    Vec3 radial=new Vec3(Math.cos(angle),0,Math.sin(angle));
+                    Vec3 prev=start.add(radial.scale(.43));
+                    for(int j=1;j<=12;j++){
+                        double u=j/12d,r=.46+.13*Math.sin(u*10+time*.6+i)-.23*u;
+                        Vec3 next=start.add(radial.scale(r)).add(0,u*h*1.4,0);
+                        strand(pose,out,prev,next,radial,.105*(1-u)+.012,.02,shade(dark,fade*.82f));
+                        strand(pose,out,prev,next,radial,.045*(1-u)+.006,.006,shade(bright,fade*.94f));
+                        prev=next;
+                    }
                 }
             }
             case COMBAT_PURSUIT -> {

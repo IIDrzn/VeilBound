@@ -21,6 +21,14 @@ public final class DirectionalDodgePose {
         else if(spell==Spell.BRINGER_LIGHT){lean=.40f;roll=.76f;turn=.60f;arm=-.50f;knee=1.12f;}
         else if(spell==Spell.HIRENKYAKU){lean=.16f;roll=.30f;turn=.20f;arm=-.20f;knee=.30f;}
         else if(spell==Spell.AEGIS_STEP){lean=.25f;roll=.32f;turn=.30f;arm=-1.15f;knee=.62f;}
+        else if(spell==Spell.SUBSTITUTION){lean=.42f;roll=.80f;turn=.65f;arm=-.70f;knee=.92f;}
+        else if(spell==Spell.WIND_STEP){lean=.19f;roll=.44f;turn=.20f;arm=-.25f;knee=.32f;}
+        else if(spell==Spell.LIGHTNING_FLICKER){lean=.95f;roll=.72f;turn=.42f;arm=1.1f;knee=.65f;}
+        else if(spell==Spell.KI_BURST_STEP){lean=1.02f;roll=.40f;turn=.28f;arm=.92f;knee=.22f;}
+        else if(spell==Spell.KAGUNE_VAULT){lean=.30f;roll=.80f;turn=.42f;arm=-.52f;knee=1.28f;}
+        else if(spell==Spell.CURSED_REINFORCEMENT_STEP){lean=.48f;roll=.42f;turn=.22f;arm=-1.1f;knee=.72f;}
+        else if(spell==Spell.SHADOW_STEP){lean=.78f;roll=.65f;turn=.55f;arm=-.8f;knee=1.15f;}
+        else if(spell==Spell.GRAVITY_SHIFT){lean=.12f;roll=.56f;turn=.38f;arm=-.32f;knee=.18f;}
         float stride=(float)Math.sin(Math.PI*t),back=Math.max(0,-f);
         part(body,lean*f-.15f*back,-turn*r,-roll*r,w);
         part(head,-.24f*f,turn*r*.35f,roll*r*.33f,w);

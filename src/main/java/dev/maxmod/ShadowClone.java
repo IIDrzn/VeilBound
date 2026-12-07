@@ -33,6 +33,7 @@ public final class ShadowClone extends Monster {
     private UUID owner;
     private long until;
     private boolean fire, black, infernalFire;
+    private UUID substitutionTarget;private boolean substitution;
     private float heatScale = 1;
     private List<Mob> distracted = List.of();
 
@@ -75,7 +76,7 @@ public final class ShadowClone extends Monster {
 
     private boolean canFight(net.minecraft.world.entity.LivingEntity victim, ServerLevel level) {
         var player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-        return victim instanceof Enemy && !(victim instanceof ShadowClone)
+        return !substitution && victim instanceof Enemy && !(victim instanceof ShadowClone)
                 && player != null && player.level() == level && AdvancedMagic.canHit(player, victim);
     }
 
@@ -149,13 +150,22 @@ public final class ShadowClone extends Monster {
         }
     }
 
+    static void substitution(ServerPlayer p,Vec3 origin,net.minecraft.world.entity.LivingEntity target){
+        if(target==null||!target.isAlive()||target.level()!=p.level()||CurtainVeils.noMagic(p.level(),origin))return;
+        var clone=MaxMod.SHADOW_CLONE.get().create(p.level(),net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        if(clone==null)return;
+        clone.bind(p);clone.substitution=true;clone.substitutionTarget=target.getUUID();clone.until=p.level().getGameTime()+80;
+        clone.setSilent(true);clone.snapTo(origin.x,origin.y,origin.z,p.getYRot(),0);
+        if(p.level().addFreshEntity(clone))clone.getNavigation().moveTo(target,1.45);
+    }
     public boolean afterimage() { return entityData.get(AFTERIMAGE); }
     public int fireStyle() { return entityData.get(FIRE_STYLE); }
     @Override public boolean isPickable() { return !afterimage() && super.isPickable(); }
     @Override public boolean isPushable() { return !afterimage() && super.isPushable(); }
-    @Override public boolean shouldBeSaved() { return !afterimage() && super.shouldBeSaved(); }
+    @Override public boolean shouldBeSaved() { return !substitution && !afterimage() && super.shouldBeSaved(); }
 
     @Override public boolean doHurtTarget(ServerLevel level, net.minecraft.world.entity.Entity target) {
+        if(substitution)return false;
         if (!(target instanceof net.minecraft.world.entity.LivingEntity victim) || !canFight(victim, level)) return false;
         boolean hurt = super.doHurtTarget(level, target);
         if (hurt && fire) {
@@ -172,6 +182,7 @@ public final class ShadowClone extends Monster {
 
     @Override public boolean hurtServer(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (afterimage()) return false;
+        if(substitution){dissolve();return false;}
         boolean hurt = super.hurtServer(level, source, amount);
         ServerPlayer caster = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
         if (hurt && fire && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
@@ -203,6 +214,12 @@ public final class ShadowClone extends Monster {
                 return;
             }
             if (skinOwner() != player.getId()) entityData.set(SKIN_OWNER, player.getId());
+            if(substitution){
+                var entity=level.getEntity(substitutionTarget);
+                if(!(entity instanceof net.minecraft.world.entity.LivingEntity target)||!target.isAlive()||!AdvancedMagic.canHit(player,target)||CurtainVeils.noMagic(this)||distanceToSqr(target)<2.25){dissolve();return;}
+                if(tickCount%3==0||getNavigation().isDone())getNavigation().moveTo(target,1.45);
+                super.tick();return;
+            }
             if (fireStyle() != 0 && tickCount % 6 == 0) {
                 var ember = fireStyle() == 2 ? new net.minecraft.core.particles.DustParticleOptions(0xad6bdf, .52f)
                         : net.minecraft.core.particles.ParticleTypes.SMALL_FLAME;
@@ -225,6 +242,7 @@ public final class ShadowClone extends Monster {
                             && mob.canAttack(player) && mob.hasLineOfSight(player) ? player : null);
                 }
             }
+            if(substitution)level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,getX(),getY()+1,getZ(),28,.65,.55,.65,.035);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 1, getZ(),
                     12, .5, .68, .5, .08);
         }

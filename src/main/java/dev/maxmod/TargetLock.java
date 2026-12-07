@@ -72,7 +72,7 @@ final class TargetLock {
     }
 
     private static boolean lockable(ServerPlayer player, LivingEntity entity) {
-        return AdvancedMagic.validTarget(player, entity) && !CurtainVeils.blocksLock(player, entity) && (!(entity instanceof ServerPlayer other) || !ShadowMagic.hidden(other));
+        return AdvancedMagic.validTarget(player, entity) && !CurtainVeils.blocksLock(player, entity) && (!(entity instanceof ServerPlayer other) || !ShadowMagic.hidden(other)&&!DodgeTechniques.shadowed(other));
     }
 
     private static Vec3 direction(Vec3 from, LivingEntity target) {

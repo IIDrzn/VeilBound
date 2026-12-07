@@ -96,6 +96,8 @@ enum SpellSurfaces {
             case HAKAI_IMPACT -> HAKAI;
             case BLACK_KI_BEAM -> visual.scale() < 0 ? BLACK_KI_BASE : DIVINE;
             case ROSE_AURA -> ROSE_FLAME;
+            case DODGE_CURSED_AURA -> CURSE;
+            case DODGE_KAGUNE -> BLOOD;
             case GOD_SPLIT, DIVINE_SCYTHE -> DIVINE;
             case DIVINE_RIFT_FIELD -> DIVINE_RIFT;
             case MUGETSU -> MUGETSU_WAVE;
