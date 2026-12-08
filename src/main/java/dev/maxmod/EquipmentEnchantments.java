@@ -9,12 +9,19 @@ import net.minecraft.world.entity.EquipmentSlot;
 final class EquipmentEnchantments {
     private EquipmentEnchantments(){}
     private static int level(ServerPlayer player,EquipmentSlot slot,String id){
-        var stack=player.getItemBySlot(slot);
+        return level(player.getItemBySlot(slot),id);
+    }
+    static int level(net.minecraft.world.item.ItemStack stack,String id){
         var enchantments=stack.get(DataComponents.ENCHANTMENTS);
         if(enchantments==null)return 0;
         var key=ResourceKey.create(Registries.ENCHANTMENT,MaxMod.id(id));
         for(var entry:enchantments.entrySet())if(entry.getKey().is(key))return entry.getIntValue();
         return 0;
+    }
+    static int spiritualProtection(ServerPlayer p){
+        int points=0;
+        for(EquipmentSlot slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET})points+=Math.clamp(level(p,slot,"spiritual_protection"),0,4)*2;
+        return Math.min(20,points)*4;
     }
     static int mastery(ServerPlayer player,String id,int credits){
         int level=Math.clamp(level(player,EquipmentSlot.HEAD,"knowledge_boost"),0,3);
