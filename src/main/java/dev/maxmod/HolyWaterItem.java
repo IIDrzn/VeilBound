@@ -11,7 +11,7 @@ final class HolyWaterItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity consumer) {
-        if (consumer instanceof ServerPlayer player) PlayerCurse.cleanse(player);
+        // Retired item ID retained for existing worlds; no curse-cleansing effect.
         return super.finishUsingItem(stack, level, consumer);
     }
 }
