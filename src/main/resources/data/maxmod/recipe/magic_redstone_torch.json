@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "minecraft:redstone_torch",
+    "maxmod:mana_gem"
+  ],
+  "result": {
+    "id": "maxmod:magic_redstone_torch"
+  }
+}
