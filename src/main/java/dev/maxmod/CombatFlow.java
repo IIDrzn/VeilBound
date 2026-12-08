@@ -140,7 +140,7 @@ public final class CombatFlow {
         }
         var old=REACTIONS.get(target);
         boolean same=old!=null&&old.level==p.level()&&old.owner.equals(p.getUUID())&&now<Math.max(old.until,old.floatUntil);
-        var r=same&&kind!=LAUNCH&&!airFinish?old:new Reaction(p.level(),p.getUUID(),now);
+        var r=same&&kind!=LAUNCH&&!airFinish&&kind!=SLAM?old:new Reaction(p.level(),p.getUUID(),now);
         if(old!=null&&!same&&now<Math.max(old.until,old.floatUntil))return; // no multi-attacker stun extensions
         int limit=(kind==LAUNCH||kind==AIR||kind==SLAM)?MAX_AIR:MAX_STUN;
         int duration=Math.min(stun,Math.max(1,limit-(int)(now-r.started)));
@@ -264,6 +264,7 @@ public final class CombatFlow {
             Vec3 delta=a.target.position().subtract(p.position());
             Vec3 horizontal=delta.multiply(1,0,1);double gap=horizontal.length();
             if(a.pursuitTicks>0){
+                if(delta.length()>2.4&&a.pursuitTicks==1&&now<a.end-8)a.pursuitTicks=2;
                 a.pursuitTicks--;
                 Vec3 aim=(gap>1.35?horizontal.normalize().scale(Math.min(1.25,gap-1.35)):Vec3.ZERO)
                     .add(0,Math.clamp(delta.y+.12,-.55,1.15),0);

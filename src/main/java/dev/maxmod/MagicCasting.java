@@ -197,12 +197,12 @@ final class MagicCasting {
         if (spell.category == Spell.Category.FORMS && HollowRebirth.active(player)) return;
         boolean alternate = Spellbook.alternate(player, slot);
         if(spell==Spell.REVERSAL_RED&&MeleeTechniques.returnRed(player))return;
+        if(MeleeTechniques.busy(player))return;
         if(MeleeTechniques.handles(spell)||spell==Spell.REVERSAL_RED&&alternate){
             if(!Spellbook.knows(player,spell)||!relicAvailable(player)||accessoryCooldownRemaining(player,spell)>0)return;
             if(MeleeTechniques.handles(spell)?MeleeTechniques.cast(player,spell):MeleeTechniques.trackingRed(player))recover(player,spell);
             return;
         }
-        if(MeleeTechniques.busy(player))return;
         if (spell == Spell.BLACK_FLASH && AnimeMagic.finishBlackFlash(player)) return;
         if (spell == Spell.DIVERGENT_FIST) {
             ExpansionMagic.toggleDivergence(player);
@@ -883,7 +883,7 @@ final class MagicCasting {
 
     static void recover(ServerPlayer player, Spell spell, int ticks) {
         Session session = SESSIONS.computeIfAbsent(player, key -> new Session());
-        if (session.level == null) session.level = player.level();
+        if (session.level != player.level()) {session.level = player.level();session.pending=null;}
         session.readyAt[spell.ordinal()] = player.level().getGameTime() + ticks;
         if (ClosedDomains.isDomain(spell)) {
             Spellbook.domainCooldown(player, spell, ticks);

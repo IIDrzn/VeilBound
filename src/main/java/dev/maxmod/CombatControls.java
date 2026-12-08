@@ -108,7 +108,8 @@ final class CombatControls {
             case DODGE -> {
                 if(s.lastDodge==now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p))return;
                 // Buffer a dodge in the last four ticks before launcher contact.
-                if(FightingStyles.bufferPursuit(p)){s.lastDodge=now;return;}
+                if(MeleeTechniques.busy(p)){MeleeTechniques.cancel(p);}
+                if(s.readyAt<=now&&(selected(p)==null||MagicCasting.accessoryCooldownRemaining(p,selected(p))==0)&&FightingStyles.bufferPursuit(p)){s.lastDodge=now;return;}
                 if(!FightingStyles.canDefend(p))return;
                 // A fresh launcher has its own one-use pursuit window; normal
                 // dodge cooldown does not swallow this follow-up.

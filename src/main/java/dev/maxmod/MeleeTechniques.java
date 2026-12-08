@@ -42,6 +42,7 @@ final class MeleeTechniques {
         return parent!=null&&Spellbook.knows(p,parent)&&parent.disciplineMasteryRank(Spellbook.masteryCredits(p,parent))>=3;
     }
     static boolean busy(ServerPlayer p){return MOVES.containsKey(p);}
+    static void cancel(ServerPlayer p){Move m=MOVES.remove(p);if(m!=null&&m.level==p.level())MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.CANCEL);}
     private static boolean valid(ServerPlayer p,LivingEntity t,double range){
         return t!=null&&t.level()==p.level()&&t.isAlive()&&!t.isPassenger()&&p.distanceToSqr(t)<=range*range
             &&AdvancedMagic.canHit(p,t)&&(!(t instanceof ServerPlayer rival)||CombatInteractions.hostile(p,rival))
@@ -59,15 +60,18 @@ final class MeleeTechniques {
             .stream().min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
     }
     private static boolean hit(ServerPlayer p,Spell spell,LivingEntity t,float amount,String reaction){
-        if(!valid(p,t,14))return false;
+        if(!valid(p,t,spell==Spell.REVERSAL_RED?48:14))return false;
         boolean landed=t.hurtServer(p.level(),AdvancedMagic.damage(p.level(),HuecoMagic.CERO_DAMAGE,p,p.getEyePosition()),spell.damage(p,amount,t));
         if(landed){CombatFlow.landed(p,t,reaction,reaction.equals("light")?8:13);}
         return landed;
     }
     private static void finish(ServerPlayer p,Move m,float amount,MagicNetwork.Effect effect){
         Vec3 at=m.target.getBoundingBox().getCenter();
+        Vec3 side=new Vec3(0,1,0).cross(p.getLookAngle()).normalize().scale(p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?.30:-.30);
+        Vec3 muzzle=p.getEyePosition().add(0,-.3,0);
+        if(m.spell==Spell.POINT_BLANK_CERO)muzzle=muzzle.add(side);
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
-        MagicNetwork.effect(p,effect,p.getEyePosition().add(0,-.3,0),at,1);
+        MagicNetwork.effect(p,effect,muzzle,at,1);
         if(hit(p,m.spell,m.target,amount,"air_knockback")){
             FightingStyles.techniqueCombo(p,m.target,false);Spellbook.practice(p,m.spell);
         }
@@ -94,10 +98,10 @@ final class MeleeTechniques {
     private static void tickMove(ServerPlayer p){
         Move m=MOVES.get(p);if(m==null)return;
         long age=p.level().getGameTime()-m.start;
-        if(m.level!=p.level()||!usable(p)||!unlocked(p,m.spell)||age>60){MOVES.remove(p);return;}
-        if(m.spell==Spell.RED_COUNTER){if(age>14)MOVES.remove(p);return;}
+        if(m.level!=p.level()||!usable(p)||!unlocked(p,m.spell)||age>60){cancel(p);return;}
+        if(m.spell==Spell.RED_COUNTER){if(age>14)cancel(p);return;}
         LivingEntity t=m.target;
-        if(!valid(p,t,14)){MOVES.remove(p);return;}
+        if(!valid(p,t,14)){cancel(p);return;}
         Vec3 at=t.getBoundingBox().getCenter(),eye=p.getEyePosition();
         switch(m.spell){
             case FLASH_STEP_ASSAULT -> {
@@ -124,7 +128,7 @@ final class MeleeTechniques {
             }
             case POINT_BLANK_CERO,KAGUNE_IMPALE -> {
                 long duration=m.spell==Spell.POINT_BLANK_CERO?18:40;
-                if(!valid(p,t,5)){MOVES.remove(p);return;}
+                if(!valid(p,t,5)){cancel(p);return;}
                 Vec3 hold=p.position().add(p.getLookAngle().multiply(1,0,1).normalize().scale(1.65));
                 Vec3 delta=hold.subtract(t.position());
                 if(delta.length()>.18){t.setDeltaMovement(delta.normalize().scale(Math.min(.45,delta.length())));t.hurtMarked=true;}
@@ -136,13 +140,13 @@ final class MeleeTechniques {
                 if(age>=duration)finish(p,m,m.spell==Spell.POINT_BLANK_CERO?18:14,m.spell==Spell.POINT_BLANK_CERO?MagicNetwork.Effect.CERO:MagicNetwork.Effect.STYLE_GHOUL_CONTACT);
             }
             case METEOR_COMBINATION -> {
-                if(!valid(p,t,4.5)){MOVES.remove(p);return;}
+                if(!valid(p,t,4.5)){cancel(p);return;}
                 if(age==2||age==13){MagicNetwork.effect(p,MagicNetwork.Effect.FIST_PULSE,eye,at,1);hit(p,m.spell,t,5,"light");}
                 if(age>=24)finish(p,m,12,MagicNetwork.Effect.KI_FLARE);
             }
             case FLAME_FIST -> {
                 if(age<8&&age%3==0)MagicNetwork.effect(p,MagicNetwork.Effect.FIRE_PALM_RING,eye.add(0,-.4,0),at,.65f);
-                if(age>=8){if(valid(p,t,4))finish(p,m,14,MagicNetwork.Effect.FIRE_PALM_RING);else MOVES.remove(p);}
+                if(age>=8){if(valid(p,t,4))finish(p,m,14,MagicNetwork.Effect.FIRE_PALM_RING);else cancel(p);}
             }
             default -> MOVES.remove(p);
         }

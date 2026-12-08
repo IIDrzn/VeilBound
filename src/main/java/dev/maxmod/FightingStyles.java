@@ -87,7 +87,7 @@ final class FightingStyles {
     }
     static void gate(AttackEntityEvent e){
         if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof LivingEntity target))return;
-        if(CombatFlow.stunned(p)){e.setCanceled(true);return;}
+        if(CombatFlow.stunned(p)||MeleeTechniques.busy(p)){e.setCanceled(true);return;}
         if(BetterCombatBridge.loaded()){
             if(!BetterCombatBridge.accepts(p,target))e.setCanceled(true);
             return;

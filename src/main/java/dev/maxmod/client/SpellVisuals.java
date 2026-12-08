@@ -91,6 +91,7 @@ public final class SpellVisuals {
     static void add(MagicNetwork.Visual visual, long now, int age) {
         if(visual.effect()==MagicNetwork.Effect.GUM_LIMB){RubberLimbVisuals.receive(visual,now);return;}
         var level = net.minecraft.client.Minecraft.getInstance().level;
+        if(visual.effect()==MagicNetwork.Effect.REVERSAL_WAVE&&visual.scale()==-5)EFFECTS.removeIf(a->a.effect().effect()==visual.effect()&&a.effect().source()==visual.source()&&a.effect().scale()==-5);
         if (visual.effect() == MagicNetwork.Effect.DIVERGENT_HIT && (visual.scale() == 0 || visual.scale() >= 10)) {
             EFFECTS.removeIf(active -> active.effect().effect() == MagicNetwork.Effect.DIVERGENT_HIT
                     && active.effect().source() == visual.source() && active.effect().scale() >= 10);
