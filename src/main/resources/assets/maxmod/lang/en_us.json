@@ -924,5 +924,9 @@
   "item.maxmod.unstable_netherite": "Unstable Netherite",
   "item.maxmod.magic_iron": "Magic Iron",
   "enchantment.maxmod.knowledge_boost": "Knowledge Boost",
-  "enchantment.maxmod.dodge_recovery": "Dodge Recovery"
+  "enchantment.maxmod.dodge_recovery": "Dodge Recovery",
+  "effect.maxmod.cooldown_refresh": "Cooldown Reset",
+  "item.minecraft.potion.effect.cooldown": "Potion of Cooldown Reset",
+  "item.minecraft.splash_potion.effect.cooldown": "Splash Potion of Cooldown Reset",
+  "item.minecraft.lingering_potion.effect.cooldown": "Lingering Potion of Cooldown Reset"
 }
