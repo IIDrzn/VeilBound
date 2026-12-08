@@ -1,0 +1,60 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "maxmod:block/magic_chalk",
+    "glyph": "maxmod:block/ritual_circle_5"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0.1,
+        0
+      ],
+      "to": [
+        16,
+        0.21,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            9.6,
+            3.2,
+            12.8
+          ],
+          "texture": "#glyph",
+          "light_emission": 8
+        }
+      }
+    },
+    {
+      "from": [
+        16,
+        0.1,
+        0
+      ],
+      "to": [
+        32,
+        0.21,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            3.2,
+            9.6,
+            6.4,
+            12.8
+          ],
+          "texture": "#glyph",
+          "light_emission": 8
+        }
+      }
+    }
+  ]
+}

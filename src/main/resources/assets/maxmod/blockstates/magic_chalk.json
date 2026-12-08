@@ -1,7 +1,79 @@
 {
   "variants": {
-    "": {
+    "circle_segment=0": {
       "model": "maxmod:block/magic_chalk"
+    },
+    "circle_segment=1": {
+      "model": "maxmod:block/ritual_chalk_1"
+    },
+    "circle_segment=2": {
+      "model": "maxmod:block/ritual_chalk_2"
+    },
+    "circle_segment=3": {
+      "model": "maxmod:block/ritual_chalk_3"
+    },
+    "circle_segment=4": {
+      "model": "maxmod:block/ritual_chalk_4"
+    },
+    "circle_segment=5": {
+      "model": "maxmod:block/ritual_chalk_5"
+    },
+    "circle_segment=6": {
+      "model": "maxmod:block/ritual_chalk_6"
+    },
+    "circle_segment=7": {
+      "model": "maxmod:block/ritual_chalk_7"
+    },
+    "circle_segment=8": {
+      "model": "maxmod:block/ritual_chalk_8"
+    },
+    "circle_segment=9": {
+      "model": "maxmod:block/ritual_chalk_9"
+    },
+    "circle_segment=10": {
+      "model": "maxmod:block/ritual_chalk_10"
+    },
+    "circle_segment=11": {
+      "model": "maxmod:block/ritual_chalk_11"
+    },
+    "circle_segment=12": {
+      "model": "maxmod:block/ritual_chalk_12"
+    },
+    "circle_segment=13": {
+      "model": "maxmod:block/ritual_chalk_13"
+    },
+    "circle_segment=14": {
+      "model": "maxmod:block/ritual_chalk_14"
+    },
+    "circle_segment=15": {
+      "model": "maxmod:block/ritual_chalk_15"
+    },
+    "circle_segment=16": {
+      "model": "maxmod:block/ritual_chalk_16"
+    },
+    "circle_segment=17": {
+      "model": "maxmod:block/ritual_chalk_17"
+    },
+    "circle_segment=18": {
+      "model": "maxmod:block/ritual_chalk_18"
+    },
+    "circle_segment=19": {
+      "model": "maxmod:block/ritual_chalk_19"
+    },
+    "circle_segment=20": {
+      "model": "maxmod:block/ritual_chalk_20"
+    },
+    "circle_segment=21": {
+      "model": "maxmod:block/ritual_chalk_21"
+    },
+    "circle_segment=22": {
+      "model": "maxmod:block/ritual_chalk_22"
+    },
+    "circle_segment=23": {
+      "model": "maxmod:block/ritual_chalk_23"
+    },
+    "circle_segment=24": {
+      "model": "maxmod:block/ritual_chalk_24"
     }
   }
 }
