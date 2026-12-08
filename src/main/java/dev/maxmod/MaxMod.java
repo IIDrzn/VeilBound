@@ -428,7 +428,7 @@ public final class MaxMod {
                 .title(Component.translatable("itemGroup.maxmod.spell_scrolls"))
                 .icon(() -> new ItemStack(SPELL_SCROLLS.getFirst().get()))
                 .withSearchBar()
-                .displayItems((parameters, output) -> SPELL_SCROLLS.stream().map(DeferredItem::get).filter(item -> !(item instanceof SpellItem scroll) || !scroll.spell.retired()).forEach(output::accept))
+                .displayItems((parameters, output) -> SPELL_SCROLLS.stream().map(DeferredItem::get).filter(item -> !(item instanceof SpellItem scroll) || (!scroll.spell.retired() && !scroll.spell.masteryOnlyFragment())).forEach(output::accept))
                 .build());
         CREATIVE_TABS.register("materials", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.maxmod.materials"))
@@ -827,6 +827,10 @@ public final class MaxMod {
             if (player instanceof ServerPlayer serverPlayer) {
                 if (spell == Spell.SENBONZAKURA_KAGEYOSHI) {
                     serverPlayer.sendSystemMessage(Component.literal("Senbonzakura is captured using a Wandenreich Medallion."), true);
+                    return InteractionResult.FAIL;
+                }
+                if (spell.masteryOnlyFragment()) {
+                    serverPlayer.sendSystemMessage(Component.literal("This technique is unlocked through mastery, not fragments."), true);
                     return InteractionResult.FAIL;
                 }
                 if (spell.creativeOnly() && !serverPlayer.isCreative()) return InteractionResult.FAIL;
