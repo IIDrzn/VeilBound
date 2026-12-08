@@ -28,6 +28,25 @@ public final class AccessoryRolls {
             "maxmod_accessory_version";
 
     private static final int VERSION = 2;
+    private static final String SMITHING_PENDING="veil_smithing_pending", RANK_UPGRADED="veil_rank_upgraded";
+    public static final int REINFORCE=1, UPGRADE=2, REROLL=3;
+    /** Pure result-preview operation. Random rolls occur only after the material is consumed. */
+    public static ItemStack smithingPreview(ItemStack base,int operation){
+        if(!rollable(base)||base.getCount()!=1)return ItemStack.EMPTY;
+        var data=tag(base);
+        if(data.getIntOr(SMITHING_PENDING,0)!=0)return ItemStack.EMPTY;
+        boolean rolled=hasRoll(data);
+        if(operation==REINFORCE){
+            if(rolled||!(armor(base)||weapon(base)))return ItemStack.EMPTY;
+        }else if(operation==UPGRADE){
+            if(!rolled||data.getBooleanOr(RANK_UPGRADED,false)||rarity(data)==Rarity.MYTHIC_PLUS)return ItemStack.EMPTY;
+        }else if(operation==REROLL){
+            if(!rolled)return ItemStack.EMPTY;
+        }else return ItemStack.EMPTY;
+        ItemStack result=base.copy();
+        CustomData.update(DataComponents.CUSTOM_DATA,result,t->t.putInt(SMITHING_PENDING,operation));
+        return result;
+    }
 
     private AccessoryRolls() {}
 
@@ -63,7 +82,8 @@ public final class AccessoryRolls {
         RARE("Rare", ChatFormatting.BLUE, 12.0, 2, 2),
         EPIC("Epic", ChatFormatting.LIGHT_PURPLE, 5.5, 2, 3),
         LEGENDARY("Legendary", ChatFormatting.GOLD, 2.0, 3, 4),
-        MYTHIC("Mythic", ChatFormatting.RED, 0.5, 4, 5);
+        MYTHIC("Mythic", ChatFormatting.RED, 0.5, 4, 5),
+        MYTHIC_PLUS("Mythic Plus", ChatFormatting.RED, 0, 4, 5);
 
         public final String name;
         public final ChatFormatting color;
@@ -174,8 +194,8 @@ TECHNIQUE_DAMAGE(
             this.minimum = minimum; this.maximum = maximum; this.cap = cap;
         }
         public String dataKey() { return "maxmod_accessory_" + key; }
-        public int min(Rarity rarity) { return minimum[rarity.ordinal()]; }
-        public int max(Rarity rarity) { return maximum[rarity.ordinal()]; }
+        public int min(Rarity rarity) { return minimum[Math.min(rarity.ordinal(),minimum.length-1)]+(rarity==Rarity.MYTHIC_PLUS?1:0); }
+        public int max(Rarity rarity) { return maximum[Math.min(rarity.ordinal(),maximum.length-1)]+(rarity==Rarity.MYTHIC_PLUS?1:0); }
         public boolean reach() { return this == BLOCK_REACH || this == ENTITY_REACH; }
         public boolean physical() { return switch (this) {
             case MAX_HEALTH, MOVEMENT_SPEED, ATTACK_DAMAGE, ATTACK_SPEED, ARMOR, KNOCKBACK_RESISTANCE,
@@ -205,10 +225,11 @@ TECHNIQUE_DAMAGE(
     public static int health(ItemStack stack) { return value(stack, Stat.MAX_HEALTH); }
     private static Rarity rollRarity(ServerPlayer player) {
         double sum = 0;
-        for (Rarity candidate : Rarity.values()) sum += AccessoryBalance.weight(candidate);
+        for (Rarity candidate : Rarity.values()) if(candidate!=Rarity.MYTHIC_PLUS)sum += AccessoryBalance.weight(candidate);
         if (sum <= 0) return Rarity.COMMON;
         double roll = player.getRandom().nextDouble() * sum;
         for (Rarity candidate : Rarity.values()) {
+            if(candidate==Rarity.MYTHIC_PLUS)continue;
             roll -= AccessoryBalance.weight(candidate);
             if (roll < 0) return candidate;
         }
@@ -259,35 +280,59 @@ TECHNIQUE_DAMAGE(
     public static boolean ensureRoll(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty() || !rollable(stack)) return false;
         var old = tag(stack);
-        if (hasRoll(old)) return colorName(stack, rarity(old));
-        boolean legacy = old.contains(RARITY_KEY) && old.contains(Stat.MAX_HEALTH.dataKey());
-        Rarity selected = legacy ? rarity(old) : rollRarity(player);
-        int count = selected.minStats + player.getRandom().nextInt(selected.maxStats - selected.minStats + 1);
+        int operation=old.getIntOr(SMITHING_PENDING,0);
+        boolean rolledBefore=hasRoll(old);
+        boolean legacy=old.contains(RARITY_KEY)&&old.contains(Stat.MAX_HEALTH.dataKey());
+        if(operation==0&&rolledBefore)return colorName(stack,rarity(old));
+        // Only accessories auto-roll. Previously rolled armor/weapons remain intact.
+        if(operation==0&&!legacy&&!Accessories.accepts(stack))return false;
+        if(operation==REINFORCE&&rolledBefore||operation==UPGRADE&&(!rolledBefore||old.getBooleanOr(RANK_UPGRADED,false)||rarity(old)==Rarity.MYTHIC_PLUS)
+                ||operation==REROLL&&!rolledBefore||operation<0||operation>REROLL){
+            CustomData.update(DataComponents.CUSTOM_DATA,stack,t->t.remove(SMITHING_PENDING));return true;
+        }
+        Rarity prior=rarity(old);
+        Rarity selected=operation==UPGRADE?Rarity.values()[prior.ordinal()+1]:
+                operation==REROLL||legacy?prior:rollRarity(player);
+        int count=selected.minStats+player.getRandom().nextInt(selected.maxStats-selected.minStats+1);
         boolean armor=armor(stack);
-        var available = new ArrayList<>(Arrays.asList(Stat.values()));
-        var rolled = new EnumMap<Stat, Integer>(Stat.class);
-        if (legacy && value(old, Stat.MAX_HEALTH) > 0) {
-            rolled.put(Stat.MAX_HEALTH, value(old, Stat.MAX_HEALTH));
-            available.remove(Stat.MAX_HEALTH);
+        var available=new ArrayList<>(Arrays.asList(Stat.values()));
+        var rolled=new EnumMap<Stat,Integer>(Stat.class);
+        if(operation==UPGRADE){
+            for(Stat stat:Stat.values()){
+                int amount=value(old,stat);if(amount<=0)continue;
+                int min=AccessoryBalance.min(stat,selected),max=AccessoryBalance.max(stat,selected);
+                if(armor){min=Math.max(1,(min+1)/2);max=Math.max(1,(max+1)/2);}
+                int upgraded=selected==Rarity.MYTHIC_PLUS?amount+1:Math.max(amount,Math.min(max,Math.max(min,amount+1)));
+                rolled.put(stat,Math.min(1000,upgraded));available.remove(stat);
+            }
+            count=Math.max(rolled.size(),selected.minStats);
+        }else if(operation==0&&legacy&&value(old,Stat.MAX_HEALTH)>0){
+            rolled.put(Stat.MAX_HEALTH,value(old,Stat.MAX_HEALTH));available.remove(Stat.MAX_HEALTH);
         }
-        while (rolled.size() < count && !available.isEmpty()) {
-            Stat stat = weightedStat(player, stack, available);
-            int min = AccessoryBalance.min(stat, selected), max = AccessoryBalance.max(stat, selected);
-            int amount=min + player.getRandom().nextInt(max - min + 1);
-            rolled.put(stat, armor ? Math.max(1,(amount+1)/2) : amount);
+        while(rolled.size()<count&&!available.isEmpty()){
+            Stat stat=weightedStat(player,stack,available);
+            int min=AccessoryBalance.min(stat,selected),max=AccessoryBalance.max(stat,selected);
+            int amount=min+player.getRandom().nextInt(max-min+1);
+            rolled.put(stat,armor?Math.max(1,(amount+1)/2):amount);
         }
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
-            data.putInt(VERSION_KEY, VERSION);
-            data.putString(RARITY_KEY, selected.name());
-            for (Stat stat : Stat.values()) data.putInt(stat.dataKey(), rolled.getOrDefault(stat, 0));
+        CustomData.update(DataComponents.CUSTOM_DATA,stack,data->{
+            data.remove(SMITHING_PENDING);
+            data.putInt(VERSION_KEY,VERSION);
+            data.putString(RARITY_KEY,selected.name());
+            if(operation==UPGRADE)data.putBoolean(RANK_UPGRADED,true);
+            for(Stat stat:Stat.values())data.putInt(stat.dataKey(),rolled.getOrDefault(stat,0));
         });
-        colorName(stack, selected);
-        return true;
+        colorName(stack,selected);return true;
     }
     public static void appendTooltip(ItemStack stack, List<Component> tooltip) {
         if (!rollable(stack)) return;
         String type=armor(stack)?"Armor":weapon(stack)?"Weapon":"Accessory";
         var data = tag(stack);
+        int operation=data.getIntOr(SMITHING_PENDING,0);
+        if(operation!=0){
+            tooltip.add(Component.literal(switch(operation){case REINFORCE->"Magic reinforcement — roll on claim";case UPGRADE->"Rarity upgrade — one rank on claim";default->"Stat reroll — same rarity on claim";}).withStyle(ChatFormatting.AQUA));
+            return;
+        }
         if (!hasRoll(data)) {
             tooltip.add(Component.literal("◆ Unrolled "+type).withStyle(ChatFormatting.DARK_GRAY));
             return;
@@ -298,6 +343,7 @@ TECHNIQUE_DAMAGE(
         tooltip.add(Component.literal("✦ " + rarity.name.toUpperCase(java.util.Locale.ROOT) + " "+type.toUpperCase(java.util.Locale.ROOT)+" ✦")
                 .withStyle(rarity.color, ChatFormatting.BOLD));
         tooltip.add(Component.literal("────────────────").withStyle(ChatFormatting.DARK_GRAY));
+        if(data.getBooleanOr(RANK_UPGRADED,false))tooltip.add(Component.literal("Rarity upgrade used").withStyle(ChatFormatting.GOLD));
         if(weapon(stack))tooltip.add(Component.literal("Rolled bonuses active in main hand only").withStyle(ChatFormatting.GRAY));
         for (boolean physical : new boolean[]{true, false}) {
             boolean heading = false;
