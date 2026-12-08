@@ -776,8 +776,8 @@ public final class MagicClient {
         if (level.getEntity(id) instanceof net.minecraft.world.entity.player.Player caster) {
             if (BankaiRelicLayer.hideRaikobenItem(id,caster.getMainHandItem())) {
                 if (caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT)
-                    event.getRenderState().rightHandItem.clear();
-                else event.getRenderState().leftHandItem.clear();
+                    event.getRenderState().rightHandItemState.clear();
+                else event.getRenderState().leftHandItemState.clear();
             }
         }
         if (level.getEntity(id) instanceof LivingEntity wearer
