@@ -1,0 +1,22 @@
+{
+  "description": {
+    "translate": "enchantment.maxmod.spiritual_protection"
+  },
+  "supported_items": "#minecraft:enchantable/armor",
+  "weight": 4,
+  "max_level": 4,
+  "min_cost": {
+    "base": 10,
+    "per_level_above_first": 8
+  },
+  "max_cost": {
+    "base": 35,
+    "per_level_above_first": 8
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "armor"
+  ],
+  "effects": {},
+  "exclusive_set": "#minecraft:exclusive_set/armor"
+}
