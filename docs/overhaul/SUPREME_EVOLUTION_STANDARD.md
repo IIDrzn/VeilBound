@@ -59,3 +59,10 @@ Original procedural Flash Step (0.24s) and Sonido (0.29s) mono Vorbis cues are c
 - Divine Furnace uses base Fuga charge anchor, pose, core and flame-plume implementation, 1.5x strength and 42 vs 28 tongues; preserve separate release and impact. Heian contact Cleave is a five-by-five orthogonal cut grid; terrain web remains separate.
 - Creative preview/automatic manifestation creates real gates with survival-only entry/reward; explicit simulation stays non-rewarding. Previously open previews convert on tick. Major releases show brief rate-limited vanilla titles.
 - No compile or runtime acceptance asserted.
+
+## December 8 — Bankai presentation and global titles
+- All four captured Bankai medallions are hidden only in held-item rendering while their corresponding form or cast is active; inventory and progression remain intact.
+- Remove the Zabimaru player shoulder mantle; the serpent carries its own red mane. Use a long ivory segmented body with dorsal spines, articulated skull/jaw, and an open outward idle curve. Preserve the hand anchor and existing attack mechanics. Captain costume mantle is unchanged.
+- Hyorinmaru wings flap around their back anchors during actual server-authorized flight; landing blends back to the static pose. Existing ice tail, blade and remaining-duration markers are preserved.
+- Disable move and transformation title overlays through the common AbilityTitles dispatcher. This supersedes the 0.75.23 major-release title rule; ordinary interface and unrelated notifications remain.
+- Source-only checkpoint: compile, multiplayer rendering and user visual acceptance remain open. The form payload now includes a flight flag, so use matching client and server builds.
