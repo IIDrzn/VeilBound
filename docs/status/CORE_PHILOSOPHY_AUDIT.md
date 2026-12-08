@@ -10,7 +10,7 @@ Baseline main f20210a1a87fa8f8f82628c2698225bb55cd8871 (0.75.30). Targeted sourc
 | P0 | Combat flow: animation/contact/recovery/cancel consistency, pursuit, stun limits, first/third person, optional Better Combat | Open |
 | P1 | Model quality: Bankai, extra limbs, Kagune, rubber forms, manifested weapons, attachments | In progress |
 | P2 | VFX quality: dedicated silhouettes, material/animation families, accurate contact, distinct discipline identity | Open |
-| P3 | Mastery, equipment, survival and vanilla progression integration | Concept pending approval |
+| P3 | Mastery, equipment, survival and vanilla progression integration | In progress: approved smithing, enchantments and brewing |
 | P4 | World, exploration, structures, boss encounters and rewards | Open |
 
 ## P1 source checkpoint
@@ -33,3 +33,10 @@ Netherite smithing for optional relic/weapon/armor refinement, controlled access
 
 ## Verification
 Source changes only; compilation, runtime and shader/render acceptance pending. Test stationary and moving player, standard/slim models, both hands, accessories, all Bankai attack windows, first/third person and remote tracking, flight transitions, optional integration and save/load. Record actual successful build and user visual feedback before closing items.
+
+## P3 approved vanilla integration — 2026-12-08
+- Magic Netherite: eight chalk around a Netherite ingot; one permanent rarity upgrade per item, including Mythic to Mythic Plus. Unstable Netherite: eight different elemental/spiritual gems around Netherite; reroll affixes without changing rank or upgrade flag. Magic Iron: mana gem and iron ingot; manually reinforce unrolled armor/weapons. Accessories retain natural rolls; old gear keeps existing rolls. Soul Steel: four spirit gems around an iron block; smith with a Netherite Sword to produce Asauchi.
+- Knowledge Boost I–III: helmet, +10/20/30% mastery credit (fractional carry); Dodge Recovery I: boots, 10% cooldown reduction. Initial numerical tuning selected for review.
+- Cooldown potion: Awkward Potion + Nether Star, resets normal casting, dodge, Bankai and domain recovery without ending active forms; Supreme Evolution recovery remains protected. Holy Water ritual retired; legacy item IDs preserved. Ender Dragon/Hueco Mundo unchanged.
+- Retire redundant mastery fragments without deleting save IDs. Reversal Red fragment remains a Hollow Purple crafting component, not a learnable fragment. Targeted recipe audit only; full inventory of datapack recipes still required.
+- New additional enchantment/brewing concepts remain proposals. Build and runtime verification pending.
