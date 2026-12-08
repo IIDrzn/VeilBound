@@ -438,7 +438,7 @@ TECHNIQUE_DAMAGE(
     public static int reduceCooldown(ServerPlayer player, int ticks) {
         return ticks <= 0 ? ticks : Math.max(1, Math.round(ticks * (1f - total(player, Stat.COOLDOWN_REDUCTION) / 100f)));
     }
-    public static int castTime(ServerPlayer player, int ticks) { return ticks <= 0 ? ticks : Math.max(1, Math.round(ticks / multiplier(player, Stat.CASTING_SPEED))); }
+    public static int castTime(ServerPlayer player, int ticks) { return ticks <= 0 ? ticks : Math.max(1, Math.round(ticks / (multiplier(player, Stat.CASTING_SPEED) * (player.hasEffect(MaxMod.SWIFT_CASTING_EFFECT)?1.15f+.10f*player.getEffect(MaxMod.SWIFT_CASTING_EFFECT).getAmplifier():1f)))); }
     public static int extend(ServerPlayer player, Stat stat, int ticks) { return ticks <= 0 ? ticks : Math.max(1, Math.round(ticks * multiplier(player, stat))); }
     public static double range(ServerPlayer player, double distance) { return distance * multiplier(player, Stat.TECHNIQUE_RANGE); }
     public static double radius(ServerPlayer player, double distance) { return distance * multiplier(player, Stat.TECHNIQUE_RADIUS); }
