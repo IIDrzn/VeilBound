@@ -281,7 +281,11 @@ public enum Spell {
     METEOR_COMBINATION("meteor_combination",0xffc676,Tier.B,Category.COMBAT,150,"Deliver a rapid combination ending in knockback."),
     FLAME_FIST("flame_fist",0xff7033,Tier.B,Category.COMBAT,100,"Charge a fist with flame and finish with a burst."),
     KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Manifest four tendrils at range. Aim to guide the restrained target, then throw it away."),
-    MAGIC_PULSE("magic_pulse",0x85dbff,Tier.D,Category.UTILITY,20,"Emit a harmless magic signal in a nine-by-nine area.");
+    MAGIC_PULSE("magic_pulse",0x85dbff,Tier.D,Category.UTILITY,20,"Emit a harmless magic signal in a nine-by-nine area."),
+    WALL_PLACEMENT("wall_placement",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two locations to build a one-block-high wall; sneak cast repeats one block higher."),
+    FLOOR_PLACEMENT("floor_placement",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two corners to build a floor; sneak cast repeats one block higher."),
+    PILLAR_RAISE("pillar_raise",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two heights to build a pillar at the first location."),
+    CONSTRUCTION_FILL("construction_fill",0xe8be72,Tier.C,Category.UTILITY,40,"Mark two corners to fill an area; sneak cast the second corner to build only its shell.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -370,7 +374,7 @@ public enum Spell {
         QUINCY("Quincy"), LIGHTNING("Lightning"), SHADOW("Shadow"), CURSE("Curse"), TIME("Time"),
         FULLBRING("Fullbring"), ARCANE("Arcane"), HAMON("Hamon"), KIDO("Kidō"),
         NINJUTSU("Ninjutsu"), QUIRK("Quirk"), STAND("Stand"), VAMPIRISM("Vampirism"), KAGUNE("Kagune"),
-        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit");
+        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit"), CONSTRUCTION("Construction");
 
         public final String label;
         School(String label) { this.label = label; }
@@ -378,6 +382,7 @@ public enum Spell {
 
     public School school() {
         return switch (this) {
+            case WALL_PLACEMENT,FLOOR_PLACEMENT,PILLAR_RAISE,CONSTRUCTION_FILL -> School.CONSTRUCTION;
             case FLASH_STEP_ASSAULT -> School.SPIRIT;
             case POINT_BLANK_CERO -> School.HOLLOW;
             case RED_COUNTER -> School.CURSE;
@@ -484,7 +489,7 @@ public enum Spell {
                 case CURSE, SHARINGAN -> Element.CURSED;
                 case WITHER -> Element.DECAY;
                 case QUIRK, NINJUTSU, STAND, DEVIL_FRUIT -> Element.PHYSICAL;
-                case ARCANE -> Element.ARCANE;
+                case ARCANE, CONSTRUCTION -> Element.ARCANE;
             };
         };
     }
