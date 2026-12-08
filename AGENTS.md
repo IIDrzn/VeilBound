@@ -50,6 +50,10 @@ Codex is responsible for code correctness, essential build checks and focused va
 - Provide brief manual test instructions: how to obtain or access the new content, what to try and any known limitations. Reuse actual registered commands and identifiers; do not invent working commands.
 - User-reported bugs and tweaks take priority when explicitly requested. Fix the affected features without restarting completed phases or repeating unrelated audits. Rebuild after substantive fixes.
 
+### Cumulative user playtest queue (approved 2026-12-08)
+
+Maintain [PLAYTEST_CHECKLIST.md](docs/status/PLAYTEST_CHECKLIST.md) throughout implementation while the user is away from the development client. Append or update concrete manual tests in the same commit or feature group as each implementation/fix. Include a stable test ID, feature/access or reproduction steps, expected result, and relevant build/commit reference. Keep unresolved checks and known regressions visible; consolidate duplicates instead of restarting the list. Preserve user feedback and previously confirmed results; reopen a passed check when a later change invalidates its evidence. Source review or a successful compile is not manual acceptance. Mark a check passed only with actual test evidence, and distinguish failures, blocked tests and untested features. Put build/startup, data loss and crash risks first. Do not require the user's return or manual sign-off to continue approved independent implementation; do not execute unapproved concepts. Keep the checklist concise and separate from the primary Core Philosophy Audit roadmap. Do not promise background work.
+
 ## 6. Automatic phase advancement
 
 A phase is **implementation complete** when its required features and production assets are implemented, the relevant build succeeds, essential targeted checks are satisfactory, and there are no known unresolved blockers to its required functionality. Approved future acquisition dependencies do not block completion if the current phase's obligations are satisfied.

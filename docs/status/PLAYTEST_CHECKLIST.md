@@ -1,0 +1,81 @@
+# Veilbound — Cumulative manual playtest checklist
+
+Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd3` (Minecraft 26.2). This is a living user test queue, not the implementation roadmap. FMA/Alchemy remains on hold; proposed ritual behavior changes are not tests for implemented features.
+
+**Status:** Source changes are recorded; current compilation, resource/model bake and manual acceptance have not been confirmed. All items below are pending unless actual evidence is added. Older issues are regression checks, not assertions that their fixes are complete.
+
+## How to test and report
+- Pull latest `main`, back up existing worlds, and launch using the normal development client. Use a disposable survival test world for destructive/mining/placement checks; then inspect a copy of an existing save.
+- Report the tested commit/version, test ID, PASS / FAIL / BLOCKED, observed result, and screenshot/video or log when useful. Keep failures open with reproduction details. A source-only check or compile does not count as in-game PASS.
+- Run P0 first. Stop testing the affected feature if a crash or inventory loss occurs. Continue independent checks if safe.
+- Add new checks under the appropriate section after each implementation. Retain prior results and reopen impacted checks after later fixes. No manual verification is assumed from elapsed time.
+
+## P0 — Build, load, crash and save regressions
+- [ ] BOOT-01 — Run the normal Gradle development client from latest main; compilation succeeds, no Mixin injection failures, registry errors, or fatal exceptions.
+- [ ] BOOT-02 — Inspect logs at resource reload and world creation for missing models/textures, invalid recipes, tags or enchantment definitions. Enter world, reopen inventory, reload resources.
+- [ ] BOOT-03 — Place, power, unpower, break and replace Magic Sensor and Magic Redstone Torch; no missing state-property lighting crash. Reopen world with both placed.
+- [ ] SAVE-01 — Load a backup copy of an older world. Existing learned abilities, Veil Matrix contents, mastery, equipment rolls, waystone links and structures remain intact.
+- [ ] SAVE-02 — Save/reopen a world containing new utility blocks, furnace contents, powered torches and chalk circles. State and inventory persist; no item duplication or loss.
+
+## P1 — Latest visual correction and rituals
+Source: utility art `2c06b9eb830aeab60f911a690fc0449e6b32539e`; circle implementation `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd3`.
+- [ ] ART-01 — Place Empowered Torch beside a vanilla torch. Same familiar silhouette, restrained particles, no oversized flame stack; light level 15.
+- [ ] ART-02 — Magic Redstone Torch off/on via Magic Pulse; vanilla redstone torch silhouette, green lit tip and particles; no missing UV/model. Verify item icon.
+- [ ] ART-03 — Growth Lantern looks like vanilla lantern with green illuminated interior, correctly rendered in world and inventory. Current placement is standing only.
+- [ ] ART-04 — Mana Infused Furnace looks like blast furnace; dark when idle, green aperture while smelting, correct facing and readable inventory model.
+- [ ] ART-05 — Magic Relay resembles redstone lamp, green when pulsed, returns to off; inspect all faces and item display.
+- [ ] ART-06 — Magic Sensor has readable low-profile body and prongs, distinct active glow, no missing textures.
+- [ ] ART-07 — Storage Seal and Irrigation Seal are thin transparent circular glyphs, not opaque plates; check over storage and floor, hitbox, item icon.
+- [ ] ART-08 — Inspect hotbar, inventory, held first/third person and dropped item rendering for all above blocks. Vanilla lighting is uncolored; green appearance is material/particle emission.
+- [ ] RIT-01 — Craft 8 chalk from Mana Gem + String; place seven marks of 3x3 ring on supported floor. Last mark forms continuous circle. Break one mark; remaining marks revert, replace it; glyph returns.
+- [ ] RIT-02 — Repeat with 16 chalk for 5x5 ring. Inspect center offering space, seams, rotation/alignment and depth clipping from multiple angles.
+- [ ] RIT-03 — Test circles across chunk boundaries, save/reload, mixed-owner marks, broken support and overlapping rings. Valid same-owner rings alone form and activate; no stale glyphs or orphan blocks.
+- [ ] RIT-04 — Complete 3x3 ring and supply one lava source, water source, torch or dropped hoe in separate tests. Correct fragment appears; offering and chalk consumed exactly once. Learn it; test Lava/Water Summon with empty bucket in each hand, Guiding Light toggle and Till the World normal/alternate cast. Remove Guiding Light from Matrix, change dimension and check light cleanup.
+- [ ] RIT-05 — Harvest: 3x3 with hay bale, mixed mature/immature crops. Only mature crops harvested, seeds replant where available, remaining drops appear; note zero-crop consumption (known design weakness).
+- [ ] RIT-06 — Raincaller: 5x5 with water source. Moisture maintained over expected area and duration; note behavior when moving beyond 48 blocks, logging out or changing dimension (transient implementation).
+- [ ] RIT-07 — Sentry: 3x3 plus dropped amethyst shard. Hostile mob entering range alerts owner; repeated presence does not spam. Test stage-dependent radius options and save/reload.
+- [ ] RIT-08 — Waystone: two 3x3 compass circles, same owner/dimension; link and travel both directions including unloaded endpoint. Test near 1024 range (1536 at master stage), obstructed destination, combat restriction, cooldown, broken partner, permissions and save/reload.
+- [ ] RIT-09 — Journal discovers all eight current rituals; Holy Water retired, master stage achievable without it. Existing discoveries preserved. Release flash still appears.
+
+## P2 — Survival utilities, construction and automation
+- [ ] UTIL-01 — Magic Sensor: compare awakened/non-awakened players, ordinary sheep/zombies, tagged supernatural mobs; test stationary detection, independent Magic Pulse and redstone strength 15.
+- [ ] UTIL-02 — Magic Pulse 9x9 horizontal and relay 17x17 horizontal; test edges, chain, loop and overlapping receivers. Each torch toggles once per original pulse, no infinite feedback or forced chunk loads. Verify 32-relay cap.
+- [ ] UTIL-03 — Mana furnace accepts tagged magical fuel only; compare normal smelting time (8x target), output, XP, hopper insertion/extraction and inventory preservation. No coal burn or lost ingredients.
+- [ ] UTIL-04 — Enhanced pickaxe I/II/III mines 3x3/5x3/5x5. Test facing planes, durability, drops, sneaking, tool break, protected areas and block entities.
+- [ ] UTIL-05 — Enhanced shovel 3x3 and hoe 3x3: actual durability per action; no effect when sneaking or on incompatible blocks. Test hoe near occupied/invalid farmland.
+- [ ] UTIL-06 — Enhanced axe: natural trees, branches, Nether stems where eligible, nearby wooden buildings, adjacent trees and low durability. Only intended connected logs break, cap 128; leaves stay.
+- [ ] UTIL-07 — One-Way Glass: view through both sides after placement and rotation, daylight and night; clear side must actually see through, opposite opaque. Check adjacent panes and Silk Touch.
+- [ ] UTIL-08 — Camouflage Glass: right-neighbor priority, left fallback for air/one-way glass, neither valid -> black. Change neighboring block, check textures, tint limitations, chunk reload and facing.
+- [ ] BUILD-01 — Learn Wall Placement and Floor Placement fragments; hold blocks in main hand, mark two points, place wall/floor, shift repeat twice. Correct geometry, exact block consumption, no replacement of occupied blocks.
+- [ ] BUILD-02 — Pillar Raise and Fill/Hollow Fill: test marked heights, solid fill vs sneak shell, 32-block range, 256-block cap, running out of held material, creative consumption and protection.
+- [ ] BUILD-03 — Construction discipline appears in Matrix, usable without combat target; materials and cooldown/mastery behave only on successful placements. Marks clear safely across dimensions.
+- [ ] FARM-01 — Storage Seal: mixed stacks, damage, rarity, enchantments, custom names; consolidate only identical components. Chest/barrel/shulker and double chest halves; no machine inventory or unopened loot changes.
+- [ ] FARM-02 — Animal Call: farm animals approach by pathfinding, no pets/hostile attraction; redstone stops call; check pen boundaries and save/reload.
+- [ ] FARM-03 — Irrigation Seal: 13x13 footprint, soil same level/one below; moisture 7 with no water, no tilling, redstone disables refresh.
+- [ ] FARM-04 — Growth Lantern: eligible immature crops within 9x9 receive at most one extra stage per 5 seconds per lantern; mature/unsupported crops unaffected, redstone disables bonus growth.
+- [ ] LOOT-01 — Gum-Gum Fruit: fishing and shipwreck treasure loot entries valid. Expected chance 0.01% per catch and 0.1% per treasure chest; do not require manually obtaining a rare drop to confirm wiring. Existing fruit users retain progress.
+
+## P2 — Equipment, mastery and brewing
+- [ ] EQ-01 — Magic Iron: new unrolled armor/weapon receives stats only through reinforcement; accessories still auto-roll, old rolls unchanged. No free preview or repeated reinforcement.
+- [ ] EQ-02 — Magic Netherite upgrades one rarity only, including Mythic -> Mythic Plus; cannot repeat. Unstable Netherite rerolls affixes at same rarity, does not reset upgrade eligibility. Ownership/enchantments preserved after save/reload.
+- [ ] EQ-03 — Soul Steel + Netherite Sword smiths Asauchi; old recipe unavailable; sword and Soul Reaper progression still usable.
+- [ ] EQ-04 — Knowledge Boost I–III (+10/20/30%) only on helmet, fractional mastery credit persists; Dodge Recovery I on boots reduces cooldown by 10%. Weapon rarity bonuses main hand only.
+- [ ] EQ-05 — Spiritual Protection I–IV mitigates supernatural damage rather than ordinary melee; protection exclusivity, armor slots and total cap work.
+- [ ] BREW-01 — Brew Cooldown (Nether Star), Spiritual Resistance (Spirit Gem) and Swift Casting (Wind Gem) from Awkward Potions. Verify actual effects, duration, no duplicate reset or invalid active form cancellation. Supreme cooldown protected; Holy Water no longer obtainable/cleansing.
+- [ ] MAST-01 — Hollow Purple unlocks only once both Blue and Reversal Red reach M5. Old fragments/recipe no longer bypass mastery, existing unlock preserved. Test other retired mastery fragments and legitimate acquisition routes.
+
+## P3 — Combat, forms and progression regression backlog
+These are previously reported issues and changed systems; do not assume any was runtime-verified.
+- [ ] COMBAT-01 — Dodge cooldown and selected dodge match pursuit; Shift M1 launcher -> aerial follow-up, reach, no jitter, no terrain destruction on slam; block animation and recovery; first/third person and Better Combat optional compatibility.
+- [ ] COMBAT-02 — Flash Step Assault circling speed, Point Blank Cero compact offhand charge, Blue Impact, Red Counter, Meteor Combination animation/contact, Flame Fist hand tracking, Kagune Impale range/form models and mouse control. Check cooldown, target, animation and server hit synchronization.
+- [ ] MODEL-01 — Zabimaru skeletal plate spacing, jaw pivot, mane/skull, sweep direction and wrist attachment, no shoulder fur clipping. Hyorinmaru articulated wings/flight flap, medallions hidden in both hands and first/third person; Jakuho held item invisible. Mastery 5 after all medallion unlocks.
+- [ ] MODEL-02 — Heian extra-arm placement, billboard aura, upgraded technique distinction, solid domain floor and distinct domain cast poses; transformation presentation, no intrusive ability titles.
+- [ ] MODEL-03 — Gum-Gum limbs no duplication on standard/slim skins, accessories preserved, Gear 4 silhouette/steam, Rocket range and linear previous-ability mastery progression, Devil Fruit category.
+- [ ] SPACE-01 — Ki Flight upward access to space, gate visuals, convincing space presentation; Divine Rosé aura and ability appearance; Super Dragon Ball acquisition/respawn and wishes as approved. Do not assert a system works simply because its source exists.
+- [ ] VFX-01 — Compare current Bankai, Divine, Ki/Hollow, form/ultimate and melee visual quality against Divergent Fist baseline. Record individual problem moves and clips; outstanding production work is tracked separately in Core Philosophy Audit.
+
+## Results log
+No manual test results recorded in this checklist yet.
+
+| Date | Commit/version | Test ID | Result | Evidence / issue |
+|---|---|---|---|---|
