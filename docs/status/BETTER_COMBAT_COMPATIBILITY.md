@@ -33,3 +33,12 @@ The bridge blocks attacks during server guard/dodge/stun/locked transformations 
 
 ## 0.75.25 — three-hit native combos
 Empty-hand profile is registered for minecraft:air using the upstream fist preset; a guarded optional mixin prevents empty hands being treated as a second weapon. Normal native hits route light/light/heavy, one landed route per server tick. Shift+M1 substitutes the built-in uppercut or original rising slash, dodge pursues, air hits one and two suspend, third slams. Server publishes combo state to the attacker; the optional client hook changes the animation string before both local playback and upstream animation packet. Terrain fracture is queued until the victim actually lands; one bounded 3-block radius, existing protected-terrain and restoration checks, no secondary damage. Native fallback retains ordinary input with the same landed route logic. Third-party animation hook and air registration remain build/runtime unverified. Ground chain resets after 35 ticks, launch available at any ground step, early Shift in air retains existing slam shortcut. No new damage events or replay. Custom clips are authored resources, not copied upstream.
+
+### 0.75.25 checklist
+- [ ] Empty main hand + empty offhand uses upstream fist animation; no phantom dual wield or offhand damage.
+- [ ] Sword with empty offhand, sword with shield, actual dual wield still behave normally.
+- [ ] Land two M1s then third M1: distinct heavy finish and stronger knockback. Whiffs and secondary sweep victims do not advance the landed chain.
+- [ ] Shift+M1 on ground: uppercut/rising slash; dodge pursuit then two M1s and third slam. Early airborne Shift retains slam shortcut.
+- [ ] Compare local and remote animation playback, clip timing and first-person behavior; optional Mixin targets must actually apply.
+- [ ] Slam lands on real terrain, one crater, restores after approximately 28 seconds; no block edits on air hit, protected terrain or expired/missing owner.
+- [ ] Build and launch integrated and fallback profiles; verify no missing optional classes or duplicate attacks.
