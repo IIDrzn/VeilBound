@@ -42,3 +42,13 @@ Empty-hand profile is registered for minecraft:air using the upstream fist prese
 - [ ] Compare local and remote animation playback, clip timing and first-person behavior; optional Mixin targets must actually apply.
 - [ ] Slam lands on real terrain, one crater, restores after approximately 28 seconds; no block edits on air hit, protected terrain or expired/missing owner.
 - [ ] Build and launch integrated and fallback profiles; verify no missing optional classes or duplicate attacks.
+
+## 0.75.26 — launcher and practice feedback
+Reviewed the December 8 gameplay clips (stationary dummy, quick unarmed sequence). Source changes: sword rising slash uses lower windup, torso twist, leg counterpose and high diagonal follow-through; optional animation hook anchored to the upstream Attack.animation invocation. Ground heavy/guard-break horizontal impulse 0.72 -> 1.12; lift 0.15 -> 0.24; reaction horizontal retention 0.86 instead of 0.45 for heavies. Heavy confirmed hit emits a localized seven-tick monochrome impact burst with a single initial ink accent and knockback sound, no screen-wide flash. Dummy now has no goals but active physics, pushability and zero default resistance; old NoAI dummies and legacy 0.65 resistance migrate on load. Empty hand attack delay has a nine-tick floor only with Better Combat installed, affecting vanilla charge and upstream windup. No new registry or progression IDs.
+- [ ] New/existing dummy stays idle but moves, launches, suspends and slams; practice counter and nonlethal health reset unchanged.
+- [ ] Sword Shift+M1 visible low-to-high sweep, held sword aligned, remote pose matches, hit timing.
+- [ ] Fist cooldown on both sides, actual cadence and no sword speed regression.
+- [ ] Ground third hit produces visible displacement and localized impact accent; test walls, guard, knockback-resistant targets.
+- [ ] Compile and verify both client profiles; no runtime claim.
+
+Upstream 26.2 preset inventory: fist, claw, dagger, soul_knife, sickle, sword, cutlass, rapier, katana, coral_blade, twin_blade, claymore, axe, double_axe, heavy_axe, hammer, mace, vanilla_mace, anchor, pickaxe, spear, lance, glaive, halberd, scythe, trident, staff, battlestaff, wand; two-handed bow/crossbow light and heavy profiles. Weapon presets are attack sequences and poses, not independent new animation skeletons. Built-in animation families: punches, uppercuts, one-handed horizontal and switchblade slashes, swipes, stabs and slams; dual-hand cross/uncross slashes and stab; two-handed vertical/horizontal slashes, stabs, spin and slams; idle poses for sword, katana, heavy, polearm, scythe, bow, crossbow and backward grip.

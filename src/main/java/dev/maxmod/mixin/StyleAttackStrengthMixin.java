@@ -11,6 +11,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Native hit listeners still run, but Veilbound's server recovery owns the charge window. */
 @Mixin(Player.class)
 abstract class StyleAttackStrengthMixin {
+    // Better Combat reads the vanilla delay on both sides, including its windup and recovery.
+    @Inject(method="getCurrentItemAttackStrengthDelay",at=@At("RETURN"),cancellable=true)
+    private void veilbound$fistCadence(CallbackInfoReturnable<Float> ci){
+        Player p=(Player)(Object)this;
+        if(net.neoforged.fml.ModList.get().isLoaded("bettercombat")&&p.getMainHandItem().isEmpty())
+            ci.setReturnValue(Math.max(9f,ci.getReturnValue()));
+    }
+
     @Inject(method="getAttackStrengthScale",at=@At("HEAD"),cancellable=true)
     private void veilbound$styleCharge(float partial,CallbackInfoReturnable<Float> ci){
         if((Object)this instanceof ServerPlayer p&&CombatFlow.fullStrength(p))ci.setReturnValue(1f);

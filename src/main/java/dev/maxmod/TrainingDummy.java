@@ -40,12 +40,15 @@ public final class TrainingDummy extends PathfinderMob implements Enemy {
 
     TrainingDummy(EntityType<? extends TrainingDummy> type, Level level) {
         super(type, level);
-        setNoAi(true);
+        // No goals: stationary by choice, but keep normal gravity and travel physics.
+        setNoAi(false);
         setPersistenceRequired();
     }
 
+    @Override protected void registerGoals() { /* inert training target; no walking or attacking goals */ }
+
     static AttributeSupplier.Builder attributes() {
-        return createMobAttributes().add(Attributes.MAX_HEALTH, 1024).add(Attributes.KNOCKBACK_RESISTANCE, .65);
+        return createMobAttributes().add(Attributes.MAX_HEALTH, 1024).add(Attributes.KNOCKBACK_RESISTANCE, 0);
     }
 
     void assign(ServerPlayer player) { owner = player.getUUID(); }
@@ -125,7 +128,7 @@ public final class TrainingDummy extends PathfinderMob implements Enemy {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public boolean isPushable() { return false; }
+    @Override public boolean isPushable() { return true; }
     @Override public boolean isIgnoringBlockTriggers() { return true; }
 
     @Override protected void addAdditionalSaveData(ValueOutput output) {
@@ -136,5 +139,9 @@ public final class TrainingDummy extends PathfinderMob implements Enemy {
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         owner = input.read("DummyOwner", UUIDUtil.CODEC).orElse(null);
+        // Migrate existing placed dummies as well as newly spawned ones.
+        setNoAi(false);
+        var resistance=getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if(resistance!=null&&Math.abs(resistance.getBaseValue()-.65)<.0001)resistance.setBaseValue(0);
     }
 }

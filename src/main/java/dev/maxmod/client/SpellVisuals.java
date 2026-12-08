@@ -1398,6 +1398,20 @@ public final class SpellVisuals {
                 }
             }
             case STYLE_UNARMED_CONTACT -> {
+                if(visual.scale()>=4){
+                    // One localized, world-space ink accent; no full-screen flashes or hitstop.
+                    double t=Math.clamp(time/7f,0,1),r=.35+1.65*t;
+                    float f=(float)(1-t);
+                    ring(pose,out,start,side,up,forward,r,shade(0xe8f1ff,f*.85f));
+                    ring(pose,out,start.add(forward.scale(.12)),side,up,forward,r*.67,shade(0x8eaecb,f*.65f));
+                    for(int i=0;i<12;i++){
+                        double a=i*Math.TAU/12+.17;Vec3 d=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                        Vec3 from=start.add(d.scale(r*.32)),to=start.add(d.scale(r*(1.06+.20*(i%3)))).add(forward.scale(.16+t*.42));
+                        if(time<2)strand(pose,out,from,to,forward,.105*f,0,shade(0x161522,f*.88f));
+                        strand(pose,out,from,to,forward,.034*f,0,shade(0xffffff,f*.9f));
+                    }
+                    break;
+                }
                 boolean finish=visual.scale()>=3;
                 double r=(finish?.47:.25)*(.5+time*.15);
                 for(int i=0;i<(finish?7:4);i++){

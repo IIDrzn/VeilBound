@@ -7,12 +7,14 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Slice;
 
 /** Select the clip once, before Better Combat plays it and sends it to tracking clients. */
 @Pseudo
 @Mixin(targets="net.bettercombat.client.AttackInteractor",remap=false)
 abstract class BetterCombatSwingMixin {
-    @ModifyVariable(method="startUpswing",at=@At("STORE"),ordinal=0,require=0,remap=false)
+    @ModifyVariable(method="startUpswing",at=@At("STORE"),ordinal=0,require=0,remap=false,
+        slice=@Slice(from=@At(value="INVOKE",target="Lnet/bettercombat/api/WeaponAttributes$Attack;animation()Ljava/lang/String;")))
     private String veilbound$conditionalAnimation(String original){
         var p=Minecraft.getInstance().player;
         if(p==null||original==null)return original;

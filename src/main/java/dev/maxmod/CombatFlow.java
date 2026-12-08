@@ -130,11 +130,16 @@ public final class CombatFlow {
             case LAUNCH->away.scale(.07).add(0,.64,0);
             case AIR->away.scale(.045).add(0,.055,0);
             case SLAM->away.scale(.14).add(0,-1.25,0);
-            case HEAVY,GUARD_BREAK->away.scale(.72).add(0,.15,0);
+            case HEAVY,GUARD_BREAK->away.scale(1.12).add(0,.24,0);
             default->away.scale(.09).add(0,.02,0);
         };
         REACTIONS.put(target,r);
         if(target instanceof ServerPlayer defender&&duration>0)FightingStyles.interrupt(defender);
+        if(kind==HEAVY||kind==GUARD_BREAK){
+            Vec3 at=target.getBoundingBox().getCenter();
+            MagicNetwork.effect(p,MagicNetwork.Effect.STYLE_UNARMED_CONTACT,at,at.add(away),4);
+            p.level().playSound(null,target.blockPosition(),net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK,net.minecraft.sounds.SoundSource.PLAYERS,1.15f,.78f);
+        }
         if(kind==LAUNCH){
             AIR_CHAINS.put(p,new AirChain(p,target,now));LUNGES.remove(p);
             Vec3 at=target.getBoundingBox().getCenter();
@@ -223,7 +228,8 @@ public final class CombatFlow {
                 motion(e,r.impulse.multiply(-.65,0,-.65).add(0,.17,0));
                 r.until=Math.min(r.started+MAX_STUN,r.until+3);
                 publish(e,HEAVY,(int)Math.max(1,r.until-now));
-            }else if(r.kind!=SLAM)motion(e,new Vec3(v.x*.45,v.y,v.z*.45));
+            }else if(r.kind==HEAVY||r.kind==GUARD_BREAK)motion(e,new Vec3(v.x*.86,v.y,v.z*.86));
+            else if(r.kind!=SLAM)motion(e,new Vec3(v.x*.45,v.y,v.z*.45));
             else if(e.onGround()&&now>r.started+1)motion(e,Vec3.ZERO);
         }
         for(var entry:List.copyOf(AIR_CHAINS.entrySet())){

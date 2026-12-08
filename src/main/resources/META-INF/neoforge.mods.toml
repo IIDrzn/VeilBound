@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="maxmod"
-version="0.75.25"
+version="0.75.26"
 displayName="Veil Bound"
 description='''Craft spells from elemental gems, master alternate casts, and discover curses and trials across worlds.'''
 
