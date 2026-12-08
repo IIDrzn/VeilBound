@@ -444,8 +444,8 @@
   "hollow_purple": {
     "objective": "HIT",
     "requires": [
-      "blue:120",
-      "reversal_red:120"
+      "blue:250",
+      "reversal_red:250"
     ]
   },
   "infinity": {
@@ -1021,5 +1021,8 @@
   },
   "rubber_physiology": {
     "objective": "DISCOVER"
+  },
+  "magic_pulse": {
+    "objective": "CAST"
   }
 }
