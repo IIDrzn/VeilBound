@@ -1,9 +1,15 @@
 {
   "variants": {
-    "powered=false": {
+    "powered=false,pulse=false": {
       "model": "maxmod:block/magic_sensor"
     },
-    "powered=true": {
+    "powered=false,pulse=true": {
+      "model": "maxmod:block/magic_sensor"
+    },
+    "powered=true,pulse=false": {
+      "model": "maxmod:block/magic_sensor_on"
+    },
+    "powered=true,pulse=true": {
       "model": "maxmod:block/magic_sensor_on"
     }
   }
