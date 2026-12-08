@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/template_torch",
-  "textures": {
-    "torch": "maxmod:block/empowered_torch"
-  }
+  "parent": "minecraft:block/torch"
 }

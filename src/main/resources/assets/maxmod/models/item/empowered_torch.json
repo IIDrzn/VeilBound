@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "maxmod:item/empowered_torch"
+    "layer0": "minecraft:block/torch"
   }
 }

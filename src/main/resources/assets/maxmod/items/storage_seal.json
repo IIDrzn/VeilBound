@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "maxmod:block/storage_seal"
+    "model": "maxmod:item/storage_seal"
   }
 }

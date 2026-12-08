@@ -1,8 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "ambientocclusion": false,
   "textures": {
-    "all": "minecraft:block/crying_obsidian",
-    "particle": "minecraft:block/sculk"
+    "particle": "minecraft:block/sculk",
+    "side": "minecraft:block/sculk_sensor_side",
+    "bottom": "minecraft:block/sculk_sensor_bottom",
+    "top": "maxmod:block/magic_sensor_top_on",
+    "prong": "minecraft:block/sculk_sensor_tendril_inactive",
+    "core": "minecraft:block/emerald_block"
   },
   "elements": [
     {
@@ -18,54 +22,212 @@
       ],
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#all"
+          "texture": "#top"
         },
         "down": {
-          "texture": "#all"
+          "texture": "#bottom"
         }
       }
     },
     {
       "from": [
-        4,
+        3,
         8,
-        4
+        3
       ],
       "to": [
+        5,
         12,
-        15,
-        12
+        5
       ],
       "faces": {
         "north": {
-          "texture": "#particle"
+          "texture": "#prong",
+          "light_emission": 12
         },
         "south": {
-          "texture": "#particle"
+          "texture": "#prong",
+          "light_emission": 12
         },
         "east": {
-          "texture": "#particle"
+          "texture": "#prong",
+          "light_emission": 12
         },
         "west": {
-          "texture": "#particle"
+          "texture": "#prong",
+          "light_emission": 12
         },
         "up": {
-          "texture": "#particle"
+          "texture": "#prong",
+          "light_emission": 12
         },
         "down": {
-          "texture": "#particle"
+          "texture": "#prong",
+          "light_emission": 12
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        8,
+        3
+      ],
+      "to": [
+        13,
+        12,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "south": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "east": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "west": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "up": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "down": {
+          "texture": "#prong",
+          "light_emission": 12
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        8,
+        11
+      ],
+      "to": [
+        5,
+        12,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "south": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "east": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "west": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "up": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "down": {
+          "texture": "#prong",
+          "light_emission": 12
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        8,
+        11
+      ],
+      "to": [
+        13,
+        12,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "south": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "east": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "west": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "up": {
+          "texture": "#prong",
+          "light_emission": 12
+        },
+        "down": {
+          "texture": "#prong",
+          "light_emission": 12
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        8,
+        6
+      ],
+      "to": [
+        10,
+        10,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#core",
+          "light_emission": 15
+        },
+        "south": {
+          "texture": "#core",
+          "light_emission": 15
+        },
+        "east": {
+          "texture": "#core",
+          "light_emission": 15
+        },
+        "west": {
+          "texture": "#core",
+          "light_emission": 15
+        },
+        "up": {
+          "texture": "#core",
+          "light_emission": 15
+        },
+        "down": {
+          "texture": "#core",
+          "light_emission": 15
         }
       }
     }

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "maxmod:item/mana_infused_furnace"
+    "model": "maxmod:block/mana_infused_furnace_on"
   }
 }

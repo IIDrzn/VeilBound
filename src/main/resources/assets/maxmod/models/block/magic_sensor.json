@@ -1,8 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "ambientocclusion": false,
   "textures": {
-    "all": "minecraft:block/sculk",
-    "particle": "minecraft:block/sculk"
+    "particle": "minecraft:block/sculk",
+    "side": "minecraft:block/sculk_sensor_side",
+    "bottom": "minecraft:block/sculk_sensor_bottom",
+    "top": "maxmod:block/magic_sensor_top",
+    "prong": "minecraft:block/sculk_sensor_tendril_inactive",
+    "core": "minecraft:block/prismarine"
   },
   "elements": [
     {
@@ -18,54 +22,182 @@
       ],
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#all"
+          "texture": "#top"
         },
         "down": {
-          "texture": "#all"
+          "texture": "#bottom"
         }
       }
     },
     {
       "from": [
-        4,
+        3,
         8,
-        4
+        3
       ],
       "to": [
+        5,
         12,
-        15,
-        12
+        5
       ],
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#prong"
         },
         "south": {
-          "texture": "#all"
+          "texture": "#prong"
         },
         "east": {
-          "texture": "#all"
+          "texture": "#prong"
         },
         "west": {
-          "texture": "#all"
+          "texture": "#prong"
         },
         "up": {
-          "texture": "#all"
+          "texture": "#prong"
         },
         "down": {
-          "texture": "#all"
+          "texture": "#prong"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        8,
+        3
+      ],
+      "to": [
+        13,
+        12,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#prong"
+        },
+        "south": {
+          "texture": "#prong"
+        },
+        "east": {
+          "texture": "#prong"
+        },
+        "west": {
+          "texture": "#prong"
+        },
+        "up": {
+          "texture": "#prong"
+        },
+        "down": {
+          "texture": "#prong"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        8,
+        11
+      ],
+      "to": [
+        5,
+        12,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#prong"
+        },
+        "south": {
+          "texture": "#prong"
+        },
+        "east": {
+          "texture": "#prong"
+        },
+        "west": {
+          "texture": "#prong"
+        },
+        "up": {
+          "texture": "#prong"
+        },
+        "down": {
+          "texture": "#prong"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        8,
+        11
+      ],
+      "to": [
+        13,
+        12,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#prong"
+        },
+        "south": {
+          "texture": "#prong"
+        },
+        "east": {
+          "texture": "#prong"
+        },
+        "west": {
+          "texture": "#prong"
+        },
+        "up": {
+          "texture": "#prong"
+        },
+        "down": {
+          "texture": "#prong"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        8,
+        6
+      ],
+      "to": [
+        10,
+        10,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#core"
+        },
+        "south": {
+          "texture": "#core"
+        },
+        "east": {
+          "texture": "#core"
+        },
+        "west": {
+          "texture": "#core"
+        },
+        "up": {
+          "texture": "#core"
+        },
+        "down": {
+          "texture": "#core"
         }
       }
     }

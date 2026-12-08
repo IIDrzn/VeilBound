@@ -1,39 +1,33 @@
 {
+  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
-    "particle": "minecraft:block/warped_planks",
-    "seal": "minecraft:block/warped_planks"
+    "particle": "maxmod:block/storage_seal",
+    "glyph": "maxmod:block/storage_seal"
   },
   "elements": [
     {
       "from": [
-        2,
         0,
-        2
+        0.09,
+        0
       ],
       "to": [
-        14,
-        1,
-        14
+        16,
+        0.29,
+        16
       ],
+      "shade": false,
       "faces": {
-        "north": {
-          "texture": "#seal"
-        },
-        "south": {
-          "texture": "#seal"
-        },
-        "east": {
-          "texture": "#seal"
-        },
-        "west": {
-          "texture": "#seal"
-        },
         "up": {
-          "texture": "#seal"
-        },
-        "down": {
-          "texture": "#seal"
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#glyph",
+          "light_emission": 8
         }
       }
     }

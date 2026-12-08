@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "maxmod:item/magic_sensor"
+    "model": "maxmod:block/magic_sensor_on"
   }
 }
