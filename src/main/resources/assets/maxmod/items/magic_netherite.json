@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "maxmod:item/magic_netherite",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 10213887
+      }
+    ]
+  }
+}
