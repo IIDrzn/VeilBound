@@ -774,10 +774,14 @@ public final class MagicClient {
         // Clear the extracted hand render state, not the actual inventory. The
         // state is rebuilt on the next frame, so expiry and cancel restore it.
         if (level.getEntity(id) instanceof net.minecraft.world.entity.player.Player caster) {
-            if (BankaiRelicLayer.hideRaikobenItem(id,caster.getMainHandItem())) {
-                if (caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT)
-                    event.getRenderState().rightHandItemState.clear();
+            boolean rightMain=caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT;
+            if (BankaiRelicLayer.hideBankaiItem(id,caster.getMainHandItem())) {
+                if (rightMain) event.getRenderState().rightHandItemState.clear();
                 else event.getRenderState().leftHandItemState.clear();
+            }
+            if (BankaiRelicLayer.hideBankaiItem(id,caster.getOffhandItem())) {
+                if (rightMain) event.getRenderState().leftHandItemState.clear();
+                else event.getRenderState().rightHandItemState.clear();
             }
         }
         if (level.getEntity(id) instanceof LivingEntity wearer
