@@ -1,10 +1,7 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
-  "ingredients": [
-    "minecraft:netherite_sword",
-    "maxmod:soul_steel"
-  ],
+  "type": "minecraft:smithing_transform",
+  "base": "minecraft:netherite_sword",
+  "addition": "maxmod:soul_steel",
   "result": {
     "id": "maxmod:asauchi"
   }
