@@ -13,6 +13,8 @@
     "maxmod:namek_stone",
     "maxmod:mana_ore",
     "maxmod:lava_gem_ore",
-    "maxmod:thunder_gem_ore"
+    "maxmod:thunder_gem_ore",
+    "maxmod:magic_sensor",
+    "maxmod:mana_infused_furnace"
   ]
 }
