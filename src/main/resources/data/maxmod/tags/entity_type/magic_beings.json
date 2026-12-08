@@ -1,0 +1,113 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "veil:veil_echo",
+      "required": false
+    },
+    {
+      "id": "veil:parallax_keeper",
+      "required": false
+    },
+    {
+      "id": "veil:gravity_guardian",
+      "required": false
+    },
+    {
+      "id": "veil:shadow_clone",
+      "required": false
+    },
+    {
+      "id": "veil:tempest_avatar",
+      "required": false
+    },
+    {
+      "id": "veil:storm_guardian",
+      "required": false
+    },
+    {
+      "id": "veil:centipede_spawn",
+      "required": false
+    },
+    {
+      "id": "veil:flame_avatar",
+      "required": false
+    },
+    {
+      "id": "veil:zangetsu_spirit",
+      "required": false
+    },
+    {
+      "id": "veil:inner_hollow",
+      "required": false
+    },
+    {
+      "id": "veil:combined_zanpakuto_spirit",
+      "required": false
+    },
+    {
+      "id": "veil:quincy_ascendant",
+      "required": false
+    },
+    {
+      "id": "veil:rogue_ninja",
+      "required": false
+    },
+    {
+      "id": "veil:masked_hollow",
+      "required": false
+    },
+    {
+      "id": "veil:gillian",
+      "required": false
+    },
+    {
+      "id": "veil:adjuchas",
+      "required": false
+    },
+    {
+      "id": "veil:espada_challenger",
+      "required": false
+    },
+    {
+      "id": "veil:frieza_scout",
+      "required": false
+    },
+    {
+      "id": "veil:namek_warden",
+      "required": false
+    },
+    {
+      "id": "veil:ginyu_vanguard",
+      "required": false
+    },
+    {
+      "id": "veil:frieza_commander",
+      "required": false
+    },
+    {
+      "id": "veil:legendary_saiyan",
+      "required": false
+    },
+    {
+      "id": "veil:angel",
+      "required": false
+    },
+    {
+      "id": "veil:senbonzakura_captain",
+      "required": false
+    },
+    {
+      "id": "veil:zabimaru_captain",
+      "required": false
+    },
+    {
+      "id": "veil:raikoben_captain",
+      "required": false
+    },
+    {
+      "id": "veil:hyorinmaru_captain",
+      "required": false
+    }
+  ]
+}
