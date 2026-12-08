@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "MRM",
+    "MMM"
+  ],
+  "key": {
+    "M": "maxmod:mana_gem",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "maxmod:magic_pulse_spell"
+  }
+}
