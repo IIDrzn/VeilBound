@@ -26,7 +26,7 @@ final class MagicUtilityBlocks {
     static boolean magicBeing(LivingEntity entity){
         if(!entity.isAlive()||entity.isSpectator())return false;
         if(entity instanceof ServerPlayer p)return StarterQuest.allowed(p);
-        return entity.getType().is(MAGIC_BEINGS);
+        return entity.getType().getTags().anyMatch(MAGIC_BEINGS::equals);
     }
     static void pulse(ServerPlayer player){
         ServerLevel level=player.level();BlockPos origin=player.blockPosition();
