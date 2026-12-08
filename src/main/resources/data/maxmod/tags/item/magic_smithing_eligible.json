@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [
+    "#maxmod:magic_smithing_equipment",
+    "maxmod:disgraced_mark",
+    "maxmod:quincy_pendant",
+    "maxmod:afterimage_anklet",
+    "maxmod:speedster_ring",
+    "maxmod:gale_step_bracer",
+    "maxmod:dragon_fang_earring",
+    "maxmod:celestial_halo_fragment",
+    "maxmod:temporal_charm",
+    "maxmod:shrine_seal_tag",
+    "maxmod:puppeteer_thread_ring",
+    "maxmod:sovereign_horn_fragment",
+    "maxmod:lotus_seal_anklet",
+    "maxmod:archive_monocle",
+    "maxmod:moonwalk_sash",
+    "maxmod:blood_crest_choker",
+    "maxmod:cinder_emblem",
+    "maxmod:oni_ward_beads",
+    "maxmod:iron_vow_armlet",
+    "maxmod:shadow_knot",
+    "maxmod:divine_earrings",
+    "maxmod:monarchs_crest",
+    "maxmod:spirit_gourd_charm"
+  ]
+}
