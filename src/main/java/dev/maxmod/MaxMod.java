@@ -69,6 +69,8 @@ public final class MaxMod {
     private static final DeferredItem<LostBadgeItem> LOST_BADGE = ITEMS.register("lost_badge",
             () -> new LostBadgeItem(new Item.Properties().stacksTo(1)
                     .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("lost_badge")))));
+    private static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS=DeferredRegister.create(Registries.MENU,ID);
+    public static final java.util.function.Supplier<net.minecraft.world.inventory.MenuType<ManaFurnaceMenu>> MANA_FURNACE_MENU=MENUS.register("mana_infused_furnace",()->new net.minecraft.world.inventory.MenuType<>(ManaFurnaceMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.MOB_EFFECT, ID);
     private static final DeferredRegister<net.minecraft.world.item.alchemy.Potion> POTIONS =
@@ -549,6 +551,7 @@ public final class MaxMod {
         CREATIVE_TABS.register(bus);
         EFFECTS.register(bus);
         POTIONS.register(bus);
+        MENUS.register(bus);
         NeoForge.EVENT_BUS.addListener(CooldownPotionEffect::brewing);
         SOUNDS.register(bus);
         ENTITIES.register(bus);
