@@ -138,10 +138,10 @@ public enum Spell {
     CHIDORI("chidori", 0x85c7ff, Tier.A, Category.COMBAT, 182, "Charge lightning in your hand and dash into one thrust."),
     KIRIN("kirin", 0xc4daff, Tier.S, Category.ULTIMATES, 800, "Mark an outdoor impact point. Thunder speeds up the windup."),
     RAIGO("raigo", 0xb2bbff, Tier.SS, Category.ULTIMATES, 2100, "Charge a thunder sphere for eight seconds. Damage interrupts the charge."),
-    LAVA_SUMMON("lava_summon", 0xff7642, Tier.C, Category.UTILITY, 140, "Fill one empty bucket in either hand with lava."),
-    WATER_SUMMON("water_summon", 0x57b7f7, Tier.D, Category.UTILITY, 60, "Fill one empty bucket in either hand with water."),
-    GUIDING_LIGHT("guiding_light", 0xffd37d, Tier.D, Category.UTILITY, 90, "Toggle a shoulder flame that lights your surroundings."),
-    TILL_THE_WORLD("till_the_world", 0xb9a070, Tier.D, Category.UTILITY, 20, "Till exposed soil where you are looking."),
+    LAVA_SUMMON("lava_summon", 0xff7642, Tier.C, Category.UTILITY, 140, "Transmute one off-hand magma block into lava in a main-hand empty bucket."),
+    WATER_SUMMON("water_summon", 0x57b7f7, Tier.D, Category.UTILITY, 60, "Transmute one ice or four snow blocks in the off hand into a main-hand water bucket."),
+    GUIDING_LIGHT("guiding_light", 0xffd37d, Tier.D, Category.UTILITY, 90, "Consume a torch, soul torch or fire charge to manifest a shoulder light. Recast to extinguish."),
+    TILL_THE_WORLD("till_the_world", 0xb9a070, Tier.D, Category.UTILITY, 20, "Transmute exposed soil. Alternate cast inscribes a 50 × 50 field."),
     CLEAVE("cleave", 0xe26779, Tier.A, Category.TOGGLES, 0, "Toggle cursed cuts on landed melee swings."),
     DISMANTLE("dismantle", 0xda4460, Tier.S, Category.COMBAT, 340, "Unleash a wide cursed slash that carves a lane."),
     BLOOD_SUCK("blood_suck", 0xd73758, Tier.B, Category.COMBAT, 160, "Drain blood from a living mob in reach."),
@@ -374,7 +374,7 @@ public enum Spell {
         QUINCY("Quincy"), LIGHTNING("Lightning"), SHADOW("Shadow"), CURSE("Curse"), TIME("Time"),
         FULLBRING("Fullbring"), ARCANE("Arcane"), HAMON("Hamon"), KIDO("Kidō"),
         NINJUTSU("Ninjutsu"), QUIRK("Quirk"), STAND("Stand"), VAMPIRISM("Vampirism"), KAGUNE("Kagune"),
-        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit"), CONSTRUCTION("Construction");
+        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit"), CONSTRUCTION("Construction"), TRANSMUTATION("Transmutation");
 
         public final String label;
         School(String label) { this.label = label; }
@@ -383,6 +383,7 @@ public enum Spell {
     public School school() {
         return switch (this) {
             case WALL_PLACEMENT,FLOOR_PLACEMENT,PILLAR_RAISE,CONSTRUCTION_FILL -> School.CONSTRUCTION;
+            case LAVA_SUMMON, WATER_SUMMON, GUIDING_LIGHT, TILL_THE_WORLD -> School.TRANSMUTATION;
             case FLASH_STEP_ASSAULT -> School.SPIRIT;
             case POINT_BLANK_CERO -> School.HOLLOW;
             case RED_COUNTER -> School.CURSE;
@@ -401,18 +402,18 @@ public enum Spell {
             case GRAVITY_SHIFT -> School.GRAVITY;
             case HAMON_OVERDRIVE -> School.HAMON;
             case FIREBALL, FLAME_BLADE, SPEED_DEMON, SUPER_NOVA, FIRE_PALM, FIRE_CLONE, FLAME_SHIELD,
-                    FLAME_MIRAGE, BLACK_FLAME_ATTUNEMENT, GUIDING_LIGHT, INFERNAL_MANIFESTATION,
+                    FLAME_MIRAGE, BLACK_FLAME_ATTUNEMENT, INFERNAL_MANIFESTATION,
                     FLAME_RESISTANCE, INFERNAL_HEART, BLACK_INFERNAL_MANIFESTATION -> School.FIRE;
-            case MUD_WALL, PROSPECTOR, TILL_THE_WORLD, STONE_WALK, ROCK_THROW, EARTH_CARVE, EARTH_PRISON,
+            case MUD_WALL, PROSPECTOR, STONE_WALK, ROCK_THROW, EARTH_CARVE, EARTH_PRISON,
                     ORE_EXTRACT, ORE_SMELT, MINERAL_AFFINITY, GEOLOGICAL_AFFINITY, STONE_SKIN -> School.EARTH;
             case SUMMON_SWORDS -> School.METAL;
-            case LAVA_SUMMON, LAVA_WALKER, LAVA_THROW, LAVA_CARVE, LAVA_PRISON, FLOOR_IS_LAVA -> School.LAVA;
+            case LAVA_WALKER, LAVA_THROW, LAVA_CARVE, LAVA_PRISON, FLOOR_IS_LAVA -> School.LAVA;
             case BLUE, REVERSAL_RED, INFINITY, HOLLOW_PURPLE, ENLIGHTENMENT -> School.CURSE;
             case REVERSE_GRAVITY, INCREASE_GRAVITY, SPIRITUAL_PRESSURE,
                     REPEL_ALL, ROTATE_GRAVITY, GRAVITY_GRASP, GRAVITY_SOVEREIGN -> School.GRAVITY;
             case INTANGIBILITY, KAMUI, SUSANO_FORM, PHASE_DROP -> School.SHARINGAN;
             case SHADOW_CLONE_JUTSU, CHIDORI, KIRIN, ULTIMATE_PLANETARY_BALL -> School.NINJUTSU;
-            case TIDAL_WAVE, WATER_PILLAR, WATER_TENTACLES, WATER_BULLETS, WATERLUNG, WATER_PRISON, WATER_WALKING, WATER_SUMMON, WATER_VAPOR, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE -> School.WATER;
+            case TIDAL_WAVE, WATER_PILLAR, WATER_TENTACLES, WATER_BULLETS, WATERLUNG, WATER_PRISON, WATER_WALKING, WATER_VAPOR, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE -> School.WATER;
             case STEAM_BEAM, STEAM_ENGINE, STEAM_SPLIT, STEAM_VEIL, PRESSURE_RELEASE -> School.STEAM;
             case ICE_MAKE_LANCE -> School.ICE;
             case DECAY_GRASP -> School.QUIRK;
@@ -462,6 +463,9 @@ public enum Spell {
             case FUGA -> Element.FIRE;
             case DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, KI_BLAST -> Element.KI;
             case SOLAR_FLARE, GUIDING_LIGHT -> Element.LIGHT;
+            case LAVA_SUMMON -> Element.LAVA;
+            case WATER_SUMMON -> Element.WATER;
+            case TILL_THE_WORLD -> Element.EARTH;
             case KAMUI, PHASE_DROP, INTANGIBILITY, INSTANT_TRANSMISSION, GARGANTA_ECHO,
                     CAJA_NEGACION, BOOGIE_WOOGIE, WAYMARK, RECALL -> Element.SPACE;
             case FREEZING_GRASP -> Element.ICE;
@@ -489,7 +493,7 @@ public enum Spell {
                 case CURSE, SHARINGAN -> Element.CURSED;
                 case WITHER -> Element.DECAY;
                 case QUIRK, NINJUTSU, STAND, DEVIL_FRUIT -> Element.PHYSICAL;
-                case ARCANE, CONSTRUCTION -> Element.ARCANE;
+                case ARCANE, CONSTRUCTION, TRANSMUTATION -> Element.ARCANE;
             };
         };
     }
