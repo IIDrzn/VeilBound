@@ -24,7 +24,8 @@ abstract class BetterCombatSwingMixin {
         boolean heavy=ZanpakutoCombatProfiles.shikai(held),katana=ZanpakutoCombatProfiles.bankai(held);
         if(!fist&&!sword||!p.getOffhandItem().isEmpty()&&!heavy&&!katana)return original;
         if(!p.onGround()&&MagicClient.nativeAirHits()>=0){
-            if(p.isShiftKeyDown()||MagicClient.nativeAirHits()>=2)return fist?"maxmod:aerial_fist_slam":heavy?"bettercombat:two_handed_slam_heavy":katana?"bettercombat:two_handed_slam":"bettercombat:one_handed_slam";
+            if(p.isShiftKeyDown())return fist?"maxmod:aerial_fist_slam":heavy?"bettercombat:two_handed_slam_heavy":katana?"bettercombat:two_handed_slam":"bettercombat:one_handed_slam";
+            if(MagicClient.nativeAirHits()>=2)return fist?"maxmod:heavy_fist":heavy||katana?"bettercombat:two_handed_slash_horizontal_right":"bettercombat:one_handed_slash_horizontal_right";
             return original;
         }
         if(p.onGround()&&p.isShiftKeyDown())return fist?"bettercombat:one_handed_uppercut_right":"maxmod:rising_slash";

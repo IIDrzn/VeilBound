@@ -909,9 +909,14 @@ void main() {
         float drift = sin(flow.x + sin(flow.y * .82 - clock * .14) * 1.6 + clock * .22);
         float swell = sin(flow.y * .58 + flow.x * .44 - clock * .18);
         float mist = smoothstep(-.4, 1.5, drift * .66 + swell * .56);
-        rgb = vec3(.034,.002,.004) + vec3(.34,.018,.025) * mist;
-        float fissure=pow(max(0.,sin(flow.x*.57+flow.y*.83+mid*5.)),24.);
-        rgb += vec3(.48,.025,.032)*fissure*(.25+.75*line);
+        if (shrine) {
+            rgb = vec3(.034,.002,.004) + vec3(.34,.018,.025) * mist;
+            float fissure=pow(max(0.,sin(flow.x*.57+flow.y*.83+mid*5.)),24.);
+            rgb += vec3(.48,.025,.032)*fissure*(.25+.75*line);
+        } else {
+            // Restore original blue-green floor, retaining the current opaque pass.
+            rgb = vec3(.011,.047,.074) + vec3(.026,.14,.20) * mist;
+        }
     } else if (interior && shrine) {
         float sky = 1.0 - smoothstep(.47, .55, uv.y);
         float storm = smoothstep(.30, .77, deep * .73 + mid * .49);

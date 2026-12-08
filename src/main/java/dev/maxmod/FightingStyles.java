@@ -182,7 +182,8 @@ final class FightingStyles {
             case "launcher" -> {NATIVE_COMBOS.remove(p);CombatFlow.landed(p,e.getEntity(),"launcher",12);}
             case "air_one" -> CombatFlow.landed(p,e.getEntity(),"air",8);
             case "air_two" -> CombatFlow.landed(p,e.getEntity(),"air",9);
-            case "air_finish" -> CombatFlow.landed(p,e.getEntity(),"slam",12);
+            case "air_finish" -> CombatFlow.landed(p,e.getEntity(),"air_knockback",13);
+            case "air_slam" -> CombatFlow.landed(p,e.getEntity(),"slam",12);
             default -> {}
         }
         syncNativeCombo(p);

@@ -538,6 +538,11 @@ public final class SpellVisuals {
         }
     }
 
+    private static boolean incompleteShrine(MagicNetwork.Visual visual){
+        double x=visual.end().x-visual.start().x,z=visual.end().z-visual.start().z;
+        return x*x+z*z>25;
+    }
+
     private static void nestRibs(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, float time, float fade) {
         for (int side : new int[]{-1, 1}) for (int rib = 0; rib < 4; rib++) {
             Vec3 root = center.add(side * 3.1, -.10, (rib - 1.5) * 1.43);
@@ -926,13 +931,13 @@ public final class SpellVisuals {
                                     visual.scale() < 0, fade * (stage > 2 ? .75f : 1), age, layeredDomain);
                         if (visual.scale() < 0 && stage <= 2 && stage != 1)
                             DomainVisuals.shrineFloor(pose, vertices, visual.start().subtract(frame.camera()),
-                                    radius, fade, layeredDomain);
+                                    radius, fade, layeredDomain, incompleteShrine(visual));
                     }
                 });
         var shrines = domains.stream().filter(active -> active.effect().scale() < 0).toList();
         var floors=shrines.stream().filter(a->a.effect().end().y-a.effect().start().y==1).toList();
         if(!floors.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),PortalMaterials.SEALED_DOMAIN,(pose,vertices)->{
-            for(Active active:floors){var visual=active.effect();DomainVisuals.shrineFloor(pose,vertices,visual.start().subtract(frame.camera()),Math.abs(visual.scale()),1,true);}
+            for(Active active:floors){var visual=active.effect();DomainVisuals.shrineFloor(pose,vertices,visual.start().subtract(frame.camera()),Math.abs(visual.scale()),1,true,incompleteShrine(visual));}
         });
         for (Active active : shrines) {
             var visual = active.effect();
