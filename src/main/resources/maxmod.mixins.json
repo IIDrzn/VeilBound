@@ -22,7 +22,9 @@
     "BlockDisplayAccess",
     "BetterCombatDualWieldMixin",
     "BetterCombatFormProfileMixin",
-    "MagicSmithingMixin"
+    "MagicSmithingMixin",
+    "EnhancedMiningMixin",
+    "ManaFurnaceSpeedMixin"
   ],
   "client": [
     "ClientInputAccessor",
