@@ -15,7 +15,7 @@ Supreme Evolutions must feel like a separate tier beyond ordinary awakenings. He
 - Camera and accessibility: avoid compulsory intense flashing or disorienting camera changes; existing configurable presentation settings remain authoritative.
 
 ## Equipment
-- All armor, accessories and weapons receive persistent randomized rarity and stat affixes; existing rolls never reroll merely because equipped. Armor bonuses count only in the matching equipped slots. Weapon affixes count only from the main hand, never offhand/inventory. Shared stat caps and modifier ownership prevent duplication. Preserve vanilla defense, damage, durability, enchantments, trims, item IDs and model identity.
+- Accessories receive natural randomized rarity and stat affixes. Armor and weapons receive their first rolls only through Magic Iron smithing (legacy rolls preserved). Magic Netherite advances rarity once per item; Unstable Netherite rerolls affixes at the existing rarity without restoring the upgrade allowance. Existing rolls never reroll merely because equipped. Armor bonuses count only in the matching equipped slots. Weapon affixes count only from the main hand, never offhand/inventory. Shared stat caps and modifier ownership prevent duplication. Preserve vanilla defense, damage, durability, enchantments, trims, item IDs and model identity.
 - Zanpakuto remain relics and sword-compatible; sword-tagged relics receive weapon affixes. Weapon classification includes swords, axes, ranged weapons, tridents, maces and combat attack-attribute items, excluding ordinary mining tools. Other tool categories are not added by this amendment.
 - Flat inventory art remains 16x16; rarity does not recolor worn models.
 
