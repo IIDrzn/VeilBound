@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:mana_gem",
+    "maxmod:fire_gem",
+    "maxmod:water_gem",
+    "maxmod:earth_gem",
+    "maxmod:wind_gem",
+    "maxmod:lava_gem",
+    "maxmod:thunder_gem",
+    "maxmod:spirit_gem",
+    "maxmod:wither_gem",
+    "maxmod:blood_gem",
+    "maxmod:darkness_gem",
+    "maxmod:storm_shard",
+    "maxmod:magic_iron",
+    "maxmod:soul_steel",
+    "maxmod:magic_netherite",
+    "maxmod:unstable_netherite",
+    "maxmod:magic_chalk"
+  ]
+}
