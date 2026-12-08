@@ -315,6 +315,7 @@ public final class SpellVisuals {
             case RAIGO_FALL -> 15;
             case RAIGO_WAVE -> 93;
             case RITUAL_FLASH -> 27;
+            case TRANSMUTATION_CIRCLE -> visual.scale() >= 25 ? 46 : 24;
             case GUIDING_ORB -> 12;
             case GUIDING_ORB_END -> 0;
             case QUINCY_ASCENSION -> Spell.VOLLSTANDIG_ENTRY;
@@ -1796,6 +1797,31 @@ public final class SpellVisuals {
                 stormOrb(pose, out, core, visual.scale(), time);
             }
             case RAIGO_WAVE -> raigoWave(pose, out, start, time, fade, visual.scale());
+            case TRANSMUTATION_CIRCLE -> {
+                double half = visual.scale();
+                double radius = half >= 25 ? half * Math.sqrt(2) : half;
+                Vec3 x = new Vec3(1,0,0), z = new Vec3(0,0,1);
+                int bright = shade(0x8df4c7, fade), inner = shade(0xb7fff0, fade * .78f);
+                ring(pose,out,start,x,z,Y,radius,bright);
+                ring(pose,out,start.add(0,.015,0),x,z,Y,radius*.92,inner);
+                ring(pose,out,start.add(0,.03,0),x,z,Y,radius*.46,bright);
+                // The inner square is the actual field boundary, the outer ring encloses its corners.
+                double h = half >= 25 ? half : radius / Math.sqrt(2);
+                Vec3[] corners = {start.add(-h,0,-h),start.add(h,0,-h),start.add(h,0,h),start.add(-h,0,h)};
+                double width = Math.max(.025,half*.004);
+                for (int k=0;k<4;k++) {
+                    tubeStroke(pose,out,corners[k],corners[(k+1)%4],width,width,bright);
+                    tubeStroke(pose,out,corners[k].add(0,.015,0),start.add(0,.015,0),width*.65,width*.65,inner);
+                }
+                for(int k=0;k<24;k++) {
+                    double a=k*Math.TAU/24, b=a+Math.PI/24;
+                    Vec3 p=start.add(Math.cos(a)*radius*.94,.035,Math.sin(a)*radius*.94);
+                    Vec3 q=start.add(Math.cos(b)*radius*.84,.035,Math.sin(b)*radius*.84);
+                    tubeStroke(pose,out,p,q,width*.75,width*.75,inner);
+                }
+                double sweep = radius * Math.min(1,(time+1)/Math.max(1,half>=25?36:16));
+                ring(pose,out,start.add(0,.06,0),x,z,Y,sweep,shade(0xf0fff4,fade*.7f));
+            }
             case RITUAL_FLASH -> {
                 if (time < 10) arcBolt(pose, out, end, start, time, .53, .115, 0x85dbff, fade);
                 ring(pose, out, start.add(0, .04, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y,
