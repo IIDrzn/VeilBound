@@ -19,6 +19,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 abstract class ZangetsuHeldHandMixin {
+    // Suppress the render-only stack before vanilla chooses the item or empty-hand path.
+    // This does not touch the inventory, the equipped relic, or the server cast.
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method="submitArmWithItem",
+            at=@At("HEAD"),argsOnly=true,ordinal=0)
+    private ItemStack veilBound$hideRaikobenFirstPerson(ItemStack item) {
+        var player=Minecraft.getInstance().player;
+        return player!=null&&dev.maxmod.client.BankaiRelicLayer.hideRaikobenItem(player.getId(),item)
+                ? ItemStack.EMPTY : item;
+    }
+
     @Inject(method = "renderItem", at = @At("HEAD"),cancellable=true)
     private void veilBound$zangetsuGrip(LivingEntity entity, ItemStack item, ItemDisplayContext context, PoseStack pose,
                                       SubmitNodeCollector collector, int light, CallbackInfo callback) {
