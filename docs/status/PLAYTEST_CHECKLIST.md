@@ -1,6 +1,6 @@
 # Veilbound — Cumulative manual playtest checklist
 
-Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd3` (Minecraft 26.2). This is a living user test queue, not the implementation roadmap. FMA/Alchemy remains on hold; proposed ritual behavior changes are not tests for implemented features.
+Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd3` (Minecraft 26.2). This is a living user test queue, not the implementation roadmap. FMA/Alchemy remains on hold. The approved Transmutation pass below supersedes earlier ritual expectations.
 
 **Status:** Source changes are recorded; current compilation, resource/model bake and manual acceptance have not been confirmed. All items below are pending unless actual evidence is added. Older issues are regression checks, not assertions that their fixes are complete.
 
@@ -17,7 +17,7 @@ Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd
 - [ ] SAVE-01 — Load a backup copy of an older world. Existing learned abilities, Veil Matrix contents, mastery, equipment rolls, waystone links and structures remain intact.
 - [ ] SAVE-02 — Save/reopen a world containing new utility blocks, furnace contents, powered torches and chalk circles. State and inventory persist; no item duplication or loss.
 
-## P1 — Latest visual correction and rituals
+## P1 — Latest visual correction and Transmutation
 Source: utility art `2c06b9eb830aeab60f911a690fc0449e6b32539e`; circle implementation `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd3`.
 - [ ] ART-01 — Place Empowered Torch beside a vanilla torch. Same familiar silhouette, restrained particles, no oversized flame stack; light level 15.
 - [ ] ART-02 — Magic Redstone Torch off/on via Magic Pulse; vanilla redstone torch silhouette, green lit tip and particles; no missing UV/model. Verify item icon.
@@ -30,12 +30,16 @@ Source: utility art `2c06b9eb830aeab60f911a690fc0449e6b32539e`; circle implement
 - [ ] RIT-01 — Craft 8 chalk from Mana Gem + String; place seven marks of 3x3 ring on supported floor. Last mark forms continuous circle. Break one mark; remaining marks revert, replace it; glyph returns.
 - [ ] RIT-02 — Repeat with 16 chalk for 5x5 ring. Inspect center offering space, seams, rotation/alignment and depth clipping from multiple angles.
 - [ ] RIT-03 — Test circles across chunk boundaries, save/reload, mixed-owner marks, broken support and overlapping rings. Valid same-owner rings alone form and activate; no stale glyphs or orphan blocks.
-- [ ] RIT-04 — Complete 3x3 ring and supply one lava source, water source, torch or dropped hoe in separate tests. Correct fragment appears; offering and chalk consumed exactly once. Learn it; test Lava/Water Summon with empty bucket in each hand, Guiding Light toggle and Till the World normal/alternate cast. Remove Guiding Light from Matrix, change dimension and check light cleanup.
-- [ ] RIT-05 — Harvest: 3x3 with hay bale, mixed mature/immature crops. Only mature crops harvested, seeds replant where available, remaining drops appear; note zero-crop consumption (known design weakness).
-- [ ] RIT-06 — Raincaller: 5x5 with water source. Moisture maintained over expected area and duration; note behavior when moving beyond 48 blocks, logging out or changing dimension (transient implementation).
-- [ ] RIT-07 — Sentry: 3x3 plus dropped amethyst shard. Hostile mob entering range alerts owner; repeated presence does not spam. Test stage-dependent radius options and save/reload.
-- [ ] RIT-08 — Waystone: two 3x3 compass circles, same owner/dimension; link and travel both directions including unloaded endpoint. Test near 1024 range (1536 at master stage), obstructed destination, combat restriction, cooldown, broken partner, permissions and save/reload.
-- [ ] RIT-09 — Journal discovers all eight current rituals; Holy Water retired, master stage achievable without it. Existing discoveries preserved. Release flash still appears.
+- [ ] RIT-04 — Complete 3×3 circles with lava source, water source, torch or dropped hoe; confirm correct fragments and single offering/chalk consumption. Verify all four spells appear in Transmutation in the Matrix/Codex. Test ordinary fluid casts with empty bucket in main hand and magma block (lava), ice or four snow blocks (water) off hand; exact material cost, reversed hands and missing/wrong materials fail, inventory-full and stacked buckets, creative behavior, Primordial Tide does not produce free fluids. Existing Nether acquisition/mastery dependencies remain.
+- [ ] RIT-05 — Harvest: 3×3 with hay bale, mixed crops. Empty-hand use completed chalk; harvest only mature crops, replant from available drops, collect output at center, retain chalk. Empty or protected field must preserve offering; repeated activation must not duplicate resources.
+- [ ] RIT-06 — Raincaller: 5×5 plus water source, empty-hand use chalk. Retain ring; 5–8 minute duration, moisture 7, up to four bonus crop stages per five seconds in radius 7–9. No farmland/protected farmland or active rain must preserve water. Move beyond 48 blocks; loaded field continues while owner is alive, online and in same dimension. Save/reload, break ring, expire, multiple circles and unloaded chunks.
+- [ ] RIT-07 — Sentry: 3×3 plus dropped amethyst shard. Hostiles trigger alert and redstone strength 15; one bounded magic pulse from seal per alert (45-tick throttle), no repeated pulses from stationary mob. Test multiple entrants, exit/reentry, normal mobs, owner absence, radius cycling, save/reload and relay integration.
+- [ ] RIT-08 — Create at least three waystones with independent 3×3 compass offerings. Main-hand compass use A then B links them; repeat to unlink. Link A–C, confirm reciprocal edges, selection with sneak empty-hand use, travel with empty-hand use. Test 1024/1536 range, link cap 16, unloaded destination, safe arrival, combat, cooldown, permissions, broken destination pruning, old pair migration and save/reload.
+- [ ] RIT-09 — Journal, navigation, Codex and history use Transmutation label; all eight discoveries and master stage work with legacy IDs, Holy Water retired. Verify text fits and old discoveries survive.
+
+- [ ] RIT-10 — Rename a name tag in an anvil and use it on a waystone; names display during connection, selection and arrival. Use all 16 dyes; glyph colors actually render, material consumed only on change, names/colors persist on reload. Confirm old purple defaults and owner-only changes.
+- [ ] RIT-11 — Guiding Light requires and consumes one torch, soul torch or fire charge. Recast to extinguish without another item, remove from Matrix, logout and dimension change; no orphan light blocks.
+- [ ] RIT-12 — Till the World normal/alternate casts show animated transmutation inscriptions. On flat 50×50 test field compare square bounds and enclosing circle; inspect first/third person, observer, uneven ground, protected blocks, no invalid replacement. Confirm effect timing against actual 72-column-per-tick work.
 
 ## P2 — Survival utilities, construction and automation
 - [ ] UTIL-01 — Magic Sensor: compare awakened/non-awakened players, ordinary sheep/zombies, tagged supernatural mobs; test stationary detection, independent Magic Pulse and redstone strength 15.

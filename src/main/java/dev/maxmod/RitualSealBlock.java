@@ -296,6 +296,7 @@ final class RitualSealBlock extends BaseEntityBlock {
             mob->mob instanceof Enemy&&mob.isAlive()&&mob.distanceToSqr(Vec3.atCenterOf(pos))<=radius*radius);
         boolean powered=!current.isEmpty();
         if(state.getValue(POWERED)!=powered)level.setBlock(pos,state.setValue(POWERED,powered),Block.UPDATE_ALL);
+        seal.inside.retainAll(current.stream().map(LivingEntity::getUUID).collect(java.util.stream.Collectors.toSet()));
         if(player!=null&&player.level()==level&&player.isAlive()){
             if(level.getGameTime()>=seal.nextAlert){
                 current.stream().filter(mob -> !seal.inside.contains(mob.getUUID())).findFirst().ifPresent(mob -> {
@@ -304,11 +305,10 @@ final class RitualSealBlock extends BaseEntityBlock {
                     level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .75f, 1.46f);
                     seal.nextAlert = level.getGameTime() + 45;
                     if(canUse(player,pos))MagicUtilityBlocks.pulseAt(player,pos);
+                    current.forEach(entity->seal.inside.add(entity.getUUID()));
                 });
             }
         }
-        seal.inside.clear();
-        current.forEach(mob -> seal.inside.add(mob.getUUID()));
         level.scheduleTick(pos, this, 10);
     }
 

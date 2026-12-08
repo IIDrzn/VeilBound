@@ -61,7 +61,8 @@ final class RitualEffects {
     static boolean canRain(ServerPlayer owner,BlockPos center){
         int radius=rainRadius(owner);var level=owner.level();
         for(BlockPos pos:BlockPos.betweenClosed(center.offset(-radius,-2,-radius),center.offset(radius,0,radius)))
-            if(eligible(level,owner,pos)&&level.getBlockState(pos).is(Blocks.FARMLAND))return true;
+            if(eligible(level,owner,pos)&&level.getBlockState(pos).is(Blocks.FARMLAND)
+                    &&!NeoForge.EVENT_BUS.post(new BreakBlockEvent(level,pos.immutable(),level.getBlockState(pos),owner)).isCanceled())return true;
         return false;
     }
 
