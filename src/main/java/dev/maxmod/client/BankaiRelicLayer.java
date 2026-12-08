@@ -223,7 +223,8 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         Vec3 flat=aim.subtract(center).multiply(1,0,1);
         double radius=Math.max(1,flat.length());
         Vec3 forward=flat.normalize(); if(forward.lengthSqr()<.001)forward=new Vec3(0,0,-1);
-        Vec3 across=new Vec3(-forward.z,0,forward.x);
+        // Match the server's facing.cross(worldUp) sweep in the Y-down model frame.
+        Vec3 across=new Vec3(forward.z,0,-forward.x);
         int count=28;
         Vec3[] points=new Vec3[count+1];points[0]=Vec3.ZERO;
         for(int i=1;i<=count;i++){
