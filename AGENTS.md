@@ -2,9 +2,13 @@
 
 ## 1. Primary objective
 
-Build the approved Veilbound overhaul into playable Minecraft content. Prioritize implementation over auditing, reporting and administrative work. The user performs manual gameplay, progression, balance and visual acceptance testing and supplies feedback for later fixes.
+Build the approved Veilbound overhaul into playable Minecraft content. Prioritize implementing the approved Core Philosophy Audit remediation over new content and administrative work. The user performs manual gameplay, progression, balance and visual acceptance testing and supplies feedback for later fixes.
 
 These instructions replace older development-process requirements for exhaustive audits, atomic requirement tracking, repeated builds, mandatory rendered evidence and user approval between phases. They do not override approved gameplay, acquisition, balance, asset or visual requirements.
+
+## 1A. Current highest-priority initiative — Core Philosophy Audit (approved 2026-12-08)
+
+The [Core Philosophy Audit roadmap](docs/status/CORE_PHILOSOPHY_AUDIT.md) is the current primary development initiative, superseding ordinary phase advancement and new-content expansion until the user redirects priorities. All fifteen core beliefs in Master Integration are binding. Prioritize integrated fixes to existing combat, model quality, VFX, progression and world cohesion in roadmap order; audit findings are actionable implementation work, not merely reporting. Preserve prior approved gameplay and compatibility. New gameplay concepts require approval before implementation. Distinguish source, build and manual acceptance; do not claim audit closure without evidence.
 
 ## 2. Specification authority
 
@@ -54,7 +58,7 @@ When these criteria are met:
 
 1. Record `IMPLEMENTED — AWAITING USER TESTING` and the build result.
 2. Deliver or record the playable JAR and short test notes.
-3. Begin the next approved phase automatically, without waiting for the user to test or approve the previous one.
+3. Continue the current Core Philosophy Audit roadmap first; resume ordinary phase advancement when the user redirects priorities.
 4. Continue implementing phases in order while the session permits. After phase 20, perform the specified final integration using the same lean workflow.
 
 Manual testing, screenshots and user sign-off are not prerequisites for advancement. Do not stop solely to request approval. Do not call an untested phase fully verified; record manual verification separately when the user provides it. Do not advance past a genuinely incomplete or blocked phase by marking it complete prematurely.
