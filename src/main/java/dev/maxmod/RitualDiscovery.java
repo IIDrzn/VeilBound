@@ -25,11 +25,12 @@ public enum RitualDiscovery {
     static int discoveries(ServerPlayer player) { return ExtrasData.get(player).getIntOr("ritual_discoveries", 0); }
 
     public static int stage(int mask) {
+        mask &= ~(1 << HOLY_WATER.ordinal());
         if (mask == 0) return 0;
         boolean practitioner = HARVEST.discovered(mask) && RAIN.discovered(mask);
         if (!practitioner) return 1;
         if (!SENTRY.discovered(mask) || !WAYSTONE.discovered(mask)) return 2;
-        return Integer.bitCount(mask) == values().length ? 4 : 3;
+        return Integer.bitCount(mask) == values().length - 1 ? 4 : 3;
     }
 
     void record(ServerPlayer player) {
