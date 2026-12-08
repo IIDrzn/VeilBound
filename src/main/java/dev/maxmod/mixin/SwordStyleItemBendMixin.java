@@ -22,6 +22,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * final mesh bend, after Bendable Cuboids' own hand transform. */
 @Mixin(value=ItemInHandLayer.class,priority=500)
 abstract class SwordStyleItemBendMixin {
+    @Inject(method="submitArmWithItem",at=@At("HEAD"),cancellable=true)
+    private void veilbound$hideGold(ArmedEntityRenderState state,ItemStackRenderState item,ItemStack held,HumanoidArm arm,PoseStack stack,SubmitNodeCollector collector,int light,CallbackInfo ci){
+        if(state instanceof AvatarRenderState a&&dev.maxmod.client.BankaiRelicLayer.hideRaikobenItem(a.id,held))ci.cancel();
+    }
     @Inject(method="submitArmWithItem",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionfc;)V",ordinal=0),require=0)
     private void veilbound$swordGrip(ArmedEntityRenderState state,ItemStackRenderState item,ItemStack held,
             HumanoidArm arm,PoseStack stack,SubmitNodeCollector collector,int light,CallbackInfo ci){

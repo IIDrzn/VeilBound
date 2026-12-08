@@ -112,7 +112,7 @@ final class CombatControls {
                 if(!FightingStyles.canDefend(p))return;
                 // A fresh launcher has its own one-use pursuit window; normal
                 // dodge cooldown does not swallow this follow-up.
-                if(FightingStyles.pursue(p)){airPursuitUsed(p);return;}
+                if(s.readyAt<=now&&(selected(p)==null||MagicCasting.accessoryCooldownRemaining(p,selected(p))==0)&&FightingStyles.pursue(p)){airPursuitUsed(p);return;}
                 if(s.readyAt>now)return;
                 FightingStyles.interrupt(p);
                 s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&63;
@@ -149,8 +149,30 @@ final class CombatControls {
     }
     static void airPursuitUsed(ServerPlayer p){
         State s=state(p);long now=p.level().getGameTime();
-        s.lastDodge=now;s.readyAt=Math.max(s.readyAt,now+8);s.guardUntil=0;
+        s.lastDodge=now;s.guardUntil=0;
+        Spell spell=selected(p);int ticks=spell==null?20:Spellbook.cooldown(p,spell);
+        if(spell!=null){MagicCasting.recover(p,spell,ticks);Spellbook.practice(p,spell);}
+        s.readyAt=now+(Spellbook.noCooldowns(p)?0:spell==null?ticks:5);
+        s.dodgeSuccess=now;
+        publishDodgeVector(p,spell,CombatFlow.pursuitDirection(p),p.getYRot());
+        CombatMastery.dodge(p);
         if(s.guardPublished)publish(p,s,false);
+    }
+    static void pursuitTrail(ServerPlayer p,Vec3 from,Vec3 to,boolean initial){
+        Spell spell=selected(p);
+        MagicNetwork.Effect effect=spell==null?MagicNetwork.Effect.COMBAT_PURSUIT:switch(spell){
+            case FLASH_STEP -> MagicNetwork.Effect.FLASH;
+            case SONIDO -> MagicNetwork.Effect.SONIDO;
+            case BRINGER_LIGHT -> MagicNetwork.Effect.BRINGER_LIGHT;
+            case WIND_STEP -> MagicNetwork.Effect.WIND_STEP;
+            case SUBSTITUTION,SHADOW_STEP -> MagicNetwork.Effect.TRANSMISSION_ECHO;
+            case KAGUNE_VAULT -> MagicNetwork.Effect.DODGE_KAGUNE;
+            default -> MagicNetwork.Effect.COMBAT_PURSUIT;
+        };
+        MagicNetwork.effect(p,effect,from.add(0,.8,0),to.add(0,.8,0),1);
+        if(initial&&spell==Spell.FLASH_STEP)p.level().playSound(null,p.blockPosition(),MaxMod.FLASH_STEP_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1.12f);
+        if(initial&&spell==Spell.SONIDO)p.level().playSound(null,p.blockPosition(),MaxMod.SONIDO_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1);
+        if(initial&&spell==Spell.CURSED_REINFORCEMENT_STEP)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_CURSED_AURA,from,from.add(0,p.getBbHeight(),0),CursedMagic.afflicted(p)?-1:1);
     }
     static boolean blocksFrom(ServerPlayer p,Vec3 origin){
         if(!guarding(p)||BloodMagic.active(p))return false;

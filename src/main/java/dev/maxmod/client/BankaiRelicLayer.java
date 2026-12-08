@@ -46,6 +46,11 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
     }
     static void clear(){FORMS.clear();ACTIONS.clear();}
     static boolean active(int id){return current(id)!=null;}
+    public static boolean hideRaikobenItem(int id,net.minecraft.world.item.ItemStack item){
+        var level=Minecraft.getInstance().level;var a=ACTIONS.get(id);
+        return level!=null&&goldAction(a)&&level.getGameTime()<a.start()+a.duration()
+                &&item.getItem() instanceof dev.maxmod.BankaiMedallionItem medallion&&medallion.kind()==BankaiRelics.Kind.RAIKOBEN;
+    }
     private static boolean goldAction(Action action) {
         return action != null && (action.mode() == 3 || action.mode() == 5);
     }
@@ -182,7 +187,7 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
     private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     private static Vec3 idle(double t,float age){
         // Open forward/outward arc, never a full self-crossing coil around the avatar.
-        return new Vec3(-.85*Math.sin(t*Math.PI*.85),-2.5*t-.70*Math.sin(t*Math.PI),
+        return new Vec3(-1.10*Math.sin(t*Math.PI*.85),-2.15*t-.38*Math.sin(t*Math.PI),
                 -2.8*t+.12*Math.sin(age*.16+t*8)*t);
     }
     private static void serpent(SpellSurfaces.Writer out,float age,Action action,float elapsed,Vec3 aim,Vec3 root){
@@ -214,6 +219,9 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
                 Vec3 path=center.scale(t).add(radial.scale(Math.max(.2,radius-.9)*smooth(t))).add(0,-.20*Math.sin(t*Math.PI),0);
                 point=point.lerp(path,sweep);
             }
+            double side=root.x<0?-1:1;
+            double clear=.30*Math.sin(Math.PI*Math.min(1,t*2.4));
+            point=point.add(side*clear,0,-clear*.85);
             points[i]=point;
         }
         for(int i=1;i<=count;i++){

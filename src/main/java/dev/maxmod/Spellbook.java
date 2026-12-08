@@ -438,6 +438,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         book.put("mastery", progress);
         book.putBoolean("twin_anchor", true);
         SoulReaperAwakening.unlockForTesting(player);
+        for(BankaiRelics.Kind kind:BankaiRelics.Kind.values())BankaiRelics.setMastery(player,kind,5);
         sync(player);
         return learned;
     }

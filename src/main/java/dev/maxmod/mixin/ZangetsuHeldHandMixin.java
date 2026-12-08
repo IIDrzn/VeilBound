@@ -19,9 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 abstract class ZangetsuHeldHandMixin {
-    @Inject(method = "renderItem", at = @At("HEAD"))
+    @Inject(method = "renderItem", at = @At("HEAD"),cancellable=true)
     private void veilBound$zangetsuGrip(LivingEntity entity, ItemStack item, ItemDisplayContext context, PoseStack pose,
                                       SubmitNodeCollector collector, int light, CallbackInfo callback) {
+        if(dev.maxmod.client.BankaiRelicLayer.hideRaikobenItem(entity.getId(),item)){callback.cancel();return;}
         var game = Minecraft.getInstance();
         var player = game.player;
         if (entity != player || player == null || player.isInvisible()

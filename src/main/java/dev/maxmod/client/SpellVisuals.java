@@ -1354,6 +1354,14 @@ public final class SpellVisuals {
             }
             case COMBAT_LAUNCH, COMBAT_SLAM -> {
                 boolean launch=visual.effect()==MagicNetwork.Effect.COMBAT_LAUNCH;
+                if(!launch&&visual.scale()<0){
+                    double t=Math.clamp(time/10f,0,1),r=.35+3.2*t;
+                    Vec3 axis=new Vec3(0,1,0),a=new Vec3(1,0,0),b=new Vec3(0,0,1);
+                    ring(pose,out,start.add(0,.045,0),a,b,axis,r,shade(0xd7e6eb,fade));
+                    ring(pose,out,start.add(0,.12,0),a,b,axis,r*.72,shade(0xbab6aa,fade*.7f));
+                    for(int j=0;j<16;j++){double q=j*Math.TAU/16;Vec3 d=a.scale(Math.cos(q)).add(b.scale(Math.sin(q)));Vec3 p=start.add(d.scale(r*.66)),e=start.add(d.scale(r)).add(0,.08+.30*Math.sin(Math.PI*t),0);strand(pose,out,p,e,d,.055*fade,0,shade(0xd2c4aa,fade));}
+                    break;
+                }
                 double t=Math.clamp(time/10f,0,1),radius=.20+t*(launch?.72:1.05);
                 Vec3 axis=new Vec3(0,1,0),a=new Vec3(1,0,0),b=new Vec3(0,0,1);
                 for(int j=0;j<3;j++){
