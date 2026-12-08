@@ -911,5 +911,12 @@
   "entity.veil.zabimaru_captain": "Hihiō Zabimaru Lieutenant",
   "entity.veil.raikoben_captain": "Jakuhō Raikōben Captain",
   "entity.veil.hyorinmaru_captain": "Daiguren Hyōrinmaru Captain",
-  "entity.veil.veil_echo": "Veil Echo"
+  "entity.veil.veil_echo": "Veil Echo",
+  "item.maxmod.flash_step_assault_spell": "Flash Step Assault",
+  "item.maxmod.point_blank_cero_spell": "Point Blank Cero",
+  "item.maxmod.red_counter_spell": "Red Counter",
+  "item.maxmod.blue_impact_spell": "Blue Impact",
+  "item.maxmod.meteor_combination_spell": "Meteor Combination",
+  "item.maxmod.flame_fist_spell": "Flame Fist",
+  "item.maxmod.kagune_impale_spell": "Kagune Impale"
 }

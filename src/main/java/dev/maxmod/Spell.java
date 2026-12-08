@@ -273,7 +273,14 @@ public enum Spell {
     RUBBER_PHYSIOLOGY("rubber_physiology",0xc091e8,Tier.B,Category.PASSIVES,0,"Reduced fall and lightning damage while a rubber technique is equipped. Submersion suppresses rubber power."),
     RUBBER_REBOUND("rubber_rebound",0xc091e8,Tier.B,Category.DODGE,100,"Elastic directional spring dodge; changes with your gear."),
     HEIAN_ERA("heian_era",0xe62b47,Tier.SS,Category.FORMS,36000,"Supreme form. Eight-second incarnation, 120 seconds active, 30-minute recovery. Evolves Shrine techniques."),
-    CURSED_INCANTATION("cursed_incantation",0xc13c53,Tier.A,Category.UTILITY,600,"Prepare a reinforced Dismantle and recover its cooldown. In Heian Era, prepare two empowered casts.");
+    CURSED_INCANTATION("cursed_incantation",0xc13c53,Tier.A,Category.UTILITY,600,"Prepare a reinforced Dismantle and recover its cooldown. In Heian Era, prepare two empowered casts."),
+    FLASH_STEP_ASSAULT("flash_step_assault",0xd3b3ff,Tier.B,Category.COMBAT,100,"Circle a target with Flash Step and open a melee combo."),
+    POINT_BLANK_CERO("point_blank_cero",0xfc577e,Tier.B,Category.COMBAT,180,"Hold a target briefly and release a close-range Cero finisher."),
+    RED_COUNTER("red_counter",0xff3859,Tier.B,Category.COMBAT,160,"Prepare a short counter window that repels an incoming melee attacker."),
+    BLUE_IMPACT("blue_impact",0x408bff,Tier.B,Category.COMBAT,120,"Pull a target into melee range and start a combo."),
+    METEOR_COMBINATION("meteor_combination",0xffc676,Tier.B,Category.COMBAT,150,"Deliver a rapid combination ending in knockback."),
+    FLAME_FIST("flame_fist",0xff7033,Tier.B,Category.COMBAT,100,"Charge a fist with flame and finish with a burst."),
+    KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Manifest four tendrils, restrain a target briefly and throw it away.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -370,6 +377,13 @@ public enum Spell {
 
     public School school() {
         return switch (this) {
+            case FLASH_STEP_ASSAULT -> School.SPIRIT;
+            case POINT_BLANK_CERO -> School.HOLLOW;
+            case RED_COUNTER -> School.CURSE;
+            case BLUE_IMPACT -> School.CURSE;
+            case METEOR_COMBINATION -> School.KI;
+            case FLAME_FIST -> School.FIRE;
+            case KAGUNE_IMPALE -> School.KAGUNE;
             case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> School.DEVIL_FRUIT;
             case SUBSTITUTION -> School.SHARINGAN;
             case WIND_STEP -> School.WIND;
@@ -434,6 +448,9 @@ public enum Spell {
 
     public Element element() {
         return switch (this) {
+            case RED_COUNTER,BLUE_IMPACT -> Element.GRAVITY;
+            case FLAME_FIST -> Element.FIRE;
+            case METEOR_COMBINATION -> Element.KI;
             case CHIDORI, KIRIN, RAIGO -> Element.LIGHTNING;
             case BLUE, REVERSAL_RED, INFINITY, HOLLOW_PURPLE, ULTIMATE_PLANETARY_BALL, ENLIGHTENMENT -> Element.GRAVITY;
             case FUGA -> Element.FIRE;
@@ -597,7 +614,7 @@ float damage(
     }
 
     boolean usesStandardDisciplineRanks() {
-        return gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
+        return MeleeTechniques.handles(this) || gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
                 || KiProgression.usesKiRanks(this) || WaterProgression.usesWaterRanks(this)
                 || EarthProgression.usesRanks(this) || WindTechniques.usesWindRanks(this)
                 || BloodTechniques.usesBloodRanks(this) || this == BLOOD_REGENERATION || HollowProgression.usesRanks(this)
@@ -669,7 +686,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
-        if(this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
+        if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
                     WATER_VAPOR, STEAM_ENGINE, STEAM_SPLIT, PRESSURE_RELEASE, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE, BLOOD_REGENERATION -> true;
@@ -678,7 +695,7 @@ float damage(
     }
 
     public boolean hasScroll() {
-        if(this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
+        if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
         return this != LEGACY_REMOVED_TECHNIQUE && this != HOLLOW_REBIRTH && this != CLEAVE && this != DISMANTLE && this != FUGA && this != BLOOD_SUCK && this != BLOOD_REGENERATION
                 && this != FREEZING_GRASP && this != BLACK_FLAME_ATTUNEMENT && school() != School.SHARINGAN

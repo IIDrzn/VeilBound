@@ -63,6 +63,7 @@ final class Spellbook {
 
     static boolean knows(ServerPlayer player, Spell spell) {
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
+        if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
         if(spell==Spell.CURSED_INCANTATION)return HeianSupreme.chantKnown(player);
         if(spell.gumGum())return GumGumProgression.knows(player,spell);
@@ -693,6 +694,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static boolean canBind(ServerPlayer player, Spell spell, boolean alternate) {
+        if(alternate&&spell==Spell.REVERSAL_RED&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         if (spell == Spell.CENTIPEDE && alternate && spell.disciplineMasteryRank(masteryCredits(player, spell)) < 5)
             return false;
         return spell != null && !spell.passive() && knows(player, spell)

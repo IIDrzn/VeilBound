@@ -192,6 +192,12 @@ final class FightingStyles {
         var c=NATIVE_COMBOS.get(p);
         return c!=null&&c.level()==p.level()&&p.level().getGameTime()<c.expires()?c.hits():0;
     }
+    static void techniqueCombo(ServerPlayer p,LivingEntity target,boolean starter){
+        if(starter)NATIVE_COMBOS.put(p,new NativeCombo(p.level(),p.level().getGameTime()+NATIVE_WINDOW,1));
+        else NATIVE_COMBOS.remove(p);
+        OPPONENTS.put(p,new Opponent(target,p.level().getGameTime()));
+        syncNativeCombo(p);
+    }
     static void syncNativeCombo(ServerPlayer p){
         PacketDistributor.sendToPlayer(p,new MagicNetwork.NativeComboState(nativeComboHits(p),CombatFlow.airHits(p)));
     }

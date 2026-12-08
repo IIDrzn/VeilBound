@@ -1,0 +1,177 @@
+package dev.maxmod;
+
+import java.util.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+/** Bounded melee sessions and cursor-guided Red. One authoritative tick owner. */
+final class MeleeTechniques {
+    private MeleeTechniques(){}
+    private static final Map<ServerPlayer,Move> MOVES=new WeakHashMap<>();
+    private static final Map<ServerPlayer,Red> REDS=new WeakHashMap<>();
+    private static final class Move {
+        final ServerLevel level;final Spell spell;final LivingEntity target;final long start;int stage;
+        Move(ServerPlayer p,Spell spell,LivingEntity target){level=p.level();this.spell=spell;this.target=target;start=level.getGameTime();}
+    }
+    private static final class Red {
+        final ServerLevel level;final long end;Vec3 at,dir;boolean returning;
+        Red(ServerPlayer p){level=p.level();end=level.getGameTime()+100;dir=p.getLookAngle();at=p.getEyePosition().add(dir.scale(.75));}
+    }
+    static boolean handles(Spell s){return s!=null&&switch(s){
+        case FLASH_STEP_ASSAULT,POINT_BLANK_CERO,RED_COUNTER,BLUE_IMPACT,METEOR_COMBINATION,FLAME_FIST,KAGUNE_IMPALE -> true;
+        default -> false;
+    };}
+    static boolean unlocked(ServerPlayer p,Spell s){
+        if(!StarterQuest.allowed(p))return false;
+        if(Spellbook.data(p).getBooleanOr(s.id,false))return true;
+        Spell parent=switch(s){
+            case FLASH_STEP_ASSAULT -> Spell.FLASH_STEP;
+            case POINT_BLANK_CERO -> Spell.CERO;
+            case RED_COUNTER -> Spell.REVERSAL_RED;
+            case BLUE_IMPACT -> Spell.BLUE;
+            case METEOR_COMBINATION -> Spell.KI_BLAST;
+            case FLAME_FIST -> Spell.FIRE_PALM;
+            case KAGUNE_IMPALE -> Spell.BLOOD_TENDRILS;
+            default -> null;
+        };
+        return parent!=null&&Spellbook.knows(p,parent)&&parent.disciplineMasteryRank(Spellbook.masteryCredits(p,parent))>=3;
+    }
+    static boolean busy(ServerPlayer p){return MOVES.containsKey(p);}
+    private static boolean valid(ServerPlayer p,LivingEntity t,double range){
+        return t!=null&&t.level()==p.level()&&t.isAlive()&&!t.isPassenger()&&p.distanceToSqr(t)<=range*range
+            &&AdvancedMagic.canHit(p,t)&&(!(t instanceof ServerPlayer rival)||CombatInteractions.hostile(p,rival))
+            &&p.hasLineOfSight(t)&&ClosedDomains.barrier(p.level(),p.position(),t.position())==null
+            &&!ExpansionMagic.shielded(p.level(),p,p.getEyePosition(),t);
+    }
+    private static boolean usable(ServerPlayer p){
+        return CombatControls.valid(p)&&!p.isPassenger()&&!p.isFallFlying()&&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p)&&!GravityMagic.infinity(p);
+    }
+    private static LivingEntity target(ServerPlayer p,double range){
+        LivingEntity lock=TargetLock.target(p);if(valid(p,lock,range))return lock;
+        Vec3 eye=p.getEyePosition(),aim=p.getLookAngle();
+        return p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(range),
+            t->valid(p,t,range)&&t.getBoundingBox().getCenter().subtract(eye).normalize().dot(aim)>.60)
+            .stream().min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
+    }
+    private static boolean hit(ServerPlayer p,Spell spell,LivingEntity t,float amount,String reaction){
+        if(!valid(p,t,14))return false;
+        boolean landed=t.hurtServer(p.level(),AdvancedMagic.damage(p.level(),HuecoMagic.CERO_DAMAGE,p,p.getEyePosition()),spell.damage(p,amount,t));
+        if(landed){CombatFlow.landed(p,t,reaction,reaction.equals("light")?8:13);}
+        return landed;
+    }
+    private static void finish(ServerPlayer p,Move m,float amount,MagicNetwork.Effect effect){
+        Vec3 at=m.target.getBoundingBox().getCenter();
+        MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
+        MagicNetwork.effect(p,effect,p.getEyePosition().add(0,-.3,0),at,1);
+        if(hit(p,m.spell,m.target,amount,"air_knockback")){
+            FightingStyles.techniqueCombo(p,m.target,false);Spellbook.practice(p,m.spell);
+        }
+        MOVES.remove(p);
+    }
+    static boolean cast(ServerPlayer p,Spell s){
+        if(!usable(p)||busy(p)||!unlocked(p,s))return false;
+        LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:4.5);
+        if(s!=Spell.RED_COUNTER&&t==null)return false;
+        if((s==Spell.POINT_BLANK_CERO||s==Spell.KAGUNE_IMPALE)&&(t.getBbHeight()>3.2||t.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8))return false;
+        MOVES.put(p,new Move(p,s,t));MagicCasting.playPose(p,s,MagicNetwork.CastPhase.CHARGE);
+        return true;
+    }
+    static boolean counter(LivingIncomingDamageEvent e){
+        if(!(e.getEntity() instanceof ServerPlayer p)||!(e.getSource().getDirectEntity() instanceof LivingEntity attacker)
+            ||!(e.getSource().is(DamageTypes.PLAYER_ATTACK)||e.getSource().is(DamageTypes.MOB_ATTACK)))return false;
+        Move m=MOVES.get(p);if(m==null||m.spell!=Spell.RED_COUNTER||!usable(p)||p.level()!=m.level||p.level().getGameTime()-m.start>14||!valid(p,attacker,5))return false;
+        MOVES.remove(p);e.setCanceled(true);
+        MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
+        MagicNetwork.effect(p,MagicNetwork.Effect.REVERSAL_WAVE,p.getEyePosition(),attacker.getBoundingBox().getCenter());
+        if(hit(p,m.spell,attacker,9,"air_knockback")){FightingStyles.techniqueCombo(p,attacker,false);Spellbook.practice(p,m.spell);}
+        return true;
+    }
+    private static void tickMove(ServerPlayer p){
+        Move m=MOVES.get(p);if(m==null)return;
+        long age=p.level().getGameTime()-m.start;
+        if(m.level!=p.level()||!usable(p)||!unlocked(p,m.spell)||age>60){MOVES.remove(p);return;}
+        if(m.spell==Spell.RED_COUNTER){if(age>14)MOVES.remove(p);return;}
+        LivingEntity t=m.target;
+        if(!valid(p,t,14)){MOVES.remove(p);return;}
+        Vec3 at=t.getBoundingBox().getCenter(),eye=p.getEyePosition();
+        switch(m.spell){
+            case FLASH_STEP_ASSAULT -> {
+                if(age%4==0&&age<=12){
+                    double angle=age*.52;Vec3 to=t.position().add(Math.cos(angle)*2,0,Math.sin(angle)*2);
+                    Vec3 delta=to.subtract(p.position());Vec3 path=AdvancedMagic.stepOffset(p,delta.normalize(),Math.min(10,delta.length()));
+                    if(path.lengthSqr()>.04&&CombatControls.approve(p,p.position().add(path))){
+                        Vec3 from=p.position();p.teleportTo(from.x+path.x,from.y+path.y,from.z+path.z);
+                        MagicNetwork.effect(p,MagicNetwork.Effect.FLASH,from,p.position());
+                        p.level().playSound(null,p.blockPosition(),MaxMod.FLASH_STEP_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,1.1f);
+                    }
+                }
+                if(age>=14){
+                    MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
+                    if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}
+                    MOVES.remove(p);
+                }
+            }
+            case BLUE_IMPACT -> {
+                Vec3 delta=p.position().subtract(t.position());
+                if(age<10&&delta.length()>1.6){Vec3 v=delta.normalize().scale(Math.min(.85,delta.length()-1.4));t.setDeltaMovement(v);t.hurtMarked=true;}
+                if(age%3==0)MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_ORB,at,eye,.65f);
+                if(age>=10){MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}MOVES.remove(p);}
+            }
+            case POINT_BLANK_CERO,KAGUNE_IMPALE -> {
+                long duration=m.spell==Spell.POINT_BLANK_CERO?18:40;
+                if(!valid(p,t,5)){MOVES.remove(p);return;}
+                Vec3 hold=p.position().add(p.getLookAngle().multiply(1,0,1).normalize().scale(1.65));
+                Vec3 delta=hold.subtract(t.position());
+                if(delta.length()>.18){t.setDeltaMovement(delta.normalize().scale(Math.min(.45,delta.length())));t.hurtMarked=true;}
+                if(age%4==0){
+                    if(m.spell==Spell.KAGUNE_IMPALE){
+                        for(int i=0;i<4;i++)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position().add((i%2==0?-.3:.3),.65+i/2*.3,0),at,1);
+                    }else MagicNetwork.effect(p,MagicNetwork.Effect.CERO_CHARGE,eye.add(0,-.45,0),at,.8f);
+                }
+                if(age>=duration)finish(p,m,m.spell==Spell.POINT_BLANK_CERO?18:14,m.spell==Spell.POINT_BLANK_CERO?MagicNetwork.Effect.CERO:MagicNetwork.Effect.STYLE_GHOUL_CONTACT);
+            }
+            case METEOR_COMBINATION -> {
+                if(!valid(p,t,4.5)){MOVES.remove(p);return;}
+                if(age==2||age==13){MagicNetwork.effect(p,MagicNetwork.Effect.FIST_PULSE,eye,at,1);hit(p,m.spell,t,5,"light");}
+                if(age>=24)finish(p,m,12,MagicNetwork.Effect.KI_FLARE);
+            }
+            case FLAME_FIST -> {
+                if(age<8&&age%3==0)MagicNetwork.effect(p,MagicNetwork.Effect.FIRE_PALM_RING,eye.add(0,-.4,0),at,.65f);
+                if(age>=8){if(valid(p,t,4))finish(p,m,14,MagicNetwork.Effect.FIRE_PALM_RING);else MOVES.remove(p);}
+            }
+            default -> MOVES.remove(p);
+        }
+    }
+    static boolean trackingRed(ServerPlayer p){
+        if(!usable(p)||REDS.containsKey(p)||Spell.REVERSAL_RED.disciplineMasteryRank(Spellbook.masteryCredits(p,Spell.REVERSAL_RED))<5)return false;
+        REDS.put(p,new Red(p));MagicCasting.playPose(p,Spell.REVERSAL_RED,MagicNetwork.CastPhase.RELEASE);return true;
+    }
+    static boolean returnRed(ServerPlayer p){Red red=REDS.get(p);if(red==null||red.level!=p.level())return false;red.returning=true;return true;}
+    private static void tickRed(ServerPlayer p){
+        Red red=REDS.get(p);if(red==null)return;
+        if(red.level!=p.level()||!p.isAlive()||!Spellbook.knows(p,Spell.REVERSAL_RED)||CurtainVeils.noMagic(p)||p.level().getGameTime()>=red.end||red.at.distanceToSqr(p.position())>48*48){REDS.remove(p);return;}
+        Vec3 goal=red.returning?p.getEyePosition():p.getEyePosition().add(p.getLookAngle().scale(28));
+        Vec3 desire=goal.subtract(red.at);
+        if(red.returning&&desire.length()<1.1){REDS.remove(p);return;}
+        Vec3 heading=desire.normalize();red.dir=red.dir.lerp(heading,red.returning?.55:.25).normalize();
+        Vec3 next=red.at.add(red.dir.scale(red.returning?.65:.38));
+        if(!p.level().hasChunkAt(net.minecraft.core.BlockPos.containing(next))){REDS.remove(p);return;}
+        Vec3 traced=AdvancedMagic.traceAttack(p,red.at,next);
+        MagicNetwork.effect(p,MagicNetwork.Effect.REVERSAL_WAVE,red.at,traced,-5);
+        var hits=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(red.at,traced).inflate(.48),t->valid(p,t,48));
+        if(!hits.isEmpty()){
+            LivingEntity t=hits.stream().min(Comparator.comparingDouble(t0->t0.distanceToSqr(red.at))).orElseThrow();
+            MagicNetwork.effect(p,MagicNetwork.Effect.REVERSAL_WAVE,traced,t.getBoundingBox().getCenter(),1);
+            if(hit(p,Spell.REVERSAL_RED,t,14,"air_knockback"))Spellbook.practice(p,Spell.REVERSAL_RED);
+            REDS.remove(p);return;
+        }
+        if(traced.distanceToSqr(next)>.001){MagicNetwork.effect(p,MagicNetwork.Effect.REVERSAL_WAVE,red.at,traced,1);REDS.remove(p);return;}
+        red.at=next;
+    }
+    static void tick(ServerPlayer p){tickMove(p);tickRed(p);}
+}

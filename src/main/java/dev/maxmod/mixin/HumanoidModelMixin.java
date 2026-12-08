@@ -486,6 +486,12 @@ abstract class HumanoidModelMixin {
                 off.zRot = Mth.lerp(blend, off.zRot, -sign * .25f);
                 head.xRot = Mth.lerp(blend, head.xRot, released ? .08f : -.26f);
             }
+            case FLASH_STEP_ASSAULT,METEOR_COMBINATION,FLAME_FIST,BLUE_IMPACT,RED_COUNTER,POINT_BLANK_CERO,KAGUNE_IMPALE -> {
+                boolean grab=pose.spell()==Spell.POINT_BLANK_CERO||pose.spell()==Spell.KAGUNE_IMPALE;
+                float strike=pose.phase()==MagicNetwork.CastPhase.RELEASE?1:Mth.clamp(elapsed/8,0,1);
+                if(grab){main.xRot=Mth.lerp(blend,main.xRot,-1.45f);off.xRot=Mth.lerp(blend,off.xRot,-.65f-1.0f*strike);off.yRot=Mth.lerp(blend,off.yRot,-sign*.26f);}
+                else {main.xRot=Mth.lerp(blend,main.xRot,-.55f-1.0f*strike);off.xRot=Mth.lerp(blend,off.xRot,-.95f);body.yRot=Mth.lerp(blend,body.yRot,sign*(.35f-.8f*strike));}
+            }
             case FUGA -> {
                 float draw=charging?Mth.clamp(elapsed/22,0,1):1;
                 main.xRot=Mth.lerp(blend,main.xRot,-1.52f+pitch*Mth.DEG_TO_RAD);

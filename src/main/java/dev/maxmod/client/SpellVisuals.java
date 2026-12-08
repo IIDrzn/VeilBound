@@ -267,7 +267,8 @@ public final class SpellVisuals {
             case ZOLTRAAK_BOLT, ICE_LANCE -> 4;
             case ICE_PIN, HAINAWA_ROPE -> 24;
             case HAMON_SPARK, SPECIAL_CHARGE, PETAL_CHARGE -> 8;
-            case REVERSAL_WAVE, BLACK_FLASH_BURST -> 21;
+            case REVERSAL_WAVE -> visual.scale()==-5?3:21;
+            case BLACK_FLASH_BURST -> 21;
             case HAMON_PUNCH -> 6;
             case SPECIAL_BEAM -> 26;
             case PETAL_WARNING -> Math.clamp(Math.round(visual.scale()), 15, 31);
@@ -1652,7 +1653,10 @@ public final class SpellVisuals {
                 tubeStroke(pose, out, start, end, .15, .031, shade(0xffdf71, fade));
             }
             case BLACK_FLASH_BURST -> blackFlash(pose, out, start, time, fade);
-            case REVERSAL_WAVE -> reversalOrb(pose, out, start, end, forward, side, up, time, fade, visual.scale() < 0);
+            case REVERSAL_WAVE -> {
+                if(visual.scale()==-5){Vec3 core=start.lerp(end,Math.clamp(time,0,1));energyOrb(pose,out,core,.38,time,0xb80824,0xffb4c1,1);tubeStroke(pose,out,start,core,.11,.20,shade(0xff2342,.65f));}
+                else reversalOrb(pose, out, start, end, forward, side, up, time, fade, visual.scale() < 0);
+            }
             case HOLLOW_PURPLE_CHARGE -> purpleCharge(pose, out, start, forward, side, up, time, visual.scale());
             case HOLLOW_PURPLE_IMPACT -> purpleImpact(pose, out, start, forward, side, up, time, fade, visual.scale());
             case PURPLE_FLIGHT -> {

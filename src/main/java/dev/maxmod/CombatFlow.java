@@ -192,6 +192,7 @@ public final class CombatFlow {
     }
     static void incoming(LivingIncomingDamageEvent e){
         if(e.isCanceled())return;
+        if(MeleeTechniques.counter(e))return;
         if(e.getSource().getDirectEntity() instanceof ServerPlayer p&&FightingStyles.impacting(p)
                 &&e.getSource().is(DamageTypes.PLAYER_ATTACK)&&!FightingStyles.primaryImpact(p,e.getEntity())){
             e.setCanceled(true);return;

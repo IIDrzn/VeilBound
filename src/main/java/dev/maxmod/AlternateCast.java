@@ -31,7 +31,8 @@ public enum AlternateCast {
     EXPLOSIVE_STRIKE(Spell.EXPLOSIVE_TOUCH, "Explosive Strike", "Arm your next landed melee hit to blast the target."),
     REVERSE_CURSED_HEAL(Spell.REVERSE_CURSED_TECHNIQUE, "Heal Ally", "Aim at another player and hold to heal them."),
     WIDE_BEAM(Spell.KAMEHAMEHA_QUICK, "Wide Beam", "Spread the regular Kamehameha across a wider, shorter path."),
-    KI_VOLLEY(Spell.KI_BLAST, "Ki Volley", "Fire three weaker blasts that fan outward.");
+    KI_VOLLEY(Spell.KI_BLAST, "Ki Volley", "Fire three weaker blasts that fan outward."),
+    TRACKING_RED(Spell.REVERSAL_RED,"Tracking Red","Mastery 5. Steer a slow Red using your aim. Recast to send it back toward you.");
 
     public final Spell spell;
     public final String label;

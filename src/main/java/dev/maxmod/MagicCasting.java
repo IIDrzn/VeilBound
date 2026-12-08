@@ -196,6 +196,13 @@ final class MagicCasting {
         if (QuincyMagic.drawing(player) || QuincyMagic.transforming(player) || StormMagic.charging(player)) return;
         if (spell.category == Spell.Category.FORMS && HollowRebirth.active(player)) return;
         boolean alternate = Spellbook.alternate(player, slot);
+        if(spell==Spell.REVERSAL_RED&&MeleeTechniques.returnRed(player))return;
+        if(MeleeTechniques.handles(spell)||spell==Spell.REVERSAL_RED&&alternate){
+            if(!Spellbook.knows(player,spell)||!relicAvailable(player)||accessoryCooldownRemaining(player,spell)>0)return;
+            if(MeleeTechniques.handles(spell)?MeleeTechniques.cast(player,spell):MeleeTechniques.trackingRed(player))recover(player,spell);
+            return;
+        }
+        if(MeleeTechniques.busy(player))return;
         if (spell == Spell.BLACK_FLASH && AnimeMagic.finishBlackFlash(player)) return;
         if (spell == Spell.DIVERGENT_FIST) {
             ExpansionMagic.toggleDivergence(player);
@@ -955,7 +962,7 @@ final class MagicCasting {
     static void playPose(ServerPlayer player, Spell spell, MagicNetwork.CastPhase phase, int elapsed) {
         if (phase == MagicNetwork.CastPhase.RELEASE || phase == MagicNetwork.CastPhase.CANCEL
                 || phase == MagicNetwork.CastPhase.CHANNEL) AccessoryEffects.endWindup(player, spell);
-        if(spell!=Spell.BLACK_FLASH&&(phase==MagicNetwork.CastPhase.START||phase==MagicNetwork.CastPhase.CHARGE
+        if(!MeleeTechniques.handles(spell)&&spell!=Spell.BLACK_FLASH&&(phase==MagicNetwork.CastPhase.START||phase==MagicNetwork.CastPhase.CHARGE
                 ||phase==MagicNetwork.CastPhase.CHANNEL||phase==MagicNetwork.CastPhase.RELEASE))FightingStyles.interrupt(player);
         if(phase==MagicNetwork.CastPhase.RELEASE)AbilityTitles.release(player,spell);
         SpellReplay.pose(player, spell, phase);
@@ -1241,6 +1248,7 @@ final class MagicCasting {
         WindTechniques.tick(level);
         var animeReady = new java.util.HashSet<ServerPlayer>();
         for (ServerPlayer player : level.players()) {
+            MeleeTechniques.tick(player);
             HeianSupreme.tick(player);
             CombatControls.tick(player);
             FightingStyles.tick(player);
