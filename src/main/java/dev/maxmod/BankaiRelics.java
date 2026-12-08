@@ -133,6 +133,9 @@ public final class BankaiRelics {
     }
     static void resetCooldowns(ServerPlayer player) {
         clear(player);
+        resetRecoveryOnly(player);
+    }
+    static void resetRecoveryOnly(ServerPlayer player){
         for(Kind kind:Kind.values()) for(String key:new String[]{"","_strike","_sweep","_beam","_blade","_ryusenka","_dragon","_pillars"})
             data(player).remove("bankai_ready_"+kind.id+key);
     }
