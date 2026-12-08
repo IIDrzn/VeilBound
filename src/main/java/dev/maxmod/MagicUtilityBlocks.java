@@ -73,7 +73,7 @@ final class MagicUtilityBlocks {
         @Override protected boolean isSignalSource(BlockState state){return true;}
         @Override protected int getSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){return state.getValue(POWERED)&&direction!=Direction.UP?15:0;}
         @Override protected int getDirectSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){return direction==Direction.DOWN&&state.getValue(POWERED)?15:0;}
-        @Override public void animateTick(BlockState state,Level level,BlockPos pos,RandomSource random){if(state.getValue(POWERED))super.animateTick(state,level,pos,random);}
+        @Override public void animateTick(BlockState state,Level level,BlockPos pos,RandomSource random){if(state.getValue(POWERED)){level.addParticle(new DustParticleOptions(0x39ff73,.9f),pos.getX()+.5+(random.nextDouble()-.5)*.12,pos.getY()+.72+random.nextDouble()*.13,pos.getZ()+.5+(random.nextDouble()-.5)*.12,0,.025,0);}}
         @Override protected void affectNeighborsAfterRemoval(BlockState state,ServerLevel level,BlockPos pos,boolean moved){super.affectNeighborsAfterRemoval(state,level,pos,moved);level.updateNeighborsAt(pos.above(),this,null);}
         void toggle(ServerLevel level,BlockPos pos,BlockState state){level.setBlock(pos,state.cycle(POWERED),Block.UPDATE_ALL);level.updateNeighborsAt(pos.above(),this,null);}
     }
