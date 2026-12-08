@@ -81,7 +81,7 @@ public final class BankaiRelics {
         int value=data.getIntOr(key,0); int maximum=kind.thresholds()[4];
         if (value>=maximum) return;
         int before=rank(player,kind);
-        data.putInt(key,value+1);
+        data.putInt(key,Math.min(maximum,value+EquipmentEnchantments.mastery(player,key,1)));
         if(rank(player,kind)>before) tell(player,kind.label+" reached M"+rank(player,kind)+".");
     }
     static boolean practicingSenbon(ServerPlayer player) {
