@@ -771,6 +771,15 @@ public final class MagicClient {
             event.getRenderState().isInvisible = false;
             event.getRenderState().isInvisibleToPlayer = false;
         }
+        // Clear the extracted hand render state, not the actual inventory. The
+        // state is rebuilt on the next frame, so expiry and cancel restore it.
+        if (level.getEntity(id) instanceof net.minecraft.world.entity.player.Player caster) {
+            if (BankaiRelicLayer.hideRaikobenItem(id,caster.getMainHandItem())) {
+                if (caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT)
+                    event.getRenderState().rightHandItem.clear();
+                else event.getRenderState().leftHandItem.clear();
+            }
+        }
         if (level.getEntity(id) instanceof LivingEntity wearer
                 && wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(
                         BuiltInRegistries.ITEM.getValue(MaxMod.id("vampire_mask")))) event.getRenderState().headItem.clear();
