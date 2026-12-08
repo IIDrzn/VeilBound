@@ -6,12 +6,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 
-final class EquipmentEnchantments {
+public final class EquipmentEnchantments {
     private EquipmentEnchantments(){}
     private static int level(ServerPlayer player,EquipmentSlot slot,String id){
         return level(player.getItemBySlot(slot),id);
     }
-    static int level(net.minecraft.world.item.ItemStack stack,String id){
+    public static int level(net.minecraft.world.item.ItemStack stack,String id){
         var enchantments=stack.get(DataComponents.ENCHANTMENTS);
         if(enchantments==null)return 0;
         var key=ResourceKey.create(Registries.ENCHANTMENT,MaxMod.id(id));
