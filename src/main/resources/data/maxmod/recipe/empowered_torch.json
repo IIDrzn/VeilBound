@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:torch",
+    "maxmod:mana_gem",
+    "maxmod:fire_gem"
+  ],
+  "result": {
+    "id": "maxmod:empowered_torch"
+  }
+}
