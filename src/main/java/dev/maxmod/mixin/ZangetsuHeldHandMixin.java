@@ -23,16 +23,16 @@ abstract class ZangetsuHeldHandMixin {
     // This does not touch the inventory, the equipped relic, or the server cast.
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method="submitArmWithItem",
             at=@At("HEAD"),argsOnly=true,ordinal=0)
-    private ItemStack veilBound$hideRaikobenFirstPerson(ItemStack item) {
+    private ItemStack veilBound$hideBankaiFirstPerson(ItemStack item) {
         var player=Minecraft.getInstance().player;
-        return player!=null&&dev.maxmod.client.BankaiRelicLayer.hideRaikobenItem(player.getId(),item)
+        return player!=null&&dev.maxmod.client.BankaiRelicLayer.hideBankaiItem(player.getId(),item)
                 ? ItemStack.EMPTY : item;
     }
 
     @Inject(method = "renderItem", at = @At("HEAD"),cancellable=true)
     private void veilBound$zangetsuGrip(LivingEntity entity, ItemStack item, ItemDisplayContext context, PoseStack pose,
                                       SubmitNodeCollector collector, int light, CallbackInfo callback) {
-        if(dev.maxmod.client.BankaiRelicLayer.hideRaikobenItem(entity.getId(),item)){callback.cancel();return;}
+        if(dev.maxmod.client.BankaiRelicLayer.hideBankaiItem(entity.getId(),item)){callback.cancel();return;}
         var game = Minecraft.getInstance();
         var player = game.player;
         if (entity != player || player == null || player.isInvisible()
