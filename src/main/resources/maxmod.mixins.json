@@ -20,7 +20,8 @@
     "WindKnockbackMixin",
     "WindSilenceMixin",
     "BlockDisplayAccess",
-    "BetterCombatDualWieldMixin"
+    "BetterCombatDualWieldMixin",
+    "BetterCombatFormProfileMixin"
   ],
   "client": [
     "ClientInputAccessor",

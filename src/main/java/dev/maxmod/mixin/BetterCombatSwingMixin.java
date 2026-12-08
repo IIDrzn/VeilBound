@@ -1,6 +1,7 @@
 package dev.maxmod.mixin;
 
 import dev.maxmod.client.MagicClient;
+import dev.maxmod.ZanpakutoCombatProfiles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -18,14 +19,16 @@ abstract class BetterCombatSwingMixin {
     private String veilbound$conditionalAnimation(String original){
         var p=Minecraft.getInstance().player;
         if(p==null||original==null)return original;
-        boolean fist=p.getMainHandItem().isEmpty(),sword=p.getMainHandItem().is(ItemTags.SWORDS);
-        if(!fist&&!sword||!p.getOffhandItem().isEmpty())return original;
+        var held=p.getMainHandItem();
+        boolean fist=held.isEmpty(),sword=held.is(ItemTags.SWORDS)||ZanpakutoCombatProfiles.isRelic(held);
+        boolean heavy=ZanpakutoCombatProfiles.shikai(held),katana=ZanpakutoCombatProfiles.bankai(held);
+        if(!fist&&!sword||!p.getOffhandItem().isEmpty()&&!heavy&&!katana)return original;
         if(!p.onGround()&&MagicClient.nativeAirHits()>=0){
-            if(p.isShiftKeyDown()||MagicClient.nativeAirHits()>=2)return fist?"maxmod:aerial_fist_slam":"bettercombat:one_handed_slam";
+            if(p.isShiftKeyDown()||MagicClient.nativeAirHits()>=2)return fist?"maxmod:aerial_fist_slam":heavy?"bettercombat:two_handed_slam_heavy":katana?"bettercombat:two_handed_slam":"bettercombat:one_handed_slam";
             return original;
         }
         if(p.onGround()&&p.isShiftKeyDown())return fist?"bettercombat:one_handed_uppercut_right":"maxmod:rising_slash";
-        if(p.onGround()&&MagicClient.nativeGroundHits()>=2)return fist?"maxmod:heavy_fist":"bettercombat:one_handed_slam";
+        if(p.onGround()&&MagicClient.nativeGroundHits()>=2)return fist?"maxmod:heavy_fist":heavy?"bettercombat:two_handed_slam_heavy":katana?"bettercombat:two_handed_slash_vertical_right":"bettercombat:one_handed_slam";
         return original;
     }
 }

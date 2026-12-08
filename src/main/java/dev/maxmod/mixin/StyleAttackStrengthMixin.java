@@ -1,6 +1,7 @@
 package dev.maxmod.mixin;
 
 import dev.maxmod.CombatFlow;
+import dev.maxmod.ZanpakutoCombatProfiles;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,8 +16,9 @@ abstract class StyleAttackStrengthMixin {
     @Inject(method="getCurrentItemAttackStrengthDelay",at=@At("RETURN"),cancellable=true)
     private void veilbound$fistCadence(CallbackInfoReturnable<Float> ci){
         Player p=(Player)(Object)this;
-        if(net.neoforged.fml.ModList.get().isLoaded("bettercombat")&&p.getMainHandItem().isEmpty())
-            ci.setReturnValue(Math.max(9f,ci.getReturnValue()));
+        if(!net.neoforged.fml.ModList.get().isLoaded("bettercombat"))return;
+        if(p.getMainHandItem().isEmpty())ci.setReturnValue(Math.max(9f,ci.getReturnValue()));
+        else if(ZanpakutoCombatProfiles.shikai(p.getMainHandItem()))ci.setReturnValue(Math.max(15f,ci.getReturnValue()));
     }
 
     @Inject(method="getAttackStrengthScale",at=@At("HEAD"),cancellable=true)
