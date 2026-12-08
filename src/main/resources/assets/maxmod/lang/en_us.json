@@ -918,5 +918,11 @@
   "item.maxmod.blue_impact_spell": "Blue Impact",
   "item.maxmod.meteor_combination_spell": "Meteor Combination",
   "item.maxmod.flame_fist_spell": "Flame Fist",
-  "item.maxmod.kagune_impale_spell": "Kagune Impale"
+  "item.maxmod.kagune_impale_spell": "Kagune Impale",
+  "item.maxmod.soul_steel": "Soul Steel",
+  "item.maxmod.magic_netherite": "Magic Netherite",
+  "item.maxmod.unstable_netherite": "Unstable Netherite",
+  "item.maxmod.magic_iron": "Magic Iron",
+  "enchantment.maxmod.knowledge_boost": "Knowledge Boost",
+  "enchantment.maxmod.dodge_recovery": "Dodge Recovery"
 }
