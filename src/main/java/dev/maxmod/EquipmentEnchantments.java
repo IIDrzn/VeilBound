@@ -1,0 +1,32 @@
+package dev.maxmod;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+
+final class EquipmentEnchantments {
+    private EquipmentEnchantments(){}
+    private static int level(ServerPlayer player,EquipmentSlot slot,String id){
+        var stack=player.getItemBySlot(slot);
+        var enchantments=stack.get(DataComponents.ENCHANTMENTS);
+        if(enchantments==null)return 0;
+        var key=ResourceKey.create(Registries.ENCHANTMENT,MaxMod.id(id));
+        for(var entry:enchantments.entrySet())if(entry.getKey().is(key))return entry.getIntValue();
+        return 0;
+    }
+    static int mastery(ServerPlayer player,String id,int credits){
+        int level=Math.clamp(level(player,EquipmentSlot.HEAD,"knowledge_boost"),0,3);
+        if(credits<=0||level==0)return credits;
+        var book=Spellbook.data(player);
+        var remainder=book.getCompoundOrEmpty("knowledge_mastery_remainder");
+        long units=(long)credits*level+Math.clamp(remainder.getIntOr(id,0),0,9);
+        remainder.putInt(id,(int)(units%10));
+        book.put("knowledge_mastery_remainder",remainder);
+        return (int)Math.min(Integer.MAX_VALUE,credits+units/10);
+    }
+    static int dodge(ServerPlayer player,int ticks){
+        return ticks<=0||level(player,EquipmentSlot.FEET,"dodge_recovery")==0?ticks:Math.max(1,Math.round(ticks*.90f));
+    }
+}
