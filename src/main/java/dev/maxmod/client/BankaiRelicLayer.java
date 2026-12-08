@@ -23,6 +23,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,PlayerModel> {
     private static final Map<Integer,Visual> FORMS=new HashMap<>();
     private static final Map<Integer,Action> ACTIONS=new HashMap<>();
+    private static final Map<Integer,Long> SENBON_VISIBILITY=new HashMap<>();
     private static final net.minecraft.util.RandomSource CUBE=net.minecraft.util.RandomSource.create(0);
     private record Action(int mode,long start,int duration,Vec3 target,float parameter) {}
     public static void receive(BankaiRelics.Motion motion){
@@ -32,25 +33,44 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         ACTIONS.put(motion.entity(),new Action(motion.mode(),level.getGameTime(),motion.ticks(),motion.target(),motion.parameter()));
     }
     private static final net.minecraft.client.renderer.rendertype.RenderType SOLID=RenderTypes.entityCutout(MaxMod.id("textures/effect/surfaces/white.png"));
-    private record Visual(BankaiRelics.Kind kind,long expires,long end,long total){}
+    private record Visual(BankaiRelics.Kind kind,long expires,long end,long total,boolean flying,double flightFrom,long flightChanged){
+        double flightWeight(double now){return flightFrom+((flying?1:0)-flightFrom)*smooth((now-flightChanged)/8);}
+    }
     private BankaiRelicLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
     public static void receive(BankaiRelics.Form form){
         var level=Minecraft.getInstance().level;
         if(level==null)return;
+        if(form.kind()==BankaiRelics.Kind.SENBONZAKURA.ordinal()){
+            if(form.ticks()<=0)SENBON_VISIBILITY.remove(form.entity());
+            else SENBON_VISIBILITY.put(form.entity(),level.getGameTime()+Math.min(12,form.ticks()));
+            return;
+        }
         if(form.ticks()<=0||form.kind()<0||form.kind()>=BankaiRelics.Kind.values().length){FORMS.remove(form.entity());return;}
         long now=level.getGameTime();
         var kind=BankaiRelics.Kind.values()[form.kind()];
         var old=FORMS.get(form.entity());
         long total=old!=null&&old.kind()==kind?Math.max(old.total(),form.ticks()):form.ticks();
-        FORMS.put(form.entity(),new Visual(kind,now+Math.min(12,form.ticks()),now+form.ticks(),total));
+        boolean same=old!=null&&old.kind()==kind;
+        boolean changed=!same||old.flying()!=form.flying();
+        double from=changed?(same?old.flightWeight(now):0):old.flightFrom();
+        long changedAt=changed?now:old.flightChanged();
+        FORMS.put(form.entity(),new Visual(kind,now+Math.min(12,form.ticks()),now+form.ticks(),total,form.flying(),from,changedAt));
     }
-    static void clear(){FORMS.clear();ACTIONS.clear();}
+    static void clear(){FORMS.clear();ACTIONS.clear();SENBON_VISIBILITY.clear();}
     static boolean active(int id){return current(id)!=null;}
-    public static boolean hideRaikobenItem(int id,net.minecraft.world.item.ItemStack item){
-        var level=Minecraft.getInstance().level;var a=ACTIONS.get(id);
-        return level!=null&&goldAction(a)&&level.getGameTime()<a.start()+a.duration()
-                &&item.getItem() instanceof dev.maxmod.BankaiMedallionItem medallion&&medallion.kind()==BankaiRelics.Kind.RAIKOBEN;
+    public static boolean hideBankaiItem(int id,net.minecraft.world.item.ItemStack item){
+        var level=Minecraft.getInstance().level;
+        if(level==null||!(item.getItem() instanceof dev.maxmod.BankaiMedallionItem medallion)||medallion.kind()==null)return false;
+        long now=level.getGameTime();
+        SENBON_VISIBILITY.values().removeIf(end->end<=now);
+        var form=current(id);
+        var action=ACTIONS.get(id);
+        return (form!=null&&form.kind()==medallion.kind())
+                ||(medallion.kind()==BankaiRelics.Kind.SENBONZAKURA&&SENBON_VISIBILITY.getOrDefault(id,0L)>now)
+                ||(medallion.kind()==BankaiRelics.Kind.RAIKOBEN&&goldAction(action)&&now<action.start()+action.duration());
     }
+    // Compatibility with the older, unregistered sword-bend hook.
+    public static boolean hideRaikobenItem(int id,net.minecraft.world.item.ItemStack item){return hideBankaiItem(id,item);}
     private static boolean goldAction(Action action) {
         return action != null && (action.mode() == 3 || action.mode() == 5);
     }
@@ -115,7 +135,8 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         if(form!=null&&form.kind()==BankaiRelics.Kind.HYORINMARU){
             stack.pushPose();model.body.translateAndRotate(stack);
             double fraction=Math.max(0,form.end()-tick)/(double)Math.max(1,form.total());
-            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->ice(new SpellSurfaces.Writer(pose,vertices,0,light),age,fraction));
+            double flight=form.flightWeight(tick+age-Math.floor(age));
+            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->ice(new SpellSurfaces.Writer(pose,vertices,0,light),age,fraction,flight));
             stack.popPose();
         }
         // The root is on the main hand which holds the actual medallion, not the torso.
@@ -130,8 +151,8 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         if(action!=null&&level.getEntity(state.id) instanceof AbstractClientPlayer wearer){
             Vec3 delta=action.target().subtract(wearer.position());
             Vec3 forward=Vec3.directionFromRotation(0,state.bodyRot);
-            Vec3 right=forward.cross(new Vec3(0,1,0));
-            target=new Vec3(delta.dot(right),1.50-delta.y,-delta.dot(forward)).subtract(root);
+            Vec3 left=new Vec3(0,1,0).cross(forward);
+            target=new Vec3(delta.dot(left),1.50-delta.y,-delta.dot(forward)).subtract(root);
         }
         final Vec3 aim=target;
         float elapsed=action==null?0:tick-action.start()+age-(float)Math.floor(age);
@@ -145,11 +166,7 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
             else if(gold) gold(out,action,elapsed);
             else if(form!=null&&form.kind()==BankaiRelics.Kind.HYORINMARU) iceBlade(out,action,elapsed,aim);
         });stack.popPose();
-        if(form!=null&&form.kind()==BankaiRelics.Kind.ZABIMARU){
-            stack.pushPose();model.body.translateAndRotate(stack);
-            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->mantle(new SpellSurfaces.Writer(pose,vertices,0,light)));
-            stack.popPose();
-        }
+
     }
     static void captain(PoseStack stack,SubmitNodeCollector collector,int light,net.minecraft.client.model.HumanoidModel<?> model,
                         BankaiRelics.Kind kind,float age,int cast){
@@ -164,7 +181,7 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
             stack.pushPose();model.body.translateAndRotate(stack);
             collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
                 var out=new SpellSurfaces.Writer(pose,vertices,0,light);
-                if(kind==BankaiRelics.Kind.HYORINMARU)ice(out,age,1);else mantle(out);
+                if(kind==BankaiRelics.Kind.HYORINMARU)ice(out,age,1,0);else mantle(out);
             });stack.popPose();
         }
         stack.pushPose();arm.translateAndRotate(stack);stack.translate(hx,hy,hz);
@@ -190,9 +207,10 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         // Open forward/outward arc, never a full self-crossing coil around the avatar.
         // Leave the hand forward first, then rise; the neck should never fold
         // back up through the upper arm during its idle pose.
-        double rise=t*smooth(t/.23);
-        return new Vec3(-1.10*Math.sin(t*Math.PI*.85),-2.15*rise-.38*Math.sin(rise*Math.PI),
-                -2.8*t+.12*Math.sin(age*.16+t*8)*t);
+        double rise=t*smooth(t/.26);
+        double arc=Math.sin(t*Math.PI*1.25);
+        return new Vec3(-2.45*arc-.85*t,-2.25*rise-.48*Math.sin(rise*Math.PI),
+                -4.1*t-.30*Math.sin(t*Math.PI)+.13*Math.sin(age*.13+t*7)*t);
     }
     private static void serpent(SpellSurfaces.Writer out,float age,Action action,float elapsed,Vec3 aim,Vec3 root,int handSide){
         int mode=action==null?-1:action.mode();
@@ -206,7 +224,7 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         double radius=Math.max(1,flat.length());
         Vec3 forward=flat.normalize(); if(forward.lengthSqr()<.001)forward=new Vec3(0,0,-1);
         Vec3 across=new Vec3(-forward.z,0,forward.x);
-        int count=24;
+        int count=28;
         Vec3[] points=new Vec3[count+1];points[0]=Vec3.ZERO;
         for(int i=1;i<=count;i++){
             double t=i/(double)count;
@@ -243,20 +261,21 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         for(int i=1;i<=count;i++){
             Vec3 prior=points[i-1],next=points[i];
             if(prior.distanceToSqr(next)<.0001)continue;
-            double width=.10+.18*i/count;
-            Vec3 gap=prior.lerp(next,.14),bone=prior.lerp(next,.27);
-            QuincyBowLayer.segment(out,prior,bone,width*.65,width*.68,0xff99213c);
-            QuincyBowLayer.segment(out,gap,bone,width*.75,width*.88,0xff4e3531);
-            QuincyBowLayer.segment(out,bone,next,width,width*.91,i%3==0?0xffe4d1ad:0xffefe2c5);
+            double t=i/(double)count;
+            double width=.14+.28*smooth(t/.44);
             Vec3 axis=next.subtract(prior).normalize();
-            Vec3 side=axis.cross(new Vec3(0,1,0)).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
-            Vec3 up=side.cross(axis).normalize();
-            for(int sign:new int[]{-1,1}){
-                Vec3 seed=bone.lerp(next,.38).add(side.scale(sign*width*.6));
-                QuincyBowLayer.segment(out,seed,seed.add(side.scale(sign*width*.62)).add(up.scale(width*.7)).subtract(axis.scale(.10)),width*.22,0,0xffe1cda6);
-            }
-            Vec3 crest=bone.lerp(next,.38).add(up.scale(width*.65));
-            QuincyBowLayer.segment(out,crest,crest.add(up.scale(width*.78)).subtract(axis.scale(.12)),width*.23,0,0xfff2e0bf);
+            Vec3 gap=prior.lerp(next,.12),front=prior.lerp(next,.25),rear=prior.lerp(next,.91);
+            // Broad ivory vertebral plates, dark recessed joints and raised rims.
+            QuincyBowLayer.segment(out,prior,next,width*.70,width*.70,0xff715746);
+            QuincyBowLayer.segment(out,gap,front,width*.86,width,0xffb9a785);
+            QuincyBowLayer.segment(out,front,rear,width,width*.96,i%2==0?0xffe1d0aa:0xffeadab8);
+            QuincyBowLayer.segment(out,rear,next,width*.96,width*.78,0xffbba985);
+            Vec3 dorsal=new Vec3(0,-1,0).subtract(axis.scale(-axis.y)).normalize();
+            if(dorsal.lengthSqr()<.001)dorsal=new Vec3(0,0,1);
+            // A single long swept-back dorsal spike per segment, as in the reference.
+            double spike=.17+.38*smooth(t/.40);
+            Vec3 seed=front.lerp(rear,.55).add(dorsal.scale(width*.82));
+            QuincyBowLayer.segment(out,seed,seed.add(dorsal.scale(spike)).subtract(axis.scale(.17)),width*.22,0,0xfff0e2c5);
         }
         Vec3 tip=points[count],axis=tip.subtract(points[count-1]).normalize();
         if(axis.lengthSqr()<.001)axis=new Vec3(0,0,-1);
@@ -270,31 +289,40 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         }
     }
     private static void skull(SpellSurfaces.Writer out,Vec3 tip,Vec3 axis,double mouth,float age){
-        Vec3 side=axis.cross(new Vec3(0,-1,0)).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
-        Vec3 up=side.cross(axis).normalize();
-        if(up.y>0)up=up.scale(-1);
-        Vec3 rear=tip.subtract(axis.scale(.26)),base=tip.add(axis.scale(.23));
-        for(int i=0;i<12;i++){
-            double angle=i*Math.TAU/12;
-            Vec3 r=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
-            Vec3 at=rear.add(r.scale(.34));
-            QuincyBowLayer.segment(out,at,at.add(r.scale(.39+.05*Math.sin(age*.15+i))).subtract(axis.scale(.35)),.22,.015,i%2==0?0xffac2437:0xff721627);
+        Vec3 up=new Vec3(0,-1,0).subtract(axis.scale(-axis.y)).normalize();
+        if(up.lengthSqr()<.001)up=new Vec3(0,0,-1);
+        Vec3 side=axis.cross(up).normalize();
+        up=side.cross(axis).normalize();
+        Vec3 rear=tip.subtract(axis.scale(.38)),base=tip.add(axis.scale(.29));
+        // The mane belongs to the serpent, not the wearer. Overlapping broad
+        // crimson tufts give a continuous silhouette around the ivory skull.
+        QuincyBowLayer.segment(out,rear.subtract(axis.scale(.55)),base,.44,.68,0xff9b2138);
+        for(int ring=0;ring<2;ring++)for(int i=0;i<12;i++){
+            double angle=(i+ring*.5)*Math.TAU/12;
+            Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+            Vec3 at=rear.add(axis.scale(.25-ring*.36)).add(radial.scale(.38));
+            Vec3 end=at.add(radial.scale(.51+.10*Math.sin(age*.12+i+ring))).subtract(axis.scale(.52+ring*.24));
+            QuincyBowLayer.segment(out,at,end,.30-ring*.035,.015,(i+ring)%3==0?0xff70182c:0xffba2944);
         }
-        QuincyBowLayer.segment(out,rear,base,.46,.40,0xfff0e2c4);
-        Vec3 muzzle=base.add(axis.scale(.85)).add(up.scale(.07));
-        QuincyBowLayer.segment(out,base,muzzle,.32,.19,0xffe6d2ac);
-        Vec3 lower=base.subtract(up.scale(.14)),chin=muzzle.subtract(up.scale(.25+.58*mouth));
-        QuincyBowLayer.segment(out,lower,chin,.23,.15,0xffd7bf95);
+        QuincyBowLayer.segment(out,rear,base,.51,.45,0xffe8d9b8);
+        Vec3 muzzle=base.add(axis.scale(.78)).add(up.scale(.035));
+        QuincyBowLayer.segment(out,base,muzzle,.37,.26,0xfff0e3c7);
+        QuincyBowLayer.segment(out,muzzle,muzzle.add(axis.scale(.19)),.26,.18,0xffdbc8a5);
+        Vec3 lower=base.subtract(up.scale(.22)),chin=muzzle.subtract(up.scale(.24+.50*mouth));
+        QuincyBowLayer.segment(out,lower,chin,.28,.20,0xffd7bf95);
         for(int sign:new int[]{-1,1}){
-            Vec3 brow=base.add(side.scale(sign*.33)).add(up.scale(.15));
-            QuincyBowLayer.segment(out,brow,brow.add(axis.scale(.25)),.14,.085,0xff291721);
-            QuincyBowLayer.segment(out,brow.add(side.scale(sign*.10)),brow.add(axis.scale(.17)).add(side.scale(sign*.10)),.063,.035,0xffff404b);
-            QuincyBowLayer.segment(out,base.add(side.scale(sign*.29)),base.add(side.scale(sign*.53)).add(up.scale(.46)).subtract(axis.scale(.35)),.16,0,0xfff3e4c8);
+            Vec3 brow=base.add(side.scale(sign*.37)).add(up.scale(.18));
+            QuincyBowLayer.segment(out,brow,brow.add(axis.scale(.27)),.15,.09,0xff362b28);
+            Vec3 eye=brow.add(side.scale(sign*.105)).add(axis.scale(.06));
+            QuincyBowLayer.segment(out,eye,eye.add(axis.scale(.13)),.078,.054,0xffffcd60);
+            Vec3 cheek=base.add(side.scale(sign*.38)).subtract(up.scale(.12));
+            QuincyBowLayer.segment(out,cheek,cheek.add(axis.scale(.48)).subtract(up.scale(.09)),.12,.065,0xffb8a382);
             for(int i=0;i<4;i++){
-                double t=.25+i*.19;Vec3 top=base.lerp(muzzle,t).add(side.scale(sign*.20)).subtract(up.scale(.14));
-                QuincyBowLayer.segment(out,top,top.subtract(up.scale(.19)),.047,0,0xfff6e8cd);
-                Vec3 bottom=lower.lerp(chin,t).add(side.scale(sign*.17)).add(up.scale(.10));
-                QuincyBowLayer.segment(out,bottom,bottom.add(up.scale(.15)),.040,0,0xffe8d7b9);
+                double t=.23+i*.20;
+                Vec3 top=base.lerp(muzzle,t).add(side.scale(sign*.24)).subtract(up.scale(.18));
+                QuincyBowLayer.segment(out,top,top.subtract(up.scale(.17+.07*mouth)),.059,.006,0xfff6e8cd);
+                Vec3 bottom=lower.lerp(chin,t).add(side.scale(sign*.18)).add(up.scale(.12));
+                QuincyBowLayer.segment(out,bottom,bottom.add(up.scale(.14)),.043,.004,0xffe8d7b9);
             }
         }
     }
@@ -341,13 +369,25 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         QuincyBowLayer.segment(out,dir.scale(.32),tip,.21,0,0xffd0f6ff);
         for(int sign:new int[]{-1,1})QuincyBowLayer.segment(out,new Vec3(sign*.16,0,.05),new Vec3(sign*.36,-.14,-.35),.11,0,0xff92d8ef);
     }
-    private static void ice(SpellSurfaces.Writer out,float age,double fraction){
+    private static Vec3 wingPoint(Vec3 point,Vec3 hinge,int side,double flap){
+        Vec3 p=point.subtract(hinge);
+        double a=flap*side,cos=Math.cos(a),sin=Math.sin(a);
+        return hinge.add(p.x*cos-p.y*sin,p.x*sin+p.y*cos,p.z);
+    }
+    private static void ice(SpellSurfaces.Writer out,float age,double fraction,double flight){
         for(int side:new int[]{-1,1}){
             Vec3 base=new Vec3(side*.12,.17,.17),joint=new Vec3(side*.80,-.38,.48);
-            QuincyBowLayer.segment(out,base,joint,.15,.12,0xff83c5e6);
+            double phase=age*Math.TAU/16;
+            double flap=flight*(.12+.51*Math.sin(phase)+.10*Math.sin(phase*2-.4));
+            Vec3 posedJoint=wingPoint(joint,base,side,flap);
+            QuincyBowLayer.segment(out,base,posedJoint,.15,.12,0xff83c5e6);
             for(int i=0;i<7;i++){
                 Vec3 root=base.lerp(joint,.35+i*.09),tip=joint.add(side*(1.75-i*.18),-.64+i*.29,.30+i*.14);
-                QuincyBowLayer.segment(out,root,tip,.21,.003,i%2==0?0xffb4efff:0xff72b8db);
+                Vec3 posedRoot=wingPoint(root,base,side,flap);
+                Vec3 posedTip=wingPoint(tip,base,side,flap);
+                // Outer ice blades lag slightly behind the wing hinge.
+                posedTip=wingPoint(posedTip,posedRoot,side,flight*.10*Math.sin(phase-.65-i*.07));
+                QuincyBowLayer.segment(out,posedRoot,posedTip,.21,.003,i%2==0?0xffb4efff:0xff72b8db);
             }
         }
         Vec3 prior=new Vec3(0,.61,.15);
