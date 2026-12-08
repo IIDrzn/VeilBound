@@ -15,8 +15,8 @@ final class MeleeTechniques {
     private static final Map<ServerPlayer,Move> MOVES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Red> REDS=new WeakHashMap<>();
     private static final class Move {
-        final ServerLevel level;final Spell spell;final LivingEntity target;final long start;int stage;
-        Move(ServerPlayer p,Spell spell,LivingEntity target){level=p.level();this.spell=spell;this.target=target;start=level.getGameTime();}
+        final ServerLevel level;final Spell spell;final LivingEntity target;final long start;int stage;double holdRange;
+        Move(ServerPlayer p,Spell spell,LivingEntity target){level=p.level();this.spell=spell;this.target=target;start=level.getGameTime();holdRange=target==null?0:Math.clamp(p.distanceTo(target),5,13);}
     }
     private static final class Red {
         final ServerLevel level;final long end;Vec3 at,dir;boolean returning;
@@ -42,7 +42,10 @@ final class MeleeTechniques {
         return parent!=null&&Spellbook.knows(p,parent)&&parent.disciplineMasteryRank(Spellbook.masteryCredits(p,parent))>=3;
     }
     static boolean busy(ServerPlayer p){return MOVES.containsKey(p);}
-    static void cancel(ServerPlayer p){Move m=MOVES.remove(p);if(m!=null&&m.level==p.level())MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.CANCEL);}
+    static void cancel(ServerPlayer p){Move m=MOVES.remove(p);if(m!=null&&m.level==p.level()){
+        if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);
+        MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.CANCEL);
+    }}
     private static boolean valid(ServerPlayer p,LivingEntity t,double range){
         return t!=null&&t.level()==p.level()&&t.isAlive()&&!t.isPassenger()&&p.distanceToSqr(t)<=range*range
             &&AdvancedMagic.canHit(p,t)&&(!(t instanceof ServerPlayer rival)||CombatInteractions.hostile(p,rival))
@@ -60,7 +63,7 @@ final class MeleeTechniques {
             .stream().min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
     }
     private static boolean hit(ServerPlayer p,Spell spell,LivingEntity t,float amount,String reaction){
-        if(!valid(p,t,spell==Spell.REVERSAL_RED?48:14))return false;
+        if(!valid(p,t,spell==Spell.REVERSAL_RED?48:spell==Spell.KAGUNE_IMPALE?18:14))return false;
         boolean landed=t.hurtServer(p.level(),AdvancedMagic.damage(p.level(),HuecoMagic.CERO_DAMAGE,p,p.getEyePosition()),spell.damage(p,amount,t));
         if(landed){CombatFlow.landed(p,t,reaction,reaction.equals("light")?8:13);}
         return landed;
@@ -71,7 +74,8 @@ final class MeleeTechniques {
         Vec3 muzzle=p.getEyePosition().add(0,-.3,0);
         if(m.spell==Spell.POINT_BLANK_CERO)muzzle=muzzle.add(side);
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
-        MagicNetwork.effect(p,effect,muzzle,at,1);
+        MagicNetwork.effect(p,effect,muzzle,at,m.spell==Spell.POINT_BLANK_CERO?-6:1);
+        if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);
         if(hit(p,m.spell,m.target,amount,"air_knockback")){
             FightingStyles.techniqueCombo(p,m.target,false);Spellbook.practice(p,m.spell);
         }
@@ -79,7 +83,7 @@ final class MeleeTechniques {
     }
     static boolean cast(ServerPlayer p,Spell s){
         if(!usable(p)||busy(p)||!unlocked(p,s))return false;
-        LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:4.5);
+        LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:s==Spell.KAGUNE_IMPALE?15:4.5);
         if(s!=Spell.RED_COUNTER&&t==null)return false;
         if((s==Spell.POINT_BLANK_CERO||s==Spell.KAGUNE_IMPALE)&&(t.getBbHeight()>3.2||t.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8))return false;
         MOVES.put(p,new Move(p,s,t));MagicCasting.playPose(p,s,MagicNetwork.CastPhase.CHARGE);
@@ -101,12 +105,12 @@ final class MeleeTechniques {
         if(m.level!=p.level()||!usable(p)||!unlocked(p,m.spell)||age>60){cancel(p);return;}
         if(m.spell==Spell.RED_COUNTER){if(age>14)cancel(p);return;}
         LivingEntity t=m.target;
-        if(!valid(p,t,14)){cancel(p);return;}
+        if(!valid(p,t,m.spell==Spell.KAGUNE_IMPALE?18:14)){cancel(p);return;}
         Vec3 at=t.getBoundingBox().getCenter(),eye=p.getEyePosition();
         switch(m.spell){
             case FLASH_STEP_ASSAULT -> {
-                if(age%4==0&&age<=12){
-                    double angle=age*.52;Vec3 to=t.position().add(Math.cos(angle)*2,0,Math.sin(angle)*2);
+                if(age%2==0&&age<=14){
+                    double angle=age*.46;Vec3 to=t.position().add(Math.cos(angle)*2.25,0,Math.sin(angle)*2.25);
                     Vec3 delta=to.subtract(p.position());Vec3 path=AdvancedMagic.stepOffset(p,delta.normalize(),Math.min(10,delta.length()));
                     if(path.lengthSqr()>.04&&CombatControls.approve(p,p.position().add(path))){
                         Vec3 from=p.position();p.teleportTo(from.x+path.x,from.y+path.y,from.z+path.z);
@@ -114,7 +118,7 @@ final class MeleeTechniques {
                         p.level().playSound(null,p.blockPosition(),MaxMod.FLASH_STEP_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,1.1f);
                     }
                 }
-                if(age>=14){
+                if(age>=16){
                     MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
                     if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}
                     MOVES.remove(p);
@@ -126,30 +130,42 @@ final class MeleeTechniques {
                 if(age%3==0)MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_ORB,at,eye,.65f);
                 if(age>=10){MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}MOVES.remove(p);}
             }
-            case POINT_BLANK_CERO,KAGUNE_IMPALE -> {
-                long duration=m.spell==Spell.POINT_BLANK_CERO?18:40;
+            case POINT_BLANK_CERO -> {
                 if(!valid(p,t,5)){cancel(p);return;}
                 Vec3 hold=p.position().add(p.getLookAngle().multiply(1,0,1).normalize().scale(1.65));
-                Vec3 delta=hold.subtract(t.position());
-                if(delta.length()>.18){t.setDeltaMovement(delta.normalize().scale(Math.min(.45,delta.length())));t.hurtMarked=true;}
-                if(age%4==0){
-                    if(m.spell==Spell.KAGUNE_IMPALE){
-                        for(int i=0;i<4;i++)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position().add((i%2==0?-.3:.3),.65+i/2*.3,0),at,1);
-                    }else MagicNetwork.effect(p,MagicNetwork.Effect.CERO_CHARGE,eye.add(0,-.45,0),at,.8f);
-                }
-                if(age>=duration)finish(p,m,m.spell==Spell.POINT_BLANK_CERO?18:14,m.spell==Spell.POINT_BLANK_CERO?MagicNetwork.Effect.CERO:MagicNetwork.Effect.STYLE_GHOUL_CONTACT);
+                guide(p,t,hold,.38);
+                // The charge is drawn at the animated off hand, not at the target.
+                if(age>=32)finish(p,m,18,MagicNetwork.Effect.CERO);
+            }
+            case KAGUNE_IMPALE -> {
+                if(age>=54){finish(p,m,14,MagicNetwork.Effect.STYLE_GHOUL_CONTACT);return;}
+                // Keep the captured target at its original ranged distance (bounded).
+                // Free mouse aim is supplied by the normal player rotation packets.
+                Vec3 desired=eye.add(p.getLookAngle().scale(m.holdRange)).subtract(0,t.getBbHeight()*.5,0);
+                if(age>=8)guide(p,t,desired,.65);
+                if(age%2==0)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),t.getBoundingBox().getCenter(),-6);
             }
             case METEOR_COMBINATION -> {
                 if(!valid(p,t,4.5)){cancel(p);return;}
-                if(age==2||age==13){MagicNetwork.effect(p,MagicNetwork.Effect.FIST_PULSE,eye,at,1);hit(p,m.spell,t,5,"light");}
+                if(age==6||age==14){MagicNetwork.effect(p,MagicNetwork.Effect.FIST_PULSE,eye,at,1);hit(p,m.spell,t,5,"light");}
                 if(age>=24)finish(p,m,12,MagicNetwork.Effect.KI_FLARE);
             }
             case FLAME_FIST -> {
-                if(age<8&&age%3==0)MagicNetwork.effect(p,MagicNetwork.Effect.FIRE_PALM_RING,eye.add(0,-.4,0),at,.65f);
-                if(age>=8){if(valid(p,t,4))finish(p,m,14,MagicNetwork.Effect.FIRE_PALM_RING);else cancel(p);}
+                if(age>=16){if(valid(p,t,4))finish(p,m,14,MagicNetwork.Effect.FIRE_PALM_RING);else cancel(p);}
             }
             default -> MOVES.remove(p);
         }
+    }
+    private static void guide(ServerPlayer p,LivingEntity t,Vec3 goal,double speed){
+        Vec3 delta=goal.subtract(t.position());
+        Vec3 v=delta.length()<.12?Vec3.ZERO:delta.normalize().scale(Math.min(speed,delta.length()));
+        Vec3 next=t.position().add(v);
+        if(!p.level().hasChunkAt(net.minecraft.core.BlockPos.containing(next))
+            ||!p.level().noCollision(t,t.getBoundingBox().move(v))
+            ||ClosedDomains.barrier(p.level(),t.position(),next)!=null
+            ||CurtainVeils.deniesMovement(p.level(),t.position(),next)
+            ||CurtainVeils.noMagic(p.level(),next))v=Vec3.ZERO;
+        t.setDeltaMovement(v);t.hurtMarked=true;t.resetFallDistance();
     }
     static boolean trackingRed(ServerPlayer p){
         if(!usable(p)||REDS.containsKey(p)||Spell.REVERSAL_RED.disciplineMasteryRank(Spellbook.masteryCredits(p,Spell.REVERSAL_RED))<5)return false;

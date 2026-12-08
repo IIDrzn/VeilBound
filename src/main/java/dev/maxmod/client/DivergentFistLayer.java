@@ -115,6 +115,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
+        meleeCharge(stack,collector,player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.rightArm:model.leftArm,player.id,player.ageInTicks,true);
+        meleeCharge(stack,collector,player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.leftArm:model.rightArm,player.id,player.ageInTicks,false);
         var strike=MagicClient.stylePose(player.id,player.partialTick);
         if(strike!=null&&MagicClient.pose(player.id)==null&&MagicClient.dodge(player.id,player.partialTick)==0
                 &&MagicClient.clashPose(player.id)==null&&!player.isFallFlying&&!player.isVisuallySwimming
@@ -204,6 +206,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
+        meleeCharge(stack,collector,arm,id,time,right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT));
         if (right == (game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
             crimsonBlade(stack, collector, arm, id, game.level.getGameTime());
         float lightning = handLightning(id, game.level.getGameTime());
@@ -266,6 +269,31 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) ->
                 SpellVisuals.thunderCurrents(pose, new SpellSurfaces.Writer(pose, vertices, 0),
                         time, strength, width, depth, length, wrist));
+        stack.popPose();
+    }
+
+    private static void meleeCharge(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,int id,float time,boolean main){
+        var cast=MagicClient.pose(id);var level=Minecraft.getInstance().level;
+        if(cast==null||level==null||cast.phase()!=dev.maxmod.MagicNetwork.CastPhase.CHARGE)return;
+        boolean flame=cast.spell()==dev.maxmod.Spell.FLAME_FIST&&main;
+        boolean cero=cast.spell()==dev.maxmod.Spell.POINT_BLANK_CERO&&!main;
+        if(!flame&&!cero)return;
+        float age=level.getGameTime()-cast.start()+Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float growth=Math.clamp(age/(flame?11f:26f),.08f,1);
+        var cube=arm.getRandomCube(FIST_CUBE);
+        double width=(cube.maxX-cube.minX)/32d+.045,depth=(cube.maxZ-cube.minZ)/32d+.045;
+        stack.pushPose();arm.translateAndRotate(stack);
+        stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d-(flame?.13:-.06),(cube.minZ+cube.maxZ)/32d);
+        if(flame){
+            SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,out)->{
+                int tint=((int)(growth*255)<<24)|0xff7929;
+                wrap(pose,out,time,tint,width*(.8+.3*growth),depth*(.8+.3*growth),width<.16);
+                shed(pose,out,time,0xff8629,width,depth,width<.16);
+            });
+        }else{
+            SpellGeometry.submit(collector,stack,SpellSurfaces.WHITE.layer,(pose,out)->
+                SpellVisuals.pointBlankCharge(pose,new SpellSurfaces.Writer(pose,out,0),time,growth));
+        }
         stack.popPose();
     }
 

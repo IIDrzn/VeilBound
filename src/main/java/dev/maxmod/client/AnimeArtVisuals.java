@@ -108,6 +108,7 @@ final class AnimeArtVisuals {
     }
     static float supportWeight(MagicNetwork.Visual visual,Vec3 start,Vec3 end,float age,float fade){
         var e=visual.effect();
+        if(e==MagicNetwork.Effect.CERO&&visual.scale()==-6)return 1;
         if(adaptiveBeam(e))return beamVolumeWeight(start,start.lerp(end,beamReach(e,visual.scale(),age)));
         if(e==MagicNetwork.Effect.KI_DISK||e==MagicNetwork.Effect.DISK_CHARGE)
             return planeVolumeWeight(diskCenter(e,start,end,fade),UP);
@@ -171,7 +172,7 @@ final class AnimeArtVisuals {
         return new SpellMaterials.Surface(v,s.age(),s.opacity()*w);
     }
     static void submit(SubmitNodeCollector collector,PoseStack stack,Vec3 camera,List<SpellMaterials.Surface> all){
-        var selected=all.stream().filter(s->supports(s.effect().effect())&&s.opacity()>0).toList();
+        var selected=all.stream().filter(s->supports(s.effect().effect())&&s.opacity()>0&&!(s.effect().effect()==MagicNetwork.Effect.CERO&&s.effect().scale()==-6)).toList();
         if(selected.isEmpty())return;
         SpellGeometry.submit(collector,stack,PortalMaterials.ROSE_FLAME,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,0);

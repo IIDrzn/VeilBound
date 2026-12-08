@@ -89,6 +89,7 @@ public final class SpellVisuals {
     }
 
     static void add(MagicNetwork.Visual visual, long now, int age) {
+        if(visual.effect()==MagicNetwork.Effect.DODGE_KAGUNE&&visual.scale()<=-6){TendrilLayer.grab(visual,now);return;}
         if(visual.effect()==MagicNetwork.Effect.GUM_LIMB){RubberLimbVisuals.receive(visual,now);return;}
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if(visual.effect()==MagicNetwork.Effect.REVERSAL_WAVE&&visual.scale()==-5)EFFECTS.removeIf(a->a.effect().effect()==visual.effect()&&a.effect().source()==visual.source()&&a.effect().scale()==-5);
@@ -211,7 +212,8 @@ public final class SpellVisuals {
             case LIGHTNING_CLOAK_TRAIL -> 22;
             case FLASH, SONIDO, BRINGER_LIGHT -> 11;
             case BALA, KI_BLAST -> 8;
-            case CERO, KI_BEAM -> 21;
+            case CERO -> visual.scale()==-6?14:21;
+            case KI_BEAM -> 21;
             case CERO_DOBLE -> visual.scale() == 0 ? 21 : 4;
             case GRAN_CERO -> 34;
             case CERO_CHARGE, GRAN_CHARGE, KI_CHARGE, DISK_CHARGE -> 7;
@@ -662,6 +664,7 @@ public final class SpellVisuals {
     }
     static void clear() {
         RubberLimbVisuals.clear();
+        TendrilLayer.clearGrabs();
         if(summonWeatherLevel!=null){summonWeatherLevel.setRainLevel(priorRain);summonWeatherLevel.setThunderLevel(priorThunder);summonWeatherLevel=null;}
         DivergentFistLayer.clearWind();
         QuincyBowLayer.clear();
@@ -1261,8 +1264,15 @@ public final class SpellVisuals {
                     if (!sonido) flashStepPressure(pose, out, start, end, forward, side, time, fade, bankai);
                 }
             }
-            case CERO, CERO_DOBLE, KI_BEAM, SWEEP_BEAM ->
-                    cero(pose, out, start, end, forward, side, up, time, fade, visual.effect(), visual.scale());
+            case CERO, CERO_DOBLE, KI_BEAM, SWEEP_BEAM -> {
+                if(visual.effect()==MagicNetwork.Effect.CERO&&visual.scale()==-6){
+                    Vec3 tip=start.lerp(end,Math.clamp((time+1)/5,0,1));
+                    double width=.20*Math.sqrt(fade);
+                    tubeStroke(pose,out,start,tip,width,width*.8,shade(0xff315e,fade*.88f));
+                    tubeStroke(pose,out,start,tip,width*.43,width*.36,shade(0xffeef2,fade));
+                    ring(pose,out,tip,side,up,forward,.16+time*.035,shade(0xff6481,fade*.8f));
+                }else cero(pose,out,start,end,forward,side,up,time,fade,visual.effect(),visual.scale());
+            }
             case GRAN_CERO -> granCone(pose, out, start, end, forward, side, up, time, fade, visual.scale());
             case KI_BLAST -> {
                 Vec3 at = start.lerp(end, Math.clamp(time * .23, 0, 1));
@@ -3801,6 +3811,10 @@ public final class SpellVisuals {
         strand(pose, out, from, to, axis.cross(side), width, tip, color);
     }
 
+    static void pointBlankCharge(PoseStack.Pose pose,SpellSurfaces.Writer out,float time,float growth){
+        energyOrb(pose,out,Vec3.ZERO,.075+.115*growth,time,0xb61036,0xffbdc7,.95f);
+        ring(pose,out,Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,0,1),new Vec3(0,1,0),.10+.14*growth,shade(0xff4567,.75f));
+    }
     private static void energyOrb(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, double radius,
                                   float time, int shadow, int hot, float opacity) {
         int layers = 8, columns = 16;

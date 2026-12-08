@@ -486,11 +486,52 @@ abstract class HumanoidModelMixin {
                 off.zRot = Mth.lerp(blend, off.zRot, -sign * .25f);
                 head.xRot = Mth.lerp(blend, head.xRot, released ? .08f : -.26f);
             }
-            case FLASH_STEP_ASSAULT,METEOR_COMBINATION,FLAME_FIST,BLUE_IMPACT,RED_COUNTER,POINT_BLANK_CERO,KAGUNE_IMPALE -> {
-                boolean grab=pose.spell()==Spell.POINT_BLANK_CERO||pose.spell()==Spell.KAGUNE_IMPALE;
+            case METEOR_COMBINATION -> {
+                // Two alternating hits at ticks 6 and 14, then a rising power strike at 24.
+                float a=charging?elapsed:24+elapsed;
+                float first=Math.max(0,1-Math.abs(a-6)/5),second=Math.max(0,1-Math.abs(a-14)/5);
+                float last=Math.max(0,1-Math.abs(a-24)/7);
+                float coil=Mth.clamp((a-17)/4,0,1)*(1-last);
+                main.xRot=Mth.lerp(blend,main.xRot,-.72f-1.0f*first+.85f*coil-1.62f*last);
+                off.xRot=Mth.lerp(blend,off.xRot,-.82f-1.04f*second+.35f*first);
+                main.yRot=Mth.lerp(blend,main.yRot,sign*(.30f*coil-.32f*first-.40f*last));
+                off.yRot=Mth.lerp(blend,off.yRot,sign*.26f*second);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(.62f*first-.65f*second-.48f*coil+.82f*last));
+                body.xRot=Mth.lerp(blend,body.xRot,.19f*(first+second)-.21f*last);
+                rightLeg.xRot=Mth.lerp(blend,rightLeg.xRot,sign*(.30f*first-.26f*second+.34f*last));
+                leftLeg.xRot=Mth.lerp(blend,leftLeg.xRot,-sign*(.30f*first-.26f*second+.34f*last));
+            }
+            case FLAME_FIST -> {
+                float draw=charging?Mth.clamp(elapsed/12,0,1):1;
+                main.xRot=Mth.lerp(blend,main.xRot,charging?-.52f+.85f*draw:-1.84f);
+                main.zRot=Mth.lerp(blend,main.zRot,sign*(charging?.32f:.10f));
+                off.xRot=Mth.lerp(blend,off.xRot,-.95f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(charging?-.48f*draw:.64f));
+            }
+            case POINT_BLANK_CERO -> {
+                float gather=Mth.clamp((elapsed-5)/22,0,1);
+                main.xRot=Mth.lerp(blend,main.xRot,-1.45f);
+                off.xRot=Mth.lerp(blend,off.xRot,charging?-.78f-.62f*gather:-1.62f);
+                off.yRot=Mth.lerp(blend,off.yRot,-sign*.23f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(charging?-.18f:.22f));
+            }
+            case KAGUNE_IMPALE -> {
+                main.xRot=Mth.lerp(blend,main.xRot,-.95f);
+                off.xRot=Mth.lerp(blend,off.xRot,-.38f);
+                body.xRot=Mth.lerp(blend,body.xRot,charging?.11f:-.16f);
+            }
+            case FLASH_STEP_ASSAULT -> {
+                float pulse=charging?(float)Math.sin(elapsed*Math.PI*.5):1;
+                main.xRot=Mth.lerp(blend,main.xRot,charging?.65f:-1.8f);
+                off.xRot=Mth.lerp(blend,off.xRot,charging?.78f:-.85f);
+                body.xRot=Mth.lerp(blend,body.xRot,charging?.24f:.08f);
+                rightLeg.xRot=Mth.lerp(blend,rightLeg.xRot,.45f*pulse);
+                leftLeg.xRot=Mth.lerp(blend,leftLeg.xRot,-.45f*pulse);
+            }
+            case BLUE_IMPACT,RED_COUNTER -> {
                 float strike=pose.phase()==MagicNetwork.CastPhase.RELEASE?1:Mth.clamp(elapsed/8,0,1);
-                if(grab){main.xRot=Mth.lerp(blend,main.xRot,-1.45f);off.xRot=Mth.lerp(blend,off.xRot,-.65f-1.0f*strike);off.yRot=Mth.lerp(blend,off.yRot,-sign*.26f);}
-                else {main.xRot=Mth.lerp(blend,main.xRot,-.55f-1.0f*strike);off.xRot=Mth.lerp(blend,off.xRot,-.95f);body.yRot=Mth.lerp(blend,body.yRot,sign*(.35f-.8f*strike));}
+                main.xRot=Mth.lerp(blend,main.xRot,-.55f-1.0f*strike);off.xRot=Mth.lerp(blend,off.xRot,-.95f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(.35f-.8f*strike));
             }
             case FUGA -> {
                 float draw=charging?Mth.clamp(elapsed/22,0,1):1;

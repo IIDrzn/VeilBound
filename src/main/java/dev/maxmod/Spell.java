@@ -280,7 +280,7 @@ public enum Spell {
     BLUE_IMPACT("blue_impact",0x408bff,Tier.B,Category.COMBAT,120,"Pull a target into melee range and start a combo."),
     METEOR_COMBINATION("meteor_combination",0xffc676,Tier.B,Category.COMBAT,150,"Deliver a rapid combination ending in knockback."),
     FLAME_FIST("flame_fist",0xff7033,Tier.B,Category.COMBAT,100,"Charge a fist with flame and finish with a burst."),
-    KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Manifest four tendrils, restrain a target briefly and throw it away.");
+    KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Manifest four tendrils at range. Aim to guide the restrained target, then throw it away.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;

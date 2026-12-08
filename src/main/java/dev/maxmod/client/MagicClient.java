@@ -139,6 +139,9 @@ public final class MagicClient {
 
     public record Pose(Spell spell, long start, MagicNetwork.CastPhase phase) {
         int duration() {
+            if(phase==MagicNetwork.CastPhase.CHARGE){
+                switch(spell){case KAGUNE_IMPALE:return 60;case POINT_BLANK_CERO:return 38;case FLAME_FIST:return 22;case METEOR_COMBINATION:return 30;case FLASH_STEP_ASSAULT:return 22;default:break;}
+            }
             if (phase == MagicNetwork.CastPhase.CHARGE || phase == MagicNetwork.CastPhase.CHANNEL) return Integer.MAX_VALUE;
             return switch (spell) {
                 case STEAM_SPLIT -> dev.maxmod.SteamTechniques.rotationTicks() + 3;
@@ -510,7 +513,9 @@ public final class MagicClient {
     /** Let target lock own the look axes, instead of fighting mouse input each tick. */
     public static boolean ownsLockLook(){
         var game=Minecraft.getInstance();
-        return game.level!=null&&game.player!=null&&game.player.isAlive()&&game.gui.screen()==null
+        var cast=game.player==null?null:pose(game.player.getId());
+        boolean freeAim=cast!=null&&cast.spell()==Spell.KAGUNE_IMPALE&&cast.phase()==MagicNetwork.CastPhase.CHARGE;
+        return !freeAim&&game.level!=null&&game.player!=null&&game.player.isAlive()&&game.gui.screen()==null
                 &&game.isWindowActive()&&!game.player.isSpectator()&&!game.player.isSleeping()
                 &&!game.player.isPassenger()&&!game.player.isFallFlying()&&!motionLocked()
                 &&starterUnlocked()&&previousClashCamera==null

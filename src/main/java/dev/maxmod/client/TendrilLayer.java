@@ -35,6 +35,13 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
     private static final RenderType SEAMS = SpellSurfaces.WHITE.layer;
     private static final double[] RADII = {0.12, 0.145, 0.115, 0.075, 0.035, 0.004};
 
+    private record Grab(Vec3 previous,Vec3 target,long tick){}
+    private static final java.util.Map<Integer,Grab> GRABS=new java.util.HashMap<>();
+    static void grab(MagicNetwork.Visual v,long now){
+        if(v.scale()==-7){GRABS.remove(v.source());return;}
+        var old=GRABS.get(v.source());GRABS.put(v.source(),new Grab(old==null?v.end():old.target(),v.end(),now));
+    }
+    static void clearGrabs(){GRABS.clear();}
     private TendrilLayer(AvatarRenderer<AbstractClientPlayer> renderer) {
         super(renderer);
     }
@@ -57,6 +64,13 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (player.isInvisible || player.isSpectator) return;
         var dodge=MagicClient.directionalDodge(player.id,player.partialTick);
         boolean vault=dodge!=null&&dodge.spell()==dev.maxmod.Spell.KAGUNE_VAULT.ordinal();
+        long grabTick=game.level.getGameTime();
+        GRABS.entrySet().removeIf(e->grabTick-e.getValue().tick()>6);
+        var grab=GRABS.get(player.id);
+        var cast=MagicClient.pose(player.id);
+        if(grab!=null&&cast!=null&&cast.spell()==dev.maxmod.Spell.KAGUNE_IMPALE&&cast.phase()==MagicNetwork.CastPhase.CHARGE){
+            submitGrab(stack,collector,light,player,grab,cast,form!=null&&!form.water());return;
+        }
         if(form==null&&!vault)return;
         if (active != null && form.evolved()) {
             stack.pushPose();
@@ -201,6 +215,39 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         });
     }
 
+    /** Four original textured form limbs, rooted on the animated back and curved toward the moving target. */
+    private void submitGrab(PoseStack stack,SubmitNodeCollector collector,int light,AvatarRenderState player,Grab grab,MagicClient.Pose cast,boolean manifested){
+        var game=Minecraft.getInstance();var entity=game.level.getEntity(player.id);if(entity==null)return;
+        float partial=player.partialTick;
+        double age=game.level.getGameTime()-cast.start()+partial;
+        double reveal=manifested?1:Math.clamp(age/7,0,1);
+        double reach=Math.clamp((age-2)/8,0,1);
+        Vec3 target=grab.previous().lerp(grab.target(),Math.clamp((game.level.getGameTime()-grab.tick()+partial+1)/2,0,1));
+        Vec3 delta=target.subtract(entity.getPosition(partial));
+        Vec3 forward=Vec3.directionFromRotation(0,player.bodyRot),left=new Vec3(0,1,0).cross(forward);
+        var body=getParentModel().body;
+        Vec3 modelTarget=new Vec3(delta.dot(left),1.50-delta.y,-delta.dot(forward)).subtract(body.x/16d,body.y/16d,body.z/16d);
+        var rot=new org.joml.Quaternionf().rotationZYX(body.zRot,body.yRot,body.xRot).conjugate();
+        var local=new org.joml.Vector3f((float)modelTarget.x,(float)modelTarget.y,(float)modelTarget.z).rotate(rot);
+        Vec3 end=new Vec3(local.x(),local.y(),local.z());
+        Vec3[][] limbs=new Vec3[4][];
+        for(int i=0;i<4;i++){
+            int side=i%2==0?-1:1;boolean upper=i<2;
+            Vec3[] points=idle(side,upper,(float)age+i*5);Vec3 origin=points[0];
+            Vec3 tip=end.add(side*.23,upper?-.24:.24,0);
+            for(int j=1;j<points.length;j++){
+                double u=j/(double)(points.length-1);
+                Vec3 bent=origin.lerp(tip,u).add(side*Math.sin(Math.PI*u)*1.05,(upper?-.8:.72)*Math.sin(Math.PI*u),.65*Math.sin(Math.PI*u));
+                points[j]=origin.lerp(points[j].lerp(bent,reach),reveal);
+            }
+            limbs[i]=points;
+        }
+        stack.pushPose();body.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,bloodMaterial(),(pose,out)->{
+            for(Vec3[] limb:limbs)tube(pose,out,limb,Math.max(.02,reveal),false,light,false);
+        });
+        stack.popPose();
+    }
     private static float pulse(float elapsed, float duration) {
         return elapsed >= 0 && elapsed < duration ? Mth.sin(elapsed / duration * Mth.PI) : 0;
     }
