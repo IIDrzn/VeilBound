@@ -258,29 +258,37 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
             point=point.add(handSide*outward*clearance,0,-.18*clearance);
             points[i]=point;
         }
-        for(int i=1;i<=count;i++){
-            Vec3 prior=points[i-1],next=points[i];
-            if(prior.distanceToSqr(next)<.0001)continue;
-            double t=i/(double)count;
-            double width=.14+.28*smooth(t/.44);
-            Vec3 axis=next.subtract(prior).normalize();
-            Vec3 gap=prior.lerp(next,.12),front=prior.lerp(next,.25),rear=prior.lerp(next,.91);
-            // Broad ivory vertebral plates, dark recessed joints and raised rims.
-            QuincyBowLayer.segment(out,prior,next,width*.70,width*.70,0xff715746);
-            QuincyBowLayer.segment(out,gap,front,width*.86,width,0xffb9a785);
-            QuincyBowLayer.segment(out,front,rear,width,width*.96,i%2==0?0xffe1d0aa:0xffeadab8);
-            QuincyBowLayer.segment(out,rear,next,width*.96,width*.78,0xffbba985);
-            Vec3 dorsal=new Vec3(0,-1,0).subtract(axis.scale(-axis.y)).normalize();
-            if(dorsal.lengthSqr()<.001)dorsal=new Vec3(0,0,1);
-            // A single long swept-back dorsal spike per segment, as in the reference.
-            double spike=.17+.38*smooth(t/.40);
-            Vec3 seed=front.lerp(rear,.55).add(dorsal.scale(width*.82));
-            QuincyBowLayer.segment(out,seed,seed.add(dorsal.scale(spike)).subtract(axis.scale(.17)),width*.22,0,0xfff0e2c5);
+        // Sample by arc length, not the original parameter. Bone plates are rigid;
+        // extension deploys more plates from the wrist instead of scaling the bones.
+        double[] lengths=new double[count+1];
+        for(int i=1;i<=count;i++)lengths[i]=lengths[i-1]+points[i].distanceTo(points[i-1]);
+        double total=lengths[count],spacing=.48;
+        int plates=Math.min(128,(int)Math.floor(total/spacing));
+        Vec3 previous=Vec3.ZERO, dorsal=new Vec3(0,-1,0);
+        // Count from the head so the end of the chain does not pop as links deploy.
+        for(int i=plates-1;i>=0;i--){
+            double distance=total-(i+.5)*spacing;
+            Vec3 mid=sampleChain(points,lengths,distance);
+            Vec3 axis=sampleChain(points,lengths,distance+.16).subtract(sampleChain(points,lengths,distance-.16)).normalize();
+            if(axis.lengthSqr()<.001)axis=new Vec3(0,0,-1);
+            dorsal=dorsal.subtract(axis.scale(dorsal.dot(axis))).normalize();
+            if(dorsal.lengthSqr()<.001)dorsal=stableUp(axis);
+            double width=.15+.19*smooth(distance/.95);
+            Vec3 front=mid.subtract(axis.scale(.175)),rear=mid.add(axis.scale(.175));
+            if(previous.distanceToSqr(front)>.0001)QuincyBowLayer.segment(out,previous,front,width*.56,width*.64,0xff715746);
+            Vec3 rim=front.add(axis.scale(.055)),endRim=rear.subtract(axis.scale(.045));
+            QuincyBowLayer.segment(out,front,rim,width*.82,width,0xffb9a785);
+            QuincyBowLayer.segment(out,rim,endRim,width,width,0xffeadab8);
+            QuincyBowLayer.segment(out,endRim,rear,width,width*.82,0xffbba985);
+            Vec3 seed=mid.add(dorsal.scale(width*.82));
+            QuincyBowLayer.segment(out,seed,seed.add(dorsal.scale(.24+.20*smooth(distance/.95))).subtract(axis.scale(.17)),width*.24,0,0xfff0e2c5);
+            previous=rear;
         }
-        Vec3 tip=points[count],axis=tip.subtract(points[count-1]).normalize();
+        Vec3 tip=points[count],axis=tip.subtract(sampleChain(points,lengths,total-.25)).normalize();
         if(axis.lengthSqr()<.001)axis=new Vec3(0,0,-1);
+        if(previous.distanceToSqr(tip)>.0001)QuincyBowLayer.segment(out,previous,tip,.21,.25,0xff715746);
         double mouth=mode==0?.15+.8*smooth(elapsed/8)*smooth((17-elapsed)/9):mode==2?.88:.24+.12*Math.sin(age*.2);
-        skull(out,tip,axis,mouth,age);
+        skull(out,tip,axis,dorsal,mouth,age);
         if(mode==2&&elapsed<action.parameter()){
             double size=.12+.46*smooth(elapsed/Math.max(1,action.parameter()));
             Vec3 orb=tip.add(axis.scale(1.13));
@@ -288,9 +296,28 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
             QuincyBowLayer.segment(out,orb,orb.add(axis.scale(size)),size,0,0xffffb4ab);
         }
     }
-    private static void skull(SpellSurfaces.Writer out,Vec3 tip,Vec3 axis,double mouth,float age){
-        Vec3 up=new Vec3(0,-1,0).subtract(axis.scale(-axis.y)).normalize();
-        if(up.lengthSqr()<.001)up=new Vec3(0,0,-1);
+    private static Vec3 sampleChain(Vec3[] points,double[] lengths,double distance){
+        double d=Math.clamp(distance,0,lengths[lengths.length-1]);
+        for(int i=1;i<lengths.length;i++)if(d<=lengths[i]){
+            double span=lengths[i]-lengths[i-1];
+            return span<1e-6?points[i]:points[i-1].lerp(points[i],(d-lengths[i-1])/span);
+        }
+        return points[points.length-1];
+    }
+    private static Vec3 stableUp(Vec3 axis){
+        Vec3 ref=Math.abs(axis.y)>.94?new Vec3(0,0,1):new Vec3(0,-1,0);
+        return ref.subtract(axis.scale(ref.dot(axis))).normalize();
+    }
+    private static Vec3 jawPoint(Vec3 p,Vec3 hinge,Vec3 axis,Vec3 up,double angle){
+        Vec3 d=p.subtract(hinge);
+        double along=d.dot(axis),height=d.dot(up);
+        Vec3 lateral=d.subtract(axis.scale(along)).subtract(up.scale(height));
+        return hinge.add(lateral).add(axis.scale(along*Math.cos(angle)+height*Math.sin(angle)))
+                .add(up.scale(height*Math.cos(angle)-along*Math.sin(angle)));
+    }
+    private static void skull(SpellSurfaces.Writer out,Vec3 tip,Vec3 axis,Vec3 dorsal,double mouth,float age){
+        Vec3 up=dorsal.subtract(axis.scale(dorsal.dot(axis))).normalize();
+        if(up.lengthSqr()<.001)up=stableUp(axis);
         Vec3 side=axis.cross(up).normalize();
         up=side.cross(axis).normalize();
         Vec3 rear=tip.subtract(axis.scale(.38)),base=tip.add(axis.scale(.29));
@@ -308,7 +335,9 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         Vec3 muzzle=base.add(axis.scale(.78)).add(up.scale(.035));
         QuincyBowLayer.segment(out,base,muzzle,.37,.26,0xfff0e3c7);
         QuincyBowLayer.segment(out,muzzle,muzzle.add(axis.scale(.19)),.26,.18,0xffdbc8a5);
-        Vec3 lower=base.subtract(up.scale(.22)),chin=muzzle.subtract(up.scale(.24+.50*mouth));
+        Vec3 lower=base.subtract(up.scale(.22)),closedChin=muzzle.subtract(up.scale(.24));
+        double jawAngle=.10+.68*mouth;
+        Vec3 chin=jawPoint(closedChin,lower,axis,up,jawAngle);
         QuincyBowLayer.segment(out,lower,chin,.28,.20,0xffd7bf95);
         for(int sign:new int[]{-1,1}){
             Vec3 brow=base.add(side.scale(sign*.37)).add(up.scale(.18));
@@ -321,8 +350,10 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
                 double t=.23+i*.20;
                 Vec3 top=base.lerp(muzzle,t).add(side.scale(sign*.24)).subtract(up.scale(.18));
                 QuincyBowLayer.segment(out,top,top.subtract(up.scale(.17+.07*mouth)),.059,.006,0xfff6e8cd);
-                Vec3 bottom=lower.lerp(chin,t).add(side.scale(sign*.18)).add(up.scale(.12));
-                QuincyBowLayer.segment(out,bottom,bottom.add(up.scale(.14)),.043,.004,0xffe8d7b9);
+                Vec3 tooth=lower.lerp(closedChin,t).add(side.scale(sign*.18)).add(up.scale(.12));
+                Vec3 bottom=jawPoint(tooth,lower,axis,up,jawAngle);
+                Vec3 topTooth=jawPoint(tooth.add(up.scale(.14)),lower,axis,up,jawAngle);
+                QuincyBowLayer.segment(out,bottom,topTooth,.043,.004,0xffe8d7b9);
             }
         }
     }
@@ -374,6 +405,23 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         double a=flap*side,cos=Math.cos(a),sin=Math.sin(a);
         return hinge.add(p.x*cos-p.y*sin,p.x*sin+p.y*cos,p.z);
     }
+    // Solid, faceted crystal vane: a central raised ridge and distinct dark/light faces.
+    private static void crystalVane(SpellSurfaces.Writer out,Vec3 root,Vec3 tip,double width){
+        Vec3 axis=tip.subtract(root).normalize();
+        if(axis.lengthSqr()<.001)return;
+        Vec3 side=axis.cross(new Vec3(0,0,1)).normalize();
+        if(side.lengthSqr()<.001)side=axis.cross(new Vec3(0,1,0)).normalize();
+        Vec3 normal=side.cross(axis).normalize();
+        Vec3 mid=root.lerp(tip,.30),a=mid.add(side.scale(width)),b=mid.subtract(side.scale(width));
+        Vec3 ridge=mid.add(normal.scale(width*.46)),back=mid.subtract(normal.scale(width*.30));
+        face(out,root,a,ridge,0xffa1e8fa);face(out,a,tip,ridge,0xffd7f7ff);
+        face(out,tip,b,ridge,0xff8ecbe7);face(out,b,root,ridge,0xffc2f0ff);
+        face(out,a,root,back,0xff5595bd);face(out,tip,a,back,0xff8acde9);
+        face(out,b,tip,back,0xff6eb6d8);face(out,root,b,back,0xff91d7ef);
+    }
+    private static void face(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 c,int color){
+        out.vertex(a,color);out.vertex(b,color);out.vertex(c,color);out.vertex(c,color);
+    }
     private static void ice(SpellSurfaces.Writer out,float age,double fraction,double flight){
         for(int side:new int[]{-1,1}){
             Vec3 base=new Vec3(side*.12,.17,.17),joint=new Vec3(side*.80,-.38,.48);
@@ -381,13 +429,19 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
             double flap=flight*(.12+.51*Math.sin(phase)+.10*Math.sin(phase*2-.4));
             Vec3 posedJoint=wingPoint(joint,base,side,flap);
             QuincyBowLayer.segment(out,base,posedJoint,.15,.12,0xff83c5e6);
-            for(int i=0;i<7;i++){
-                Vec3 root=base.lerp(joint,.35+i*.09),tip=joint.add(side*(1.75-i*.18),-.64+i*.29,.30+i*.14);
+            double outerFlap=flight*.23*Math.sin(phase-.8);
+            Vec3 elbow=wingPoint(joint.add(side*.88,-.22,.17),base,side,flap);
+            elbow=wingPoint(elbow,posedJoint,side,outerFlap);
+            QuincyBowLayer.segment(out,posedJoint,elbow,.14,.08,0xff75bddd);
+            for(int i=0;i<9;i++){
+                Vec3 root=base.lerp(joint,.35+Math.min(1,i*.10)*.65);
+                Vec3 tip=joint.add(side*(1.85-i*.17),-.82+i*.26,.32+i*.12);
                 Vec3 posedRoot=wingPoint(root,base,side,flap);
                 Vec3 posedTip=wingPoint(tip,base,side,flap);
-                // Outer ice blades lag slightly behind the wing hinge.
-                posedTip=wingPoint(posedTip,posedRoot,side,flight*.10*Math.sin(phase-.65-i*.07));
-                QuincyBowLayer.segment(out,posedRoot,posedTip,.21,.003,i%2==0?0xffb4efff:0xff72b8db);
+                posedTip=wingPoint(posedTip,posedJoint,side,outerFlap);
+                posedTip=wingPoint(posedTip,posedRoot,side,flight*.08*Math.sin(phase-.65-i*.07));
+                crystalVane(out,posedRoot,posedTip,.18+i*.007);
+                if(i<5)crystalVane(out,posedRoot,posedRoot.lerp(posedTip,.58).add(0,.05,.14),.12);
             }
         }
         Vec3 prior=new Vec3(0,.61,.15);
