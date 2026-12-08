@@ -554,6 +554,7 @@ final class MagicCasting {
                     }
                 } else return;
             }
+            case WALL_PLACEMENT,FLOOR_PLACEMENT,PILLAR_RAISE,CONSTRUCTION_FILL -> { if(!ConstructionMagic.cast(player,spell))return; }
             case MAGIC_PULSE -> MagicUtilityBlocks.pulse(player);
             case WAYLIGHT, WATERLUNG, FEATHERFALL, WAYMARK, RECALL, CLEANSE, MENDER -> {
                 if (!UtilityMagic.cast(player, spell)) return;
