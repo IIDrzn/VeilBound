@@ -1,0 +1,21 @@
+{
+  "description": {
+    "translate": "enchantment.maxmod.dodge_recovery"
+  },
+  "supported_items": "#minecraft:foot_armor",
+  "weight": 4,
+  "max_level": 1,
+  "min_cost": {
+    "base": 10,
+    "per_level_above_first": 8
+  },
+  "max_cost": {
+    "base": 35,
+    "per_level_above_first": 8
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "feet"
+  ],
+  "effects": {}
+}
