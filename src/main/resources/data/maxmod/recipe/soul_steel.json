@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SIS",
+    " S "
+  ],
+  "key": {
+    "S": "maxmod:spirit_gem",
+    "I": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "maxmod:soul_steel"
+  }
+}
