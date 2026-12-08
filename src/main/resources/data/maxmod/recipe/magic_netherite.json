@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CNC",
+    "CCC"
+  ],
+  "key": {
+    "C": "maxmod:magic_chalk",
+    "N": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "maxmod:magic_netherite"
+  }
+}
