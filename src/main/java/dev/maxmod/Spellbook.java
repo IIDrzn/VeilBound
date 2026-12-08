@@ -793,12 +793,14 @@ static int cooldown(ServerPlayer player, Spell spell) {
                 book.putBoolean(Spell.REVERSAL_RED.id, true);
                 player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned", Spell.REVERSAL_RED.nameText()), true);
             }
-            if (!player.isCreative() && !book.getBooleanOr("reversal_red_fragment_granted", false)
-                    && !knows(player, Spell.HOLLOW_PURPLE)) {
-                book.putBoolean("reversal_red_fragment_granted", true);
-                var fragment = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(MaxMod.id("reversal_red_spell"));
-                MatrixStorage.reward(player,new net.minecraft.world.item.ItemStack(fragment));
-            }
+        }
+        if (!book.getBooleanOr(Spell.HOLLOW_PURPLE.id,false)
+                && knows(player,Spell.BLUE) && knows(player,Spell.REVERSAL_RED)
+                && Spell.BLUE.disciplineMasteryRank(masteryCredits(player,Spell.BLUE))>=5
+                && Spell.REVERSAL_RED.disciplineMasteryRank(masteryCredits(player,Spell.REVERSAL_RED))>=5){
+            book.putBoolean(Spell.HOLLOW_PURPLE.id,true);
+            DisciplineProgression.learned(player,Spell.HOLLOW_PURPLE);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned",Spell.HOLLOW_PURPLE.nameText()),true);
         }
         if (!book.getBooleanOr(Spell.LIGHTNING_CLOAK.id, false) && WaterProgression.rank(player, Spell.LIGHTNING_FIST) >= 3) {
             book.putBoolean(Spell.LIGHTNING_CLOAK.id, true);
