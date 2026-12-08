@@ -272,8 +272,7 @@ public final class MaxMod {
     static final DeferredBlock<Block> EMPOWERED_TORCH=BLOCKS.register("empowered_torch",()->new MagicUtilityBlocks.EmpoweredTorch(BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH).setId(ResourceKeyForBlock("empowered_torch")).lightLevel(s->15)));
     static final DeferredBlock<Block> MAGIC_REDSTONE_TORCH=BLOCKS.register("magic_redstone_torch",()->new MagicUtilityBlocks.SignalTorch(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_TORCH).setId(ResourceKeyForBlock("magic_redstone_torch")).lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?7:0)));
     static final DeferredBlock<Block> MANA_INFUSED_FURNACE=BLOCKS.register("mana_infused_furnace",()->new ManaFurnaceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE).setId(ResourceKeyForBlock("mana_infused_furnace"))));
-    static final java.util.function.Supplier<BlockEntityType<ManaFurnaceBlock.Furnace>> MANA_FURNACE_ENTITY=()->(BlockEntityType<ManaFurnaceBlock.Furnace>)MANA_FURNACE_TYPE.get();
-    private static final java.util.function.Supplier<BlockEntityType<?>> MANA_FURNACE_TYPE=BLOCK_ENTITIES.register("mana_infused_furnace",()->new BlockEntityType<>(ManaFurnaceBlock.Furnace::new,MANA_INFUSED_FURNACE.get()));
+    static final java.util.function.Supplier<BlockEntityType<ManaFurnaceBlock.Furnace>> MANA_FURNACE_ENTITY=BLOCK_ENTITIES.register("mana_infused_furnace",()->new BlockEntityType<>(ManaFurnaceBlock.Furnace::new,MANA_INFUSED_FURNACE.get()));
     private static net.minecraft.resources.ResourceKey<Block> ResourceKeyForBlock(String id){return net.minecraft.resources.ResourceKey.create(Registries.BLOCK,MaxMod.id(id));}
     static final DeferredBlock<RitualChalkBlock> MAGIC_CHALK = BLOCKS.register("magic_chalk", RitualChalkBlock::new);
     static final java.util.function.Supplier<BlockEntityType<RitualChalkBlock.Mark>> CHALK_MARK =
