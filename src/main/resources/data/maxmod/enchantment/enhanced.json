@@ -2,7 +2,7 @@
   "description": {
     "translate": "enchantment.maxmod.enhanced"
   },
-  "supported_items": "#minecraft:pickaxes",
+  "supported_items": "#maxmod:enhanced_tools",
   "weight": 4,
   "max_level": 3,
   "min_cost": {
