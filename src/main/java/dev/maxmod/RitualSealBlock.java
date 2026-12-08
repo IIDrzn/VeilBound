@@ -46,7 +46,8 @@ final class RitualSealBlock extends BaseEntityBlock {
     private static final MapCodec<RitualSealBlock> CODEC = simpleCodec(RitualSealBlock::new);
     private static final BooleanProperty WAYSTONE = BooleanProperty.create("waystone");
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, .75, 15);
-    private static final int LINK_RANGE = 128;
+    private static final int LINK_RANGE = 1024, MASTER_LINK_RANGE = 1536;
+    private static final int RETRY_TICKS = 20;
 
     RitualSealBlock() {
         this(Properties.of().setId(ResourceKey.create(Registries.BLOCK, MaxMod.id("ritual_seal")))
@@ -104,10 +105,10 @@ final class RitualSealBlock extends BaseEntityBlock {
         var persisted = owner.getPersistentData().getCompoundOrEmpty("PlayerPersisted");
         String dimension = level.dimension().identifier().toString();
         String key = "MaxModWaystone_" + dimension;
-        int range = RitualDiscovery.stage(RitualDiscovery.discoveries(owner)) == 4 ? LINK_RANGE + 64 : LINK_RANGE;
+        int range = RitualDiscovery.stage(RitualDiscovery.discoveries(owner)) == 4 ? MASTER_LINK_RANGE : LINK_RANGE;
         BlockPos previous = persisted.contains(key) ? BlockPos.of(persisted.getLongOr(key, 0)) : null;
         if (previous != null && !previous.equals(seal.getBlockPos()) && previous.closerThan(seal.getBlockPos(), range + .01)
-                && level.hasChunkAt(previous) && level.mayInteract(owner, previous)
+                && loadRecordedWaystone(level,owner,previous)
                 && level.getBlockEntity(previous) instanceof Seal other && other.partner == null
                 && owner.getUUID().equals(other.owner) && other.getBlockState().getValue(WAYSTONE)) {
             other.partner = seal.getBlockPos();
@@ -145,15 +146,21 @@ final class RitualSealBlock extends BaseEntityBlock {
             message(owner, "waystone_combat");
             return InteractionResult.FAIL;
         }
+        var server = owner.level();
+        if (server.getGameTime() < seal.travelReady || owner.isPassenger() || owner.isFallFlying()
+                || !canUse(owner, pos)) return InteractionResult.FAIL;
         var target = seal.partner;
-        if (target == null || !level.hasChunkAt(target) || !(level.getBlockEntity(target) instanceof Seal match)
+        // Only load a server-recorded partner, never arbitrary client coordinates.
+        if(target==null||!pos.closerThan(target,MASTER_LINK_RANGE+.01)){
+            message(owner,"waystone_unavailable");return InteractionResult.FAIL;
+        }
+        seal.travelReady=server.getGameTime()+RETRY_TICKS;
+        if (!loadRecordedWaystone(server,owner,target) || !(level.getBlockEntity(target) instanceof Seal match)
                 || !pos.equals(match.partner) || !owner.getUUID().equals(match.owner)) {
             message(owner, "waystone_unavailable");
             return InteractionResult.FAIL;
         }
-        var server = owner.level();
-        if (server.getGameTime() < seal.travelReady || owner.isPassenger() || owner.isFallFlying()
-                || !canUse(owner, pos) || !canUse(owner, target)) return InteractionResult.FAIL;
+        if (server.getGameTime() < match.travelReady || !canUse(owner, target)) return InteractionResult.FAIL;
         Vec3 destination = Vec3.atBottomCenterOf(target);
         if (!UtilityMagic.approveTeleport(owner, destination)) {
             message(owner, "waystone_unavailable");
@@ -165,6 +172,17 @@ final class RitualSealBlock extends BaseEntityBlock {
         owner.teleportTo(destination.x, destination.y, destination.z);
         MagicNetwork.effect(owner, MagicNetwork.Effect.FLASH, from, destination);
         return InteractionResult.SUCCESS;
+    }
+
+    private static boolean loadRecordedWaystone(ServerLevel level,ServerPlayer owner,BlockPos pos){
+        if(!level.isInWorldBounds(pos)||!level.getWorldBorder().isWithinBounds(pos)||!level.mayInteract(owner,pos))return false;
+        // A previously placed seal proves that this region was already visited.
+        // Load only its chunk (and the immediate collision footprint at a boundary).
+        for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2){
+            BlockPos near=pos.offset(x,0,z);
+            if(!level.hasChunkAt(near))level.getChunkAt(near);
+        }
+        return level.hasChunkAt(pos)&&level.getBlockEntity(pos) instanceof Seal;
     }
 
     private static boolean canUse(ServerPlayer owner, BlockPos pos) {

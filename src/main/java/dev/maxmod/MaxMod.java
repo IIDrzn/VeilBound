@@ -272,6 +272,9 @@ public final class MaxMod {
     static final DeferredBlock<Block> CAMOUFLAGE_GLASS=BLOCKS.register("camouflage_glass",()->new SurvivalUtilityBlocks.OneWayGlass(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("camouflage_glass")).strength(.3f).sound(net.minecraft.world.level.block.SoundType.GLASS).noOcclusion()));
     static final DeferredBlock<Block> STORAGE_SEAL=BLOCKS.register("storage_seal",()->new SurvivalUtilityBlocks.StorageSeal(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("storage_seal")).strength(.2f).noCollision().noOcclusion().lightLevel(s->3)));
     static final DeferredBlock<Block> ANIMAL_CALL=BLOCKS.register("animal_call",()->new SurvivalUtilityBlocks.AnimalCall(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("animal_call")).strength(1.5f).sound(net.minecraft.world.level.block.SoundType.WOOD)));
+    static final DeferredBlock<Block> IRRIGATION_SEAL=BLOCKS.register("irrigation_seal",()->new SurvivalUtilityBlocks.IrrigationSeal(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("irrigation_seal")).strength(.2f).noCollision().noOcclusion().lightLevel(s->3)));
+    static final DeferredBlock<Block> GROWTH_LANTERN=BLOCKS.register("growth_lantern",()->new SurvivalUtilityBlocks.GrowthLantern(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("growth_lantern")).strength(1.5f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.METAL).lightLevel(s->15)));
+    static final DeferredBlock<Block> MAGIC_RELAY=BLOCKS.register("magic_relay",()->new MagicUtilityBlocks.Relay(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("magic_relay")).strength(2f).lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?12:3)));
     static final DeferredBlock<Block> MAGIC_SENSOR=BLOCKS.register("magic_sensor",()->new MagicUtilityBlocks.Sensor(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("magic_sensor")).strength(1.5f).sound(net.minecraft.world.level.block.SoundType.SCULK_SENSOR).noOcclusion().lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?5:0)));
     static final DeferredBlock<Block> EMPOWERED_TORCH=BLOCKS.register("empowered_torch",()->new MagicUtilityBlocks.EmpoweredTorch(BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH).setId(ResourceKeyForBlock("empowered_torch")).lightLevel(s->15)));
     static final DeferredBlock<Block> MAGIC_REDSTONE_TORCH=BLOCKS.register("magic_redstone_torch",()->new MagicUtilityBlocks.SignalTorch(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("magic_redstone_torch")).instabreak().noCollision().noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?10:0)));
@@ -387,7 +390,7 @@ public final class MaxMod {
         MATERIALS.add(MAGIC_NETHERITE);
         MATERIALS.add(UNSTABLE_NETHERITE);
         MATERIALS.add(MAGIC_IRON);
-        for(DeferredBlock<Block> block:java.util.List.of(MAGIC_SENSOR,EMPOWERED_TORCH,MAGIC_REDSTONE_TORCH,MANA_INFUSED_FURNACE,ONE_WAY_GLASS,CAMOUFLAGE_GLASS,STORAGE_SEAL,ANIMAL_CALL)){
+        for(DeferredBlock<Block> block:java.util.List.of(MAGIC_SENSOR,EMPOWERED_TORCH,MAGIC_REDSTONE_TORCH,MANA_INFUSED_FURNACE,ONE_WAY_GLASS,CAMOUFLAGE_GLASS,STORAGE_SEAL,ANIMAL_CALL,IRRIGATION_SEAL,GROWTH_LANTERN,MAGIC_RELAY)){
             CREATIVE_BLOCKS.add(block);ITEMS.registerSimpleBlockItem(block);
         }
         CREATIVE_BLOCKS.add(MANA_ORE);

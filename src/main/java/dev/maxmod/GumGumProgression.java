@@ -259,11 +259,18 @@ final class GumGumProgression {
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)clear(p);}
     static void loot(LootTableLoadEvent event){
         var id=event.getName();
-        if(!id.getNamespace().equals("minecraft")||!id.getPath().equals("chests/shipwreck_treasure"))return;
+        if(!id.getNamespace().equals("minecraft"))return;
+        // One independent roll per catch or treasure chest, not per loot item.
+        float chance=switch(id.getPath()){
+            case "gameplay/fishing" -> .0001f;
+            case "chests/shipwreck_treasure" -> .001f;
+            default -> 0f;
+        };
+        if(chance==0f)return;
         if(event.getTable().getPool("maxmod_gum_gum_fruit")!=null)return;
         event.getTable().addPool(LootPool.lootPool().name("maxmod_gum_gum_fruit")
             .setRolls(ConstantValue.exactly(1))
-            .when(LootItemRandomChanceCondition.randomChance(.02f))
+            .when(LootItemRandomChanceCondition.randomChance(chance))
             .add(LootItem.lootTableItem(MaxMod.GUM_GUM_FRUIT.get())).build());
     }
 }

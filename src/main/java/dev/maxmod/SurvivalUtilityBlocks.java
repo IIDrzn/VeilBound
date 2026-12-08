@@ -77,6 +77,62 @@ public final class SurvivalUtilityBlocks {
             if(changed)inv.setChanged();
         }
     }
+    static final class IrrigationSeal extends Block {
+        IrrigationSeal(Properties props){super(props);}
+        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Block.box(2,0,2,14,2,14);}
+        @Override protected void onPlace(BlockState s,Level l,BlockPos p,BlockState old,boolean moved){
+            super.onPlace(s,l,p,old,moved);if(l instanceof ServerLevel server)server.scheduleTick(p,this,10);
+        }
+        @Override protected void tick(BlockState s,ServerLevel l,BlockPos p,RandomSource random){
+            // A 13x13 horizontal footprint, one layer at the seal or one below.
+            if(!l.hasNeighborSignal(p)){
+                for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++)for(int y=-1;y<=0;y++){
+                    BlockPos at=p.offset(x,y,z);
+                    if(!l.hasChunkAt(at)||!l.isInWorldBounds(at)||!l.getWorldBorder().isWithinBounds(at))continue;
+                    BlockState soil=l.getBlockState(at);
+                    if(!soil.is(net.minecraft.world.level.block.Blocks.FARMLAND))continue;
+                    if(CurtainVeils.noMagic(l,net.minecraft.world.phys.Vec3.atCenterOf(at)))continue;
+                    var moisture=net.minecraft.world.level.block.FarmBlock.MOISTURE;
+                    if(soil.getValue(moisture)<7)l.setBlock(at,soil.setValue(moisture,7),Block.UPDATE_CLIENTS);
+                }
+            }
+            l.scheduleTick(p,this,20);
+        }
+    }
+    static final class GrowthLantern extends Block {
+        GrowthLantern(Properties props){super(props);}
+        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Block.box(4,0,4,12,13,12);}
+        @Override protected void onPlace(BlockState s,Level l,BlockPos p,BlockState old,boolean moved){
+            super.onPlace(s,l,p,old,moved);if(l instanceof ServerLevel server)server.scheduleTick(p,this,100);
+        }
+        @Override protected void tick(BlockState s,ServerLevel l,BlockPos p,RandomSource random){
+            // One extra single-stage crop advance per five seconds, not instant bonemeal.
+            // Reservoir selection keeps the same budget regardless of the farm's crop count.
+            if(!l.hasNeighborSignal(p)){
+                BlockPos chosen=null;int count=0;
+                for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)for(int y=-2;y<=1;y++){
+                    BlockPos at=p.offset(x,y,z);
+                    if(!l.hasChunkAt(at)||!l.isInWorldBounds(at)||!l.getWorldBorder().isWithinBounds(at))continue;
+                    BlockState crop=l.getBlockState(at);
+                    if(!(crop.getBlock() instanceof net.minecraft.world.level.block.CropBlock plant)||plant.isMaxAge(crop)
+                            ||!net.minecraft.world.level.block.CropBlock.hasSufficientLight(l,at)||!crop.canSurvive(l,at))continue;
+                    if(CurtainVeils.noMagic(l,net.minecraft.world.phys.Vec3.atCenterOf(at)))continue;
+                    if(random.nextInt(++count)==0)chosen=at;
+                }
+                if(chosen!=null){
+                    BlockState crop=l.getBlockState(chosen);
+                    if(crop.getBlock() instanceof net.minecraft.world.level.block.CropBlock plant&&!plant.isMaxAge(crop)){
+                        l.setBlock(chosen,plant.getStateForAge(plant.getAge(crop)+1),Block.UPDATE_ALL);
+                        l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0x73ed83,.75f),chosen.getX()+.5,chosen.getY()+.65,chosen.getZ()+.5,4,.2,.3,.2,0);
+                    }
+                }
+            }
+            l.scheduleTick(p,this,100);
+        }
+        @Override public void animateTick(BlockState s,Level l,BlockPos p,RandomSource random){
+            if(random.nextInt(4)==0)l.addParticle(new net.minecraft.core.particles.DustParticleOptions(0x73ed83,.7f),p.getX()+.5,p.getY()+.6,p.getZ()+.5,0,.015,0);
+        }
+    }
     static final class AnimalCall extends Block {
         AnimalCall(Properties properties){super(properties);}
         @Override protected void onPlace(BlockState s,Level l,BlockPos p,BlockState old,boolean moved){

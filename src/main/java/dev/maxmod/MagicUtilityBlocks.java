@@ -30,18 +30,48 @@ final class MagicUtilityBlocks {
     }
     static void pulse(ServerPlayer player){
         ServerLevel level=player.level();BlockPos origin=player.blockPosition();
-        for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)for(int y=-4;y<=4;y++){
-            BlockPos pos=origin.offset(x,y,z);
-            if(!level.hasChunkAt(pos)||level.isOutsideBuildHeight(pos))continue;
-            BlockState state=level.getBlockState(pos);
-            if(state.getBlock() instanceof Sensor sensor)sensor.receive(level,pos,state);
-            else if(state.getBlock() instanceof SignalTorch torch)torch.toggle(level,pos,state);
+        record Wave(BlockPos origin,int radius){}
+        var queue=new java.util.ArrayDeque<Wave>();
+        var visitedRelays=new java.util.HashSet<BlockPos>();
+        var delivered=new java.util.HashSet<BlockPos>();
+        queue.add(new Wave(origin,4));
+        // Transaction-wide deduplication prevents loops and double toggles.
+        // Limit fanout to 32 relays per cast, even on dense redstone networks.
+        while(!queue.isEmpty()){
+            Wave wave=queue.removeFirst();
+            int radius=wave.radius();
+            for(int x=-radius;x<=radius;x++)for(int z0=-radius;z0<=radius;z0++)for(int y=-4;y<=4;y++){
+                BlockPos pos=wave.origin().offset(x,y,z0);
+                if(!level.hasChunkAt(pos)||level.isOutsideBuildHeight(pos)||!level.getWorldBorder().isWithinBounds(pos))continue;
+                BlockState state=level.getBlockState(pos);
+                if(!(state.getBlock() instanceof Sensor||state.getBlock() instanceof SignalTorch||state.getBlock() instanceof Relay))continue;
+                if(!level.mayInteract(player,pos)||CurtainVeils.noMagic(level,net.minecraft.world.phys.Vec3.atCenterOf(pos)))continue;
+                if(state.getBlock() instanceof Relay relay){
+                    if(visitedRelays.size()>=32||!visitedRelays.add(pos))continue;
+                    relay.flash(level,pos,state);
+                    queue.addLast(new Wave(pos,8));
+                }else if(delivered.add(pos)){
+                    if(state.getBlock() instanceof Sensor sensor)sensor.receive(level,pos,state);
+                    else if(state.getBlock() instanceof SignalTorch torch)torch.toggle(level,pos,state);
+                }
+            }
+            for(int i=0;i<48;i++){
+                double a=i*Math.TAU/48;
+                double x=wave.origin().getX()+.5+(radius+.3)*Math.cos(a);
+                double zz=wave.origin().getZ()+.5+(radius+.3)*Math.sin(a);
+                level.sendParticles(new DustParticleOptions(0x85dbff,.85f),x,wave.origin().getY()+.22,zz,1,0,0,0,0);
+            }
         }
-        // Utility-only readable signal, with no damage or target effects.
-        for(int i=0;i<48;i++){
-            double a=i*Math.TAU/48;
-            double x=origin.getX()+.5+4.3*Math.cos(a),z=origin.getZ()+.5+4.3*Math.sin(a);
-            level.sendParticles(new DustParticleOptions(0x85dbff,.85f),x,player.getY()+.22,z,1,0,0,0,0);
+    }
+    static final class Relay extends Block {
+        Relay(Properties props){super(props);registerDefaultState(stateDefinition.any().setValue(POWERED,false));}
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(POWERED);}
+        void flash(ServerLevel l,BlockPos p,BlockState s){
+            l.setBlock(p,s.setValue(POWERED,true),Block.UPDATE_ALL);
+            l.scheduleTick(p,this,8);
+        }
+        @Override protected void tick(BlockState s,ServerLevel l,BlockPos p,RandomSource random){
+            if(s.getValue(POWERED))l.setBlock(p,s.setValue(POWERED,false),Block.UPDATE_ALL);
         }
     }
     static final class Sensor extends Block {
