@@ -268,9 +268,13 @@ public final class MaxMod {
             () -> new CursedFingerItem(new Item.Properties()
                     .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("cursed_finger")))
                     .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(.25f).alwaysEdible().build())));
+    static final DeferredBlock<Block> ONE_WAY_GLASS=BLOCKS.register("one_way_glass",()->new SurvivalUtilityBlocks.OneWayGlass(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("one_way_glass")).strength(.3f).sound(net.minecraft.world.level.block.SoundType.GLASS).noOcclusion()));
+    static final DeferredBlock<Block> CAMOUFLAGE_GLASS=BLOCKS.register("camouflage_glass",()->new SurvivalUtilityBlocks.OneWayGlass(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("camouflage_glass")).strength(.3f).sound(net.minecraft.world.level.block.SoundType.GLASS).noOcclusion()));
+    static final DeferredBlock<Block> STORAGE_SEAL=BLOCKS.register("storage_seal",()->new SurvivalUtilityBlocks.StorageSeal(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("storage_seal")).strength(.2f).noCollision().noOcclusion().lightLevel(s->3)));
+    static final DeferredBlock<Block> ANIMAL_CALL=BLOCKS.register("animal_call",()->new SurvivalUtilityBlocks.AnimalCall(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("animal_call")).strength(1.5f).sound(net.minecraft.world.level.block.SoundType.WOOD)));
     static final DeferredBlock<Block> MAGIC_SENSOR=BLOCKS.register("magic_sensor",()->new MagicUtilityBlocks.Sensor(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("magic_sensor")).strength(1.5f).sound(net.minecraft.world.level.block.SoundType.SCULK_SENSOR).noOcclusion().lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?5:0)));
     static final DeferredBlock<Block> EMPOWERED_TORCH=BLOCKS.register("empowered_torch",()->new MagicUtilityBlocks.EmpoweredTorch(BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH).setId(ResourceKeyForBlock("empowered_torch")).lightLevel(s->15)));
-    static final DeferredBlock<Block> MAGIC_REDSTONE_TORCH=BLOCKS.register("magic_redstone_torch",()->new MagicUtilityBlocks.SignalTorch(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("magic_redstone_torch")).instabreak().noCollision().noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?7:0)));
+    static final DeferredBlock<Block> MAGIC_REDSTONE_TORCH=BLOCKS.register("magic_redstone_torch",()->new MagicUtilityBlocks.SignalTorch(BlockBehaviour.Properties.of().setId(ResourceKeyForBlock("magic_redstone_torch")).instabreak().noCollision().noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?10:0)));
     static final DeferredBlock<Block> MANA_INFUSED_FURNACE=BLOCKS.register("mana_infused_furnace",()->new ManaFurnaceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE).setId(ResourceKeyForBlock("mana_infused_furnace"))));
     static final java.util.function.Supplier<BlockEntityType<ManaFurnaceBlock.Furnace>> MANA_FURNACE_ENTITY=BLOCK_ENTITIES.register("mana_infused_furnace",()->new BlockEntityType<>(ManaFurnaceBlock.Furnace::new,MANA_INFUSED_FURNACE.get()));
     private static net.minecraft.resources.ResourceKey<Block> ResourceKeyForBlock(String id){return net.minecraft.resources.ResourceKey.create(Registries.BLOCK,MaxMod.id(id));}
@@ -383,7 +387,7 @@ public final class MaxMod {
         MATERIALS.add(MAGIC_NETHERITE);
         MATERIALS.add(UNSTABLE_NETHERITE);
         MATERIALS.add(MAGIC_IRON);
-        for(DeferredBlock<Block> block:java.util.List.of(MAGIC_SENSOR,EMPOWERED_TORCH,MAGIC_REDSTONE_TORCH,MANA_INFUSED_FURNACE)){
+        for(DeferredBlock<Block> block:java.util.List.of(MAGIC_SENSOR,EMPOWERED_TORCH,MAGIC_REDSTONE_TORCH,MANA_INFUSED_FURNACE,ONE_WAY_GLASS,CAMOUFLAGE_GLASS,STORAGE_SEAL,ANIMAL_CALL)){
             CREATIVE_BLOCKS.add(block);ITEMS.registerSimpleBlockItem(block);
         }
         CREATIVE_BLOCKS.add(MANA_ORE);
