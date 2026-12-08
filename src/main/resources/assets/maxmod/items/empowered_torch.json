@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "maxmod:block/empowered_torch"
+    "model": "maxmod:item/empowered_torch"
   }
 }

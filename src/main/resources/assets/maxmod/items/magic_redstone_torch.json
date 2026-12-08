@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "maxmod:block/magic_redstone_torch"
+    "model": "maxmod:item/magic_redstone_torch"
   }
 }
