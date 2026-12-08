@@ -265,7 +265,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         );
     }
 
-    return ticks;
+    return spell.movementDash()?EquipmentEnchantments.dodge(player,ticks):ticks;
 }
 
 
@@ -342,7 +342,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if (now - last.getLongOr(spell.id, now - interval) < interval) return;
         last.putLong(spell.id, now);
         book.put("mastery_last", last);
-        int next = Math.min(EyeMagic.masteryCap(player, spell), uses + BindingVow.credits(player, spell));
+        int next = Math.min(EyeMagic.masteryCap(player, spell), uses + EquipmentEnchantments.mastery(player,spell.id,BindingVow.credits(player, spell)));
         if (next <= uses) return;
         progress.putInt(spell.id, next);
         book.put("mastery", progress);
@@ -358,7 +358,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if(DimensionalGates.simulated(player))return;
         if (player.isCreative() || player.isSpectator() || TrainingDummy.practicing(player)) return;
         int uses = masteryCredits(player, spell);
-        int next = Math.min(uses + delta, spell == Spell.CURSED_ENERGY ? CurseBalance.blackFlashCompletion() : spell.perfectedGoal());
+        int next = Math.min(uses + EquipmentEnchantments.mastery(player,spell.id,delta), spell == Spell.CURSED_ENERGY ? CurseBalance.blackFlashCompletion() : spell.perfectedGoal());
         if (next <= uses) return;
         var book = data(player);
         var progress = book.getCompoundOrEmpty("mastery");
