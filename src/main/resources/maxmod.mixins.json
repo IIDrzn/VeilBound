@@ -21,7 +21,8 @@
     "WindSilenceMixin",
     "BlockDisplayAccess",
     "BetterCombatDualWieldMixin",
-    "BetterCombatFormProfileMixin"
+    "BetterCombatFormProfileMixin",
+    "MagicSmithingMixin"
   ],
   "client": [
     "ClientInputAccessor",
