@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:mana_gem",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "id": "maxmod:magic_iron"
+  }
+}
