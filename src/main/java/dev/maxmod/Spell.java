@@ -694,6 +694,14 @@ float damage(
         };
     }
 
+    // Keep old registry IDs for existing worlds; mastery is the acquisition path.
+    public boolean masteryOnlyFragment() {
+        return FireProgression.automatic(this) || switch(this) {
+            case AIR_WALK, TRI_TORNADO, RAIGO, THUNDER_ASCENSION, ANTITHESIS, REVERSAL_RED -> true;
+            default -> false;
+        };
+    }
+
     public boolean hasScroll() {
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
