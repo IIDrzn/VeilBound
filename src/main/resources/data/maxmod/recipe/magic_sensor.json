@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MSM",
+    " M "
+  ],
+  "key": {
+    "M": "maxmod:mana_gem",
+    "S": "minecraft:sculk_sensor"
+  },
+  "result": {
+    "id": "maxmod:magic_sensor"
+  }
+}
