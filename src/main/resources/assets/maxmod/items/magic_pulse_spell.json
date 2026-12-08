@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "maxmod:item/magic_pulse_spell",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 8772607
+      }
+    ]
+  }
+}
