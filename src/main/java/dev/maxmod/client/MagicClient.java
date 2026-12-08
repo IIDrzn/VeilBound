@@ -180,6 +180,11 @@ public final class MagicClient {
     }
 
     @SubscribeEvent
+    public static void registerManaFurnaceScreen(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event){
+        event.register(MaxMod.MANA_FURNACE_MENU.get(),net.minecraft.client.gui.screens.inventory.FurnaceScreen::new);
+    }
+
+    @SubscribeEvent
     public static void tendrilAttack(InputEvent.InteractionKeyMappingTriggered event) {
         if (motionLocked()) {
             event.setCanceled(true);
