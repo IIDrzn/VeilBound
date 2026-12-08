@@ -554,6 +554,7 @@ final class MagicCasting {
                     }
                 } else return;
             }
+            case MAGIC_PULSE -> MagicUtilityBlocks.pulse(player);
             case WAYLIGHT, WATERLUNG, FEATHERFALL, WAYMARK, RECALL, CLEANSE, MENDER -> {
                 if (!UtilityMagic.cast(player, spell)) return;
             }
