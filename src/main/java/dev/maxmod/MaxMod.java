@@ -71,6 +71,11 @@ public final class MaxMod {
                     .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("lost_badge")))));
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.MOB_EFFECT, ID);
+    private static final DeferredRegister<net.minecraft.world.item.alchemy.Potion> POTIONS =
+            DeferredRegister.create(Registries.POTION, ID);
+    static final Holder<MobEffect> COOLDOWN_REFRESH = EFFECTS.register("cooldown_refresh",CooldownPotionEffect::new);
+    static final Holder<net.minecraft.world.item.alchemy.Potion> COOLDOWN_POTION = POTIONS.register("cooldown", () ->
+            new net.minecraft.world.item.alchemy.Potion("cooldown",new net.minecraft.world.effect.MobEffectInstance(COOLDOWN_REFRESH,1)));
     public static final Holder<MobEffect> LAVA_WALKING =
             EFFECTS.register("lava_walking", () -> new MagicEffect(0xff572d));
     static final Holder<MobEffect> BLACK_FLAME_BURNING = EFFECTS.register("black_flame_burning",
@@ -529,6 +534,8 @@ public final class MaxMod {
         MatrixStorage.TYPES.register(bus);
         CREATIVE_TABS.register(bus);
         EFFECTS.register(bus);
+        POTIONS.register(bus);
+        NeoForge.EVENT_BUS.addListener(CooldownPotionEffect::brewing);
         SOUNDS.register(bus);
         ENTITIES.register(bus);
         STRUCTURES.register(bus);
