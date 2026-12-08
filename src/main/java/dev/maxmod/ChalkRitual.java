@@ -38,6 +38,24 @@ final class ChalkRitual {
         return List.copyOf(marks);
     }
 
+    /** Visual role 0 = ordinary chalk; 1..8 = 3x3; 9..24 = 5x5.
+     * This uses exactly the same ownership and support predicate as activation.
+     * Largest valid layout wins; stable perimeter order resolves overlaps. */
+    static int visualSegment(ServerLevel level,BlockPos pos,java.util.UUID owner){
+        if(owner==null)return 0;
+        for(int radius=2;radius>=1;radius--){
+            var offsets=radius==1?RING:LARGE_RING;
+            for(int i=0;i<offsets.size();i++){
+                BlockPos offset=offsets.get(i);
+                BlockPos center=pos.offset(-offset.getX(),0,-offset.getZ());
+                if(!level.hasChunksAt(center.offset(-radius,0,-radius),center.offset(radius,0,radius)))continue;
+                if(sameCircle(level,offsets.stream().map(center::offset).toList(),owner))
+                    return (radius==1?1:9)+i;
+            }
+        }
+        return 0;
+    }
+
     /** Returns true when a complete circle should keep waiting for an offering. */
     static boolean tryCircle(ServerLevel level, BlockPos center) {
         return tryCircle(level, center, 1);
@@ -48,6 +66,9 @@ final class ChalkRitual {
         if (!(level.getBlockEntity(ring.getFirst()) instanceof RitualChalkBlock.Mark corner) || corner.owner == null)
             return false;
         if (!sameCircle(level, ring, corner.owner)) return false;
+        // Migrate existing complete circles in old saves; only changed states are sent.
+        for(BlockPos mark:ring)if(level.getBlockState(mark).getValue(RitualChalkBlock.CIRCLE_SEGMENT)==0)
+            RitualChalkBlock.refreshVisual(level,mark);
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(corner.owner);
         Vec3 at = Vec3.atBottomCenterOf(center);
         if (owner == null || owner.level() != level || !owner.isAlive() || owner.isSpectator()

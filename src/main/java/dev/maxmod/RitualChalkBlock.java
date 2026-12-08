@@ -24,6 +24,8 @@ import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
@@ -35,13 +37,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class RitualChalkBlock extends BaseEntityBlock implements LiquidBlockContainer {
     private static final MapCodec<RitualChalkBlock> CODEC = simpleCodec(RitualChalkBlock::new);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, .65, 16);
+    static final IntegerProperty CIRCLE_SEGMENT=IntegerProperty.create("circle_segment",0,24);
 
     RitualChalkBlock() {
         this(Properties.of().setId(ResourceKey.create(Registries.BLOCK, MaxMod.id("magic_chalk")))
                 .strength(.1f).noCollision().noOcclusion().pushReaction(PushReaction.DESTROY));
     }
 
-    private RitualChalkBlock(Properties properties) { super(properties); }
+    private RitualChalkBlock(Properties properties) { super(properties);registerDefaultState(stateDefinition.any().setValue(CIRCLE_SEGMENT,0)); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(CIRCLE_SEGMENT);}
 
     @Override protected MapCodec<RitualChalkBlock> codec() { return CODEC; }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
@@ -73,16 +77,33 @@ final class RitualChalkBlock extends BaseEntityBlock implements LiquidBlockConta
                 || !(level.getBlockEntity(pos) instanceof Mark mark)) return;
         mark.owner = player.getUUID();
         mark.setChanged();
-        for (int dx = -4; dx <= 0; dx++) {
-            for (int dz = -4; dz <= 0; dz++) {
-                BlockPos corner = pos.offset(dx, 0, dz);
-                if (server.hasChunkAt(corner) && server.getBlockState(corner).is(this)) server.scheduleTick(corner.immutable(), this, 1);
-            }
+        scheduleAround(server,pos);
+    }
+
+    private void scheduleAround(ServerLevel level,BlockPos pos){
+        // A single changed mark can affect any candidate ring within four blocks.
+        for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++){
+            BlockPos at=pos.offset(dx,0,dz);
+            if(level.hasChunkAt(at)&&level.getBlockState(at).is(this))level.scheduleTick(at,this,1);
         }
+    }
+
+    @Override protected void affectNeighborsAfterRemoval(BlockState state,ServerLevel level,BlockPos pos,boolean moved){
+        super.affectNeighborsAfterRemoval(state,level,pos,moved);
+        if(!level.getBlockState(pos).is(this))scheduleAround(level,pos);
+    }
+
+    static void refreshVisual(ServerLevel level,BlockPos pos){
+        if(!(level.getBlockEntity(pos) instanceof Mark mark))return;
+        BlockState state=level.getBlockState(pos);
+        int role=ChalkRitual.visualSegment(level,pos,mark.owner);
+        if(state.getValue(CIRCLE_SEGMENT)!=role)
+            level.setBlock(pos,state.setValue(CIRCLE_SEGMENT,role),Block.UPDATE_CLIENTS);
     }
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos corner, RandomSource random) {
+        refreshVisual(level,corner);
         BlockPos center = corner.offset(1, 0, 1);
         if (!level.hasChunksAt(corner, corner.offset(2, 0, 2))) {
             level.scheduleTick(corner, this, 20);
@@ -91,7 +112,7 @@ final class RitualChalkBlock extends BaseEntityBlock implements LiquidBlockConta
         boolean pending = ChalkRitual.tryCircle(level, center);
         if (level.getBlockState(corner).is(this) && level.hasChunksAt(corner, corner.offset(4, 0, 4)))
             pending |= ChalkRitual.tryCircle(level, corner.offset(2, 0, 2), 2);
-        if (pending) level.scheduleTick(corner, this, 4);
+        if (level.getBlockState(corner).is(this))level.scheduleTick(corner,this,pending?4:40);
     }
 
     static final class Mark extends BlockEntity {
