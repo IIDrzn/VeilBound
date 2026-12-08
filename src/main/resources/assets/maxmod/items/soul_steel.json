@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "maxmod:item/soul_steel",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 10410495
+      }
+    ]
+  }
+}
