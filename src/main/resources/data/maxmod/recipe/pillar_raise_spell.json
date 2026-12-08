@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    " M ",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:stone_bricks",
+    "M": "maxmod:mana_gem"
+  },
+  "result": {
+    "id": "maxmod:pillar_raise_spell",
+    "count": 1
+  }
+}

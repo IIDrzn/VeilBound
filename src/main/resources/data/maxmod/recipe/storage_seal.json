@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PMP",
+    " C "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "M": "maxmod:mana_gem",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "maxmod:storage_seal",
+    "count": 1
+  }
+}

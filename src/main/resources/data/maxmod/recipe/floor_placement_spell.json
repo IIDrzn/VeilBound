@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "   ",
+    "SMS",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:smooth_stone",
+    "M": "maxmod:mana_gem"
+  },
+  "result": {
+    "id": "maxmod:floor_placement_spell",
+    "count": 1
+  }
+}

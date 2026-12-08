@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:glass",
+    "minecraft:black_dye",
+    "maxmod:mana_gem"
+  ],
+  "result": {
+    "id": "maxmod:one_way_glass",
+    "count": 1
+  }
+}

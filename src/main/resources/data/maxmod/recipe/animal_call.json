@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "SMS",
+    " B "
+  ],
+  "key": {
+    "W": "minecraft:wheat",
+    "S": "minecraft:stick",
+    "M": "maxmod:mana_gem",
+    "B": "minecraft:hay_block"
+  },
+  "result": {
+    "id": "maxmod:animal_call",
+    "count": 1
+  }
+}

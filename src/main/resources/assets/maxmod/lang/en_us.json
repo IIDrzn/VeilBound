@@ -943,5 +943,13 @@
   "item.minecraft.splash_potion.effect.spiritual_resistance": "Splash Potion of Spiritual Resistance",
   "item.minecraft.splash_potion.effect.swift_casting": "Splash Potion of Swift Casting",
   "item.minecraft.lingering_potion.effect.spiritual_resistance": "Lingering Potion of Spiritual Resistance",
-  "item.minecraft.lingering_potion.effect.swift_casting": "Lingering Potion of Swift Casting"
+  "item.minecraft.lingering_potion.effect.swift_casting": "Lingering Potion of Swift Casting",
+  "block.maxmod.one_way_glass": "One-Way Glass",
+  "block.maxmod.camouflage_glass": "Camouflage One-Way Glass",
+  "block.maxmod.storage_seal": "Storage Seal",
+  "block.maxmod.animal_call": "Animal Call",
+  "item.maxmod.wall_placement_spell": "Wall Placement",
+  "item.maxmod.floor_placement_spell": "Floor Placement",
+  "item.maxmod.pillar_raise_spell": "Pillar Raise",
+  "item.maxmod.construction_fill_spell": "Fill / Hollow Fill"
 }

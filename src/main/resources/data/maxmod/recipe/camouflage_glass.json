@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:one_way_glass",
+    "maxmod:earth_gem"
+  ],
+  "result": {
+    "id": "maxmod:camouflage_glass",
+    "count": 1
+  }
+}

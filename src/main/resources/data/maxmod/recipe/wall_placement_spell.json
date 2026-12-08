@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SMS",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:stone",
+    "M": "maxmod:mana_gem"
+  },
+  "result": {
+    "id": "maxmod:wall_placement_spell",
+    "count": 1
+  }
+}

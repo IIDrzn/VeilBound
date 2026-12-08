@@ -1024,5 +1024,17 @@
   },
   "magic_pulse": {
     "objective": "CAST"
+  },
+  "wall_placement": {
+    "objective": "CAST"
+  },
+  "floor_placement": {
+    "objective": "CAST"
+  },
+  "pillar_raise": {
+    "objective": "CAST"
+  },
+  "construction_fill": {
+    "objective": "CAST"
   }
 }

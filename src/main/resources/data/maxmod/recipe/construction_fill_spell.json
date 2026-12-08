@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SMS",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:stone_bricks",
+    "M": "maxmod:mana_gem"
+  },
+  "result": {
+    "id": "maxmod:construction_fill_spell",
+    "count": 1
+  }
+}
