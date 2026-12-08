@@ -244,6 +244,7 @@ public final class MaxMod {
     static final DeferredBlock<Block> MANA_ORE = BLOCKS.registerSimpleBlock("mana_ore",
             () -> BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
     static final DeferredItem<Item> MANA_GEM = ITEMS.registerSimpleItem("mana_gem");
+    static final DeferredItem<Item> SOUL_STEEL = ITEMS.registerSimpleItem("soul_steel");
     static final DeferredItem<GumGumFruitItem> GUM_GUM_FRUIT = ITEMS.register("gum_gum_fruit",
             () -> new GumGumFruitItem(new Item.Properties()
                     .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("gum_gum_fruit")))
@@ -358,6 +359,7 @@ public final class MaxMod {
         MATERIALS.add(DARKNESS_GEM);
         MATERIALS.add(STORM_SHARD);
         MATERIALS.add(MANA_GEM);
+        MATERIALS.add(SOUL_STEEL);
         CREATIVE_BLOCKS.add(MANA_ORE);
         ITEMS.registerSimpleBlockItem(MANA_ORE);
         CREATIVE_BLOCKS.add(PALE_SAND);
@@ -466,7 +468,6 @@ public final class MaxMod {
                     output.accept(VAMPIRE_MASK.get());
                     output.accept(CURSED_FINGER.get());
                     output.accept(GUM_GUM_FRUIT.get());
-                    output.accept(HOLY_WATER.get());
                     output.accept(TRAINING_DUMMY_ITEM.get());
                     output.accept(REPLAY_CRYSTAL.get());
                     output.accept(RITUAL_JOURNAL.get());
