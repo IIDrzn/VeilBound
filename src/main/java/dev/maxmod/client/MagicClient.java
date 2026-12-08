@@ -575,6 +575,14 @@ public final class MagicClient {
     private record StyleAnimation(dev.maxmod.FightingStyle style,int step,double start,int ticks,double canceled,float entryWeight){}
     private static final Map<Integer,StyleAnimation> STYLE_ANIMATIONS=new HashMap<>();
     public record StylePose(dev.maxmod.FightingStyle style,int step,float progress,float weight){}
+    private static int nativeGroundHits,nativeAirHits=-1;
+    public static void receive(MagicNetwork.NativeComboState value){
+        updateLevel(Minecraft.getInstance());
+        nativeGroundHits=Math.clamp(value.groundHits(),0,2);
+        nativeAirHits=Math.clamp(value.airHits(),-1,2);
+    }
+    public static int nativeGroundHits(){return nativeGroundHits;}
+    public static int nativeAirHits(){return nativeAirHits;}
     private record Reaction(int kind,long start,int ticks){}
     private static final Map<Integer,Reaction> COMBAT_REACTIONS=new HashMap<>();
     public static void receive(MagicNetwork.CombatReaction value){
@@ -852,7 +860,7 @@ public final class MagicClient {
             preset = 0;
         }
         DODGES.clear();DODGE_MOTIONS.clear();
-        STYLE_ANIMATIONS.clear();COMBAT_REACTIONS.clear();
+        STYLE_ANIMATIONS.clear();COMBAT_REACTIONS.clear();nativeGroundHits=0;nativeAirHits=-1;
         if(game.level==null||currentLevel==null){fightingStyle=dev.maxmod.FightingStyle.UNARMED;java.util.Arrays.fill(STYLE_XP,0);}
         GUARDS.clear();
         clearRenderedLock();

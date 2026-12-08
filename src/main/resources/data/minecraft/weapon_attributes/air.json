@@ -1,0 +1,10 @@
+{
+  "parent": "bettercombat:fist",
+  "attributes": {
+    "attacks": [
+      {},
+      {},
+      {}
+    ]
+  }
+}

@@ -20,6 +20,9 @@ final class FightingStyles {
     private record NativeHit(ServerLevel level,LivingEntity target,long tick,String route){}
     private static final Map<ServerPlayer,NativeHit> NATIVE_HITS=new WeakHashMap<>();
     private static final Map<ServerPlayer,Long> NATIVE_ROUTE_TICK=new WeakHashMap<>();
+    private record NativeCombo(ServerLevel level,long expires,int hits){}
+    private static final Map<ServerPlayer,NativeCombo> NATIVE_COMBOS=new WeakHashMap<>();
+    private static final int NATIVE_WINDOW=35;
     private static final int BUFFER=6,CHAIN_WINDOW=22;
     private record LastHit(ServerPlayer attacker,long tick){}
     private static final Map<LivingEntity,LastHit> LAST_HIT=new WeakHashMap<>();
@@ -147,7 +150,8 @@ final class FightingStyles {
         // Better Combat strikes at its animation impact, before vanilla reaches full strength.
         // Its server attack path owns timing; do not require a second vanilla charge.
         if(route==null&&p.isShiftKeyDown()&&p.onGround()&&(BetterCombatBridge.loaded()||p.getAttackStrengthScale(.5f)>=.85f))route="launcher";
-        if(BetterCombatBridge.loaded()&&NATIVE_ROUTE_TICK.getOrDefault(p,Long.MIN_VALUE)==p.level().getGameTime())route=null;
+        if(route==null&&p.onGround())route=nativeComboHits(p)>=2?"heavy":"light";
+        if(NATIVE_ROUTE_TICK.getOrDefault(p,Long.MIN_VALUE)==p.level().getGameTime())route=null;
         NATIVE_HITS.put(p,new NativeHit(p.level(),target,p.level().getGameTime(),route));
     }
     private static boolean hybridReady(ServerPlayer p){
@@ -163,18 +167,32 @@ final class FightingStyles {
         NATIVE_HITS.remove(p);
         OPPONENTS.put(p,new Opponent(e.getEntity(),p.level().getGameTime()));
         if(n.route()==null)return;
-        if(BetterCombatBridge.loaded()){
-            // One successful supernatural route per tick; all ordinary sweep victims still take native damage.
-            if(NATIVE_ROUTE_TICK.getOrDefault(p,Long.MIN_VALUE)==n.tick())return;
-            NATIVE_ROUTE_TICK.put(p,n.tick());
-        }
+        // Count one landed route per swing tick, not each sweep victim.
+        if(NATIVE_ROUTE_TICK.getOrDefault(p,Long.MIN_VALUE)==n.tick())return;
+        NATIVE_ROUTE_TICK.put(p,n.tick());
         switch(n.route()){
-            case "launcher" -> CombatFlow.landed(p,e.getEntity(),"launcher",12);
+            case "light" -> {
+                NATIVE_COMBOS.put(p,new NativeCombo(p.level(),n.tick()+NATIVE_WINDOW,Math.min(2,nativeComboHits(p)+1)));
+                CombatFlow.landed(p,e.getEntity(),"light",7);
+            }
+            case "heavy" -> {
+                NATIVE_COMBOS.remove(p);
+                CombatFlow.landed(p,e.getEntity(),"heavy",13);
+            }
+            case "launcher" -> {NATIVE_COMBOS.remove(p);CombatFlow.landed(p,e.getEntity(),"launcher",12);}
             case "air_one" -> CombatFlow.landed(p,e.getEntity(),"air",8);
             case "air_two" -> CombatFlow.landed(p,e.getEntity(),"air",9);
             case "air_finish" -> CombatFlow.landed(p,e.getEntity(),"slam",12);
             default -> {}
         }
+        syncNativeCombo(p);
+    }
+    static int nativeComboHits(ServerPlayer p){
+        var c=NATIVE_COMBOS.get(p);
+        return c!=null&&c.level()==p.level()&&p.level().getGameTime()<c.expires()?c.hits():0;
+    }
+    static void syncNativeCombo(ServerPlayer p){
+        PacketDistributor.sendToPlayer(p,new MagicNetwork.NativeComboState(nativeComboHits(p),CombatFlow.airHits(p)));
     }
     private static long nextAttack(State s,long now){
         // Only confirmed hits open a combo cancel. Whiffs pay full recovery.
@@ -266,7 +284,13 @@ final class FightingStyles {
         // Do not reset recovery: guard/dodge cannot bypass attack cadence.
     }
     static void tick(ServerPlayer p){
-        if(CombatMode.STYLES_VAULTED||BetterCombatBridge.loaded()){var n=NATIVE_HITS.get(p);if(n!=null&&(n.level()!=p.level()||n.tick()<p.level().getGameTime()))NATIVE_HITS.remove(p);return;}
+        if(CombatMode.STYLES_VAULTED||BetterCombatBridge.loaded()){
+            var n=NATIVE_HITS.get(p);if(n!=null&&(n.level()!=p.level()||n.tick()<p.level().getGameTime()))NATIVE_HITS.remove(p);
+            var c=NATIVE_COMBOS.get(p);if(c!=null&&(c.level()!=p.level()||!p.isAlive()||p.level().getGameTime()>=c.expires())){
+                NATIVE_COMBOS.remove(p);syncNativeCombo(p);
+            }
+            return;
+        }
         State s=STATES.get(p);
         if(s==null)return;
         if(s.level!=p.level()||!p.isAlive()){STATES.remove(p);return;}
@@ -301,6 +325,6 @@ final class FightingStyles {
         try{p.attack(target);}finally{s.bufferReplay=false;}
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
-        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);NATIVE_HITS.remove(p);NATIVE_ROUTE_TICK.remove(p);OPPONENTS.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}
+        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);NATIVE_HITS.remove(p);NATIVE_ROUTE_TICK.remove(p);NATIVE_COMBOS.remove(p);OPPONENTS.remove(p);IMPACT.remove(p);CombatMastery.logout(p);LAST_HIT.entrySet().removeIf(x->x.getValue().attacker()==p);}
     }
 }

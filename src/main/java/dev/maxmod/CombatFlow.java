@@ -18,6 +18,8 @@ public final class CombatFlow {
     private static final Map<LivingEntity,Reaction> REACTIONS=new WeakHashMap<>();
     private static final Map<ServerPlayer,AirChain> AIR_CHAINS=new WeakHashMap<>();
     private static final Map<ServerPlayer,Lunge> LUNGES=new WeakHashMap<>();
+    private record SlamImpact(ServerLevel level,UUID owner,long started,long expires){}
+    private static final Map<LivingEntity,SlamImpact> SLAMS=new WeakHashMap<>();
     private static final Map<LivingEntity,Long> ESCAPE_UNTIL=new WeakHashMap<>();
     private static final class Reaction{
         final ServerLevel level;final UUID owner;final long started;
@@ -57,7 +59,7 @@ public final class CombatFlow {
     private static AirChain chain(ServerPlayer p){
         var a=AIR_CHAINS.get(p);if(a==null)return null;
         if(a.level!=p.level()||p.level().getGameTime()>=a.end||!valid(p,a.target)||p.distanceToSqr(a.target)>100){
-            AIR_CHAINS.remove(p);return null;
+            release(p);return null;
         }
         return a;
     }
@@ -78,10 +80,15 @@ public final class CombatFlow {
         Vec3 path=AdvancedMagic.stepOffset(p,toward.normalize(),Math.min(.95,distance));
         if(path.lengthSqr()<.04||!CombatControls.pathAllowed(p,p.position().add(path)))return false;
         a.pursued=true;a.pursuitTicks=7;LUNGES.remove(p);
+        FightingStyles.syncNativeCombo(p);
         MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_PURSUIT,p.getBoundingBox().getCenter(),a.target.getBoundingBox().getCenter(),1);
         return true;
     }
-    static void release(ServerPlayer p){AIR_CHAINS.remove(p);LUNGES.remove(p);}
+    static int airHits(ServerPlayer p){
+        var a=AIR_CHAINS.get(p);
+        return a!=null&&a.level==p.level()&&a.pursued&&p.level().getGameTime()<a.end?a.hits:-1;
+    }
+    static void release(ServerPlayer p){var old=AIR_CHAINS.remove(p);LUNGES.remove(p);if(old!=null&&old.pursued)FightingStyles.syncNativeCombo(p);}
     static void beginAttack(ServerPlayer p,LivingEntity target,CombatClips.Clip clip){
         if(!clip.reaction().equals("air")&&!clip.reaction().equals("slam")&&!clip.reaction().equals("launcher"))AIR_CHAINS.remove(p);
         if(clip.lunge()>0&&valid(p,target))LUNGES.put(p,new Lunge(p.level(),target,clip.lunge(),2));
@@ -100,7 +107,7 @@ public final class CombatFlow {
         int kind=switch(type){case "launcher"->LAUNCH;case "air"->AIR;case "slam"->SLAM;case "heavy"->HEAVY;case "none"->0;default->LIGHT;};
         if(kind==0)return;
         // Confirmed hits against airborne targets refresh suspension, rather than relaunching them.
-        if(!target.onGround()&&(kind==LIGHT||kind==HEAVY))kind=AIR;
+        if(suspended(target)&&(kind==LIGHT||kind==HEAVY))kind=AIR;
         // Large and explicitly knockback-resistant mobs take ordinary damage;
         // never lift or force a boss into an aerial session.
         if(target.getBbHeight()>3.2||target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8)return;
@@ -110,7 +117,7 @@ public final class CombatFlow {
         }
         var old=REACTIONS.get(target);
         boolean same=old!=null&&old.level==p.level()&&old.owner.equals(p.getUUID())&&now<Math.max(old.until,old.floatUntil);
-        var r=same?old:new Reaction(p.level(),p.getUUID(),now);
+        var r=same&&kind!=LAUNCH?old:new Reaction(p.level(),p.getUUID(),now);
         if(old!=null&&!same&&now<Math.max(old.until,old.floatUntil))return; // no multi-attacker stun extensions
         int limit=(kind==LAUNCH||kind==AIR||kind==SLAM)?MAX_AIR:MAX_STUN;
         int duration=Math.min(stun,Math.max(1,limit-(int)(now-r.started)));
@@ -122,8 +129,8 @@ public final class CombatFlow {
         r.impulse=switch(kind){
             case LAUNCH->away.scale(.07).add(0,.64,0);
             case AIR->away.scale(.045).add(0,.055,0);
-            case SLAM->away.scale(.14).add(0,-.85,0);
-            case HEAVY,GUARD_BREAK->away.scale(.30).add(0,.08,0);
+            case SLAM->away.scale(.14).add(0,-1.25,0);
+            case HEAVY,GUARD_BREAK->away.scale(.72).add(0,.15,0);
             default->away.scale(.09).add(0,.02,0);
         };
         REACTIONS.put(target,r);
@@ -137,6 +144,7 @@ public final class CombatFlow {
         else if(kind==SLAM){
             Vec3 at=target.getBoundingBox().getCenter();
             MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_SLAM,at,at.add(0,-1.8,0),1);
+            SLAMS.put(target,new SlamImpact(p.level(),p.getUUID(),now,now+60));
             release(p);
         }
         publish(target,kind,duration);
@@ -160,6 +168,30 @@ public final class CombatFlow {
         if(e.getSource().getDirectEntity() instanceof LivingEntity attacker&&stunned(attacker)
                 &&(e.getSource().is(DamageTypes.MOB_ATTACK)||e.getSource().is(DamageTypes.PLAYER_ATTACK)))e.setCanceled(true);
     }
+    // A slam damages terrain only at the actual landing, not at the midair hit.
+    private static void tickSlamImpacts(ServerLevel level,long now){
+        for(var entry:List.copyOf(SLAMS.entrySet())){
+            var target=entry.getKey();var slam=entry.getValue();
+            if(slam.level()!=level)continue;
+            if(target.level()!=level||!target.isAlive()||target.isPassenger()||target.isInWater()||now>=slam.expires()){
+                SLAMS.remove(target);continue;
+            }
+            if(now<=slam.started()+1||!target.onGround())continue;
+            SLAMS.remove(target);
+            ServerPlayer owner=level.getServer().getPlayerList().getPlayer(slam.owner());
+            if(owner==null||owner.level()!=level||!owner.isAlive())continue;
+            Vec3 at=target.position();
+            MagicNetwork.effect(owner,MagicNetwork.Effect.COMBAT_SLAM,at,at.add(0,1,0),2.5f);
+            level.playSound(null,target.blockPosition(),net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK,net.minecraft.sounds.SoundSource.PLAYERS,.8f,.75f);
+            if(!owner.mayBuild()||CurtainVeils.noMagic(owner))continue;
+            var floor=net.minecraft.core.BlockPos.containing(at.add(0,-.15,0));
+            for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++){
+                if(x*x+z*z>9)continue;
+                FracturedTerrain.clearObstacle(owner,floor.offset(x,0,z),40);
+                if(x*x+z*z<=1)FracturedTerrain.clearObstacle(owner,floor.offset(x,-1,z),40);
+            }
+        }
+    }
     private static void motion(LivingEntity e,Vec3 v){e.setDeltaMovement(v);e.hurtMarked=true;}
     private static boolean advance(ServerPlayer p,Vec3 desired){
         double len=desired.length();if(len<.025)return false;
@@ -169,6 +201,7 @@ public final class CombatFlow {
     }
     static void tick(ServerLevel level){
         long now=level.getGameTime();
+        tickSlamImpacts(level,now);
         for(var entry:List.copyOf(REACTIONS.entrySet())){
             LivingEntity e=entry.getKey();Reaction r=entry.getValue();if(r.level!=level)continue;
             if(!e.isAlive()||e.level()!=level||e.isPassenger()||e.isInWater()||e.isFallFlying()||now>=Math.max(r.until,r.floatUntil)){endReaction(e,r,now);continue;}

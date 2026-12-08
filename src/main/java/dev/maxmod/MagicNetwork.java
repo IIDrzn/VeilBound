@@ -103,6 +103,9 @@ public final class MagicNetwork {
         registrar.playToClient(StyleStrike.TYPE,StyleStrike.CODEC,(strike,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(strike);
         });
+        registrar.playToClient(NativeComboState.TYPE,NativeComboState.CODEC,(combo,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(combo);
+        });
         registrar.playToClient(CombatReaction.TYPE,CombatReaction.CODEC,(reaction,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(reaction);
         });
@@ -614,6 +617,14 @@ public final class MagicNetwork {
             (b,p)->b.writeVarInt(p.entityId).writeUtf(p.id,32).writeVarInt(p.step).writeVarInt(p.ticks),
             b->new StyleStrike(b.readVarInt(),b.readUtf(32),b.readVarInt(),b.readVarInt()));
         @Override public Type<StyleStrike> type(){return TYPE;}
+    }
+
+    public record NativeComboState(int groundHits,int airHits) implements CustomPacketPayload {
+        static final Type<NativeComboState> TYPE=MagicNetwork.type("native_combo_state");
+        static final StreamCodec<FriendlyByteBuf,NativeComboState> CODEC=StreamCodec.of(
+            (b,p)->b.writeVarInt(p.groundHits).writeVarInt(p.airHits),
+            b->new NativeComboState(b.readVarInt(),b.readVarInt()));
+        @Override public Type<NativeComboState> type(){return TYPE;}
     }
 
     public record CombatReaction(int entityId,int kind,int ticks) implements CustomPacketPayload {

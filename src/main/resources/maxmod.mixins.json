@@ -19,7 +19,8 @@
     "GravityPacketMixin",
     "WindKnockbackMixin",
     "WindSilenceMixin",
-    "BlockDisplayAccess"
+    "BlockDisplayAccess",
+    "BetterCombatDualWieldMixin"
   ],
   "client": [
     "ClientInputAccessor",
@@ -38,10 +39,10 @@
     "DomainCloudMixin",
     "PendantUseMixin",
     "GargantaClientMixin",
-    "ReverseGravityRendererMixin"
+    "ReverseGravityRendererMixin",
+    "BetterCombatSwingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   }
 }
-
