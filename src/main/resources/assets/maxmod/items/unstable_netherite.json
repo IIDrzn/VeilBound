@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "maxmod:item/unstable_netherite",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 15966458
+      }
+    ]
+  }
+}
