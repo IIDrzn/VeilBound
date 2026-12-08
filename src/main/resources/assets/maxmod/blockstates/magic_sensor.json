@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "maxmod:block/magic_sensor"
+    },
+    "powered=true": {
+      "model": "maxmod:block/magic_sensor_on"
+    }
+  }
+}
