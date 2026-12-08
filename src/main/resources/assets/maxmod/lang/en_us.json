@@ -928,5 +928,20 @@
   "effect.maxmod.cooldown_refresh": "Cooldown Reset",
   "item.minecraft.potion.effect.cooldown": "Potion of Cooldown Reset",
   "item.minecraft.splash_potion.effect.cooldown": "Splash Potion of Cooldown Reset",
-  "item.minecraft.lingering_potion.effect.cooldown": "Lingering Potion of Cooldown Reset"
+  "item.minecraft.lingering_potion.effect.cooldown": "Lingering Potion of Cooldown Reset",
+  "block.maxmod.magic_sensor": "Magic Sensor",
+  "block.maxmod.empowered_torch": "Empowered Torch",
+  "block.maxmod.magic_redstone_torch": "Magic Redstone Torch",
+  "block.maxmod.mana_infused_furnace": "Mana Infused Furnace",
+  "item.maxmod.magic_pulse_spell": "Magic Pulse",
+  "enchantment.maxmod.spiritual_protection": "Spiritual Protection",
+  "enchantment.maxmod.enhanced": "Enhanced",
+  "effect.maxmod.spiritual_resistance": "Spiritual Resistance",
+  "effect.maxmod.swift_casting": "Swift Casting",
+  "item.minecraft.potion.effect.spiritual_resistance": "Potion of Spiritual Resistance",
+  "item.minecraft.potion.effect.swift_casting": "Potion of Swift Casting",
+  "item.minecraft.splash_potion.effect.spiritual_resistance": "Splash Potion of Spiritual Resistance",
+  "item.minecraft.splash_potion.effect.swift_casting": "Splash Potion of Swift Casting",
+  "item.minecraft.lingering_potion.effect.spiritual_resistance": "Lingering Potion of Spiritual Resistance",
+  "item.minecraft.lingering_potion.effect.swift_casting": "Lingering Potion of Swift Casting"
 }
