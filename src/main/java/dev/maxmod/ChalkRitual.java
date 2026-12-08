@@ -155,9 +155,6 @@ final class ChalkRitual {
         if (item.is(ItemTags.HOES)) return Effect.SCROLL;
         if (item.is(Items.AMETHYST_SHARD)) return Effect.SENTRY;
         if (item.is(Items.COMPASS)) return Effect.WAYSTONE;
-        var potion = item.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
-        if (item.is(Items.POTION) && potion != null && potion.is(net.minecraft.world.item.alchemy.Potions.WATER))
-            return Effect.HOLY_WATER;
         return null;
     }
 }
