@@ -77,7 +77,7 @@ final class MagicUtilityBlocks {
     static final class Sensor extends Block {
         Sensor(Properties properties){super(properties);registerDefaultState(stateDefinition.any().setValue(POWERED,false).setValue(PULSE,false));}
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(POWERED,PULSE);}
-        @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){return net.minecraft.world.phys.shapes.Shapes.or(Block.box(0,0,0,16,8,16),Block.box(4,8,4,12,15,12));}
+        @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){return net.minecraft.world.phys.shapes.Shapes.or(Block.box(0,0,0,16,8,16),Block.box(3,8,3,13,12,13));}
         @Override protected boolean isSignalSource(BlockState state){return true;}
         @Override protected int getSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){return state.getValue(POWERED)?15:0;}
         @Override protected int getDirectSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){return state.getValue(POWERED)?15:0;}
@@ -103,7 +103,7 @@ final class MagicUtilityBlocks {
         @Override protected boolean isSignalSource(BlockState state){return true;}
         @Override protected int getSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){return state.getValue(POWERED)&&direction!=Direction.UP?15:0;}
         @Override protected int getDirectSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){return direction==Direction.DOWN&&state.getValue(POWERED)?15:0;}
-        @Override public void animateTick(BlockState state,Level level,BlockPos pos,RandomSource random){if(state.getValue(POWERED)){level.addParticle(new DustParticleOptions(0x39ff73,.9f),pos.getX()+.5+(random.nextDouble()-.5)*.12,pos.getY()+.72+random.nextDouble()*.13,pos.getZ()+.5+(random.nextDouble()-.5)*.12,0,.025,0);}}
+        @Override public void animateTick(BlockState state,Level level,BlockPos pos,RandomSource random){if(state.getValue(POWERED)&&random.nextInt(3)==0){level.addParticle(new DustParticleOptions(0x62ef79,.65f),pos.getX()+.5+(random.nextDouble()-.5)*.08,pos.getY()+.65+random.nextDouble()*.035,pos.getZ()+.5+(random.nextDouble()-.5)*.08,0,.008,0);}}
         @Override protected void affectNeighborsAfterRemoval(BlockState state,ServerLevel level,BlockPos pos,boolean moved){super.affectNeighborsAfterRemoval(state,level,pos,moved);level.updateNeighborsAt(pos.above(),this,null);}
         void toggle(ServerLevel level,BlockPos pos,BlockState state){level.setBlock(pos,state.cycle(POWERED),Block.UPDATE_ALL);level.updateNeighborsAt(pos.above(),this,null);}
     }
@@ -111,7 +111,7 @@ final class MagicUtilityBlocks {
         EmpoweredTorch(Properties properties){super(ParticleTypes.FLAME,properties);}
         @Override public void animateTick(BlockState state,Level level,BlockPos pos,RandomSource random){
             super.animateTick(state,level,pos,random);
-            for(int i=0;i<3;i++)level.addParticle(ParticleTypes.FLAME,pos.getX()+.5+(random.nextDouble()-.5)*.12,pos.getY()+.72+random.nextDouble()*.18,pos.getZ()+.5+(random.nextDouble()-.5)*.12,0,.012,0);
+            if(random.nextInt(4)==0)level.addParticle(ParticleTypes.FLAME,pos.getX()+.5,pos.getY()+.7,pos.getZ()+.5,0,.008,0);
         }
     }
 }

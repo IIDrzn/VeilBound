@@ -40,7 +40,7 @@ public final class SurvivalUtilityBlocks {
     }
     public static final class StorageSeal extends Block {
         StorageSeal(Properties properties){super(properties);}
-        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Block.box(2,0,2,14,1,14);}
+        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Block.box(0,0,0,16,.65,16);}
         @Override protected void onPlace(BlockState s,Level l,BlockPos p,BlockState old,boolean moved){
             super.onPlace(s,l,p,old,moved);if(l instanceof ServerLevel server)server.scheduleTick(p,this,20);
         }
@@ -79,7 +79,7 @@ public final class SurvivalUtilityBlocks {
     }
     static final class IrrigationSeal extends Block {
         IrrigationSeal(Properties props){super(props);}
-        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Block.box(2,0,2,14,2,14);}
+        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Block.box(0,0,0,16,.65,16);}
         @Override protected void onPlace(BlockState s,Level l,BlockPos p,BlockState old,boolean moved){
             super.onPlace(s,l,p,old,moved);if(l instanceof ServerLevel server)server.scheduleTick(p,this,10);
         }
@@ -101,7 +101,7 @@ public final class SurvivalUtilityBlocks {
     }
     static final class GrowthLantern extends Block {
         GrowthLantern(Properties props){super(props);}
-        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Block.box(4,0,4,12,13,12);}
+        @Override protected VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return net.minecraft.world.phys.shapes.Shapes.or(Block.box(5,0,5,11,7,11),Block.box(6,7,6,10,9,10));}
         @Override protected void onPlace(BlockState s,Level l,BlockPos p,BlockState old,boolean moved){
             super.onPlace(s,l,p,old,moved);if(l instanceof ServerLevel server)server.scheduleTick(p,this,100);
         }
