@@ -29,7 +29,10 @@ final class MagicUtilityBlocks {
         return entity.getType().getTags().anyMatch(MAGIC_BEINGS::equals);
     }
     static void pulse(ServerPlayer player){
-        ServerLevel level=player.level();BlockPos origin=player.blockPosition();
+        pulseAt(player,player.blockPosition());
+    }
+    static void pulseAt(ServerPlayer player,BlockPos origin){
+        ServerLevel level=player.level();
         record Wave(BlockPos origin,int radius){}
         var queue=new java.util.ArrayDeque<Wave>();
         var visitedRelays=new java.util.HashSet<BlockPos>();

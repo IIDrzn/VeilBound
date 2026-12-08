@@ -3,8 +3,53 @@
     "waystone=false": {
       "model": "maxmod:block/sentry_seal"
     },
-    "waystone=true": {
-      "model": "maxmod:block/waystone"
+    "waystone=true,color=0": {
+      "model": "maxmod:block/waystone_white"
+    },
+    "waystone=true,color=1": {
+      "model": "maxmod:block/waystone_orange"
+    },
+    "waystone=true,color=2": {
+      "model": "maxmod:block/waystone_magenta"
+    },
+    "waystone=true,color=3": {
+      "model": "maxmod:block/waystone_light_blue"
+    },
+    "waystone=true,color=4": {
+      "model": "maxmod:block/waystone_yellow"
+    },
+    "waystone=true,color=5": {
+      "model": "maxmod:block/waystone_lime"
+    },
+    "waystone=true,color=6": {
+      "model": "maxmod:block/waystone_pink"
+    },
+    "waystone=true,color=7": {
+      "model": "maxmod:block/waystone_gray"
+    },
+    "waystone=true,color=8": {
+      "model": "maxmod:block/waystone_light_gray"
+    },
+    "waystone=true,color=9": {
+      "model": "maxmod:block/waystone_cyan"
+    },
+    "waystone=true,color=10": {
+      "model": "maxmod:block/waystone_purple"
+    },
+    "waystone=true,color=11": {
+      "model": "maxmod:block/waystone_blue"
+    },
+    "waystone=true,color=12": {
+      "model": "maxmod:block/waystone_brown"
+    },
+    "waystone=true,color=13": {
+      "model": "maxmod:block/waystone_green"
+    },
+    "waystone=true,color=14": {
+      "model": "maxmod:block/waystone_red"
+    },
+    "waystone=true,color=15": {
+      "model": "maxmod:block/waystone_black"
     }
   }
 }
