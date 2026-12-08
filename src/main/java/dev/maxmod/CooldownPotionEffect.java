@@ -25,5 +25,7 @@ final class CooldownPotionEffect extends InstantaneousMobEffect {
     }
     static void brewing(RegisterBrewingRecipesEvent event){
         event.getBuilder().addMix(Potions.AWKWARD,Items.NETHER_STAR,MaxMod.COOLDOWN_POTION);
+        event.getBuilder().addMix(Potions.AWKWARD,net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(MaxMod.id("spirit_gem")),MaxMod.SPIRITUAL_RESISTANCE_POTION);
+        event.getBuilder().addMix(Potions.AWKWARD,net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(MaxMod.id("wind_gem")),MaxMod.SWIFT_CASTING_POTION);
     }
 }
