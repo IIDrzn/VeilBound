@@ -70,7 +70,7 @@ enum SpellSurfaces {
             case QUINCY, FULLBRING, SHARINGAN, KIDO -> CRYSTAL;
             case CURSE, BLOOD, KAGUNE, VAMPIRISM -> CURSE;
             case TIME -> TIME;
-            case GRAVITY, SPIRIT, ARCANE, HAMON, STAND -> AETHER;
+            case GRAVITY, SPIRIT, ARCANE, HAMON, STAND, CONSTRUCTION -> AETHER;
         };
     }
 
