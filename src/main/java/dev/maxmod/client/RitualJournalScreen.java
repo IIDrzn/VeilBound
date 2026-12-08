@@ -22,11 +22,11 @@ public final class RitualJournalScreen extends MatrixScreen {
         super.init();
         panelWidth = 296;
         left = contentLeft();
-        top = Math.max(4, (height - 156) / 2);
+        top = Math.max(4, (height - 188) / 2);
         back = addRenderableWidget(themed(Button.builder(Component.literal("‹"), ignored -> change(-1))
-                .bounds(left + 15, top + 123, 32, 20)));
+                .bounds(left + 15, top + 155, 32, 20)));
         next = addRenderableWidget(themed(Button.builder(Component.literal("›"), ignored -> change(1))
-                .bounds(left + panelWidth - 47, top + 123, 32, 20)));
+                .bounds(left + panelWidth - 47, top + 155, 32, 20)));
         change(0);
     }
 
@@ -37,7 +37,7 @@ public final class RitualJournalScreen extends MatrixScreen {
     }
 
     @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-        matrixBackground(graphics, left, top, panelWidth, 156);
+        matrixBackground(graphics, left, top, panelWidth, 188);
         graphics.text(font, title, left + 15, top + 13, TEXT, false);
         int discoveries = navigation.rituals();
         int stage = RitualDiscovery.stage(discoveries);
@@ -45,7 +45,7 @@ public final class RitualJournalScreen extends MatrixScreen {
             case 1 -> "Initiate";
             case 2 -> "Practitioner";
             case 3 -> "Architect";
-            case 4 -> "Ritual Master";
+            case 4 -> "Transmutation Master";
             default -> "Undiscovered";
         };
         graphics.text(font, stageName, left + panelWidth - 15 - font.width(stageName), top + 13, ACCENT, false);
@@ -69,6 +69,6 @@ public final class RitualJournalScreen extends MatrixScreen {
         }
         var count = Component.translatable("screen.maxmod.journal.count", page + 1,
                 ENTRIES.length, Integer.bitCount(discoveries & ~(1 << RitualDiscovery.HOLY_WATER.ordinal())));
-        graphics.text(font, count, left + (panelWidth - font.width(count)) / 2, top + 130, MUTED, false);
+        graphics.text(font, count, left + (panelWidth - font.width(count)) / 2, top + 162, MUTED, false);
     }
 }

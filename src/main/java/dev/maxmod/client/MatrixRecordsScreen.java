@@ -22,7 +22,7 @@ final class MatrixRecordsScreen extends MatrixScreen {
     private static final int ROWS = 6;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("MMM d, HH:mm").withZone(ZoneId.systemDefault());
     private static final List<String> ARCHIVE_FILTER = List.of("All", "Entities", "Structures", "Materials", "Dimensions", "Artifacts", "Phenomena");
-    private static final List<String> HISTORY_FILTER = List.of("All", "Technique", "Mastery", "Trial", "Ritual", "Vow", "Discovery", "Title");
+    private static final List<String> HISTORY_FILTER = List.of("All", "Technique", "Mastery", "Trial", "Transmutation", "Vow", "Discovery", "Title");
     private int left, top, page, filter, discipline;
     private String query = "";
     private boolean openKnowledge;
@@ -107,9 +107,9 @@ final class MatrixRecordsScreen extends MatrixScreen {
         }
         String school = disciplineNames().get(discipline);
         return MagicClient.records.history().stream()
-                .filter(entry -> filter == 0 || entry.kind().name().equalsIgnoreCase(category))
+                .filter(entry -> filter == 0 || (entry.kind()==MatrixRecords.Kind.RITUAL?"Transmutation":entry.kind().name()).equalsIgnoreCase(category))
                 .filter(entry -> discipline == 0 || school.equals(discipline(entry)))
-                .map(entry -> new Row(eventName(entry), entry.kind().name() + " · " + DATE.format(Instant.ofEpochMilli(entry.when())),
+                .map(entry -> new Row(eventName(entry), (entry.kind()==MatrixRecords.Kind.RITUAL?"Transmutation":entry.kind().name()) + " · " + DATE.format(Instant.ofEpochMilli(entry.when())),
                         entry.kind() == MatrixRecords.Kind.TITLE))
                 .filter(row -> row.main.toLowerCase(Locale.ROOT).contains(term)).toList();
     }

@@ -275,6 +275,10 @@ final class VeilCodexScreen extends MatrixScreen {
             if (spell == Spell.LAVA_SUMMON) detail.append(Component.translatable("message.maxmod.earth.nether")).append("\n");
             detail.append(switch (spell) {
                 case WAYLIGHT, WATERLUNG, FEATHERFALL -> "Craft its fragment or earn the technique from an Overworld trial.";
+                case LAVA_SUMMON -> "Complete a 3×3 transmutation circle with a lava source in its center. Cast with an empty bucket in the main hand and a magma block in the off hand.";
+                case WATER_SUMMON -> "Complete a 3×3 transmutation circle with a water source. Cast with an empty bucket in the main hand and one ice or four snow blocks in the off hand.";
+                case GUIDING_LIGHT -> "Complete a 3×3 transmutation circle with a torch. Consume a torch, soul torch or fire charge to manifest light.";
+                case TILL_THE_WORLD -> "Complete a 3×3 transmutation circle with a dropped hoe. Alternate cast inscribes and tills a 50×50 field.";
                 case PRIMORDIAL_TIDE -> "With five core Water techniques at M4, Steam Beam M3 and Steam Split M3, submerge near an active Conduit while carrying a Heart of the Sea.";
                 case OCEANIC_COLLAPSE -> "Unlocks automatically when you discover Primordial Tide.";
                 case GEOLOGICAL_AFFINITY -> "Reach M2 in three active Earth techniques.";
@@ -344,7 +348,7 @@ final class VeilCodexScreen extends MatrixScreen {
                 case AIR_BARRIER -> "Earn I Feel the Wind, then craft the fragment.";
                 case TORNADO -> "Learn the crafted fragment during an active thunderstorm.";
                 case AIR_WALK, TRI_TORNADO, FLAME_RESISTANCE, INFERNAL_HEART, FIRE_PALM, FLAME_SHIELD, INFERNAL_MANIFESTATION -> "Unlocks automatically.";
-                default -> spell.trialReward() ? "Find its trial or ritual." : "Find or craft its Technique Fragment.";
+                default -> spell.trialReward() ? "Find its trial or transmutation." : "Find or craft its Technique Fragment.";
             });
         }
         if (!secret && spell.school() == Spell.School.SHARINGAN) {

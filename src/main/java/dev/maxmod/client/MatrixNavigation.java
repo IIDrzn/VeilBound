@@ -17,7 +17,7 @@ final class MatrixNavigation {
         RELICS("Relics", "✣"),
         CODEX("Veil Codex", "≡"),
         ARCHIVE("Veil Archive", "▣"),
-        RITUALS("Rituals", "✧"),
+        RITUALS("Transmutation", "✧"),
         QUESTS("Quests", "⚑"),
         HISTORY("History", "◷"),
         REWARDS("Rewards", "✦"),

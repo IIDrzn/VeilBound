@@ -163,8 +163,9 @@ public final class TechniqueProgression {
     public static String discipline(Spell spell) {
         if(spell.gumGum())return "Devil Fruit";
         return switch (spell) {
-            case WAYLIGHT, WATERLUNG, FEATHERFALL, GUIDING_LIGHT, PROSPECTOR, WAYMARK, RECALL, CLEANSE,
-                    MENDER, SUTURE, LOCK_ON, TILL_THE_WORLD, WATER_WALKING -> "General Magic";
+            case LAVA_SUMMON, WATER_SUMMON, GUIDING_LIGHT, TILL_THE_WORLD -> "Transmutation";
+            case WAYLIGHT, WATERLUNG, FEATHERFALL, PROSPECTOR, WAYMARK, RECALL, CLEANSE,
+                    MENDER, SUTURE, LOCK_ON, WATER_WALKING -> "General Magic";
             case CHIDORI, KIRIN, RAIGO, THUNDER_ASCENSION -> "Lightning";
             case BLUE, REVERSAL_RED, INFINITY, HOLLOW_PURPLE, ENLIGHTENMENT, INFINITE_VOID -> "Limitless";
             case GRAVITY_SOVEREIGN -> "Gravity";
