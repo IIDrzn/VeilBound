@@ -84,7 +84,7 @@ public final class SurvivalUtilityBlocks {
         }
         @Override protected void tick(BlockState s,ServerLevel l,BlockPos p,RandomSource r){
             if(!l.hasNeighborSignal(p)){
-                var list=l.getEntitiesOfClass(Animal.class,new AABB(p).inflate(12),a->a.isAlive()&&!a.isLeashed()&&!a.isPassenger()&&!(a instanceof net.minecraft.world.entity.TamableAnimal));
+                var list=l.getEntitiesOfClass(Animal.class,new AABB(p).inflate(12),a->a.isAlive()&&!a.isLeashed()&&!a.isPassenger()&&a.getTarget()==null&&!(a instanceof net.minecraft.world.entity.TamableAnimal)&&java.util.Set.of("cow","mooshroom","sheep","pig","chicken","rabbit","goat","horse","donkey","mule","llama","camel").contains(BuiltInRegistries.ENTITY_TYPE.getKey(a.getType()).getPath()));
                 list.sort(Comparator.comparingDouble(a->a.distanceToSqr(p.getX()+.5,p.getY()+.5,p.getZ()+.5)));
                 for(int i=0;i<Math.min(16,list.size());i++){
                     Animal a=list.get(i);

@@ -79,7 +79,9 @@ final class ConstructionMagic {
             // Invoke the normal item placement path, including NeoForge placement hooks,
             // survival consumption, block survival checks and orientation.
             var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+            int before=stack.getCount();
             var result=stack.useOn(new UseOnContext(p,InteractionHand.MAIN_HAND,hit));
+            if(p.isCreative())stack.setCount(before);
             if(result.consumesAction()&&!l.getBlockState(pos).isAir()){placed++;mark(l,pos);}
         }
         tell(p,"Placed "+placed+" blocks.");return placed>0;
