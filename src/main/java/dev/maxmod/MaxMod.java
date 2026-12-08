@@ -76,6 +76,10 @@ public final class MaxMod {
     static final Holder<MobEffect> COOLDOWN_REFRESH = EFFECTS.register("cooldown_refresh",CooldownPotionEffect::new);
     static final Holder<net.minecraft.world.item.alchemy.Potion> COOLDOWN_POTION = POTIONS.register("cooldown", () ->
             new net.minecraft.world.item.alchemy.Potion("cooldown",new net.minecraft.world.effect.MobEffectInstance(COOLDOWN_REFRESH,1)));
+    static final Holder<MobEffect> SPIRITUAL_RESISTANCE_EFFECT=EFFECTS.register("spiritual_resistance",()->new MagicEffect(0x69b9ce));
+    static final Holder<MobEffect> SWIFT_CASTING_EFFECT=EFFECTS.register("swift_casting",()->new MagicEffect(0xe8ba6b));
+    static final Holder<net.minecraft.world.item.alchemy.Potion> SPIRITUAL_RESISTANCE_POTION=POTIONS.register("spiritual_resistance",()->new net.minecraft.world.item.alchemy.Potion("spiritual_resistance",new net.minecraft.world.effect.MobEffectInstance(SPIRITUAL_RESISTANCE_EFFECT,2400)));
+    static final Holder<net.minecraft.world.item.alchemy.Potion> SWIFT_CASTING_POTION=POTIONS.register("swift_casting",()->new net.minecraft.world.item.alchemy.Potion("swift_casting",new net.minecraft.world.effect.MobEffectInstance(SWIFT_CASTING_EFFECT,2400)));
     public static final Holder<MobEffect> LAVA_WALKING =
             EFFECTS.register("lava_walking", () -> new MagicEffect(0xff572d));
     static final Holder<MobEffect> BLACK_FLAME_BURNING = EFFECTS.register("black_flame_burning",
@@ -262,6 +266,13 @@ public final class MaxMod {
             () -> new CursedFingerItem(new Item.Properties()
                     .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("cursed_finger")))
                     .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(.25f).alwaysEdible().build())));
+    static final DeferredBlock<Block> MAGIC_SENSOR=BLOCKS.register("magic_sensor",()->new MagicUtilityBlocks.Sensor(BlockBehaviour.Properties.ofFullCopy(Blocks.SCULK_SENSOR).setId(ResourceKeyForBlock("magic_sensor")).lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?5:0)));
+    static final DeferredBlock<Block> EMPOWERED_TORCH=BLOCKS.register("empowered_torch",()->new MagicUtilityBlocks.EmpoweredTorch(BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH).setId(ResourceKeyForBlock("empowered_torch")).lightLevel(s->15)));
+    static final DeferredBlock<Block> MAGIC_REDSTONE_TORCH=BLOCKS.register("magic_redstone_torch",()->new MagicUtilityBlocks.SignalTorch(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_TORCH).setId(ResourceKeyForBlock("magic_redstone_torch")).lightLevel(s->s.getValue(MagicUtilityBlocks.POWERED)?7:0)));
+    static final DeferredBlock<Block> MANA_INFUSED_FURNACE=BLOCKS.register("mana_infused_furnace",()->new ManaFurnaceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE).setId(ResourceKeyForBlock("mana_infused_furnace"))));
+    static final java.util.function.Supplier<BlockEntityType<ManaFurnaceBlock.Furnace>> MANA_FURNACE_ENTITY=()->(BlockEntityType<ManaFurnaceBlock.Furnace>)MANA_FURNACE_TYPE.get();
+    private static final java.util.function.Supplier<BlockEntityType<?>> MANA_FURNACE_TYPE=BLOCK_ENTITIES.register("mana_infused_furnace",()->new BlockEntityType<>(ManaFurnaceBlock.Furnace::new,MANA_INFUSED_FURNACE.get()));
+    private static net.minecraft.resources.ResourceKey<Block> ResourceKeyForBlock(String id){return net.minecraft.resources.ResourceKey.create(Registries.BLOCK,MaxMod.id(id));}
     static final DeferredBlock<RitualChalkBlock> MAGIC_CHALK = BLOCKS.register("magic_chalk", RitualChalkBlock::new);
     static final java.util.function.Supplier<BlockEntityType<RitualChalkBlock.Mark>> CHALK_MARK =
             BLOCK_ENTITIES.register("chalk_mark", () -> new BlockEntityType<>(RitualChalkBlock.Mark::new, MAGIC_CHALK.get()));
@@ -371,6 +382,9 @@ public final class MaxMod {
         MATERIALS.add(MAGIC_NETHERITE);
         MATERIALS.add(UNSTABLE_NETHERITE);
         MATERIALS.add(MAGIC_IRON);
+        for(DeferredBlock<Block> block:java.util.List.of(MAGIC_SENSOR,EMPOWERED_TORCH,MAGIC_REDSTONE_TORCH,MANA_INFUSED_FURNACE)){
+            CREATIVE_BLOCKS.add(block);ITEMS.registerSimpleBlockItem(block);
+        }
         CREATIVE_BLOCKS.add(MANA_ORE);
         ITEMS.registerSimpleBlockItem(MANA_ORE);
         CREATIVE_BLOCKS.add(PALE_SAND);
