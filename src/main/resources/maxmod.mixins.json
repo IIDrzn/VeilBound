@@ -24,7 +24,8 @@
     "BetterCombatFormProfileMixin",
     "MagicSmithingMixin",
     "EnhancedMiningMixin",
-    "ManaFurnaceSpeedMixin"
+    "ManaFurnaceSpeedMixin",
+    "EnhancedHoeMixin"
   ],
   "client": [
     "ClientInputAccessor",
