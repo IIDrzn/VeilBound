@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "maxmod:block/magic_redstone_torch"
+    },
+    "powered=true": {
+      "model": "maxmod:block/magic_redstone_torch_on"
+    }
+  }
+}
