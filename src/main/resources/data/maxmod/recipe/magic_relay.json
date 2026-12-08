@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "RSR",
+    " M "
+  ],
+  "key": {
+    "M": "maxmod:mana_gem",
+    "R": "minecraft:redstone",
+    "S": "maxmod:magic_sensor"
+  },
+  "result": {
+    "id": "maxmod:magic_relay"
+  }
+}

@@ -92,7 +92,7 @@ public final class SurvivalUtilityBlocks {
                     BlockState soil=l.getBlockState(at);
                     if(!soil.is(net.minecraft.world.level.block.Blocks.FARMLAND))continue;
                     if(CurtainVeils.noMagic(l,net.minecraft.world.phys.Vec3.atCenterOf(at)))continue;
-                    var moisture=net.minecraft.world.level.block.FarmBlock.MOISTURE;
+                    var moisture=BlockStateProperties.MOISTURE;
                     if(soil.getValue(moisture)<7)l.setBlock(at,soil.setValue(moisture,7),Block.UPDATE_CLIENTS);
                 }
             }

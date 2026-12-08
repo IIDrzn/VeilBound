@@ -1,0 +1,47 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "maxmod:block/irrigation_seal",
+    "seal": "maxmod:block/irrigation_seal"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#seal",
+          "light_emission": 3
+        },
+        "south": {
+          "texture": "#seal",
+          "light_emission": 3
+        },
+        "east": {
+          "texture": "#seal",
+          "light_emission": 3
+        },
+        "west": {
+          "texture": "#seal",
+          "light_emission": 3
+        },
+        "up": {
+          "texture": "#seal",
+          "light_emission": 3
+        },
+        "down": {
+          "texture": "#seal",
+          "light_emission": 3
+        }
+      }
+    }
+  ]
+}

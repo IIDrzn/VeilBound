@@ -1,0 +1,80 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "maxmod:block/magic_relay_on",
+    "side": "maxmod:block/magic_relay_on",
+    "core": "maxmod:block/relay_core_on"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        16,
+        5
+      ],
+      "to": [
+        11,
+        16.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#core",
+          "light_emission": 12
+        },
+        "south": {
+          "texture": "#core",
+          "light_emission": 12
+        },
+        "east": {
+          "texture": "#core",
+          "light_emission": 12
+        },
+        "west": {
+          "texture": "#core",
+          "light_emission": 12
+        },
+        "up": {
+          "texture": "#core",
+          "light_emission": 12
+        },
+        "down": {
+          "texture": "#core",
+          "light_emission": 12
+        }
+      }
+    }
+  ]
+}

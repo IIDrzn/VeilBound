@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "PMP",
+    " C "
+  ],
+  "key": {
+    "W": "maxmod:water_gem",
+    "P": "minecraft:paper",
+    "M": "maxmod:mana_gem",
+    "C": "maxmod:magic_chalk"
+  },
+  "result": {
+    "id": "maxmod:irrigation_seal"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "MLM",
+    " B "
+  ],
+  "key": {
+    "G": "maxmod:earth_gem",
+    "M": "maxmod:mana_gem",
+    "L": "minecraft:lantern",
+    "B": "minecraft:bone_meal"
+  },
+  "result": {
+    "id": "maxmod:growth_lantern"
+  }
+}

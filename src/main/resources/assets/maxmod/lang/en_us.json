@@ -541,7 +541,7 @@
   "message.maxmod.ritual.waystone_linked": "Waystones linked. Use either seal to travel.",
   "message.maxmod.ritual.waystone_first": "Waystone set. Make a second circle within %s blocks to link it.",
   "message.maxmod.ritual.waystone_combat": "Waystones are unavailable during combat.",
-  "message.maxmod.ritual.waystone_unavailable": "The other waystone is missing, unloaded, or obstructed.",
+  "message.maxmod.ritual.waystone_unavailable": "The other waystone is missing, inaccessible, or obstructed.",
   "message.maxmod.ritual.sentry_alert": "Sentry Seal detected %s near %s, %s, %s.",
   "message.maxmod.ritual.sentry_range": "Sentry Seal range set to %s blocks.",
   "message.maxmod.curse.bound": "Shrine awakened. Equip a Shrine technique to use it; drawbacks apply only while equipped.",
@@ -646,9 +646,9 @@
   "ritual.maxmod.sentry.offering": "Drop an Amethyst Shard to place a ward that alerts you to hostile mobs.",
   "ritual.maxmod.waystone.title": "Waystone Pair",
   "ritual.maxmod.waystone.hint": "Two offerings that help you navigate can bring you together.",
-  "ritual.maxmod.waystone.offering": "Drop a Compass in each of two rings to link the seals for short-range travel.",
+  "ritual.maxmod.waystone.offering": "Drop a Compass in each of two rings within 1,024 blocks to link the seals for travel.",
   "screen.maxmod.journal.sentry_advanced": "Sneak-use your seal with an empty hand to adjust its range.",
-  "screen.maxmod.journal.waystone_advanced": "You can link new seals up to 192 blocks apart.",
+  "screen.maxmod.journal.waystone_advanced": "Ritual Masters can link new seals up to 1,536 blocks apart.",
   "ritual.maxmod.holy_water.title": "Holy Water",
   "ritual.maxmod.holy_water.hint": "A small drink can wash away a curse.",
   "ritual.maxmod.holy_water.offering": "Drop a plain Water Bottle and drink the resulting Holy Water to remove an active curse.",
@@ -951,5 +951,8 @@
   "item.maxmod.wall_placement_spell": "Wall Placement",
   "item.maxmod.floor_placement_spell": "Floor Placement",
   "item.maxmod.pillar_raise_spell": "Pillar Raise",
-  "item.maxmod.construction_fill_spell": "Fill / Hollow Fill"
+  "item.maxmod.construction_fill_spell": "Fill / Hollow Fill",
+  "block.maxmod.irrigation_seal": "Irrigation Seal",
+  "block.maxmod.growth_lantern": "Growth Lantern",
+  "block.maxmod.magic_relay": "Magic Relay"
 }
