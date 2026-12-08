@@ -983,6 +983,17 @@ final class MagicCasting {
         }
     }
 
+    /** Survival consumable: clear recovery timers without cancelling active casts or forms. */
+    static void potionCooldowns(ServerPlayer player){
+        BankaiRelics.resetRecoveryOnly(player);
+        CombatControls.resetDodgeRecovery(player);
+        Spellbook.domainCooldown(player,Spell.INFINITE_VOID,0);
+        Spellbook.domainCooldown(player,Spell.SHRINE_DOMAIN,0);
+        Session session=SESSIONS.get(player);
+        if(session!=null&&session.level==player.level())Arrays.fill(session.readyAt,0);
+        for(Spell spell:Spell.values())if(!spell.retired()&&spell!=Spell.HEIAN_ERA)sendCooldown(player,spell,0);
+        HeianSupreme.sync(player);
+    }
     static void resetCooldowns(ServerPlayer player) {
         BankaiRelics.resetCooldowns(player);
         Spellbook.domainCooldown(player, Spell.INFINITE_VOID, 0);
