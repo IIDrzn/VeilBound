@@ -66,6 +66,7 @@ final class CombatControls {
             PacketDistributor.sendToPlayer(viewer,new MagicNetwork.GuardState(p.getId(),(int)Math.max(0,s.guardUntil-p.level().getGameTime())));
         }
     }
+    static void resetDodgeRecovery(ServerPlayer p){state(p).readyAt=0;}
     static boolean castingDodge(ServerPlayer p){
         State s=STATES.get(p);return s!=null&&s.level==p.level()&&s.casting;
     }
@@ -127,7 +128,7 @@ final class CombatControls {
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
                     p.teleportTo(end.x,end.y,end.z);
-                    s.readyAt=now+20;s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
+                    s.readyAt=now+EquipmentEnchantments.dodge(p,20);s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
                 }
             }
             case RELEASE -> {}
@@ -151,7 +152,7 @@ final class CombatControls {
     static void airPursuitUsed(ServerPlayer p){
         State s=state(p);long now=p.level().getGameTime();
         s.lastDodge=now;s.guardUntil=0;
-        Spell spell=selected(p);int ticks=spell==null?20:Spellbook.cooldown(p,spell);
+        Spell spell=selected(p);int ticks=spell==null?EquipmentEnchantments.dodge(p,20):Spellbook.cooldown(p,spell);
         if(spell!=null){MagicCasting.recover(p,spell,ticks);Spellbook.practice(p,spell);}
         s.readyAt=now+(Spellbook.noCooldowns(p)?0:spell==null?ticks:5);
         s.dodgeSuccess=now;
