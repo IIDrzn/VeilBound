@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
 public final class RitualJournalScreen extends MatrixScreen {
-    private static final RitualDiscovery[] ENTRIES = RitualDiscovery.values();
+    private static final RitualDiscovery[] ENTRIES = java.util.Arrays.stream(RitualDiscovery.values()).filter(entry -> entry != RitualDiscovery.HOLY_WATER).toArray(RitualDiscovery[]::new);
     private int page, left, top, panelWidth;
     private Button back, next;
 
@@ -68,7 +68,7 @@ public final class RitualJournalScreen extends MatrixScreen {
             lineY += 11;
         }
         var count = Component.translatable("screen.maxmod.journal.count", page + 1,
-                ENTRIES.length, Integer.bitCount(discoveries));
+                ENTRIES.length, Integer.bitCount(discoveries & ~(1 << RitualDiscovery.HOLY_WATER.ordinal())));
         graphics.text(font, count, left + (panelWidth - font.width(count)) / 2, top + 130, MUTED, false);
     }
 }
