@@ -27,6 +27,13 @@ The overhaul must preserve Veilbound's core design philosophies:
 - Evolutions that expand existing mechanics.
 - Awakenings that significantly alter ability functionality and visual presentation.
 - Compatibility with existing Minecraft worlds and player progression.
+- Fluidity over rigidity: continuous, interruptible, naturally blended movement, casting and combat.
+- Visual fidelity: recognizable silhouettes, materials, articulation and choreography, not generic substitutes.
+- Gameplay and visual synchronization: animation, visible contact, range, hit timing, cancellation and recovery reflect authoritative mechanics.
+- Quality over quantity: prioritize complete, polished existing systems over additional unfinished content.
+- Immersion over interface: communicate abilities through visuals, animation and sound; avoid intrusive move and transformation titles.
+
+These five additions are approved 2026-12-08. The Core Philosophy Audit remediation roadmap is the current highest development priority; see `../status/CORE_PHILOSOPHY_AUDIT.md`.
 
 This is an overhaul of the existing mod, not a complete reconstruction.
 
