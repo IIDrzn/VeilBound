@@ -147,8 +147,8 @@ final class MeleeTechniques {
             }
             case METEOR_COMBINATION -> {
                 if(!valid(p,t,4.5)){cancel(p);return;}
-                if(age==6||age==14){MagicNetwork.effect(p,MagicNetwork.Effect.FIST_PULSE,eye,at,1);hit(p,m.spell,t,5,"light");}
-                if(age>=24)finish(p,m,12,MagicNetwork.Effect.KI_FLARE);
+                if(age==6||age==17){MagicNetwork.effect(p,MagicNetwork.Effect.FIST_PULSE,eye,at,1);hit(p,m.spell,t,5,"light");}
+                if(age>=28)finish(p,m,12,MagicNetwork.Effect.KI_FLARE);
             }
             case FLAME_FIST -> {
                 if(age>=16){if(valid(p,t,4))finish(p,m,14,MagicNetwork.Effect.FIRE_PALM_RING);else cancel(p);}

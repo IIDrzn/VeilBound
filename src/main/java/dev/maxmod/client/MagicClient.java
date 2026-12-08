@@ -140,7 +140,7 @@ public final class MagicClient {
     public record Pose(Spell spell, long start, MagicNetwork.CastPhase phase) {
         int duration() {
             if(phase==MagicNetwork.CastPhase.CHARGE){
-                switch(spell){case KAGUNE_IMPALE:return 60;case POINT_BLANK_CERO:return 38;case FLAME_FIST:return 22;case METEOR_COMBINATION:return 30;case FLASH_STEP_ASSAULT:return 22;default:break;}
+                switch(spell){case KAGUNE_IMPALE:return 60;case POINT_BLANK_CERO:return 38;case FLAME_FIST:return 22;case METEOR_COMBINATION:return 34;case FLASH_STEP_ASSAULT:return 22;default:break;}
             }
             if (phase == MagicNetwork.CastPhase.CHARGE || phase == MagicNetwork.CastPhase.CHANNEL) return Integer.MAX_VALUE;
             return switch (spell) {

@@ -75,13 +75,25 @@ abstract class GuardHandMixin {
         if(player.isInvisible()||player.isUsingItem()||player.isFallFlying()||player.isPassenger()
                 ||!player.getMainHandItem().isEmpty()||MagicClient.clashPose(player.getId())!=null
                 ||MagicClient.pose(player.getId())!=null||MagicClient.dodge(player.getId(),partial)!=0)strike=null;
-        float show=Math.max(w,strike==null?0:strike.weight());
+        var cast=MagicClient.pose(player.getId());
+        boolean cero=cast!=null&&cast.spell()==dev.maxmod.Spell.POINT_BLANK_CERO
+                &&!player.isInvisible()&&!player.isUsingItem()&&!player.isPassenger()&&!player.isFallFlying()
+                &&(cast.phase()==dev.maxmod.MagicNetwork.CastPhase.CHARGE||cast.phase()==dev.maxmod.MagicNetwork.CastPhase.RELEASE);
+        float age=cero?player.level().getGameTime()-cast.start()+partial:0;
+        float castWeight=cero?(cast.phase()==dev.maxmod.MagicNetwork.CastPhase.CHARGE?Math.clamp(age/5f,0,1):Math.clamp(1-age/10f,0,1)):0;
+        float show=Math.max(castWeight,Math.max(w,strike==null?0:strike.weight()));
         if(show<=0||!player.getOffhandItem().isEmpty())return;
         HumanoidArm arm=player.getMainArm()==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT;
         pose.pushPose();
         pose.translate(0,-1.35*(1-show),0);
         if(w>0)veilBound$guardTransform(pose,arm,true,w);
         if(strike!=null)dev.maxmod.client.FightingStylePose.hand(pose,strike,false,arm,1-w);
+        if(cero){
+            float side=arm==HumanoidArm.RIGHT?1:-1;
+            pose.translate(-side*.16*castWeight,.24*castWeight,-.14*castWeight);
+            pose.mulPose(Axis.YP.rotationDegrees(-side*15*castWeight));
+            pose.mulPose(Axis.XP.rotationDegrees(-18*castWeight));
+        }
         renderPlayerArm(pose,collector,light,0,0,arm);
         pose.popPose();
     }

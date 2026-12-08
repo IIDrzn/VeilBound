@@ -487,11 +487,11 @@ abstract class HumanoidModelMixin {
                 head.xRot = Mth.lerp(blend, head.xRot, released ? .08f : -.26f);
             }
             case METEOR_COMBINATION -> {
-                // Two alternating hits at ticks 6 and 14, then a rising power strike at 24.
-                float a=charging?elapsed:24+elapsed;
-                float first=Math.max(0,1-Math.abs(a-6)/5),second=Math.max(0,1-Math.abs(a-14)/5);
-                float last=Math.max(0,1-Math.abs(a-24)/7);
-                float coil=Mth.clamp((a-17)/4,0,1)*(1-last);
+                // Alternate at ticks 6 and 17; final contact at 28. Leave time for native damage recovery.
+                float a=charging?elapsed:28+elapsed;
+                float first=Math.max(0,1-Math.abs(a-6)/5),second=Math.max(0,1-Math.abs(a-17)/5);
+                float last=Math.max(0,1-Math.abs(a-28)/7);
+                float coil=Mth.clamp((a-20)/4,0,1)*(1-last);
                 main.xRot=Mth.lerp(blend,main.xRot,-.72f-1.0f*first+.85f*coil-1.62f*last);
                 off.xRot=Mth.lerp(blend,off.xRot,-.82f-1.04f*second+.35f*first);
                 main.yRot=Mth.lerp(blend,main.yRot,sign*(.30f*coil-.32f*first-.40f*last));
