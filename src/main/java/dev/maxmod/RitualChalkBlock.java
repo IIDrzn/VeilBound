@@ -102,8 +102,18 @@ final class RitualChalkBlock extends BaseEntityBlock implements LiquidBlockConta
     }
 
     @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,
+            net.minecraft.world.entity.player.Player player,net.minecraft.world.phys.BlockHitResult hit){
+        if(!player.getMainHandItem().isEmpty())return net.minecraft.world.InteractionResult.PASS;
+        if(level.isClientSide())return net.minecraft.world.InteractionResult.SUCCESS;
+        if(player instanceof ServerPlayer server&&server.mayBuild()&&!server.isSpectator())ChalkRitual.activate(server,pos);
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos corner, RandomSource random) {
         refreshVisual(level,corner);
+        if(level.getBlockEntity(corner) instanceof Mark mark&&mark.rainUntil>0)RitualEffects.tickCircle(level,corner,mark);
         BlockPos center = corner.offset(1, 0, 1);
         if (!level.hasChunksAt(corner, corner.offset(2, 0, 2))) {
             level.scheduleTick(corner, this, 20);
@@ -117,6 +127,8 @@ final class RitualChalkBlock extends BaseEntityBlock implements LiquidBlockConta
 
     static final class Mark extends BlockEntity {
         UUID owner;
+        long rainUntil, nextRain, nextGrowth;
+        int rainRadius;
 
         Mark(BlockPos pos, BlockState state) { super(MaxMod.CHALK_MARK.get(), pos, state); }
 
@@ -124,12 +136,14 @@ final class RitualChalkBlock extends BaseEntityBlock implements LiquidBlockConta
         protected void saveAdditional(ValueOutput output) {
             super.saveAdditional(output);
             if (owner != null) output.store("owner", UUIDUtil.CODEC, owner);
+            if(rainUntil>0){output.putLong("rain_until",rainUntil);output.putLong("rain_growth",nextGrowth);output.putInt("rain_radius",rainRadius);}
         }
 
         @Override
         protected void loadAdditional(ValueInput input) {
             super.loadAdditional(input);
             owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+            rainUntil=input.getLongOr("rain_until",0);nextGrowth=input.getLongOr("rain_growth",0);rainRadius=Math.clamp(input.getIntOr("rain_radius",7),7,9);
         }
     }
 }

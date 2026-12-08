@@ -61,7 +61,34 @@ final class ChalkRitual {
         return tryCircle(level, center, 1);
     }
 
-    static boolean tryCircle(ServerLevel level, BlockPos center, int radius) {
+    static boolean tryCircle(ServerLevel level,BlockPos center,int radius){
+        return tryCircle(level,center,radius,false);
+    }
+
+    /** Manual activation uses the largest valid owner-matched ring touching the clicked chalk. */
+    static boolean activate(ServerPlayer player,BlockPos mark){
+        var level=player.level();
+        for(int radius=2;radius>=1;radius--){
+            var offsets=radius==1?RING:LARGE_RING;
+            for(BlockPos offset:offsets){
+                BlockPos center=mark.offset(-offset.getX(),0,-offset.getZ());
+                if(!level.hasChunksAt(center.offset(-radius,0,-radius),center.offset(radius,0,radius)))continue;
+                if(!sameCircle(level,offsets.stream().map(center::offset).toList(),player.getUUID()))continue;
+                if(offering(level,player,center,radius)==null){
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Completed transmutation circle. Place a matching offering in its center."),true);
+                }else tryCircle(level,center,radius,true);
+                return true;
+            }
+        }
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Complete a same-owner transmutation circle first."),true);
+        return false;
+    }
+
+    static boolean validLargeCircle(ServerLevel level,BlockPos center,java.util.UUID owner){
+        return owner!=null&&sameCircle(level,LARGE_RING.stream().map(center::offset).toList(),owner);
+    }
+
+    static boolean tryCircle(ServerLevel level, BlockPos center, int radius, boolean manual) {
         var ring = (radius == 1 ? RING : LARGE_RING).stream().map(center::offset).toList();
         if (!(level.getBlockEntity(ring.getFirst()) instanceof RitualChalkBlock.Mark corner) || corner.owner == null)
             return false;
@@ -76,8 +103,29 @@ final class ChalkRitual {
 
         Offering offering = offering(level, owner, center, radius);
         if (offering == null) return true;
+        boolean reusable=offering.effect()==Effect.HARVEST||offering.effect()==Effect.RAIN;
+        if(reusable&&!manual)return true;
         if (!allowed(level, owner, center) || ring.stream().anyMatch(pos -> !allowed(level, owner, pos))) return true;
         if (!sameCircle(level, ring, owner.getUUID()) || !present(level, center, offering)) return true;
+
+        if(reusable){
+            // Reserve the offering first; restore it if no useful transmutation can be performed.
+            if(offering.effect()==Effect.RAIN&&(corner.rainUntil>level.getGameTime()||!RitualEffects.canRain(owner,center))){
+                owner.sendSystemMessage(net.minecraft.network.chat.Component.literal("Raincaller is already active or has no eligible farmland."),true);
+                return true;
+            }
+            if(!level.setBlockAndUpdate(center,Blocks.AIR.defaultBlockState()))return true;
+            boolean success=offering.effect()==Effect.HARVEST?RitualEffects.harvest(owner,center)>0:RitualEffects.rain(owner,center,corner);
+            if(!success){
+                if(level.getBlockState(center).isAir())level.setBlockAndUpdate(center,offering.block());
+                owner.sendSystemMessage(net.minecraft.network.chat.Component.literal("No eligible crops or farmland. Offering preserved."),true);
+                return true;
+            }
+            discovery(offering).record(owner);
+            MagicNetwork.effect(owner,MagicNetwork.Effect.TRANSMUTATION_CIRCLE,at.add(0,.06,0),at.add(0,1,0),radius+.35f);
+            level.playSound(null,center,SoundEvents.AMETHYST_BLOCK_RESONATE,SoundSource.BLOCKS,1.1f,.85f);
+            return true; // Perimeter remains available for the next offering.
+        }
 
         ItemEntity result = null;
         if (offering.effect() == Effect.SCROLL || offering.effect() == Effect.HOLY_WATER) {
@@ -106,11 +154,6 @@ final class ChalkRitual {
             if (offering.item().getItem().isEmpty()) offering.item().discard();
         }
         for (BlockPos mark : ring) level.removeBlock(mark, false);
-        switch (offering.effect()) {
-            case HARVEST -> RitualEffects.harvest(owner, center);
-            case RAIN -> RitualEffects.rain(owner, center);
-            default -> { }
-        }
         discovery(offering).record(owner);
         MagicNetwork.effect(owner, MagicNetwork.Effect.RITUAL_FLASH, at.add(0, .15, 0), at.add(0, 9, 0));
         level.playSound(null, center, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, .9f, 1.12f);

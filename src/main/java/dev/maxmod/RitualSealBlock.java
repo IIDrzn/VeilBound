@@ -114,7 +114,7 @@ final class RitualSealBlock extends BaseEntityBlock {
             return false;
         }
         seal.owner = owner.getUUID();
-        if (waystone) owner.sendSystemMessage(Component.literal("Waystone created. Sneak-use a compass on two seals to connect them."),true);
+        if (waystone) owner.sendSystemMessage(Component.literal("Waystone created. Use a compass on two seals to connect them."),true);
         else level.scheduleTick(pos, block, 10);
         seal.setChanged();
         return true;
@@ -141,7 +141,7 @@ final class RitualSealBlock extends BaseEntityBlock {
         BlockPos previous=data.contains(key)?BlockPos.of(data.getLongOr(key,0)):null;
         if(previous==null){
             data.putLong(key,pos.asLong());
-            owner.sendSystemMessage(Component.literal("Selected "+label(seal)+". Sneak-use a compass on another waystone to connect or disconnect."),true);
+            owner.sendSystemMessage(Component.literal("Selected "+label(seal)+". Use a compass on another waystone to connect or disconnect."),true);
         }else if(previous.equals(pos)){
             data.remove(key);
             owner.sendSystemMessage(Component.literal("Waystone selection cleared."),true);
@@ -221,11 +221,11 @@ final class RitualSealBlock extends BaseEntityBlock {
             if(state.getValue(COLOR)!=color&&owner.level().setBlock(pos,state.setValue(COLOR,color),Block.UPDATE_ALL)){
                 if(!owner.getAbilities().instabuild)held.shrink(1);
             }
-            owner.sendSystemMessage(Component.literal("Waystone color: "+DYES.get(color).getDescription().getString()),true);
+            owner.sendSystemMessage(Component.literal("Waystone color changed."),true);
             return InteractionResult.SUCCESS;
         }
         if(held.is(net.minecraft.world.item.Items.COMPASS)){
-            if(owner.isShiftKeyDown())connect(owner,seal);else showDestination(owner,seal);
+            connect(owner,seal);
             return InteractionResult.SUCCESS;
         }
         if(!held.isEmpty())return InteractionResult.PASS;
