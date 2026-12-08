@@ -376,6 +376,9 @@ final class AccessoryEffects {
         if (source.getEntity() == player || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (source.typeHolder().unwrapKey().filter(key -> key.identifier().getNamespace().equals(MaxMod.ID)).isEmpty()) return;
         int resistance = AccessoryRolls.total(player, AccessoryRolls.Stat.SPIRITUAL_RESISTANCE);
-        if (resistance > 0) event.setAmount(event.getAmount() * (1f - resistance / 100f));
+        if(player.hasEffect(MaxMod.SPIRITUAL_RESISTANCE_EFFECT)) resistance+=15+10*player.getEffect(MaxMod.SPIRITUAL_RESISTANCE_EFFECT).getAmplifier();
+        float protection=EquipmentEnchantments.spiritualProtection(player)/100f;
+        float mitigation=1-(1-Math.min(.70f,resistance/100f))*(1-protection);
+        if(mitigation>0)event.setAmount(event.getAmount()*(1-Math.min(.80f,mitigation)));
     }
 }
