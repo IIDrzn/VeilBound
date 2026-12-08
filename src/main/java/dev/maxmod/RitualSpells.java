@@ -58,67 +58,52 @@ final class RitualSpells {
     static boolean cast(ServerPlayer player, Spell spell, boolean alternate) {
         return switch (spell) {
             case LAVA_SUMMON -> fill(player, true);
-            case WATER_SUMMON -> PrimordialTide.profile(player) == PrimordialTide.Profile.ORDINARY ? fill(player, false) : fillInventory(player);
+            case WATER_SUMMON -> fill(player, false);
             case GUIDING_LIGHT -> light(player);
             case TILL_THE_WORLD -> alternate ? startField(player) : tillTarget(player);
             default -> false;
         };
     }
 
-    private static boolean fillInventory(ServerPlayer player) {
-        var inventory = player.getInventory();
-        var filled = new java.util.ArrayList<ItemStack>();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack empty = inventory.getItem(slot);
-            if (empty.is(Items.BUCKET)) {
-                for (int count = 0; count < empty.getCount(); count++) filled.add(new ItemStack(Items.WATER_BUCKET));
-            } else if (empty.is(Items.GLASS_BOTTLE)) {
-                for (int count = 0; count < empty.getCount(); count++) {
-                    ItemStack water = new ItemStack(Items.POTION);
-                    water.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
-                            new net.minecraft.world.item.alchemy.PotionContents(net.minecraft.world.item.alchemy.Potions.WATER));
-                    filled.add(water);
-                }
-            } else continue;
-            inventory.setItem(slot, ItemStack.EMPTY);
-        }
-        if (filled.isEmpty()) {
-            player.sendSystemMessage(Component.literal("Carry empty buckets or glass bottles."), true);
-            return false;
-        }
-        filled.forEach(inventory::placeItemBackInInventory);
-        inventory.setChanged();
-        var center = player.getBoundingBox().getCenter();
-        for (int index = 0; index < 4; index++) {
-            double angle = index * Math.PI / 2;
-            MagicNetwork.effect(player, MagicNetwork.Effect.WATER_DRAW,
-                    center.add(Math.cos(angle) * 1.3, .55, Math.sin(angle) * 1.3), center, .9f);
-        }
-        player.level().playSound(null, player.blockPosition(), SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, .7f, 1);
-        return true;
-    }
-
+    // Every output requires a real main-hand container and off-hand feedstock.
     private static boolean fill(ServerPlayer player, boolean lava) {
-        InteractionHand hand;
-        if (player.getMainHandItem().is(Items.BUCKET)) hand = InteractionHand.MAIN_HAND;
-        else if (player.getOffhandItem().is(Items.BUCKET)) hand = InteractionHand.OFF_HAND;
-        else {
-            player.sendSystemMessage(Component.translatable("message.maxmod.ritual.empty_bucket"), true);
+        ItemStack empty = player.getMainHandItem(), material = player.getOffhandItem();
+        if (!empty.is(Items.BUCKET)) {
+            player.sendSystemMessage(Component.literal("Hold an empty bucket in your main hand."), true);
             return false;
         }
-        ItemStack empty = player.getItemInHand(hand);
+        int cost = lava ? (material.is(Items.MAGMA_BLOCK) ? 1 : 0)
+                : material.is(Items.ICE) ? 1 : material.is(Items.SNOW_BLOCK) ? 4 : 0;
+        if (cost == 0 || material.getCount() < cost) {
+            player.sendSystemMessage(Component.literal(lava ? "Off hand: 1 magma block."
+                    : "Off hand: 1 ice or 4 snow blocks."), true);
+            return false;
+        }
         ItemStack filled = new ItemStack(lava ? Items.LAVA_BUCKET : Items.WATER_BUCKET);
-        if (empty.getCount() == 1) player.setItemInHand(hand, filled);
+        if (!player.getAbilities().instabuild) material.shrink(cost);
+        if (empty.getCount() == 1) player.setItemInHand(InteractionHand.MAIN_HAND, filled);
         else {
             empty.shrink(1);
             if (!player.getInventory().add(filled)) player.drop(filled, false);
         }
+        player.getInventory().setChanged();
+        var at = player.position().add(0,.12,0);
+        MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMUTATION_CIRCLE, at, at.add(0,1,0), 1.25f);
         player.level().playSound(null, player.blockPosition(), lava ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL,
                 SoundSource.PLAYERS, .7f, 1);
         return true;
     }
 
     private static boolean light(ServerPlayer player) {
+        ItemStack flame = player.getOffhandItem();
+        if (!flame.is(Items.TORCH) && !flame.is(Items.SOUL_TORCH) && !flame.is(Items.FIRE_CHARGE))
+            flame = player.getMainHandItem();
+        if (!flame.is(Items.TORCH) && !flame.is(Items.SOUL_TORCH) && !flame.is(Items.FIRE_CHARGE)) {
+            player.sendSystemMessage(Component.literal("Guiding Light requires a torch, soul torch or fire charge."), true);
+            return false;
+        }
+        if (!player.getAbilities().instabuild) flame.shrink(1);
+        player.getInventory().setChanged();
         Lantern lantern = new Lantern(player.level());
         LANTERNS.put(player, lantern);
         updateLight(player, lantern);
@@ -181,6 +166,8 @@ final class RitualSpells {
         Vec3 eyes = player.getEyePosition();
         BlockHitResult target = AdvancedMagic.traceBlock(player, eyes, eyes.add(player.getLookAngle().scale(10)));
         if (target.getType() != HitResult.Type.BLOCK || !till(player, target)) return false;
+        Vec3 at = Vec3.atBottomCenterOf(target.getBlockPos()).add(0, 1.04, 0);
+        MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMUTATION_CIRCLE, at, at.add(0,1,0), .7f);
         fieldSound(player.level(), target.getBlockPos());
         Spellbook.practice(player, Spell.TILL_THE_WORLD);
         return true;
@@ -188,7 +175,11 @@ final class RitualSpells {
 
     private static boolean startField(ServerPlayer player) {
         if (!player.mayBuild() || FIELDS.containsKey(player)) return false;
-        FIELDS.put(player, new Field(player));
+        Field field = new Field(player);
+        FIELDS.put(player, field);
+        // The 50x50 square is centered on the integer grid intersection, not the center block.
+        Vec3 at = new Vec3(field.origin.getX(), field.origin.getY() + 1.04, field.origin.getZ());
+        MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMUTATION_CIRCLE, at, at.add(0, 1, 0), 25f);
         fieldSound(player.level(), player.blockPosition());
         return true;
     }
@@ -228,6 +219,8 @@ final class RitualSpells {
         var context = new UseOnContext(level, player, InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE), hit);
         BlockState next = old.getToolModifiedState(context, ItemAbilities.HOE_TILL, false);
         if (next == null || next == old || level.getBlockState(pos) != old) return false;
+        if (NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(level, pos, old, player)).isCanceled()
+                || level.getBlockState(pos) != old) return false;
         if (!level.setBlock(pos, next, Block.UPDATE_ALL)) return false;
         if (old.is(Blocks.ROOTED_DIRT) && next.is(Blocks.DIRT)) Block.popResourceFromFace(level, pos, hit.getDirection(), new ItemStack(Items.HANGING_ROOTS));
         if (level.getRandom().nextInt(8) == 0) {
