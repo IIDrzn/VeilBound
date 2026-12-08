@@ -280,7 +280,8 @@ public enum Spell {
     BLUE_IMPACT("blue_impact",0x408bff,Tier.B,Category.COMBAT,120,"Pull a target into melee range and start a combo."),
     METEOR_COMBINATION("meteor_combination",0xffc676,Tier.B,Category.COMBAT,150,"Deliver a rapid combination ending in knockback."),
     FLAME_FIST("flame_fist",0xff7033,Tier.B,Category.COMBAT,100,"Charge a fist with flame and finish with a burst."),
-    KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Manifest four tendrils at range. Aim to guide the restrained target, then throw it away.");
+    KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Manifest four tendrils at range. Aim to guide the restrained target, then throw it away."),
+    MAGIC_PULSE("magic_pulse",0x85dbff,Tier.D,Category.UTILITY,20,"Emit a harmless magic signal in a nine-by-nine area.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -697,7 +698,7 @@ float damage(
     // Keep old registry IDs for existing worlds; mastery is the acquisition path.
     public boolean masteryOnlyFragment() {
         return FireProgression.automatic(this) || switch(this) {
-            case AIR_WALK, TRI_TORNADO, RAIGO, THUNDER_ASCENSION, ANTITHESIS, REVERSAL_RED -> true;
+            case AIR_WALK, TRI_TORNADO, RAIGO, THUNDER_ASCENSION, ANTITHESIS, REVERSAL_RED, HOLLOW_PURPLE -> true;
             default -> false;
         };
     }
