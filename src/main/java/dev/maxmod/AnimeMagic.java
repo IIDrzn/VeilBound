@@ -443,7 +443,7 @@ final class AnimeMagic {
     }
 
     static void trackMelee(AttackEntityEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity victim)) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity victim)) return;
         if (Spellbook.passiveEnabled(player, Spell.CURSED_ENERGY) && !Fullbring.sealed(player)
                 && !TemporalMagic.frozen(player) && AdvancedMagic.canHit(player, victim)) {
             State state = state(player);

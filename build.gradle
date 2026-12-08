@@ -4,11 +4,28 @@ plugins {
 }
 
 group = 'dev.maxmod'
-version = '0.75.23'
+version = '0.75.24'
 base.archivesName = 'veil-bound-26.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
-// Native Veilbound animations only; no external player animation dependencies.
+// Better Combat is a separate runtime mod, not bundled into the Veilbound JAR.
+// Default development launches include the pinned integration stack.
+// Use -PveilBetterCombat=false for vanilla fallback testing.
+def veilBetterCombat = providers.gradleProperty('veilBetterCombat').map { it.toBoolean() }.getOrElse(true)
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    if (veilBetterCombat) {
+        runtimeOnly('maven.modrinth:5sy6g3kz:5mMhM6lS') { transitive = false }
+        runtimeOnly('maven.modrinth:ha1mEyJS:OQqtEQC6') { transitive = false }
+        runtimeOnly('maven.modrinth:9s6osm5g:zErG1kOw') { transitive = false }
+    }
+}
 
 neoForge {
     version = '26.2.0.95'

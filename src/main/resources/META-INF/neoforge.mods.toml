@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="maxmod"
-version="0.75.0"
+version="0.75.24"
 displayName="Veil Bound"
 description='''Craft spells from elemental gems, master alternate casts, and discover curses and trials across worlds.'''
 
@@ -23,4 +23,11 @@ modId="minecraft"
 type="required"
 versionRange="[26.2]"
 ordering="NONE"
+side="BOTH"
+
+[[dependencies.maxmod]]
+modId="bettercombat"
+type="optional"
+versionRange="[3.2.2,)"
+ordering="AFTER"
 side="BOTH"
