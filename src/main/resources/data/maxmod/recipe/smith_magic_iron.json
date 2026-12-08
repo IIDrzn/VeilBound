@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smithing_transform",
+  "base": "#maxmod:magic_smithing_equipment",
+  "addition": "maxmod:magic_iron",
+  "result": {
+    "id": "minecraft:iron_sword"
+  }
+}
