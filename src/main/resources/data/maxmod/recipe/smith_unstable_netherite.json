@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smithing_transform",
+  "base": "#maxmod:magic_smithing_eligible",
+  "addition": "maxmod:unstable_netherite",
+  "result": {
+    "id": "minecraft:iron_sword"
+  }
+}
