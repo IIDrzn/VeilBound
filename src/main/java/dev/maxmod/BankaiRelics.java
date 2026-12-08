@@ -136,7 +136,7 @@ public final class BankaiRelics {
         for(Kind kind:Kind.values()) for(String key:new String[]{"","_strike","_sweep","_beam","_blade","_ryusenka","_dragon","_pillars"})
             data(player).remove("bankai_ready_"+kind.id+key);
     }
-    static void clear(ServerPlayer player) { end(player); SHOTS.remove(player); SENBON_ACTIVE.remove(player); }
+    static void clear(ServerPlayer player) { end(player); SHOTS.remove(player); if(SENBON_ACTIVE.remove(player)!=null) form(player,Kind.SENBONZAKURA,0); }
     static boolean busy(ServerPlayer player) { return PENDING.containsKey(player) || SERPENT.containsKey(player); }
     static boolean active(ServerPlayer player) { return ACTIVE.containsKey(player); }
     static void use(ServerPlayer player,Kind kind) {
@@ -155,6 +155,7 @@ public final class BankaiRelics {
         if (kind == Kind.SENBONZAKURA) {
             recover(player,kind,"",Spellbook.cooldown(player,Spell.SENBONZAKURA_KAGEYOSHI));
             SENBON_ACTIVE.put(player,now(player)+100);
+            form(player,kind,100);
             AnimeMagic.release(player,Spell.SENBONZAKURA_KAGEYOSHI,false);
             MagicCasting.playPose(player,Spell.SENBONZAKURA_KAGEYOSHI,MagicNetwork.CastPhase.RELEASE);
         } else if (kind == Kind.RAIKOBEN) {
@@ -361,6 +362,13 @@ public final class BankaiRelics {
             if(active.level()!=player.level()||held(player)!=active.kind()||tick>=active.ends()||!compatible(player)) end(player);
             else if(tick%5==0) form(player,active.kind(),(int)(active.ends()-tick));
         }
+        Long senbonEnd=SENBON_ACTIVE.get(player);
+        if(senbonEnd!=null){
+            long remaining=senbonEnd-now(player);
+            if(remaining<=0||!player.isAlive()||player.isSpectator()){
+                SENBON_ACTIVE.remove(player);form(player,Kind.SENBONZAKURA,0);
+            }else if(tick%5==0) form(player,Kind.SENBONZAKURA,(int)remaining);
+        }
         Pending pending=PENDING.get(player);
         if(pending==null) return;
         if(pending.level()!=player.level()||held(player)!=pending.kind()||!compatible(player)||pending.kind().sustained()&&!ACTIVE.containsKey(player)) {
@@ -479,12 +487,13 @@ public final class BankaiRelics {
         abilities.setFlyingSpeed(data(player).getFloatOr("bankai_old_flyspeed",.05f)); player.onUpdateAbilities();
     }
     private static void form(ServerPlayer player,Kind kind,int ticks) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,new Form(player.getId(),kind.ordinal(),ticks));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,new Form(player.getId(),kind.ordinal(),ticks,kind==Kind.HYORINMARU&&ticks>0&&player.getAbilities().flying));
     }
-    public record Form(int entity,int kind,int ticks) implements CustomPacketPayload {
+    public record Form(int entity,int kind,int ticks,boolean flying) implements CustomPacketPayload {
+        public Form(int entity,int kind,int ticks){this(entity,kind,ticks,false);}
         static final Type<Form> TYPE=new Type<>(MaxMod.id("bankai_relic_form"));
-        static final StreamCodec<RegistryFriendlyByteBuf,Form> CODEC=StreamCodec.of((b,v)->b.writeVarInt(v.entity).writeVarInt(v.kind).writeVarInt(v.ticks),
-                b->new Form(b.readVarInt(),b.readVarInt(),b.readVarInt()));
+        static final StreamCodec<RegistryFriendlyByteBuf,Form> CODEC=StreamCodec.of((b,v)->b.writeVarInt(v.entity).writeVarInt(v.kind).writeVarInt(v.ticks).writeBoolean(v.flying),
+                b->new Form(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean()));
         @Override public Type<Form> type(){return TYPE;}
     }
     static void register(PayloadRegistrar registrar) {
