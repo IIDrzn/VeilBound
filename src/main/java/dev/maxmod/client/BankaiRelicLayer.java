@@ -140,7 +140,8 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         if (!gold) stack.mulPose(rotation.conjugate());
         collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,0,light);
-            if(form!=null&&form.kind()==BankaiRelics.Kind.ZABIMARU) serpent(out,age,action,elapsed,aim,root);
+            if(form!=null&&form.kind()==BankaiRelics.Kind.ZABIMARU) serpent(out,age,action,elapsed,aim,root,
+                    state.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?-1:1);
             else if(gold) gold(out,action,elapsed);
             else if(form!=null&&form.kind()==BankaiRelics.Kind.HYORINMARU) iceBlade(out,action,elapsed,aim);
         });stack.popPose();
@@ -172,7 +173,7 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
             var out=new SpellSurfaces.Writer(pose,vertices,0,light);
             switch(kind){
                 case RAIKOBEN -> gold(out,new Action(cast<=61?3:5,0,cast<=61?60:14,Vec3.ZERO,0),cast<=61?cast:cast-61);
-                case ZABIMARU -> serpent(out,age,new Action(0,0,22,aim,0),cast<=26?cast*8f/26:8+cast-26,aim,root);
+                case ZABIMARU -> serpent(out,age,new Action(0,0,22,aim,0),cast<=26?cast*8f/26:8+cast-26,aim,root,-1);
                 case HYORINMARU -> iceBlade(out,new Action(4,0,39,aim,0),cast,aim);
                 case SENBONZAKURA -> {
                     for(int i=0;i<18;i++){
@@ -187,10 +188,13 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
     private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     private static Vec3 idle(double t,float age){
         // Open forward/outward arc, never a full self-crossing coil around the avatar.
-        return new Vec3(-1.10*Math.sin(t*Math.PI*.85),-2.15*t-.38*Math.sin(t*Math.PI),
+        // Leave the hand forward first, then rise; the neck should never fold
+        // back up through the upper arm during its idle pose.
+        double rise=t*smooth(t/.23);
+        return new Vec3(-1.10*Math.sin(t*Math.PI*.85),-2.15*rise-.38*Math.sin(rise*Math.PI),
                 -2.8*t+.12*Math.sin(age*.16+t*8)*t);
     }
-    private static void serpent(SpellSurfaces.Writer out,float age,Action action,float elapsed,Vec3 aim,Vec3 root){
+    private static void serpent(SpellSurfaces.Writer out,float age,Action action,float elapsed,Vec3 aim,Vec3 root,int handSide){
         int mode=action==null?-1:action.mode();
         double extension=mode==0?smooth(elapsed/8)*smooth((22-elapsed)/14):mode==2?smooth(elapsed/7)*smooth((action.duration()-elapsed)/15):0;
         double sweep=mode==1?smooth(elapsed/4)*smooth((28-elapsed)/6):0;
@@ -206,8 +210,9 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         Vec3[] points=new Vec3[count+1];points[0]=Vec3.ZERO;
         for(int i=1;i<=count;i++){
             double t=i/(double)count;
-            double handed=root.x<0?1:-1;
-            Vec3 point=idle(t,age);point=new Vec3(point.x*handed,point.y,point.z);
+            // Use the actual wielding arm, not the animated wrist position:
+            // a crossed-arm pose must not flip the whole serpent to the other side.
+            Vec3 point=idle(t,age);point=new Vec3(-point.x*handSide,point.y,point.z);
             if(extension>0){
                 Vec3 endpoint=aim.subtract(aim.normalize().scale(Math.min(1.05,aim.length()*.35)));
                 Vec3 path=endpoint.scale(t).add(Math.sin(t*Math.PI)*.45,-Math.sin(t*Math.PI)*.85,Math.sin(t*Math.PI)*.20);
@@ -219,9 +224,20 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
                 Vec3 path=center.scale(t).add(radial.scale(Math.max(.2,radius-.9)*smooth(t))).add(0,-.20*Math.sin(t*Math.PI),0);
                 point=point.lerp(path,sweep);
             }
-            double side=root.x<0?-1:1;
-            double clear=.30*Math.sin(Math.PI*Math.min(1,t*2.4));
-            point=point.add(side*clear,0,-clear*.85);
+            // Keep the handle at the actual wrist. Lead the proximal links
+            // outward and forward before the attack curve takes over.
+            double lead=smooth(t/.12)*(1-smooth((t-.12)/.32));
+            point=point.add(handSide*.43*lead,0,-.53*lead);
+            // The normal and slim player shoulders share this conservative
+            // model-space envelope. Apply extra clearance only near the
+            // proximal curve so the distal attack target is preserved.
+            Vec3 at=root.add(point);
+            double nearY=smooth((.52-Math.abs(at.y-.16))/.24);
+            double nearZ=smooth((.53-Math.abs(at.z))/.25);
+            double nearRoot=1-smooth((t-.25)/.30);
+            double clearance=nearY*nearZ*nearRoot*smooth(t/.12);
+            double outward=Math.max(0,.67-handSide*at.x);
+            point=point.add(handSide*outward*clearance,0,-.18*clearance);
             points[i]=point;
         }
         for(int i=1;i<=count;i++){
@@ -283,9 +299,14 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
         }
     }
     private static void mantle(SpellSurfaces.Writer out){
+        // Torso-space rear collar: +Z is behind the wearer. The old roots at
+        // Z=-.04 sat inside the shoulder/sleeve volume. Keep the roots narrow
+        // and behind the jacket; flare outward only as the fur moves rearward.
         for(int sign:new int[]{-1,1})for(int i=0;i<7;i++){
-            Vec3 a=new Vec3(sign*(.12+.065*i),.04+.025*(i%2),-.04);
-            QuincyBowLayer.segment(out,a,a.add(sign*.13,.15+.04*(i%3),.16),.13,.025, i%2==0?0xffa92b3f:0xff7c202e);
+            double t=i/6.0;
+            Vec3 a=new Vec3(sign*(.08+.25*t),.045+.035*(i%2),.27+.055*t);
+            Vec3 b=a.add(sign*(.035+.12*t),.12+.055*(i%3),.23+.05*t);
+            QuincyBowLayer.segment(out,a,b,.095-.015*t,.018,i%2==0?0xffa92b3f:0xff7c202e);
         }
     }
     private static void gold(SpellSurfaces.Writer out,Action a,float elapsed){
