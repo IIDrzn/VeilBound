@@ -245,6 +245,9 @@ public final class MaxMod {
             () -> BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
     static final DeferredItem<Item> MANA_GEM = ITEMS.registerSimpleItem("mana_gem");
     static final DeferredItem<Item> SOUL_STEEL = ITEMS.registerSimpleItem("soul_steel");
+    static final DeferredItem<Item> MAGIC_NETHERITE = ITEMS.registerSimpleItem("magic_netherite");
+    static final DeferredItem<Item> UNSTABLE_NETHERITE = ITEMS.registerSimpleItem("unstable_netherite");
+    static final DeferredItem<Item> MAGIC_IRON = ITEMS.registerSimpleItem("magic_iron");
     static final DeferredItem<GumGumFruitItem> GUM_GUM_FRUIT = ITEMS.register("gum_gum_fruit",
             () -> new GumGumFruitItem(new Item.Properties()
                     .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("gum_gum_fruit")))
@@ -360,6 +363,9 @@ public final class MaxMod {
         MATERIALS.add(STORM_SHARD);
         MATERIALS.add(MANA_GEM);
         MATERIALS.add(SOUL_STEEL);
+        MATERIALS.add(MAGIC_NETHERITE);
+        MATERIALS.add(UNSTABLE_NETHERITE);
+        MATERIALS.add(MAGIC_IRON);
         CREATIVE_BLOCKS.add(MANA_ORE);
         ITEMS.registerSimpleBlockItem(MANA_ORE);
         CREATIVE_BLOCKS.add(PALE_SAND);
