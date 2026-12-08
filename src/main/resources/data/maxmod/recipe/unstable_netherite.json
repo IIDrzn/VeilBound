@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FWE",
+    "LNS",
+    "TVD"
+  ],
+  "key": {
+    "F": "maxmod:fire_gem",
+    "W": "maxmod:water_gem",
+    "E": "maxmod:earth_gem",
+    "L": "maxmod:lava_gem",
+    "N": "minecraft:netherite_ingot",
+    "S": "maxmod:spirit_gem",
+    "T": "maxmod:thunder_gem",
+    "V": "maxmod:wind_gem",
+    "D": "maxmod:wither_gem"
+  },
+  "result": {
+    "id": "maxmod:unstable_netherite"
+  }
+}
