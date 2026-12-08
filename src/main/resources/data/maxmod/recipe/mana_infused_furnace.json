@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "MFM",
+    "MMM"
+  ],
+  "key": {
+    "M": "#maxmod:magic_materials",
+    "F": "minecraft:furnace"
+  },
+  "result": {
+    "id": "maxmod:mana_infused_furnace"
+  }
+}
