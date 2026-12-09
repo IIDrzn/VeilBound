@@ -44,6 +44,7 @@ final class TargetLock {
         }
         LOCKS.put(player, new Lock(player.level(), target.getId(), player.level().getGameTime()));
         PacketDistributor.sendToPlayer(player, new MagicNetwork.LockedTarget(target.getId()));
+        reveal(player,target);
     }
 
     static Vec3 aim(ServerPlayer player, Vec3 origin) {
@@ -59,7 +60,20 @@ final class TargetLock {
             clear(player);
         } else if ((player.level().getGameTime() - lock.acquiredAt()) % 5 == 0 && !player.hasLineOfSight(target)) {
             clear(player);
+        }else if((player.level().getGameTime()-lock.acquiredAt())%10==0)reveal(player,target);
+    }
+
+    private static void reveal(ServerPlayer viewer,LivingEntity entity){
+        if(!(entity instanceof ServerPlayer p)||!BindingVow.has(p,VowKind.REVEALING_HAND)){
+            PacketDistributor.sendToPlayer(viewer,new MagicNetwork.VowReveal(entity.getId(),new int[0]));return;
         }
+        var values=new java.util.ArrayList<Integer>();
+        for(int slot=0;slot<=Spell.SLOT_COUNT;slot++){
+            Spell spell=Spellbook.bound(p,slot);if(spell==null)continue;
+            int remaining=ClosedDomains.isDomain(spell)?Spellbook.domainCooldownRemaining(p,spell):MagicCasting.accessoryCooldownRemaining(p,spell);
+            values.add(spell.ordinal());values.add(remaining);
+        }
+        PacketDistributor.sendToPlayer(viewer,new MagicNetwork.VowReveal(p.getId(),values.stream().mapToInt(Integer::intValue).toArray()));
     }
 
     static LivingEntity target(ServerPlayer player) {
@@ -92,6 +106,7 @@ final class TargetLock {
     static void clear(ServerPlayer player) {
         LOCKS.remove(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.LockedTarget(-1));
+        PacketDistributor.sendToPlayer(player,new MagicNetwork.VowReveal(-1,new int[0]));
     }
 
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {

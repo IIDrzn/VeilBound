@@ -44,6 +44,30 @@ final class BindingVow {
         return StarterQuest.allowed(p)&&p.isAlive()&&!p.isSpectator()&&!Fullbring.sealed(p)&&!TemporalMagic.locked(p)
             &&!UtilityMagic.combatTagged(p)&&!CurtainVeils.noMagic(p);
     }
+    static boolean extraDodge(ServerPlayer p){return has(p,VowKind.UNTOUCHABLE)||Accessories.wearing(p,Accessories.SPEEDSTER);}
+    static int charge(ServerPlayer p,int ticks){return has(p,VowKind.RAPID_CASTING)&&ticks>0?Math.max(1,Math.round(ticks*.8f)):ticks;}
+    static double radius(ServerPlayer p,double value){return value*(has(p,VowKind.FOCUSED_POWER)?.6:has(p,VowKind.WIDESPREAD_DESTRUCTION)?1.5:1);}
+    static int formDuration(ServerPlayer p,int ticks){return has(p,VowKind.SPIRITUAL_DEVOTION)&&ticks>0?Math.round(ticks*1.25f):ticks;}
+    static int formRecovery(ServerPlayer p,int ticks){return has(p,VowKind.SPIRITUAL_DEVOTION)&&ticks>0?Math.round(ticks*1.5f):ticks;}
+    static void damage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e){
+        if(e.isCanceled()||e.getAmount()<=0)return;
+        if(e.getEntity() instanceof ServerPlayer p&&(has(p,VowKind.SHORT_TERM)||has(p,VowKind.GLASS_CANNON)))e.setAmount(e.getAmount()*1.25f);
+        if(e.getSource().getDirectEntity() instanceof ServerPlayer p&&e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)&&has(p,VowKind.UNARMED_RESOLVE)){
+            if(!p.getMainHandItem().isEmpty()||!p.getOffhandItem().isEmpty()){e.setCanceled(true);return;}
+            e.setAmount(e.getAmount()*1.35f);
+        }
+    }
+    static void heal(net.neoforged.neoforge.event.entity.living.LivingHealEvent e){
+        if(e.getEntity() instanceof ServerPlayer p&&has(p,VowKind.LAST_STAND))e.setAmount(e.getAmount()*.75f);
+    }
+    static void shield(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start e){
+        if(e.getEntity() instanceof ServerPlayer p&&has(p,VowKind.UNTOUCHABLE)&&e.getItem().is(net.minecraft.world.item.Items.SHIELD))e.setCanceled(true);
+    }
+    // Fixed UUID selection: approximately 5% of villagers qualify, without rerolling on relog.
+    static void villager(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){
+        if(e.getLevel() instanceof net.minecraft.server.level.ServerLevel&&e.getEntity() instanceof net.minecraft.world.entity.npc.villager.Villager v
+            &&Math.floorMod(v.getUUID().hashCode(),20)==0)v.addTag("veil_severance_merchant");
+    }
     static boolean pending(ServerPlayer p){return !data(p).getStringOr(OFFERS,"").isEmpty();}
     private static int[] offers(ServerPlayer p){
         String raw=data(p).getStringOr(OFFERS,"");if(raw.isEmpty())return new int[0];
@@ -82,7 +106,7 @@ final class BindingVow {
         if(k==null||!k.allows(chosen)||!Spellbook.knows(p,chosen))return;
         var tag=data(p);tag.putString(SPELL_KEY,chosen.id);tag.putString(KIND_KEY,k.name());tag.remove(OFFERS);tag.remove(NONCE);save(p,tag);
         MatrixRecords.event(p,MatrixRecords.Kind.VOW,chosen.id,k.ordinal()+1);
-        MagicCasting.interruptCast(p);MagicCasting.prunePreset(p);Spellbook.sync(p);
+        MagicCasting.interruptCast(p);CombatControls.breakGuard(p);BloodMagic.guard(p,false);MagicCasting.prunePreset(p);Spellbook.sync(p);
         p.sendSystemMessage(Component.literal("Binding Vow accepted: "+k.label),true);
     }
     private static void clearOffers(ServerPlayer p){var tag=data(p);tag.remove(OFFERS);tag.remove(NONCE);save(p,tag);}

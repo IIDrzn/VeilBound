@@ -59,6 +59,9 @@ public final class MagicClient {
     private static int healingSlot = -1;
     private static Spell favored;
     private static dev.maxmod.VowKind vowKind;
+    private static MagicNetwork.VowReveal revealedVow;
+    private static long revealReceived;
+    public static void receive(MagicNetwork.VowReveal value){revealedVow=value;var level=Minecraft.getInstance().level;revealReceived=level==null?0:level.getGameTime();}
     private static long vollstandigUntil;
     private static final java.util.Set<Integer> BLUT_RED = new java.util.HashSet<>();
     private static final java.util.Map<Integer, Long> BLUT_VEINS = new java.util.HashMap<>();
@@ -857,6 +860,7 @@ public final class MagicClient {
     public static float heian(int id){var level=Minecraft.getInstance().level;var f=HEIAN.get(id);return level==null||f==null||level.getGameTime()>=f.until()?0:f.phase();}
     private static void updateLevel(Minecraft game) {
         if (game.level == currentLevel) return;
+        revealedVow=null;
         GUM_STATUS.clear();HEIAN.clear();
         if (game.level == null) {
             starter=new MagicNetwork.StarterStatus(-1,0,false);
@@ -2079,6 +2083,18 @@ public final class MagicClient {
     private static void drawLock(GuiGraphicsExtractor graphics, Minecraft game) {
         LivingEntity target = lockedTarget(game);
         if (target == null) return;
+        if(revealedVow!=null&&revealedVow.entity()==target.getId()&&game.level.getGameTime()-revealReceived<30&&revealedVow.entries().length>0){
+            int[] entries=revealedVow.entries();int left=8,top=28,w=Math.min(172,graphics.guiWidth()/2);
+            graphics.fill(left,top,left+w,top+17+entries.length/2*11,0xc0191525);
+            graphics.text(game.font,"Revealing One's Hand",left+4,top+4,0xffe9c98b,false);
+            for(int i=0;i<entries.length/2;i++){
+                Spell spell=Spell.byIndex(entries[2*i]);if(spell==null)continue;
+                int remaining=Math.max(0,entries[2*i+1]-(int)Math.max(0,game.level.getGameTime()-revealReceived));
+                String cd=remaining==0?"Ready":String.format(java.util.Locale.ROOT,"%.1fs",remaining/20f);
+                graphics.text(game.font,game.font.plainSubstrByWidth(spell.nameText().getString(),w-game.font.width(cd)-12),left+4,top+15+i*11,0xffe0edf9,false);
+                graphics.text(game.font,cd,left+w-4-game.font.width(cd),top+15+i*11,0xffe9c98b,false);
+            }
+        }
         var projected=projectLockTarget(game,target,graphics.guiWidth(),graphics.guiHeight());
         if(projected==null)return;
         int x=projected[0],y=projected[1];

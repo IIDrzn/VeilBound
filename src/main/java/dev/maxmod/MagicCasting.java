@@ -645,7 +645,7 @@ final class MagicCasting {
             case HAKAI, GOD_SPLIT_CUT, BLACK_KAMEHAMEHA, DIVINE_RIFT -> {
                 if(!DivineCombat.canStart(player,spell))return;
                 session.pending=spell; session.startedAt=now;
-                session.releaseAt=now+DivineCombat.windup(player,spell);
+                session.releaseAt=now+BindingVow.charge(player,DivineCombat.windup(player,spell));
                 playPose(player,spell,MagicNetwork.CastPhase.CHARGE);return;
             }
             case SUPER_SAIYAN_ROSE -> {DivineCombat.beginRose(player);return;}
@@ -795,11 +795,11 @@ final class MagicCasting {
     private static boolean ringReserve(ServerPlayer p,Spell spell){
         var s=SESSIONS.get(p);
         return spell!=null&&spell.movementDash()&&s!=null&&s.level==p.level()
-            &&s.dashReserves.contains(spell)&&Accessories.wearing(p,Accessories.SPEEDSTER);
+            &&s.dashReserves.contains(spell)&&BindingVow.extraDodge(p);
     }
     private static void armRing(ServerPlayer p,Session s,Spell spell){
         s.dashReserves.clear();
-        if(!Spellbook.noCooldowns(p)&&Accessories.wearing(p,Accessories.SPEEDSTER))s.dashReserves.add(spell);
+        if(!Spellbook.noCooldowns(p)&&BindingVow.extraDodge(p))s.dashReserves.add(spell);
     }
     static void clearRingReserve(ServerPlayer p){
         var s=SESSIONS.get(p);if(s==null)return;

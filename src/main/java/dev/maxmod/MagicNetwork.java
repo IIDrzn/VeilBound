@@ -88,6 +88,9 @@ public final class MagicNetwork {
         registrar.playToServer(VowChoice.TYPE, VowChoice.CODEC, (choice, context) -> {
             if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) BindingVow.choose(player, choice.kind(), choice.spell());
         });
+        registrar.playToClient(VowReveal.TYPE,VowReveal.CODEC,(reveal,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(reveal);
+        });
         registrar.playToClient(VowOffers.TYPE,VowOffers.CODEC,(offer,context)->{
             if(FMLEnvironment.getDist().isClient())dev.maxmod.client.VowOfferScreen.open(offer);
         });
@@ -443,6 +446,11 @@ public final class MagicNetwork {
         @Override public Type<FormColor> type() { return TYPE; }
     }
 
+    public record VowReveal(int entity,int[] entries) implements CustomPacketPayload {
+        static final Type<VowReveal> TYPE=MagicNetwork.type("vow_reveal");
+        static final StreamCodec<FriendlyByteBuf,VowReveal> CODEC=StreamCodec.of((b,v)->{b.writeVarInt(v.entity);b.writeVarIntArray(v.entries);},b->new VowReveal(b.readVarInt(),b.readVarIntArray(2*(Spell.SLOT_COUNT+1))));
+        @Override public Type<VowReveal> type(){return TYPE;}
+    }
     public record VowOffers(int nonce,int[] entries) implements CustomPacketPayload {
         static final Type<VowOffers> TYPE=MagicNetwork.type("vow_offers");
         static final StreamCodec<FriendlyByteBuf,VowOffers> CODEC=StreamCodec.of((b,v)->{b.writeVarInt(v.nonce);b.writeVarIntArray(v.entries);},b->new VowOffers(b.readVarInt(),b.readVarIntArray(10)));

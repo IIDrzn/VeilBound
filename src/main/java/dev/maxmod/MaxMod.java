@@ -741,6 +741,10 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(FightingStyles::landed);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,CombatFlow::ordinaryHit);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,CombatFlow::incoming);
+        NeoForge.EVENT_BUS.addListener(BindingVow::damage);
+        NeoForge.EVENT_BUS.addListener(BindingVow::heal);
+        NeoForge.EVENT_BUS.addListener(BindingVow::shield);
+        NeoForge.EVENT_BUS.addListener(BindingVow::villager);
         NeoForge.EVENT_BUS.addListener(FightingStyles::logout);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ExpansionMagic::trackMelee);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ExpansionMagic::reinforceMelee);

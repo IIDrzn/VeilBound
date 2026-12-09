@@ -233,6 +233,7 @@ final class BloodMagic {
 
     static void guard(ServerPlayer player, boolean raised) {
         Form form = form(player);
+        if(raised&&BindingVow.has(player,VowKind.UNTOUCHABLE))return;
         if (form == null || raised && (player.isSleeping() || form.level.getGameTime() < form.readyAt)) return;
         if (raised) form.guardUntil = form.level.getGameTime() + GUARD_TIMEOUT;
         if (form.guarding == raised) return;

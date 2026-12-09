@@ -48,7 +48,7 @@ final class CombatControls {
     }
     static boolean guarding(ServerPlayer p){
         State s=STATES.get(p);
-        return s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()&&valid(p)&&!p.isUsingItem();
+        return !BindingVow.has(p,VowKind.UNTOUCHABLE)&&s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()&&valid(p)&&!p.isUsingItem();
     }
     private static void publish(ServerPlayer p,State s,boolean raised){
         s.guardPublished=raised;
@@ -69,11 +69,11 @@ final class CombatControls {
     static void resetDodgeRecovery(ServerPlayer p){State s=state(p);s.readyAt=0;s.basicReserve=false;s.nextBasicInput=0;}
     static void clearRingReserve(ServerPlayer p){state(p).basicReserve=false;MagicCasting.clearRingReserve(p);}
     private static boolean basicReady(ServerPlayer p,State s,long now){
-        return now>=s.nextBasicInput&&(Spellbook.noCooldowns(p)||s.readyAt<=now||s.basicReserve&&Accessories.wearing(p,Accessories.SPEEDSTER));
+        return now>=s.nextBasicInput&&(Spellbook.noCooldowns(p)||s.readyAt<=now||s.basicReserve&&BindingVow.extraDodge(p));
     }
     private static void spendBasic(ServerPlayer p,State s,long now,int ticks){
         if(s.readyAt>now&&!Spellbook.noCooldowns(p))s.basicReserve=false;
-        else{s.readyAt=now+(Spellbook.noCooldowns(p)?0:ticks);s.basicReserve=!Spellbook.noCooldowns(p)&&Accessories.wearing(p,Accessories.SPEEDSTER);}
+        else{s.readyAt=now+(Spellbook.noCooldowns(p)?0:ticks);s.basicReserve=!Spellbook.noCooldowns(p)&&BindingVow.extraDodge(p);}
         s.nextBasicInput=now+5;
     }
     private static boolean pursuitReady(ServerPlayer p,State s,long now){
@@ -115,6 +115,7 @@ final class CombatControls {
                 MagicCasting.prunePreset(p);sync(p);
             }
             case GUARD -> {
+                if(BindingVow.has(p,VowKind.UNTOUCHABLE))return;
                 if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()&&FightingStyles.canDefend(p)){
                     FightingStyles.interrupt(p);
                     if(!guarding(p))s.guardRaised=now;

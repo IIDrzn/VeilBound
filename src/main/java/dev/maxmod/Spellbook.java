@@ -223,16 +223,16 @@ static boolean accessoryCooldownEligible(Spell spell) {
 }
 
 static int cooldown(ServerPlayer player, Spell spell) {
-    if(spell==Spell.HEIAN_ERA)return HeianSupreme.RECOVERY;
+    if(spell==Spell.HEIAN_ERA)return BindingVow.formRecovery(player,HeianSupreme.RECOVERY);
 
     if (FireProgression.isForm(spell))
-        return FireProgression.awakeningCooldown();
+        return BindingVow.formRecovery(player,FireProgression.awakeningCooldown());
 
     if (spell == Spell.JET_STREAM)
-        return spell.cooldown;
+        return BindingVow.formRecovery(player,spell.cooldown);
 
     if (spell == Spell.PRIMORDIAL_TIDE)
-        return WaterBalance.TIDE_COOLDOWN.get();
+        return BindingVow.formRecovery(player,WaterBalance.TIDE_COOLDOWN.get());
 
     if (spell == Spell.OCEANIC_COLLAPSE)
         return WaterBalance.COLLAPSE_COOLDOWN.get();
@@ -265,7 +265,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         );
     }
 
-    return spell.movementDash()?EquipmentEnchantments.dodge(player,ticks):ticks;
+    return spell.movementDash()?EquipmentEnchantments.dodge(player,ticks):spell.category==Spell.Category.FORMS?BindingVow.formRecovery(player,ticks):ticks;
 }
 
 

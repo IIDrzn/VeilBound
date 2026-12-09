@@ -171,7 +171,7 @@ public final class BankaiRelics {
             motion(player,3,windup,end,0);
         } else {
             EyeMagic.endForm(player);
-            recover(player,kind,"",kind.cooldown);
+            recover(player,kind,"",BindingVow.formRecovery(player,kind.cooldown));
             int duration=Math.round(kind.duration*(1+.15f*(rank-1)));
             duration=AccessoryRolls.extend(player,AccessoryRolls.Stat.TRANSFORMATION_DURATION,duration);
             Flight flight=null;

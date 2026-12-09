@@ -34,6 +34,8 @@ public final class EquipmentEnchantments {
         return (int)Math.min(Integer.MAX_VALUE,credits+units/10);
     }
     static int dodge(ServerPlayer player,int ticks){
-        return ticks<=0||level(player,EquipmentSlot.FEET,"dodge_recovery")==0?ticks:Math.max(1,Math.round(ticks*.90f));
+        if(ticks<=0)return ticks;
+        float factor=(level(player,EquipmentSlot.FEET,"dodge_recovery")==0?1f:.9f)*(BindingVow.has(player,VowKind.UNTOUCHABLE)?.8f:1f);
+        return Math.max(1,Math.round(ticks*factor));
     }
 }

@@ -42,8 +42,8 @@ final class HeianSupreme {
         MagicCasting.suppress(p);
         FireProgression.finishInfernal(p);DisciplineAwakening.end(p,null);
         long time=now(p);
-        FORMS.put(p,new Form(p.level(),time,time+ENTRY+DURATION,p.getY()));
-        Spellbook.data(p).putLong(READY,time+ENTRY+DURATION+RECOVERY);
+        FORMS.put(p,new Form(p.level(),time,time+ENTRY+BindingVow.formDuration(p,DURATION),p.getY()));
+        Spellbook.data(p).putLong(READY,time+ENTRY+BindingVow.formDuration(p,DURATION)+BindingVow.formRecovery(p,RECOVERY));
         CHANTS.remove(p);
         MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CHARGE);
         Vec3 at=p.position();
@@ -73,7 +73,7 @@ final class HeianSupreme {
     }
     static void end(ServerPlayer p){
         Form f=FORMS.remove(p);CHANTS.remove(p);if(f==null)return;
-        Spellbook.data(p).putLong(READY,now(p)+RECOVERY);
+        Spellbook.data(p).putLong(READY,now(p)+BindingVow.formRecovery(p,RECOVERY));
         state(p,0);MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CANCEL);sync(p);
     }
     static boolean chant(ServerPlayer p){

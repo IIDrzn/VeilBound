@@ -561,7 +561,7 @@ float damage(
         net.minecraft.world.entity.Entity target
 ) {
 
-    float power = BindingVow.power(caster, this, base)
+    float power = BindingVow.power(caster, this, base, target)
             * SoulReaperShikai.abilityPower(caster, this);
 
     if (category != Category.CLASS) {

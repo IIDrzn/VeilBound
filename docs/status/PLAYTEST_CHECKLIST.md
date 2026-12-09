@@ -142,3 +142,7 @@ No manual test results recorded in this checklist yet.
 - [ ] VOW-05: Active vows view-only; no vow sidebar tab without active vow; existing saved vows retain ID and no slot lock. Severance consumes one seal, preserves mastery.
 - [ ] VOW-06: Legacy fighting style/mastery values remain in saves but confer no reductions or XP; native Better Combat and supernatural melee remain.
 - [ ] VOW-07: Verify each new vow effect against standard and specialized ability paths; acquisition UI must not imply unimplemented modifiers. Further integration pass required.
+
+- [ ] VOW-08: Check UUID-gated rare Master Cleric trade (24 emeralds, one use per restock), predicate decoding and vanilla trades remain. Verify acquisition and consumption outside combat.
+- [ ] VOW-09: Verify Shared Spell damage, charge, radius, incoming damage, healing, duration/recovery, unarmed damage, dodge reserve and block suppression. Untouchable and Speedster share one bonus reserve rather than stack. Check explicitly specialized form, alternate cast and damage handlers for exceptions.
+- [ ] VOW-10: Lock onto a player with Revealing One's Hand; only current opponent sees equipped spells and recovery estimates; HUD updates every 10 ticks and clears after unlock/expiry. Compare specialized cooldowns and alternate casts with authoritative actual timers.

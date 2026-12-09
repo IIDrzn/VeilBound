@@ -1,0 +1,15 @@
+{
+  "gives": {
+    "id": "maxmod:vow_severance_seal"
+  },
+  "max_uses": 1,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 24
+  },
+  "xp": 30,
+  "merchant_predicate": {
+    "nbt": "{Tags:[\"veil_severance_merchant\"]}"
+  }
+}
