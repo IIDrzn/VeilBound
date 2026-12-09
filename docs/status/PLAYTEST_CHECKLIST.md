@@ -101,3 +101,7 @@ No manual test results recorded in this checklist yet.
 - [ ] UI-TECH-01: Verify eight compact rows, one-row scroll, independent school rail scroll, category/search/favorites filters and selection inspector at supported GUI scales.
 - [ ] UI-TECH-02: Verify mastery and registry cooldown labels, live remaining timer, alternate tooltip and requirements, drag/drop, keyboard and click assignment, dodge slot, passive and form screens unchanged.
 - [ ] UI-TECH-03: Verify long names, descriptions, empty results, small window, sidebar collapse, resize and filter persistence. Full executable damage/range statistics and transformation variants remain audit-dependent.
+
+### Hitstun tuning (supersedes COM-HIT-01/02 durations)
+- [ ] COM-HIT-04: Against normal mobs, verify 20-tick light hitstun, 24-tick heavy hitstun and ability to continue an ordinary M1 chain before retaliation. Against players verify 16/20 ticks and 24-tick guard break; confirm normal blocks do not stun.
+- [ ] COM-HIT-05: Verify shared grounded combo cap 60 ticks PvE / 48 ticks PvP, aerial cap 72 ticks, five-hit budget and 18-tick escape window; launchers/finishers must not reset the combo clock or hit count. Verify wall rebound and movement speed restoration.

@@ -14,7 +14,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class CombatFlow {
     private CombatFlow(){}
     public static final int LIGHT=1,HEAVY=2,LAUNCH=3,AIR=4,SLAM=5,GUARD_BREAK=6;
-    private static final int MAX_AIR=72,MAX_STUN=22,ESCAPE=18;
+    private static final int MAX_AIR=72,MAX_STUN_PVE=60,MAX_STUN_PVP=48,ESCAPE=18;
+    private static int groundLimit(LivingEntity e){return e instanceof ServerPlayer?MAX_STUN_PVP:MAX_STUN_PVE;}
+    private static int reactionLimit(LivingEntity e,Reaction r){return r.aerialBudget?MAX_AIR:groundLimit(e);}
+    private static int minimumStun(LivingEntity e,int kind){
+        boolean player=e instanceof ServerPlayer;
+        return switch(kind){case GUARD_BREAK->player?24:28;case HEAVY->player?20:24;case LAUNCH,AIR,SLAM->player?16:20;default->player?16:20;};
+    }
     private static final Map<LivingEntity,Reaction> REACTIONS=new WeakHashMap<>();
     private record HandledHit(UUID owner,long tick){}
     private static final Map<LivingEntity,HandledHit> HANDLED=new WeakHashMap<>();
@@ -46,7 +52,7 @@ public final class CombatFlow {
     private static final Map<LivingEntity,Long> ESCAPE_UNTIL=new WeakHashMap<>();
     private static final class Reaction{
         final ServerLevel level;final UUID owner;final long started;
-        long until,floatUntil;int kind,hits;boolean pending=true,bounced;Vec3 impulse;
+        long until,floatUntil;int kind,hits;boolean pending=true,bounced,aerialBudget;Vec3 impulse;
         Reaction(ServerLevel level,UUID owner,long now){this.level=level;this.owner=owner;started=now;}
     }
     private static final class AirChain{
@@ -157,14 +163,19 @@ public final class CombatFlow {
         if(target.getBbHeight()>3.2||target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8)return;
         if(guarded){
             if(kind!=HEAVY&&kind!=SLAM)return;
-            CombatControls.breakGuard((ServerPlayer)target);kind=GUARD_BREAK;stun=16;
+            CombatControls.breakGuard((ServerPlayer)target);kind=GUARD_BREAK;
         }
         var old=REACTIONS.get(target);
         boolean same=old!=null&&old.level==p.level()&&old.owner.equals(p.getUUID())&&now<Math.max(old.until,old.floatUntil);
-        var r=same&&kind!=LAUNCH&&!airFinish&&kind!=SLAM?old:new Reaction(p.level(),p.getUUID(),now);
-        if(old!=null&&!same&&now<Math.max(old.until,old.floatUntil))return; // no multi-attacker stun extensions
-        int limit=(kind==LAUNCH||kind==AIR||kind==SLAM)?MAX_AIR:MAX_STUN;
-        int duration=Math.min(stun,Math.max(1,limit-(int)(now-r.started)));
+        if(old!=null&&!same&&old.level==p.level()&&now<Math.max(old.until,old.floatUntil))return; // no multi-attacker stun extensions
+        if(old!=null&&!same&&old.level==p.level()&&(old.hits>=5||now-old.started>=reactionLimit(target,old))){
+            endReaction(target,old,now);ESCAPE_UNTIL.put(target,now+ESCAPE);return;
+        }
+        // Preserve a single bounded combo across launch, slam and finish; never reset its hit budget.
+        var r=same?old:new Reaction(p.level(),p.getUUID(),now);
+        r.aerialBudget|=kind==LAUNCH||kind==AIR||kind==SLAM;
+        int limit=reactionLimit(target,r);
+        int duration=Math.min(Math.max(stun,minimumStun(target,kind)),Math.max(1,limit-(int)(now-r.started)));
         if(r.hits>=5||now>=r.started+limit){endReaction(target,r,now);ESCAPE_UNTIL.put(target,now+ESCAPE);release(p);return;}
         Vec3 away=target.position().subtract(p.position()).multiply(1,0,1).normalize();
         if(away.lengthSqr()<.01)away=p.getLookAngle().multiply(1,0,1).normalize();
@@ -210,7 +221,7 @@ public final class CombatFlow {
     private static void endReaction(LivingEntity e,Reaction r,long now){
         REACTIONS.remove(e);
         movementLock(e,false);
-        if(r.hits>=5||now-r.started>=(r.kind==LAUNCH||r.kind==AIR||r.kind==SLAM?MAX_AIR:MAX_STUN)-1)ESCAPE_UNTIL.put(e,now+ESCAPE);
+        if(r.hits>=5||now-r.started>=reactionLimit(e,r)-1)ESCAPE_UNTIL.put(e,now+ESCAPE);
         if(e.isAlive()&&e.level()==r.level)publish(e,0,0);
     }
     static void incoming(LivingIncomingDamageEvent e){
@@ -274,7 +285,7 @@ public final class CombatFlow {
                 // Single bounded wall rebound, not an extra damage event.
                 r.bounced=true;
                 motion(e,r.impulse.multiply(-.65,0,-.65).add(0,.17,0));
-                r.until=Math.min(r.started+MAX_STUN,r.until+3);
+                r.until=Math.min(r.started+reactionLimit(e,r),r.until+3);
                 publish(e,HEAVY,(int)Math.max(1,r.until-now));
             }else if(r.kind==HEAVY||r.kind==GUARD_BREAK)motion(e,new Vec3(v.x*.86,v.y,v.z*.86));
             else if(r.kind!=SLAM)motion(e,new Vec3(0,v.y,0));
