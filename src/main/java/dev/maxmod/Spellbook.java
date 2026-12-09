@@ -186,6 +186,8 @@ final class Spellbook {
     }
 
     static int duration(ServerPlayer player, Spell spell, int base) {
+        var timing = FormBalance.timing(spell);
+        if(timing!=null)return AccessoryRolls.extend(player,AccessoryRolls.Stat.TRANSFORMATION_DURATION,timing.durationTicks(spell.disciplineMasteryRank(masteryCredits(player,spell))));
         int ticks = spell == Spell.VOLLSTANDIG ? QuincyMagic.formDuration(QuincyMagic.rank(player, spell), base)
                 : KiProfiles.isForm(spell) ? KiProfiles.duration(spell.disciplineMasteryRank(masteryCredits(player,spell)),base) : spell.durationAt(base, rank(player, spell));
         if (spell == Spell.MUGETSU || spell == Spell.HOLLOW_REBIRTH || spell == Spell.HOLLOW_REHEARSAL
@@ -224,6 +226,8 @@ static boolean accessoryCooldownEligible(Spell spell) {
 
 static int cooldown(ServerPlayer player, Spell spell) {
     if(spell==Spell.HEIAN_ERA)return BindingVow.formRecovery(player,HeianSupreme.RECOVERY);
+    var timing=FormBalance.timing(spell);
+    if(timing!=null)return BindingVow.formRecovery(player,timing.recoveryTicks(spell.disciplineMasteryRank(masteryCredits(player,spell))));
 
     if (FireProgression.isForm(spell))
         return BindingVow.formRecovery(player,FireProgression.awakeningCooldown());

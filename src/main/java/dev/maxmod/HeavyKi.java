@@ -65,8 +65,8 @@ final class HeavyKi {
         int damage = (int) Math.round(12 * profile.modifier(HollowBalance.Stat.BALA_DAMAGE) / (2 * spread + 1));
         PvPBalance.Cast budget = new PvPBalance.Cast(Spell.BALA);
         for (int index = -spread; index <= spread; index++) {
-            // Shot constructor takes power before life. Keep existing six-tick flight lifetime.
-            Shot shot = new Shot(player, Spell.BALA, start, aim.yRot(index * .10f).scale(2), .23, damage, 6);
+            // Shot constructor takes power before life. Use a fixed 12-tick base flight lifetime.
+            Shot shot = new Shot(player, Spell.BALA, start, aim.yRot(index * .10f).scale(2), .23, damage, 12);
             shot.pvpBudget = budget;
             add(player, shot);
         }

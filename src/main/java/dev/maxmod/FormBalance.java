@@ -24,6 +24,20 @@ public final class FormBalance {
     public static int budget(Spell.Tier tier) {
         return switch(tier) { case D -> 3; case C -> 5; case B -> 8; case A -> 11; case S -> 14; case SS -> 17; case SSS -> 20; };
     }
+    /** Timed conventional forms; stage/resource driven and configured awakenings are explicit exceptions. */
+    public record Timing(int durationSeconds,int recoverySeconds) {
+        public int durationTicks(int mastery){return durationSeconds*20*(20+Math.clamp(mastery-1,0,4))/20;}
+        public int recoveryTicks(int mastery){return recoverySeconds*20*(40-Math.clamp(mastery-1,0,4))/40;}
+    }
+    public static Timing timing(Spell spell){
+        return switch(spell){
+            case SUPER_SAIYAN -> new Timing(55,45);
+            case HOLLOWFICATION,FULLBRING_MANTLE -> new Timing(60,60);
+            case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN -> new Timing(75,120);
+            case LEGENDARY_SUPER_SAIYAN,ULTRA_INSTINCT,SUPER_SAIYAN_ROSE -> new Timing(75,240);
+            default -> null;
+        };
+    }
     /** stage: Susanoo I-V; Gear II-IV; Tide 1 liquid, 2 vapor. */
     public static Profile profile(Spell spell, int stage) {
         return switch(spell) {

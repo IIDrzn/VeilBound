@@ -38,6 +38,9 @@ final class SpellbookScreen extends MatrixScreen {
     private final FilterDropdown<String> dropdown = new FilterDropdown<>(value -> value == null
             ? Component.translatable("screen.maxmod.matrix.all").getString() : value);
     private String filter = lastFilter;
+    private dev.maxmod.CombatClassification.Delivery delivery = dev.maxmod.CombatClassification.Delivery.ALL;
+    private dev.maxmod.CombatClassification.Role role = dev.maxmod.CombatClassification.Role.ALL;
+    private Entry deliveryFilter, roleFilter;
     private Spell[] spells;
     private EditBox search;
     private String query = "";
@@ -83,7 +86,7 @@ final class SpellbookScreen extends MatrixScreen {
         left = contentLeft();
         top = topFor(PANEL_HEIGHT);
         if (section == MatrixNavigation.Section.TECHNIQUES) {
-            search = field(left + 13, top + 6, 188, 15, Component.literal("Search techniques"));
+            search = field(left + 13, top + 6, 92, 15, Component.literal("Search techniques"));
             search.setHint(Component.literal("Search…"));
             search.setMaxLength(64);
             search.setValue(query);
@@ -93,6 +96,7 @@ final class SpellbookScreen extends MatrixScreen {
                 refreshRows();
             });
             addRenderableWidget(search);
+            addCombatFilters();
         }
         if(compactTechniques()) addDisciplineNavigation();
         for (int index = 0; index < rowCount(); index++) {
@@ -181,6 +185,27 @@ final class SpellbookScreen extends MatrixScreen {
                 .bounds(left + 181, top + 206, 78, 17)));
         flameProfile.setTooltip(Tooltip.create(Component.literal("Change Flame type. An active awakening keeps its original timer.")));
         refreshFlameProfile();
+    }
+
+    private void addCombatFilters(){
+        deliveryFilter=addRenderableWidget(new Entry(left+108,top+6,48,15,Component.literal("Type: All"),ignored->{
+            var values=dev.maxmod.CombatClassification.Delivery.values();
+            delivery=values[(delivery.ordinal()+1)%values.length];page=0;selected=null;refreshRows();
+        }){
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float tick){
+                control(g,getX(),getY(),getWidth(),getHeight(),active,isHoveredOrFocused());
+                g.centeredText(font,font.plainSubstrByWidth(delivery==dev.maxmod.CombatClassification.Delivery.ALL?"Type: All":delivery.name(),getWidth()-4),getX()+getWidth()/2,getY()+4,PAPER);
+            }
+        });
+        roleFilter=addRenderableWidget(new Entry(left+158,top+6,44,15,Component.literal("Role: All"),ignored->{
+            var values=dev.maxmod.CombatClassification.Role.values();
+            role=values[(role.ordinal()+1)%values.length];page=0;selected=null;refreshRows();
+        }){
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float tick){
+                control(g,getX(),getY(),getWidth(),getHeight(),active,isHoveredOrFocused());
+                g.centeredText(font,font.plainSubstrByWidth(role==dev.maxmod.CombatClassification.Role.ALL?"Role: All":role.name(),getWidth()-4),getX()+getWidth()/2,getY()+4,PAPER);
+            }
+        });
     }
 
     private void addDisciplineNavigation(){
@@ -406,6 +431,19 @@ final class SpellbookScreen extends MatrixScreen {
     private void refreshRows() {
 
         spells = spellsFor(category, filter);
+        boolean combat=category==Spell.Category.COMBAT;
+        if(deliveryFilter!=null){
+            deliveryFilter.active=deliveryFilter.visible=combat;
+            deliveryFilter.setTooltip(Tooltip.create(Component.literal("Delivery: "+delivery.name()+" · Click to cycle")));
+        }
+        if(roleFilter!=null){
+            roleFilter.active=roleFilter.visible=combat;
+            roleFilter.setTooltip(Tooltip.create(Component.literal("Combat role: "+role.name()+" · Click to cycle")));
+        }
+        if(combat)spells=Arrays.stream(spells)
+                .filter(spell->delivery==dev.maxmod.CombatClassification.Delivery.ALL||dev.maxmod.CombatClassification.delivery(spell)==delivery)
+                .filter(spell->role==dev.maxmod.CombatClassification.Role.ALL||dev.maxmod.CombatClassification.role(spell)==role)
+                .toArray(Spell[]::new);
         refreshDisciplines();
         if (favoritesOnly) spells = Arrays.stream(spells)
                 .filter(spell -> MatrixTheme.get().favorites.contains(spell.id)).toArray(Spell[]::new);
@@ -640,6 +678,7 @@ final class SpellbookScreen extends MatrixScreen {
         StringBuilder text=new StringBuilder("\nRegistry cooldown: "+String.format(Locale.ROOT,"%.2fs",spell.cooldown/20d));
         text.append("\nMastery-only cooldown: ").append(String.format(Locale.ROOT,"%.2fs",spell.cooldownAt(spell.recoveryRank(uses))/20d));
         text.append("\nMastery credits: ").append(uses);
+        if(spell.displayCategory()==Spell.Category.COMBAT)text.append("\nDelivery: ").append(dev.maxmod.CombatClassification.delivery(spell)).append(" · Role: ").append(dev.maxmod.CombatClassification.role(spell));
         for(var req:progress.requirements())text.append("\nRequires ").append(MagicClient.spellName(req.spell()).getString()).append(" · ").append(req.credits()).append(" credits");
         for(var req:progress.alternatives())text.append("\nAlternative: ").append(MagicClient.spellName(req.spell()).getString()).append(" · ").append(req.credits()).append(" credits");
         var alternate=AlternateCast.forSpell(spell);
