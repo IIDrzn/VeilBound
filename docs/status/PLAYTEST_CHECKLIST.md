@@ -122,3 +122,5 @@ No manual test results recorded in this checklist yet.
 ### Speedster Ring and Point Blank Cero
 - [ ] DASH-RING-01: Ring grants one additional Basic Dodge and every learned Dodge Matrix technique (including Gravity Shift, Lightning Flicker, Rubber Rebound); verify successful casts only, normal recovery, pursuit, innate Sonido/Bankai reserves and unequip/selection changes.
 - [ ] VFX-CERO-01: Point Blank Cero uses normal red Cero coil on animated offhand and same beam artwork/volume at .17 radius; ray exits through target shoulder with wall clipping. Verify first/third person, release timing and combo damage unaffected.
+
+- [ ] ITEM-DESC-01: Inspect Speedster Ring, accessories, Asauchi, medallions, travel tools, transmutation items, utility blocks and smithing materials in inventory; confirm descriptions match gameplay and display without raw translation keys. Further audit custom-config numerical values and specialized progression materials.
