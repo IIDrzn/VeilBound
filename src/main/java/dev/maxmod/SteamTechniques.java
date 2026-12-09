@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 public final class SteamTechniques {
     public static int rotationTicks() { return WaterBalance.SPLIT_ROTATION.get(); }
     private static final Map<ServerPlayer, EnumMap<Spell, Cast>> ACTIVE = new WeakHashMap<>();
-    private record Cast(ServerLevel level, Vec3 center, float yaw, long start, PrimordialTide.Profile profile, Map<UUID, Long> hits) {}
+    private record Cast(ServerLevel level, Vec3 center, float yaw, long start, PrimordialTide.Profile profile, Map<UUID, Long> hits, PvPBalance.Cast budget) {}
 
     private SteamTechniques() {}
 
@@ -27,7 +27,7 @@ public final class SteamTechniques {
             Vec3 eye = player.getEyePosition();
             center = AdvancedMagic.trace(player, eye, eye.add(player.getLookAngle().scale(AccessoryRolls.range(player, 16))));
         }
-        casts.put(spell, new Cast(player.level(), center, player.getYRot(), player.level().getGameTime(), PrimordialTide.profile(player), new HashMap<>()));
+        casts.put(spell, new Cast(player.level(), center, player.getYRot(), player.level().getGameTime(), PrimordialTide.profile(player), new HashMap<>(), new PvPBalance.Cast(spell)));
         return true;
     }
 
@@ -156,7 +156,7 @@ public final class SteamTechniques {
                     if (point.distanceToSqr(center) > radius * radius
                             || AdvancedMagic.traceAttack(player, center, point).distanceToSqr(point) > .04
                             || cast.hits().putIfAbsent(target.getUUID(), 0L) != null) continue;
-                    if (ElementalMagic.hit(player, target, spell, power, false, false, center)) {
+                    if (ElementalMagic.hit(player, target, spell, power, false, false, center, 1, false, cast.budget())) {
                         practice(player, target, spell);
                         Vec3 away = point.subtract(center).normalize();
                         target.push(away.x * .6, .2, away.z * .6);
@@ -173,7 +173,7 @@ public final class SteamTechniques {
             AABB box = target.getBoundingBox().inflate(.3);
             if ((!box.contains(from) && box.clip(from, end).isEmpty())
                     || age - cast.hits().getOrDefault(target.getUUID(), age - 8) < 8) continue;
-            if (ElementalMagic.hit(player, target, Spell.STEAM_SPLIT, cast.profile() == PrimordialTide.Profile.VAPOR ? 3 * WaterBalance.STEAM_DAMAGE.get().floatValue() : 3, false, false, from)) {
+            if (ElementalMagic.hit(player, target, Spell.STEAM_SPLIT, cast.profile() == PrimordialTide.Profile.VAPOR ? 3 * WaterBalance.STEAM_DAMAGE.get().floatValue() : 3, false, false, from, 1, false, cast.budget())) {
                 cast.hits().put(target.getUUID(), age);
                 practice(player, target, Spell.STEAM_SPLIT);
             }

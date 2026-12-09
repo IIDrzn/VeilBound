@@ -15,8 +15,8 @@ final class MeleeTechniques {
     private static final Map<ServerPlayer,Move> MOVES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Red> REDS=new WeakHashMap<>();
     private static final class Move {
-        final ServerLevel level;final Spell spell;final LivingEntity target;final long start;int stage;double holdRange;
-        Move(ServerPlayer p,Spell spell,LivingEntity target){level=p.level();this.spell=spell;this.target=target;start=level.getGameTime();holdRange=target==null?0:Math.clamp(p.distanceTo(target),5,13);}
+        final ServerLevel level;final Spell spell;final LivingEntity target;final long start;final PvPBalance.Cast budget;int stage;double holdRange;
+        Move(ServerPlayer p,Spell spell,LivingEntity target){level=p.level();this.spell=spell;this.target=target;budget=new PvPBalance.Cast(spell);start=level.getGameTime();holdRange=target==null?0:Math.clamp(p.distanceTo(target),5,13);}
     }
     private static final class Red {
         final ServerLevel level;final long end;Vec3 at,dir;boolean returning;
@@ -64,7 +64,7 @@ final class MeleeTechniques {
     }
     private static boolean hit(ServerPlayer p,Spell spell,LivingEntity t,float amount,String reaction){
         if(!valid(p,t,spell==Spell.REVERSAL_RED?48:spell==Spell.KAGUNE_IMPALE?18:14))return false;
-        boolean landed=t.hurtServer(p.level(),AdvancedMagic.damage(p.level(),HuecoMagic.CERO_DAMAGE,p,p.getEyePosition()),spell.damage(p,amount,t));
+        Move move=MOVES.get(p);boolean landed=QuincyMagic.damage(p,spell,t,amount,p.getEyePosition(),move!=null&&move.spell==spell?move.budget:new PvPBalance.Cast(spell));
         if(landed){CombatFlow.landed(p,t,reaction,reaction.equals("light")?8:13);}
         return landed;
     }

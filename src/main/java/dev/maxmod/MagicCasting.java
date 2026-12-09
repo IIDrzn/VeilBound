@@ -1860,7 +1860,7 @@ final class MagicCasting {
             boolean damaged = shot.heat.black()
                     ? ElementalMagic.hit(owner, target, shot.spell, power, true, true, start, shot.heat.scale())
                     : target.hurtServer(level, new DamageSource(damageType, null, owner, start),
-                            shot.spell.damage(owner, power, target) * shot.heat.scale());
+                            shot.spell.damage(owner, power * shot.heat.scale(), target));
             if (damaged) {
                 if (fire) {
                     if (!shot.heat.black()) {
