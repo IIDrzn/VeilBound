@@ -189,7 +189,7 @@ final class CombatControls {
     }
     static boolean recentDodge(ServerPlayer p,long now){State s=STATES.get(p);if(s==null||now-s.dodgeSuccess>10||now<s.dodgeSuccess)return false;s.dodgeSuccess=-100;return true;}
     static void attack(AttackEntityEvent e){
-        if(e.getEntity() instanceof ServerPlayer p&&(guarding(p)||BetterCombatBridge.loaded()&&castingDodge(p)))e.setCanceled(true);
+        if(e.getEntity() instanceof ServerPlayer p&&(CombatFlow.stunned(p)||guarding(p)||BetterCombatBridge.loaded()&&castingDodge(p)))e.setCanceled(true);
     }
     static void damage(LivingIncomingDamageEvent e){
         if(e.isCanceled()||e.getAmount()<=0||!(e.getEntity() instanceof ServerPlayer p)||!guarding(p)

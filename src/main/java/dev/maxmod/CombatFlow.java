@@ -16,6 +16,26 @@ public final class CombatFlow {
     public static final int LIGHT=1,HEAVY=2,LAUNCH=3,AIR=4,SLAM=5,GUARD_BREAK=6;
     private static final int MAX_AIR=72,MAX_STUN=22,ESCAPE=18;
     private static final Map<LivingEntity,Reaction> REACTIONS=new WeakHashMap<>();
+    private record HandledHit(UUID owner,long tick){}
+    private static final Map<LivingEntity,HandledHit> HANDLED=new WeakHashMap<>();
+    private static final net.minecraft.resources.Identifier HITSTUN_SPEED=MaxMod.id("combat_hitstun");
+    private static void movementLock(LivingEntity e,boolean lock){
+        var speed=e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if(speed==null)return;
+        if(lock){
+            speed.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                HITSTUN_SPEED,-1,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }else speed.removeModifier(HITSTUN_SPEED);
+    }
+    // Run after native/style damage handlers, including sweeps that did not receive a combo route.
+    static void ordinaryHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e){
+        if(e.getInflictedDamage()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)
+                ||!e.getSource().is(DamageTypes.PLAYER_ATTACK))return;
+        var target=e.getEntity();
+        var handled=HANDLED.get(target);
+        if(handled!=null&&handled.owner().equals(p.getUUID())&&handled.tick()==p.level().getGameTime())return;
+        landed(p,target,"light",6);
+    }
     private static final Map<ServerPlayer,AirChain> AIR_CHAINS=new WeakHashMap<>();
     private static final Map<ServerPlayer,Lunge> LUNGES=new WeakHashMap<>();
     private record KnockbackChase(ServerLevel level,LivingEntity target,long expires,int ticks){}
@@ -121,8 +141,9 @@ public final class CombatFlow {
     }
     static void landed(ServerPlayer p,LivingEntity target,CombatClips.Clip clip){landed(p,target,clip.reaction(),clip.stun());}
     static void landed(ServerPlayer p,LivingEntity target,String type,int stun){
-        if(!valid(p,target)||target.isDeadOrDying())return;
         long now=p.level().getGameTime();
+        HANDLED.put(target,new HandledHit(p.getUUID(),now));
+        if(!valid(p,target)||target.isDeadOrDying())return;
         if(now<ESCAPE_UNTIL.getOrDefault(target,Long.MIN_VALUE))return;
         boolean guarded=target instanceof ServerPlayer defender&&CombatControls.blocksFrom(defender,p.position());
         if(guarded&&CombatControls.perfectGuard((ServerPlayer)target))return;
@@ -136,7 +157,7 @@ public final class CombatFlow {
         if(target.getBbHeight()>3.2||target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8)return;
         if(guarded){
             if(kind!=HEAVY&&kind!=SLAM)return;
-            CombatControls.breakGuard((ServerPlayer)target);kind=GUARD_BREAK;
+            CombatControls.breakGuard((ServerPlayer)target);kind=GUARD_BREAK;stun=16;
         }
         var old=REACTIONS.get(target);
         boolean same=old!=null&&old.level==p.level()&&old.owner.equals(p.getUUID())&&now<Math.max(old.until,old.floatUntil);
@@ -157,6 +178,7 @@ public final class CombatFlow {
             default->away.scale(.09).add(0,.02,0);
         };
         REACTIONS.put(target,r);
+        movementLock(target,true);
         if(target instanceof ServerPlayer defender&&duration>0)FightingStyles.interrupt(defender);
         if(kind==HEAVY||kind==GUARD_BREAK){
             // End suspension before opening a separate, one-use pursuit window.
@@ -187,6 +209,7 @@ public final class CombatFlow {
     }
     private static void endReaction(LivingEntity e,Reaction r,long now){
         REACTIONS.remove(e);
+        movementLock(e,false);
         if(r.hits>=5||now-r.started>=(r.kind==LAUNCH||r.kind==AIR||r.kind==SLAM?MAX_AIR:MAX_STUN)-1)ESCAPE_UNTIL.put(e,now+ESCAPE);
         if(e.isAlive()&&e.level()==r.level)publish(e,0,0);
     }
@@ -236,6 +259,7 @@ public final class CombatFlow {
             if(!e.isAlive()||e.level()!=level||e.isPassenger()||e.isInWater()||e.isFallFlying()||now>=Math.max(r.until,r.floatUntil)){endReaction(e,r,now);continue;}
             if(r.floatUntil>now&&e.onGround()&&!r.pending){endReaction(e,r,now);continue;}
             if(now<r.until&&e instanceof Mob mob)mob.getNavigation().stop();
+            if(now>=r.until)movementLock(e,false);
             Vec3 v=e.getDeltaMovement();
             if(r.pending){
                 r.pending=false;
@@ -253,7 +277,7 @@ public final class CombatFlow {
                 r.until=Math.min(r.started+MAX_STUN,r.until+3);
                 publish(e,HEAVY,(int)Math.max(1,r.until-now));
             }else if(r.kind==HEAVY||r.kind==GUARD_BREAK)motion(e,new Vec3(v.x*.86,v.y,v.z*.86));
-            else if(r.kind!=SLAM)motion(e,new Vec3(v.x*.45,v.y,v.z*.45));
+            else if(r.kind!=SLAM)motion(e,new Vec3(0,v.y,0));
             else if(e.onGround()&&now>r.started+1)motion(e,Vec3.ZERO);
         }
         for(var entry:List.copyOf(AIR_CHAINS.entrySet())){

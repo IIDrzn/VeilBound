@@ -173,11 +173,11 @@ final class FightingStyles {
         switch(n.route()){
             case "light" -> {
                 NATIVE_COMBOS.put(p,new NativeCombo(p.level(),n.tick()+NATIVE_WINDOW,Math.min(2,nativeComboHits(p)+1)));
-                CombatFlow.landed(p,e.getEntity(),"light",7);
+                CombatFlow.landed(p,e.getEntity(),"light",6);
             }
             case "heavy" -> {
                 NATIVE_COMBOS.remove(p);
-                CombatFlow.landed(p,e.getEntity(),"heavy",13);
+                CombatFlow.landed(p,e.getEntity(),"heavy",10);
             }
             case "launcher" -> {NATIVE_COMBOS.remove(p);CombatFlow.landed(p,e.getEntity(),"launcher",12);}
             case "air_one" -> CombatFlow.landed(p,e.getEntity(),"air",8);

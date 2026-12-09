@@ -272,7 +272,7 @@ public final class MagicClient {
         boolean kneeling = event.getEntity().onGround() && centipedeKneel(event.getEntity().getId(),
                 event.getEntity().level().getGameTime()) > .04;
         var input = event.getInput();
-        if (!beam && !kneeling && !motionLocked() && event.getEntity().level().getGameTime() >= voidUntil) {
+        if (!beam && !kneeling && !motionLocked() && !hitstunned(event.getEntity().getId()) && event.getEntity().level().getGameTime() >= voidUntil) {
             var game=Minecraft.getInstance();
             // Align once BEFORE vanilla movement consumes yaw. A/D then use
             // vanilla tangential movement naturally; no second input remapping.
@@ -609,6 +609,10 @@ public final class MagicClient {
         float age=level.getGameTime()-r.start()+partial;
         if(age>=r.ticks()){COMBAT_REACTIONS.remove(id);return 0;}
         return Mth.clamp(Math.min((age+1)/2,(r.ticks()-age)/2),0,1);
+    }
+    public static boolean hitstunned(int id){
+        var level=Minecraft.getInstance().level;var r=COMBAT_REACTIONS.get(id);
+        return level!=null&&r!=null&&level.getGameTime()<r.start()+r.ticks();
     }
     public static int reactionKind(int id){var r=COMBAT_REACTIONS.get(id);return r==null?0:r.kind();}
     static dev.maxmod.FightingStyle fightingStyle(){return fightingStyle;}

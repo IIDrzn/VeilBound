@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class DomainMobStunMixin {
     @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
     private void veilbound$skipStunnedAi(CallbackInfo callback) {
-        if (ClosedDomains.locked((Mob) (Object) this)) callback.cancel();
+        if (ClosedDomains.locked((Mob) (Object) this) || dev.maxmod.CombatFlow.stunned((Mob) (Object) this)) callback.cancel();
     }
 }
