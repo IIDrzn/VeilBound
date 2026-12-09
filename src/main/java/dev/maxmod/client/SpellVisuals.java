@@ -935,16 +935,12 @@ public final class SpellVisuals {
                         if (!layeredDomain || stage != 1)
                             DomainVisuals.shell(pose, vertices, visual.start().subtract(frame.camera()), radius,
                                     visual.scale() < 0, fade * (stage > 2 ? .75f : 1), age, layeredDomain);
-                        if (visual.scale() < 0 && stage <= 2 && stage != 1)
+                        if (visual.scale() < 0 && stage <= 2)
                             DomainVisuals.shrineFloor(pose, vertices, visual.start().subtract(frame.camera()),
                                     radius, fade, layeredDomain, incompleteShrine(visual));
                     }
                 });
         var shrines = domains.stream().filter(active -> active.effect().scale() < 0).toList();
-        var floors=shrines.stream().filter(a->a.effect().end().y-a.effect().start().y==1).toList();
-        if(!floors.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),PortalMaterials.SEALED_DOMAIN,(pose,vertices)->{
-            for(Active active:floors){var visual=active.effect();DomainVisuals.shrineFloor(pose,vertices,visual.start().subtract(frame.camera()),Math.abs(visual.scale()),1,true,incompleteShrine(visual));}
-        });
         for (Active active : shrines) {
             var visual = active.effect();
             if (visual.end().y - visual.start().y != 1) continue;
@@ -965,7 +961,7 @@ public final class SpellVisuals {
                         double stage = visual.end().y - visual.start().y;
                         float rise = stage > 2 ? (float) Math.clamp(age / stage, .01, 1) : 1;
                         Vec3 offset = new Vec3(visual.end().x - visual.start().x, 0, visual.end().z - visual.start().z);
-                        Vec3 base = visual.start().add(offset).add(0, -.9, 0).subtract(frame.camera());
+                        Vec3 base = visual.start().add(offset).add(0, -dev.maxmod.ClosedDomains.FLOOR_OFFSET, 0).subtract(frame.camera());
                         Vec3 facing = offset.normalize().scale(-1);
                         float visibility = opacity(active, fresh);
                         if(stage!=1){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}

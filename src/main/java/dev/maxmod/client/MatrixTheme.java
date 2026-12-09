@@ -36,6 +36,8 @@ final class MatrixTheme {
     int secondary = Palette.BLUE.secondary;
     int background = Palette.BLUE.background;
     int panelOpacity = 94, borderOpacity = 100, glow = 25, dimming = 58, animation = 100;
+    boolean shoulderCamera=true;
+    boolean leftShoulder;
     boolean blur, collapseSidebar, disciplineAccents = true, progressNotices = true, archiveOpenKnowledge;
     java.util.Set<String> favorites = new java.util.HashSet<>();
     java.util.Map<String, String> pinnedTechniques = new java.util.HashMap<>();

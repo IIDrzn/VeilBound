@@ -67,22 +67,23 @@ final class SpellbookScreen extends MatrixScreen {
             default -> lastCategory;
         };
         if (section != MatrixNavigation.Section.TECHNIQUES) page = 0;
-        filter = SECTION_FILTERS.get(category);
+        filter = compactTechniques()?lastFilter:SECTION_FILTERS.get(category);
         spells = spellsFor(category, filter);
     }
 
     @Override
     protected void init() {
         super.init();
-        if (!java.util.Objects.equals(filter,SECTION_FILTERS.get(category))) {
-            filter=SECTION_FILTERS.get(category);page=0;selected=null;selectedAlternate=false;
+        String remembered=compactTechniques()?lastFilter:SECTION_FILTERS.get(category);
+        if (!java.util.Objects.equals(filter,remembered)) {
+            filter=remembered;page=0;selected=null;selectedAlternate=false;
         }
         dropdown.close();
         dragging = dragged = false;
         left = contentLeft();
         top = topFor(PANEL_HEIGHT);
         if (section == MatrixNavigation.Section.TECHNIQUES) {
-            search = field(left + 13, top + 6, 73, 15, Component.literal("Search techniques"));
+            search = field(left + 13, top + 6, 188, 15, Component.literal("Search techniques"));
             search.setHint(Component.literal("Search…"));
             search.setMaxLength(64);
             search.setValue(query);
@@ -159,7 +160,7 @@ final class SpellbookScreen extends MatrixScreen {
             }).bounds(left + 263, top + 206, 20, 17)));
             favorites.setTooltip(Tooltip.create(Component.literal("Show favorites · Right-click a technique to favorite it")));
         }
-        addFilter(left + 90, 111, "Filter techniques", () -> filter == null
+        if(!compactTechniques())addFilter(left + 90, 111, "Filter techniques", () -> filter == null
                         ? Component.translatable("screen.maxmod.matrix.all").getString() : filter,
                 () -> dropdown.toggle(left + 90, top + 21, 111, filters(), filter));
         classProgress = addRenderableWidget(new Entry(left + 207, top + 153, 76, 16, Component.literal("Progression"),
@@ -205,7 +206,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(!compactTechniques())return;
         var values=new java.util.ArrayList<String>();
         values.add("All schools");
-        values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,category))
+        values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,Spell.Category.COMBAT)||visibleIn(spell,Spell.Category.UTILITY)||visibleIn(spell,Spell.Category.TOGGLES)||visibleIn(spell,Spell.Category.ULTIMATES)||visibleIn(spell,Spell.Category.DODGE)||(dev.maxmod.PlayerClass.ENABLED&&visibleIn(spell,Spell.Category.CLASS)))
                 .map(spell->spell.school().label).distinct().sorted().toList());
         disciplineChoices=values;
         disciplineOffset=Math.clamp(disciplineOffset,0,Math.max(0,values.size()-DISCIPLINE_ROWS));
@@ -300,8 +301,8 @@ final class SpellbookScreen extends MatrixScreen {
 
     private void selectFilter(String value) {
         filter = value;
-        if(value==null)SECTION_FILTERS.remove(category);else SECTION_FILTERS.put(category,value);
-        if(section==MatrixNavigation.Section.TECHNIQUES)lastFilter=value;
+        if(compactTechniques())lastFilter=value;
+        else if(value==null)SECTION_FILTERS.remove(category);else SECTION_FILTERS.put(category,value);
         page = 0;
         selected = null;
         refreshRows();
@@ -323,8 +324,7 @@ final class SpellbookScreen extends MatrixScreen {
             int y = top + 25;
             addRenderableWidget(new Entry(x, y, tabWidth, 17, Component.literal(tab.label), button -> {
                 category = tab;
-                disciplineOffset=0;
-                filter = SECTION_FILTERS.get(tab);
+                filter = lastFilter;
                 dropdown.close();
                 page = 0;
                 selected = null;
@@ -582,12 +582,15 @@ final class SpellbookScreen extends MatrixScreen {
         matrixBackground(g, left, top, PANEL_WIDTH, PANEL_HEIGHT);
         if (search == null) g.text(font, title, left + 13, top + 10, PAPER, false);
         if (pageCount() > 1) {
-            String position=compactTechniques()?(page+1)+"/"+spells.length:(page+1)+" / "+pageCount();
+            String position=compactTechniques()?(page+1)+"–"+Math.min(spells.length,page+rowCount())+"/"+spells.length:(page+1)+" / "+pageCount();
             g.centeredText(font, position, left + 248, top + 10, PAPER);
         }
         g.horizontalLine(left + 13, left + 282, top + 47, GOLD);
         g.horizontalLine(left + 13, left + 282, top + 150, GOLD);
-        if(compactTechniques())drawInspector(g);
+        if(compactTechniques()){
+            drawInspector(g);
+            if(spells.length==0)g.text(font,"No matches",rowLeft()+4,top+62,MUTED,false);
+        }
         if (spells.length == 0 && !compactTechniques()) g.centeredText(font, query.isBlank() ? "No learned techniques here" : "No matching learned techniques",
                 left + PANEL_WIDTH / 2, top + 93, 0xffbfb3c7);
         if (category == Spell.Category.CLASS && MagicClient.playerClass() != null) {

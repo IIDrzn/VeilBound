@@ -105,3 +105,9 @@ No manual test results recorded in this checklist yet.
 ### Hitstun tuning (supersedes COM-HIT-01/02 durations)
 - [ ] COM-HIT-04: Against normal mobs, verify 20-tick light hitstun, 24-tick heavy hitstun and ability to continue an ordinary M1 chain before retaliation. Against players verify 16/20 ticks and 24-tick guard break; confirm normal blocks do not stun.
 - [ ] COM-HIT-05: Verify shared grounded combo cap 60 ticks PvE / 48 ticks PvP, aerial cap 72 ticks, five-hit budget and 18-tick escape window; launchers/finishers must not reset the combo clock or hit count. Verify wall rebound and movement speed restoration.
+
+### Shrine reflection, technique filters, Hakai and camera
+- [ ] VIS-SHRINE-03: Compare ordinary Shrine against the original reflective screenshot in first and third person; check mirrored shrine, layered blue surface, solid collision, boundary and restoration. Supreme floor remains red; check reflection independently.
+- [ ] UI-TECH-04: Techniques shows one school filter; selecting Ki persists across category changes, empty categories remain filtered, search expands and range display is correct. Forms/passives keep existing dropdown.
+- [ ] KI-HAKAI-01: Hakai appears under Ki; existing unlock, cooldown and destruction behavior unchanged. Check element-specific accessories and Codex.
+- [ ] CAM-01: Rear third-person shoulder camera default, left/right and vanilla toggle in Matrix Settings; wall/corner clipping, smooth distance recovery, scale and elytra distance, first/front-person, lock-on, rotated gravity and clash cinematic fallback. Verify aiming parallax; FOV override and shoulder keybind are not included in this pass.

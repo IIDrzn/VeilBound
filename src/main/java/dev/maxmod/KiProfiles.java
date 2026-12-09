@@ -24,7 +24,7 @@ public final class KiProfiles {
         if (AscendedMagic.risen(player,Spell.LEGENDARY_SUPER_SAIYAN)) return Profile.LEGENDARY;
         return SaiyanMagic.active(player)?Profile.SUPER:Profile.NORMAL;
     }
-    static boolean ordinary(Spell spell) {return spell.school()==Spell.School.KI && spell.category!=Spell.Category.FORMS && spell.category!=Spell.Category.CLASS && !spell.passive();}
+    static boolean ordinary(Spell spell) {return spell!=Spell.HAKAI && spell.school()==Spell.School.KI && spell.category!=Spell.Category.FORMS && spell.category!=Spell.Category.CLASS && !spell.passive();}
     static float damage(ServerPlayer player, Spell spell) {
         if(DivineCombat.divine(spell)) return DivineCombat.rose(player)?1.5f:Spellbook.knows(player,Spell.DIVINE_KI)?1+.04f*Spell.DIVINE_KI.disciplineMasteryRank(Spellbook.masteryCredits(player,Spell.DIVINE_KI)):1;
         return ordinary(spell)?(float)(double)DAMAGE[profile(player).ordinal()].get():1;

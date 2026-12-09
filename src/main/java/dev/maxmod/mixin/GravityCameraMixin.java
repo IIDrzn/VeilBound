@@ -24,7 +24,9 @@ abstract class GravityCameraMixin {
     @Inject(method="alignWithEntity",at=@At("TAIL"))
     private void veilBound$clashOrbit(float partial,CallbackInfo callback){
         var orbit=MagicClient.clashOrbit(partial);
-        if(orbit!=null){setPosition(orbit.position());setRotation(orbit.yaw(),orbit.pitch());}
+        if(orbit!=null){setPosition(orbit.position());setRotation(orbit.yaw(),orbit.pitch());return;}
+        var shoulder=dev.maxmod.client.ShoulderCamera.position(entity,partial,yRot(),xRot());
+        if(shoulder!=null)setPosition(shoulder);
     }
 
     // Use the real interpolated camera origin, before vanilla third-person

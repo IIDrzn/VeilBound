@@ -54,6 +54,12 @@ final class MatrixSettingsScreen extends MatrixScreen {
             MatrixTheme.reset();
             rebuildWidgets();
         }).bounds(left + 152, top + 183, 132, 19)));
+        addRenderableWidget(themed(Button.builder(Component.literal(theme.shoulderCamera ? "Shoulder cam" : "Vanilla cam"), ignored -> {
+            theme.shoulderCamera=!theme.shoulderCamera;theme.save();rebuildWidgets();
+        }).bounds(left+12,top+206,88,17)));
+        addRenderableWidget(themed(Button.builder(Component.literal(theme.leftShoulder ? "Left side" : "Right side"), ignored -> {
+            theme.leftShoulder=!theme.leftShoulder;theme.save();rebuildWidgets();
+        }).bounds(left+104,top+206,76,17)));
         addRenderableWidget(themed(Button.builder(Component.literal(theme.progressNotices ? "Notices on" : "Notices off"), ignored -> {
             theme.progressNotices = !theme.progressNotices;
             rebuildWidgets();
@@ -85,6 +91,6 @@ final class MatrixSettingsScreen extends MatrixScreen {
         g.text(font, "Primary", left + 12, top + 76, accent(), true);
         g.text(font, "Secondary", left + 104, top + 76, MUTED, true);
         g.text(font, "Background", left + 196, top + 76, MUTED, true);
-        g.text(font, "Saved on this client", left + 12, top + 211, MUTED, true);
+
     }
 }
