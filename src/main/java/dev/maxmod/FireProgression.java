@@ -283,11 +283,11 @@ AccessoryEffects.transformed(player, state.form);
         State state = STATES.get(player);
         if (state == null || state.form == null) return false;
         Spell form = state.form;
-        Spell binding = state.binding;
         state.form = null;
         state.binding = null;
-        MagicCasting.formEnded(player, form);
-        if (binding != null && binding != form) MagicCasting.formEnded(player, binding);
+        // Both spell IDs share this awakening, including alternate casts.
+        MagicCasting.formEnded(player, Spell.INFERNAL_MANIFESTATION);
+        MagicCasting.formEnded(player, Spell.BLACK_INFERNAL_MANIFESTATION);
         MagicCasting.playPose(player, form, MagicNetwork.CastPhase.CANCEL);
         var at = player.position();
         MagicNetwork.effect(player, MagicNetwork.Effect.INFERNAL_BODY, at, at, 0);

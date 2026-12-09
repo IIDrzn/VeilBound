@@ -924,7 +924,8 @@ final class MagicCasting {
         }
         else {
             PacketDistributor.sendToPlayer(player, new MagicNetwork.Cast(player.getId(), spell.ordinal(), MagicNetwork.CastPhase.RECOVERY));
-            syncAccessoryCooldown(player, spell);
+            if(spell.category==Spell.Category.FORMS)sendCooldown(player,spell,ticks);
+            else syncAccessoryCooldown(player, spell);
         }
     }
 
@@ -1145,7 +1146,11 @@ final class MagicCasting {
 
     static void formEnded(ServerPlayer player, Spell spell) {
         Session session = SESSIONS.get(player);
-        if (session != null) session.readyAt[spell.ordinal()] = player.level().getGameTime() + Spellbook.cooldown(player, spell);
+        if(session!=null && session.level==player.level()){
+            int ticks=Spellbook.cooldown(player,spell);
+            session.readyAt[spell.ordinal()]=player.level().getGameTime()+ticks;
+            sendCooldown(player,spell,ticks);
+        }
     }
 
     static void clearLife(ServerPlayer player) {

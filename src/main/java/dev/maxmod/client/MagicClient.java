@@ -1329,12 +1329,14 @@ public final class MagicClient {
 
     static int cooldown(Spell spell) {
         if (spell == Spell.INFERNAL_MANIFESTATION || spell == Spell.BLACK_INFERNAL_MANIFESTATION) return 3600;
-        int ticks = spell.cooldownAt(spell.recoveryRank(masteryUses(spell)));
+        var timing=dev.maxmod.FormBalance.timing(spell);
+        int ticks = timing==null?spell.cooldownAt(spell.recoveryRank(masteryUses(spell))):timing.recoveryTicks(spell.disciplineMasteryRank(masteryUses(spell)));
         return vowCooldown(spell, ticks);
     }
 
     private static int duration(Spell spell, int base) {
-        int ticks = spell == Spell.VOLLSTANDIG
+        var timing=dev.maxmod.FormBalance.timing(spell);
+        int ticks = timing!=null?timing.durationTicks(spell.disciplineMasteryRank(masteryUses(spell))):spell == Spell.VOLLSTANDIG
                 ? Math.round(base * (1f + .15f * (spell.disciplineMasteryRank(masteryUses(spell)) - 1)))
                 : dev.maxmod.KiProfiles.isForm(spell) ? dev.maxmod.KiProfiles.duration(spell.disciplineMasteryRank(masteryUses(spell)),base) : spell.durationAt(base, spell.masteryRank(masteryUses(spell)));
         var player = Minecraft.getInstance().player;
