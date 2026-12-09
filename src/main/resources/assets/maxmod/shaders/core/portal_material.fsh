@@ -231,7 +231,7 @@ float saiyanTongue(vec2 p, vec2 root, vec2 tip, float w, float aa) {
     vec2 axis=tip-root;
     float t=dot(p-root,axis)/max(dot(axis,axis),.0001);
     float across=abs(axis.x*(p.y-root.y)-axis.y*(p.x-root.x))/max(length(axis),.001);
-    float width=w*pow(max(0.0,1.0-t),.86);
+    float width=w*pow(clamp(1.0-t,0.0,1.12),.86);
     return (1.0-smoothstep(max(0.0,width-aa),width+aa,across))
          *smoothstep(-.12,.06,t)*(1.0-smoothstep(.96,1.015,t));
 }
@@ -266,7 +266,7 @@ vec4 saiyanSprite(vec2 uv,float mode,float clock) {
                 float signX=side==0?-1.0:1.0;
                 float seed=k*2.31+float(side)*4.72;
                 float y=.075+k*.119+.012*sin(seed);
-                float rootX=.67*sqrt(max(0.0,1.0-pow((y-.435)/.391,2.0)));
+                float rootX=.67*sqrt(max(0.0,1.0-pow(abs(y-.435)/.391,2.0)));
                 float reach=.14+.055*sin(seed*1.7+clock*2.5);
                 float tipY=min(.96,y+.18+.11*(.5+.5*sin(seed+clock*1.65)));
                 vec2 root=vec2(signX*rootX,y);
@@ -280,7 +280,7 @@ vec4 saiyanSprite(vec2 uv,float mode,float clock) {
         // Unequal upright crown peaks; no smooth oval cap.
         for(int i=0;i<5;i++){
             float k=float(i),x=(k-2.0)*.158;
-            float rootY=.435+.391*sqrt(max(0.0,1.0-pow(x/.67,2.0)))-.065;
+            float rootY=.435+.391*sqrt(max(0.0,1.0-pow(abs(x)/.67,2.0)))-.065;
             float tipY=.90+.063*(.5+.5*sin(k*2.74+clock*1.9));
             vec2 root=vec2(x,rootY),tip=vec2(x+.054*sin(k*2.3+clock*.85),tipY);
             float tongue=saiyanTongue(p,root,tip,.058,max(.0025,fwidth(p.x)*.8));
