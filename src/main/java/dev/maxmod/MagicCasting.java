@@ -45,6 +45,7 @@ final class MagicCasting {
     private MagicCasting() {}
 
     private static final class Session {
+        PvPBalance.Cast steamBudget, bloodBudget;
         final long[] readyAt = new long[Spell.values().length];
         final java.util.EnumSet<Spell> dashReserves = java.util.EnumSet.noneOf(Spell.class);
         boolean sonidoReserve;
@@ -425,6 +426,7 @@ final class MagicCasting {
                 if (!raiseWall(level, player, alternate)) return;
             }
             case STEAM_BEAM -> {
+                session.steamBudget = new PvPBalance.Cast(Spell.STEAM_BEAM);
                 session.pending = spell;
                 session.startedAt = now;
                 int rank = Spellbook.rank(player, spell);
@@ -511,6 +513,7 @@ final class MagicCasting {
             }
             case BLOOD_BEAM -> {
                 if (player.isPassenger() || player.isFallFlying()) return;
+                session.bloodBudget = new PvPBalance.Cast(Spell.BLOOD_BEAM);
                 session.pending = spell;
                 session.startedAt = now;
                 session.remaining = AccessoryEffects.windup(player, spell, Spell.BLOOD_BEAM_WINDUP);
@@ -1530,7 +1533,7 @@ final class MagicCasting {
             }
             case STEAM_BEAM -> {
                 if (elapsed >= session.steamDuration || CurtainVeils.noMagic(player)) session.pending = null;
-                else if (elapsed % 2 == 0) AdvancedMagic.steam(player, elapsed, session.focusedSteam, session.steamProfile);
+                else if (elapsed % 2 == 0) AdvancedMagic.steam(player, elapsed, session.focusedSteam, session.steamProfile, session.steamBudget);
             }
             case SPIRIT_BALL -> {
                 AdvancedMagic.chargeSpirit(player, elapsed);
@@ -1762,7 +1765,7 @@ final class MagicCasting {
             BloodVitality.spend(player, bloodCost);
             playPose(player, Spell.BLOOD_BEAM, MagicNetwork.CastPhase.CHANNEL);
         }
-        if (channel % 2 == 0) BloodMagic.beam(player, channel % 10 == 0, channel == 0);
+        if (channel % 2 == 0) BloodMagic.beam(player, channel % 10 == 0, channel == 0, session.bloodBudget);
     }
 
     private static void stopBeam(ServerPlayer player, Session session, long now) {

@@ -94,6 +94,7 @@ final class SoulReaperShikai {
         if (speed != null) speed.removeModifier(SPEED);
         AsauchiItem.applyManifestation(player, form.blade());
         MagicCasting.clearBankaiStep(player);
+        MagicCasting.formEnded(player, Spell.BANKAI);
         return true;
     }
 

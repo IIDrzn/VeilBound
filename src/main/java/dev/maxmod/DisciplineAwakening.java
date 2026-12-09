@@ -84,6 +84,7 @@ final class DisciplineAwakening {
             MagicNetwork.effect(player, MagicNetwork.Effect.JET_STREAM_END, player.position(), player.position(), 1);
         }
         MagicCasting.playPose(player, form.spell, MagicNetwork.CastPhase.CANCEL);
+        MagicCasting.formEnded(player, form.spell);
         return true;
     }
 

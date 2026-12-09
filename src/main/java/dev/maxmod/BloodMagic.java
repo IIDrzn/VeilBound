@@ -446,16 +446,20 @@ final class BloodMagic {
     }
 
     static void beam(ServerPlayer caster, boolean damagePulse, boolean opening) {
+        beam(caster, damagePulse, opening, new PvPBalance.Cast(Spell.BLOOD_BEAM));
+    }
+
+    static void beam(ServerPlayer caster, boolean damagePulse, boolean opening, PvPBalance.Cast budget) {
         ServerLevel level = caster.level();
         Vec3 start = caster.getEyePosition().add(0, -0.17, 0);
         Vec3 aim = TargetLock.aim(caster, start);
         Vec3 desired = start.add(aim.scale(36));
         if(damagePulse){
             CombatClashes.beam(caster,Spell.BLOOD_BEAM,start,desired,.45,opening?10:4,true,
-                ()->beamRelease(caster,start,aim,desired,true,opening));
-        }else if(!CombatClashes.busy(caster))beamRelease(caster,start,aim,desired,false,false);
+                ()->beamRelease(caster,start,aim,desired,true,opening,budget));
+        }else if(!CombatClashes.busy(caster))beamRelease(caster,start,aim,desired,false,false,budget);
     }
-    private static void beamRelease(ServerPlayer caster,Vec3 start,Vec3 aim,Vec3 desired,boolean damagePulse,boolean opening){
+    private static void beamRelease(ServerPlayer caster,Vec3 start,Vec3 aim,Vec3 desired,boolean damagePulse,boolean opening,PvPBalance.Cast budget){
         ServerLevel level=caster.level();
         Vec3 end=opening?FracturedTerrain.beam(caster,start,desired,5).end():AdvancedMagic.traceAttack(caster,start,desired);
         if (start.distanceToSqr(end) > 0.09) {
@@ -468,7 +472,7 @@ final class BloodMagic {
             AABB box = target.getBoundingBox().inflate(0.18);
             if ((box.contains(start) || box.clip(start, end).isPresent())
                     && !ExpansionMagic.shielded(level, caster, start, target)
-                    && target.hurtServer((net.minecraft.server.level.ServerLevel) target.level(), damage, Spell.BLOOD_BEAM.damage(caster, opening ? 10 : 4, target))) {
+                    && budget.hit((net.minecraft.server.level.ServerLevel) target.level(), target, damage, Spell.BLOOD_BEAM.damage(caster, opening ? 10 : 4, target))) {
                 AccessoryEffects.bloodKill(caster, Spell.BLOOD_BEAM, target);
                 target.push(aim.x * 0.20, 0.05, aim.z * 0.20);
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(caster, Spell.BLOOD_BEAM);

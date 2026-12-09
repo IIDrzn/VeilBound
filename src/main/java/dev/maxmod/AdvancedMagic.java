@@ -62,6 +62,10 @@ final class AdvancedMagic {
     }
 
     static void steam(ServerPlayer caster, int elapsed, boolean focused, PrimordialTide.Profile profile) {
+        steam(caster, elapsed, focused, profile, new PvPBalance.Cast(Spell.STEAM_BEAM));
+    }
+
+    static void steam(ServerPlayer caster, int elapsed, boolean focused, PrimordialTide.Profile profile, PvPBalance.Cast budget) {
         ServerLevel level = caster.level();
         Vec3 start = caster.getEyePosition().add(0, -0.16, 0);
         Vec3 aim = TargetLock.aim(caster, start);
@@ -83,7 +87,7 @@ final class AdvancedMagic {
             AABB box = target.getBoundingBox().inflate(AccessoryRolls.radius(caster, focused ? .16 : .3));
             if ((box.contains(start) || box.clip(start, resolved).isPresent())
                     && !ExpansionMagic.shielded(level, caster, start, target)) {
-                if (target.hurtServer(level, damage, Spell.STEAM_BEAM.damage(caster, (focused ? 4f : 3f) * (profile == PrimordialTide.Profile.VAPOR ? WaterBalance.STEAM_DAMAGE.get().floatValue() : 1), target))
+                if (budget.hit(level, target, damage, Spell.STEAM_BEAM.damage(caster, (focused ? 4f : 3f) * (profile == PrimordialTide.Profile.VAPOR ? WaterBalance.STEAM_DAMAGE.get().floatValue() : 1), target))
                         && target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(caster, Spell.STEAM_BEAM);
             }
         }
