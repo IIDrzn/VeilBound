@@ -1,0 +1,26 @@
+# Veilbound design and balance philosophy
+
+Status: normative design standard; implementation and runtime verification are separate.
+Baseline: balance-overhaul, December 2026. Preserve stable IDs, enum order, unlocks and saves.
+
+## Identity
+Veilbound should feel like an anime fighting game inside Minecraft, with vanilla progression extended rather than replaced. No universal energy system. The Veil Matrix is unlimited and death-persistent. Preserve discipline identity, unique obtainment and meaningful mastery.
+
+## Balance
+Compare techniques by combat role, not merely tier: poke, starter, extender, finisher, counter, burst, sustained, control, area denial, defense, mobility. Record delivery separately (beam, projectile, melee, area, etc.). D/C/B/A/S/SS/SSS represent progression and impact; SSS is reserved for Supreme Evolutions, not ordinary ultimates. Supreme designs require individual approval and eligible-only wishes. Preserve acquisition thresholds when changing display tiers.
+
+Tier power multipliers: 1, 1.05, 1.10, 1.20, 1.30, 1.50, 1.75. PvP per-cast ceilings in HP: 3, 4, 6, 8, 10, 14, 18. One activation owns one per-target budget across delayed hits, pulses and secondary impacts. Do not reset budgets per tick. Apply modifiers before caps; account only successful hits. PvE and PvP must be tested separately. No blanket claim of coverage until each handler is audited.
+
+Use TechniqueBalance and PvPBalance as shared authorities. Document exceptions. Balance damage, cooldown, range, width, radius, charge, reliability, control and hit count together. Keep visual geometry aligned with actual hitboxes. Avoid indiscriminate buffs and nerfs.
+
+## Forms
+Five axes: Power, Defense, Mobility, Coverage, Efficiency. M1 budgets D/C/B/A/S/SS/SSS = 3/5/8/11/14/17/20; M5 adds exactly one point, each axis capped at five. Per point: PvE power +8%, PvP power +4%, defense 6% reduction, movement +8%, eligible coverage +6%, eligible cooldown reduction 4%. Shared FormBalance and FormRuntime own generic stats; avoid overlapping legacy bonuses. Unique form mechanics remain distinct and must be documented. Stage-specific profiles and radar charts must reflect actual active stages. Recovery must not be bypassed by dismissal, death or relogging; preserve intentional exceptions and verify them.
+
+## Presentation
+Combat includes ultimates; Forms belongs within Techniques. Attack-type filters must distinguish delivery and role. Supremes must feel distinctly above ordinary forms. Divergent Fist is the visual quality floor. Prefer procedural 3D meshes, animated GLSL parallax materials and genuine emissivity for luminous effects. No generic placeholders. Animation, hitboxes and movement must remain synchronized. Preserve slim-model and accessory compatibility.
+
+## Development and verification
+Implement coherent systems end-to-end, then tune. Maintain atomic requirements, source mapping and a skill spreadsheet with stable IDs, tier, cooldown, damage, dimensions, attack type, role, obtainment and evidence status. Distinguish registry defaults from effective runtime values and config overrides. Never mark uninspected values as verified. Maintain a morning checklist with build, save compatibility, UI, PvE/PvP, multiplayer, visual and progression tests. Source commits are not compilation or gameplay evidence. Keep main playable until verified; preserve the usual ZIP merge workflow.
+
+## Open work
+Universal cast-budget coverage, form timing, delivery/role filters, full damage and dimension audit, compilation and runtime verification remain outstanding. Update this section as evidence changes.

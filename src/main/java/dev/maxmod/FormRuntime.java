@@ -76,6 +76,16 @@ final class FormRuntime {
         }
     }
     static void defend(LivingIncomingDamageEvent event) {
+        // Native player melee already includes the PvE attack attribute. Correct only
+        // that contribution for PvP, leaving technique damage on its own path.
+        if (!event.isCanceled() && event.getEntity() instanceof Player
+                && event.getSource().getEntity() instanceof ServerPlayer attacker
+                && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) {
+            var attr=attacker.getAttribute(Attributes.ATTACK_DAMAGE);
+            var applied=attr==null?null:attr.getModifier(MOD);
+            if(applied!=null && applied.amount()>0)
+                event.setAmount(event.getAmount()*(float)((1+applied.amount()/2)/(1+applied.amount())));
+        }
         if(!(event.getEntity() instanceof ServerPlayer p)||event.isCanceled()||event.getAmount()<=0
                 ||event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))return;
         var a=active(p);
