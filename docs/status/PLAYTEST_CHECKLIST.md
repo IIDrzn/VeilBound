@@ -152,3 +152,5 @@ No manual test results recorded in this checklist yet.
 ### Revealing One's Hand test dummy
 - [ ] VOW-TEST-01: Give maxmod:reveal_test_dummy, place it, learn/enable Lock On and target it. Verify five distinct random techniques plus a dodge display via the ordinary VowReveal packet/HUD; cooldowns count down, reach Ready, then cycle. Unlock, move out of range, obstruct line of sight and switch to a normal dummy; the reveal panel must disappear.
 - [ ] VOW-TEST-02: Save/reload with a placed Reveal Test Dummy; loadout remains stable, cooldown simulation resumes, ordinary damage/combo reporting stays intact. Sneak-use pickup returns the Reveal Test Dummy item; placing again randomizes loadout. No actual spellcasting or changes to player vows. Test actual player-vs-player reveal separately.
+
+- [ ] BUILD-FOREST-01: Recompile after importing ResourceKey in MaxMod for magic log and leaf registration; verify world loading and biome registration separately.
