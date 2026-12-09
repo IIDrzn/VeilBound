@@ -146,3 +146,5 @@ No manual test results recorded in this checklist yet.
 - [ ] VOW-08: Check UUID-gated rare Master Cleric trade (24 emeralds, one use per restock), predicate decoding and vanilla trades remain. Verify acquisition and consumption outside combat.
 - [ ] VOW-09: Verify Shared Spell damage, charge, radius, incoming damage, healing, duration/recovery, unarmed damage, dodge reserve and block suppression. Untouchable and Speedster share one bonus reserve rather than stack. Check explicitly specialized form, alternate cast and damage handlers for exceptions.
 - [ ] VOW-10: Lock onto a player with Revealing One's Hand; only current opponent sees equipped spells and recovery estimates; HUD updates every 10 ticks and clears after unlock/expiry. Compare specialized cooldowns and alternate casts with authoritative actual timers.
+
+- [ ] VOW-11: Read each covenant offer's visible benefit/cost, confirm acceptance/skip/reroll, check both item tooltips. Verify Heian and learned dodge readiness in opponent reveal panel; other specialized cooldowns need individual validation.

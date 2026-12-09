@@ -994,5 +994,7 @@
   "item.maxmod.medallion_empty.hint": "An unbound medallion used in Bankai relic progression.",
   "item.maxmod.medallion_bound.hint": "Use in the main hand to activate its stored Bankai when the unlock and recovery conditions are met.",
   "item.maxmod.binding_covenant": "Binding Covenant",
-  "item.maxmod.vow_severance_seal": "Vow Severance Seal"
+  "item.maxmod.vow_severance_seal": "Vow Severance Seal",
+  "item.maxmod.binding_covenant.hint": "Use inside your own completed Transmutation circle outside combat. Consumed to reveal five persistent offers; you may skip them or choose a rare reroll if offered.",
+  "item.maxmod.vow_severance_seal.hint": "Rare Master Cleric trade. Consumed to remove your active Binding Vow outside combat. Learned techniques and mastery are preserved."
 }

@@ -70,7 +70,7 @@ final class TargetLock {
         var values=new java.util.ArrayList<Integer>();
         for(int slot=0;slot<=Spell.SLOT_COUNT;slot++){
             Spell spell=Spellbook.bound(p,slot);if(spell==null)continue;
-            int remaining=ClosedDomains.isDomain(spell)?Spellbook.domainCooldownRemaining(p,spell):MagicCasting.accessoryCooldownRemaining(p,spell);
+            int remaining=spell==Spell.HEIAN_ERA?HeianSupreme.remaining(p):ClosedDomains.isDomain(spell)?Spellbook.domainCooldownRemaining(p,spell):spell.movementDash()&&MagicCasting.dodgeReady(p,spell)?0:MagicCasting.accessoryCooldownRemaining(p,spell);
             values.add(spell.ordinal());values.add(remaining);
         }
         PacketDistributor.sendToPlayer(viewer,new MagicNetwork.VowReveal(p.getId(),values.stream().mapToInt(Integer::intValue).toArray()));
