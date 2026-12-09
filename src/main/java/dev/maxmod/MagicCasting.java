@@ -336,7 +336,7 @@ final class MagicCasting {
             return;
         }
         boolean onCooldown = ClosedDomains.isDomain(spell)
-                ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()];
+                ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()] || FormRecovery.remaining(player,spell)>0;
         boolean ringFollowup = onCooldown && ringReserve(player,spell);
         boolean hollowSonido = spell == Spell.SONIDO && HollowProgression.profile(player) != HollowProgression.Profile.ORDINARY;
         boolean hollowFollowup = onCooldown && hollowSonido && session.sonidoReserve;
@@ -918,6 +918,7 @@ final class MagicCasting {
         Session session = SESSIONS.computeIfAbsent(player, key -> new Session());
         if (session.level != player.level()) {session.level = player.level();session.pending=null;}
         session.readyAt[spell.ordinal()] = player.level().getGameTime() + ticks;
+        if(FormRecovery.managed(spell))FormRecovery.end(player,spell,ticks);
         if (ClosedDomains.isDomain(spell)) {
             Spellbook.domainCooldown(player, spell, ticks);
             sendCooldown(player, spell, ticks);
@@ -1019,6 +1020,7 @@ final class MagicCasting {
 
     /** Survival consumable: clear recovery timers without cancelling active casts or forms. */
     static void potionCooldowns(ServerPlayer player){
+        FormRecovery.clear(player);
         BankaiRelics.resetRecoveryOnly(player);
         CombatControls.resetDodgeRecovery(player);
         Spellbook.domainCooldown(player,Spell.INFINITE_VOID,0);
@@ -1029,6 +1031,7 @@ final class MagicCasting {
         HeianSupreme.sync(player);
     }
     static void resetCooldowns(ServerPlayer player) {
+        FormRecovery.clear(player);
         BankaiRelics.resetCooldowns(player);
         Spellbook.domainCooldown(player, Spell.INFINITE_VOID, 0);
         Spellbook.domainCooldown(player, Spell.SHRINE_DOMAIN, 0);
@@ -1145,9 +1148,10 @@ final class MagicCasting {
     }
 
     static void formEnded(ServerPlayer player, Spell spell) {
+        int ticks=Spellbook.cooldown(player,spell);
+        FormRecovery.end(player,spell,ticks);
         Session session = SESSIONS.get(player);
         if(session!=null && session.level==player.level()){
-            int ticks=Spellbook.cooldown(player,spell);
             session.readyAt[spell.ordinal()]=player.level().getGameTime()+ticks;
             sendCooldown(player,spell,ticks);
         }
@@ -1448,6 +1452,7 @@ final class MagicCasting {
                 if (spell == null) continue;
                 slots.add(spell.ordinal());
                 if(spell==Spell.HEIAN_ERA){slots.add(HeianSupreme.remaining(player));continue;}
+                if(FormRecovery.managed(spell)){var form=FormRuntime.active(player);slots.add(form!=null&&(form.spell()==spell||FireProgression.isForm(form.spell())&&FireProgression.isForm(spell))?0:Math.max(FormRecovery.remaining(player,spell),(int)Math.max(0,session.readyAt[spell.ordinal()]-now)));continue;}
                 slots.add(session.dashReserves.contains(spell) || spell == Spell.SONIDO && session.sonidoReserve
                         || spell == Spell.FLASH_STEP && session.bankaiStep
                         ? 0 : (int) Math.max(0, session.readyAt[spell.ordinal()] - now));

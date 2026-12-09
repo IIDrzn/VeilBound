@@ -544,7 +544,10 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static void cloneLifeState(PlayerEvent.Clone event) {
-        if (event.isWasDeath() && event.getOriginal() instanceof ServerPlayer original) MagicCasting.clearLife(original);
+        if (event.isWasDeath() && event.getOriginal() instanceof ServerPlayer original) {
+            MagicCasting.clearLife(original);
+            if(event.getEntity() instanceof ServerPlayer replacement)FormRecovery.copyAfterDeath(original,replacement);
+        }
         if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) Dangai.clearAfterDeath(player);
         if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) FireProgression.resetHeat(player);
         event.getEntity().getPersistentData().putBoolean(MUGETSU_SPENT,
@@ -761,6 +764,13 @@ static int cooldown(ServerPlayer player, Spell spell) {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(new int[]{
                 Spell.INFINITE_VOID.ordinal(), domainCooldownRemaining(player, Spell.INFINITE_VOID),
                 Spell.SHRINE_DOMAIN.ordinal(), domainCooldownRemaining(player, Spell.SHRINE_DOMAIN)}));
+        var activeForm=FormRuntime.active(player);
+        var formClocks=new it.unimi.dsi.fastutil.ints.IntArrayList();
+        for(Spell form:Spell.values())if(FormRecovery.managed(form)){
+            boolean active=activeForm!=null&&(activeForm.spell()==form||FireProgression.isForm(activeForm.spell())&&FireProgression.isForm(form));
+            formClocks.add(form.ordinal());formClocks.add(active?0:FormRecovery.remaining(player,form));
+        }
+        PacketDistributor.sendToPlayer(player,new MagicNetwork.CooldownClock(formClocks.toIntArray()));
         for (Spell form : new Spell[]{Spell.SUSANO_FORM, Spell.VOLLSTANDIG})
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new MagicNetwork.FormColor(form.ordinal(), FormColors.get(player, form)));

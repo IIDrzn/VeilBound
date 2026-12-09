@@ -18,7 +18,7 @@ final class DivineCombat {
     private record Rose(ServerLevel level,long expires) {}
     private record Scythe(ServerLevel level,long expires) {}
     private static final class Rift {
-        final ServerLevel level; final Vec3 start,end; final int rank; final long started; final float base; float budget;
+        final ServerLevel level; final Vec3 start,end; final int rank; final long started; final float base; float budget; final PvPBalance.Cast pvpBudget=new PvPBalance.Cast(Spell.DIVINE_RIFT);
         Rift(ServerLevel l,Vec3 s,Vec3 e,int r,long now,float b){level=l;start=s;end=e;rank=r;started=now;base=b;budget=b;}
     }
     private static final Map<ServerPlayer,Rose> ROSES=new WeakHashMap<>();
@@ -54,7 +54,8 @@ final class DivineCombat {
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p){endRose(p);RIFTS.remove(p);SWEEPS.remove(p);MELEE.remove(p);}}
     static void incoming(LivingIncomingDamageEvent e){ /* generic defense is in FormRuntime */ }
     static void charge(ServerPlayer p,Spell s){Vec3 a=p.getEyePosition().add(p.getLookAngle().scale(.65));MagicNetwork.effect(p,MagicNetwork.Effect.DIVINE_CHARGE,a,a.add(p.getLookAngle()),s==Spell.HAKAI?1.4f:s==Spell.BLACK_KAMEHAMEHA&&!rose(p)?-.8f:.8f);}
-    private static boolean hit(ServerPlayer p,Spell s,LivingEntity target,float base,Vec3 from){if(!AdvancedMagic.canHit(p,target)||!p.hasLineOfSight(target)||ExpansionMagic.shielded(p.level(),p,from,target)||GravityMagic.shieldHit(p.level(),p,from,target.getBoundingBox().getCenter())!=null)return false;if(!target.hurtServer(p.level(),AdvancedMagic.damage(p.level(),HuecoMagic.CERO_DAMAGE,p,from),s.damage(p,base,target)))return false;if(target instanceof Enemy){Spellbook.practice(p,s);if(divine(s)&&Spellbook.knows(p,Spell.DIVINE_KI)){Spellbook.practice(p,Spell.DIVINE_KI);if(rose(p))Spellbook.practice(p,Spell.SUPER_SAIYAN_ROSE);}}return true;}
+    private static boolean hit(ServerPlayer p,Spell s,LivingEntity target,float base,Vec3 from){return hit(p,s,target,base,from,null);}
+    private static boolean hit(ServerPlayer p,Spell s,LivingEntity target,float base,Vec3 from,PvPBalance.Cast budget){if(!AdvancedMagic.canHit(p,target)||!p.hasLineOfSight(target)||ExpansionMagic.shielded(p.level(),p,from,target)||GravityMagic.shieldHit(p.level(),p,from,target.getBoundingBox().getCenter())!=null)return false;var source=AdvancedMagic.damage(p.level(),HuecoMagic.CERO_DAMAGE,p,from);float amount=s.damage(p,base,target);if(!(budget==null?target.hurtServer(p.level(),source,amount):budget.hit(p.level(),target,source,amount)))return false;if(target instanceof Enemy){Spellbook.practice(p,s);if(divine(s)&&Spellbook.knows(p,Spell.DIVINE_KI)){Spellbook.practice(p,Spell.DIVINE_KI);if(rose(p))Spellbook.practice(p,Spell.SUPER_SAIYAN_ROSE);}}return true;}
     private static List<LivingEntity> line(ServerPlayer p,Vec3 a,Vec3 b,double radius){var candidates=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(a,b).inflate(radius+1),e->AdvancedMagic.canHit(p,e));return candidates.stream().filter(e->e.getBoundingBox().inflate(radius).clip(a,b).isPresent()&&p.hasLineOfSight(e)).sorted(Comparator.comparingDouble(e->a.distanceToSqr(e.getBoundingBox().getCenter()))).toList();}
     static void release(ServerPlayer p,Spell s){if(!canStart(p,s))return;int r=rank(p,s);Vec3 a=p.getEyePosition(),dir=p.getLookAngle();
         if(s==Spell.HAKAI){Vec3 b=AdvancedMagic.traceAttack(p,a,a.add(dir.scale(16+2*r)));var targets=line(p,a,b,.12);if(!targets.isEmpty()){var e=targets.getFirst();if(hit(p,s,e,35+5*r,a))MagicNetwork.effect(p,MagicNetwork.Effect.HAKAI_IMPACT,e.getBoundingBox().getCenter(),e.getBoundingBox().getCenter().add(0,1,0),1.4f);}return;}
@@ -97,5 +98,5 @@ final class DivineCombat {
         }
     }
     static void tick(ServerPlayer p){prune(p);if(rose(p)&&p.tickCount%6==0)MagicNetwork.effect(p,MagicNetwork.Effect.ROSE_AURA,p.position(),p.position().add(0,2,0),1.2f);if(scythe(p)&&p.tickCount%4==0){Vec3 a=p.getEyePosition().add(p.getLookAngle().scale(.7));MagicNetwork.effect(p,MagicNetwork.Effect.DIVINE_SCYTHE,a,a.add(0,1.8,0),1);}
-        Rift f=RIFTS.get(p);if(f==null)return;long age=now(p)-f.started;if(f.level!=p.level()||!p.isAlive()||age>=240||Fullbring.sealed(p)){RIFTS.remove(p);return;}if(age<80&&age%20==1&&f.budget>0&&scythe(p)){for(var target:line(p,f.start,f.end,new double[]{1,1,1.25,1.25,1.5}[f.rank-1])){float allocation=Math.min(8,f.budget);if(allocation<=0)break;f.budget-=allocation;hit(p,Spell.DIVINE_RIFT,target,allocation,f.start);}}}
+        Rift f=RIFTS.get(p);if(f==null)return;long age=now(p)-f.started;if(f.level!=p.level()||!p.isAlive()||age>=240||Fullbring.sealed(p)){RIFTS.remove(p);return;}if(age<80&&age%20==1&&f.budget>0&&scythe(p)){for(var target:line(p,f.start,f.end,new double[]{1,1,1.25,1.25,1.5}[f.rank-1])){float allocation=Math.min(8,f.budget);if(allocation<=0)break;f.budget-=allocation;hit(p,Spell.DIVINE_RIFT,target,allocation,f.start,f.pvpBudget);}}}
 }

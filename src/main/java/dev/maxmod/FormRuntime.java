@@ -60,6 +60,7 @@ final class FormRuntime {
     static void tick(ServerPlayer p) {
         var a=active(p);
         if(a==null){clear(p);return;}
+        FormRecovery.reserve(p,a.spell());
         modifier(p,Attributes.MOVEMENT_SPEED,FormBalance.mobility(a.stats()));
         modifier(p,Attributes.ATTACK_DAMAGE,FormBalance.power(a.stats(),false)-1);
     }
