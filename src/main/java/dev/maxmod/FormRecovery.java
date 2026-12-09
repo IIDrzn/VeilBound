@@ -28,7 +28,15 @@ final class FormRecovery {
         if(RESERVED.put(p,spell)==spell)return;
         // Fallback reservation covers abrupt server shutdowns where end hooks cannot run.
         var timing=FormBalance.timing(spell);
-        int duration=timing==null?2400:Spellbook.duration(p,spell,timing.durationSeconds()*20);
+        int duration;
+        if(timing!=null)duration=Spellbook.duration(p,spell,timing.durationSeconds()*20);
+        else if(spell==Spell.JET_STREAM)duration=JetStream.duration(p);
+        else if(spell==Spell.PRIMORDIAL_TIDE)duration=PrimordialTide.duration(p);
+        else {
+            int rank=spell.disciplineMasteryRank(Spellbook.masteryCredits(p,spell));
+            int seconds=rank==5?FireBalance.PERFECTED_DURATION.get():FireBalance.BASE_DURATION.get()+(rank-1)*FireBalance.STEP_DURATION.get();
+            duration=AccessoryRolls.extend(p,AccessoryRolls.Stat.TRANSFORMATION_DURATION,seconds*20);
+        }
         int ticks=duration+Spellbook.cooldown(p,spell);
         write(p,spell,ticks);
         if(FireProgression.isForm(spell)){

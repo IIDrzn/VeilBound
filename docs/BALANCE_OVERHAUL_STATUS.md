@@ -24,3 +24,9 @@ Source continuation: December 9, 2026. Branch: balance-overhaul. Design standard
 
 ## Outstanding
 No compile or runtime evidence. Full PvP coverage (periodic fields, summons, other projectiles/custom damage), combo scaling, special form timings/persistence, config migration, complete damage and geometry audit, radar stage/mode selection and visual verification remain open. Do not merge to main until build and critical tests pass.
+
+## Follow-up: persisted recovery and Divine Rift
+- FormRecovery stores recovery by stable ID in PlayerPersisted using the overworld clock. Managed forms: 11 conventional timing profiles, both Infernal IDs, Jet Stream and Tide. Activation reservation uses actual configured/extended duration as fallback; end hooks replace it with recovery; logout and death paths preserve it. Existing cooldown reset items/admin reset intentionally clear ordinary saved recovery. Heian remains separate. Special stage/resource forms are not migrated.
+- Divine Rift pulses use one PvPBalance.Cast per rift; existing overall raw allocation and per-event caps remain.
+- Ki Blast delivery corrected to beam (instant ray handler).
+- Additional acceptance: relog/die/dimension change while active and cooling; save/restart during active form; test Fire alternate IDs, cooldown reset consumable and no-cooldown creative mode; verify Divine Rift per-victim total; check UI cooldown clocks. All NOT TESTED.
