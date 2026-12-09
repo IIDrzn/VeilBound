@@ -292,7 +292,7 @@ final class HuecoMagic {
         var damage = AdvancedMagic.damage(level, CERO_DAMAGE, player, start);
         if (hit != null && !hitIds.contains(hit.getEntity().getId())) {
             var target = hit.getEntity();
-            float amount = spell.damage(player, mobDamage, target) * power;
+            float amount = spell.damage(player, mobDamage * power, target);
             if (target.hurtServer(level, damage,
                     target instanceof ServerPlayer ? Math.min(pvpDamage * power, amount) : amount)
                     && target instanceof LivingEntity living) {

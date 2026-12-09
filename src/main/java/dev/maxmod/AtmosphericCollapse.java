@@ -20,14 +20,14 @@ final class AtmosphericCollapse {
     private record Wave(ServerLevel level, Vec3 center, Vec3 direction, float radius, long starts, Set<UUID> hit,
                         boolean showShockwave) {}
 
-    private record Cast(ServerLevel level, Vec3 center, long start, JetStream.Cast profile, Set<UUID> hit) {}
+    private record Cast(ServerLevel level, Vec3 center, long start, JetStream.Cast profile, Set<UUID> hit, PvPBalance.Cast budget) {}
 
     private AtmosphericCollapse() {}
 
     static boolean begin(ServerPlayer caster) {
         if (ACTIVE.containsKey(caster)) return false;
         ACTIVE.put(caster, new Cast(caster.level(), caster.getBoundingBox().getCenter(),
-                caster.level().getGameTime(), JetStream.sample(caster), new HashSet<>()));
+                caster.level().getGameTime(), JetStream.sample(caster), new HashSet<>(), new PvPBalance.Cast(SPELL)));
         return true;
     }
 
@@ -64,14 +64,14 @@ final class AtmosphericCollapse {
             if (age % 2 == 0) visual(caster, cast.center(), radius);
             for (LivingEntity victim : targets(caster, cast.center(), radius)) {
                 if (!cast.hit().add(victim.getUUID())) continue;
-                WindTechniques.windHit(caster, victim, SPELL, cast.profile().damage(22), cast.center());
+                WindTechniques.windHit(caster, victim, SPELL, cast.profile().damage(22), cast.center(), cast.budget());
                 Vec3 outward = victim.position().subtract(cast.center()).normalize();
                 victim.push(outward.x * .8, .28 + outward.y * .22, outward.z * .8);
                 victim.hurtMarked = true;
             }
         }
         if (age >= 90) {
-            if (cast.profile().awakened()) WindTechniques.collapseAftermath(caster, cast.center(), fullRadius, cast.profile());
+            if (cast.profile().awakened()) WindTechniques.collapseAftermath(caster, cast.center(), fullRadius, cast.profile(), cast.budget());
             clear(caster);
         }
     }
