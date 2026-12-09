@@ -24,12 +24,7 @@ public final class HollowRebirth {
     static final int CERO_WINDUP = 80;
     static final int CERO_RECOVERY = 400;
     private static final Map<ServerPlayer, Form> FORMS = new WeakHashMap<>();
-    private static final List<Boost> BOOSTS = List.of(
-            new Boost(Attributes.ATTACK_DAMAGE, .45),
-            new Boost(Attributes.MOVEMENT_SPEED, .30),
-            new Boost(Attributes.ATTACK_SPEED, .25),
-            new Boost(Attributes.KNOCKBACK_RESISTANCE, .50),
-            new Boost(Attributes.ARMOR, 8));
+    private static final List<Boost> BOOSTS = List.of(new Boost(Attributes.KNOCKBACK_RESISTANCE, .50));
 
     private HollowRebirth() {}
 

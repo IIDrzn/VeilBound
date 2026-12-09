@@ -197,7 +197,7 @@ final class AscendedMagic {
                 if (event.getSource().getEntity() instanceof Enemy) Spellbook.practice(player, form.spell);
                 return;
             }
-            if(form.legendary()) event.setAmount(event.getAmount() * .70f);
+            // Generic defense is provided by the shared form budget.
         }
         if (fatigued(player)) event.setAmount(event.getAmount() * 1.16f);
     }
@@ -242,9 +242,8 @@ final class AscendedMagic {
 
     private static void boosts(ServerPlayer player, Form form) {
         double[] stats = form.legendary()
-                ? new double[]{.15, .75, .11 + .080 * form.stage,
-                        .035 + .043 * form.stage, .1 + .12 * form.stage, .1 + .05 * form.stage}
-                : new double[]{.60, 0, .48, 0, .42, .34};
+                ? new double[]{0, 0, .11 + .080 * form.stage, .035 + .043 * form.stage, 0, .1 + .05 * form.stage}
+                : new double[]{0, 0, 0, 0, 0, 0};
         for (int i = 0; i < stats.length; i++) modifier(player, STATS[i], BOOST, stats[i]);
     }
 
