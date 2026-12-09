@@ -60,6 +60,7 @@ final class AnimeArtVisuals {
     static boolean adaptive(MagicNetwork.Effect e){return adaptiveBeam(e)||adaptivePlane(e);}
     static double beamReach(MagicNetwork.Effect e,float scale,float age){
         return switch(e){
+            case CERO -> scale==-6?clamp((age+1)/5d,0,1):kiBeamReach(age);
             case CERO_DOBLE -> scale!=0?1:kiBeamReach(age);
             case GRAN_CERO -> clamp(.18+age/4d,0,1);
             case SPECIAL_BEAM -> clamp((age+1)/4d,0,1);
@@ -108,8 +109,7 @@ final class AnimeArtVisuals {
     }
     static float supportWeight(MagicNetwork.Visual visual,Vec3 start,Vec3 end,float age,float fade){
         var e=visual.effect();
-        if(e==MagicNetwork.Effect.CERO&&visual.scale()==-6)return 1;
-        if(adaptiveBeam(e))return beamVolumeWeight(start,start.lerp(end,beamReach(e,visual.scale(),age)));
+         if(adaptiveBeam(e))return beamVolumeWeight(start,start.lerp(end,beamReach(e,visual.scale(),age)));
         if(e==MagicNetwork.Effect.KI_DISK||e==MagicNetwork.Effect.DISK_CHARGE)
             return planeVolumeWeight(diskCenter(e,start,end,fade),UP);
         if(e==MagicNetwork.Effect.GETSUGA_ARC||e==MagicNetwork.Effect.GOD_SPLIT){
@@ -172,7 +172,7 @@ final class AnimeArtVisuals {
         return new SpellMaterials.Surface(v,s.age(),s.opacity()*w);
     }
     static void submit(SubmitNodeCollector collector,PoseStack stack,Vec3 camera,List<SpellMaterials.Surface> all){
-        var selected=all.stream().filter(s->supports(s.effect().effect())&&s.opacity()>0&&!(s.effect().effect()==MagicNetwork.Effect.CERO&&s.effect().scale()==-6)).toList();
+        var selected=all.stream().filter(s->supports(s.effect().effect())&&s.opacity()>0).toList();
         if(selected.isEmpty())return;
         SpellGeometry.submit(collector,stack,PortalMaterials.ROSE_FLAME,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,0);
@@ -540,7 +540,7 @@ final class AnimeArtVisuals {
                 boolean gran=v.effect()==MagicNetwork.Effect.GRAN_CERO,dual=v.effect()==MagicNetwork.Effect.CERO_DOBLE;
                 boolean special=v.effect()==MagicNetwork.Effect.SPECIAL_BEAM;
                 double reach=beamReach(v.effect(),scale,age);
-                double r=gran?(.35+(Math.max(.35,scale)-.35)*reach):ki?(scale>0?scale:1.12):special?.57:.58*Math.max(1,size);
+                double r=gran?(.35+(Math.max(.35,scale)-.35)*reach):ki?(scale>0?scale:1.12):special?.57:v.effect()==MagicNetwork.Effect.CERO&&scale==-6?.17:.58*Math.max(1,size);
                 int rgb=gran?0x54c5ff:ki?0x81afff:special?0xffc24e:dual&&scale>=0?0xffa02d:0xff364f;
                 Vec3 tip=start.lerp(end,reach);
                 float art=1-supportWeight(v,start,end,age,fade);

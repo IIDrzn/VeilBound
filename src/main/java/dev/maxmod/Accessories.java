@@ -232,7 +232,7 @@ public static void describe(
                         player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                                 "message.maxmod.learned", Spell.HEILIG_BOGEN.nameText()), true);
                 }
-                if ((previous & SPEEDSTER) != 0 && (flags & SPEEDSTER) == 0) MagicCasting.clearDashReserves(player);
+                if ((previous & SPEEDSTER) != 0 && (flags & SPEEDSTER) == 0) CombatControls.clearRingReserve(player);
             }
         }
 

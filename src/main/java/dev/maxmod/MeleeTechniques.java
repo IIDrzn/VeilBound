@@ -72,7 +72,20 @@ final class MeleeTechniques {
         Vec3 at=m.target.getBoundingBox().getCenter();
         Vec3 side=new Vec3(0,1,0).cross(p.getLookAngle()).normalize().scale(p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?.30:-.30);
         Vec3 muzzle=p.getEyePosition().add(0,-.3,0);
-        if(m.spell==Spell.POINT_BLANK_CERO)muzzle=muzzle.add(side);
+        if(m.spell==Spell.POINT_BLANK_CERO){
+            muzzle=muzzle.add(side);
+            Vec3 forward=m.target.getBoundingBox().getCenter().subtract(muzzle).multiply(1,0,1).normalize();
+            if(forward.lengthSqr()<.01)forward=p.getLookAngle().multiply(1,0,1).normalize();
+            Vec3 across=new Vec3(0,1,0).cross(forward).normalize();
+            double sign=side.dot(across)<0?-1:1;
+            Vec3 shoulder=m.target.position().add(0,m.target.getBbHeight()*.78,0)
+                .add(across.scale(sign*m.target.getBbWidth()*.34));
+            Vec3 ray=shoulder.subtract(muzzle).normalize();
+            Vec3 end=shoulder.add(ray.scale(4));
+            var obstruction=p.level().clip(new net.minecraft.world.level.ClipContext(muzzle,end,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
+            at=obstruction.getType()==net.minecraft.world.phys.HitResult.Type.MISS?end:obstruction.getLocation();
+        }
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
         MagicNetwork.effect(p,effect,muzzle,at,m.spell==Spell.POINT_BLANK_CERO?-6:1);
         if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);

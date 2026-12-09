@@ -118,3 +118,7 @@ No manual test results recorded in this checklist yet.
 - [ ] WORLD-FOREST-01: Install TerraBlender NeoForge 26.2.0.0.2 on client/server (dev dependency included); create test world, /locate biome maxmod:magic_infused_forest, verify natural forest patches and adjacent vanilla biomes.
 - [ ] WORLD-FOREST-02: Verify luminous trees, leaves, log orientation/decay, planks crafting, berry maturation and repeat harvest, eating and planting; verify texture/model bake.
 - [ ] WORLD-FOREST-03: Compare magic ore generation attempts and vanilla ore distribution; verify no placed-feature ordering cycle, chunk boundary behavior, and existing-world compatibility.
+
+### Speedster Ring and Point Blank Cero
+- [ ] DASH-RING-01: Ring grants one additional Basic Dodge and every learned Dodge Matrix technique (including Gravity Shift, Lightning Flicker, Rubber Rebound); verify successful casts only, normal recovery, pursuit, innate Sonido/Bankai reserves and unequip/selection changes.
+- [ ] VFX-CERO-01: Point Blank Cero uses normal red Cero coil on animated offhand and same beam artwork/volume at .17 radius; ray exits through target shoulder with wall clipping. Verify first/third person, release timing and combo damage unaffected.

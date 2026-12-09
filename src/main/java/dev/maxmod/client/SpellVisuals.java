@@ -1262,13 +1262,7 @@ public final class SpellVisuals {
                 }
             }
             case CERO, CERO_DOBLE, KI_BEAM, SWEEP_BEAM -> {
-                if(visual.effect()==MagicNetwork.Effect.CERO&&visual.scale()==-6){
-                    Vec3 tip=start.lerp(end,Math.clamp((time+1)/5,0,1));
-                    double width=.20*Math.sqrt(fade);
-                    tubeStroke(pose,out,start,tip,width,width*.8,shade(0xff315e,fade*.88f));
-                    tubeStroke(pose,out,start,tip,width*.43,width*.36,shade(0xffeef2,fade));
-                    ring(pose,out,tip,side,up,forward,.16+time*.035,shade(0xff6481,fade*.8f));
-                }else cero(pose,out,start,end,forward,side,up,time,fade,visual.effect(),visual.scale());
+                cero(pose,out,start,end,forward,side,up,time,fade,visual.effect(),visual.scale());
             }
             case GRAN_CERO -> granCone(pose, out, start, end, forward, side, up, time, fade, visual.scale());
             case KI_BLAST -> {
@@ -3834,8 +3828,7 @@ public final class SpellVisuals {
     }
 
     static void pointBlankCharge(PoseStack.Pose pose,SpellSurfaces.Writer out,float time,float growth){
-        energyOrb(pose,out,Vec3.ZERO,.075+.115*growth,time,0xb61036,0xffbdc7,.95f);
-        ring(pose,out,Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,0,1),new Vec3(0,1,0),.10+.14*growth,shade(0xff4567,.75f));
+        ceroCoil(pose,out,Vec3.ZERO,.13+.10*growth,time,.95f,false,0);
     }
     private static void energyOrb(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, double radius,
                                   float time, int shadow, int hot, float opacity) {
@@ -4691,7 +4684,9 @@ public final class SpellVisuals {
         boolean ki = effect == MagicNetwork.Effect.KI_BEAM || effect == MagicNetwork.Effect.SWEEP_BEAM;
         boolean dual = effect == MagicNetwork.Effect.CERO_DOBLE;
         boolean sustained = dual && scale != 0;
-        double width = (ki ? scale > 0 ? scale : 1.12 : .58 * Math.max(1, Math.abs(scale))) * Math.sqrt(fade);
+        boolean pointBlank=effect==MagicNetwork.Effect.CERO&&scale==-6;
+        double sizeFactor=pointBlank?.28:1;
+        double width = (ki ? scale > 0 ? scale : 1.12 : pointBlank?.17:.58 * Math.max(1, Math.abs(scale))) * Math.sqrt(fade);
         int bright = ki ? 0x81afff : dual && scale >= 0 ? 0xffa02d : 0xff364f;
         int core = 0xffffff;
         Vec3 tip = start.lerp(end,AnimeArtVisuals.beamReach(effect,scale,time));
@@ -4715,7 +4710,7 @@ public final class SpellVisuals {
         for (int i = 0; i < (sustained ? 0 : 3); i++) {
             double travel = Mth.clamp(.045 + time * .032 + i * .115, 0, .95);
             Vec3 center = start.lerp(tip, travel);
-            double radius = width * (1.2 + i * .12) + time * .049;
+            double radius = width * (1.2 + i * .12) + time * .049*sizeFactor;
             ring(pose, out, center, side, up, forward, radius, shade(bright, fade * .85f));
         }
         for (int i = 0; i < 16; i++) {
@@ -4723,13 +4718,13 @@ public final class SpellVisuals {
             Vec3 radial = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
             Vec3 center = start.lerp(tip, .12 + (i * 11 % 29) / 35.0);
             Vec3 from = center.add(radial.scale(width * (.49 + i % 4 * .15)));
-            Vec3 bend = from.add(forward.scale(.4 + i % 7 * .20)).add(radial.scale(width * .41));
-            Vec3 to = bend.add(forward.scale(.7 + i % 3 * .7)).subtract(radial.scale(width * .30));
+            Vec3 bend = from.add(forward.scale((.4 + i % 7 * .20)*sizeFactor)).add(radial.scale(width * .41));
+            Vec3 to = bend.add(forward.scale((.7 + i % 3 * .7)*sizeFactor)).subtract(radial.scale(width * .30));
             strand(pose, out, from, bend, radial, width * .065, width * .09, shade(bright, fade));
             strand(pose, out, bend, to, radial, width * .09, .005, shade(core, fade));
         }
         if (!sustained && time > 1.5) {
-            double front = width * 1.17 + time * .105;
+            double front = width * 1.17 + time * .105*sizeFactor;
             ring(pose, out, tip, side, up, forward, front, shade(bright, fade));
             ring(pose, out, tip, side, up, forward, front * .78, shade(core, fade * .9f));
         }

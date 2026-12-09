@@ -18,12 +18,12 @@ final class CombatControls {
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State {
         ServerLevel level;long guardUntil,readyAt,lastDodge=Long.MIN_VALUE,guardRaised=-100,dodgeSuccess=-100;
-        boolean casting,guardPublished;int controls;
+        boolean casting,guardPublished,basicReserve;long nextBasicInput;int controls;
     }
     private CombatControls(){}
     private static State state(ServerPlayer p){
         State s=STATES.computeIfAbsent(p,k->new State());
-        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.guardRaised=-100;s.dodgeSuccess=-100;s.casting=false;s.guardPublished=false;}
+        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.guardRaised=-100;s.dodgeSuccess=-100;s.casting=false;s.guardPublished=false;s.basicReserve=false;s.nextBasicInput=0;}
         return s;
     }
     static Spell selected(ServerPlayer p){
@@ -66,7 +66,20 @@ final class CombatControls {
             PacketDistributor.sendToPlayer(viewer,new MagicNetwork.GuardState(p.getId(),(int)Math.max(0,s.guardUntil-p.level().getGameTime())));
         }
     }
-    static void resetDodgeRecovery(ServerPlayer p){state(p).readyAt=0;}
+    static void resetDodgeRecovery(ServerPlayer p){State s=state(p);s.readyAt=0;s.basicReserve=false;s.nextBasicInput=0;}
+    static void clearRingReserve(ServerPlayer p){state(p).basicReserve=false;MagicCasting.clearRingReserve(p);}
+    private static boolean basicReady(ServerPlayer p,State s,long now){
+        return now>=s.nextBasicInput&&(Spellbook.noCooldowns(p)||s.readyAt<=now||s.basicReserve&&Accessories.wearing(p,Accessories.SPEEDSTER));
+    }
+    private static void spendBasic(ServerPlayer p,State s,long now,int ticks){
+        if(s.readyAt>now&&!Spellbook.noCooldowns(p))s.basicReserve=false;
+        else{s.readyAt=now+(Spellbook.noCooldowns(p)?0:ticks);s.basicReserve=!Spellbook.noCooldowns(p)&&Accessories.wearing(p,Accessories.SPEEDSTER);}
+        s.nextBasicInput=now+5;
+    }
+    private static boolean pursuitReady(ServerPlayer p,State s,long now){
+        Spell selected=selected(p);
+        return selected==null?basicReady(p,s,now):s.readyAt<=now&&MagicCasting.dodgeReady(p,selected);
+    }
     static boolean castingDodge(ServerPlayer p){
         State s=STATES.get(p);return s!=null&&s.level==p.level()&&s.casting;
     }
@@ -92,11 +105,13 @@ final class CombatControls {
             case SELECT -> {
                 if(!StarterQuest.allowed(p))return;
                 Spell spell=Spell.byIndex(input.value());boolean alt=(input.controls()&1)!=0;
+                Spell prior=selected(p);
                 var book=Spellbook.data(p);
                 if(input.value()==-1){book.remove(CHOICE);book.remove(ALT);}
                 else if(spell!=null&&spell.movementDash()&&Spellbook.canBind(p,spell,alt)){
                     book.putString(CHOICE,spell.id);book.putBoolean(ALT,alt);
                 }else return;
+                if(prior!=selected(p))clearRingReserve(p);
                 MagicCasting.prunePreset(p);sync(p);
             }
             case GUARD -> {
@@ -110,12 +125,12 @@ final class CombatControls {
                 if(s.lastDodge==now||p.isPassenger()||p.isFallFlying()||!MagicCasting.relicAvailable(p))return;
                 // Buffer a dodge in the last four ticks before launcher contact.
                 if(MeleeTechniques.busy(p)){MeleeTechniques.cancel(p);}
-                if(s.readyAt<=now&&(selected(p)==null||MagicCasting.accessoryCooldownRemaining(p,selected(p))==0)&&FightingStyles.bufferPursuit(p)){s.lastDodge=now;return;}
+                if(pursuitReady(p,s,now)&&FightingStyles.bufferPursuit(p)){s.lastDodge=now;return;}
                 if(!FightingStyles.canDefend(p))return;
                 // A fresh launcher has its own one-use pursuit window; normal
                 // dodge cooldown does not swallow this follow-up.
-                if(s.readyAt<=now&&(selected(p)==null||MagicCasting.accessoryCooldownRemaining(p,selected(p))==0)&&FightingStyles.pursue(p)){airPursuitUsed(p);return;}
-                if(s.readyAt>now)return;
+                if(pursuitReady(p,s,now)&&FightingStyles.pursue(p)){airPursuitUsed(p);return;}
+                if(selected(p)==null?!basicReady(p,s,now):s.readyAt>now)return;
                 FightingStyles.interrupt(p);
                 s.lastDodge=now;s.guardUntil=0;if(s.guardPublished)publish(p,s,false);s.controls=input.controls()&63;
                 Spell spell=selected(p);Vec3 from=p.position();float yaw=p.getYRot();
@@ -128,7 +143,7 @@ final class CombatControls {
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
                     p.teleportTo(end.x,end.y,end.z);
-                    s.readyAt=now+EquipmentEnchantments.dodge(p,20);s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
+                    spendBasic(p,s,now,EquipmentEnchantments.dodge(p,20));s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
                 }
             }
             case RELEASE -> {}
@@ -153,8 +168,8 @@ final class CombatControls {
         State s=state(p);long now=p.level().getGameTime();
         s.lastDodge=now;s.guardUntil=0;
         Spell spell=selected(p);int ticks=spell==null?EquipmentEnchantments.dodge(p,20):Spellbook.cooldown(p,spell);
-        if(spell!=null){MagicCasting.recover(p,spell,ticks);Spellbook.practice(p,spell);}
-        s.readyAt=now+(Spellbook.noCooldowns(p)?0:spell==null?ticks:5);
+        if(spell!=null){MagicCasting.pursuitRecovery(p,spell,ticks);Spellbook.practice(p,spell);s.readyAt=now+5;}
+        else spendBasic(p,s,now,ticks);
         s.dodgeSuccess=now;
         publishDodgeVector(p,spell,CombatFlow.pursuitDirection(p),p.getYRot());
         CombatMastery.dodge(p);

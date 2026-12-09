@@ -325,20 +325,22 @@ final class MagicCasting {
         if(spell.advancedDodge()){
             if(slot!=Spell.SLOT_COUNT||session.pending!=null||DodgeTechniques.activeLightning(player))return;
             boolean follow=spell==Spell.GRAVITY_SHIFT&&DodgeTechniques.gravityFollowup(player);
-            if(!follow&&!noCooldowns&&now<session.readyAt[spell.ordinal()])return;
+            boolean cooling=!noCooldowns&&now<session.readyAt[spell.ordinal()];
+            boolean bonus=cooling&&!follow&&ringReserve(player,spell);
+            if(cooling&&!follow&&!bonus)return;
             if(!DodgeTechniques.cast(player,spell,controls))return;
-            if(!follow){session.readyAt[spell.ordinal()]=now+Spellbook.cooldown(player,spell);Spellbook.practice(player,spell);}
-            sendCooldown(player,spell,(spell==Spell.GRAVITY_SHIFT&&DodgeTechniques.gravityFollowup(player)||noCooldowns)?0:(int)Math.max(0,session.readyAt[spell.ordinal()]-now));
+            if(bonus)session.dashReserves.remove(spell);
+            else if(!follow){session.readyAt[spell.ordinal()]=now+Spellbook.cooldown(player,spell);Spellbook.practice(player,spell);armRing(player,session,spell);}
+            refreshDodgeCooldown(player,spell);
             return;
         }
         boolean onCooldown = ClosedDomains.isDomain(spell)
                 ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()];
-        boolean ringFollowup = onCooldown && session.dashReserves.contains(spell)
-                && Accessories.wearing(player, Accessories.SPEEDSTER);
+        boolean ringFollowup = onCooldown && ringReserve(player,spell);
         boolean hollowSonido = spell == Spell.SONIDO && HollowProgression.profile(player) != HollowProgression.Profile.ORDINARY;
         boolean hollowFollowup = onCooldown && hollowSonido && session.sonidoReserve;
         boolean bankaiDash = spell == Spell.FLASH_STEP && (SoulReaperShikai.bankai(player) || Dangai.active(player));
-        boolean bankaiFollowup = onCooldown && bankaiDash && session.bankaiStep && !ringFollowup;
+        boolean bankaiFollowup = onCooldown && bankaiDash && session.bankaiStep;
         if (session.pending != null || onCooldown && !noCooldowns && !ringFollowup && !hollowFollowup && !bankaiFollowup) return;
         if (ClosedDomains.isDomain(spell)) {
             ClosedDomains.begin(player, spell);
@@ -758,7 +760,7 @@ final class MagicCasting {
         }
         if (!geologicalThrow && !FireProgression.FIRE_MOVES.contains(spell) && (spell != Spell.BLACK_FLASH || Spellbook.rank(player, spell) < 3)) {
             int ticks = Spellbook.cooldown(player, spell);
-            if (spell != Spell.SONIDO && spell != Spell.FLASH_STEP || !onCooldown) {
+            if (!spell.movementDash() || !onCooldown) {
                 if (!onCooldown && session.pending == null && session.readyAt[spell.ordinal()] <= now)
                     ticks = AccessoryEffects.immediateCooldown(player, spell, ticks);
                 session.readyAt[spell.ordinal()] = Math.max(session.readyAt[spell.ordinal()], now + ticks);
@@ -784,19 +786,45 @@ final class MagicCasting {
                 if (!onCooldown) session.sonidoReserve = !noCooldowns && hollowSonido;
                 else if (hollowFollowup) session.sonidoReserve = false;
             }
-            if (!noCooldowns && !onCooldown && Accessories.wearing(player, Accessories.SPEEDSTER))
-                session.dashReserves.add(spell);
-            else if (!hollowFollowup) session.dashReserves.remove(spell);
-            if (spell == Spell.SONIDO || spell == Spell.FLASH_STEP || spell==Spell.HIRENKYAKU || spell==Spell.AEGIS_STEP || session.dashReserves.contains(spell)) {
-                boolean available = session.dashReserves.contains(spell) || spell == Spell.SONIDO && session.sonidoReserve
-                        || spell == Spell.FLASH_STEP && session.bankaiStep;
-                sendCooldown(player, spell, available ? 0 : (int) Math.max(0, session.readyAt[spell.ordinal()] - now));
-            }
+            if (!onCooldown) armRing(player,session,spell);
+            else if(ringFollowup&&!hollowFollowup&&!bankaiFollowup)session.dashReserves.remove(spell);
+            refreshDodgeCooldown(player,spell);
         }
     }
 
+    private static boolean ringReserve(ServerPlayer p,Spell spell){
+        var s=SESSIONS.get(p);
+        return spell!=null&&spell.movementDash()&&s!=null&&s.level==p.level()
+            &&s.dashReserves.contains(spell)&&Accessories.wearing(p,Accessories.SPEEDSTER);
+    }
+    private static void armRing(ServerPlayer p,Session s,Spell spell){
+        s.dashReserves.clear();
+        if(!Spellbook.noCooldowns(p)&&Accessories.wearing(p,Accessories.SPEEDSTER))s.dashReserves.add(spell);
+    }
+    static void clearRingReserve(ServerPlayer p){
+        var s=SESSIONS.get(p);if(s==null)return;
+        var old=java.util.List.copyOf(s.dashReserves);s.dashReserves.clear();
+        for(var spell:old)refreshDodgeCooldown(p,spell);
+    }
+    static boolean dodgeReady(ServerPlayer p,Spell spell){
+        if(accessoryCooldownRemaining(p,spell)==0||ringReserve(p,spell))return true;
+        var s=SESSIONS.get(p);
+        return s!=null&&s.level==p.level()&&(spell==Spell.SONIDO&&s.sonidoReserve
+            ||spell==Spell.FLASH_STEP&&s.bankaiStep);
+    }
+    static void pursuitRecovery(ServerPlayer p,Spell spell,int ticks){
+        var s=SESSIONS.computeIfAbsent(p,k->new Session());long now=p.level().getGameTime();
+        if(s.level!=p.level()){s.level=p.level();s.dashReserves.clear();s.sonidoReserve=false;s.bankaiStep=false;}
+        if(Spellbook.noCooldowns(p))return;
+        if(s.readyAt[spell.ordinal()]<=now){recover(p,spell,ticks);armRing(p,s,spell);}
+        else if(spell==Spell.SONIDO&&s.sonidoReserve)s.sonidoReserve=false;
+        else if(spell==Spell.FLASH_STEP&&s.bankaiStep)s.bankaiStep=false;
+        else if(ringReserve(p,spell))s.dashReserves.remove(spell);
+        refreshDodgeCooldown(p,spell);
+    }
     static void refreshDodgeCooldown(ServerPlayer player,Spell spell){
-        var session=SESSIONS.get(player);if(session!=null&&session.level==player.level())sendCooldown(player,spell,Spellbook.noCooldowns(player)?0:(int)Math.max(0,session.readyAt[spell.ordinal()]-player.level().getGameTime()));
+        var session=SESSIONS.get(player);
+        if(session!=null&&session.level==player.level())sendCooldown(player,spell,(dodgeReady(player,spell)||spell==Spell.GRAVITY_SHIFT&&DodgeTechniques.gravityFollowup(player))?0:(int)Math.max(0,session.readyAt[spell.ordinal()]-player.level().getGameTime()));
     }
     private static void sendCooldown(ServerPlayer player, Spell spell, int remaining) {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(new int[]{spell.ordinal(), remaining}));
