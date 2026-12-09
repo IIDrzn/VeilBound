@@ -96,3 +96,8 @@ No manual test results recorded in this checklist yet.
 - [ ] COM-HIT-01: Ordinary successful unguarded melee hits stop movement input, mob AI and new attacks for six ticks; verify sweeps and native Better Combat attacks without duplicate reactions.
 - [ ] COM-HIT-02: Heavy hits retain knockback, guard breaks use 16 ticks, blocks and successful evasions retain existing counterplay; verify aerial combos and 22-tick ground reaction cap, escape and recovery.
 - [ ] COM-HIT-03: Verify movement speed is restored after hitstun, death, dimension change and reconnect; test two-player latency and mob ranged AI.
+
+### Techniques interface redesign
+- [ ] UI-TECH-01: Verify eight compact rows, one-row scroll, independent school rail scroll, category/search/favorites filters and selection inspector at supported GUI scales.
+- [ ] UI-TECH-02: Verify mastery and registry cooldown labels, live remaining timer, alternate tooltip and requirements, drag/drop, keyboard and click assignment, dodge slot, passive and form screens unchanged.
+- [ ] UI-TECH-03: Verify long names, descriptions, empty results, small window, sidebar collapse, resize and filter persistence. Full executable damage/range statistics and transformation variants remain audit-dependent.
