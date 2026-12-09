@@ -246,49 +246,47 @@ vec4 saiyanSprite(vec2 uv,float mode,float clock) {
     vec3 gold=vec3(1.0,.83,.035),lemon=vec3(1.0,.98,.23),whiteGold=vec3(1.0,1.0,.76);
     float coverage=0.0,core=0.0;
     if(mode<.5){
-        // Elliptical base rim, narrow below the feet and open at torso center.
-        // The top arc is softened under the individually pointed crown.
-        vec2 q=vec2(p.x/.67,(p.y-.435)/.391);
-        float a=atan(q.y,q.x+.00001);
-        float radius=length(q);
-        float edge=radius-(1.0+.027*sin(a*11.0-clock*1.7)+.018*sin(a*19.0+clock*2.8));
-        float aa=max(.003,fwidth(radius)*.7);
-        float rim=(1.0-smoothstep(.033,.14+aa,abs(edge)));
-        float glow=1.0-smoothstep(.06,.24+aa,abs(edge));
-        float upper=1.0-.55*smoothstep(.68,.83,p.y);
-        coverage=max(rim*.76,glow*.21)*upper;
-        core=(1.0-smoothstep(.015,.07+aa,abs(edge)))*upper;
-        // Six staggered upward-pointing side tongues on each side. Their roots
-        // overlap the base ring, not a row of disconnected particles.
+        // Connected flame mantle, broad shoulders and staggered pointed crown.
+        // No circular top contour or isolated needle crown.
+        float y=p.y,x=abs(p.x);
+        float aa=max(.003,fwidth(p.x)*.8);
+        float sideSign=p.x<0.0?-1.0:1.0;
+        float tooth=pow(max(0.0,1.0-fract(y*5.7-clock*.78+sideSign*.27)),1.25);
+        float base=mix(.22,.72,smoothstep(.025,.26,y))*(1.0-.78*smoothstep(.54,.98,y));
+        float outer=base+.20*tooth*sin(clamp(y,0.0,1.0)*3.14159)+.065*(flow-.5);
+        float crest=.96-.36*pow(x,.76)+.06*sin(p.x*26.0+clock*2.4)+.035*(filament-.5);
+        float d=min(outer-x,(crest-y)*1.6);
+        float body=smoothstep(-aa,.045+aa,d)*smoothstep(.015,.065,y);
+        float inner=mix(.035,.45,smoothstep(.08,.37,y))*(1.0-.66*smoothstep(.63,.91,y));
+        float hollow=1.0-smoothstep(inner-.055,inner+.085,x);
+        float rim=1.0-smoothstep(.02,.24,max(0.0,d));
+        coverage=body*mix(.67+.25*rim,.10+.16*hot,hollow);
+        core=body*rim*(1.0-hollow)*.70;
         for(int i=0;i<6;i++){
             float k=float(i);
             for(int side=0;side<2;side++){
                 float signX=side==0?-1.0:1.0;
                 float seed=k*2.31+float(side)*4.72;
-                float y=.075+k*.119+.012*sin(seed);
-                float rootX=.67*sqrt(max(0.0,1.0-pow(abs(y-.435)/.391,2.0)));
-                float reach=.14+.055*sin(seed*1.7+clock*2.5);
-                float tipY=min(.96,y+.18+.11*(.5+.5*sin(seed+clock*1.65)));
-                vec2 root=vec2(signX*rootX,y);
-                vec2 tip=vec2(signX*min(.97,rootX+reach),tipY);
-                float w=.064+.023*(.5+.5*sin(seed));
-                float tongue=saiyanTongue(p,root,tip,w,max(.0025,fwidth(p.x)*.8));
-                float spine=saiyanTongue(p,root,tip,w*.35,max(.0025,fwidth(p.x)*.7));
-                coverage=max(coverage,tongue*.92);core=max(core,spine*.76);
+                float rootY=.055+k*.117+.018*sin(seed);
+                float rootX=mix(.20,.64,smoothstep(.025,.26,rootY))*(1.0-.69*smoothstep(.54,.98,rootY));
+                float reach=.15+.075*sin(seed*1.7+clock*2.5);
+                float tipY=min(.98,rootY+.23+.12*(.5+.5*sin(seed+clock*1.65)));
+                vec2 root=vec2(signX*rootX,rootY);
+                vec2 tip=vec2(signX*min(.96,rootX+reach),tipY);
+                float w=.12+.036*(.5+.5*sin(seed));
+                float tongue=saiyanTongue(p,root,tip,w,aa);
+                coverage=max(coverage,tongue*(.72+.25*hot));
+                core=max(core,saiyanTongue(p,root,tip,w*.29,aa)*.63);
             }
         }
-        // Unequal upright crown peaks; no smooth oval cap.
         for(int i=0;i<5;i++){
-            float k=float(i),x=(k-2.0)*.158;
-            float rootY=.435+.391*sqrt(max(0.0,1.0-pow(abs(x)/.67,2.0)))-.065;
-            float tipY=.90+.063*(.5+.5*sin(k*2.74+clock*1.9));
-            vec2 root=vec2(x,rootY),tip=vec2(x+.054*sin(k*2.3+clock*.85),tipY);
-            float tongue=saiyanTongue(p,root,tip,.058,max(.0025,fwidth(p.x)*.8));
-            coverage=max(coverage,tongue);core=max(core,saiyanTongue(p,root,tip,.022,.003)*.77);
+            float k=float(i),x0=(k-2.0)*.135;
+            vec2 root=vec2(x0,.55+.08*(1.0-abs(k-2.0)/2.0));
+            vec2 tip=vec2(x0*.8+.04*sin(k*2.3+clock*.85),.86+.105*(.5+.5*sin(k*2.74+clock*1.9)));
+            float tongue=saiyanTongue(p,root,tip,.095,aa);
+            coverage=max(coverage,tongue*(.68+.27*hot));
+            core=max(core,saiyanTongue(p,root,tip,.029,aa)*.58);
         }
-        // Very light energy haze inside the rim, with no opaque white body.
-        float inner=(1.0-smoothstep(.40,.96,radius))*smoothstep(.025,.14,p.y);
-        coverage=max(coverage,inner*.075*hot);
     }else if(mode<1.5){
         vec2 q=uv*2.0-1.0;
         float r=length(q),a=atan(q.y,q.x+.0001);

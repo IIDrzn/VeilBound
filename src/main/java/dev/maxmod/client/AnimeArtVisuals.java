@@ -271,8 +271,7 @@ final class AnimeArtVisuals {
         switch(v.effect()){
             case SAIYAN_AURA,SAIYAN_CHARGE -> {
                 double strength=v.effect()==MagicNetwork.Effect.SAIYAN_AURA?1:clamp(scale,.1,2);
-                RoseAuraVisuals.worldProfile(out,start,age,Math.min(1,fade*1.8f),SpellVisuals.auraSize(v),
-                    1.06+.34*strength,1.96+1.40*strength,1.05,8);
+                RoseAuraVisuals.saiyanBillboard(out,start,Math.min(1,fade*1.8f),SpellVisuals.auraSize(v),strength);
             }
             case LEGENDARY_AURA,LEGENDARY_RISE -> {
                 boolean entry=v.effect()==MagicNetwork.Effect.LEGENDARY_RISE;

@@ -31,6 +31,20 @@ final class RoseAuraVisuals {
     static void world(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale) {
         worldProfile(out,feet,time,fade,scale,1.10,3.18,1.08,0);
     }
+    /** SSJ only: one camera-facing plane, no floor or spatial ribbons. */
+    static void saiyanBillboard(SpellSurfaces.Writer out,Vec3 feet,float fade,double scale,double strength){
+        double height=(1.96+1.40*strength)*scale,half=(1.06+.34*strength)*scale;
+        Vec3 center=feet.add(0,height*.48,0);
+        Vec3 toward=center.scale(-1).normalize();
+        if(toward.lengthSqr()<.001)toward=new Vec3(0,0,1);
+        Vec3 right=UP.cross(toward).normalize();
+        if(right.lengthSqr()<.001)right=new Vec3(1,0,0);
+        Vec3 up=toward.cross(right).normalize();
+        center=center.subtract(toward.scale(.42*scale));
+        Vec3 x=right.scale(half),y=up.scale(height*.5);
+        quad(out,center.subtract(x).subtract(y),center.add(x).subtract(y),
+                center.add(x).add(y),center.subtract(x).add(y),alpha(fade),8);
+    }
     static void worldProfile(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale,
                              double width,double tall,double field,float profile){
         Vec3 center=feet.add(0,1.05*scale,0);
