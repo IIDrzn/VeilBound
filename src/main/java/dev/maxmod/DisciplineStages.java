@@ -28,7 +28,7 @@ public final class DisciplineStages {
                     Spell spell = Spell.valueOf(parts[0]);
                     int rank = parts.length == 1 ? 1 : Integer.parseInt(parts[1]);
                     if (spell.retired() || spell.creativeOnly() || rank < 1 || rank > 5
-                            || !TechniqueProgression.discipline(spell).equals(entry.getKey()))
+                            || !validDiscipline(spell, entry.getKey()))
                         throw new IllegalArgumentException("Invalid stage milestone " + value + " for " + entry.getKey());
                     milestones.add(new Milestone(spell, rank));
                 }
@@ -40,6 +40,12 @@ public final class DisciplineStages {
             throw new IllegalStateException("Could not read discipline stages", error);
         }
         return List.copyOf(paths);
+    }
+
+    // Lava Summon is a Transmutation technique but remains the first Lava progression milestone.
+    private static boolean validDiscipline(Spell spell, String discipline) {
+        return TechniqueProgression.discipline(spell).equals(discipline)
+                || (spell == Spell.LAVA_SUMMON && discipline.equals("Lava"));
     }
 
     static int[] snapshot(ServerPlayer player, CompoundTag book) {
