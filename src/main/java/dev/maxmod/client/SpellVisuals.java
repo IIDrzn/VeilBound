@@ -754,6 +754,21 @@ public final class SpellVisuals {
                 }
                 double movement=Math.min(1,owner.getDeltaMovement().horizontalDistance()*5);
                 double flight=owner instanceof net.minecraft.world.entity.player.Player wearer&&wearer.getAbilities().flying?2:0;
+                int stage=Math.clamp(Math.max(0,Math.round((visual.scale()-10)/4))/5+1,1,5);
+                if(stage==5){
+                    // Cosmetic foot clearance on slopes: lift the shared mesh
+                    // plane, never the actual player or server position.
+                    Vec3 lateral=Y.cross(look).normalize();
+                    double lift=0;
+                    for(double x:new double[]{-1.65,0,1.65})for(double z:new double[]{-.9,0,.9}){
+                        Vec3 sample=at.add(lateral.scale(x)).add(look.scale(z));
+                        var hit=game.level.clip(new net.minecraft.world.level.ClipContext(sample.add(0,2,0),sample.add(0,-.7,0),
+                                net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,owner));
+                        if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS)
+                            lift=Math.max(lift,Math.clamp(hit.getLocation().y-at.y,0,2));
+                    }
+                    at=at.add(0,lift+.08,0);
+                }
                 double guard=MagicClient.guardBlend(source,partial)>.5f?4:0;
                 double headYaw=Math.clamp(Mth.wrapDegrees(owner.getViewYRot(partial)-Mth.rotLerp(partial,owner.yBodyRotO,owner.yBodyRot)),-50,50);
                 // The horizontal vector length carries a render-only head yaw;

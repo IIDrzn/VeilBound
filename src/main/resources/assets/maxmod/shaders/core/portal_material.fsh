@@ -859,7 +859,8 @@ void main() {
     vec3 rgb=mix(dark,pigment,.38+.35*grain)+bright*(.25*vein+.43*rim);
     float alpha=surfaceColor.a*(.58+.27*vein+.15*rim);
     if(role==1.0){
-        rgb=mix(vec3(1.0,.55,.08),vec3(1.0,.99,.66),.72+.28*vein);
+        // Hot, nearly white golden cores; no dark material noise over eyes.
+        rgb=mix(vec3(1.0,.83,.20),vec3(1.0,1.0,.86),.88+.12*vein);
         alpha=surfaceColor.a;
     }else if(role==2.0){
         // Soft continuous flame mantle; animated ragged edge and open center.
@@ -874,11 +875,16 @@ void main() {
         rgb=mix(pigment*.28,bright,.26+.45*vein+.22*edge);
         alpha=surfaceColor.a*mask*(.11+.30*edge+.22*vein);
     }else if(role==3.0){
-        rgb=pigment*(.06+.12*grain);
-        alpha=surfaceColor.a*.94;
+        rgb=vec3(.012,.008,.024)+pigment*(.035+.045*grain);
+        alpha=surfaceColor.a;
     }else if(role==4.0){
         rgb=mix(dark,bright,.22+.58*vein+.18*rim);
         alpha=surfaceColor.a*(.05+.15*vein+.20*rim);
+    }else if(role==5.0){
+        // Face and helmet are denser than the torso. Keep their silhouette
+        // readable while still using the animated chakra material.
+        rgb=mix(pigment*.25,pigment,.53+.27*grain)+bright*(.30*vein+.42*rim);
+        alpha=surfaceColor.a*(.86+.09*vein+.05*rim);
     }
     if(alpha<.01)discard;
     vec4 color=vec4(clamp(rgb,vec3(0),vec3(1)),clamp(alpha,0.0,1.0));

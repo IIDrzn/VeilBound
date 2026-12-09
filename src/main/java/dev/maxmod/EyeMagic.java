@@ -61,8 +61,7 @@ final class EyeMagic {
         ServerLevel level;
         long phase, form, strike, slamAt;
         int stage;
-        boolean grantedFlight, coreFlight, previousFlying;
-        Vec3 coreReturn;
+        boolean grantedFlight;
         boolean alternateArm, pendingSlam;
         Vec3 slamDirection;
         boolean originalCollision, phased;
@@ -315,7 +314,7 @@ final class EyeMagic {
             if(shift){
                 if(state.slamAt!=0){tell(player,"Finish the current Susanoo attack first.");return true;}
                 if(state.stage<unlocked(player)){
-                    if(state.stage==4 && !enterCore(player,state)){tell(player,"Perfect Susanoo needs clear overhead space.");return true;}
+                    if(state.stage==4 && !canManifestPerfect(player,state)){tell(player,"Perfect Susanoo cannot manifest in the current state.");return true;}
                     state.stage++;applyStage(player,state);guardianStatus(player,0);
                     PacketDistributor.sendToPlayer(player,new MagicNetwork.PhaseStatus(state.phased,state.stage>=2));
                     sync(player);tell(player,"Susanoo Stage "+state.stage+" manifested.");
@@ -590,9 +589,9 @@ final class EyeMagic {
             if(GravityShrine.restricted(player)||CurtainVeils.noMagic(player)||state.phased||player.isPassenger()
                     || player.isInWater() || ClosedDomains.locked(player)){endForm(player);return;}
             if(!player.getAbilities().mayfly){endForm(player);return;}
-            if(!player.getAbilities().flying){player.getAbilities().flying=true;player.onUpdateAbilities();}
-            if(!supportCore(player,state)){endForm(player);return;}
-            player.resetFallDistance();
+            // Flight is available, not mandatory. Vanilla walking, strafing,
+            // jumping and flight toggling keep their normal movement semantics.
+            if(player.getAbilities().flying)player.resetFallDistance();
         }
         if(now%60==0)guardianStatus(player,0);
         if (now >= state.form) endForm(player);
@@ -609,7 +608,7 @@ final class EyeMagic {
         if (state.form <= now || state.stage<2 || state.strike > now || CurtainVeils.noMagic(player) || TemporalMagic.locked(player)) return;
         boolean slam = player.isShiftKeyDown();
         state.strike = now + (slam ? 23 : 12);
-        Vec3 from = state.stage==5 && slam ? player.position().add(0,-CORE_HEIGHT+1.5,0) : player.getEyePosition().add(0,-.45,0);
+        Vec3 from = state.stage==5 && slam ? player.position().add(0,1.5,0) : player.getEyePosition().add(0,-.45,0);
         Vec3 look = state.stage==5 && !slam ? player.getLookAngle() : Vec3.directionFromRotation(0, player.getYRot());
         Vec3 end = AdvancedMagic.traceAttack(player, from, from.add(look.scale(AccessoryRolls.range(player,SharinganBalance.reach(state.stage)))));
         state.alternateArm=!state.alternateArm;
@@ -622,7 +621,7 @@ final class EyeMagic {
 
     private static void guardianHit(ServerPlayer player, Vec3 look, boolean slam) {
         State state=STATES.get(player);if(state==null||state.stage<2)return;
-        Vec3 from = state.stage==5 && slam ? player.position().add(0,-CORE_HEIGHT+1.5,0) : player.getEyePosition().add(0,-.45,0);
+        Vec3 from = state.stage==5 && slam ? player.position().add(0,1.5,0) : player.getEyePosition().add(0,-.45,0);
         double reach=AccessoryRolls.range(player,SharinganBalance.reach(state.stage));
         Vec3 end = AdvancedMagic.traceAttack(player, from, from.add(look.scale(reach)));
         int stage=state.stage;
@@ -694,7 +693,6 @@ final class EyeMagic {
     static void endForm(ServerPlayer player) {
         var state = STATES.get(player);
         if (state == null || state.form == 0) return;
-        if(state.stage==5) leaveCore(player,state);
         state.form = 0;
         state.stage = 0;
         var speed=player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -702,7 +700,12 @@ final class EyeMagic {
         if(state.grantedFlight){
             var abilities=player.getAbilities();
             abilities.mayfly=player.isCreative()||player.isSpectator();
-            if(!abilities.mayfly)abilities.flying=false;
+            if(!abilities.mayfly){
+                boolean wasFlying=abilities.flying;
+                abilities.flying=false;
+                if(wasFlying&&player.isAlive()&&!player.onGround())
+                    player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,200,0,false,false,false));
+            }
             player.onUpdateAbilities();state.grantedFlight=false;
         }
         ExtrasData.get(player).remove("susanoo_granted_flight");
@@ -713,87 +716,12 @@ final class EyeMagic {
         sync(player);
     }
 
-    // The core is an actual player position. The avatar is reconstructed below it.
-    static final double CORE_HEIGHT=10.2;
-    private static boolean enterCore(ServerPlayer player, State state){
-        if(GravityShrine.restricted(player) || state.phased || player.isPassenger() || player.isFallFlying() || player.isInWater()
-                || TemporalMagic.locked(player) || CurtainVeils.noMagic(player) || ClosedDomains.locked(player)) return false;
-        Vec3 start=player.position();
-        for(double y=.25;y<=CORE_HEIGHT+.25;y+=.25){
-            double offset=Math.min(y,CORE_HEIGHT);
-            Vec3 point=start.add(0,offset,0);
-            if(!state.level.getWorldBorder().isWithinBounds(BlockPos.containing(point))
-                    || point.y+player.getBbHeight()>=state.level.getMaxY()
-                    || !state.level.noCollision(player,player.getBoundingBox().move(0,offset,0))
-                    || CurtainVeils.noMagic(state.level,point))return false;
-        }
-        Vec3 target=start.add(0,CORE_HEIGHT,0);
-        // Validate before and after the cancellable teleport hook.
-        var event=NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player,state.level,target.x,target.y,target.z));
-        if(event.isCanceled()||event.getTarget().distanceToSqr(target)>.0001)return false;
-        state.coreReturn=start;
-        state.previousFlying=player.getAbilities().flying;
-        state.coreFlight=true;
-        player.teleportTo(target.x,target.y,target.z);
-        player.setDeltaMovement(Vec3.ZERO);player.resetFallDistance();
-        return true;
-    }
-    // The avatar has no physical giant entity. Enforce its foot clearance server-side.
-    // Approximate the avatar foot footprint conservatively; it is not a full giant collision entity.
-    private static boolean supportCore(ServerPlayer player, State state) {
-        var box=player.getBoundingBox();
-        Vec3 position=player.position();
-        double lift=0;
-        for(double d=.25; d<=CORE_HEIGHT+.25; d+=.25){
-            double down=Math.min(d,CORE_HEIGHT);
-            if(state.level.getBlockCollisions(player,box.move(0,-down,0).inflate(2.6,0,2.6)).iterator().hasNext()){
-                lift=CORE_HEIGHT-down+.25;
-                break;
-            }
-        }
-        if(lift<=0)return true;
-        for(double d=.25;d<=lift+.25;d+=.25){
-            double up=Math.min(d,lift);
-            Vec3 next=position.add(0,up,0);
-            if(next.y+player.getBbHeight()>=state.level.getMaxY()||!state.level.hasChunkAt(BlockPos.containing(next))
-                    ||!state.level.getWorldBorder().isWithinBounds(BlockPos.containing(next))
-                    ||!state.level.noCollision(player,box.move(0,up,0))||CurtainVeils.noMagic(state.level,next))return false;
-        }
-        Vec3 target=position.add(0,lift,0);
-        var event=NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player,state.level,target.x,target.y,target.z));
-        if(event.isCanceled()||event.getTarget().distanceToSqr(target)>.0001)return false;
-        player.teleportTo(target.x,target.y,target.z);
-        Vec3 motion=player.getDeltaMovement();player.setDeltaMovement(motion.x,Math.max(0,motion.y),motion.z);
-        player.hurtMarked=true;player.resetFallDistance();
-        return true;
-    }
-    private static void leaveCore(ServerPlayer player, State state){
-        if(!state.coreFlight)return;
-        state.coreFlight=false;
-        if(player.isAlive()&&!player.isSpectator()&&player.level()==state.level){
-            Vec3 here=player.position();
-            // Descend only along a clear vertical column; do not teleport through a floor.
-            Vec3 landing=null;
-            for(double down=.25;down<=CORE_HEIGHT+3;down+=.25){
-                var box=player.getBoundingBox().move(0,-down,0);
-                Vec3 point=here.add(0,-down,0);
-                if(!state.level.noCollision(player,box)){
-                    if(down>.25)landing=here.add(0,-down+.25,0);
-                    break;
-                }
-                if(!state.level.getWorldBorder().isWithinBounds(BlockPos.containing(point)))break;
-            }
-            if(landing!=null && state.level.noCollision(player,player.getBoundingBox().move(landing.subtract(here)))
-                    && !CurtainVeils.noMagic(state.level,landing)){
-                var event=NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player,state.level,landing.x,landing.y,landing.z));
-                if(!event.isCanceled()&&event.getTarget().distanceToSqr(landing)<.0001)player.teleportTo(landing.x,landing.y,landing.z);
-            }
-            player.resetFallDistance();
-            // If there is no nearby safe floor (e.g. airborne), descend normally with temporary protection.
-            if(!state.previousFlying)player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,200,0,false,false,false));
-        }
-        if(!state.previousFlying)player.getAbilities().flying=false;
-        player.onUpdateAbilities();
+    // Perfect Susanoo is a visual avatar around the actual player, not an
+    // elevated teleport mount. Never move the player to support visual feet.
+    private static boolean canManifestPerfect(ServerPlayer player,State state){
+        return !GravityShrine.restricted(player)&&!state.phased&&!player.isPassenger()
+                &&!player.isFallFlying()&&!player.isInWater()&&!TemporalMagic.locked(player)
+                &&!CurtainVeils.noMagic(player)&&!ClosedDomains.locked(player);
     }
     private static void applyStage(ServerPlayer player,State state){
         var speed=player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -807,7 +735,6 @@ final class EyeMagic {
             state.grantedFlight=true;ExtrasData.get(player).putBoolean("susanoo_granted_flight",true);
             player.getAbilities().mayfly=true;player.onUpdateAbilities();
         }
-        if(state.stage==5&&state.coreFlight){player.getAbilities().flying=true;player.onUpdateAbilities();}
     }
     static void restoreFlight(ServerPlayer player){
         if(!ExtrasData.get(player).getBooleanOr("susanoo_granted_flight",false))return;
