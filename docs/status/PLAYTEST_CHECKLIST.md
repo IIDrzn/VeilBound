@@ -111,3 +111,5 @@ No manual test results recorded in this checklist yet.
 - [ ] UI-TECH-04: Techniques shows one school filter; selecting Ki persists across category changes, empty categories remain filtered, search expands and range display is correct. Forms/passives keep existing dropdown.
 - [ ] KI-HAKAI-01: Hakai appears under Ki; existing unlock, cooldown and destruction behavior unchanged. Check element-specific accessories and Codex.
 - [ ] CAM-01: Rear third-person shoulder camera default, left/right and vanilla toggle in Matrix Settings; wall/corner clipping, smooth distance recovery, scale and elytra distance, first/front-person, lock-on, rotated gravity and clash cinematic fallback. Verify aiming parallax; FOV override and shoulder keybind are not included in this pass.
+
+- [ ] CAM-LOCK-02: Lock reticle/name/health track interpolated entity center using final camera pose, including shoulder switching, movement, walls, different FOV settings, and offscreen targets. Verify dynamic FOV and view bob alignment separately.

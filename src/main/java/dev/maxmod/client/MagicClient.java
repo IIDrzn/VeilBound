@@ -2044,11 +2044,33 @@ public final class MagicClient {
                 0x00100a17, alpha | 0x100a17);
     }
 
+    private record LockCamera(Vec3 origin,float yaw,float pitch,float partial){}
+    private static LockCamera lockCamera;
+    public static void captureLockCamera(Vec3 origin,float yaw,float pitch,float partial){
+        lockCamera=new LockCamera(origin,yaw,pitch,partial);
+    }
+    private static int[] projectLockTarget(Minecraft game,LivingEntity target,int width,int height){
+        var c=lockCamera;if(c==null)return null;
+        Vec3 at=target.getBoundingBox().getCenter().add(target.getPosition(c.partial()).subtract(target.position()));
+        Vec3 relative=at.subtract(c.origin());
+        Vec3 forward=Vec3.directionFromRotation(c.pitch(),c.yaw());
+        Vec3 right=Vec3.directionFromRotation(0,c.yaw()+90);
+        Vec3 up=right.cross(forward).normalize();
+        double depth=relative.dot(forward);
+        if(depth<=.05)return null;
+        double focal=height*.5/Math.tan(Math.toRadians(game.options.fov().get()*.5));
+        double x=width*.5+relative.dot(right)*focal/depth;
+        double y=height*.5-relative.dot(up)*focal/depth;
+        if(x<0||x>=width||y<0||y>=height)return null;
+        return new int[]{(int)Math.round(x),(int)Math.round(y)};
+    }
+
     private static void drawLock(GuiGraphicsExtractor graphics, Minecraft game) {
         LivingEntity target = lockedTarget(game);
         if (target == null) return;
-        int x = graphics.guiWidth() / 2;
-        int y = graphics.guiHeight() / 2;
+        var projected=projectLockTarget(game,target,graphics.guiWidth(),graphics.guiHeight());
+        if(projected==null)return;
+        int x=projected[0],y=projected[1];
         float health=target.getHealth(),maximum=Math.max(1,target.getMaxHealth());
         LockReticle.draw(graphics,game.font,x,y,MatrixTheme.get().lockStyle(),target.getDisplayName(),
                 Mth.clamp(health/maximum,0f,1f),(int)Math.ceil(health),(int)Math.ceil(maximum));
