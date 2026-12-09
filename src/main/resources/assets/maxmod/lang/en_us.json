@@ -992,5 +992,7 @@
   "item.maxmod.magic_glowing_berries.hint": "Edible and plantable. Mature bushes emit light level 12 and can be harvested repeatedly.",
   "item.maxmod.magic_leaves.hint": "Luminous foliage from the Magic Infused Forest. Emits light level 5.",
   "item.maxmod.medallion_empty.hint": "An unbound medallion used in Bankai relic progression.",
-  "item.maxmod.medallion_bound.hint": "Use in the main hand to activate its stored Bankai when the unlock and recovery conditions are met."
+  "item.maxmod.medallion_bound.hint": "Use in the main hand to activate its stored Bankai when the unlock and recovery conditions are met.",
+  "item.maxmod.binding_covenant": "Binding Covenant",
+  "item.maxmod.vow_severance_seal": "Vow Severance Seal"
 }

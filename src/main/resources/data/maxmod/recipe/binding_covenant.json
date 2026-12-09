@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper",
+    "maxmod:mana_gem",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "maxmod:binding_covenant",
+    "count": 1
+  }
+}

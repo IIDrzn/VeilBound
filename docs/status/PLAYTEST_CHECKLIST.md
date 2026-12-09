@@ -136,3 +136,9 @@ No manual test results recorded in this checklist yet.
 - [ ] VOW-03: Check each existing vow against specialized recovery/damage/mastery paths (including Heian recovery, domains, Bankai, Gum-Gum and advanced dodge); VowKind eligibility currently includes broad categories and does not explicitly reject retired spells. Do not claim effects that bypass shared calculations.
 - [ ] COM-LEGACY-01: CombatMode.STYLES_VAULTED is deliberately true; keep authored style data, verify intended native/Better Combat integration rather than silently restore competing combat engines.
 - [ ] COM-FORM-04: Divine Scythe input reads the actual layer's appearance state, not the effect list (DIVINE_SCYTHE packets are intercepted by MagicClient). Verify normal and alternate attack with a locked target outside vanilla melee range.
+
+### Binding Covenant acquisition and retirement
+- [ ] VOW-04: Craft covenant (paper, mana gem, amethyst shard), use inside owned supported 3x3/5x5 chalk circle; five distinct server-selected offers, rare reroll occupies one slot, no additional reroll, skip forfeits spent item, reopening with empty-hand chalk click or covenant preserves offers across relog. Reject foreign rings, stale/forged choices and combat use.
+- [ ] VOW-05: Active vows view-only; no vow sidebar tab without active vow; existing saved vows retain ID and no slot lock. Severance consumes one seal, preserves mastery.
+- [ ] VOW-06: Legacy fighting style/mastery values remain in saves but confer no reductions or XP; native Better Combat and supernatural melee remain.
+- [ ] VOW-07: Verify each new vow effect against standard and specialized ability paths; acquisition UI must not imply unimplemented modifiers. Further integration pass required.

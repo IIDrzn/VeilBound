@@ -216,6 +216,8 @@ public final class MaxMod {
     static final DeferredItem<Item> VAMPIRE_MASK = ITEMS.registerSimpleItem("vampire_mask",
             () -> new Item.Properties().stacksTo(1).equippable(net.minecraft.world.entity.EquipmentSlot.HEAD));
     static final DeferredItem<TrainingDummyItem> TRAINING_DUMMY_ITEM = ITEMS.registerItem("training_dummy", TrainingDummyItem::new);
+    static final DeferredItem<VowContractItem> BINDING_COVENANT=ITEMS.registerItem("binding_covenant",p->new VowContractItem(p,false),p->p.stacksTo(16));
+    static final DeferredItem<VowContractItem> VOW_SEVERANCE_SEAL=ITEMS.registerItem("vow_severance_seal",p->new VowContractItem(p,true),p->p.stacksTo(16));
     static final DeferredItem<RitualJournalItem> RITUAL_JOURNAL = ITEMS.registerItem("ritual_journal", RitualJournalItem::new,
             properties -> properties.stacksTo(1));
     static final DeferredItem<ReplayCrystalItem> REPLAY_CRYSTAL = ITEMS.registerItem("replay_crystal", ReplayCrystalItem::new,
@@ -399,6 +401,8 @@ public final class MaxMod {
         MATERIALS.add(MAGIC_NETHERITE);
         MATERIALS.add(UNSTABLE_NETHERITE);
         MATERIALS.add(MAGIC_IRON);
+        MATERIALS.add(BINDING_COVENANT);
+        MATERIALS.add(VOW_SEVERANCE_SEAL);
         for(DeferredBlock<Block> block:java.util.List.of(MAGIC_SENSOR,EMPOWERED_TORCH,MAGIC_REDSTONE_TORCH,MANA_INFUSED_FURNACE,ONE_WAY_GLASS,CAMOUFLAGE_GLASS,STORAGE_SEAL,ANIMAL_CALL,IRRIGATION_SEAL,GROWTH_LANTERN,MAGIC_RELAY)){
             CREATIVE_BLOCKS.add(block);ITEMS.registerSimpleBlockItem(block);
         }

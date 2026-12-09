@@ -10,8 +10,8 @@ public final class CombatMastery {
     private static final String KEY="combat_mastery";
     private static final Map<ServerPlayer,Long> DEFENSE=new WeakHashMap<>();
     private CombatMastery(){}
-    public static double reduction(int level){return level>=100?.10:level>=75?.08:level>=50?.06:level>=25?.04:level>=10?.02:0;}
-    static int xp(ServerPlayer p,FightingStyle style){return Math.clamp(Spellbook.data(p).getCompoundOrEmpty(KEY).getIntOr(style.id,0),0,1000);}
+    public static double reduction(int level){return 0;}
+    static int xp(ServerPlayer p,FightingStyle style){return 0;}
     static int level(ServerPlayer p,FightingStyle style){return xp(p,style)/10;}
     static boolean legitimate(ServerPlayer p,LivingEntity target){
         if(p.isCreative()||p.isSpectator()||target==p||p.isAlliedTo(target)||target instanceof TrainingDummy)return false;
@@ -24,9 +24,7 @@ public final class CombatMastery {
             ||target instanceof net.minecraft.world.entity.Mob mob&&mob.getTarget()==p;
     }
     static void maxAll(ServerPlayer p){
-        var book=Spellbook.data(p);var tag=book.getCompoundOrEmpty(KEY);
-        for(FightingStyle style:FightingStyle.values())tag.putInt(style.id,1000);
-        book.put(KEY,tag);FightingStyles.sync(p);
+        // Legacy saved style mastery is retained, but no longer awarded or applied.
     }
     static void grant(ServerPlayer p,FightingStyle style,int amount){
         if(CombatMode.STYLES_VAULTED)return;

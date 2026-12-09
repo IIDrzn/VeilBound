@@ -68,6 +68,7 @@ final class ChalkRitual {
     /** Manual activation uses the largest valid owner-matched ring touching the clicked chalk. */
     static boolean activate(ServerPlayer player,BlockPos mark){
         var level=player.level();
+        if(BindingVow.pending(player)&&BindingVow.open(player))return true;
         for(int radius=2;radius>=1;radius--){
             var offsets=radius==1?RING:LARGE_RING;
             for(BlockPos offset:offsets){
@@ -81,6 +82,19 @@ final class ChalkRitual {
             }
         }
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Complete a same-owner transmutation circle first."),true);
+        return false;
+    }
+
+    /** A covenant may only be activated inside an owned, supported, complete chalk perimeter. */
+    static boolean covenantCircle(ServerPlayer p){
+        if(!p.mayBuild())return false;
+        ServerLevel level=p.level();BlockPos feet=p.blockPosition();
+        for(int radius:new int[]{2,1})for(int dy=-1;dy<=0;dy++)for(int x=1-radius;x<radius;x++)for(int z=1-radius;z<radius;z++){
+            BlockPos center=feet.offset(x,dy,z);
+            if(!level.hasChunksAt(center.offset(-radius,0,-radius),center.offset(radius,0,radius)))continue;
+            var ring=(radius==1?RING:LARGE_RING).stream().map(center::offset).toList();
+            if(sameCircle(level,ring,p.getUUID())&&allowed(level,p,center)&&ring.stream().allMatch(pos->allowed(level,p,pos)))return true;
+        }
         return false;
     }
 
