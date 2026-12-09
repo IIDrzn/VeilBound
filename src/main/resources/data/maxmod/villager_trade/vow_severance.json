@@ -10,6 +10,10 @@
   },
   "xp": 30,
   "merchant_predicate": {
-    "nbt": "{Tags:[\"veil_severance_merchant\"]}"
+    "condition": "minecraft:entity_properties",
+    "entity": "this",
+    "predicate": {
+      "nbt": "{Tags:[\"veil_severance_merchant\"]}"
+    }
   }
 }

@@ -154,3 +154,6 @@ No manual test results recorded in this checklist yet.
 - [ ] VOW-TEST-02: Save/reload with a placed Reveal Test Dummy; loadout remains stable, cooldown simulation resumes, ordinary damage/combo reporting stays intact. Sneak-use pickup returns the Reveal Test Dummy item; placing again randomizes loadout. No actual spellcasting or changes to player vows. Test actual player-vs-player reveal separately.
 
 - [ ] BUILD-FOREST-01: Recompile after importing ResourceKey in MaxMod for magic log and leaf registration; verify world loading and biome registration separately.
+
+- [x] BUILD-FOREST-01 compilation: user log 2026-12-09 05:20 UTC confirms compileJava and client startup, TerraBlender region registered. World load subsequently blocked by two datapack codecs.
+- [ ] REGISTRY-26.2-01: Verify world opens after migrating magic_berry_patch to simple_block plus placement count/random_offset/ground filters (26.2 vanilla berry layout) and wrapping vow_severance merchant predicate in entity_properties with entity=this. Verify mature berries generate and Master Cleric eligible trade still works. Existing registry IDs unchanged.
