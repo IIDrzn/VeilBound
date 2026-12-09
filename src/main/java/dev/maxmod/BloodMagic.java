@@ -242,18 +242,14 @@ final class BloodMagic {
 
     static void strike(AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Form form = form(player);
-        if (form != null && form.spell == Spell.CENTIPEDE) {
-            event.setCanceled(true);
-            centipedeStrike(player, form);
-            return;
-        }
-        if (!(event.getTarget() instanceof LivingEntity target) || !AdvancedMagic.canHit(player, target)) return;
-        if (!reserveStrike(form)) return;
-        strikeMotion(player, form, player.getEyePosition().add(0, -0.35, 0), target.getBoundingBox().getCenter());
+        if(event.isCanceled()||form(player)==null)return;
+        event.setCanceled(true);
+        lash(player);
     }
 
     static void lash(ServerPlayer player) {
+        if(!CombatControls.valid(player)||CombatControls.guarding(player)||MeleeTechniques.busy(player)
+            ||!MagicCasting.relicAvailable(player)||CurtainVeils.noMagic(player))return;
         Form form = form(player);
         if (form != null && form.spell == Spell.CENTIPEDE) {
             centipedeStrike(player, form);
@@ -264,7 +260,7 @@ final class BloodMagic {
         double reach = form.water() ? (LASH_REACH + Spellbook.rank(player, form.spell)) * (form.waterProfile == PrimordialTide.Profile.LIQUID ? 1.4 : 1)
                 : BloodVitality.TENDRIL_REACH.get() + (form.alternate ? 4 : 0);
         Vec3 tip = start.add(TargetLock.aim(player, start).scale(reach));
-        Vec3 end = form.water() ? AdvancedMagic.traceAttack(player, start, tip) : AdvancedMagic.trace(player, start, tip);
+        Vec3 end = AdvancedMagic.traceAttack(player, start, tip);
         var hit = ProjectileUtil.getEntityHitResult(form.level, player, start, end, new AABB(start, end).inflate(0.4),
                 target -> target instanceof LivingEntity living && AdvancedMagic.canHit(player, living), 0.20f);
         float strength = player.getAttackStrengthScale(0.5f);
@@ -272,9 +268,11 @@ final class BloodMagic {
         strikeMotion(player, form, start, hit == null ? end : hit.getLocation());
         if (hit != null) {
             var target = hit.getEntity();
-            if (target.hurtServer(form.level, AdvancedMagic.damage(form.level, KAGUNE_DAMAGE, player, start),
+            if (target instanceof LivingEntity living&&!ExpansionMagic.shielded(form.level,player,start,living)
+                    &&target.hurtServer(form.level, AdvancedMagic.damage(form.level, KAGUNE_DAMAGE, player, start),
                     form.spell.damage(player, 2 + 3.5f * strength, target))) {
                 AccessoryEffects.bloodKill(player, form.spell, target);
+                CombatFlow.landed(player,living,"light",8);
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, form.spell);
             }
         }
@@ -337,6 +335,7 @@ final class BloodMagic {
                 }
                 target.push(forward.x * .40, slam ? .24 : .12, forward.z * .40);
                 target.hurtMarked = true;
+                CombatFlow.landed(player,target,slam?"heavy":"light",slam?13:8);
                 dust(form.level, target.getBoundingBox().getCenter(), BRIGHT_RED, .84f, 12, .18);
             }
         }

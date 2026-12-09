@@ -62,7 +62,34 @@ final class DivineCombat {
         if(s==Spell.BLACK_KAMEHAMEHA){boolean transformed=rose(p);double range=30+2*r,rad=(.75+.05*r)*(transformed?1.4:1);float base=new float[]{26,28,30,33,36}[r-1];Vec3 desired=a.add(dir.scale(range));var level=p.level();CombatClashes.beam(p,s,a,desired,rad,base,true,()->{if(!CombatClashes.valid(p,level))return;Vec3 b=AdvancedMagic.traceAttack(p,a,desired);MagicNetwork.effect(p,MagicNetwork.Effect.BLACK_KI_BEAM,a,b,(float)(transformed?rad:-rad));for(var e:line(p,a,b,rad))hit(p,s,e,base,a);});return;}
         if(s==Spell.DIVINE_RIFT){Vec3 b=AdvancedMagic.traceAttack(p,a,a.add(dir.scale(10+2*r)));float total=new float[]{32,36,40,44,48}[r-1];RIFTS.put(p,new Rift(p.level(),a,b,r,now(p),total));MagicNetwork.effect(p,MagicNetwork.Effect.DIVINE_RIFT_FIELD,a,b,new float[]{2,2,2.5f,2.5f,3}[r-1]);}
     }
-    static void melee(AttackEntityEvent e){if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!scythe(p)||!(e.getTarget() instanceof LivingEntity target))return;e.setCanceled(true);long t=now(p);if(CombatClashes.busy(p)||!canStart(p,Spell.DIVINE_ENERGY_SCYTHE)||p.getAttackStrengthScale(.5f)<.9f||t-MELEE.getOrDefault(p,t-20)<10)return;int r=rank(p,Spell.DIVINE_ENERGY_SCYTHE);Vec3 a=p.getEyePosition();double reach=new double[]{4,4,4.5,5,5.5}[r-1];if(a.distanceToSqr(target.getBoundingBox().getCenter())>reach*reach)return;MELEE.put(p,t);if(p.isShiftKeyDown()&&t>=SWEEPS.getOrDefault(p,0L)){SWEEPS.put(p,t+160);double radius=new double[]{5,5,6,6,7}[r-1];for(var x:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),v->AdvancedMagic.canHit(p,v)&&p.distanceToSqr(v)<=radius*radius))hit(p,Spell.DIVINE_ENERGY_SCYTHE,x,new float[]{16,17,18,20,22}[r-1],a);MagicNetwork.effect(p,MagicNetwork.Effect.GOD_SPLIT,a,a.add(p.getLookAngle().scale(radius)),2);}else {hit(p,Spell.DIVINE_ENERGY_SCYTHE,target,new float[]{12,13,14,15,17}[r-1],a);MagicNetwork.effect(p,MagicNetwork.Effect.GOD_SPLIT,a,target.getBoundingBox().getCenter(),1.4f);}}
+    static void melee(AttackEntityEvent e){
+        if(e.isCanceled()||!(e.getEntity() instanceof ServerPlayer p)||!scythe(p))return;
+        e.setCanceled(true);swing(p);
+    }
+    static void swing(ServerPlayer p){
+        if(!scythe(p)||!CombatControls.valid(p)||CombatControls.guarding(p)||MeleeTechniques.busy(p)||!canStart(p,Spell.DIVINE_ENERGY_SCYTHE))return;
+        long t=now(p);if(t-MELEE.getOrDefault(p,t-20)<10)return;
+        int r=rank(p,Spell.DIVINE_ENERGY_SCYTHE);Vec3 a=p.getEyePosition();
+        double reach=new double[]{4,4,4.5,5,5.5}[r-1];
+        Vec3 end=AdvancedMagic.traceAttack(p,a,a.add(TargetLock.aim(p,a).scale(reach)));
+        var contact=net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(p.level(),p,a,end,new net.minecraft.world.phys.AABB(a,end).inflate(.5),
+            v->v instanceof LivingEntity living&&AdvancedMagic.canHit(p,living),.2f);
+        MELEE.put(p,t);p.resetAttackStrengthTicker();
+        if(p.isShiftKeyDown()&&t>=SWEEPS.getOrDefault(p,0L)){
+            SWEEPS.put(p,t+160);
+            double radius=new double[]{5,5,6,6,7}[r-1];
+            for(var x:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
+                v->AdvancedMagic.canHit(p,v)&&p.distanceToSqr(v)<=radius*radius)){
+                if(ClosedDomains.barrier(p.level(),a,x.getBoundingBox().getCenter())==null&&hit(p,Spell.DIVINE_ENERGY_SCYTHE,x,new float[]{16,17,18,20,22}[r-1],a))
+                    CombatFlow.landed(p,x,"heavy",10);
+            }
+            MagicNetwork.effect(p,MagicNetwork.Effect.GOD_SPLIT,a,a.add(p.getLookAngle().scale(radius)),2);
+        }else{
+            if(contact!=null&&contact.getEntity() instanceof LivingEntity target&&hit(p,Spell.DIVINE_ENERGY_SCYTHE,target,new float[]{12,13,14,15,17}[r-1],a))
+                CombatFlow.landed(p,target,"light",8);
+            MagicNetwork.effect(p,MagicNetwork.Effect.GOD_SPLIT,a,contact==null?end:contact.getLocation(),1.4f);
+        }
+    }
     static void tick(ServerPlayer p){prune(p);if(rose(p)&&p.tickCount%6==0)MagicNetwork.effect(p,MagicNetwork.Effect.ROSE_AURA,p.position(),p.position().add(0,2,0),1.2f);if(scythe(p)&&p.tickCount%4==0){Vec3 a=p.getEyePosition().add(p.getLookAngle().scale(.7));MagicNetwork.effect(p,MagicNetwork.Effect.DIVINE_SCYTHE,a,a.add(0,1.8,0),1);}
         Rift f=RIFTS.get(p);if(f==null)return;long age=now(p)-f.started;if(f.level!=p.level()||!p.isAlive()||age>=240||Fullbring.sealed(p)){RIFTS.remove(p);return;}if(age<80&&age%20==1&&f.budget>0&&scythe(p)){for(var target:line(p,f.start,f.end,new double[]{1,1,1.25,1.25,1.5}[f.rank-1])){float allocation=Math.min(8,f.budget);if(allocation<=0)break;f.budget-=allocation;hit(p,Spell.DIVINE_RIFT,target,allocation,f.start);}}}
 }

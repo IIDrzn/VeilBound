@@ -186,7 +186,27 @@ public final class MagicClient {
         event.register(MaxMod.MANA_FURNACE_MENU.get(),net.minecraft.client.gui.screens.inventory.FurnaceScreen::new);
     }
 
-    @SubscribeEvent
+    private static boolean specialAttackHeld;
+    private static MagicNetwork.Control specialAttack(Minecraft game){
+        if(game.player==null||game.level==null)return null;
+        int id=game.player.getId();
+        if(BankaiRelicLayer.active(id)&&dev.maxmod.BankaiMedallionItem.sustained(game.player.getMainHandItem()))return MagicNetwork.Control.BANKAI_SWING;
+        if(susanoo)return MagicNetwork.Control.SUSANOO_SWING;
+        if(tendrils(id)!=null)return MagicNetwork.Control.LASH;
+        if(game.player.getMainHandItem().isEmpty()&&SpellVisuals.divineVisualStrength(id,game.level.getGameTime(),MagicNetwork.Effect.DIVINE_SCYTHE)>0)return MagicNetwork.Control.SCYTHE_SWING;
+        return null;
+    }
+    // Better Combat can consume the vanilla interaction callback. Poll a physical
+    // press as a fallback, sharing the latch with the event to avoid duplicate input.
+    private static void tickSpecialAttack(Minecraft game){
+        if(!game.options.keyAttack.isDown()){specialAttackHeld=false;return;}
+        if(specialAttackHeld)return;
+        specialAttackHeld=true;
+        if(game.gui.screen()!=null||!game.isWindowActive()||game.player.isSpectator()||!game.player.isAlive()
+            ||!starterUnlocked()||motionLocked()||hitstunned(game.player.getId())||BLOCK.isDown())return;
+        var route=specialAttack(game);if(route!=null)send(route);
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.HIGHEST)
     public static void tendrilAttack(InputEvent.InteractionKeyMappingTriggered event) {
         if (motionLocked()) {
             event.setCanceled(true);
@@ -199,10 +219,14 @@ public final class MagicClient {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.PlanetClick());event.setCanceled(true);event.setSwingHand(true);return;
         }
         if(event.isAttack()&&BLOCK.isDown()){event.setCanceled(true);event.setSwingHand(false);return;}
-        if (event.isAttack() && BankaiRelicLayer.active(game.player.getId())
-                && dev.maxmod.BankaiMedallionItem.sustained(game.player.getMainHandItem())) {
-            send(MagicNetwork.Control.BANKAI_SWING);
-            event.setCanceled(true); event.setSwingHand(true); return;
+        if(event.isAttack()){
+            var route=specialAttack(game);
+            if(route!=null){
+                if(!specialAttackHeld&&!hitstunned(game.player.getId())){
+                    specialAttackHeld=true;send(route);
+                }
+                event.setCanceled(true);event.setSwingHand(false);return;
+            }
         }
         boolean vasto = reborn(game.player.getId(), game.level.getGameTime());
         if (instinct && event.isUseItem() && !game.player.isShiftKeyDown()) {
@@ -235,27 +259,13 @@ public final class MagicClient {
             return;
         }
         if (!event.isAttack()) return;
-        if (susanoo) {
-            send(MagicNetwork.Control.SUSANOO_SWING);
-            event.setCanceled(true);
-            event.setSwingHand(true);
-            return;
-        }
         if (vasto && (game.hitResult == null || game.hitResult.getType() != HitResult.Type.ENTITY))
             send(MagicNetwork.Control.VASTO_SWING);
         if ((game.level.getGameTime() < hollowUntil || mantle(game.player.getId(), game.level.getGameTime()))
                 && game.player.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS)) {
             send(MagicNetwork.Control.SWORD_SWING);
         }
-        TendrilPose form = tendrils(game.player.getId());
-        HitResult.Type hit = game.hitResult == null ? HitResult.Type.MISS : game.hitResult.getType();
-        if (form != null && !form.guarding() && (hit == HitResult.Type.MISS || form.evolved && hit == HitResult.Type.BLOCK)) {
-            send(MagicNetwork.Control.LASH);
-            if (form.evolved) {
-                event.setCanceled(true);
-                event.setSwingHand(true);
-            }
-        }
+
     }
 
     @SubscribeEvent
@@ -310,7 +320,8 @@ public final class MagicClient {
         updateLevel(game);
         updateClashCamera(game);
         SpellVisuals.summonWeather(game);
-        if (game.player == null || game.level == null) return;
+        if (game.player == null || game.level == null) {specialAttackHeld=false;return;}
+        tickSpecialAttack(game);
         if (dev.maxmod.PlayerClass.ENABLED && playerClass == -1 && game.player.isAlive() && !game.player.isSpectator()
                 && (game.gui.screen() == null || game.gui.screen() instanceof SpellbookScreen)) {
             game.setScreenAndShow(new ClassScreen(null));

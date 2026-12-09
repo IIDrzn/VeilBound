@@ -166,7 +166,12 @@ public final class MagicNetwork {
             if (Fullbring.sealed(player) || TemporalMagic.locked(player)) return;
             if (GravityMagic.infinity(player) && input.control() != Control.LOCK) return;
             if (input.control() != Control.LOCK && input.control() != Control.EXIT_BAT && CurtainVeils.noMagic(player)) return;
+            if(switch(input.control()){
+                case BANKAI_SWING,SUSANOO_SWING,VASTO_SWING,VASTO_CERO,LASH,SWORD_SWING,SCYTHE_SWING -> true;
+                default -> false;
+            }&&(!CombatControls.valid(player)||CombatControls.guarding(player)||MeleeTechniques.busy(player)||!MagicCasting.relicAvailable(player)))return;
             switch (input.control()) {
+                case SCYTHE_SWING -> DivineCombat.swing(player);
                 case BANKAI_SWING -> BankaiRelics.swing(player);
                 case BANKAI_ALTERNATE -> BankaiRelics.alternate(player);
                 case KAMUI_TARGET -> EyeMagic.sendTarget(player);
@@ -521,7 +526,7 @@ public final class MagicNetwork {
     }
 
     public enum Control { LOCK, JUMP, GUARD, LOWER_GUARD, LASH, SWORD_SWING, VASTO_SWING, VASTO_CERO, INSTINCT_STEP, EXIT_BAT,
-        KAMUI_TARGET, SUSANOO_SWING, PENDANT_DRAW, BANKAI_SWING, BANKAI_ALTERNATE }
+        KAMUI_TARGET, SUSANOO_SWING, PENDANT_DRAW, BANKAI_SWING, BANKAI_ALTERNATE, SCYTHE_SWING }
 
     public record PhaseStatus(boolean phasing, boolean susanoo, boolean floorSupport) implements CustomPacketPayload {
         public PhaseStatus(boolean phasing) { this(phasing, false, true); }

@@ -124,3 +124,8 @@ No manual test results recorded in this checklist yet.
 - [ ] VFX-CERO-01: Point Blank Cero uses normal red Cero coil on animated offhand and same beam artwork/volume at .17 radius; ray exits through target shoulder with wall clipping. Verify first/third person, release timing and combo damage unaffected.
 
 - [ ] ITEM-DESC-01: Inspect Speedster Ring, accessories, Asauchi, medallions, travel tools, transmutation items, utility blocks and smithing materials in inventory; confirm descriptions match gameplay and display without raw translation keys. Further audit custom-config numerical values and specialized progression materials.
+
+### Unique M1 and Shift+M1 regression
+- [ ] COM-FORM-01: With and without Better Combat, test Blood Tendrils and Water Tentacles M1 at normal and extended reach, locked/unlocked, Centipede M1 sweep and Shift+M1 slam; verify damage, limb animation and recovery, guarding and no duplicate native damage.
+- [ ] COM-FORM-02: Test Susanoo M1 and Shift+M1, Zabimaru/Hyorinmaru M1 and Shift+M1, Divine Scythe normal swing and cooldown-limited sweep. Verify custom input is blocked while stunned, and native fallback does not double-hit.
+- [ ] COM-FORM-03: Retest Vasto third-hit shockwave/right-click Cero, Hollow/Fullbring sword trail, Gum-Gum and Heian melee, normal launcher/pursuit and weapon animation after form ends. These routes require runtime verification; no general moveset replacement in this pass.

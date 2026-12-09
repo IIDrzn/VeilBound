@@ -478,7 +478,10 @@ public final class BankaiRelics {
         }
     }
     static void melee(AttackEntityEvent event) {
-        if(event.getEntity() instanceof ServerPlayer player&&ACTIVE.containsKey(player)&&held(player)!=null) event.setCanceled(true);
+        if(!event.isCanceled()&&event.getEntity() instanceof ServerPlayer player&&ACTIVE.containsKey(player)&&held(player)!=null){
+            event.setCanceled(true);
+            if(CombatControls.valid(player)&&!CombatControls.guarding(player)&&!MeleeTechniques.busy(player))swing(player);
+        }
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if(event.getEntity() instanceof ServerPlayer player) clear(player);
