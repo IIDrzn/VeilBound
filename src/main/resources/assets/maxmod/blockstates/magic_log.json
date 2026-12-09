@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "maxmod:block/magic_log"
+    },
+    "axis=x": {
+      "model": "maxmod:block/magic_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "maxmod:block/magic_log",
+      "x": 90
+    }
+  }
+}

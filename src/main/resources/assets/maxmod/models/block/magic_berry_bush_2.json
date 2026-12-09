@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "maxmod:block/magic_berry_bush_2"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "maxmod:block/magic_log",
+    "end": "maxmod:block/magic_log_top"
+  }
+}

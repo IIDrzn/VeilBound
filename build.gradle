@@ -20,6 +20,8 @@ repositories {
     }
 }
 dependencies {
+    // Optional production biome integration; included in development runs.
+    implementation('maven.modrinth:kkmrDlKT:TzDe72Nr') { transitive = false }
     if (veilBetterCombat) {
         runtimeOnly('maven.modrinth:5sy6g3kz:5mMhM6lS') { transitive = false }
         runtimeOnly('maven.modrinth:ha1mEyJS:OQqtEQC6') { transitive = false }

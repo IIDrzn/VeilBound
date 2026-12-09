@@ -298,6 +298,15 @@ public final class MaxMod {
     static final DeferredBlock<GargantaGateBlock> NAMEK_POD = BLOCKS.register("namek_pod", () -> new GargantaGateBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, id("namek_pod")))
                     .strength(5, 3_600_000).lightLevel(state -> 13).noOcclusion()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), true));
+    static final DeferredBlock<net.minecraft.world.level.block.RotatedPillarBlock> MAGIC_LOG=BLOCKS.register("magic_log",()->new net.minecraft.world.level.block.RotatedPillarBlock(
+        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG).setId(ResourceKey.create(Registries.BLOCK,id("magic_log")))));
+    static final DeferredBlock<net.minecraft.world.level.block.TintedParticleLeavesBlock> MAGIC_LEAVES=BLOCKS.register("magic_leaves",()->new net.minecraft.world.level.block.TintedParticleLeavesBlock(.025f,
+        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES).setId(ResourceKey.create(Registries.BLOCK,id("magic_leaves"))).lightLevel(state->5)));
+    static final DeferredBlock<Block> MAGIC_PLANKS=BLOCKS.registerSimpleBlock("magic_planks",()->BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS));
+    static final DeferredBlock<MagicBerryBush> MAGIC_BERRY_BUSH=BLOCKS.register("magic_berry_bush",MagicBerryBush::new);
+    static final DeferredItem<net.minecraft.world.item.BlockItem> MAGIC_GLOWING_BERRIES=ITEMS.registerItem("magic_glowing_berries",
+        props->new net.minecraft.world.item.BlockItem(MAGIC_BERRY_BUSH.get(),props),
+        props->props.food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(.35f).build()));
     static final DeferredBlock<Block> NAMEK_TURF = BLOCKS.registerSimpleBlock("namek_turf",
             () -> BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT));
     static final DeferredBlock<Block> NAMEK_STONE = BLOCKS.registerSimpleBlock("namek_stone",
@@ -399,6 +408,11 @@ public final class MaxMod {
         CREATIVE_BLOCKS.add(PALE_SANDSTONE);
         ITEMS.registerSimpleBlockItem(PALE_SAND);
         ITEMS.registerSimpleBlockItem(PALE_SANDSTONE);
+        ITEMS.registerSimpleBlockItem(MAGIC_LOG);
+        ITEMS.registerSimpleBlockItem(MAGIC_LEAVES);
+        ITEMS.registerSimpleBlockItem(MAGIC_PLANKS);
+        CREATIVE_BLOCKS.add(MAGIC_PLANKS);
+        MATERIALS.add(MAGIC_GLOWING_BERRIES);
         CREATIVE_BLOCKS.add(NAMEK_TURF);
         CREATIVE_BLOCKS.add(NAMEK_STONE);
         ITEMS.registerSimpleBlockItem(NAMEK_TURF);
@@ -524,6 +538,7 @@ public final class MaxMod {
     }
 
     public MaxMod(IEventBus bus, net.neoforged.fml.ModContainer container) {
+        if(net.neoforged.fml.ModList.get().isLoaded("terrablender"))bus.addListener(MagicForestRegion::setup);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, AccessoryBalance.SPEC, "veilbound-accessories.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, CombatInteractionBalance.SPEC, "veilbound-combat-interactions.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, GateBalance.SPEC, "veilbound-gates.toml");

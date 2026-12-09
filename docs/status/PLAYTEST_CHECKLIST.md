@@ -113,3 +113,8 @@ No manual test results recorded in this checklist yet.
 - [ ] CAM-01: Rear third-person shoulder camera default, left/right and vanilla toggle in Matrix Settings; wall/corner clipping, smooth distance recovery, scale and elytra distance, first/front-person, lock-on, rotated gravity and clash cinematic fallback. Verify aiming parallax; FOV override and shoulder keybind are not included in this pass.
 
 - [ ] CAM-LOCK-02: Lock reticle/name/health track interpolated entity center using final camera pose, including shoulder switching, movement, walls, different FOV settings, and offscreen targets. Verify dynamic FOV and view bob alignment separately.
+
+### Magic Infused Forest
+- [ ] WORLD-FOREST-01: Install TerraBlender NeoForge 26.2.0.0.2 on client/server (dev dependency included); create test world, /locate biome maxmod:magic_infused_forest, verify natural forest patches and adjacent vanilla biomes.
+- [ ] WORLD-FOREST-02: Verify luminous trees, leaves, log orientation/decay, planks crafting, berry maturation and repeat harvest, eating and planting; verify texture/model bake.
+- [ ] WORLD-FOREST-03: Compare magic ore generation attempts and vanilla ore distribution; verify no placed-feature ordering cycle, chunk boundary behavior, and existing-world compatibility.

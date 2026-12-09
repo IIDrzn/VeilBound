@@ -954,5 +954,11 @@
   "item.maxmod.construction_fill_spell": "Fill / Hollow Fill",
   "block.maxmod.irrigation_seal": "Irrigation Seal",
   "block.maxmod.growth_lantern": "Growth Lantern",
-  "block.maxmod.magic_relay": "Magic Relay"
+  "block.maxmod.magic_relay": "Magic Relay",
+  "biome.maxmod.magic_infused_forest": "Magic Infused Forest",
+  "block.maxmod.magic_log": "Magic Log",
+  "block.maxmod.magic_leaves": "Magic Leaves",
+  "block.maxmod.magic_planks": "Magic Planks",
+  "block.maxmod.magic_berry_bush": "Magic Berry Bush",
+  "item.maxmod.magic_glowing_berries": "Magic Glowing Berries"
 }
