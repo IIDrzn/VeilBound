@@ -334,7 +334,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         long now = player.level().getServer().overworld().getGameTime();
         CompoundTag last = book.getCompoundOrEmpty("mastery_last");
         var milestones = TechniqueProgression.forSpell(spell).mastery();
-        int interval = milestones != null ? milestones.practiceInterval() : spell.usesStandardDisciplineRanks() ? 30 * 20 : switch (spell.legacyTier) {
+        int interval = spell == Spell.HEIAN_ERA ? 20 * 20 : milestones != null ? milestones.practiceInterval() : spell.usesStandardDisciplineRanks() ? 30 * 20 : switch (spell.legacyTier) {
             case D, C -> 20 * 20;
             case B, A -> 75 * 20;
             case S, SS, SSS -> 120 * 20;

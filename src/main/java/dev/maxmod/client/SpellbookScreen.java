@@ -314,7 +314,8 @@ final class SpellbookScreen extends MatrixScreen {
 
     void openForms() {
         category = Spell.Category.FORMS;
-        filter = lastFilter;
+        filter = null;
+        lastFilter = null;
         page = 0;
         selected = null;
         dropdown.close();
@@ -644,6 +645,14 @@ final class SpellbookScreen extends MatrixScreen {
         var alternate=AlternateCast.forSpell(spell);
         if(alternate!=null)text.append("\nAlternate: ").append(alternate.label).append(" · ").append(alternate.description);
         if(spell.chargeTicks()>0)text.append("\nRegistered maximum charge: ").append(spell.chargeTicks()/20d).append("s");
+        var form=formProfile(spell);
+        if(form!=null){
+            var stat=form.stats(spell.disciplineMasteryRank(uses));
+            String[] names={"Power","Defense","Mobility","Coverage","Efficiency"};
+            text.append("\n").append(form.label()).append(" · ").append(form.tier()).append(" form profile");
+            for(int i=0;i<5;i++)text.append("\n").append(names[i]).append(": ").append(String.format(Locale.ROOT,"%.2f/5",stat.axis(i)));
+            text.append("\n").append(form.feature());
+        }
         return text.toString();
     }
 
@@ -659,7 +668,9 @@ final class SpellbookScreen extends MatrixScreen {
         int rank=spell.disciplineMasteryRank(uses);
         g.item(MagicClient.icon(spell),x+4,y+3);
         g.text(font,font.plainSubstrByWidth(MagicClient.spellName(spell).getString(),w-26),x+23,y+4,PAPER,false);
-        g.text(font,spell.tier.name()+" · "+font.plainSubstrByWidth(spell.school().label,w-38),x+23,y+14,MUTED,false);
+        var form=formProfile(spell);
+        g.text(font,(form==null?spell.tier:form.tier()).name()+" · "+font.plainSubstrByWidth(spell.school().label,w-38),x+23,y+14,MUTED,false);
+        if(form!=null){drawFormRadar(g,x,y,w,form,rank);return;}
         mastery(g,x+4,y+25,rank);
         g.text(font,"M"+rank,x+45,y+25,GOLD,false);
         String cd=spell.cooldown==0?"Special / toggle":String.format(Locale.ROOT,"Base CD %.1fs",spell.cooldown/20d);
@@ -675,6 +686,47 @@ final class SpellbookScreen extends MatrixScreen {
             g.text(font,part,x+4,y+58+line*10,MUTED,false);
             if(line<2)detail=detail.substring(Math.min(part.length(),detail.length())).stripLeading();
         }
+    }
+
+    private dev.maxmod.FormBalance.Profile formProfile(Spell spell){
+        int stage=1;
+        if(spell==Spell.SUSANO_FORM)stage=MagicClient.sharinganStatus.active()>0
+                ?MagicClient.sharinganStatus.active():Math.max(1,MagicClient.sharinganStatus.unlocked());
+        if(spell==Spell.GUM_GEARS){
+            var player=net.minecraft.client.Minecraft.getInstance().player;
+            stage=player==null?2:Math.max(2,MagicClient.gumGear(player.getId()));
+        }
+        return dev.maxmod.FormBalance.profile(spell,stage);
+    }
+    private void drawFormRadar(GuiGraphicsExtractor g,int x,int y,int w,dev.maxmod.FormBalance.Profile profile,int rank){
+        var stat=profile.stats(rank);
+        int cx=x+w/2,cy=y+55,radius=23;
+        int[][] point=new int[5][2];
+        for(int ring=1;ring<=5;ring++){
+            for(int i=0;i<5;i++){double a=i*Math.PI*2/5;point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*ring/5d);point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*ring/5d);}
+            for(int i=0;i<5;i++)radarLine(g,point[i][0],point[i][1],point[(i+1)%5][0],point[(i+1)%5][1],0xff564967);
+        }
+        String[] labels={"P","D","M","C","E"};
+        for(int i=0;i<5;i++){
+            double a=i*Math.PI*2/5;
+            int lx=cx+(int)Math.round(Math.sin(a)*32),ly=cy-(int)Math.round(Math.cos(a)*32)-3;
+            g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
+            point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*stat.axis(i)/5d);
+            point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*stat.axis(i)/5d);
+        }
+        int color=0xff000000|profile.tier().color;
+        // Scanline fill keeps the polygon legible without a custom render pipeline.
+        for(int py=cy-radius;py<=cy+radius;py++){
+            double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
+            for(int i=0;i<5;i++){int[] a=point[i],b=point[(i+1)%5];if((a[1]<=py&&b[1]>py)||(b[1]<=py&&a[1]>py)){double px=a[0]+(double)(py-a[1])*(b[0]-a[0])/(b[1]-a[1]);lo=Math.min(lo,px);hi=Math.max(hi,px);}}
+            if(lo<=hi)g.fill((int)Math.ceil(lo),py,(int)Math.floor(hi)+1,py+1,0x50000000|profile.tier().color);
+        }
+        for(int i=0;i<5;i++){int[] a=point[i],b=point[(i+1)%5];radarLine(g,a[0],a[1],b[0],b[1],color);g.fill(a[0]-1,a[1]-1,a[0]+2,a[1]+2,color);}
+        g.text(font,String.format(Locale.ROOT,"M%d · %.2f pts",rank,stat.total()),x+4,y+84,color,false);
+    }
+    private static void radarLine(GuiGraphicsExtractor g,int x0,int y0,int x1,int y1,int color){
+        int dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
+        while(true){g.fill(x0,y0,x0+1,y0+1,color);if(x0==x1&&y0==y1)break;int e=2*err;if(e>=dy){err+=dy;x0+=sx;}if(e<=dx){err+=dx;y0+=sy;}}
     }
 
     @Override

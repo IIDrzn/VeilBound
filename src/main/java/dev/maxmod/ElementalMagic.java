@@ -719,12 +719,17 @@ final class ElementalMagic {
     }
 
     static boolean hit(ServerPlayer player, LivingEntity victim, Spell spell, float base, boolean black, boolean fire, Vec3 at, float scale) {
+        return hit(player, victim, spell, base, black, fire, at, scale,
+                (spell == Spell.CLEAVE || spell == Spell.DISMANTLE) && HeianSupreme.active(player));
+    }
+
+    static boolean hit(ServerPlayer player, LivingEntity victim, Spell spell, float base, boolean black, boolean fire, Vec3 at, float scale, boolean supreme) {
         if (!AdvancedMagic.canHit(player, victim)) return false;
         if (fire && !black && (victim.fireImmune() || victim.hasEffect(MobEffects.FIRE_RESISTANCE))) return false;
         var source = black ? BLACK_FLAME_DAMAGE : fire && spell.school() == Spell.School.FIRE ? MagicCasting.FIRE_DAMAGE : HuecoMagic.CERO_DAMAGE;
         boolean wasBurning = victim.isOnFire();
         if (!victim.hurtServer(player.level(), AdvancedMagic.damage(player.level(), source, player, at),
-                spell.damage(player, base, victim) * scale)) return false;
+                spell.damage(player, base, victim, supreme) * scale)) return false;
         if (fire) {
             ignite(player, victim, black, scale);
             if (!black && spell.school() == Spell.School.FIRE) AccessoryEffects.kindling(player, victim, wasBurning);

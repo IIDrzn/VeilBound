@@ -589,6 +589,7 @@ float damage(
     }
 
     public int masteryGoal() {
+        if (this == HEIAN_ERA) return 30;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m4();
         if (usesStandardDisciplineRanks()) return 120;
@@ -607,6 +608,7 @@ float damage(
     }
 
     public int perfectedGoal() {
+        if (this == HEIAN_ERA) return 50;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m5();
         if (usesStandardDisciplineRanks()) return 250;
@@ -622,11 +624,13 @@ float damage(
     }
 
     private int practicedGoal() {
+        if (this == HEIAN_ERA) return 5;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m2();
         return usesStandardDisciplineRanks() ? 15 : masteryGoal() / 6;
     }
     private int expertGoal() {
+        if (this == HEIAN_ERA) return 15;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m3();
         return usesStandardDisciplineRanks() ? 50 : masteryGoal() / 2;
@@ -722,6 +726,7 @@ float damage(
     }
 
     public boolean hasScroll() {
+        if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
         return this != LEGACY_REMOVED_TECHNIQUE && this != HOLLOW_REBIRTH && this != CLEAVE && this != DISMANTLE && this != FUGA && this != BLOOD_SUCK && this != BLOOD_REGENERATION

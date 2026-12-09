@@ -189,7 +189,7 @@ final class CursedMagic {
         if (target instanceof net.minecraft.world.entity.monster.Enemy
                 && DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION)) extra = Math.min(9, extra * 1.25f);
         boolean supreme=HeianSupreme.active(player);
-        if(supreme)extra*=2.5f;
+        if(supreme)extra=target instanceof ServerPlayer ? 6f : extra*2.5f;
         event.setNewDamage(event.getNewDamage() + extra);
         Vec3 center = target.getBoundingBox().getCenter();
         Vec3 away = center.subtract(player.getEyePosition()).normalize()
@@ -197,7 +197,10 @@ final class CursedMagic {
                 .xRot((player.getRandom().nextFloat() - .5f) * .95f);
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_CLEAVE:MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
                 Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?4.5f:1));
-        if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.CLEAVE);
+        if (target instanceof net.minecraft.world.entity.monster.Enemy) {
+            Spellbook.practice(player, Spell.CLEAVE);
+            if (supreme) Spellbook.practice(player, Spell.HEIAN_ERA);
+        }
         DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
     }
 
@@ -241,7 +244,10 @@ final class CursedMagic {
             }else if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
                     || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
             if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?1.35f:1f), start)) {
-                if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.DISMANTLE);
+                if (target instanceof net.minecraft.world.entity.monster.Enemy) {
+                    Spellbook.practice(player, Spell.DISMANTLE);
+                    if (supreme) Spellbook.practice(player, Spell.HEIAN_ERA);
+                }
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
                 Vec3 at = target.getBoundingBox().getCenter();
                 MagicNetwork.effect(player, MagicNetwork.Effect.DISMANTLE_IMPACT, at, at.add(direction.yRot((player.getRandom().nextFloat()-.5f)*.42f).xRot((player.getRandom().nextFloat()-.5f)*.32f)),
