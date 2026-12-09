@@ -246,47 +246,29 @@ vec4 saiyanSprite(vec2 uv,float mode,float clock) {
     vec3 gold=vec3(1.0,.83,.035),lemon=vec3(1.0,.98,.23),whiteGold=vec3(1.0,1.0,.76);
     float coverage=0.0,core=0.0;
     if(mode<.5){
-        // Connected flame mantle, broad shoulders and staggered pointed crown.
-        // No circular top contour or isolated needle crown.
+        // Continuous rounded body with swept, ragged flame perimeter. Use
+        // one signed silhouette rather than overlapping isolated triangles.
         float y=p.y,x=abs(p.x);
-        float aa=max(.003,fwidth(p.x)*.8);
-        float sideSign=p.x<0.0?-1.0:1.0;
-        float tooth=pow(max(0.0,1.0-fract(y*5.7-clock*.78+sideSign*.27)),1.25);
-        float base=mix(.22,.72,smoothstep(.025,.26,y))*(1.0-.78*smoothstep(.54,.98,y));
-        float outer=base+.20*tooth*sin(clamp(y,0.0,1.0)*3.14159)+.065*(flow-.5);
-        float crest=.96-.36*pow(x,.76)+.06*sin(p.x*26.0+clock*2.4)+.035*(filament-.5);
-        float d=min(outer-x,(crest-y)*1.6);
-        float body=smoothstep(-aa,.045+aa,d)*smoothstep(.015,.065,y);
-        float inner=mix(.035,.45,smoothstep(.08,.37,y))*(1.0-.66*smoothstep(.63,.91,y));
-        float hollow=1.0-smoothstep(inner-.055,inner+.085,x);
-        float rim=1.0-smoothstep(.02,.24,max(0.0,d));
-        coverage=body*mix(.67+.25*rim,.10+.16*hot,hollow);
-        core=body*rim*(1.0-hollow)*.70;
-        for(int i=0;i<6;i++){
-            float k=float(i);
-            for(int side=0;side<2;side++){
-                float signX=side==0?-1.0:1.0;
-                float seed=k*2.31+float(side)*4.72;
-                float rootY=.055+k*.117+.018*sin(seed);
-                float rootX=mix(.20,.64,smoothstep(.025,.26,rootY))*(1.0-.69*smoothstep(.54,.98,rootY));
-                float reach=.15+.075*sin(seed*1.7+clock*2.5);
-                float tipY=min(.98,rootY+.23+.12*(.5+.5*sin(seed+clock*1.65)));
-                vec2 root=vec2(signX*rootX,rootY);
-                vec2 tip=vec2(signX*min(.96,rootX+reach),tipY);
-                float w=.12+.036*(.5+.5*sin(seed));
-                float tongue=saiyanTongue(p,root,tip,w,aa);
-                coverage=max(coverage,tongue*(.72+.25*hot));
-                core=max(core,saiyanTongue(p,root,tip,w*.29,aa)*.63);
-            }
-        }
-        for(int i=0;i<5;i++){
-            float k=float(i),x0=(k-2.0)*.135;
-            vec2 root=vec2(x0,.55+.08*(1.0-abs(k-2.0)/2.0));
-            vec2 tip=vec2(x0*.8+.04*sin(k*2.3+clock*.85),.86+.105*(.5+.5*sin(k*2.74+clock*1.9)));
-            float tongue=saiyanTongue(p,root,tip,.095,aa);
-            coverage=max(coverage,tongue*(.68+.27*hot));
-            core=max(core,saiyanTongue(p,root,tip,.029,aa)*.58);
-        }
+        float signX=p.x<0.0?-1.0:1.0;
+        float aa=max(.004,fwidth(p.x));
+        float phase=y*6.0-clock*.56+signX*.31+.16*flow;
+        float wave=fract(phase);
+        float tooth=pow(max(0.0,1.0-abs(wave-.72)*1.38),3.2);
+        float bodyWidth=mix(.33,.68,smoothstep(.025,.23,y));
+        bodyWidth*=1.0-.76*smoothstep(.48,1.0,y);
+        float outer=bodyWidth+(.10+.11*tooth)*sin(y*3.14159)+.045*(flow-.5);
+        float crest=.97-.55*pow(x,.86)+.042*sin(p.x*29.0+clock*1.7)+.025*(filament-.5);
+        float d=min(outer-x,(crest-y)*1.25);
+        float body=smoothstep(-aa-.012,.065+aa,d)*smoothstep(.005,.075,y);
+        float glow=smoothstep(-.115,-.025,d)*(1.0-body)*.24;
+        float rim=1.0-smoothstep(.015,.24,max(0.0,d));
+        float inner=smoothstep(.035,.33,d);
+        coverage=max(glow,body*mix(.88,.25+.13*hot,inner));
+        core=body*rim*(.36+.45*hot);
+        // Directional streaks flow inside the connected mass, never as solid
+        // needles. Keep broad hazy roots and a clear player silhouette.
+        float channels=pow(clamp(.5+.5*sin(p.x*31.0+sin(y*8.0-clock*.8)*1.3+flow*2.5),0.0,1.0),6.0);
+        core=max(core,body*channels*hot*(.30+.30*rim));
     }else if(mode<1.5){
         vec2 q=uv*2.0-1.0;
         float r=length(q),a=atan(q.y,q.x+.0001);

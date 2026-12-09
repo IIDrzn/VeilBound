@@ -183,3 +183,11 @@ Source: SSJ billboard correction based on `927d13ebdd0c28a1944a2d62e8b7dbbce9175
 Source: local creative debug camera commit based on `7f8250b0d5d013d36e1b8c7ddb37bc942fe06eb1`; compile/runtime acceptance pending.
 - [ ] FREECAM-01 — In local creative world activate an aura, press F8 (rebindable), use normal WASD, Space up, Shift down, Sprint faster, mouse look. Player movement and yaw are not driven by camera inputs; inspect all angles; F8 restores previous view. Verify no attack/use/cast/dodge/guard triggered by camera inputs; movement pauses in menu or unfocused window.
 - [ ] FREECAM-02 — Test dimension transition, death, leaving world, switching out of creative, reconnect, F5 and cinematics. Camera exits cleanly; ordinary movement/aim restored; remote multiplayer and survival cannot enable debug camera. Confirm build and camera mixin application.
+
+### SSJ aura and freecam casting correction
+Source based on `061246eddabebb2ba8d3d3bb54eb9de1c430d389`; source-only, compile/runtime pending. Supersedes SSJ-BILLBOARD-01 appearance and FREECAM-01 cast suppression (movement/mouse remain detached).
+- [ ] SSJ-AURA-REDO-01 — Verify continuous classic golden flame mantle; no individual rigid triangles or detached crown.
+- [ ] SSJ-AURA-REDO-02 — Check wider lower/mid-body, taper, swept uneven side tongues and short crown.
+- [ ] SSJ-AURA-REDO-03 — Verify soft translucent warm interior, bright perimeter, upward flow and no white opaque blob; existing gold particles retained.
+- [ ] SSJ-AURA-REDO-04 — Orbit in freecam, including flight and overhead; compare reference and test charge/cancel.
+- [ ] FREECAM-03 — In local creative F8 freecam cast equipped techniques (C/V/G/R/X or custom bindings), toggle forms and release held channels. Cast from player's actual pose/direction, not camera position; camera WASD/Space/Shift does not feed movement modifiers. Remote and survival restrictions unchanged. Ordinary mouse interactions and dodge remain blocked while detached.

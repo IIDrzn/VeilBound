@@ -358,19 +358,19 @@ public final class MagicClient {
         long now = game.level.getGameTime();
         tickDefense(game,now);
         CAJA_BOUNDS.values().removeIf(expiry -> expiry <= now);
-        if (consumePress(BANKAI_ALTERNATE) && !DebugFreeCamera.active() && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
+        if (consumePress(BANKAI_ALTERNATE) && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
             send(MagicNetwork.Control.BANKAI_ALTERNATE);
-        if (healingSlot >= 0 && (!KEYS[healingSlot].isDown() || game.gui.screen() != null || !game.isWindowActive() || DebugFreeCamera.active())) {
+        if (healingSlot >= 0 && (!KEYS[healingSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(healingSlot, -5));
             healingSlot = -1;
         }
-        if (bowSlot >= 0 && (!KEYS[bowSlot].isDown() || game.gui.screen() != null || !game.isWindowActive() || DebugFreeCamera.active())) {
+        if (bowSlot >= 0 && (!KEYS[bowSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(bowSlot, -4));
             bowSlot = -1;
         }
         if (!game.options.keyUse.isDown()) pendantUseHeld = false;
         if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
-                || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty() || DebugFreeCamera.active()))
+                || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
             releasePendant();
         COMBAT_REACTIONS.entrySet().removeIf(e->now>=e.getValue().start()+e.getValue().ticks()||game.level.getEntity(e.getKey())==null);
         STYLE_ANIMATIONS.entrySet().removeIf(entry->now>entry.getValue().start()+entry.getValue().ticks()+3
@@ -394,11 +394,6 @@ public final class MagicClient {
         boolean berserk = cast != null && cast.spell() == Spell.LEGENDARY_SUPER_SAIYAN
                 && cast.phase() == MagicNetwork.CastPhase.CHARGE;
         moveRebirthCamera(game, rebirthRemaining(game.player.getId(), now) > 0 || berserk);
-        if(DebugFreeCamera.active()){
-            consumePress(BOOK);consumePress(LOCK);consumePress(PENDANT_BOW);
-            for(int i=0;i<KEYS.length;i++){consumePress(KEYS[i]);CAST_HELD[i]=KEYS[i].isDown();}
-            return;
-        }
         if(clashStatus!=null&&now-clashReceived>=0&&now-clashReceived<=12){
             game.player.setDeltaMovement(Vec3.ZERO);
             if(game.gui.screen()==null&&game.isWindowActive())for(int i=0;i<KEYS.length;i++){
@@ -426,7 +421,7 @@ public final class MagicClient {
             for(int i=0;i<KEYS.length;i++){consumePress(KEYS[i]);CAST_HELD[i]=KEYS[i].isDown();}
             return;
         }
-        tickTendrilInput(game, now);
+        if(!DebugFreeCamera.active())tickTendrilInput(game, now);
         if (game.gui.screen() != null || !game.isWindowActive()) {
             lockHeld = LOCK.isDown();
             for (int i = 0; i < KEYS.length; i++) CAST_HELD[i] = KEYS[i].isDown();
@@ -441,7 +436,8 @@ public final class MagicClient {
         }
         for (int i = 0; i < KEYS.length; i++) {
             if (consumePress(KEYS[i]) && !CAST_HELD[i] && spell(i) != null) {
-                int controls = (game.options.keyUp.isDown() ? 1 : 0) | (game.options.keyDown.isDown() ? 2 : 0)
+                // Freecam movement keys must not change the player's cast direction.
+                int controls = DebugFreeCamera.active()?0:(game.options.keyUp.isDown() ? 1 : 0) | (game.options.keyDown.isDown() ? 2 : 0)
                         | (game.options.keyLeft.isDown() ? 4 : 0) | (game.options.keyRight.isDown() ? 8 : 0) | (game.player.isShiftKeyDown() ? 16 : 0);
                 net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i, -2, controls));
                 if (spell(i) == Spell.REVERSE_CURSED_TECHNIQUE) healingSlot = i;
@@ -455,7 +451,7 @@ public final class MagicClient {
             }
             CAST_HELD[i] = KEYS[i].isDown();
         }
-        if (now % 3 == 0 && game.options.keyJump.isDown()) {
+        if (!DebugFreeCamera.active() && now % 3 == 0 && game.options.keyJump.isDown()) {
             for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
                 if (spell(slot) == Spell.STONE_WALK || spell(slot) == Spell.ROTATE_GRAVITY || spell(slot) == Spell.WATER_PILLAR) {
                     net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.RiseInput(true));

@@ -33,7 +33,7 @@ final class RoseAuraVisuals {
     }
     /** SSJ only: one camera-facing plane, no floor or spatial ribbons. */
     static void saiyanBillboard(SpellSurfaces.Writer out,Vec3 feet,float fade,double scale,double strength){
-        double height=(1.96+1.40*strength)*scale,half=(1.06+.34*strength)*scale;
+        double height=(1.65+1.32*strength)*scale,half=(1.08+.46*strength)*scale;
         Vec3 center=feet.add(0,height*.48,0);
         Vec3 toward=center.scale(-1).normalize();
         if(toward.lengthSqr()<.001)toward=new Vec3(0,0,1);
