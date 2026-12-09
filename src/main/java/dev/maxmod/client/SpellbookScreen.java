@@ -64,7 +64,7 @@ final class SpellbookScreen extends MatrixScreen {
         category = switch (section) {
             case PASSIVES -> Spell.Category.PASSIVES;
             case FORMS -> Spell.Category.FORMS;
-            default -> lastCategory;
+            default -> lastCategory == Spell.Category.ULTIMATES ? Spell.Category.COMBAT : lastCategory;
         };
         if (section != MatrixNavigation.Section.TECHNIQUES) page = 0;
         filter = compactTechniques()?lastFilter:SECTION_FILTERS.get(category);
@@ -206,7 +206,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(!compactTechniques())return;
         var values=new java.util.ArrayList<String>();
         values.add("All schools");
-        values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,Spell.Category.COMBAT)||visibleIn(spell,Spell.Category.UTILITY)||visibleIn(spell,Spell.Category.TOGGLES)||visibleIn(spell,Spell.Category.ULTIMATES)||visibleIn(spell,Spell.Category.DODGE)||(dev.maxmod.PlayerClass.ENABLED&&visibleIn(spell,Spell.Category.CLASS)))
+        values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,Spell.Category.COMBAT)||visibleIn(spell,Spell.Category.UTILITY)||visibleIn(spell,Spell.Category.TOGGLES)||visibleIn(spell,Spell.Category.FORMS)||visibleIn(spell,Spell.Category.DODGE)||(dev.maxmod.PlayerClass.ENABLED&&visibleIn(spell,Spell.Category.CLASS)))
                 .map(spell->spell.school().label).distinct().sorted().toList());
         disciplineChoices=values;
         disciplineOffset=Math.clamp(disciplineOffset,0,Math.max(0,values.size()-DISCIPLINE_ROWS));
@@ -312,12 +312,21 @@ final class SpellbookScreen extends MatrixScreen {
         return spell == Spell.FIREBALL && !MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT);
     }
 
+    void openForms() {
+        category = Spell.Category.FORMS;
+        filter = lastFilter;
+        page = 0;
+        selected = null;
+        dropdown.close();
+        refreshRows();
+    }
+
     private void addCategoryTabs() {
         int count = dev.maxmod.PlayerClass.ENABLED ? 6 : 5;
         int index = 0;
         for (Spell.Category tab : Spell.Category.values()) {
             if (!dev.maxmod.PlayerClass.ENABLED && tab == Spell.Category.CLASS) continue;
-            if (tab == Spell.Category.PASSIVES || tab == Spell.Category.FORMS) continue;
+            if (tab == Spell.Category.PASSIVES || tab == Spell.Category.ULTIMATES) continue;
             int stride = 270 / count;
             int tabWidth = stride - 1;
             int x = left + 13 + index++ * stride;
@@ -334,8 +343,7 @@ final class SpellbookScreen extends MatrixScreen {
                 protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
                     boolean current = category == tab;
                     control(g, x, y, tabWidth, 17, true, current || isHoveredOrFocused());
-                    String label = tab == Spell.Category.ULTIMATES && font.width(tab.label) > tabWidth - 3
-                            ? "Ultimate" : tab.label;
+                    String label = tab.label;
                     g.centeredText(font, label, x + tabWidth / 2, y + 5, current ? PAPER : 0xffbfb3c7);
                 }
             });

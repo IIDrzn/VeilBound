@@ -54,6 +54,8 @@ final class MatrixNavigation {
 
     void show(Section section) {
         if(!MagicClient.starterUnlocked())return;
+        boolean legacyForms = section == Section.FORMS;
+        if (legacyForms) section = Section.TECHNIQUES;
         if(dev.maxmod.CombatMode.STYLES_VAULTED&&section==Section.FIGHTING_STYLE)section=Section.TECHNIQUES;
         if(section==Section.VOWS&&MagicClient.vowKind()==null)section=Section.OVERVIEW;
         var minecraft = Minecraft.getInstance();
@@ -63,6 +65,7 @@ final class MatrixNavigation {
             if (section == Section.LOADOUTS) MatrixLoadoutsScreen.refreshSaved();
             if (page instanceof MatrixStorageScreen storage) storage.open();
         }
+        if (legacyForms && page instanceof SpellbookScreen techniques) techniques.openForms();
     }
 
     private MatrixScreen create(Section section) {

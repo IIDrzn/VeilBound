@@ -333,6 +333,8 @@ public enum Spell {
     public final String id;
     public final int color;
     public final Tier tier;
+    /** Acquisition-era tier retained for existing mastery thresholds. */
+    final Tier legacyTier;
     public final Category category;
     public final int cooldown;
     public final String description;
@@ -340,12 +342,10 @@ public enum Spell {
     Spell(String id, int color, Tier tier, Category category, int cooldown, String description) {
         this.id = id;
         this.color = color;
-        this.tier = tier;
+        this.legacyTier = tier;
+        this.tier = TechniqueBalance.tier(id, tier);
         this.category = category;
-        this.cooldown = switch (id) {
-            case "flash_step", "sonido", "bringer_light", "instant_transmission", "boogie_woogie" -> cooldown;
-            default -> cooldown == 0 ? 0 : Math.max(cooldown, tier.cooldownFloor);
-        };
+        this.cooldown = TechniqueBalance.cooldown(id, cooldown, this.tier.cooldownFloor);
         this.description = description;
     }
 
@@ -353,10 +353,10 @@ public enum Spell {
     public Category displayCategory() {
         return switch (this) {
             case KI_FLIGHT, DIVINE_ENERGY_SCYTHE -> Category.TOGGLES;
-            case THE_WORLD -> Category.ULTIMATES;
+            case THE_WORLD -> Category.COMBAT;
             case SPEED_DEMON -> Category.UTILITY;
             case FLASH_STEP, SONIDO, BRINGER_LIGHT, HIRENKYAKU, AEGIS_STEP -> Category.DODGE;
-            default -> category;
+            default -> category == Category.ULTIMATES ? Category.COMBAT : category;
         };
     }
 
@@ -528,11 +528,12 @@ public enum Spell {
         B(75, 1.10f, 5, 0xa1aefe),
         A(130, 1.20f, 6, 0xd7a1f6),
         S(240, 1.30f, 8, 0xffbe60),
-        SS(0, 1.50f, 12, 0xff6389);
+        SS(0, 1.50f, 12, 0xff86bd),
+        SSS(0, 1.75f, 18, 0xe62b47);
 
         private final int cooldownFloor;
-        private final float power;
-        private final float pvpLimit;
+        final float power;
+        final float pvpLimit;
         public final int color;
 
         Tier(int cooldownFloor, float power, float pvpLimit, int color) {
@@ -549,7 +550,11 @@ public enum Spell {
     }
 
     float damage(float base, net.minecraft.world.entity.Entity target) {
-        float damage = tier.damage(base, target);
+        return damageForTier(base, target, tier);
+    }
+
+    private float damageForTier(float base, net.minecraft.world.entity.Entity target, Tier effective) {
+        float damage = PvPBalance.damage(this, effective, base, target);
         return target instanceof StormGuardian && element() == Element.LIGHTNING
                 ? damage * (1 - LightningBalance.GUARDIAN_RESISTANCE.get().floatValue()) : damage;
     }
@@ -561,6 +566,10 @@ float damage(
         net.minecraft.world.entity.Entity target
 ) {
 
+    return damage(caster, base, target, this == CLEAVE || this == DISMANTLE ? HeianSupreme.active(caster) : false);
+}
+
+    float damage(net.minecraft.server.level.ServerPlayer caster, float base, net.minecraft.world.entity.Entity target, boolean supreme) {
     float power = BindingVow.power(caster, this, base, target)
             * SoulReaperShikai.abilityPower(caster, this);
 
@@ -569,7 +578,7 @@ float damage(
         if (Spellbook.passiveEnabled(caster, SPIRITUAL_POTENTIAL)) power *= 1.10f;
     }
 
-    return damage(power, target);
+    return damageForTier(power, target, supreme && TechniqueBalance.supremeVariant(this) ? Tier.SSS : tier);
 }
 
 
@@ -583,11 +592,11 @@ float damage(
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m4();
         if (usesStandardDisciplineRanks()) return 120;
-        return switch (tier) {
+        return switch (legacyTier) {
             case D, C -> 1800;
             case B, A -> 1200;
             case S -> 540;
-            case SS -> this == MUGETSU ? 65 : 240;
+            case SS, SSS -> this == MUGETSU ? 65 : 240;
         };
     }
 
