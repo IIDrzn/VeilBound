@@ -83,3 +83,7 @@ No manual test results recorded in this checklist yet.
 
 | Date | Commit/version | Test ID | Result | Evidence / issue |
 |---|---|---|---|---|
+
+
+### Multiplayer balance correction
+- [ ] MP-DOM-01: Compare ordinary and Heian Shrine pulse damage against mobs and players with and without technique damage equipment; verify standard spell scaling and PvP cap, barriers, and domain expiration.

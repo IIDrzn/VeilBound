@@ -379,7 +379,7 @@ public final class ClosedDomains {
                             || ExpansionMagic.barrierHit(level, owner, origin, at) != null) continue;
                     boolean damaged = target.hurtServer(level,
                             AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, owner, origin),
-                            domain.damage);
+                            Spell.SHRINE_DOMAIN.damage(owner, domain.damage, target));
                     if (damaged) {
                         long pulse = (now - domain.start) / pulseTicks;
                         double angle = pulse * 2.39996 + target.getId() * .61;
