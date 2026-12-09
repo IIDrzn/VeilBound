@@ -204,3 +204,7 @@ Source: Susanoo reconstruction commit based on `6f3d360949deb811960fa7a700a06850
 - [ ] SUSANOO-REWORK-08 — Freecam orbit, high/low/side/rear angles, nearby walls and multiplayer observer; check translucency ordering, performance and shader reload. No in-game result assumed.
 - [ ] SUSANOO-REWORK-09 — Turn player head relative to body; helmet/skull tracks independently, body orientation and guard/melee unchanged. In perfect form confirm feet align with original avatar ground offset during growth and full manifestation.
 - [ ] FREECAM-04 — Trigger rebirth/Legendary transformation and clash cinematics while detached; freecam retains control, normal cinematic behavior resumes after exit. Existing gameplay motion locks remain active.
+
+### SSJ thicker flame mantle (2026-12-09)
+User screenshot at 06:11 UTC: single billboard is visible with continuous flame outline, but the aura is still too thin. Reopen SSJ-AURA-REDO-02/03; screenshot is evidence of the rejected appearance, not acceptance of this correction.
+- [ ] SSJ-AURA-THICK-01 — Normal SSJ should display broad, densely filled golden flame bands at the sides, shoulders and lower body, with warm translucent interior instead of a clear hole; verify player stays readable and the flame tips retain their connected animated silhouette. Compare in flight and on ground against 06:11 UTC screenshot; check freecam orbit, charging and unaffected Rosé/Legendary/Final Explosion profiles. Source based on `9ff5efdeb58dfb0c35259a564c85f3cec758f858`; build and manual acceptance pending.
