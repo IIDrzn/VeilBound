@@ -23,6 +23,11 @@ abstract class GravityCameraMixin {
 
     @Inject(method="alignWithEntity",at=@At("TAIL"))
     private void veilBound$clashOrbit(float partial,CallbackInfo callback){
+        var debug=dev.maxmod.client.DebugFreeCamera.frame(position(),yRot(),xRot());
+        if(debug!=null){
+            setPosition(debug.position());setRotation(debug.yaw(),debug.pitch());
+            MagicClient.clearRenderedLock();return;
+        }
         var orbit=MagicClient.clashOrbit(partial);
         if(orbit!=null){setPosition(orbit.position());setRotation(orbit.yaw(),orbit.pitch());}
         else {

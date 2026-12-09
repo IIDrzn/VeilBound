@@ -37,6 +37,7 @@ public final class MagicClient {
     private static final KeyMapping LOCK = key("lock_target", GLFW.GLFW_KEY_Z);
     private static final KeyMapping DODGE = key("dodge",GLFW.GLFW_KEY_LEFT_ALT);
     private static final KeyMapping BLOCK = key("block",GLFW.GLFW_KEY_H);
+    private static final KeyMapping FREE_CAMERA = key("debug_free_camera",GLFW.GLFW_KEY_F8);
     private static int dodgeChoice=-1;
     private static boolean dodgeAlternate,dodgeHeld,blockSent;
     private static long blockRefresh;
@@ -203,6 +204,7 @@ public final class MagicClient {
     /** True for forms that replace native attacks, not forms that augment native weapon hits. */
     public static boolean interceptFormUpswing(){
         var game=Minecraft.getInstance();
+        if(DebugFreeCamera.active())return true;
         var route=specialAttack(game);
         if(route==null)return false;
         if(!specialAttackHeld&&game.options.keyAttack.isDown()&&game.gui.screen()==null
@@ -224,7 +226,7 @@ public final class MagicClient {
     }
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.HIGHEST)
     public static void tendrilAttack(InputEvent.InteractionKeyMappingTriggered event) {
-        if (motionLocked()) {
+        if (DebugFreeCamera.active() || motionLocked()) {
             event.setCanceled(true);
             event.setSwingHand(false);
             return;
@@ -286,6 +288,12 @@ public final class MagicClient {
 
     @SubscribeEvent
     public static void rootBeam(MovementInputUpdateEvent event) {
+        if(DebugFreeCamera.active()&&event.getEntity()==Minecraft.getInstance().player){
+            var input=event.getInput();
+            ((dev.maxmod.mixin.ClientInputAccessor)input).maxmod$setMoveVector(net.minecraft.world.phys.Vec2.ZERO);
+            input.keyPresses=new net.minecraft.world.entity.player.Input(false,false,false,false,false,false,false);
+            return;
+        }
         Pose pose = pose(event.getEntity().getId());
         boolean beam = pose != null && pose.spell() == Spell.BLOOD_BEAM
                 && (pose.phase() == MagicNetwork.CastPhase.CHANNEL || pose.phase() == MagicNetwork.CastPhase.START);
@@ -320,6 +328,7 @@ public final class MagicClient {
         event.register(LOCK);
         event.register(DODGE);
         event.register(BLOCK);
+        event.register(FREE_CAMERA);
         event.register(PENDANT_BOW);
         event.register(BANKAI_ALTERNATE);
         for (KeyMapping key : KEYS) event.register(key);
@@ -334,10 +343,12 @@ public final class MagicClient {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft game = Minecraft.getInstance();
         updateLevel(game);
+        DebugFreeCamera.validate(game);
+        if(consumePress(FREE_CAMERA)&&game.gui.screen()==null&&game.isWindowActive())DebugFreeCamera.toggle(game);
         updateClashCamera(game);
         SpellVisuals.summonWeather(game);
         if (game.player == null || game.level == null) {specialAttackHeld=false;return;}
-        tickSpecialAttack(game);
+        if(!DebugFreeCamera.active())tickSpecialAttack(game);else specialAttackHeld=false;
         if (dev.maxmod.PlayerClass.ENABLED && playerClass == -1 && game.player.isAlive() && !game.player.isSpectator()
                 && (game.gui.screen() == null || game.gui.screen() instanceof SpellbookScreen)) {
             game.setScreenAndShow(new ClassScreen(null));
@@ -347,19 +358,19 @@ public final class MagicClient {
         long now = game.level.getGameTime();
         tickDefense(game,now);
         CAJA_BOUNDS.values().removeIf(expiry -> expiry <= now);
-        if (consumePress(BANKAI_ALTERNATE) && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
+        if (consumePress(BANKAI_ALTERNATE) && !DebugFreeCamera.active() && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
             send(MagicNetwork.Control.BANKAI_ALTERNATE);
-        if (healingSlot >= 0 && (!KEYS[healingSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
+        if (healingSlot >= 0 && (!KEYS[healingSlot].isDown() || game.gui.screen() != null || !game.isWindowActive() || DebugFreeCamera.active())) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(healingSlot, -5));
             healingSlot = -1;
         }
-        if (bowSlot >= 0 && (!KEYS[bowSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
+        if (bowSlot >= 0 && (!KEYS[bowSlot].isDown() || game.gui.screen() != null || !game.isWindowActive() || DebugFreeCamera.active())) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(bowSlot, -4));
             bowSlot = -1;
         }
         if (!game.options.keyUse.isDown()) pendantUseHeld = false;
         if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
-                || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
+                || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty() || DebugFreeCamera.active()))
             releasePendant();
         COMBAT_REACTIONS.entrySet().removeIf(e->now>=e.getValue().start()+e.getValue().ticks()||game.level.getEntity(e.getKey())==null);
         STYLE_ANIMATIONS.entrySet().removeIf(entry->now>entry.getValue().start()+entry.getValue().ticks()+3
@@ -383,6 +394,11 @@ public final class MagicClient {
         boolean berserk = cast != null && cast.spell() == Spell.LEGENDARY_SUPER_SAIYAN
                 && cast.phase() == MagicNetwork.CastPhase.CHARGE;
         moveRebirthCamera(game, rebirthRemaining(game.player.getId(), now) > 0 || berserk);
+        if(DebugFreeCamera.active()){
+            consumePress(BOOK);consumePress(LOCK);consumePress(PENDANT_BOW);
+            for(int i=0;i<KEYS.length;i++){consumePress(KEYS[i]);CAST_HELD[i]=KEYS[i].isDown();}
+            return;
+        }
         if(clashStatus!=null&&now-clashReceived>=0&&now-clashReceived<=12){
             game.player.setDeltaMovement(Vec3.ZERO);
             if(game.gui.screen()==null&&game.isWindowActive())for(int i=0;i<KEYS.length;i++){
@@ -451,7 +467,7 @@ public final class MagicClient {
 
     private static void tickDefense(Minecraft game,long now){
         boolean active=game.gui.screen()==null&&game.isWindowActive()&&game.player.isAlive()
-            &&!game.player.isSpectator()&&!motionLocked();
+            &&!game.player.isSpectator()&&!motionLocked()&&!DebugFreeCamera.active();
         boolean pressed=consumePress(DODGE);
         boolean guard=active&&BLOCK.isDown();
         if(pressed&&!dodgeHeld&&active){
@@ -549,7 +565,7 @@ public final class MagicClient {
         var game=Minecraft.getInstance();
         var cast=game.player==null?null:pose(game.player.getId());
         boolean freeAim=cast!=null&&cast.spell()==Spell.KAGUNE_IMPALE&&cast.phase()==MagicNetwork.CastPhase.CHARGE;
-        return !freeAim&&game.level!=null&&game.player!=null&&game.player.isAlive()&&game.gui.screen()==null
+        return !DebugFreeCamera.active()&&!freeAim&&game.level!=null&&game.player!=null&&game.player.isAlive()&&game.gui.screen()==null
                 &&game.isWindowActive()&&!game.player.isSpectator()&&!game.player.isSleeping()
                 &&!game.player.isPassenger()&&!game.player.isFallFlying()&&!motionLocked()
                 &&starterUnlocked()&&previousClashCamera==null

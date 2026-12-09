@@ -178,3 +178,8 @@ Source: SSJ golden-rim visual correction commit (based on `6025c934575eb8f97a7d7
 ### SSJ billboard follow-up (2026-12-09)
 Source: SSJ billboard correction based on `927d13ebdd0c28a1944a2d62e8b7dbbce9175a9c`; source only, compile and visual acceptance pending. Supersedes the hybrid expectation in SSJ-AURA-01/02.
 - [ ] SSJ-BILLBOARD-01 — Normal SSJ and charge use a single camera-facing golden flame artwork, broad connected pointed mantle, translucent center, not a thin oval ring; no detached pressure ring or volumetric ribbons. Inspect normal, overhead and underside views; model remains readable; Rosé, Legendary and Instinct unchanged.
+
+### Debug free camera (2026-12-09)
+Source: local creative debug camera commit based on `7f8250b0d5d013d36e1b8c7ddb37bc942fe06eb1`; compile/runtime acceptance pending.
+- [ ] FREECAM-01 — In local creative world activate an aura, press F8 (rebindable), use normal WASD, Space up, Shift down, Sprint faster, mouse look. Player movement and yaw are not driven by camera inputs; inspect all angles; F8 restores previous view. Verify no attack/use/cast/dodge/guard triggered by camera inputs; movement pauses in menu or unfocused window.
+- [ ] FREECAM-02 — Test dimension transition, death, leaving world, switching out of creative, reconnect, F5 and cinematics. Camera exits cleanly; ordinary movement/aim restored; remote multiplayer and survival cannot enable debug camera. Confirm build and camera mixin application.

@@ -21,6 +21,7 @@ abstract class GameRendererMixin {
     @Inject(method="bobView",at=@At("HEAD"),cancellable=true)
     private void veilBound$stableLockView(CallbackInfo callback){
         var game=net.minecraft.client.Minecraft.getInstance();
+        if(dev.maxmod.client.DebugFreeCamera.active()){callback.cancel();return;}
         if(dev.maxmod.client.MagicClient.ownsLockLook()
                 &&game.options.getCameraType()==net.minecraft.client.CameraType.FIRST_PERSON)callback.cancel();
     }

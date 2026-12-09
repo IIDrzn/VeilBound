@@ -848,6 +848,7 @@
   "item.maxmod.divine_rift_spell": "Divine Rift",
   "key.maxmod.dodge": "Dodge",
   "key.maxmod.block": "Block",
+  "key.maxmod.debug_free_camera": "Debug Free Camera",
   "item.maxmod.substitution_spell": "Substitution",
   "item.maxmod.wind_step_spell": "Wind Step",
   "item.maxmod.lightning_flicker_spell": "Lightning Flicker",
