@@ -162,3 +162,5 @@ No manual test results recorded in this checklist yet.
 - [ ] CAMO-02: Place aligned camouflage glass wall with one stone source, verify middle panes copy source through other camouflage panes; vertical runs, corners, isolated loops, mixed materials, source removal, section boundaries and clear inner face. Search bounded to 24 blocks/96 visited positions; distant rebuild propagation requires testing.
 - [ ] VOW-UI-02: Covenant screen dark ritual panel, gold selected row, purple rare reroll, explicit benefit/restriction and technique, dynamic confirm, secondary skip, persistent offer note; test multiple GUI scales and keyboard selection.
 - [ ] WORLD-FOREST-04: New chunks only: three vanilla-derived tree forms, ground-only placement, lower density, natural branching and no trees rooted atop other trees. Existing chunks retain old trees.
+
+- [ ] ART-FOREST-05: Verify new original 16x16 covenant, severance, glowing berry and reveal dummy sprites; all should read distinctly in inventory. Confirm muted wood-tone plank boards, irregular bark and end rings, less noisy leaf clusters in daylight and night. Assets apply to existing blocks on resource reload.

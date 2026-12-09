@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "maxmod:item/training_dummy"
+    "layer0": "maxmod:item/reveal_test_dummy"
   }
 }
