@@ -470,6 +470,41 @@ public final class SpellVisuals {
         EFFECTS.removeIf(effect -> effect.effect().source() == entity && effect.effect().effect() == type);
     }
 
+    // The same render-only foot-plane calculation serves the mesh, rider
+    // projection and camera. Never mutate position or movement here.
+    private static double susanooFootLift(net.minecraft.client.multiplayer.ClientLevel level,
+            net.minecraft.world.entity.Entity owner,Vec3 at,Vec3 look){
+        Vec3 lateral=Y.cross(look).normalize();
+        double lift=0;
+        for(double x:new double[]{-1.65,0,1.65})for(double z:new double[]{-.9,0,.9}){
+            Vec3 sample=at.add(lateral.scale(x)).add(look.scale(z));
+            var hit=level.clip(new net.minecraft.world.level.ClipContext(sample.add(0,2,0),sample.add(0,-.7,0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,owner));
+            if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS)
+                lift=Math.max(lift,Math.clamp(hit.getLocation().y-at.y,0,2));
+        }
+        return lift+.08;
+    }
+    /** Render projection only. The server hitbox and actual casting origin remain at the feet. */
+    public static double susanooCoreOffset(int entityId,float partial){
+        var level=Minecraft.getInstance().level;
+        if(level==null||!(level.getEntity(entityId) instanceof net.minecraft.world.entity.player.Player owner)||!owner.isAlive())return 0;
+        long now=level.getGameTime();
+        for(Active active:EFFECTS){
+            var v=active.effect();
+            if(v.effect()!=MagicNetwork.Effect.SUSANOO||v.source()!=entityId||v.scale()<90
+                    ||now-active.updatedAt()>=active.lifetime())continue;
+            float age=now-active.startedAt()+partial;
+            float opacity=opacity(active,now-active.updatedAt()+partial);
+            Vec3 at=owner.getPosition(partial);
+            Vec3 look=Vec3.directionFromRotation(0,Mth.rotLerp(partial,owner.yBodyRotO,owner.yBodyRot));
+            double lift=susanooFootLift(level,owner,at,look);
+            double offset=lift+SusanooVisuals.coreOffset(age,opacity,owner.getBbHeight());
+            // Fade back to the real body position when the form disperses.
+            return Math.max(0,offset)*Math.clamp(opacity,0,1);
+        }
+        return 0;
+    }
     static boolean guardianMeleeActive(int entityId,long tick){
         return EFFECTS.stream().anyMatch(a->a.effect().source()==entityId&&a.effect().effect()==MagicNetwork.Effect.SUSANOO&&a.effect().scale()>=30&&a.lifetime()>14&&tick-a.updatedAt()<a.lifetime());
     }
@@ -755,20 +790,7 @@ public final class SpellVisuals {
                 double movement=Math.min(1,owner.getDeltaMovement().horizontalDistance()*5);
                 double flight=owner instanceof net.minecraft.world.entity.player.Player wearer&&wearer.getAbilities().flying?2:0;
                 int stage=Math.clamp(Math.max(0,Math.round((visual.scale()-10)/4))/5+1,1,5);
-                if(stage==5){
-                    // Cosmetic foot clearance on slopes: lift the shared mesh
-                    // plane, never the actual player or server position.
-                    Vec3 lateral=Y.cross(look).normalize();
-                    double lift=0;
-                    for(double x:new double[]{-1.65,0,1.65})for(double z:new double[]{-.9,0,.9}){
-                        Vec3 sample=at.add(lateral.scale(x)).add(look.scale(z));
-                        var hit=game.level.clip(new net.minecraft.world.level.ClipContext(sample.add(0,2,0),sample.add(0,-.7,0),
-                                net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,owner));
-                        if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS)
-                            lift=Math.max(lift,Math.clamp(hit.getLocation().y-at.y,0,2));
-                    }
-                    at=at.add(0,lift+.08,0);
-                }
+                if(stage==5)at=at.add(0,susanooFootLift(game.level,owner,at,look),0);
                 double guard=MagicClient.guardBlend(source,partial)>.5f?4:0;
                 double headYaw=Math.clamp(Mth.wrapDegrees(owner.getViewYRot(partial)-Mth.rotLerp(partial,owner.yBodyRotO,owner.yBodyRot)),-50,50);
                 // The horizontal vector length carries a render-only head yaw;

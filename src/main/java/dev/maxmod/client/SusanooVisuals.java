@@ -18,17 +18,24 @@ final class SusanooVisuals {
     }
     static void draw(SpellSurfaces.Writer out,Vec3 feet,Vec3 facing,float age,float opacity,float motion,int color,int stage,double move,double headYaw){
         if(facing.lengthSqr()<.001)facing=new Vec3(0,0,1);
-        double grow=smooth(age/19),disperse=.78+.22*opacity;
-        double[] sizes={1.12,1.55,2.05,2.65,3.65};
-        double previous=stage==1?.48:sizes[stage-2];
-        double k=(previous+(sizes[stage-1]-previous)*grow)*disperse;
-        // The actual player remains at the base of the manifestation. The
-        // entire body is constructed upward from a shared visual foot plane.
-        Vec3 origin=stage==5?feet.add(0,2.16*k,0):feet;
+        double grow=smooth(age/19);
+        double k=scaleFor(stage,age,opacity);
+        // Grounded locomotion and the visual core share this foot plane.
+        // The player's rendered model is projected into the core separately.
+        Vec3 origin=stage==5?feet.add(0,PERFECT_PELVIS*k,0):feet;
         var m=new SusanooVisuals(out,origin,facing,k,age,opacity,dev.maxmod.FormColors.rgb(color,0xb28cf0));
         boolean guard=move>=4;
         if(guard)move-=4;
         m.body(stage,motion,move,guard,grow,headYaw,feet);
+    }
+    private static final double PERFECT_PELVIS=2.16,CORE_CENTER=1.27;
+    static double scaleFor(int stage,double age,double opacity){
+        double[] sizes={1.12,1.55,2.05,2.65,3.65};
+        double previous=stage==1?.48:sizes[stage-2];
+        return (previous+(sizes[stage-1]-previous)*smooth(age/19))*(.78+.22*opacity);
+    }
+    static double coreOffset(double age,double opacity,double playerHeight){
+        return (PERFECT_PELVIS+CORE_CENTER)*scaleFor(5,age,opacity)-playerHeight*.5;
     }
     private static double smooth(double x){x=Math.clamp(x,0,1);return x*x*(3-2*x);}
     private Vec3 p(double x,double y,double z){return origin.add(right.scale(x*k)).add(0,y*k,0).add(forward.scale(z*k));}
@@ -123,7 +130,7 @@ final class SusanooVisuals {
         mantle(stage,grow);
         double chestReveal=smooth(age/9),armReveal=smooth((age-3)/12),headReveal=smooth((age-5)/12),armorReveal=smooth((age-8)/13);
         // Spectral inner volume, distinct from the denser skeletal structure.
-        joint(p(0,1.27,0),.87,1.01,.69,INNER,.56*chestReveal);
+        joint(p(0,CORE_CENTER,0),.87,1.01,.69,INNER,.56*chestReveal);
         for(int row=0;row<7;row++){
             double y=.45+row*.248;
             joint(p(0,y,-.68+.026*Math.sin(row*.8)),.18,.128,.19,SHELL,.91*chestReveal);

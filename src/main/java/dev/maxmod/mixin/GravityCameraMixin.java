@@ -23,7 +23,11 @@ abstract class GravityCameraMixin {
 
     @Inject(method="alignWithEntity",at=@At("TAIL"))
     private void veilBound$clashOrbit(float partial,CallbackInfo callback){
-        var debug=dev.maxmod.client.DebugFreeCamera.frame(position(),yRot(),xRot());
+        var game=Minecraft.getInstance();
+        double core=entity!=null&&entity==game.player&&!game.options.getCameraType().isFirstPerson()
+                ?dev.maxmod.client.SpellVisuals.susanooCoreOffset(entity.getId(),partial):0;
+        // Freecam initializes near the projected avatar, then moves independently.
+        var debug=dev.maxmod.client.DebugFreeCamera.frame(position().add(0,core,0),yRot(),xRot());
         if(debug!=null){
             setPosition(debug.position());setRotation(debug.yaw(),debug.pitch());
             MagicClient.clearRenderedLock();return;
@@ -33,6 +37,13 @@ abstract class GravityCameraMixin {
         else {
             var shoulder=dev.maxmod.client.ShoulderCamera.position(entity,partial,yRot(),xRot());
             if(shoulder!=null)setPosition(shoulder);
+            if(core>0&&game.level!=null){
+                Vec3 eye=entity.getEyePosition(partial).add(0,core,0);
+                Vec3 desired=position().add(0,core,0);
+                var hit=game.level.clip(new net.minecraft.world.level.ClipContext(eye,desired,
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,entity));
+                setPosition(hit.getType()==net.minecraft.world.phys.HitResult.Type.MISS?desired:hit.getLocation().lerp(eye,.12));
+            }
         }
         MagicClient.captureLockCamera(position(),yRot(),xRot(),partial);
     }

@@ -59,6 +59,10 @@ abstract class PlayerRendererMixin {
     @Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("HEAD"))
     private void veilBound$rotatePlayer(net.minecraft.client.renderer.entity.state.AvatarRenderState state, PoseStack stack,
                                        float yaw, float scale, CallbackInfo callback) {
+        // World-up projection before body rotations; the complete player
+        // model and its render layers follow the same stack.
+        double core=dev.maxmod.client.SpellVisuals.susanooCoreOffset(state.id,state.partialTick);
+        if(core>0)stack.translate(0,core,0);
         var axis = MagicClient.gravityAxis(state.id);
         if (axis == null || state.isPassenger || state.isFallFlying) return;
         float pivot = .9f;
