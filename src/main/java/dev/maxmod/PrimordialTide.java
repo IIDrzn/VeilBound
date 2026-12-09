@@ -65,12 +65,7 @@ final class PrimordialTide {
             form.vapor = !form.vapor;
             form.switchAt = now + WaterBalance.SWITCH_COOLDOWN.get();
             transition(player, form.vapor ? Profile.VAPOR : Profile.LIQUID);
-            var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-            if (speed != null) {
-                if (form.vapor) speed.addOrUpdateTransientModifier(new AttributeModifier(
-                        SPEED, .25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                else speed.removeModifier(SPEED);
-            }
+            FormRuntime.tick(player);
             player.sendSystemMessage(Component.literal(form.vapor ? "Primordial Tide · Vapor" : "Primordial Tide · Liquid"), true);
         }
         form.sneaking = sneak;
@@ -153,8 +148,7 @@ final class PrimordialTide {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         Profile profile = profile(player);
-        if (profile == Profile.LIQUID) event.setAmount(event.getAmount() * .8f);
-        else if (profile == Profile.VAPOR && event.getSource().getDirectEntity() instanceof LivingEntity attacker
+        if (profile == Profile.VAPOR && event.getSource().getDirectEntity() instanceof LivingEntity attacker
                 && AdvancedMagic.canHit(player, attacker) && player.distanceToSqr(attacker) < 16) {
             Form form = FORMS.get(player);
             long now = player.level().getGameTime();

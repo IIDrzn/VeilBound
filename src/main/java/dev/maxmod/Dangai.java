@@ -230,6 +230,6 @@ final class Dangai {
         if (speed == null) return;
         if (!active) speed.removeModifier(SPEED);
         else if (!speed.hasModifier(SPEED))
-            speed.addOrUpdateTransientModifier(new AttributeModifier(SPEED, .50, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            speed.removeModifier(SPEED);
     }
 }

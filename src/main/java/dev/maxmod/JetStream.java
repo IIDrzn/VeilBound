@@ -13,7 +13,7 @@ final class JetStream {
     private static final int[] DURATIONS = {900, 1000, 1100, 1200, 1500};
 
     record Cast(float size, boolean awakened) {
-        float damage(float base) { return awakened ? base * 1.25f : base; }
+        float damage(float base) { return base; /* FormRuntime owns generic power */ }
     }
 
     private JetStream() {}
@@ -53,7 +53,7 @@ final class JetStream {
     }
 
     static void apply(ServerPlayer player) {
-        boost(player, Attributes.MOVEMENT_SPEED, .5);
+        FormRuntime.tick(player);
         boost(player, Attributes.JUMP_STRENGTH, 1);
         tick(player);
     }

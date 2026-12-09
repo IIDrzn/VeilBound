@@ -92,9 +92,7 @@ final class GumGumProgression {
         &&!p.isUnderWater()&&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p)&&!TemporalMagic.locked(p)&&!CombatFlow.stunned(p);}
     private static void applyGear(ServerPlayer p,State s,int gear){
         s.gear=gear;s.expires=gear==1?0:p.level().getGameTime()+(gear==2?900:gear==3?700:500);
-        var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);
-        if(speed!=null){speed.removeModifier(SPEED);double delta=gear==2?.25:gear==3?-.12:gear==4?.10:0;
-            if(delta!=0)speed.addOrUpdateTransientModifier(new AttributeModifier(SPEED,delta,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));}
+        FormRuntime.tick(p);
         publish(p);
         p.sendSystemMessage(Component.literal(gear==1?"Gear First — Base Rubber":"Gear "+gear+" active"),true);
     }
@@ -110,7 +108,7 @@ final class GumGumProgression {
         s.transition=now+10;applyGear(p,s,next);return true;
     }
     static int cooldown(ServerPlayer p,Spell spell){
-        int base=Spellbook.cooldown(p,spell);return Math.max(15,(int)(base*(gear(p)==2?.72:gear(p)==3?1.18:gear(p)==4?1.05:1)));
+        return Math.max(15,Spellbook.cooldown(p,spell));
     }
     private static void credit(ServerPlayer p,Spell spell){
         if(p.isCreative()||p.isSpectator()||DimensionalGates.simulated(p)||TrainingDummy.practicing(p))return;
