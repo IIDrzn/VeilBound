@@ -225,12 +225,98 @@ float roseTurbulence(vec2 p) {
     return roseNoise(p)*.55+roseNoise(p*2.13+vec2(4.1,9.2))*.30
          +roseNoise(p*4.31-vec2(1.6,3.8))*.15;
 }
+// Classic SSJ art: an open golden pressure rim with upward-swept, independently
+// flickering pointed tongues. The UV rectangle is never itself visible.
+float saiyanTongue(vec2 p, vec2 root, vec2 tip, float w, float aa) {
+    vec2 axis=tip-root;
+    float t=dot(p-root,axis)/max(dot(axis,axis),.0001);
+    float across=abs(axis.x*(p.y-root.y)-axis.y*(p.x-root.x))/max(length(axis),.001);
+    float width=w*pow(max(0.0,1.0-t),.86);
+    return (1.0-smoothstep(max(0.0,width-aa),width+aa,across))
+         *smoothstep(-.12,.06,t)*(1.0-smoothstep(.96,1.015,t));
+}
+vec4 saiyanSprite(vec2 uv,float mode,float clock) {
+    vec2 p=vec2(uv.x*2.0-1.0,uv.y);
+    vec2 travel=rayTravel(uv);
+    // Two independently advected depth layers, confined to the energy itself.
+    float flow=roseTurbulence(vec2(p.x*7.0,p.y*7.4-clock*1.3)+travel*.035);
+    float filament=roseTurbulence(vec2(p.x*19.0,p.y*5.6-clock*2.5)+travel*.095);
+    float grain=texture(Sampler1,fract(vec2(p.x*1.8,p.y*1.2-clock*.55)+travel*.13)).r;
+    float hot=smoothstep(.39,.86,flow*.46+filament*.39+grain*.15);
+    vec3 gold=vec3(1.0,.83,.035),lemon=vec3(1.0,.98,.23),whiteGold=vec3(1.0,1.0,.76);
+    float coverage=0.0,core=0.0;
+    if(mode<.5){
+        // Elliptical base rim, narrow below the feet and open at torso center.
+        // The top arc is softened under the individually pointed crown.
+        vec2 q=vec2(p.x/.67,(p.y-.435)/.391);
+        float a=atan(q.y,q.x+.00001);
+        float radius=length(q);
+        float edge=radius-(1.0+.027*sin(a*11.0-clock*1.7)+.018*sin(a*19.0+clock*2.8));
+        float aa=max(.003,fwidth(radius)*.7);
+        float rim=(1.0-smoothstep(.033,.14+aa,abs(edge)));
+        float glow=1.0-smoothstep(.06,.24+aa,abs(edge));
+        float upper=1.0-.55*smoothstep(.68,.83,p.y);
+        coverage=max(rim*.76,glow*.21)*upper;
+        core=(1.0-smoothstep(.015,.07+aa,abs(edge)))*upper;
+        // Six staggered upward-pointing side tongues on each side. Their roots
+        // overlap the base ring, not a row of disconnected particles.
+        for(int i=0;i<6;i++){
+            float k=float(i);
+            for(int side=0;side<2;side++){
+                float signX=side==0?-1.0:1.0;
+                float seed=k*2.31+float(side)*4.72;
+                float y=.075+k*.119+.012*sin(seed);
+                float rootX=.67*sqrt(max(0.0,1.0-pow((y-.435)/.391,2.0)));
+                float reach=.14+.055*sin(seed*1.7+clock*2.5);
+                float tipY=min(.96,y+.18+.11*(.5+.5*sin(seed+clock*1.65)));
+                vec2 root=vec2(signX*rootX,y);
+                vec2 tip=vec2(signX*min(.97,rootX+reach),tipY);
+                float w=.064+.023*(.5+.5*sin(seed));
+                float tongue=saiyanTongue(p,root,tip,w,max(.0025,fwidth(p.x)*.8));
+                float spine=saiyanTongue(p,root,tip,w*.35,max(.0025,fwidth(p.x)*.7));
+                coverage=max(coverage,tongue*.92);core=max(core,spine*.76);
+            }
+        }
+        // Unequal upright crown peaks; no smooth oval cap.
+        for(int i=0;i<5;i++){
+            float k=float(i),x=(k-2.0)*.158;
+            float rootY=.435+.391*sqrt(max(0.0,1.0-pow(x/.67,2.0)))-.065;
+            float tipY=.90+.063*(.5+.5*sin(k*2.74+clock*1.9));
+            vec2 root=vec2(x,rootY),tip=vec2(x+.054*sin(k*2.3+clock*.85),tipY);
+            float tongue=saiyanTongue(p,root,tip,.058,max(.0025,fwidth(p.x)*.8));
+            coverage=max(coverage,tongue);core=max(core,saiyanTongue(p,root,tip,.022,.003)*.77);
+        }
+        // Very light energy haze inside the rim, with no opaque white body.
+        float inner=(1.0-smoothstep(.40,.96,radius))*smoothstep(.025,.14,p.y);
+        coverage=max(coverage,inner*.075*hot);
+    }else if(mode<1.5){
+        vec2 q=uv*2.0-1.0;
+        float r=length(q),a=atan(q.y,q.x+.0001);
+        float edge=.75+.038*sin(a*11.0-clock*3.1)+.028*sin(a*17.0+clock*2.4);
+        coverage=(1.0-smoothstep(.045,.19,abs(r-edge)))*(.43+.37*hot);
+        core=(1.0-smoothstep(.012,.067,abs(r-edge)))*.7;
+    }else{
+        // Genuine spatial current ribbons; suppress their front-facing body
+        // coverage and fade the narrow roots and needle tips.
+        float x=abs(uv.x*2.0-1.0);
+        float mask=(1.0-smoothstep(.20,.99,x))*smoothstep(0.0,.09,uv.y)*(1.0-smoothstep(.92,1.0,uv.y));
+        coverage=mask*(.34+.53*hot);
+        core=mask*(1.0-smoothstep(.06,.38,x))*.70;
+    }
+    vec3 color=mix(gold,lemon,smoothstep(.15,.85,hot+core*.55));
+    color=mix(color,whiteGold,pow(core*hot,2.0)*.64);
+    float border=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
+    float alpha=coverage*(.79+.21*hot)*surfaceColor.a*smoothstep(.002,.015,border);
+    if(alpha<.012)discard;
+    return vec4(color,clamp(alpha,0.0,1.0));
+}
 vec4 roseSprite() {
     float profile=floor(surfaceUV.x/8.0);
     float localX=surfaceUV.x-profile*8.0;
     float mode=floor(localX/2.0);
     vec2 uv=vec2(localX-mode*2.0,surfaceUV.y);
     float clock=GameTime*1200.0;
+    if(profile==1.0) return saiyanSprite(uv,mode,clock);
     vec2 p=vec2(uv.x*2.0-1.0,uv.y);
     // Multiscale upward advection; silhouette and core move at different speeds.
     float n=roseTurbulence(vec2(p.x*4.2,p.y*5.4-clock*1.05));
