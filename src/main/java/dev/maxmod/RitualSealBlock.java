@@ -51,15 +51,15 @@ final class RitualSealBlock extends BaseEntityBlock {
     private static final net.minecraft.world.level.block.state.properties.IntegerProperty COLOR =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("color",0,15);
     private static final int MAX_LINKS=16;
-    private static final List<net.minecraft.world.item.Item> DYES=List.of(
-        net.minecraft.world.item.Items.WHITE_DYE,net.minecraft.world.item.Items.ORANGE_DYE,
-        net.minecraft.world.item.Items.MAGENTA_DYE,net.minecraft.world.item.Items.LIGHT_BLUE_DYE,
-        net.minecraft.world.item.Items.YELLOW_DYE,net.minecraft.world.item.Items.LIME_DYE,
-        net.minecraft.world.item.Items.PINK_DYE,net.minecraft.world.item.Items.GRAY_DYE,
-        net.minecraft.world.item.Items.LIGHT_GRAY_DYE,net.minecraft.world.item.Items.CYAN_DYE,
-        net.minecraft.world.item.Items.PURPLE_DYE,net.minecraft.world.item.Items.BLUE_DYE,
-        net.minecraft.world.item.Items.BROWN_DYE,net.minecraft.world.item.Items.GREEN_DYE,
-        net.minecraft.world.item.Items.RED_DYE,net.minecraft.world.item.Items.BLACK_DYE);
+    private static final List<String> DYES=List.of(
+        "white_dye","orange_dye","magenta_dye","light_blue_dye",
+        "yellow_dye","lime_dye","pink_dye","gray_dye",
+        "light_gray_dye","cyan_dye","purple_dye","blue_dye",
+        "brown_dye","green_dye","red_dye","black_dye");
+    private static int dyeColor(net.minecraft.world.item.ItemStack stack) {
+        var id=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id!=null&&"minecraft".equals(id.getNamespace())?DYES.indexOf(id.getPath()):-1;
+    }
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, .75, 15);
     private static final int LINK_RANGE = 1024, MASTER_LINK_RANGE = 1536;
     private static final int RETRY_TICKS = 20;
@@ -181,7 +181,7 @@ final class RitualSealBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,BlockState state,Level level,BlockPos pos,Player player,net.minecraft.world.InteractionHand hand,BlockHitResult hit){
         if(state.getValue(WAYSTONE)&&hand==net.minecraft.world.InteractionHand.MAIN_HAND
-                &&(stack.is(net.minecraft.world.item.Items.COMPASS)||stack.is(net.minecraft.world.item.Items.NAME_TAG)||DYES.stream().anyMatch(stack::is)))
+                &&(stack.is(net.minecraft.world.item.Items.COMPASS)||stack.is(net.minecraft.world.item.Items.NAME_TAG)||dyeColor(stack)>=0))
             return useWithoutItem(state,level,pos,player,hit);
         return super.useItemOn(stack,state,level,pos,player,hand,hit);
     }
@@ -217,7 +217,8 @@ final class RitualSealBlock extends BaseEntityBlock {
             if(!name.equals(seal.name)){seal.name=name;seal.setChanged();if(!owner.getAbilities().instabuild)held.shrink(1);}
             owner.sendSystemMessage(Component.literal("Waystone named "+label(seal)+"."),true);return InteractionResult.SUCCESS;
         }
-        for(int color=0;color<DYES.size();color++)if(held.is(DYES.get(color))){
+        int color=dyeColor(held);
+        if(color>=0){
             if(state.getValue(COLOR)!=color&&owner.level().setBlock(pos,state.setValue(COLOR,color),Block.UPDATE_ALL)){
                 if(!owner.getAbilities().instabuild)held.shrink(1);
             }

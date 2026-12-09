@@ -87,3 +87,5 @@ No manual test results recorded in this checklist yet.
 
 ### Multiplayer balance correction
 - [ ] MP-DOM-01: Compare ordinary and Heian Shrine pulse damage against mobs and players with and without technique damage equipment; verify standard spell scaling and PvP cap, barriers, and domain expiration.
+
+- [ ] BUILD-DYE-01: Recompile Minecraft 26.2 after replacing unavailable dye constants with registry-ID matching; verify all 16 waystone colors and saved color indices.
