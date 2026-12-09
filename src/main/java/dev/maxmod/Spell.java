@@ -571,7 +571,7 @@ float damage(
 
     float damage(net.minecraft.server.level.ServerPlayer caster, float base, net.minecraft.world.entity.Entity target, boolean supreme) {
     float power = BindingVow.power(caster, this, base, target)
-            * SoulReaperShikai.abilityPower(caster, this);
+            * FormRuntime.techniquePower(caster, this, target);
 
     if (category != Category.CLASS) {
         power *= AccessoryRolls.techniqueDamageMultiplier(caster) * AccessoryEffects.techniquePower(caster, this, target) * KiProfiles.damage(caster, this);

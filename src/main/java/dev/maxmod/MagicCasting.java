@@ -1146,6 +1146,7 @@ final class MagicCasting {
     }
 
     static void clearLife(ServerPlayer player) {
+        FormRuntime.clear(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
         GravityShrine.clear(player);
@@ -1198,6 +1199,7 @@ final class MagicCasting {
     }
 
     private static void stopMagic(ServerPlayer player, boolean seal) {
+        FormRuntime.clear(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
         SoulReaperShikai.endBankai(player);
@@ -1289,6 +1291,7 @@ final class MagicCasting {
         WindTechniques.tick(level);
         var animeReady = new java.util.HashSet<ServerPlayer>();
         for (ServerPlayer player : level.players()) {
+            FormRuntime.tick(player);
             MeleeTechniques.tick(player);
             HeianSupreme.tick(player);
             CombatControls.tick(player);

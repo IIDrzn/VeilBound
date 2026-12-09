@@ -235,26 +235,13 @@ static int cooldown(ServerPlayer player, Spell spell) {
         return BindingVow.formRecovery(player,WaterBalance.TIDE_COOLDOWN.get());
 
     if (spell == Spell.OCEANIC_COLLAPSE)
-        return WaterBalance.COLLAPSE_COOLDOWN.get();
+        return FormRuntime.cooldown(player, spell, WaterBalance.COLLAPSE_COOLDOWN.get());
 
     int ticks = spell.cooldownAt(
         spell.recoveryRank(masteryCredits(player, spell))
     );
 
-    if (PrimordialTide.profile(player)
-            == PrimordialTide.Profile.LIQUID
-            && WaterProgression.usesWaterRanks(spell)) {
-
-        ticks = Math.round(ticks * .70f);
-    }
-
-    if (WindPassives.activeTechnique(spell)
-            && JetStream.active(player)) {
-
-        ticks = Math.round(ticks * .85f);
-    }
-
-    ticks = KiProfiles.cooldown(player,spell,ticks);
+    ticks = FormRuntime.cooldown(player, spell, ticks);
     ticks = BindingVow.cooldown(player, spell, ticks);
 
     if (accessoryCooldownEligible(spell)) {
