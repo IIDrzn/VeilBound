@@ -28,6 +28,8 @@ public final class TrainingDummy extends PathfinderMob implements Enemy {
     private static final Map<ServerPlayer, Practice> PRACTICE = new WeakHashMap<>();
     private static final int COMBO_WINDOW = 40;
     private UUID owner;
+    private String revealLoadout="";
+    private long revealStarted;
 
     private static final class Practice {
         UUID target;
@@ -52,6 +54,52 @@ public final class TrainingDummy extends PathfinderMob implements Enemy {
     }
 
     void assign(ServerPlayer player) { owner = player.getUUID(); }
+
+    /** Test-only mode: no real casting, unlocks, or player vow mutation. */
+    void enableRevealTest(ServerLevel level){
+        var rng=new java.util.Random(getRandom().nextLong());
+        var pool=new java.util.ArrayList<Spell>();
+        var dodges=new java.util.ArrayList<Spell>();
+        for(Spell spell:Spell.values()){
+            if(spell.retired()||spell.creativeOnly()||spell.cooldown<=0)continue;
+            if(spell.movementDash())dodges.add(spell);
+            else if(spell.category==Spell.Category.COMBAT||spell.category==Spell.Category.ULTIMATES
+                    ||spell.category==Spell.Category.UTILITY||spell.category==Spell.Category.FORMS)pool.add(spell);
+        }
+        java.util.Collections.shuffle(pool,rng);
+        java.util.Collections.shuffle(dodges,rng);
+        var chosen=new java.util.ArrayList<>(pool.subList(0,Math.min(Spell.SLOT_COUNT,pool.size())));
+        if(!dodges.isEmpty())chosen.add(dodges.getFirst());
+        revealLoadout=chosen.stream().map(spell->spell.id).collect(java.util.stream.Collectors.joining(","));
+        revealStarted=level.getGameTime();
+        setCustomName(Component.translatable("entity.maxmod.reveal_test_dummy"));
+        setCustomNameVisible(true);
+    }
+
+    boolean revealTest(){return !revealLoadout.isEmpty();}
+
+    /** Same ordinal/remaining-ticks pairs as real Revealing One's Hand holders.
+     * The dummy cycles through mock cooldown and ready periods without casting.
+     */
+    int[] revealEntries(long now){
+        if(!revealTest())return new int[0];
+        var result=new java.util.ArrayList<Integer>();
+        long elapsed=Math.max(0,now-revealStarted);
+        for(String id:revealLoadout.split(",")){
+            if(result.size()>=2*(Spell.SLOT_COUNT+1))break;
+            Spell spell=null;
+            for(Spell candidate:Spell.values())if(candidate.id.equals(id)){spell=candidate;break;}
+            if(spell==null||spell.retired()||spell.cooldown<=0)continue;
+            int slot=result.size()/2;
+            long duration=spell.cooldown;
+            long cycle=duration+80;
+            long offset=slot%3==0?duration:slot%3==1?0:duration/2;
+            long phase=(elapsed+offset)%cycle;
+            int remaining=(int)Math.max(0,duration-phase);
+            result.add(spell.ordinal());result.add(remaining);
+        }
+        return result.stream().mapToInt(Integer::intValue).toArray();
+    }
 
     static boolean practicing(ServerPlayer player) {
         var state = PRACTICE.get(player);
@@ -113,7 +161,7 @@ public final class TrainingDummy extends PathfinderMob implements Enemy {
             if (server.isShiftKeyDown()) {
                 if (server.mayBuild() && level().mayInteract(server, blockPosition())
                         && (server.isCreative() || server.getUUID().equals(owner))) {
-                    var item = new ItemStack(MaxMod.TRAINING_DUMMY_ITEM.get());
+                    var item = new ItemStack(revealTest()?MaxMod.REVEAL_TEST_DUMMY_ITEM.get():MaxMod.TRAINING_DUMMY_ITEM.get());
                     if (!server.addItem(item)) server.drop(item, false);
                     discard();
                 }
@@ -134,11 +182,14 @@ public final class TrainingDummy extends PathfinderMob implements Enemy {
     @Override protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         if (owner != null) output.store("DummyOwner", UUIDUtil.CODEC, owner);
+        if(revealTest()){output.putString("RevealLoadout",revealLoadout);output.putLong("RevealStarted",revealStarted);}
     }
 
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         owner = input.read("DummyOwner", UUIDUtil.CODEC).orElse(null);
+        revealLoadout=input.getStringOr("RevealLoadout","");
+        revealStarted=input.getLongOr("RevealStarted",0);
         // Migrate existing placed dummies as well as newly spawned ones.
         setNoAi(false);
         var resistance=getAttribute(Attributes.KNOCKBACK_RESISTANCE);

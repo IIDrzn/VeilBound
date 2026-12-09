@@ -64,6 +64,9 @@ final class TargetLock {
     }
 
     private static void reveal(ServerPlayer viewer,LivingEntity entity){
+        if(entity instanceof TrainingDummy dummy&&dummy.revealTest()){
+            PacketDistributor.sendToPlayer(viewer,new MagicNetwork.VowReveal(entity.getId(),dummy.revealEntries(viewer.level().getGameTime())));return;
+        }
         if(!(entity instanceof ServerPlayer p)||!BindingVow.has(p,VowKind.REVEALING_HAND)){
             PacketDistributor.sendToPlayer(viewer,new MagicNetwork.VowReveal(entity.getId(),new int[0]));return;
         }

@@ -996,5 +996,8 @@
   "item.maxmod.binding_covenant": "Binding Covenant",
   "item.maxmod.vow_severance_seal": "Vow Severance Seal",
   "item.maxmod.binding_covenant.hint": "Use inside your own completed Transmutation circle outside combat. Consumed to reveal five persistent offers; you may skip them or choose a rare reroll if offered.",
-  "item.maxmod.vow_severance_seal.hint": "Rare Master Cleric trade. Consumed to remove your active Binding Vow outside combat. Learned techniques and mastery are preserved."
+  "item.maxmod.vow_severance_seal.hint": "Rare Master Cleric trade. Consumed to remove your active Binding Vow outside combat. Learned techniques and mastery are preserved.",
+  "item.maxmod.reveal_test_dummy": "Reveal Test Dummy",
+  "entity.maxmod.reveal_test_dummy": "Reveal Test Dummy",
+  "item.maxmod.reveal_test_dummy.hint": "Test Revealing One's Hand: lock on to inspect five randomized techniques and a dodge with simulated cooldowns. Sneak + use to pick it up; replacing it rolls a new loadout."
 }

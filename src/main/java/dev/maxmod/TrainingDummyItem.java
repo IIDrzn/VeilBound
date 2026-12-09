@@ -9,7 +9,9 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.Vec3;
 
 final class TrainingDummyItem extends Item {
-    TrainingDummyItem(Properties properties) { super(properties); }
+    private final boolean revealTest;
+    TrainingDummyItem(Properties properties) { this(properties,false); }
+    TrainingDummyItem(Properties properties,boolean revealTest) { super(properties);this.revealTest=revealTest; }
 
     @Override public InteractionResult useOn(UseOnContext context) {
         var player = context.getPlayer();
@@ -27,6 +29,7 @@ final class TrainingDummyItem extends Item {
             if (!server.getWorldBorder().isWithinBounds(position) || !server.noCollision(dummy)
                     || !server.getEntities(dummy, dummy.getBoundingBox()).isEmpty()) return InteractionResult.FAIL;
             dummy.assign(owner);
+            if(revealTest)dummy.enableRevealTest(server);
             if (!server.addFreshEntity(dummy)) return InteractionResult.FAIL;
             context.getItemInHand().consume(1, player);
         }

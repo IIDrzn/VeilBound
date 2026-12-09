@@ -216,6 +216,7 @@ public final class MaxMod {
     static final DeferredItem<Item> VAMPIRE_MASK = ITEMS.registerSimpleItem("vampire_mask",
             () -> new Item.Properties().stacksTo(1).equippable(net.minecraft.world.entity.EquipmentSlot.HEAD));
     static final DeferredItem<TrainingDummyItem> TRAINING_DUMMY_ITEM = ITEMS.registerItem("training_dummy", TrainingDummyItem::new);
+    static final DeferredItem<TrainingDummyItem> REVEAL_TEST_DUMMY_ITEM = ITEMS.registerItem("reveal_test_dummy", p->new TrainingDummyItem(p,true));
     static final DeferredItem<VowContractItem> BINDING_COVENANT=ITEMS.registerItem("binding_covenant",p->new VowContractItem(p,false),p->p.stacksTo(16));
     static final DeferredItem<VowContractItem> VOW_SEVERANCE_SEAL=ITEMS.registerItem("vow_severance_seal",p->new VowContractItem(p,true),p->p.stacksTo(16));
     static final DeferredItem<RitualJournalItem> RITUAL_JOURNAL = ITEMS.registerItem("ritual_journal", RitualJournalItem::new,
@@ -520,6 +521,7 @@ public final class MaxMod {
                     output.accept(CURSED_FINGER.get());
                     output.accept(GUM_GUM_FRUIT.get());
                     output.accept(TRAINING_DUMMY_ITEM.get());
+                    output.accept(REVEAL_TEST_DUMMY_ITEM.get());
                     output.accept(REPLAY_CRYSTAL.get());
                     output.accept(RITUAL_JOURNAL.get());
                     output.accept(UCHIHA_EYE.get());

@@ -148,3 +148,7 @@ No manual test results recorded in this checklist yet.
 - [ ] VOW-10: Lock onto a player with Revealing One's Hand; only current opponent sees equipped spells and recovery estimates; HUD updates every 10 ticks and clears after unlock/expiry. Compare specialized cooldowns and alternate casts with authoritative actual timers.
 
 - [ ] VOW-11: Read each covenant offer's visible benefit/cost, confirm acceptance/skip/reroll, check both item tooltips. Verify Heian and learned dodge readiness in opponent reveal panel; other specialized cooldowns need individual validation.
+
+### Revealing One's Hand test dummy
+- [ ] VOW-TEST-01: Give maxmod:reveal_test_dummy, place it, learn/enable Lock On and target it. Verify five distinct random techniques plus a dodge display via the ordinary VowReveal packet/HUD; cooldowns count down, reach Ready, then cycle. Unlock, move out of range, obstruct line of sight and switch to a normal dummy; the reveal panel must disappear.
+- [ ] VOW-TEST-02: Save/reload with a placed Reveal Test Dummy; loadout remains stable, cooldown simulation resumes, ordinary damage/combo reporting stays intact. Sneak-use pickup returns the Reveal Test Dummy item; placing again randomizes loadout. No actual spellcasting or changes to player vows. Test actual player-vs-player reveal separately.
