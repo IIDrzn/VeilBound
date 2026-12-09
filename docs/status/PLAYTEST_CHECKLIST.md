@@ -129,3 +129,10 @@ No manual test results recorded in this checklist yet.
 - [ ] COM-FORM-01: With and without Better Combat, test Blood Tendrils and Water Tentacles M1 at normal and extended reach, locked/unlocked, Centipede M1 sweep and Shift+M1 slam; verify damage, limb animation and recovery, guarding and no duplicate native damage.
 - [ ] COM-FORM-02: Test Susanoo M1 and Shift+M1, Zabimaru/Hyorinmaru M1 and Shift+M1, Divine Scythe normal swing and cooldown-limited sweep. Verify custom input is blocked while stunned, and native fallback does not double-hit.
 - [ ] COM-FORM-03: Retest Vasto third-hit shockwave/right-click Cero, Hollow/Fullbring sword trail, Gum-Gum and Heian melee, normal launcher/pursuit and weapon animation after form ends. These routes require runtime verification; no general moveset replacement in this pass.
+
+### Forgotten mechanics audit (source findings; pending decisions)
+- [ ] VOW-01: Binding Vow screen still directs players to retired Holy Water cleansing. Decide a new release ritual or explicit out-of-combat release; verify saved vows can be removed without losing bindings.
+- [ ] VOW-02: Client blocks vow activation for Cleave/Blood Suck owners, but BindingVow.activate has no equivalent curse exclusivity check. Decide whether vows are independent of curses; align server and client.
+- [ ] VOW-03: Check each existing vow against specialized recovery/damage/mastery paths (including Heian recovery, domains, Bankai, Gum-Gum and advanced dodge); VowKind eligibility currently includes broad categories and does not explicitly reject retired spells. Do not claim effects that bypass shared calculations.
+- [ ] COM-LEGACY-01: CombatMode.STYLES_VAULTED is deliberately true; keep authored style data, verify intended native/Better Combat integration rather than silently restore competing combat engines.
+- [ ] COM-FORM-04: Divine Scythe input reads the actual layer's appearance state, not the effect list (DIVINE_SCYTHE packets are intercepted by MagicClient). Verify normal and alternate attack with a locked target outside vanilla melee range.

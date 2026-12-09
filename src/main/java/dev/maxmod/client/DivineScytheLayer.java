@@ -32,6 +32,7 @@ public final class DivineScytheLayer extends RenderLayer<AvatarRenderState,Playe
     private DivineScytheLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
     static void update(int id,long tick,float scale){if(scale==0)ACTIVE.remove(id);else ACTIVE.compute(id,(k,old)->new Appearance(old==null||old.until()<=tick?tick:old.began(),tick+10));}
     static void clear(){ACTIVE.clear();}
+    static boolean active(int id){var game=Minecraft.getInstance();var state=ACTIVE.get(id);return game.level!=null&&state!=null&&state.until()>game.level.getGameTime();}
     private static float reveal(int id){var game=Minecraft.getInstance();if(game.level==null)return 0;long now=game.level.getGameTime();ACTIVE.values().removeIf(t->t.until()<=now);var state=ACTIVE.get(id);return state==null?0:Math.clamp((now-state.began()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false)+1)/16f,.06f,1);}
     @SubscribeEvent public static void register(EntityRenderersEvent.AddLayers event){for(var skin:event.getSkins()){var renderer=event.getPlayerRenderer(skin);if(renderer!=null)renderer.addLayer(new DivineScytheLayer(renderer));}}
     @Override public void submit(PoseStack stack,SubmitNodeCollector collector,int light,AvatarRenderState player,float yaw,float pitch){

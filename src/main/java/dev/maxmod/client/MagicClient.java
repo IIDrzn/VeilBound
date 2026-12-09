@@ -193,7 +193,7 @@ public final class MagicClient {
         if(BankaiRelicLayer.active(id)&&dev.maxmod.BankaiMedallionItem.sustained(game.player.getMainHandItem()))return MagicNetwork.Control.BANKAI_SWING;
         if(susanoo)return MagicNetwork.Control.SUSANOO_SWING;
         if(tendrils(id)!=null)return MagicNetwork.Control.LASH;
-        if(game.player.getMainHandItem().isEmpty()&&SpellVisuals.divineVisualStrength(id,game.level.getGameTime(),MagicNetwork.Effect.DIVINE_SCYTHE)>0)return MagicNetwork.Control.SCYTHE_SWING;
+        if(game.player.getMainHandItem().isEmpty()&&DivineScytheLayer.active(id))return MagicNetwork.Control.SCYTHE_SWING;
         return null;
     }
     // Better Combat can consume the vanilla interaction callback. Poll a physical
