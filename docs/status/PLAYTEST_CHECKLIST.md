@@ -157,3 +157,8 @@ No manual test results recorded in this checklist yet.
 
 - [x] BUILD-FOREST-01 compilation: user log 2026-12-09 05:20 UTC confirms compileJava and client startup, TerraBlender region registered. World load subsequently blocked by two datapack codecs.
 - [ ] REGISTRY-26.2-01: Verify world opens after migrating magic_berry_patch to simple_block plus placement count/random_offset/ground filters (26.2 vanilla berry layout) and wrapping vow_severance merchant predicate in entity_properties with entity=this. Verify mature berries generate and Master Cleric eligible trade still works. Existing registry IDs unchanged.
+
+### Visual correction pass (2026-12-09)
+- [ ] CAMO-02: Place aligned camouflage glass wall with one stone source, verify middle panes copy source through other camouflage panes; vertical runs, corners, isolated loops, mixed materials, source removal, section boundaries and clear inner face. Search bounded to 24 blocks/96 visited positions; distant rebuild propagation requires testing.
+- [ ] VOW-UI-02: Covenant screen dark ritual panel, gold selected row, purple rare reroll, explicit benefit/restriction and technique, dynamic confirm, secondary skip, persistent offer note; test multiple GUI scales and keyboard selection.
+- [ ] WORLD-FOREST-04: New chunks only: three vanilla-derived tree forms, ground-only placement, lower density, natural branching and no trees rooted atop other trees. Existing chunks retain old trees.

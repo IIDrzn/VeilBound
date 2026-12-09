@@ -27,19 +27,40 @@ final class CamouflageGlassModels {
         private final Map<BlockState,BlockStateModel> models;
         Camouflage(BlockStateModel delegate,Map<BlockState,BlockStateModel> models){super(delegate);this.models=models;}
         private record Source(BlockPos pos,BlockState state,BlockStateModel model){}
+        private boolean camouflage(BlockState state){
+            return BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(MaxMod.id("camouflage_glass"));
+        }
         private Source source(BlockAndTintGetter level,BlockPos pos,BlockState state){
             if(!state.hasProperty(SurvivalUtilityBlocks.FACING))return null;
             Direction dark=state.getValue(SurvivalUtilityBlocks.FACING);
-            for(Direction direction:new Direction[]{dark.getCounterClockWise(),dark.getClockWise()}){
-                BlockPos at=pos.relative(direction);BlockState other=level.getBlockState(at);
-                if(other.isAir()||other.getBlock() instanceof SurvivalUtilityBlocks.OneWayGlass||other.hasBlockEntity()||!other.isCollisionShapeFullBlock(level,at))continue;
-                BlockStateModel model=models.get(other);if(model!=null)return new Source(at,other,model);
+            // Follow contiguous, coplanar camo panes to their nearest solid source.
+            // Use the loaded client world for searches beyond the section snapshot.
+            var world=net.minecraft.client.Minecraft.getInstance().level;
+            BlockAndTintGetter lookup=world==null?level:world;
+            var queue=new ArrayDeque<BlockPos>();var visited=new HashSet<BlockPos>();
+            queue.add(pos.immutable());visited.add(pos.immutable());
+            Direction[] lateral={dark.getCounterClockWise(),dark.getClockWise(),Direction.DOWN,Direction.UP};
+            while(!queue.isEmpty()&&visited.size()<=96){
+                BlockPos current=queue.removeFirst();
+                for(Direction direction:lateral){
+                    BlockPos at=current.relative(direction);
+                    if(at.distManhattan(pos)>24||!visited.add(at))continue;
+                    if(world!=null&&!world.hasChunkAt(at))continue;
+                    BlockState other=lookup.getBlockState(at);
+                    if(camouflage(other)){
+                        if(other.hasProperty(SurvivalUtilityBlocks.FACING)&&other.getValue(SurvivalUtilityBlocks.FACING)==dark)queue.addLast(at);
+                        continue;
+                    }
+                    if(other.isAir()||other.getBlock() instanceof SurvivalUtilityBlocks.OneWayGlass||other.hasBlockEntity()||!other.isCollisionShapeFullBlock(lookup,at))continue;
+                    BlockStateModel model=models.get(other);
+                    if(model!=null)return new Source(at,other,model);
+                }
             }
             return null;
         }
         @Override public int materialFlags(BlockAndTintGetter level,BlockPos pos,BlockState state){
             Source s=source(level,pos,state);
-            return super.materialFlags(level,pos,state)|(s==null?0:s.model.materialFlags(level,s.pos,s.state));
+            return super.materialFlags(level,pos,state)|(s==null?0:s.model.materialFlags(net.minecraft.client.Minecraft.getInstance().level==null?level:net.minecraft.client.Minecraft.getInstance().level,s.pos,s.state));
         }
         @Override public void collectParts(BlockAndTintGetter level,BlockPos pos,BlockState state,RandomSource random,List<BlockStateModelPart> output){
             Source src=source(level,pos,state);
@@ -47,7 +68,7 @@ final class CamouflageGlassModels {
             Direction dark=state.getValue(SurvivalUtilityBlocks.FACING);
             var original=new ArrayList<BlockStateModelPart>();var copied=new ArrayList<BlockStateModelPart>();
             super.collectParts(level,pos,state,random,original);
-            src.model.collectParts(level,src.pos,src.state,RandomSource.create(src.state.getSeed(src.pos)),copied);
+            src.model.collectParts(net.minecraft.client.Minecraft.getInstance().level==null?level:net.minecraft.client.Minecraft.getInstance().level,src.pos,src.state,RandomSource.create(src.state.getSeed(src.pos)),copied);
             var faces=new ArrayList<BlockStateModelPart>();
             for(var part:copied){
                 var quads=new ArrayList<BakedQuad>();quads.addAll(part.getQuads(dark));

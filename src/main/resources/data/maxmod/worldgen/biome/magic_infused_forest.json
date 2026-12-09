@@ -152,6 +152,8 @@
       "minecraft:glow_lichen",
       "minecraft:forest_flowers",
       "maxmod:magic_tree",
+      "maxmod:magic_tree_branched",
+      "maxmod:magic_tree_anchor",
       "maxmod:magic_berry_patch",
       "minecraft:patch_bush",
       "minecraft:flower_default",
