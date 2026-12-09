@@ -165,6 +165,7 @@ public final class MagicClient {
                 case GRAN_REY_CERO -> phase == MagicNetwork.CastPhase.START ? Spell.GRAN_REY_WINDUP + 9 : 34;
                 case KAMEHAMEHA, BLACK_KAMEHAMEHA -> 38;
                 case CENTIPEDE -> Spell.CENTIPEDE_ENTRY_TICKS + 5;
+                case DIVINE_ENERGY_SCYTHE -> phase==MagicNetwork.CastPhase.SLAM?14:10;
                 case SOLAR_FLARE -> 10;
                 case DRAGON_FIST -> phase == MagicNetwork.CastPhase.START ? Spell.DRAGON_FIST_WINDUP + 3 : 18;
                 case SPECIAL_BEAM_CANNON -> phase == MagicNetwork.CastPhase.START ? Spell.SPECIAL_BEAM_WINDUP + 3 : 15;
@@ -198,6 +199,18 @@ public final class MagicClient {
         if(tendrils(id)!=null)return MagicNetwork.Control.LASH;
         if(game.player.getMainHandItem().isEmpty()&&DivineScytheLayer.active(id))return MagicNetwork.Control.SCYTHE_SWING;
         return null;
+    }
+    /** True for forms that replace native attacks, not forms that augment native weapon hits. */
+    public static boolean interceptFormUpswing(){
+        var game=Minecraft.getInstance();
+        var route=specialAttack(game);
+        if(route==null)return false;
+        if(!specialAttackHeld&&game.options.keyAttack.isDown()&&game.gui.screen()==null
+                &&game.isWindowActive()&&game.player.isAlive()&&!game.player.isSpectator()
+                &&starterUnlocked()&&!motionLocked()&&!hitstunned(game.player.getId())&&!BLOCK.isDown()){
+            specialAttackHeld=true;send(route);
+        }
+        return true;
     }
     // Better Combat can consume the vanilla interaction callback. Poll a physical
     // press as a fallback, sharing the latch with the event to avoid duplicate input.
@@ -1356,6 +1369,9 @@ public final class MagicClient {
         if (game.level == null || spell == null) return;
         long now = game.level.getGameTime();
         boolean self = game.player != null && cast.entityId() == game.player.getId();
+        if(spell==Spell.DIVINE_ENERGY_SCYTHE&&(cast.phase()==MagicNetwork.CastPhase.START||cast.phase()==MagicNetwork.CastPhase.RELEASE||cast.phase()==MagicNetwork.CastPhase.SLAM)){
+            POSES.put(cast.entityId(),new Pose(spell,now,cast.phase()));return;
+        }
         if (spell != Spell.DISMANTLE && spell != Spell.SHADOW_SNEAK && spell != Spell.CLEAVE
                 && (cast.phase() == MagicNetwork.CastPhase.START || cast.phase() == MagicNetwork.CastPhase.CHARGE)
                 && game.level.getEntity(cast.entityId()) instanceof net.minecraft.world.entity.LivingEntity caster) {

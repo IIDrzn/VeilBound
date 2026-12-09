@@ -465,6 +465,9 @@ public final class SpellVisuals {
         EFFECTS.removeIf(effect -> effect.effect().source() == entity && effect.effect().effect() == type);
     }
 
+    static boolean guardianMeleeActive(int entityId,long tick){
+        return EFFECTS.stream().anyMatch(a->a.effect().source()==entityId&&a.effect().effect()==MagicNetwork.Effect.SUSANOO&&a.effect().scale()>=30&&tick-a.updatedAt()<a.lifetime());
+    }
     static float divineVisualStrength(int entityId,long tick,MagicNetwork.Effect type){
         for(var active:EFFECTS)if(active.effect().source()==entityId&&active.effect().effect()==type
                 &&tick-active.updatedAt()<active.lifetime())return active.effect().scale();

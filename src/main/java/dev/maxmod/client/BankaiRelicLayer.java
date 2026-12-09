@@ -58,6 +58,14 @@ public final class BankaiRelicLayer extends RenderLayer<AvatarRenderState,Player
     }
     static void clear(){FORMS.clear();ACTIONS.clear();SENBON_VISIBILITY.clear();}
     static boolean active(int id){return current(id)!=null;}
+    static int meleeMode(int id){
+        var a=ACTIONS.get(id);var level=Minecraft.getInstance().level;
+        return a!=null&&level!=null&&level.getGameTime()<a.start()+a.duration()?a.mode():-1;
+    }
+    static float meleeProgress(int id,float partial){
+        var a=ACTIONS.get(id);var level=Minecraft.getInstance().level;
+        return a==null||level==null?0:Math.clamp((level.getGameTime()-a.start()+partial)/Math.max(1f,a.duration()),0,1);
+    }
     public static boolean hideBankaiItem(int id,net.minecraft.world.item.ItemStack item){
         var level=Minecraft.getInstance().level;
         if(level==null||!(item.getItem() instanceof dev.maxmod.BankaiMedallionItem medallion)||medallion.kind()==null)return false;

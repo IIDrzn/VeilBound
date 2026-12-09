@@ -164,3 +164,7 @@ No manual test results recorded in this checklist yet.
 - [ ] WORLD-FOREST-04: New chunks only: three vanilla-derived tree forms, ground-only placement, lower density, natural branching and no trees rooted atop other trees. Existing chunks retain old trees.
 
 - [ ] ART-FOREST-05: Verify new original 16x16 covenant, severance, glowing berry and reveal dummy sprites; all should read distinctly in inventory. Confirm muted wood-tone plank boards, irregular bark and end rings, less noisy leaf clusters in daylight and night. Assets apply to existing blocks on resource reload.
+
+### Form-owned attack animations
+- [ ] FORM-ANIM-05: With and without Better Combat, test Kagune, Water Tentacles, both Centipede variants, Susanoo and sustained Bankai M1/Shift+M1. Custom appendage or weapon replaces ordinary punch, body braces, guards/casts/dodge remain intact. Check local and tracking client, slim/default and left-handed models. Verify Better Combat startUpswing injection actually applies (optional mixin); no generic fist or double hit. Vasto and other native-melee augmentations retain native swings.
+- [ ] SCYTHE-ANIM-01: Video shows detached God Split crescents on scythe melee. Verify accepted M1 plays alternating hand-mounted stroke, Shift+M1 has distinct overhead pose, attached blade wake, no projected God Split on ordinary M1, real God Split/Rift unchanged. Damage and original cooldowns preserved; hit timing is still immediate, precise contact sync and first-person model verification pending.

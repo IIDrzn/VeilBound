@@ -24,6 +24,7 @@ abstract class PlayerJointBendMixin {
     private void veilbound$applyJointMesh(AvatarRenderState state,CallbackInfo ci){
         CombatJointBends.after((PlayerModel)(Object)this,state);
         dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
+        dev.maxmod.client.FormMeleePose.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;
         boolean heian=dev.maxmod.client.MagicClient.heian(state.id)>.35f;
         // Preserve native skin, sleeves, jacket and item anchors during Heian.

@@ -14,6 +14,11 @@ import org.spongepowered.asm.mixin.injection.Slice;
 @Pseudo
 @Mixin(targets="net.bettercombat.client.AttackInteractor",remap=false)
 abstract class BetterCombatSwingMixin {
+    // The form's own input packet and pose replace Better Combat's attack clip.
+    @org.spongepowered.asm.mixin.injection.Inject(method="startUpswing",at=@At("HEAD"),cancellable=true,require=0,remap=false)
+    private void veilbound$formOwnsSwing(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+        if(MagicClient.interceptFormUpswing())ci.cancel();
+    }
     @ModifyVariable(method="startUpswing",at=@At("STORE"),ordinal=0,require=0,remap=false,
         slice=@Slice(from=@At(value="INVOKE",target="Lnet/bettercombat/api/WeaponAttributes$Attack;animation()Ljava/lang/String;")))
     private String veilbound$conditionalAnimation(String original){
