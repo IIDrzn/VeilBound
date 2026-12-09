@@ -215,3 +215,7 @@ Screenshots at 06:14 UTC reject lower-body proportions/ground clipping and weak 
 - [ ] SUSANOO-CORRECT-02 — Check stage V on flat terrain, slopes, stairs, ledges, jumping and airborne from front/side/rear. Waist joins ribs and pelvis; long armored legs/greaves follow hip-knee-ankle chain; soles above ground. Cosmetic clearance samples nearby terrain up to 2 blocks; extreme cliffs/walls can still intersect a visual-only giant. No terrain mutation or movement override.
 - [ ] SUSANOO-CORRECT-03 — Stage III–V head visibly larger and denser, stronger jaw/helmet, deep dark socket contrast and broad bright yellow-white eyes, independent head tracking. Compare all palettes and day/night, near/far. No promised bloom/dynamic light. Clouds and normal terrain occlusion remain.
 - [ ] SUSANOO-CORRECT-04 — Verify stage V attacks and slam from the new grounded origin, same damage/reach/cooldowns, flight and guard poses; compare visual hit timing to actual damage. Compilation, shader loading and acceptance still pending.
+
+### SSJ width-only correction (2026-12-09)
+User clarified at 06:24 UTC that thin meant horizontal width, not opacity. Revert SSJ-only shader changes from 7010e49 exactly; preserve subsequent Susanoo changes. Billboard half-width is 80% of the pre-7010e49 size, height unchanged. Supersedes SSJ-AURA-THICK-01.
+- [ ] SSJ-WIDTH-01 — Compare with 06:11 screenshot: narrower aura hugging player, restored original opacity, flow, shape and color; verify charge and sustained SSJ, no change to other auras. Compile/render pending.

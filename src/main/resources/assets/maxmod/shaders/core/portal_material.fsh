@@ -243,7 +243,7 @@ vec4 saiyanSprite(vec2 uv,float mode,float clock) {
     float filament=roseTurbulence(vec2(p.x*19.0,p.y*5.6-clock*2.5)+travel*.095);
     float grain=texture(Sampler1,fract(vec2(p.x*1.8,p.y*1.2-clock*.55)+travel*.13)).r;
     float hot=smoothstep(.39,.86,flow*.46+filament*.39+grain*.15);
-    vec3 gold=vec3(1.0,.86,.055),lemon=vec3(1.0,.98,.30),whiteGold=vec3(1.0,1.0,.76);
+    vec3 gold=vec3(1.0,.83,.035),lemon=vec3(1.0,.98,.23),whiteGold=vec3(1.0,1.0,.76);
     float coverage=0.0,core=0.0;
     if(mode<.5){
         // Continuous rounded body with swept, ragged flame perimeter. Use
@@ -254,18 +254,17 @@ vec4 saiyanSprite(vec2 uv,float mode,float clock) {
         float phase=y*6.0-clock*.56+signX*.31+.16*flow;
         float wave=fract(phase);
         float tooth=pow(max(0.0,1.0-abs(wave-.72)*1.38),3.2);
-        float bodyWidth=mix(.43,.80,smoothstep(.025,.23,y));
-        bodyWidth*=1.0-.73*smoothstep(.52,1.0,y);
-        float outer=bodyWidth+(.06+.14*tooth)*sin(y*3.14159)+.045*(flow-.5);
-        float crest=.97-.43*pow(x,.92)+.042*sin(p.x*29.0+clock*1.7)+.025*(filament-.5);
+        float bodyWidth=mix(.33,.68,smoothstep(.025,.23,y));
+        bodyWidth*=1.0-.76*smoothstep(.48,1.0,y);
+        float outer=bodyWidth+(.10+.11*tooth)*sin(y*3.14159)+.045*(flow-.5);
+        float crest=.97-.55*pow(x,.86)+.042*sin(p.x*29.0+clock*1.7)+.025*(filament-.5);
         float d=min(outer-x,(crest-y)*1.25);
         float body=smoothstep(-aa-.012,.065+aa,d)*smoothstep(.005,.075,y);
         float glow=smoothstep(-.115,-.025,d)*(1.0-body)*.24;
-        // A broad luminous body rather than a perimeter surrounding a hole.
-        float rim=1.0-smoothstep(.045,.44,max(0.0,d));
-        float inner=smoothstep(.11,.58,d);
-        coverage=max(glow,body*mix(.98,.64+.15*hot,inner));
-        core=body*mix(.68,.30,inner)*(.80+.20*hot);
+        float rim=1.0-smoothstep(.015,.24,max(0.0,d));
+        float inner=smoothstep(.035,.33,d);
+        coverage=max(glow,body*mix(.88,.25+.13*hot,inner));
+        core=body*rim*(.36+.45*hot);
         // Directional streaks flow inside the connected mass, never as solid
         // needles. Keep broad hazy roots and a clear player silhouette.
         float channels=pow(clamp(.5+.5*sin(p.x*31.0+sin(y*8.0-clock*.8)*1.3+flow*2.5),0.0,1.0),6.0);
@@ -287,7 +286,7 @@ vec4 saiyanSprite(vec2 uv,float mode,float clock) {
     vec3 color=mix(gold,lemon,smoothstep(.15,.85,hot+core*.55));
     color=mix(color,whiteGold,pow(core*hot,2.0)*.64);
     float border=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
-    float alpha=coverage*(.92+.08*hot)*surfaceColor.a*smoothstep(.002,.015,border);
+    float alpha=coverage*(.79+.21*hot)*surfaceColor.a*smoothstep(.002,.015,border);
     if(alpha<.012)discard;
     return vec4(color,clamp(alpha,0.0,1.0));
 }
