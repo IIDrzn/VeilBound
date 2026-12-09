@@ -16,7 +16,7 @@ final class SusanooVisuals {
         this.out=out;this.origin=origin;this.forward=forward;this.right=UP.cross(forward).normalize();
         this.k=k;this.age=age;this.fade=fade;this.tint=tint;
     }
-    static void draw(SpellSurfaces.Writer out,Vec3 feet,Vec3 facing,float age,float opacity,float motion,int color,int stage,double move){
+    static void draw(SpellSurfaces.Writer out,Vec3 feet,Vec3 facing,float age,float opacity,float motion,int color,int stage,double move,double headYaw){
         if(facing.lengthSqr()<.001)facing=new Vec3(0,0,1);
         double grow=smooth(age/19),disperse=.78+.22*opacity;
         double[] sizes={1.12,1.55,2.05,2.65,3.65};
@@ -28,7 +28,7 @@ final class SusanooVisuals {
         var m=new SusanooVisuals(out,origin,facing,k,age,opacity,dev.maxmod.FormColors.rgb(color,0xb28cf0));
         boolean guard=move>=4;
         if(guard)move-=4;
-        m.body(stage,motion,move,guard,grow);
+        m.body(stage,motion,move,guard,grow,headYaw,feet);
     }
     private static double smooth(double x){x=Math.clamp(x,0,1);return x*x*(3-2*x);}
     private Vec3 p(double x,double y,double z){return origin.add(right.scale(x*k)).add(0,y*k,0).add(forward.scale(z*k));}
@@ -118,7 +118,7 @@ final class SusanooVisuals {
         Vec3 x=across.scale(w*k),y=vertical.scale(h*.5*k);
         quad(center.subtract(x).subtract(y),center.add(x).subtract(y),center.add(x).add(y),center.subtract(x).add(y),MANTLE,.78*grow);
     }
-    private void body(int stage,float motion,double movement,boolean guard,double grow){
+    private void body(int stage,float motion,double movement,boolean guard,double grow,double headYaw,Vec3 feet){
         double breath=.027*Math.sin(age*.11);
         mantle(stage,grow);
         double chestReveal=smooth(age/9),armReveal=smooth((age-3)/12),headReveal=smooth((age-5)/12),armorReveal=smooth((age-8)/13);
@@ -148,7 +148,9 @@ final class SusanooVisuals {
             bone(p(0,2.00,-.12),p(0,2.39,-.04),.19,.17,SHELL,headReveal);
             double nod=.035*Math.sin(age*.09);
             Vec3 head=p(.025*Math.sin(age*.065),2.64+nod,.035);
-            skull(head,stage,headReveal);
+            double turn=Math.toRadians(headYaw);
+            Vec3 headForward=forward.scale(Math.cos(turn)).subtract(right.scale(Math.sin(turn)));
+            new SusanooVisuals(out,origin,headForward,k,age,fade,tint).skull(head,stage,headReveal);
             for(int sign:new int[]{-1,1}){
                 Vec3 shoulder=p(sign*1.06,1.99,-.02);
                 bone(p(sign*.13,2.10,.32),p(sign*.64,2.19,.18),.105,.11,SHELL,armReveal);
@@ -198,7 +200,7 @@ final class SusanooVisuals {
                 plate(back,right,UP,forward.scale(-1),new double[][]{{-.44,.10},{-.28,.20},{.35,.16},{.47,-.03},{.29,-.19},{-.39,-.16}},.11,SHELL,.80*armorReveal);
             }
         }
-        if(stage==5)perfect(movement,grow,armorReveal);
+        if(stage==5)perfect(movement,grow,armorReveal,feet);
     }
     private void skull(Vec3 head,int stage,double reveal){
         // Rounded cranial vault, recessed facial planes and independent jaw.
@@ -267,12 +269,17 @@ final class SusanooVisuals {
         plate(c.add(forward.scale(.19*k)),right,UP,forward,new double[][]{{0,.39},{.29,.13},{.26,-.18},{0,-.45},{-.26,-.18},{-.29,.13}},.07,SHELL,reveal);
         joint(c.add(forward.scale(.28*k)),.105,.14,.075,SHELL,reveal);
     }
-    private void perfect(double movement,double grow,double reveal){
+    private void perfect(double movement,double grow,double reveal,Vec3 feet){
         boolean flying=movement>=2;
         double gait=flying?0:Math.min(1,movement)*Math.sin(age*.24);
         joint(p(0,-.08,0),.49,.20,.34,SHELL,reveal);
         for(int sign:new int[]{-1,1}){
-            Vec3 hip=p(sign*.27,-.13,0),knee=p(sign*.34,-1.40,gait*sign*.27),foot=p(sign*.36,-2.70,-gait*sign*.33);
+            Vec3 hip=p(sign*.27,-.13,0);
+            // Preserve the original avatar ground anchor 10.2 blocks below
+            // the elevated player's feet; do not scale it with mesh growth.
+            Vec3 ground=feet.add(0,-10.2,0);
+            Vec3 knee=ground.add(right.scale(sign*1.06)).add(0,(origin.y-ground.y)*.52,0).add(forward.scale(gait*1.03*sign));
+            Vec3 foot=ground.add(right.scale(sign*1.10)).add(0,.46,0).add(forward.scale(-gait*1.40*sign));
             bone(hip,knee,.27,.21,SHELL,reveal);joint(knee,.24,.25,.23,SHELL,reveal);bone(knee,foot,.22,.17,SHELL,reveal);
             joint(foot.add(forward.scale(.18*k)),.24,.15,.39,SHELL,reveal);
             for(int i=0;i<3;i++){

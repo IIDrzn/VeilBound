@@ -1055,6 +1055,7 @@ public final class MagicClient {
     private static net.minecraft.client.CameraType previousClashCamera;
     private static long orbitStart;
     private static void updateClashCamera(Minecraft game){
+        if(DebugFreeCamera.active()){previousClashCamera=null;return;}
         boolean active=clashStatus!=null&&game.level!=null&&game.player!=null&&game.player.isAlive()
             && clashStatus.kind()==2 && game.level.getGameTime()-clashReceived>=0 && game.level.getGameTime()-clashReceived<=12;
         if(active&&previousClashCamera==null){
@@ -1142,6 +1143,7 @@ public final class MagicClient {
     }
 
     private static void moveRebirthCamera(Minecraft game, boolean entering) {
+        if(DebugFreeCamera.active()){oldRebirthCamera=null;return;}
         if (entering && oldRebirthCamera == null && game.options.getCameraType().isFirstPerson()) {
             oldRebirthCamera = game.options.getCameraType();
             game.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);

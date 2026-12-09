@@ -202,3 +202,5 @@ Source: Susanoo reconstruction commit based on `6f3d360949deb811960fa7a700a06850
 - [ ] SUSANOO-REWORK-06 — All five existing stages retain gameplay, sizes, palette and progression; armored IV, winged full-body V, layered feather plates. Verify flight and avatar elevation.
 - [ ] SUSANOO-REWORK-07 — Summon staged growth, idle breathing, attack/slam and guard poses, wing motion; cancel fades over 12 ticks without retaining melee ownership. Check death, relog, repeated casts, stage transitions.
 - [ ] SUSANOO-REWORK-08 — Freecam orbit, high/low/side/rear angles, nearby walls and multiplayer observer; check translucency ordering, performance and shader reload. No in-game result assumed.
+- [ ] SUSANOO-REWORK-09 — Turn player head relative to body; helmet/skull tracks independently, body orientation and guard/melee unchanged. In perfect form confirm feet align with original avatar ground offset during growth and full manifestation.
+- [ ] FREECAM-04 — Trigger rebirth/Legendary transformation and clash cinematics while detached; freecam retains control, normal cinematic behavior resumes after exit. Existing gameplay motion locks remain active.

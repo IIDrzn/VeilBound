@@ -755,7 +755,10 @@ public final class SpellVisuals {
                 double movement=Math.min(1,owner.getDeltaMovement().horizontalDistance()*5);
                 double flight=owner instanceof net.minecraft.world.entity.player.Player wearer&&wearer.getAbilities().flying?2:0;
                 double guard=MagicClient.guardBlend(source,partial)>.5f?4:0;
-                visual = new MagicNetwork.Visual(visual.effect(), at, at.add(look).add(0,flight+movement+guard,0), source, visual.scale() + motion);
+                double headYaw=Math.clamp(Mth.wrapDegrees(owner.getViewYRot(partial)-Mth.rotLerp(partial,owner.yBodyRotO,owner.yBodyRot)),-50,50);
+                // The horizontal vector length carries a render-only head yaw;
+                // its normalized direction still identifies the body basis.
+                visual = new MagicNetwork.Visual(visual.effect(), at, at.add(look.scale(1+headYaw/180)).add(0,flight+movement+guard,0), source, visual.scale() + motion);
             }
             if (switch (visual.effect()) {
                 case VAMPIRE_BAT, INSTINCT_RISE, INSTINCT_AURA, GRAVITY_SOVEREIGN_FIELD -> true;
@@ -1939,7 +1942,7 @@ public final class SpellVisuals {
                 int color=profile%5,stage=Math.clamp(profile/5+1,1,5);
                 double movement=visual.end().y-visual.start().y;
                 SusanooVisuals.draw(out,start,forward.with(net.minecraft.core.Direction.Axis.Y,0).normalize(),time,fade,
-                        visual.scale()-(10+4*profile),color,stage,movement);
+                        visual.scale()-(10+4*profile),color,stage,movement,(end.subtract(start).horizontalDistance()-1)*180);
             }
             case SUSANOO_SLAM -> {
                 float sweep = Mth.clamp(time / 15, 0, 1);
