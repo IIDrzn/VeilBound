@@ -158,8 +158,13 @@ public final class SpellVisuals {
         }
         if (visual.effect() == MagicNetwork.Effect.SUSANOO) {
             if (visual.scale() < 0) {
-                EFFECTS.removeIf(active -> active.effect().effect() == MagicNetwork.Effect.SUSANOO
-                        && active.effect().source() == visual.source());
+                for(int i=EFFECTS.size()-1;i>=0;i--){
+                    Active old=EFFECTS.get(i);
+                    if(old.effect().effect()!=MagicNetwork.Effect.SUSANOO||old.effect().source()!=visual.source())continue;
+                    if(old.effect().scale()>=10&&old.lifetime()>14)
+                        EFFECTS.set(i,new Active(old.effect(),old.startedAt(),now,12));
+                    else if(old.effect().scale()<10)EFFECTS.remove(i);
+                }
                 return;
             }
             if(visual.scale()>=10)for(int i=0;i<EFFECTS.size();i++){
@@ -466,7 +471,7 @@ public final class SpellVisuals {
     }
 
     static boolean guardianMeleeActive(int entityId,long tick){
-        return EFFECTS.stream().anyMatch(a->a.effect().source()==entityId&&a.effect().effect()==MagicNetwork.Effect.SUSANOO&&a.effect().scale()>=30&&tick-a.updatedAt()<a.lifetime());
+        return EFFECTS.stream().anyMatch(a->a.effect().source()==entityId&&a.effect().effect()==MagicNetwork.Effect.SUSANOO&&a.effect().scale()>=30&&a.lifetime()>14&&tick-a.updatedAt()<a.lifetime());
     }
     static float divineVisualStrength(int entityId,long tick,MagicNetwork.Effect type){
         for(var active:EFFECTS)if(active.effect().source()==entityId&&active.effect().effect()==type
@@ -749,7 +754,8 @@ public final class SpellVisuals {
                 }
                 double movement=Math.min(1,owner.getDeltaMovement().horizontalDistance()*5);
                 double flight=owner instanceof net.minecraft.world.entity.player.Player wearer&&wearer.getAbilities().flying?2:0;
-                visual = new MagicNetwork.Visual(visual.effect(), at, at.add(look).add(0,flight+movement,0), source, visual.scale() + motion);
+                double guard=MagicClient.guardBlend(source,partial)>.5f?4:0;
+                visual = new MagicNetwork.Visual(visual.effect(), at, at.add(look).add(0,flight+movement+guard,0), source, visual.scale() + motion);
             }
             if (switch (visual.effect()) {
                 case VAMPIRE_BAT, INSTINCT_RISE, INSTINCT_AURA, GRAVITY_SOVEREIGN_FIELD -> true;
@@ -1023,7 +1029,8 @@ public final class SpellVisuals {
             case GETSUGA_WAVE -> 1 - Mth.clamp((elapsed - (effect.effect().scale() >= 1000 ? 24 : 14)) / (effect.effect().scale() >= 1000 ? 10f : 9f), 0, 1);
             case CLOSED_DOMAIN -> effect.effect().end().y < effect.effect().start().y
                     ? 1 - Mth.clamp(elapsed / effect.lifetime(), 0, 1) : 1;
-            case SUSANOO, QUINCY_ASCENSION -> 1;
+            case SUSANOO -> effect.lifetime()==12?1-Mth.clamp(elapsed/12,0,1):1;
+            case QUINCY_ASCENSION -> 1;
             case CERO_DOBLE -> effect.effect().scale() == 0 ? 1 - Mth.clamp(elapsed / effect.lifetime(), 0, 1)
                     : 1 - Mth.clamp((elapsed - 2) / 2, 0, 1);
             case TIDE_BODY -> 1 - Mth.clamp((elapsed - 6) / 8, 0, 1);
@@ -1931,7 +1938,7 @@ public final class SpellVisuals {
                 int profile=Math.max(0,Math.round((visual.scale()-10)/4));
                 int color=profile%5,stage=Math.clamp(profile/5+1,1,5);
                 double movement=visual.end().y-visual.start().y;
-                guardian(pose,out,start,forward.with(net.minecraft.core.Direction.Axis.Y,0).normalize(),side,time,fade,
+                SusanooVisuals.draw(out,start,forward.with(net.minecraft.core.Direction.Axis.Y,0).normalize(),time,fade,
                         visual.scale()-(10+4*profile),color,stage,movement);
             }
             case SUSANOO_SLAM -> {
@@ -4090,173 +4097,6 @@ public final class SpellVisuals {
             }
         }
     }
-    // Shared, articulated stages. All components use the same local basis and color profile.
-    private static void guardian(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start,
-                                 Vec3 forward, Vec3 side, float time, float fade, float motion, int color,int stage,double movement) {
-        int base=dev.maxmod.FormColors.rgb(color,0xb28cf0);
-        int bone=shade(mixColor(base,0xffffff,.16f),fade*.89f);
-        int shadow=shade(mixColor(base,0,.40f),fade*.90f);
-        int light=shade(mixColor(base,0xffffff,.65f),fade*.90f);
-        double grow=Mth.clamp(time/18f,0,1);grow=grow*grow*(3-2*grow);
-        double[] ratios={1.12,1.55,2.05,2.65,3.65};
-        double ratio=ratios[stage-1];
-        double old=stage==1?.48:ratios[stage-2];
-        double k=old+(ratio-old)*grow;
-        // Stage V's start is the elevated player's feet, not the avatar feet.
-        Vec3 core=start.add(0,.95,0);
-        Vec3 ground=stage==5?start.add(0,-10.2,0):start;
-        Vec3 origin=stage==5?core.add(0,-1.65*k,0):start;
-        for(int layer=0;layer<6;layer++){
-            double height=(.65+layer*.29)*k,span=(1.04-Math.abs(2.5-layer)*.072)*k;
-            double arc=(.76+layer*.025)*k;
-            for(int half:new int[]{-1,1}){
-                Vec3 prior=origin.subtract(forward.scale(arc)).add(0,height+.13*k,0);
-                for(int step=1;step<=12;step++){
-                    double angle=step*(Math.PI*.88/12);
-                    Vec3 current=origin.subtract(forward.scale(Math.cos(angle)*arc)).add(side.scale(Math.sin(angle)*span*half)).add(0,height-step*.011*k,0);
-                    tubeStroke(pose,out,prior,current,.115*k,.09*k,bone);
-                    strand(pose,out,prior.add(0,.023*k,0),current.add(0,.023*k,0),Y,.029*k,.017*k,light);
-                    prior=current;
-                }
-            }
-        }
-        Vec3 spine=origin.subtract(forward.scale(.78*k));
-        for(int i=0;i<7;i++){
-            Vec3 point=spine.add(0,(.58+i*.27)*k,0);
-            boneBox(pose,out,point,side,Y,forward,.19*k,.105*k,.21*k,shadow);
-            boneBox(pose,out,point.add(forward.scale(-.15*k)),side,Y,forward,.11*k,.08*k,.11*k,light);
-        }
-        if(stage<2)return;
-        if(stage>=3){
-            Vec3 neck=origin.add(0,2.32*k,0);
-            tubeStroke(pose,out,origin.add(0,2.05*k,0),neck,.23*k,.19*k,bone);
-            Vec3 skull=neck.add(0,.37*k,0);
-            boneBox(pose,out,skull,side,Y,forward,.46*k,.36*k,.39*k,bone);
-            boneBox(pose,out,skull.add(0,-.31*k,0),side,Y,forward,.34*k,.13*k,.32*k,shadow);
-            for(int half:new int[]{-1,1}){
-                Vec3 socket=skull.add(side.scale(.20*k*half)).add(forward.scale(.40*k));
-                boneBox(pose,out,socket,side,Y,forward,.143*k,.101*k,.022*k,shadow);
-                boneBox(pose,out,socket.add(forward.scale(.027*k)),side,Y,forward,.095*k,.037*k,.02*k,light);
-            }
-            if(stage>=4){
-                boneBox(pose,out,skull.add(0,.30*k,0),side,Y,forward,.58*k,.15*k,.44*k,shadow);
-                for(int half:new int[]{-1,1}){
-                    Vec3 root=skull.add(side.scale(.43*k*half)).add(0,.19*k,0);
-                    Vec3 tip=root.add(side.scale(.23*k*half)).add(0,.60*k,0).subtract(forward.scale(.18*k));
-                    tubeStroke(pose,out,root,tip,.15*k,.018*k,bone);
-                    Vec3 cheek=skull.add(side.scale(.46*k*half)).add(forward.scale(.12*k)).add(0,-.13*k,0);
-                    boneBox(pose,out,cheek,side,Y,forward,.12*k,.27*k,.24*k,bone);
-                }
-            }
-        }
-        boolean left=motion>1;
-        double amount=left?Mth.clamp((motion-1.05)/.8,0,1):Math.abs(motion);
-        for(int half:new int[]{1,-1}){
-            if(half<0&&stage<3)continue;
-            double attack=half==(left?-1:1)?amount:0;
-            Vec3 shoulder=origin.add(side.scale(1.0*k*half)).add(0,1.96*k,0);
-            if(stage==2)shoulder=origin.lerp(shoulder,.6+.4*grow);
-            Vec3 elbowRest=shoulder.add(side.scale(.59*k*half)).add(0,(-.55+.04*Math.sin(time*.13+half))*k,0);
-            Vec3 fistRest=elbowRest.add(forward.scale(.51*k)).add(0,-.37*k,0);
-            double extent=stage==5?2.8:2.05;
-            Vec3 elbowAttack=shoulder.add(side.scale(.35*k*half)).add(forward.scale(.92*k)).add(0,-.24*k,0);
-            Vec3 fistAttack=shoulder.add(side.scale(-.48*k*half)).add(forward.scale(extent*k)).add(0,(motion<0?-1.28:-.44)*k,0);
-            Vec3 elbow=elbowRest.lerp(elbowAttack,attack),fist=fistRest.lerp(fistAttack,attack);
-            if(motion<0){Vec3 raise=Y.scale(Math.sin(attack*Math.PI)*1.5*k);elbow=elbow.add(raise.scale(.7));fist=fist.add(raise);}
-            tubeStroke(pose,out,shoulder,elbow,.25*k,.20*k,shadow);
-            tubeStroke(pose,out,elbow,fist,.21*k,.16*k,bone);
-            Vec3 wrist=fist.subtract(elbow).normalize();
-            if(stage>=4){
-                // layered armor follows each individual skeletal joint
-                Vec3 arm=elbow.subtract(shoulder).normalize(),armSide=Y.cross(arm).normalize();
-                if(armSide.lengthSqr()<.01)armSide=side;
-                boneBox(pose,out,shoulder,side,Y,forward,.47*k,.29*k,.39*k,shadow);
-                boneBox(pose,out,shoulder.add(0,.17*k,0),side,Y,forward,.40*k,.18*k,.36*k,bone);
-                tubeStroke(pose,out,shoulder.lerp(elbow,.19),shoulder.lerp(elbow,.87),.32*k,.29*k,shadow);
-                tubeStroke(pose,out,elbow.lerp(fist,.10),elbow.lerp(fist,.86),.29*k,.24*k,bone);
-                if(half>0){
-                    Vec3 bladeDir=Y.scale(1-attack).add(forward.scale(attack+.14)).normalize();
-                    Vec3 bladeSide=side;
-                    Vec3 hilt=fist.add(bladeDir.scale(.19*k)),bladeBase=hilt.add(bladeDir.scale(.32*k));
-                    Vec3 point=bladeBase.add(bladeDir.scale((stage==5?3.6:2.65)*k));
-                    tubeStroke(pose,out,fist.subtract(bladeDir.scale(.30*k)),bladeBase,.115*k,.10*k,shadow);
-                    tubeStroke(pose,out,hilt.subtract(bladeSide.scale(.38*k)),hilt.add(bladeSide.scale(.38*k)),.10*k,.10*k,bone);
-                    Vec3 taper=bladeBase.lerp(point,.76);
-                    strand(pose,out,bladeBase,taper,bladeSide,.29*k,.22*k,bone);
-                    strand(pose,out,taper,point,bladeSide,.22*k,0,light);
-                    tubeStroke(pose,out,bladeBase,point,.065*k,.009*k,light);
-                }else{
-                    Vec3 center=fist.add(forward.scale(.26*k)).add(0,.26*k,0);
-                    boneBox(pose,out,center,side,Y,forward,.60*k,.76*k,.13*k,shadow);
-                    boneBox(pose,out,center.add(forward.scale(.14*k)),side,Y,forward,.51*k,.65*k,.07*k,bone);
-                    tubeStroke(pose,out,center.add(0,.65*k,0).add(forward.scale(.21*k)),center.add(0,-.63*k,0).add(forward.scale(.21*k)),.11*k,.08*k,light);
-                }
-            }
-            guardianFist(pose,out,fist,wrist,base,fade,k);
-        }
-        if(stage>=4){
-            for(int row=0;row<4;row++){
-                Vec3 plate=origin.add(0,(1.14+.22*row)*k,0).add(forward.scale(.48*k));
-                if(stage==5){
-                    for(int half:new int[]{-1,1}){
-                        Vec3 panel=plate.add(side.scale(half*.62*k));
-                        boneBox(pose,out,panel,side,Y,forward,.28*k,.13*k,.18*k,shadow);
-                        boneBox(pose,out,panel.add(forward.scale(.18*k)),side,Y,forward,.24*k,.09*k,.04*k,bone);
-                    }
-                }else{
-                    boneBox(pose,out,plate,side,Y,forward,(.72+.06*row)*k,.13*k,.18*k,shadow);
-                    boneBox(pose,out,plate.add(forward.scale(.18*k)),side,Y,forward,(.64+.05*row)*k,.09*k,.04*k,bone);
-                }
-            }
-        }
-        if(stage!=5)return;
-        // Three rotating rings enclose the visible player core, without an opaque face plate.
-        for(int band=0;band<3;band++){
-            double a=time*.045*(band==1?-1:1)+band*Math.PI/3;
-            Vec3 axis=side.scale(Math.cos(a)).add(forward.scale(Math.sin(a)));
-            Vec3 normal=axis.cross(Y).normalize();
-            ring(pose,out,core,axis,Y,normal,1.30+band*.17,shade(base,.52f*fade));
-        }
-        boolean flying=movement>=2;
-        double gait=flying?0:Math.min(1,movement)*Math.sin(time*.24);
-        Vec3 pelvis=origin;
-        boneBox(pose,out,pelvis,side,Y,forward,1.75, .52,1.04,shadow);
-        for(int half:new int[]{-1,1}){
-            Vec3 hip=pelvis.add(side.scale(.91*half));
-            Vec3 knee=ground.add(side.scale(1.06*half)).add(0,(origin.y-ground.y)*.52,0).add(forward.scale(gait*1.03*half));
-            Vec3 foot=ground.add(side.scale(1.10*half)).add(0,.46,0).add(forward.scale(-gait*1.40*half));
-            tubeStroke(pose,out,hip,knee,.79,.66,shadow);tubeStroke(pose,out,knee,foot,.70,.54,bone);
-            boneBox(pose,out,knee,side,Y,forward,.76,.48,.68,bone);
-            boneBox(pose,out,foot.add(forward.scale(.46)),side,Y,forward,.72,.43,1.04,shadow);
-            Vec3 wingRoot=origin.add(0,1.8*k,0).subtract(forward.scale(.57*k)).add(side.scale(.65*k*half));
-            double flap=Math.sin(time*(flying?.18:.07)+half*.45)*(flying?.55:.20);
-            Vec3 wingElbow=wingRoot.add(side.scale(3.8*half*grow)).add(0,2.7+flap,0).subtract(forward.scale(flying?2.1:1.15));
-            Vec3 wingTip=wingElbow.add(side.scale(3.6*half*grow)).add(0,.8+flap,0).subtract(forward.scale(flying?3:1.4));
-            tubeStroke(pose,out,wingRoot,wingElbow,.42,.29,bone);tubeStroke(pose,out,wingElbow,wingTip,.28,.07,bone);
-            for(int feather=0;feather<9;feather++){
-                double u=feather/8d;
-                Vec3 root=u<.5?wingRoot.lerp(wingElbow,u*2):wingElbow.lerp(wingTip,(u-.5)*2);
-                Vec3 tip=root.add(side.scale((.8+1.1*u)*half*grow)).add(0,-(3.2-1.1*u),0).subtract(forward.scale((flying?1.8:1.0)+u));
-                strand(pose,out,root,tip,side,.43,.02,feather%2==0?bone:shadow);
-                tubeStroke(pose,out,root,tip,.10,.009,light);
-            }
-        }
-    }
-
-    private static void guardianFist(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 point,Vec3 wrist,int base,float fade,double k){
-        if(wrist.lengthSqr()<.005)wrist=new Vec3(0,0,1);
-        Vec3 forward=wrist.normalize(),side=Y.cross(forward).normalize();
-        if(side.lengthSqr()<.05)side=new Vec3(1,0,0);
-        Vec3 up=forward.cross(side).normalize();
-        boneBox(pose,out,point.subtract(forward.scale(.08*k)),side,up,forward,.31*k,.255*k,.225*k,shade(base,fade*.84f));
-        for(int finger=0;finger<4;finger++){
-            Vec3 knuckle=point.add(side.scale((finger-1.5)*.149*k)).add(forward.scale(.232*k)).add(up.scale(.085*k));
-            boneBox(pose,out,knuckle,side,up,forward,.068*k,.153*k,.134*k,shade(mixColor(base,0xffffff,.22f),fade*.88f));
-            boneBox(pose,out,knuckle.subtract(up.scale(.18*k)),side,up,forward,.061*k,.071*k,.104*k,shade(mixColor(base,0,.18f),fade*.76f));
-        }
-        boneBox(pose,out,point.add(side.scale(.29*k)).subtract(up.scale(.095*k)).add(forward.scale(.12*k)),side,up,forward,.105*k,.14*k,.192*k,shade(mixColor(base,0xffffff,.30f),fade*.84f));
-    }
-
     private static int mixColor(int from, int to, float amount) {
         int red = Math.round(Mth.lerp(amount, (from >> 16) & 255, (to >> 16) & 255));
         int green = Math.round(Mth.lerp(amount, (from >> 8) & 255, (to >> 8) & 255));

@@ -25,6 +25,8 @@ final class PortalMaterials {
     private static final RenderPipeline VOID_PIPELINE = pipeline("veil_void", "VEIL_VOID", true);
     private static final RenderPipeline GLASS_PIPELINE = pipeline("veil_glass", "VEIL_GLASS", false);
     private static final RenderPipeline FIST_PIPELINE = pipeline("divergent_fist", "DIVERGENT_FIST", false);
+    private static final RenderPipeline SUSANOO_PIPELINE = pipeline("susanoo_chakra", "SUSANOO_CHAKRA", false);
+    static final RenderType SUSANOO = layer("susanoo_chakra", SUSANOO_PIPELINE, "effect/surfaces/curse", "effect/surfaces/current", false);
     private static final RenderPipeline MUGETSU_FIRE_PIPELINE = pipeline("mugetsu_fire", "MUGETSU_FIRE", false);
     private static final RenderPipeline MUGETSU_WAVE_PIPELINE = pipeline("mugetsu_wave", "MUGETSU_WAVE", false);
 
@@ -123,6 +125,7 @@ final class PortalMaterials {
         event.registerPipeline(VOID_PIPELINE);
         event.registerPipeline(GLASS_PIPELINE);
         event.registerPipeline(FIST_PIPELINE);
+        event.registerPipeline(SUSANOO_PIPELINE);
         event.registerPipeline(MUGETSU_FIRE_PIPELINE);
         event.registerPipeline(MUGETSU_WAVE_PIPELINE);
         event.registerPipeline(FLOW_PIPELINE);

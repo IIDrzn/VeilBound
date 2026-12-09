@@ -191,3 +191,14 @@ Source based on `061246eddabebb2ba8d3d3bb54eb9de1c430d389`; source-only, compile
 - [ ] SSJ-AURA-REDO-03 — Verify soft translucent warm interior, bright perimeter, upward flow and no white opaque blob; existing gold particles retained.
 - [ ] SSJ-AURA-REDO-04 — Orbit in freecam, including flight and overhead; compare reference and test charge/cancel.
 - [ ] FREECAM-03 — In local creative F8 freecam cast equipped techniques (C/V/G/R/X or custom bindings), toggle forms and release held channels. Cast from player's actual pose/direction, not camera position; camera WASD/Space/Shift does not feed movement modifiers. Remote and survival restrictions unchanged. Ordinary mouse interactions and dodge remain blocked while detached.
+
+### Susanoo visual reconstruction — Divergent Fist material standard
+Source: Susanoo reconstruction commit based on `6f3d360949deb811960fa7a700a06850bfd47aff`; five existing progression stages and color profiles retained. Build, shader link and manual acceptance pending.
+- [ ] SUSANOO-REWORK-01 — Stage III skeletal skull, sculpted jaw/teeth, distinct sockets and yellow fullbright eyes; Stage IV/V angular helmet; inspect from below and rear.
+- [ ] SUSANOO-REWORK-02 — Stages I–III curved connected rib pairs, segmented vertebrae, asymmetry of staggered ribs; player visible inside compact cage; no mechanical stacked square rings.
+- [ ] SUSANOO-REWORK-03 — Stage II single arm, III paired limbs, IV/V sculpted shield/sword, tapered jointed bones and segmented fingers. Check attachment through M1/Shift M1 and guard.
+- [ ] SUSANOO-REWORK-04 — Dedicated chakra material: dark foundation, moving depth channels, view-dependent rim, yellow emissive eyes, translucent interior; compare to Divergent Fist in daylight/night. No promised bloom or dynamic light.
+- [ ] SUSANOO-REWORK-05 — Turbulent color-matched billboard mantle and transparent internal chakra shell, not opaque plastic or detached plane.
+- [ ] SUSANOO-REWORK-06 — All five existing stages retain gameplay, sizes, palette and progression; armored IV, winged full-body V, layered feather plates. Verify flight and avatar elevation.
+- [ ] SUSANOO-REWORK-07 — Summon staged growth, idle breathing, attack/slam and guard poses, wing motion; cancel fades over 12 ticks without retaining melee ownership. Check death, relog, repeated casts, stage transitions.
+- [ ] SUSANOO-REWORK-08 — Freecam orbit, high/low/side/rear angles, nearby walls and multiplayer observer; check translucency ordering, performance and shader reload. No in-game result assumed.

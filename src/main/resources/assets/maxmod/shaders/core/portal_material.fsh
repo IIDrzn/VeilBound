@@ -832,6 +832,55 @@ void main() {
     vec3 crimson=mix(vec3(.055,.002,.009),vec3(.92,.008,.058),ink);
     crimson+=vec3(.75,.055,.086)*vein;
     vec4 color=vec4(min(crimson,vec3(1.0)),surfaceColor.a*cap*(.28+.72*ink));
+#elif defined(SUSANOO_CHAKRA)
+    // UV domains: 0 skeletal/armor shell, 2 eye emission, 4 mantle,
+    // 6 deep sockets and 8 translucent internal chakra shell.
+    float role=floor(surfaceUV.x*.5);
+    vec2 uv=vec2(surfaceUV.x-role*2.0,surfaceUV.y);
+    vec2 ray=rayTravel(uv);
+    float clock=GameTime*870.0;
+    vec3 pigment=surfaceColor.rgb;
+    float grain=texture(Sampler0,fract(uv*vec2(1.5,1.1)+vec2(.0,-clock*.34))).r;
+    float depth=0.0;
+    for(int i=0;i<4;i++){
+        float d=float(i);
+        vec2 q=uv*vec2(1.1+d*.32,1.0+d*.41)+ray*(.035+d*.07);
+        q.x+=.13*sin(q.y*8.0-clock*.37+d*1.7);
+        q.y-=clock*(.48+d*.19);
+        depth+=texture(Sampler1,fract(q)).r*(.40-d*.065);
+    }
+    vec3 n=cross(dFdx(viewPosition),dFdy(viewPosition));
+    float facing=abs(dot(n/max(length(n),1e-7),normalize(viewPosition)));
+    float rim=pow(clamp(1.0-facing,0.0,1.0),2.1);
+    float vein=smoothstep(.40,.83,depth);
+    vec3 dark=pigment*.19;
+    vec3 bright=mix(pigment,vec3(.92,.80,1.0),.34);
+    vec3 rgb=mix(dark,pigment,.38+.35*grain)+bright*(.25*vein+.43*rim);
+    float alpha=surfaceColor.a*(.58+.27*vein+.15*rim);
+    if(role==1.0){
+        rgb=mix(vec3(1.0,.55,.08),vec3(1.0,.99,.66),.72+.28*vein);
+        alpha=surfaceColor.a;
+    }else if(role==2.0){
+        // Soft continuous flame mantle; animated ragged edge and open center.
+        vec2 p=vec2(uv.x*2.0-1.0,uv.y);
+        float wave=sin(p.y*27.0-clock*2.1+p.x*6.0);
+        float width=(.60+.22*sin(p.y*3.14159))*(1.0-.76*smoothstep(.66,1.0,p.y));
+        width+=.10*wave+.07*(grain-.5);
+        float crest=.94-.42*abs(p.x)+.09*sin(p.x*19.0+clock*1.3);
+        float sd=min(width-abs(p.x),crest-p.y);
+        float mask=smoothstep(-.045,.10,sd)*smoothstep(.005,.06,p.y);
+        float edge=1.0-smoothstep(.01,.24,sd);
+        rgb=mix(pigment*.28,bright,.26+.45*vein+.22*edge);
+        alpha=surfaceColor.a*mask*(.11+.30*edge+.22*vein);
+    }else if(role==3.0){
+        rgb=pigment*(.06+.12*grain);
+        alpha=surfaceColor.a*.94;
+    }else if(role==4.0){
+        rgb=mix(dark,bright,.22+.58*vein+.18*rim);
+        alpha=surfaceColor.a*(.05+.15*vein+.20*rim);
+    }
+    if(alpha<.01)discard;
+    vec4 color=vec4(clamp(rgb,vec3(0),vec3(1)),clamp(alpha,0.0,1.0));
 #elif defined(ROSE_FLAME)
     vec4 color = roseSprite();
 #elif defined(DIVERGENT_FIST)

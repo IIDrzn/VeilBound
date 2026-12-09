@@ -25,7 +25,7 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 enum SpellSurfaces {
     EMBER(PortalMaterials.FIRE), MAGMA(PortalMaterials.MAGMA), WATER(PortalMaterials.WATER), BASALT, CURRENT, LIGHTNING, SHADOW,
     MUGETSU_WAVE(PortalMaterials.MUGETSU_WAVE), DIVINE(PortalMaterials.DIVINE), BLACK_KI_BASE(PortalMaterials.BLACK_KI_BASE), ROSE_FLAME(PortalMaterials.ROSE_FLAME), CURSED_AURA(PortalMaterials.CURSED_AURA), DIVINE_RIFT(PortalMaterials.DIVINE_RIFT),
-    HAKAI(PortalMaterials.HAKAI), GATE(PortalMaterials.GATE), CRYSTAL, CURSE, BLOOD(PortalMaterials.BLOOD), TIME, AETHER, STONE, WHITE(true);
+    SUSANOO(PortalMaterials.SUSANOO), HAKAI(PortalMaterials.HAKAI), GATE(PortalMaterials.GATE), CRYSTAL, CURSE, BLOOD(PortalMaterials.BLOOD), TIME, AETHER, STONE, WHITE(true);
 
     final RenderType layer;
 
@@ -119,7 +119,8 @@ enum SpellSurfaces {
             case CERO_CHARGE, GRAN_CHARGE, BLACK_WHIP, ZANPAKUTO_AWAKENING, ZANPAKUTO_MEDITATION, GETSUGA_ARC, BANKAI_RELEASE, BANKAI_GOLD_SHOT, BANKAI_GOLD_IMPACT, BANKAI_CRIMSON_BEAM,
                     FINAL_EXPLOSION_CHARGE, SAIYAN_CHARGE, SAIYAN_AURA,
                     LEGENDARY_RISE, LEGENDARY_AURA, INSTINCT_RISE, KI_DISK, DISK_CHARGE, ELEMENTAL_AURA,
-                    SUSANOO, SUSANOO_SLAM -> WHITE;
+                    SUSANOO_SLAM -> WHITE;
+            case SUSANOO -> SUSANOO;
             case LASH -> visual.scale() == 1 ? WATER : visual.scale() == 5 ? CURRENT : BLOOD;
             case BLOOD_ARC, BLOOD_BEAM, BLOOD_ENTRY, CENTIPEDE_ENTRY, CENTIPEDE_SLAM, CRIMSON_BLOOM_FIELD,
                     CENTIPEDE_NEST_RIBS, CRIMSON_ORB, CRIMSON_RESTRAINT -> BLOOD;
