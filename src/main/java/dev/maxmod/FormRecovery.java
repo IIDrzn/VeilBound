@@ -11,7 +11,8 @@ final class FormRecovery {
     private FormRecovery(){}
     static boolean managed(Spell spell){
         return FormBalance.timing(spell)!=null || FireProgression.isForm(spell)
-                || spell==Spell.JET_STREAM || spell==Spell.PRIMORDIAL_TIDE;
+                || spell==Spell.JET_STREAM || spell==Spell.PRIMORDIAL_TIDE
+                || spell==Spell.SUSANO_FORM || spell==Spell.GUM_GEARS;
     }
     private static long now(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}
     static int remaining(ServerPlayer p,Spell spell){
@@ -24,7 +25,7 @@ final class FormRecovery {
         data.putLong(spell.id,now(p)+Math.max(0,ticks));book.put(KEY,data);
     }
     static void reserve(ServerPlayer p,Spell spell){
-        if(!managed(spell))return;
+        if(!managed(spell)||spell==Spell.GUM_GEARS)return;
         if(RESERVED.put(p,spell)==spell)return;
         // Fallback reservation covers abrupt server shutdowns where end hooks cannot run.
         var timing=FormBalance.timing(spell);
@@ -32,6 +33,7 @@ final class FormRecovery {
         if(timing!=null)duration=Spellbook.duration(p,spell,timing.durationSeconds()*20);
         else if(spell==Spell.JET_STREAM)duration=JetStream.duration(p);
         else if(spell==Spell.PRIMORDIAL_TIDE)duration=PrimordialTide.duration(p);
+        else if(spell==Spell.SUSANO_FORM)duration=Spellbook.duration(p,spell,600);
         else {
             int rank=spell.disciplineMasteryRank(Spellbook.masteryCredits(p,spell));
             int seconds=rank==5?FireBalance.PERFECTED_DURATION.get():FireBalance.BASE_DURATION.get()+(rank-1)*FireBalance.STEP_DURATION.get();

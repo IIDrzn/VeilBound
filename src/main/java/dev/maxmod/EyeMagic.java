@@ -714,6 +714,7 @@ final class EyeMagic {
         state.slamAt = 0;
         guardianStatus(player, -1);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.PhaseStatus(state.phased));
+        MagicCasting.formEnded(player, Spell.SUSANO_FORM);
         MagicCasting.playPose(player, Spell.SUSANO_FORM, MagicNetwork.CastPhase.CANCEL);
         sync(player);
     }

@@ -230,14 +230,17 @@ final class FightingStyles {
         int slot=style.route(route);return slot>=0&&level>=CombatClips.get(style,slot).mastery();
     }
     static void damage(LivingIncomingDamageEvent e){
-        if(CombatMode.STYLES_VAULTED||BetterCombatBridge.loaded())return;
         if(e.isCanceled()||e.getAmount()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)
                 ||!e.getSource().is(DamageTypes.PLAYER_ATTACK))return;
+        // PvP native attacks share reaction scaling, even when styles are vaulted or Better Combat is loaded.
+        float scale=e.getEntity() instanceof ServerPlayer?CombatFlow.damageScale(p,e.getEntity()):1;
         State s=STATES.get(p);
-        if(s==null||s.level!=p.level()||s.attemptTick!=p.level().getGameTime()
-                ||s.target!=e.getEntity()||s.source!=null||s.active==null)return;
-        s.source=e.getSource();
-        e.setAmount(e.getAmount()*s.active.multiplier(s.step)*CombatFlow.damageScale(p,e.getEntity()));
+        if(!CombatMode.STYLES_VAULTED&&!BetterCombatBridge.loaded()&&s!=null&&s.level==p.level()
+                &&s.attemptTick==p.level().getGameTime()&&s.target==e.getEntity()&&s.source==null&&s.active!=null){
+            s.source=e.getSource();
+            scale=s.active.multiplier(s.step)*CombatFlow.damageScale(p,e.getEntity());
+        }
+        if(scale!=1)e.setAmount(e.getAmount()*scale);
     }
     static void landed(LivingDamageEvent.Post e){
         if(CombatMode.STYLES_VAULTED||BetterCombatBridge.loaded()){nativeLanded(e);return;}

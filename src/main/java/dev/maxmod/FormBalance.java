@@ -31,11 +31,22 @@ public final class FormBalance {
     }
     public static Timing timing(Spell spell){
         return switch(spell){
+            case BLOOD_TENDRILS -> new Timing(90,20);
+            case WATER_TENTACLES -> new Timing(75,30);
+            case CENTIPEDE -> new Timing(90,120);
             case SUPER_SAIYAN -> new Timing(55,45);
             case HOLLOWFICATION,FULLBRING_MANTLE -> new Timing(60,60);
             case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN -> new Timing(75,120);
             case LEGENDARY_SUPER_SAIYAN,ULTRA_INSTINCT,SUPER_SAIYAN_ROSE -> new Timing(75,240);
             default -> null;
+        };
+    }
+    /** Gears trade shorter windows for stronger burst; stage advancement is not a new activation. */
+    public static Timing gearTiming(int gear){
+        return switch(Math.clamp(gear,2,4)){
+            case 2 -> new Timing(45,30);
+            case 3 -> new Timing(35,45);
+            default -> new Timing(25,90);
         };
     }
     /** stage: Susanoo I-V; Gear II-IV; Tide 1 liquid, 2 vapor. */
