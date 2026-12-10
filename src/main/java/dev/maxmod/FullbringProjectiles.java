@@ -21,7 +21,7 @@ final class FullbringProjectiles {
         Activation(Spell spell){cap=new PvPBalance.Cast(spell);}
     }
     private record Shot(ServerPlayer owner,Spell spell,int visual,Vec3 at,Vec3 motion,int life,int blades,float raw,CombatInteractions.Budget clash,Activation cast) {
-        double radius(){return .34+.095*blades;}
+        double radius(){return spell==Spell.FULLBRING_GETSUGA?1.65:.34+.095*blades;}
     }
     static boolean launch(ServerPlayer player,Spell spell,int blades,int count){
         var level=player.level();Vec3 start=Fullbring.badgeOrigin(player);
@@ -32,13 +32,13 @@ final class FullbringProjectiles {
         var list=SHOTS.computeIfAbsent(level,k->new ArrayList<>());
         if(list.stream().filter(s->s.owner==player).count()+count>12)return false;
         var cast=new Activation(spell);
-        float raw=spell==Spell.CROSS_FANG?34f/count:12f*blades/6f;
+        float raw=spell==Spell.FULLBRING_GETSUGA?22f:spell==Spell.CROSS_FANG?34f/count:12f*blades/6f;
         for(int i=0;i<count;i++){
             double fan=(i-(count-1)*.5)*.10;
             Vec3 dir=aim.add(side.scale(fan)).normalize();
             Vec3 from=start.add(side.scale((i-(count-1)*.5)*.35));
-            double speed=(spell==Spell.CROSS_FANG?1.55:1.25)*AccessoryRolls.multiplier(player,AccessoryRolls.Stat.PROJECTILE_SPEED);
-            int life=AccessoryRolls.projectileLife(player,(int)Math.ceil(AccessoryRolls.range(player,spell==Spell.CROSS_FANG?28:14)/speed));
+            double speed=(spell==Spell.FULLBRING_GETSUGA?2.15:spell==Spell.CROSS_FANG?1.55:1.25)*AccessoryRolls.multiplier(player,AccessoryRolls.Stat.PROJECTILE_SPEED);
+            int life=AccessoryRolls.projectileLife(player,(int)Math.ceil(AccessoryRolls.range(player,spell==Spell.FULLBRING_GETSUGA?24:spell==Spell.CROSS_FANG?28:14)/speed));
             var budget=CombatInteractions.budget(player,spell,raw*(blades<3?.4f:1));
             list.add(new Shot(player,spell,IDS.getAndIncrement(),from,dir.scale(speed),life,blades,raw,budget,cast));
         }
@@ -85,7 +85,7 @@ final class FullbringProjectiles {
                 }
                 hit=true;
             }
-            MagicNetwork.effect(level,MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE,s.at,end.distanceToSqr(s.at)<.001?s.at.add(s.motion.normalize().scale(.04)):end,s.visual,s.blades);
+            MagicNetwork.effect(level,s.spell==Spell.FULLBRING_GETSUGA?MagicNetwork.Effect.FULLBRING_GOLD:MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE,s.at,end.distanceToSqr(s.at)<.001?s.at.add(s.motion.normalize().scale(.04)):end,s.visual,s.blades);
             if(hit){list.remove(i);continue;}
             list.set(i,new Shot(s.owner,s.spell,s.visual,end,s.motion,s.life-1,s.blades,s.raw,s.clash,s.cast));
         }

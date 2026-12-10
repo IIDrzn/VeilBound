@@ -314,7 +314,9 @@ public final class SpellVisuals {
             case CROSS_CHARGE -> 8;
             case CROSS_FANG -> 28;
             case FULLBRING_ARMOR -> 0;
-            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> 3;
+            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD -> 3;
+            case FULLBRING_MANIFEST -> 0;
+            case FULLBRING_KICK, FULLBRING_STEP, FULLBRING_BLADE_EDGE -> 10;
             case FULLBRING_SUMMON -> Spell.FULLBRING_SUMMON_TICKS;
             case BLACK_HORIZON -> 48;
             case VASTO_SHOCK -> 22;
@@ -431,7 +433,7 @@ public final class SpellVisuals {
                     CRIMSON_ORB, CRIMSON_RESTRAINT, LIGHTNING_CLOAK_TRAIL, CLOSED_DOMAIN -> true;
             case BLOOD_RESONANCE -> visual.scale()>=0;
             case CERO_DOBLE -> visual.scale() != 0;
-            case PURPLE_FLIGHT, FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> true;
+            case PURPLE_FLIGHT, FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD -> true;
             case ZOLTRAAK_BOLT -> visual.scale()>=0;
             case BLOOD_ARC -> visual.scale() == 4 || visual.scale() == 3;
             default -> false;
@@ -1017,7 +1019,7 @@ public final class SpellVisuals {
                 Vec3 axis=visual.end().subtract(visual.start()).normalize();
                 visual=new MagicNetwork.Visual(visual.effect(),center,center.add(axis.scale(size)),visual.source(),size);
             }
-            if(visual.effect()==MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE){
+            if(visual.effect()==MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE||visual.effect()==MagicNetwork.Effect.FULLBRING_GOLD){
                 Vec3 head=visual.start().lerp(visual.end(),Math.clamp(tick-effect.updatedAt()+partial,0,1));
                 Vec3 axis=visual.end().subtract(visual.start()).normalize();
                 visual=new MagicNetwork.Visual(visual.effect(),head,head.add(axis),visual.source(),visual.scale());
@@ -1144,7 +1146,7 @@ public final class SpellVisuals {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
             case METAL_SWORD -> effect.lifetime()==7?1-Mth.clamp((elapsed-4)/3,0,1):1-Mth.clamp(elapsed/3,0,1);
-            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> 1;
+            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD -> 1;
             case PURPLE_FLIGHT -> 1-Mth.clamp((elapsed-2)/3,0,1);
             case BLOOD_RESONANCE -> effect.effect().scale()>=0?1:1-Mth.clamp((elapsed-8)/4,0,1);
             case CRIMSON_RESTRAINT -> 1-Mth.clamp((elapsed-5)/6,0,1);
@@ -1827,6 +1829,11 @@ public final class SpellVisuals {
             }
             case CROSS_FANG -> crossFang(pose, out, start, end, forward, side, up, time, fade);
             case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> fullbringTsuba(pose,out,start,end,forward,side,up,time,fade,visual.scale(),visual.effect()==MagicNetwork.Effect.FULLBRING_GUARD);
+            case FULLBRING_MANIFEST -> { }
+            case FULLBRING_GOLD -> fullbringGold(pose,out,start,forward,side,up,time,fade);
+            case FULLBRING_KICK -> {rayBurst(pose,out,end,time,1.15,12,0x39e89c,0xe3ffe7,fade);tubeStroke(pose,out,start,end,.19,.04,shade(0x39e89c,fade));}
+            case FULLBRING_STEP -> {for(int i=0;i<4;i++){Vec3 at=start.lerp(end,i/3d);ring(pose,out,at.add(0,.06,0),side,forward,Y,.35+time*.045,shade(0x39e89c,fade*(1-i*.15f)));tubeStroke(pose,out,at.add(0,.12,0),at.add(forward.scale(.7)).add(0,.38,0),.09,.01,shade(0xa8ffe0,fade*.75f));}}
+            case FULLBRING_BLADE_EDGE -> {tubeStroke(pose,out,start,end,.11,.025,shade(0xe32f4d,fade));rayBurst(pose,out,end,time,.55,7,0x190d19,0xe32f4d,fade);}
             case FULLBRING_ARMOR -> { }
             case FULLBRING_SUMMON -> FullbringSummonVisual.draw(out, start, end, time, visual.scale());
             case VASTO_SHOCK -> vastoRupture(pose, out, start, end, side, time, fade, visual.scale());
@@ -3149,6 +3156,10 @@ public final class SpellVisuals {
             tubeStroke(pose, out, surface, crest, .06 + flicker * .19, 0,
                     shade(i % 4 == 0 ? 0xffffe6 : 0xfab52f, fade * .84f));
         }
+    }
+
+    private static void fullbringGold(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 side,Vec3 up,float time,float fade){
+        for(int i=0;i<32;i++){double a=-1.2+2.4*i/32d,b=-1.2+2.4*(i+1)/32d;double wa=.25*Math.cos(a),wb=.25*Math.cos(b);Vec3 p=center.add(side.scale(Math.sin(a)*1.65)).add(up.scale(Math.cos(a)*.55)).subtract(forward.scale(.85*Math.sin(a)*Math.sin(a)));Vec3 q=center.add(side.scale(Math.sin(b)*1.65)).add(up.scale(Math.cos(b)*.55)).subtract(forward.scale(.85*Math.sin(b)*Math.sin(b)));for(int k:new int[]{-1,1}){Vec3 z=forward.scale(.06*k);vertex(pose,out,p.add(z),shade(0xffe9a0,fade));vertex(pose,out,q.add(z),shade(0xffe9a0,fade));vertex(pose,out,q.add(z).subtract(up.scale(wb)),shade(0xd89020,fade*.75f));vertex(pose,out,p.add(z).subtract(up.scale(wa)),shade(0xd89020,fade*.75f));}tubeStroke(pose,out,p,q,.048,.048,shade(0xffdf66,fade));}
     }
 
     private static void fullbringTsuba(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float encoded,boolean guard){

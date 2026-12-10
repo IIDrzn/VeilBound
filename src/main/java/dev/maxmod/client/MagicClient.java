@@ -982,6 +982,7 @@ public final class MagicClient {
         tracedUntil = 0;
         SpellVisuals.clear();
         DivineScytheLayer.clear();
+        FullbringManifestLayer.clear();
         Arrays.fill(CAST_HELD, false);Arrays.fill(FULLBRING_BLAST_HELD,false);badgeGuardSent=false;
         bowSlot = -1;
         pendantInput = null;
@@ -1656,6 +1657,7 @@ public final class MagicClient {
         }
         if (game.level != null) {
             long now = game.level.getGameTime();
+            if(visual.effect()==MagicNetwork.Effect.FULLBRING_MANIFEST&&visual.source()>=0){FullbringManifestLayer.update(visual.source(),now,Math.round(visual.scale()));return;}
             if (visual.effect() == MagicNetwork.Effect.FULLBRING_ARMOR && visual.source() >= 0) {
                 MANTLES.merge(visual.source(), now + 12, Math::max);
                 MANTLE_STARTS.putIfAbsent(visual.source(),now-Math.max(0,Math.round(visual.scale())-1));

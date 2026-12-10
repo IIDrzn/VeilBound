@@ -23,11 +23,12 @@ final class MeleeTechniques {
         Red(ServerPlayer p){level=p.level();end=level.getGameTime()+100;dir=p.getLookAngle();at=p.getEyePosition().add(dir.scale(.75));}
     }
     static boolean handles(Spell s){return s!=null&&switch(s){
-        case FLASH_STEP_ASSAULT,POINT_BLANK_CERO,RED_COUNTER,BLUE_IMPACT,METEOR_COMBINATION,FLAME_FIST,KAGUNE_IMPALE -> true;
+        case BRINGER_KICK,FLASH_STEP_ASSAULT,POINT_BLANK_CERO,RED_COUNTER,BLUE_IMPACT,METEOR_COMBINATION,FLAME_FIST,KAGUNE_IMPALE -> true;
         default -> false;
     };}
     static boolean unlocked(ServerPlayer p,Spell s){
         if(!StarterQuest.allowed(p))return false;
+        if(s==Spell.BRINGER_KICK)return (p.isCreative()&&Spellbook.data(p).getBooleanOr(s.id,false))||Spellbook.fullbringStage(p)>=4;
         if(Spellbook.data(p).getBooleanOr(s.id,false))return true;
         Spell parent=switch(s){
             case FLASH_STEP_ASSAULT -> Spell.FLASH_STEP;
@@ -96,8 +97,8 @@ final class MeleeTechniques {
         MOVES.remove(p);
     }
     static boolean cast(ServerPlayer p,Spell s){
-        if(!usable(p)||busy(p)||!unlocked(p,s))return false;
-        LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:s==Spell.KAGUNE_IMPALE?15:4.5);
+        if(!usable(p)||busy(p)||!unlocked(p,s)||s==Spell.BRINGER_KICK&&!FullbringManifest.form(p))return false;
+        LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:s==Spell.KAGUNE_IMPALE?15:s==Spell.BRINGER_KICK?8:4.5);
         if(s!=Spell.RED_COUNTER&&t==null)return false;
         if((s==Spell.POINT_BLANK_CERO||s==Spell.KAGUNE_IMPALE)&&(t.getBbHeight()>3.2||t.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8))return false;
         MOVES.put(p,new Move(p,s,t));MagicCasting.playPose(p,s,MagicNetwork.CastPhase.CHARGE);
@@ -116,12 +117,16 @@ final class MeleeTechniques {
     private static void tickMove(ServerPlayer p){
         Move m=MOVES.get(p);if(m==null)return;
         long age=p.level().getGameTime()-m.start;
-        if(m.level!=p.level()||!usable(p)||!unlocked(p,m.spell)||age>60){cancel(p);return;}
+        if(m.level!=p.level()||!usable(p)||!unlocked(p,m.spell)||m.spell==Spell.BRINGER_KICK&&!FullbringManifest.form(p)||age>60){cancel(p);return;}
         if(m.spell==Spell.RED_COUNTER){if(age>14)cancel(p);return;}
         LivingEntity t=m.target;
         if(!valid(p,t,m.spell==Spell.KAGUNE_IMPALE?18:14)){cancel(p);return;}
         Vec3 at=t.getBoundingBox().getCenter(),eye=p.getEyePosition();
         switch(m.spell){
+            case BRINGER_KICK -> {
+                if(age==4){Vec3 delta=t.position().subtract(p.position());Vec3 path=AdvancedMagic.stepOffset(p,delta.normalize(),Math.max(0,Math.min(6,delta.length()-1.8)));if(path.lengthSqr()>.04&&CombatControls.approve(p,p.position().add(path))){Vec3 from=p.position();p.teleportTo(from.x+path.x,from.y+path.y,from.z+path.z);MagicNetwork.effect(p,MagicNetwork.Effect.FULLBRING_STEP,from,p.position(),Fullbring.active(p)?1:.6f);}}
+                if(age>=10){if(valid(p,t,4)){MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);MagicNetwork.effect(p,MagicNetwork.Effect.FULLBRING_KICK,p.position().add(0,.65,0),at,1);if(hit(p,m.spell,t,Fullbring.active(p)?12:10,"air_knockback")){FightingStyles.techniqueCombo(p,t,false);Spellbook.practice(p,m.spell);}}else MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.CANCEL);MOVES.remove(p);}
+            }
             case FLASH_STEP_ASSAULT -> {
                 if(age%2==0&&age<=14){
                     double angle=age*.46;Vec3 to=t.position().add(Math.cos(angle)*2.25,0,Math.sin(angle)*2.25);

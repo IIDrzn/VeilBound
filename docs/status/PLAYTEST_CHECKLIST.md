@@ -251,3 +251,7 @@ Source correction only; local build and rendered verification not performed.
 - [ ] FB-07 Clad 55/45 timing and lifecycle; virtual blade has no inventory item; native attack caps and mastery.
 - [ ] FB-08 Infusion expiry and coating exclusivity; form remains active.
 - [ ] FB-09 New rendering and attack handlers still pending; do not mark complete until compiled and integrated.
+
+- [ ] FB-10 Kick: approach, collision, animation, target hit and finisher recovery.
+- [ ] FB-11 Golden Getsuga: charge, golden mesh, travel, contact and shared PvP cap.
+- [ ] FB-12 Clad and weapon: first/third person, slim/standard model, no ghost effects. Compare original mantle summon and appearance.

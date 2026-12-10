@@ -649,7 +649,12 @@ final class MagicCasting {
             }
             case SPIRITUAL_BLADE -> {if(!FullbringManifest.draw(player))return;}
             case ENERGY_INFUSION -> {if(!FullbringManifest.infuse(player))return;}
-            case FULLBRING_GETSUGA, BRINGER_KICK -> {return;}
+            case FULLBRING_GETSUGA -> {
+                if(!Fullbring.active(player))return;
+                session.pending=spell;session.startedAt=now;session.releaseAt=now+BindingVow.charge(player,16);
+                playPose(player,spell,MagicNetwork.CastPhase.CHARGE);return;
+            }
+            case BRINGER_KICK -> {return;} // handled by shared MeleeTechniques before this switch
             case FULLBRING_MANTLE -> {
                 AscendedMagic.end(player);
                 QuincyMagic.endForm(player);
@@ -1587,6 +1592,10 @@ final class MagicCasting {
             case STEAM_BEAM -> {
                 if (elapsed >= session.steamDuration || CurtainVeils.noMagic(player)) session.pending = null;
                 else if (elapsed % 2 == 0) AdvancedMagic.steam(player, elapsed, session.focusedSteam, session.steamProfile, session.steamBudget);
+            }
+            case FULLBRING_GETSUGA -> {
+                if(!Fullbring.active(player)||!Spellbook.equipped(player,Spell.FULLBRING_GETSUGA)){interruptCast(player);return;}
+                if(now>=session.releaseAt){session.pending=null;if(FullbringProjectiles.launch(player,Spell.FULLBRING_GETSUGA,6,1)){recover(player,Spell.FULLBRING_GETSUGA);playPose(player,Spell.FULLBRING_GETSUGA,MagicNetwork.CastPhase.RELEASE);}else playPose(player,Spell.FULLBRING_GETSUGA,MagicNetwork.CastPhase.CANCEL);}
             }
             case CRESCENT_FANG -> {
                 if(!Fullbring.canManifestBadge(player)||!Spellbook.equipped(player,Spell.CRESCENT_FANG))interruptCast(player);
