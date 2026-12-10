@@ -54,7 +54,7 @@ public final class BloodVitality {
     static int cost(ServerPlayer player, Spell spell) {
         if (player.isCreative() || perfected(player)) return 0;
         return switch (spell) {
-            case BLOOD_TENDRILS, CENTIPEDE, BLOOD_BEAM, CRIMSON_EDGE, CRIMSON_BINDING, SLICING_EXORCISM, CRIMSON_BLOOM ->
+            case BLOOD_TENDRILS, CENTIPEDE, BLOOD_BEAM, CRIMSON_EDGE, CRIMSON_BINDING, SLICING_EXORCISM, CRIMSON_BLOOM, HARDENED_BLOOD, BLOOD_RETURN ->
                     (spell.tier == Spell.Tier.D || spell.tier == Spell.Tier.C ? LIGHT_COST : HEAVY_COST).get();
             default -> 0;
         };
