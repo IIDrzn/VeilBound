@@ -365,7 +365,7 @@ public final class SpellVisuals {
             case TIDAL_WALL -> 6;
             case WIND_GUST -> 13;
             case WIND_FUNNEL, WIND_BARRIER, WIND_HEAD, MEGA_WIND_CHARGE -> 7;
-            case CRIMSON_RESTRAINT -> visual.scale() < 0 ? Math.round(-visual.scale()) : 9;
+            case CRIMSON_RESTRAINT -> visual.scale() < 0 ? Math.round(-visual.scale()) : 11;
             case CRIMSON_ORB -> 3;
             case BLOOD_RESONANCE -> visual.scale()<0?12:9;
             case CRIMSON_BLOOM_FIELD -> visual.scale() < 0 ? 48 : (int) Math.round(visual.start().distanceTo(visual.end()));
@@ -1082,6 +1082,7 @@ public final class SpellVisuals {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
             case BLOOD_RESONANCE -> effect.effect().scale()>=0?1:1-Mth.clamp((elapsed-8)/4,0,1);
+            case CRIMSON_RESTRAINT -> 1-Mth.clamp((elapsed-5)/6,0,1);
             case ZOLTRAAK_BOLT -> effect.effect().scale()<0?1-Mth.clamp((elapsed-8)/5,0,1):1-Mth.clamp((elapsed-1)/4,0,1);
             case KI_CHARGE -> 1-Mth.clamp((elapsed-3)/4,0,1);
             case ROSE_AURA -> 1-Mth.clamp((elapsed-8)/4,0,1);
@@ -2142,25 +2143,30 @@ public final class SpellVisuals {
                 }
             }
             case CRIMSON_RESTRAINT -> {
-                // Wide loose loops converge into overlapping crossed bands.
-                double h=start.distanceTo(end),tight=Math.clamp(time/7,0,1);
-                double r=Math.max(.22,visual.scale()*.61),expand=1+(1-tight)*1.05;
-                for(int band=0;band<7;band++){
-                    double phase=band*2.399963, tilt=(band%2==0?1:-1)*(.14+band%3*.05);
-                    Vec3 last=null;
-                    for(int j=0;j<=48;j++){
-                        double a=j*Math.TAU/48+phase,rr=r*expand*(1+.12*Math.sin(a*3+phase));
-                        double y=h*(.23+band*.083+tilt*Math.sin(a));
-                        Vec3 at=start.add(Math.cos(a)*rr,y,Math.sin(a)*rr);
-                        Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
-                        if(last!=null){
-                            double w=Math.max(.038,Math.min(.13,h*.055))*(.78+.22*Math.sin(a*2+phase));
-                            Vec3 tangent=at.subtract(last).normalize(),wide=radial.cross(tangent).normalize();
-                            strand(pose,out,last,at,wide,w,w,shade(0x74132e,fade));
-                            Vec3 sheen=radial.scale(.013);
-                            strand(pose,out,last.add(sheen),at.add(sheen),wide,w*.24,w*.24,shade(0xd43b55,fade*.85f));
+                // Open, three-dimensional magic loops originate on one side and converge.
+                double h=start.distanceTo(end),q=Math.clamp(time/8,0,1),tight=q*q*(3-2*q);
+                double r=Math.max(.21,visual.scale()*.61);
+                for(int band=0;band<6;band++){
+                    double phase=band*2.399963,tilt=(band%2==0?1:-1)*(.16+band%3*.055);
+                    double base=.25+band*.105;
+                    Vec3[] previous=null;
+                    int steps=48;
+                    for(int j=0;j<=steps;j++){
+                        double u=j/(double)steps,a=u*Math.TAU+phase;
+                        double dx=Math.cos(a),dz=Math.sin(a),square=1/Math.max(Math.abs(dx),Math.abs(dz));
+                        double expansion=1+(1-tight)*(.9+.42*Math.sin(Math.PI*u));
+                        double rr=r*expansion*(1+(square-1)*tight*.65);
+                        Vec3 radial=new Vec3(dx,0,dz);
+                        Vec3 center=start.add(dx*rr+(1-tight)*r*.42,h*(base+tilt*Math.sin(a)*(1.6-.6*tight)),dz*rr);
+                        double w=Math.max(.034,Math.min(.10,h*.041))*(.8+.2*Math.sin(a*3+phase));
+                        Vec3 wide=new Vec3(-dx*tilt*Math.cos(a),1,-dz*tilt*Math.cos(a)).normalize();
+                        Vec3[] ring=new Vec3[8];
+                        for(int k=0;k<8;k++){double angle=k*Math.TAU/8;ring[k]=center.add(radial.scale(Math.cos(angle)*w*.52)).add(wide.scale(Math.sin(angle)*w));}
+                        if(previous!=null)for(int k=0;k<8;k++){
+                            int n=(k+1)%8,col=shade(k==0?0xcc3d55:k<3?0x8c1935:0x501024,fade);
+                            vertex(pose,out,previous[k],col);vertex(pose,out,previous[n],col);vertex(pose,out,ring[n],col);vertex(pose,out,ring[k],col);
                         }
-                        last=at;
+                        previous=ring;
                     }
                 }
             }
@@ -4893,30 +4899,27 @@ public final class SpellVisuals {
         double progress=Math.clamp(time/6,0,1);
         float alpha=(float)Math.clamp((13-time)/4,0,1);
         Vec3 center=start.lerp(end,progress);
-        Vec3 axis=side.scale(leftHand?-1:1).add(up).normalize();
-        Vec3 across=forward.cross(axis).normalize();
+        Vec3 axis=side.scale(leftHand?-1:1).add(up).normalize(),across=forward.cross(axis).normalize();
         double span=1.58*(.68+.32*Math.min(1,progress*2));
         Vec3[] prev=null;
-        for(int i=0;i<=40;i++){
-            double u=i/40d,x=2*u-1,e=Math.sin(Math.PI*u),bow=e*e;
-            Vec3 spine=center.add(axis.scale(x*span)).add(across.scale(bow*.28*span)).add(forward.scale(bow*.16));
-            double width=(.016+.28*e)*(1+.10*Math.sin(u*33));
-            double depth=.025+.09*e;
-            Vec3[] v={spine.add(across.scale(width*.46)),spine.add(forward.scale(depth)),
-                spine.subtract(across.scale(width)),spine.subtract(forward.scale(depth*.60))};
-            if(prev!=null){
-                int[] colors={0xff7989,0xb42343,0x65122e,0xa92242};
-                for(int j=0;j<4;j++){
-                    int k=(j+1)%4,col=shade(colors[j],alpha);
-                    vertex(pose,out,prev[j],col);vertex(pose,out,prev[k],col);
-                    vertex(pose,out,v[k],col);vertex(pose,out,v[j],col);
-                }
-                if(i%5==0&&i<38){
-                    Vec3 trail=spine.subtract(forward.scale(.35+.45*e)).subtract(across.scale(width*.3));
-                    tubeStroke(pose,out,spine,trail,.035*e,.002,shade(0xa82443,alpha*.64f));
-                }
+        for(int i=0;i<=48;i++){
+            double u=i/48d,x=2*u-1,e=Math.sin(Math.PI*u),bow=e*e;
+            Vec3 spine=center.add(axis.scale(x*span)).add(across.scale(bow*.35*span)).add(forward.scale(bow*.23));
+            double width=.012+.33*Math.pow(e,.8),depth=.014+.25*e;
+            Vec3[] ring=new Vec3[10];
+            for(int k=0;k<10;k++){
+                double a=k*Math.TAU/10;
+                ring[k]=spine.add(across.scale(Math.cos(a)*width)).add(forward.scale(Math.sin(a)*depth));
             }
-            prev=v;
+            if(prev!=null)for(int k=0;k<10;k++){
+                int j=(k+1)%10,color=shade(k==1||k==2?0xe14a60:k<5?0xa92140:0x60112b,alpha);
+                vertex(pose,out,prev[k],color);vertex(pose,out,prev[j],color);vertex(pose,out,ring[j],color);vertex(pose,out,ring[k],color);
+            }
+            if(i%7==0&&i>0&&i<48){
+                Vec3 back=spine.subtract(forward.scale(.40+.36*e));
+                tubeStroke(pose,out,spine,back,.038*e,.002,shade(0xa82443,alpha*.55f));
+            }
+            prev=ring;
         }
     }
 

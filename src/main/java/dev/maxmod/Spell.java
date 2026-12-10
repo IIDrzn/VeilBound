@@ -288,7 +288,7 @@ public enum Spell {
     CONSTRUCTION_FILL("construction_fill",0xe8be72,Tier.C,Category.UTILITY,40,"Mark two corners to fill an area; sneak cast the second corner to build only its shell."),
     HARDENED_BLOOD("hardened_blood",0xb52548,Tier.C,Category.TOGGLES,120,"Manifest crimson crystal gauntlets that reinforce barehanded hits and apply Blood Coated. Recast to dismiss."),
     BLOOD_RETURN("blood_return",0xce3659,Tier.C,Category.COMBAT,180,"Recall your Blood Coated marks within 12 blocks, lightly drawing targets closer and restoring a little health."),
-    FLOWING_RED_SCALES("flowing_red_scales",0xd83755,Tier.A,Category.FORMS,40,"Burst physical enhancement. Vitality upkeep rises with extended use. Mastery 5 unlocks Stack as an alternate cast.");
+    FLOWING_RED_SCALES("flowing_red_scales",0xd83755,Tier.A,Category.FORMS,40,"Burst physical enhancement. Vitality upkeep rises with extended use. Mastery 5 unlocks Stack with sneak-cast or an alternate binding.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;

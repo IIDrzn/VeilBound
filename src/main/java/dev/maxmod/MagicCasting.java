@@ -168,6 +168,10 @@ final class MagicCasting {
             JetStream.toggleAppearance(player);
             return;
         }
+        if(spell==Spell.FLOWING_RED_SCALES&&((controls&16)!=0||player.isShiftKeyDown())
+                &&FlowingScales.stage(player)==1&&FlowingScales.promote(player)){
+            playPose(player,spell,MagicNetwork.CastPhase.START);return;
+        }
         if (DisciplineAwakening.supports(spell) && DisciplineAwakening.end(player, spell)) return;
         if (spell==Spell.SUPER_SAIYAN_ROSE && DivineCombat.endRose(player)) return;
         if (spell==Spell.DIVINE_ENERGY_SCYTHE && DivineCombat.endScythe(player)) return;
@@ -198,6 +202,7 @@ final class MagicCasting {
         if (QuincyMagic.drawing(player) || QuincyMagic.transforming(player) || StormMagic.charging(player)) return;
         if (spell.category == Spell.Category.FORMS && HollowRebirth.active(player)) return;
         boolean alternate = Spellbook.alternate(player, slot);
+        if(spell==Spell.FLOWING_RED_SCALES&&((controls&16)!=0||player.isShiftKeyDown())&&spell.disciplineMasteryRank(Spellbook.masteryCredits(player,spell))==5)alternate=true;
         if(spell==Spell.REVERSAL_RED&&MeleeTechniques.returnRed(player))return;
         if(MeleeTechniques.busy(player))return;
         if(MeleeTechniques.handles(spell)||spell==Spell.REVERSAL_RED&&alternate){

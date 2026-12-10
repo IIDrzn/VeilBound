@@ -189,3 +189,10 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Blood Coated: smooth dark crimson magical surface stains, no facets; player marks follow actual limbs and ordinary mobs use size-matched surface ribbons. Crimson Bind: display name only; stable crimson_binding ID, flying liquid ribbons, wide loops converge to tight crossed bands over seven ticks, existing restraint damage/duration unchanged.
 - [ ] Compilation and client runtime checks are outstanding; visual matching requires actual recording review.
 - [ ] Confirm new Hardened Blood and Blood Return shapeless recipes are discoverable and usable before crafting Flowing Red Scales. Verify crimson movement-only trails, Stack torso markings and facial highlights; no permanent aura or unrelated Blood Return visual changes.
+
+## Blood reference correction — supersedes earlier visual requirements
+- [ ] Blood Edge: thicker ten-sided swept crescent cross-section, compare front, side and rear angles; retain rising slash release, damage and collision.
+- [ ] Crimson Binding display name restored; verify open magical loops converge into overlapping three-dimensional bands in eight ticks as in supplied video. Verify repeated refresh retains animation age.
+- [ ] Hardened Blood: square-arm clearance and uneven tapered cuff, dark crimson shell with non-repeating elongated facets, closed fist; preserve 24-tick materialization. Verify sleeve/skin and first/third-person clipping on classic/slim arms.
+- [ ] Flowing Red Scales: face only, dark horizontal nose stripe and straight descending marks. Stack adds pointed chevron branches. No arm/torso markings, eye-glow or motion trails. At M5 sneak-cast from inactive or promote active base without resetting pressure, normal recast dismisses; below M5 cannot enter Stack. Check existing alternate binding and multiplayer.
+- [ ] Build and runtime visual verification pending.
