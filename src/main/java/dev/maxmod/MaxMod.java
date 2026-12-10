@@ -660,6 +660,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(EyeMagic::lockEncounterTarget);
         NeoForge.EVENT_BUS.addListener(ElementalMagic::defend);
         NeoForge.EVENT_BUS.addListener(FireProgression::defend);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,FormRuntime::nativePower);
         NeoForge.EVENT_BUS.addListener(FormRuntime::defend);
         NeoForge.EVENT_BUS.addListener(FormRecovery::logout);
         NeoForge.EVENT_BUS.addListener(WindPassives::defend);
@@ -675,7 +676,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(CurtainVeils::dimensionChanged);
         NeoForge.EVENT_BUS.addListener(ReverseTechnique::damaged);
         NeoForge.EVENT_BUS.addListener(RitualSpells::logout);
-        NeoForge.EVENT_BUS.addListener(CursedMagic::melee);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,CursedMagic::melee);
         NeoForge.EVENT_BUS.addListener(CursedMagic::blockCleave);
         NeoForge.EVENT_BUS.addListener(CursedMagic::logout);
         NeoForge.EVENT_BUS.addListener(CursedMagic::loot);

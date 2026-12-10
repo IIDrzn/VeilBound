@@ -25,7 +25,7 @@ final class FormRecovery {
         data.putLong(spell.id,now(p)+Math.max(0,ticks));book.put(KEY,data);
     }
     static void reserve(ServerPlayer p,Spell spell){
-        if(!managed(spell)||spell==Spell.GUM_GEARS)return;
+        if(!managed(spell)||spell==Spell.GUM_GEARS||spell==Spell.HOLLOW_REBIRTH)return; // reserved at actual rebirth entry
         if(RESERVED.put(p,spell)==spell)return;
         // Fallback reservation covers abrupt server shutdowns where end hooks cannot run.
         var timing=FormBalance.timing(spell);

@@ -87,7 +87,7 @@ final class FormRuntime {
             var attr=p.getAttribute(type);if(attr!=null&&attr.getModifier(MOD)!=null)attr.removeModifier(MOD);
         }
     }
-    static void defend(LivingIncomingDamageEvent event) {
+    static void nativePower(LivingIncomingDamageEvent event) {
         // Native player melee already includes the PvE attack attribute. Correct only
         // that contribution for PvP, leaving technique damage on its own path.
         if (!event.isCanceled() && event.getEntity() instanceof Player
@@ -98,6 +98,8 @@ final class FormRuntime {
             if(applied!=null && applied.amount()>0)
                 event.setAmount(event.getAmount()*(float)((1+applied.amount()/2)/(1+applied.amount())));
         }
+    }
+    static void defend(LivingIncomingDamageEvent event) {
         if(!(event.getEntity() instanceof ServerPlayer p)||event.isCanceled()||event.getAmount()<=0
                 ||event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))return;
         var a=active(p);

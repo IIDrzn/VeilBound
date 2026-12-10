@@ -356,7 +356,7 @@ final class BloodMagic {
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getEntity() instanceof ServerPlayer attacker) {
             Form form = form(attacker);
             if (form != null && form.spell != Spell.CENTIPEDE && !form.guarding && AdvancedMagic.canHit(attacker, target)) {
-                event.setAmount(event.getAmount() + form.spell.damage(attacker, event.getAmount() * .50f, target));
+                event.setAmount(event.getAmount() + form.spell.meleeBonus(attacker, event.getAmount() * .50f, target,false));
                 dust(form.level, target.getBoundingBox().getCenter(), form.water() ? 0x68d9ff : BRIGHT_RED, 1.25f, 12, 0.24);
             }
         }

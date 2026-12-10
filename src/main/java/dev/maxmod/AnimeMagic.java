@@ -284,9 +284,8 @@ final class AnimeMagic {
                     || ClosedDomains.barrier(level, center, middle) != null
                     || ExpansionMagic.shielded(level, caster, center, target)) continue;
             double falloff = 1 - distance / radius;
-            float damage = purple.direct() ? Spell.HOLLOW_PURPLE.damage(caster, (float) (12 + 22 * falloff), target)
-                    : Spell.Tier.S.damage(BindingVow.power(caster, Spell.REVERSAL_RED,
-                        (float) ((purple.maximum() ? 30 : 22) + 46 * falloff)) * AccessoryRolls.techniqueDamageMultiplier(caster), target);
+            float raw=purple.direct()?(float)(12+22*falloff):(float)((purple.maximum()?30:22)+46*falloff);
+            float damage=Spell.HOLLOW_PURPLE.damage(caster,raw,target);
             if (target.hurtServer(level, AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, caster, center), damage)) {
                 if (purple.direct() && target instanceof Enemy) Spellbook.practice(caster, Spell.HOLLOW_PURPLE);
                 Vec3 direction = offset.multiply(1, 0, 1).normalize();

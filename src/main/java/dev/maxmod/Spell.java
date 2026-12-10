@@ -570,6 +570,18 @@ float damage(
 }
 
     float damage(net.minecraft.server.level.ServerPlayer caster, float base, net.minecraft.world.entity.Entity target, boolean supreme) {
+        Tier effective=supreme&&TechniqueBalance.supremeVariant(this)?Tier.SSS:tier;
+        if(this==SUSANO_FORM){
+            var profile=FormBalance.profile(this,EyeMagic.activeStage(caster));
+            if(profile!=null)effective=profile.tier();
+        }
+        return damageAtTier(caster,base,target,effective,true);
+    }
+    /** Additive native melee effects share the native attack's reaction scaling later in the event. */
+    float meleeBonus(net.minecraft.server.level.ServerPlayer caster,float base,net.minecraft.world.entity.Entity target,boolean supreme){
+        return damageAtTier(caster,base,target,supreme&&TechniqueBalance.supremeVariant(this)?Tier.SSS:tier,false);
+    }
+    private float damageAtTier(net.minecraft.server.level.ServerPlayer caster,float base,net.minecraft.world.entity.Entity target,Tier effective,boolean reaction){
     float power = BindingVow.power(caster, this, base, target)
             * FormRuntime.techniquePower(caster, this, target);
 
@@ -578,9 +590,9 @@ float damage(
         if (Spellbook.passiveEnabled(caster, SPIRITUAL_POTENTIAL)) power *= 1.10f;
     }
 
-    float amount=damageForTier(power, target, supreme && TechniqueBalance.supremeVariant(this) ? Tier.SSS : tier);
+    float amount=damageForTier(power, target, effective);
     // Apply the existing bounded reaction-chain scale once, after PvP limits.
-    if(target instanceof net.minecraft.world.entity.player.Player rival)
+    if(reaction&&target instanceof net.minecraft.world.entity.player.Player rival)
         amount*=CombatFlow.damageScale(caster,rival);
     return amount;
 }

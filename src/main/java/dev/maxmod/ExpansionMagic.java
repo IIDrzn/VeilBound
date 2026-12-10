@@ -194,7 +194,7 @@ final class ExpansionMagic {
 
     // The bonus shares the original technique's tier, eligible modifiers and PvP cap.
     private static float cursedBonus(ServerPlayer player, LivingEntity victim, float cooldown) {
-        return Spell.DIVERGENT_FIST.damage(player, divergentBase(victim) * CURSED_FIST_MULTIPLIER * cooldown, victim);
+        return Spell.DIVERGENT_FIST.meleeBonus(player, divergentBase(victim) * CURSED_FIST_MULTIPLIER * cooldown, victim,false);
     }
 
     static float meleeInteractionBonus(ServerPlayer player, LivingEntity victim) {

@@ -37,7 +37,7 @@ public final class FormBalance {
             case SUPER_SAIYAN -> new Timing(55,45);
             case HOLLOWFICATION,FULLBRING_MANTLE -> new Timing(60,60);
             case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN -> new Timing(75,120);
-            case LEGENDARY_SUPER_SAIYAN,ULTRA_INSTINCT,SUPER_SAIYAN_ROSE -> new Timing(75,240);
+            case LEGENDARY_SUPER_SAIYAN,ULTRA_INSTINCT,SUPER_SAIYAN_ROSE,HOLLOW_REBIRTH -> new Timing(75,240);
             default -> null;
         };
     }
