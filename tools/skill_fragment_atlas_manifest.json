@@ -1,0 +1,2707 @@
+{
+  "version": 1,
+  "tileSize": 32,
+  "atlasSize": 128,
+  "shapes": {
+    "FIRE": [
+      [
+        19,
+        2
+      ],
+      [
+        26,
+        9
+      ],
+      [
+        27,
+        19
+      ],
+      [
+        11,
+        30
+      ],
+      [
+        5,
+        23
+      ],
+      [
+        7,
+        11
+      ]
+    ],
+    "WATER": [
+      [
+        18,
+        2
+      ],
+      [
+        25,
+        10
+      ],
+      [
+        27,
+        22
+      ],
+      [
+        15,
+        29
+      ],
+      [
+        5,
+        23
+      ],
+      [
+        9,
+        11
+      ]
+    ],
+    "WIND": [
+      [
+        23,
+        3
+      ],
+      [
+        28,
+        8
+      ],
+      [
+        25,
+        17
+      ],
+      [
+        10,
+        29
+      ],
+      [
+        4,
+        23
+      ],
+      [
+        8,
+        12
+      ]
+    ],
+    "EARTH": [
+      [
+        13,
+        3
+      ],
+      [
+        25,
+        7
+      ],
+      [
+        28,
+        22
+      ],
+      [
+        19,
+        28
+      ],
+      [
+        5,
+        24
+      ],
+      [
+        4,
+        11
+      ]
+    ],
+    "LAVA": [
+      [
+        16,
+        3
+      ],
+      [
+        26,
+        8
+      ],
+      [
+        28,
+        20
+      ],
+      [
+        13,
+        30
+      ],
+      [
+        5,
+        22
+      ],
+      [
+        6,
+        12
+      ]
+    ],
+    "LIGHTNING": [
+      [
+        22,
+        2
+      ],
+      [
+        26,
+        6
+      ],
+      [
+        27,
+        16
+      ],
+      [
+        11,
+        30
+      ],
+      [
+        6,
+        23
+      ],
+      [
+        7,
+        10
+      ]
+    ],
+    "BLOOD": [
+      [
+        17,
+        2
+      ],
+      [
+        24,
+        9
+      ],
+      [
+        27,
+        20
+      ],
+      [
+        16,
+        30
+      ],
+      [
+        5,
+        20
+      ],
+      [
+        8,
+        10
+      ]
+    ],
+    "CURSE": [
+      [
+        13,
+        3
+      ],
+      [
+        23,
+        7
+      ],
+      [
+        28,
+        20
+      ],
+      [
+        18,
+        29
+      ],
+      [
+        5,
+        25
+      ],
+      [
+        6,
+        12
+      ]
+    ],
+    "HOLLOW": [
+      [
+        14,
+        3
+      ],
+      [
+        28,
+        7
+      ],
+      [
+        24,
+        21
+      ],
+      [
+        17,
+        29
+      ],
+      [
+        4,
+        23
+      ],
+      [
+        7,
+        10
+      ]
+    ],
+    "SPIRIT": [
+      [
+        19,
+        2
+      ],
+      [
+        26,
+        8
+      ],
+      [
+        24,
+        21
+      ],
+      [
+        12,
+        30
+      ],
+      [
+        5,
+        25
+      ],
+      [
+        7,
+        12
+      ]
+    ],
+    "FULLBRING": [
+      [
+        12,
+        3
+      ],
+      [
+        25,
+        8
+      ],
+      [
+        28,
+        19
+      ],
+      [
+        19,
+        29
+      ],
+      [
+        5,
+        24
+      ],
+      [
+        6,
+        12
+      ]
+    ],
+    "QUINCY": [
+      [
+        16,
+        2
+      ],
+      [
+        26,
+        9
+      ],
+      [
+        26,
+        22
+      ],
+      [
+        16,
+        29
+      ],
+      [
+        5,
+        22
+      ],
+      [
+        5,
+        9
+      ]
+    ],
+    "KI": [
+      [
+        16,
+        3
+      ],
+      [
+        25,
+        7
+      ],
+      [
+        29,
+        18
+      ],
+      [
+        17,
+        28
+      ],
+      [
+        5,
+        23
+      ],
+      [
+        4,
+        11
+      ]
+    ],
+    "GRAVITY": [
+      [
+        16,
+        4
+      ],
+      [
+        27,
+        8
+      ],
+      [
+        29,
+        21
+      ],
+      [
+        17,
+        28
+      ],
+      [
+        4,
+        23
+      ],
+      [
+        6,
+        9
+      ]
+    ],
+    "TIME": [
+      [
+        16,
+        3
+      ],
+      [
+        25,
+        8
+      ],
+      [
+        28,
+        21
+      ],
+      [
+        16,
+        29
+      ],
+      [
+        4,
+        21
+      ],
+      [
+        7,
+        8
+      ]
+    ],
+    "SHARINGAN": [
+      [
+        16,
+        3
+      ],
+      [
+        27,
+        10
+      ],
+      [
+        27,
+        21
+      ],
+      [
+        16,
+        28
+      ],
+      [
+        5,
+        21
+      ],
+      [
+        5,
+        10
+      ]
+    ],
+    "ARCANE": [
+      [
+        18,
+        3
+      ],
+      [
+        25,
+        8
+      ],
+      [
+        27,
+        21
+      ],
+      [
+        15,
+        29
+      ],
+      [
+        5,
+        24
+      ],
+      [
+        7,
+        10
+      ]
+    ]
+  },
+  "icons": [
+    {
+      "id": "hollow_rebirth",
+      "color": "e82652",
+      "tier": "SS",
+      "family": "HOLLOW",
+      "glyph": [
+        "#....#",
+        "######",
+        "#.##.#",
+        "#.##.#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 0,
+      "tile": 0
+    },
+    {
+      "id": "class_draw_cut",
+      "color": "e0c4a5",
+      "tier": "D",
+      "family": "SPIRIT",
+      "glyph": [
+        "....##",
+        "...##.",
+        "..##..",
+        ".##...",
+        "##....",
+        ".###.."
+      ],
+      "atlas": 0,
+      "tile": 1
+    },
+    {
+      "id": "class_steel_parry",
+      "color": "e0c4a5",
+      "tier": "C",
+      "family": "SPIRIT",
+      "glyph": [
+        "######",
+        "#....#",
+        "#.##.#",
+        "#.##.#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 0,
+      "tile": 2
+    },
+    {
+      "id": "class_crescent_edge",
+      "color": "e0c4a5",
+      "tier": "B",
+      "family": "SPIRIT",
+      "glyph": [
+        "....##",
+        "..###.",
+        ".##...",
+        "##....",
+        ".##...",
+        "..###."
+      ],
+      "atlas": 0,
+      "tile": 3
+    },
+    {
+      "id": "class_rising_cut",
+      "color": "e0c4a5",
+      "tier": "B",
+      "family": "SPIRIT",
+      "glyph": [
+        "...###",
+        "..##.#",
+        ".##...",
+        "##....",
+        ".#....",
+        "..###."
+      ],
+      "atlas": 0,
+      "tile": 4
+    },
+    {
+      "id": "class_crossing_blades",
+      "color": "e0c4a5",
+      "tier": "A",
+      "family": "SPIRIT",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "..##..",
+        "..##..",
+        ".#..#.",
+        "#....#"
+      ],
+      "atlas": 0,
+      "tile": 5
+    },
+    {
+      "id": "class_blade_storm",
+      "color": "e0c4a5",
+      "tier": "S",
+      "family": "SPIRIT",
+      "glyph": [
+        ".#..#.",
+        "#..#..",
+        "..##.#",
+        ".##...",
+        "#..#..",
+        "..#..#"
+      ],
+      "atlas": 0,
+      "tile": 6
+    },
+    {
+      "id": "class_heaven_splitter",
+      "color": "e0c4a5",
+      "tier": "SS",
+      "family": "SPIRIT",
+      "glyph": [
+        "..##..",
+        "..##..",
+        "#.##.#",
+        ".####.",
+        "..##..",
+        "..##.."
+      ],
+      "atlas": 0,
+      "tile": 7
+    },
+    {
+      "id": "class_wall_kick",
+      "color": "aea0f5",
+      "tier": "D",
+      "family": "CURSE",
+      "glyph": [
+        "##....",
+        ".##...",
+        "..###.",
+        "...###",
+        "....##",
+        "....##"
+      ],
+      "atlas": 0,
+      "tile": 8
+    },
+    {
+      "id": "class_smoke_veil",
+      "color": "aea0f5",
+      "tier": "C",
+      "family": "CURSE",
+      "glyph": [
+        "..##..",
+        ".#..#.",
+        "#..##.",
+        "##...#",
+        ".##.#.",
+        "..##.."
+      ],
+      "atlas": 0,
+      "tile": 9
+    },
+    {
+      "id": "class_substitution",
+      "color": "aea0f5",
+      "tier": "B",
+      "family": "CURSE",
+      "glyph": [
+        ".####.",
+        "#...##",
+        "....#.",
+        "#.....",
+        "##...#",
+        ".####."
+      ],
+      "atlas": 0,
+      "tile": 10
+    },
+    {
+      "id": "class_shadow_wire",
+      "color": "aea0f5",
+      "tier": "B",
+      "family": "CURSE",
+      "glyph": [
+        "#.....",
+        ".#..#.",
+        "..##..",
+        "..##..",
+        ".#..#.",
+        ".....#"
+      ],
+      "atlas": 0,
+      "tile": 11
+    },
+    {
+      "id": "class_clone_feint",
+      "color": "aea0f5",
+      "tier": "A",
+      "family": "CURSE",
+      "glyph": [
+        ".##...",
+        ".##.##",
+        "####.#",
+        "#..###",
+        "#..#.#",
+        "....##"
+      ],
+      "atlas": 0,
+      "tile": 12
+    },
+    {
+      "id": "class_night_raid",
+      "color": "aea0f5",
+      "tier": "S",
+      "family": "CURSE",
+      "glyph": [
+        "..###.",
+        ".##...",
+        "##....",
+        "##...#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 0,
+      "tile": 13
+    },
+    {
+      "id": "class_thousand_shadows",
+      "color": "aea0f5",
+      "tier": "SS",
+      "family": "CURSE",
+      "glyph": [
+        "#.#.#.",
+        ".###..",
+        "#.##.#",
+        ".####.",
+        "##..##",
+        ".#..#."
+      ],
+      "atlas": 0,
+      "tile": 14
+    },
+    {
+      "id": "class_spirit_light",
+      "color": "94e8ec",
+      "tier": "D",
+      "family": "QUINCY",
+      "glyph": [
+        "..##..",
+        "#.##.#",
+        ".####.",
+        "######",
+        ".####.",
+        "#.##.#"
+      ],
+      "atlas": 0,
+      "tile": 15
+    },
+    {
+      "id": "class_soul_thread",
+      "color": "94e8ec",
+      "tier": "C",
+      "family": "QUINCY",
+      "glyph": [
+        "#.....",
+        ".#..#.",
+        "..##..",
+        "..##..",
+        ".#..#.",
+        ".....#"
+      ],
+      "atlas": 1,
+      "tile": 0
+    },
+    {
+      "id": "class_spirit_ward",
+      "color": "94e8ec",
+      "tier": "B",
+      "family": "QUINCY",
+      "glyph": [
+        ".####.",
+        "#....#",
+        "#.##.#",
+        "#.##.#",
+        "#....#",
+        ".####."
+      ],
+      "atlas": 1,
+      "tile": 1
+    },
+    {
+      "id": "class_echo_walk",
+      "color": "94e8ec",
+      "tier": "B",
+      "family": "QUINCY",
+      "glyph": [
+        "....#.",
+        "..##..",
+        ".#....",
+        ".#..#.",
+        "..##..",
+        ".#...."
+      ],
+      "atlas": 1,
+      "tile": 2
+    },
+    {
+      "id": "class_seal_circle",
+      "color": "94e8ec",
+      "tier": "A",
+      "family": "QUINCY",
+      "glyph": [
+        "..##..",
+        ".#..#.",
+        "#.#..#",
+        "#..#.#",
+        ".#..#.",
+        "..##.."
+      ],
+      "atlas": 1,
+      "tile": 3
+    },
+    {
+      "id": "class_requiem_gate",
+      "color": "94e8ec",
+      "tier": "S",
+      "family": "QUINCY",
+      "glyph": [
+        ".####.",
+        "##..##",
+        "#....#",
+        "#.##.#",
+        "#.##.#",
+        "######"
+      ],
+      "atlas": 1,
+      "tile": 4
+    },
+    {
+      "id": "class_astral_convergence",
+      "color": "94e8ec",
+      "tier": "SS",
+      "family": "QUINCY",
+      "glyph": [
+        "#..#..",
+        ".####.",
+        "..##..",
+        "####.#",
+        "..##..",
+        ".#..#."
+      ],
+      "atlas": 1,
+      "tile": 5
+    },
+    {
+      "id": "class_brace",
+      "color": "e2bb6e",
+      "tier": "D",
+      "family": "EARTH",
+      "glyph": [
+        "#....#",
+        "##..##",
+        "######",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 1,
+      "tile": 6
+    },
+    {
+      "id": "class_aegis_step",
+      "color": "e2bb6e",
+      "tier": "C",
+      "family": "EARTH",
+      "glyph": [
+        "...##.",
+        "..##..",
+        ".##...",
+        "...##.",
+        "..##..",
+        ".##..."
+      ],
+      "atlas": 1,
+      "tile": 7
+    },
+    {
+      "id": "class_bastion",
+      "color": "e2bb6e",
+      "tier": "B",
+      "family": "EARTH",
+      "glyph": [
+        "#.#.#.",
+        "######",
+        "#....#",
+        "#.##.#",
+        "#.##.#",
+        "######"
+      ],
+      "atlas": 1,
+      "tile": 8
+    },
+    {
+      "id": "class_escort",
+      "color": "e2bb6e",
+      "tier": "B",
+      "family": "EARTH",
+      "glyph": [
+        "##..##",
+        "##..##",
+        ".####.",
+        "..##..",
+        ".#..#.",
+        "##..##"
+      ],
+      "atlas": 1,
+      "tile": 9
+    },
+    {
+      "id": "class_shield_breaker",
+      "color": "e2bb6e",
+      "tier": "A",
+      "family": "EARTH",
+      "glyph": [
+        "##..##",
+        "#.##.#",
+        ".####.",
+        "##..##",
+        "##...#",
+        ".#####"
+      ],
+      "atlas": 1,
+      "tile": 10
+    },
+    {
+      "id": "class_citadel",
+      "color": "e2bb6e",
+      "tier": "S",
+      "family": "EARTH",
+      "glyph": [
+        "#.#.##",
+        "######",
+        "#.##.#",
+        "######",
+        "#....#",
+        "######"
+      ],
+      "atlas": 1,
+      "tile": 11
+    },
+    {
+      "id": "class_last_stand",
+      "color": "e2bb6e",
+      "tier": "SS",
+      "family": "EARTH",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "######",
+        "#.##.#",
+        "..##..",
+        ".####."
+      ],
+      "atlas": 1,
+      "tile": 12
+    },
+    {
+      "id": "class_ember_spark",
+      "color": "7be0bd",
+      "tier": "D",
+      "family": "WIND",
+      "glyph": [
+        "...#..",
+        "..##..",
+        ".###.#",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 1,
+      "tile": 13
+    },
+    {
+      "id": "class_ice_path",
+      "color": "7be0bd",
+      "tier": "C",
+      "family": "WIND",
+      "glyph": [
+        "#..#..",
+        ".#.#.#",
+        "..###.",
+        "######",
+        ".###..",
+        "#..#.."
+      ],
+      "atlas": 1,
+      "tile": 14
+    },
+    {
+      "id": "class_gale_burst",
+      "color": "7be0bd",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        ".####.",
+        "#.....",
+        ".####.",
+        ".....#",
+        ".####.",
+        "..#..."
+      ],
+      "atlas": 1,
+      "tile": 15
+    },
+    {
+      "id": "class_stone_spire",
+      "color": "7be0bd",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "..##..",
+        "..##..",
+        ".####.",
+        "######"
+      ],
+      "atlas": 2,
+      "tile": 0
+    },
+    {
+      "id": "class_thunder_fork",
+      "color": "7be0bd",
+      "tier": "A",
+      "family": "WIND",
+      "glyph": [
+        "...##.",
+        "..##..",
+        ".###..",
+        "..###.",
+        "..##..",
+        ".##..."
+      ],
+      "atlas": 2,
+      "tile": 1
+    },
+    {
+      "id": "class_stormfront",
+      "color": "7be0bd",
+      "tier": "S",
+      "family": "WIND",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "######",
+        "..##..",
+        ".##.#.",
+        "#...#."
+      ],
+      "atlas": 2,
+      "tile": 2
+    },
+    {
+      "id": "class_cataclysm",
+      "color": "7be0bd",
+      "tier": "SS",
+      "family": "WIND",
+      "glyph": [
+        "#..#.#",
+        ".####.",
+        "######",
+        "######",
+        ".####.",
+        "#.#..#"
+      ],
+      "atlas": 2,
+      "tile": 3
+    },
+    {
+      "id": "class_heavy_jab",
+      "color": "f18b72",
+      "tier": "D",
+      "family": "FIRE",
+      "glyph": [
+        ".#.#..",
+        "#####.",
+        "######",
+        "######",
+        ".####.",
+        "..###."
+      ],
+      "atlas": 2,
+      "tile": 4
+    },
+    {
+      "id": "class_vault_kick",
+      "color": "f18b72",
+      "tier": "C",
+      "family": "FIRE",
+      "glyph": [
+        "##....",
+        ".##...",
+        "..###.",
+        "...###",
+        "....##",
+        "....##"
+      ],
+      "atlas": 2,
+      "tile": 5
+    },
+    {
+      "id": "class_counter_rush",
+      "color": "f18b72",
+      "tier": "B",
+      "family": "FIRE",
+      "glyph": [
+        ".####.",
+        "#...#.",
+        "#..##.",
+        "#.##..",
+        ".###..",
+        "...#.."
+      ],
+      "atlas": 2,
+      "tile": 6
+    },
+    {
+      "id": "class_ground_pound",
+      "color": "f18b72",
+      "tier": "B",
+      "family": "FIRE",
+      "glyph": [
+        ".####.",
+        "######",
+        "..##..",
+        "..##..",
+        ".####.",
+        "#.#.#."
+      ],
+      "atlas": 2,
+      "tile": 7
+    },
+    {
+      "id": "class_iron_barrage",
+      "color": "f18b72",
+      "tier": "A",
+      "family": "FIRE",
+      "glyph": [
+        "##.##.",
+        "#####.",
+        "..####",
+        "##.##.",
+        "#####.",
+        "..###."
+      ],
+      "atlas": 2,
+      "tile": 8
+    },
+    {
+      "id": "class_breaker_step",
+      "color": "f18b72",
+      "tier": "S",
+      "family": "FIRE",
+      "glyph": [
+        "....##",
+        "..###.",
+        "####..",
+        "..###.",
+        "....##",
+        "......"
+      ],
+      "atlas": 2,
+      "tile": 9
+    },
+    {
+      "id": "class_mountain_breaker",
+      "color": "f18b72",
+      "tier": "SS",
+      "family": "FIRE",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "######",
+        "##..##",
+        "#.##.#",
+        "######"
+      ],
+      "atlas": 2,
+      "tile": 10
+    },
+    {
+      "id": "class_quickshot",
+      "color": "a7d8f2",
+      "tier": "D",
+      "family": "SPIRIT",
+      "glyph": [
+        "....##",
+        "...###",
+        "..##.#",
+        ".##...",
+        "##....",
+        "#....."
+      ],
+      "atlas": 2,
+      "tile": 11
+    },
+    {
+      "id": "class_flare_arrow",
+      "color": "a7d8f2",
+      "tier": "C",
+      "family": "SPIRIT",
+      "glyph": [
+        "#...##",
+        ".#.###",
+        "..##..",
+        ".##.#.",
+        "##...#",
+        "#....."
+      ],
+      "atlas": 2,
+      "tile": 12
+    },
+    {
+      "id": "class_snare_shot",
+      "color": "a7d8f2",
+      "tier": "B",
+      "family": "SPIRIT",
+      "glyph": [
+        "#..###",
+        ".#..##",
+        "..##.#",
+        ".###..",
+        "##.#..",
+        "#...#."
+      ],
+      "atlas": 2,
+      "tile": 13
+    },
+    {
+      "id": "class_recoil_shot",
+      "color": "a7d8f2",
+      "tier": "B",
+      "family": "SPIRIT",
+      "glyph": [
+        "#.....",
+        "##..##",
+        ".#####",
+        "..####",
+        ".#..##",
+        "#....."
+      ],
+      "atlas": 2,
+      "tile": 14
+    },
+    {
+      "id": "class_ricochet",
+      "color": "a7d8f2",
+      "tier": "A",
+      "family": "SPIRIT",
+      "glyph": [
+        "##....",
+        ".##...",
+        "..##..",
+        "..##..",
+        ".##...",
+        "##..##"
+      ],
+      "atlas": 2,
+      "tile": 15
+    },
+    {
+      "id": "class_meteor_volley",
+      "color": "a7d8f2",
+      "tier": "S",
+      "family": "SPIRIT",
+      "glyph": [
+        "#.#.##",
+        ".#..##",
+        "..##.#",
+        ".#.#..",
+        "#.#...",
+        "##...."
+      ],
+      "atlas": 3,
+      "tile": 0
+    },
+    {
+      "id": "class_horizon_breaker",
+      "color": "a7d8f2",
+      "tier": "SS",
+      "family": "SPIRIT",
+      "glyph": [
+        "......",
+        "....##",
+        "####.#",
+        "######",
+        "####.#",
+        "....##"
+      ],
+      "atlas": 3,
+      "tile": 1
+    },
+    {
+      "id": "class_first_aid",
+      "color": "a5e7ae",
+      "tier": "D",
+      "family": "WATER",
+      "glyph": [
+        "..##..",
+        "..##..",
+        "######",
+        "######",
+        "..##..",
+        "..##.."
+      ],
+      "atlas": 3,
+      "tile": 2
+    },
+    {
+      "id": "class_suture",
+      "color": "a5e7ae",
+      "tier": "C",
+      "family": "WATER",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "######",
+        "..##..",
+        "######",
+        ".#..#."
+      ],
+      "atlas": 3,
+      "tile": 3
+    },
+    {
+      "id": "class_triage",
+      "color": "a5e7ae",
+      "tier": "B",
+      "family": "WATER",
+      "glyph": [
+        ".#..#.",
+        "######",
+        ".####.",
+        "..##..",
+        "..##..",
+        ".####."
+      ],
+      "atlas": 3,
+      "tile": 4
+    },
+    {
+      "id": "class_remedy",
+      "color": "a5e7ae",
+      "tier": "B",
+      "family": "WATER",
+      "glyph": [
+        "..##..",
+        ".#..#.",
+        "#....#",
+        "#.##.#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 3,
+      "tile": 5
+    },
+    {
+      "id": "class_rescue_line",
+      "color": "a5e7ae",
+      "tier": "A",
+      "family": "WATER",
+      "glyph": [
+        "##..##",
+        ".#..#.",
+        "..##..",
+        "..##..",
+        ".#..#.",
+        "##..##"
+      ],
+      "atlas": 3,
+      "tile": 6
+    },
+    {
+      "id": "class_rally",
+      "color": "a5e7ae",
+      "tier": "S",
+      "family": "WATER",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "..##..",
+        ".####.",
+        "######",
+        "..##.."
+      ],
+      "atlas": 3,
+      "tile": 7
+    },
+    {
+      "id": "class_sanctuary",
+      "color": "a5e7ae",
+      "tier": "SS",
+      "family": "WATER",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "#....#",
+        "#.##.#",
+        "#.##.#",
+        "######"
+      ],
+      "atlas": 3,
+      "tile": 8
+    },
+    {
+      "id": "cleave",
+      "color": "e26779",
+      "tier": "A",
+      "family": "CURSE",
+      "glyph": [
+        "....##",
+        "...##.",
+        "..##..",
+        ".##...",
+        "##....",
+        ".###.."
+      ],
+      "atlas": 3,
+      "tile": 9
+    },
+    {
+      "id": "dismantle",
+      "color": "da4460",
+      "tier": "S",
+      "family": "CURSE",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "..##..",
+        "..##..",
+        ".#..#.",
+        "#....#"
+      ],
+      "atlas": 3,
+      "tile": 10
+    },
+    {
+      "id": "blood_suck",
+      "color": "d73758",
+      "tier": "B",
+      "family": "BLOOD",
+      "glyph": [
+        "..##..",
+        "..##..",
+        ".####.",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 3,
+      "tile": 11
+    },
+    {
+      "id": "freezing_grasp",
+      "color": "98e2ff",
+      "tier": "A",
+      "family": "BLOOD",
+      "glyph": [
+        "#..#..",
+        ".#.#.#",
+        "..###.",
+        "######",
+        ".###..",
+        "#..#.."
+      ],
+      "atlas": 3,
+      "tile": 12
+    },
+    {
+      "id": "black_flame_attunement",
+      "color": "ff7033",
+      "tier": "S",
+      "family": "FIRE",
+      "glyph": [
+        "...#..",
+        "..##..",
+        ".###.#",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 3,
+      "tile": 13
+    },
+    {
+      "id": "intangibility",
+      "color": "cf4163",
+      "tier": "A",
+      "family": "SHARINGAN",
+      "glyph": [
+        "....#.",
+        "..##..",
+        ".#....",
+        ".#..#.",
+        "..##..",
+        ".#...."
+      ],
+      "atlas": 3,
+      "tile": 14
+    },
+    {
+      "id": "kamui",
+      "color": "cf4163",
+      "tier": "S",
+      "family": "SHARINGAN",
+      "glyph": [
+        ".####.",
+        "#....#",
+        "#.##.#",
+        "#.#..#",
+        "#....#",
+        ".####."
+      ],
+      "atlas": 3,
+      "tile": 15
+    },
+    {
+      "id": "susano_form",
+      "color": "cf4163",
+      "tier": "SS",
+      "family": "SHARINGAN",
+      "glyph": [
+        "#....#",
+        "######",
+        "#.##.#",
+        "#.##.#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 4,
+      "tile": 0
+    },
+    {
+      "id": "phase_drop",
+      "color": "cf4163",
+      "tier": "A",
+      "family": "SHARINGAN",
+      "glyph": [
+        "..##..",
+        "..##..",
+        "..##..",
+        "#.##.#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 4,
+      "tile": 1
+    },
+    {
+      "id": "fuga",
+      "color": "ff572d",
+      "tier": "SS",
+      "family": "CURSE",
+      "glyph": [
+        "....##",
+        "...###",
+        "..##.#",
+        ".##...",
+        "##....",
+        "#....."
+      ],
+      "atlas": 4,
+      "tile": 2
+    },
+    {
+      "id": "flame_resistance",
+      "color": "ffa558",
+      "tier": "B",
+      "family": "FIRE",
+      "glyph": [
+        "######",
+        "#....#",
+        "#.##.#",
+        "#.##.#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 4,
+      "tile": 3
+    },
+    {
+      "id": "infernal_heart",
+      "color": "ff663c",
+      "tier": "B",
+      "family": "FIRE",
+      "glyph": [
+        ".#..#.",
+        "######",
+        "######",
+        ".####.",
+        "..##..",
+        "..#..."
+      ],
+      "atlas": 4,
+      "tile": 4
+    },
+    {
+      "id": "black_infernal_manifestation",
+      "color": "a463ff",
+      "tier": "SS",
+      "family": "FIRE",
+      "glyph": [
+        "#.#.#.",
+        "######",
+        "######",
+        ".####.",
+        "######",
+        "......"
+      ],
+      "atlas": 4,
+      "tile": 5
+    },
+    {
+      "id": "wind_momentum",
+      "color": "c0eee5",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        "....##",
+        "..###.",
+        "####..",
+        "..###.",
+        "....##",
+        "......"
+      ],
+      "atlas": 4,
+      "tile": 6
+    },
+    {
+      "id": "aerodynamic",
+      "color": "c0eee5",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        ".####.",
+        "#.....",
+        ".####.",
+        ".....#",
+        ".####.",
+        "..#..."
+      ],
+      "atlas": 4,
+      "tile": 7
+    },
+    {
+      "id": "feather_body",
+      "color": "c0eee5",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        "....##",
+        "...###",
+        "..###.",
+        "..##..",
+        ".##...",
+        "##...."
+      ],
+      "atlas": 4,
+      "tile": 8
+    },
+    {
+      "id": "jet_stream",
+      "color": "99e9ed",
+      "tier": "S",
+      "family": "WIND",
+      "glyph": [
+        "....##",
+        "..###.",
+        "#####.",
+        "..###.",
+        "....##",
+        ".#...."
+      ],
+      "atlas": 4,
+      "tile": 9
+    },
+    {
+      "id": "tempest_sovereign",
+      "color": "8edce9",
+      "tier": "SS",
+      "family": "WIND",
+      "glyph": [
+        "#.#.#.",
+        "######",
+        "######",
+        ".####.",
+        "######",
+        "......"
+      ],
+      "atlas": 4,
+      "tile": 10
+    },
+    {
+      "id": "atmospheric_collapse",
+      "color": "bbeeff",
+      "tier": "SS",
+      "family": "WIND",
+      "glyph": [
+        "#..#.#",
+        ".####.",
+        "######",
+        "######",
+        ".####.",
+        "#.#..#"
+      ],
+      "atlas": 4,
+      "tile": 11
+    },
+    {
+      "id": "water_vapor",
+      "color": "7bdcf1",
+      "tier": "B",
+      "family": "WATER",
+      "glyph": [
+        ".#..#.",
+        "..##..",
+        ".#..#.",
+        "..##..",
+        ".####.",
+        "######"
+      ],
+      "atlas": 4,
+      "tile": 12
+    },
+    {
+      "id": "steam_engine",
+      "color": "b7e8ee",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        ".####.",
+        "##..##",
+        "#.##.#",
+        "#.##.#",
+        "##..##",
+        ".####."
+      ],
+      "atlas": 4,
+      "tile": 13
+    },
+    {
+      "id": "steam_split",
+      "color": "b7e8ee",
+      "tier": "A",
+      "family": "WIND",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "..##..",
+        "..##..",
+        ".#..#.",
+        "#....#"
+      ],
+      "atlas": 4,
+      "tile": 14
+    },
+    {
+      "id": "steam_veil",
+      "color": "b7e8ee",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        ".#..#.",
+        "..##..",
+        ".#..#.",
+        "..##..",
+        ".####.",
+        "######"
+      ],
+      "atlas": 4,
+      "tile": 15
+    },
+    {
+      "id": "pressure_release",
+      "color": "cdeef4",
+      "tier": "S",
+      "family": "WIND",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "..##..",
+        "######",
+        "..##..",
+        ".#..#."
+      ],
+      "atlas": 5,
+      "tile": 0
+    },
+    {
+      "id": "primordial_tide",
+      "color": "82e9f5",
+      "tier": "S",
+      "family": "WATER",
+      "glyph": [
+        "......",
+        ".##...",
+        "##.##.",
+        "#..###",
+        "######",
+        ".####."
+      ],
+      "atlas": 5,
+      "tile": 1
+    },
+    {
+      "id": "oceanic_collapse",
+      "color": "98e9ff",
+      "tier": "SS",
+      "family": "WATER",
+      "glyph": [
+        "#..#.#",
+        ".####.",
+        "######",
+        "######",
+        ".####.",
+        "#.#..#"
+      ],
+      "atlas": 5,
+      "tile": 2
+    },
+    {
+      "id": "mineral_affinity",
+      "color": "c8b59a",
+      "tier": "B",
+      "family": "EARTH",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "##..##",
+        "#.##.#",
+        "##..##",
+        ".####."
+      ],
+      "atlas": 5,
+      "tile": 3
+    },
+    {
+      "id": "geological_affinity",
+      "color": "ae946e",
+      "tier": "B",
+      "family": "EARTH",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "######",
+        "##..##",
+        "#.##.#",
+        "######"
+      ],
+      "atlas": 5,
+      "tile": 4
+    },
+    {
+      "id": "stone_skin",
+      "color": "b2aaa0",
+      "tier": "B",
+      "family": "EARTH",
+      "glyph": [
+        ".####.",
+        "######",
+        "##.###",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 5,
+      "tile": 5
+    },
+    {
+      "id": "summon_swords",
+      "color": "cad9e4",
+      "tier": "B",
+      "family": "EARTH",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "..##..",
+        "..##..",
+        ".#..#.",
+        "#....#"
+      ],
+      "atlas": 5,
+      "tile": 6
+    },
+    {
+      "id": "lightning_bolt",
+      "color": "94dfff",
+      "tier": "D",
+      "family": "LIGHTNING",
+      "glyph": [
+        "...##.",
+        "..##..",
+        ".###..",
+        "..###.",
+        "..##..",
+        ".##..."
+      ],
+      "atlas": 5,
+      "tile": 7
+    },
+    {
+      "id": "chain_lightning",
+      "color": "a9dfff",
+      "tier": "C",
+      "family": "LIGHTNING",
+      "glyph": [
+        ".##...",
+        "#..#..",
+        ".##.#.",
+        "..#.##",
+        "...#.#",
+        "....##"
+      ],
+      "atlas": 5,
+      "tile": 8
+    },
+    {
+      "id": "lightning_fist",
+      "color": "8bdfff",
+      "tier": "C",
+      "family": "LIGHTNING",
+      "glyph": [
+        ".#.#..",
+        "#####.",
+        "######",
+        "######",
+        ".####.",
+        "..###."
+      ],
+      "atlas": 5,
+      "tile": 9
+    },
+    {
+      "id": "lightning_cloak",
+      "color": "b1eaff",
+      "tier": "B",
+      "family": "LIGHTNING",
+      "glyph": [
+        "#....#",
+        "##..##",
+        "######",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 5,
+      "tile": 10
+    },
+    {
+      "id": "static_charge",
+      "color": "c6eaff",
+      "tier": "B",
+      "family": "LIGHTNING",
+      "glyph": [
+        "..#...",
+        "#.#..#",
+        ".####.",
+        "..##..",
+        ".####.",
+        "#..#.."
+      ],
+      "atlas": 5,
+      "tile": 11
+    },
+    {
+      "id": "blood_regeneration",
+      "color": "e14c65",
+      "tier": "B",
+      "family": "BLOOD",
+      "glyph": [
+        "..##..",
+        "..##..",
+        "######",
+        "######",
+        "..##..",
+        "..##.."
+      ],
+      "atlas": 5,
+      "tile": 12
+    },
+    {
+      "id": "cursed_energy",
+      "color": "7d9bff",
+      "tier": "B",
+      "family": "CURSE",
+      "glyph": [
+        "#....#",
+        ".####.",
+        "..##..",
+        "..##..",
+        ".####.",
+        "#....#"
+      ],
+      "atlas": 5,
+      "tile": 13
+    },
+    {
+      "id": "infinite_void",
+      "color": "a5aaff",
+      "tier": "SS",
+      "family": "CURSE",
+      "glyph": [
+        ".####.",
+        "##..##",
+        "#.##.#",
+        "#.##.#",
+        "##..##",
+        ".####."
+      ],
+      "atlas": 5,
+      "tile": 14
+    },
+    {
+      "id": "shrine_domain",
+      "color": "b9253d",
+      "tier": "SS",
+      "family": "CURSE",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "######",
+        "..##..",
+        "#.##.#",
+        "######"
+      ],
+      "atlas": 5,
+      "tile": 15
+    },
+    {
+      "id": "sudo_vasto_lorde",
+      "color": "b73e53",
+      "tier": "SS",
+      "family": "HOLLOW",
+      "glyph": [
+        "#....#",
+        "######",
+        "#.##.#",
+        "#.##.#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 6,
+      "tile": 0
+    },
+    {
+      "id": "getsuga_tensho",
+      "color": "9adcf9",
+      "tier": "B",
+      "family": "SPIRIT",
+      "glyph": [
+        "....##",
+        "..###.",
+        ".##...",
+        "##....",
+        ".##...",
+        "..###."
+      ],
+      "atlas": 6,
+      "tile": 1
+    },
+    {
+      "id": "bankai",
+      "color": "b32f48",
+      "tier": "S",
+      "family": "SPIRIT",
+      "glyph": [
+        "....##",
+        "...##.",
+        "..##..",
+        ".##...",
+        "####..",
+        "##...."
+      ],
+      "atlas": 6,
+      "tile": 2
+    },
+    {
+      "id": "ransotengai",
+      "color": "8cdeff",
+      "tier": "A",
+      "family": "QUINCY",
+      "glyph": [
+        "#.#.#.",
+        ".#.#.#",
+        "..###.",
+        "..###.",
+        ".#.#.#",
+        "#.#.#."
+      ],
+      "atlas": 6,
+      "tile": 3
+    },
+    {
+      "id": "full_power_getsuga",
+      "color": "9adcf9",
+      "tier": "A",
+      "family": "SPIRIT",
+      "glyph": [
+        "..##..",
+        "..##..",
+        "#.##.#",
+        ".####.",
+        "..##..",
+        "..##.."
+      ],
+      "atlas": 6,
+      "tile": 4
+    },
+    {
+      "id": "spiritual_potential",
+      "color": "ffd77a",
+      "tier": "S",
+      "family": "ARCANE",
+      "glyph": [
+        "#..#..",
+        ".####.",
+        "..##..",
+        "####.#",
+        "..##..",
+        ".#..#."
+      ],
+      "atlas": 6,
+      "tile": 5
+    },
+    {
+      "id": "divine_knowledge",
+      "color": "f5d58b",
+      "tier": "A",
+      "family": "ARCANE",
+      "glyph": [
+        "..##..",
+        ".#..#.",
+        "######",
+        "#.##.#",
+        ".#..#.",
+        "..##.."
+      ],
+      "atlas": 6,
+      "tile": 6
+    },
+    {
+      "id": "hakai",
+      "color": "9b45dd",
+      "tier": "SS",
+      "family": "KI",
+      "glyph": [
+        ".####.",
+        "##..##",
+        "#.##.#",
+        "#.##.#",
+        "##..##",
+        ".####."
+      ],
+      "atlas": 6,
+      "tile": 7
+    },
+    {
+      "id": "divine_ki",
+      "color": "d881bf",
+      "tier": "A",
+      "family": "KI",
+      "glyph": [
+        "#....#",
+        ".####.",
+        "..##..",
+        "..##..",
+        ".####.",
+        "#....#"
+      ],
+      "atlas": 6,
+      "tile": 8
+    },
+    {
+      "id": "god_split_cut",
+      "color": "e357ad",
+      "tier": "B",
+      "family": "KI",
+      "glyph": [
+        "..##..",
+        "..##..",
+        "#.##.#",
+        ".####.",
+        "..##..",
+        "..##.."
+      ],
+      "atlas": 6,
+      "tile": 9
+    },
+    {
+      "id": "black_kamehameha",
+      "color": "cf4d9a",
+      "tier": "A",
+      "family": "KI",
+      "glyph": [
+        "......",
+        "....##",
+        "####.#",
+        "######",
+        "####.#",
+        "....##"
+      ],
+      "atlas": 6,
+      "tile": 10
+    },
+    {
+      "id": "super_saiyan_rose",
+      "color": "e58bc4",
+      "tier": "SS",
+      "family": "KI",
+      "glyph": [
+        "#.#.#.",
+        "######",
+        "######",
+        ".####.",
+        "######",
+        "......"
+      ],
+      "atlas": 6,
+      "tile": 11
+    },
+    {
+      "id": "divine_energy_scythe",
+      "color": "d44298",
+      "tier": "S",
+      "family": "KI",
+      "glyph": [
+        "..####",
+        ".##...",
+        "##....",
+        "..#...",
+        "..#...",
+        "..#..."
+      ],
+      "atlas": 6,
+      "tile": 12
+    },
+    {
+      "id": "divine_rift",
+      "color": "b445ac",
+      "tier": "S",
+      "family": "KI",
+      "glyph": [
+        "#..##.",
+        ".##...",
+        "..###.",
+        "...#..",
+        ".###..",
+        "##...#"
+      ],
+      "atlas": 6,
+      "tile": 13
+    },
+    {
+      "id": "substitution",
+      "color": "cbb5e0",
+      "tier": "B",
+      "family": "SHARINGAN",
+      "glyph": [
+        ".####.",
+        "#...##",
+        "....#.",
+        "#.....",
+        "##...#",
+        ".####."
+      ],
+      "atlas": 6,
+      "tile": 14
+    },
+    {
+      "id": "wind_step",
+      "color": "b6ffe8",
+      "tier": "B",
+      "family": "WIND",
+      "glyph": [
+        "...##.",
+        "..##..",
+        ".##...",
+        "...##.",
+        "..##..",
+        ".##..."
+      ],
+      "atlas": 6,
+      "tile": 15
+    },
+    {
+      "id": "lightning_flicker",
+      "color": "8ce7ff",
+      "tier": "A",
+      "family": "LIGHTNING",
+      "glyph": [
+        "...##.",
+        "..##..",
+        ".###..",
+        "..###.",
+        "..##..",
+        ".##..."
+      ],
+      "atlas": 7,
+      "tile": 0
+    },
+    {
+      "id": "ki_burst_step",
+      "color": "ffdc8a",
+      "tier": "B",
+      "family": "KI",
+      "glyph": [
+        "....##",
+        "..###.",
+        "####..",
+        "..###.",
+        "....##",
+        "......"
+      ],
+      "atlas": 7,
+      "tile": 1
+    },
+    {
+      "id": "kagune_vault",
+      "color": "e54870",
+      "tier": "B",
+      "family": "BLOOD",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "..##..",
+        ".####.",
+        "#....#",
+        "......"
+      ],
+      "atlas": 7,
+      "tile": 2
+    },
+    {
+      "id": "cursed_reinforcement_step",
+      "color": "58b9ff",
+      "tier": "B",
+      "family": "CURSE",
+      "glyph": [
+        "...##.",
+        "..##..",
+        ".##...",
+        "...##.",
+        "..##..",
+        ".##..."
+      ],
+      "atlas": 7,
+      "tile": 3
+    },
+    {
+      "id": "shadow_step",
+      "color": "68558d",
+      "tier": "B",
+      "family": "CURSE",
+      "glyph": [
+        "..###.",
+        ".##...",
+        "##....",
+        "##...#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 7,
+      "tile": 4
+    },
+    {
+      "id": "gravity_shift",
+      "color": "b4a1ff",
+      "tier": "A",
+      "family": "GRAVITY",
+      "glyph": [
+        ".####.",
+        "#....#",
+        "#.##.#",
+        ".####.",
+        "..##..",
+        "..##.."
+      ],
+      "atlas": 7,
+      "tile": 5
+    },
+    {
+      "id": "gum_pistol",
+      "color": "c091e8",
+      "tier": "B",
+      "family": "FULLBRING",
+      "glyph": [
+        ".#.#..",
+        "#####.",
+        "######",
+        "######",
+        ".####.",
+        "..###."
+      ],
+      "atlas": 7,
+      "tile": 6
+    },
+    {
+      "id": "gum_gatling",
+      "color": "c091e8",
+      "tier": "B",
+      "family": "FULLBRING",
+      "glyph": [
+        "##.##.",
+        "#####.",
+        "..####",
+        "##.##.",
+        "#####.",
+        "..###."
+      ],
+      "atlas": 7,
+      "tile": 7
+    },
+    {
+      "id": "gum_bazooka",
+      "color": "c091e8",
+      "tier": "A",
+      "family": "FULLBRING",
+      "glyph": [
+        "#....#",
+        "##..##",
+        "######",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 7,
+      "tile": 8
+    },
+    {
+      "id": "gum_rocket",
+      "color": "c091e8",
+      "tier": "B",
+      "family": "FULLBRING",
+      "glyph": [
+        "....##",
+        "..###.",
+        "####..",
+        "..###.",
+        "....##",
+        "......"
+      ],
+      "atlas": 7,
+      "tile": 9
+    },
+    {
+      "id": "gum_gears",
+      "color": "c091e8",
+      "tier": "A",
+      "family": "FULLBRING",
+      "glyph": [
+        "#.#.#.",
+        "######",
+        ".####.",
+        "#.##.#",
+        "######",
+        ".#.#.#"
+      ],
+      "atlas": 7,
+      "tile": 10
+    },
+    {
+      "id": "rubber_physiology",
+      "color": "c091e8",
+      "tier": "B",
+      "family": "FULLBRING",
+      "glyph": [
+        "#.....",
+        "##....",
+        ".####.",
+        "....##",
+        "....##",
+        "....##"
+      ],
+      "atlas": 7,
+      "tile": 11
+    },
+    {
+      "id": "rubber_rebound",
+      "color": "c091e8",
+      "tier": "B",
+      "family": "FULLBRING",
+      "glyph": [
+        "##..##",
+        ".####.",
+        "..##..",
+        "..##..",
+        ".####.",
+        "##..##"
+      ],
+      "atlas": 7,
+      "tile": 12
+    },
+    {
+      "id": "heian_era",
+      "color": "e62b47",
+      "tier": "SS",
+      "family": "CURSE",
+      "glyph": [
+        "##..##",
+        ".####.",
+        "..##..",
+        ".####.",
+        "##..##",
+        "..##.."
+      ],
+      "atlas": 7,
+      "tile": 13
+    },
+    {
+      "id": "cursed_incantation",
+      "color": "c13c53",
+      "tier": "A",
+      "family": "CURSE",
+      "glyph": [
+        ".#..#.",
+        "..##..",
+        ".####.",
+        "#....#",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 7,
+      "tile": 14
+    },
+    {
+      "id": "flash_step_assault",
+      "color": "d3b3ff",
+      "tier": "B",
+      "family": "SPIRIT",
+      "glyph": [
+        "...##.",
+        "..##..",
+        ".##...",
+        "...##.",
+        "..##..",
+        ".##..."
+      ],
+      "atlas": 7,
+      "tile": 15
+    },
+    {
+      "id": "point_blank_cero",
+      "color": "fc577e",
+      "tier": "B",
+      "family": "HOLLOW",
+      "glyph": [
+        "..##..",
+        ".####.",
+        "######",
+        "######",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 8,
+      "tile": 0
+    },
+    {
+      "id": "red_counter",
+      "color": "ff3859",
+      "tier": "B",
+      "family": "CURSE",
+      "glyph": [
+        ".####.",
+        "#...#.",
+        "#..##.",
+        "#.##..",
+        ".###..",
+        "...#.."
+      ],
+      "atlas": 8,
+      "tile": 1
+    },
+    {
+      "id": "blue_impact",
+      "color": "408bff",
+      "tier": "B",
+      "family": "CURSE",
+      "glyph": [
+        "..#...",
+        "#.##.#",
+        ".####.",
+        "######",
+        ".####.",
+        "#..#.."
+      ],
+      "atlas": 8,
+      "tile": 2
+    },
+    {
+      "id": "meteor_combination",
+      "color": "ffc676",
+      "tier": "B",
+      "family": "KI",
+      "glyph": [
+        "##.##.",
+        "#####.",
+        "..####",
+        "##.##.",
+        "#####.",
+        "..###."
+      ],
+      "atlas": 8,
+      "tile": 3
+    },
+    {
+      "id": "flame_fist",
+      "color": "ff7033",
+      "tier": "B",
+      "family": "FIRE",
+      "glyph": [
+        ".#.#..",
+        "#####.",
+        "######",
+        "######",
+        ".####.",
+        "..###."
+      ],
+      "atlas": 8,
+      "tile": 4
+    },
+    {
+      "id": "kagune_impale",
+      "color": "e54870",
+      "tier": "B",
+      "family": "BLOOD",
+      "glyph": [
+        "#....#",
+        ".#..#.",
+        "..##..",
+        ".####.",
+        "#....#",
+        "..##.."
+      ],
+      "atlas": 8,
+      "tile": 5
+    },
+    {
+      "id": "magic_pulse",
+      "color": "85dbff",
+      "tier": "D",
+      "family": "ARCANE",
+      "glyph": [
+        "...#..",
+        "...#..",
+        "##.###",
+        "..##..",
+        "..#...",
+        "..#..."
+      ],
+      "atlas": 8,
+      "tile": 6
+    },
+    {
+      "id": "wall_placement",
+      "color": "e8be72",
+      "tier": "D",
+      "family": "EARTH",
+      "glyph": [
+        "######",
+        "#.#.#.",
+        "######",
+        ".#.#.#",
+        "######",
+        "......"
+      ],
+      "atlas": 8,
+      "tile": 7
+    },
+    {
+      "id": "floor_placement",
+      "color": "e8be72",
+      "tier": "D",
+      "family": "EARTH",
+      "glyph": [
+        "..###.",
+        ".#####",
+        "######",
+        "#####.",
+        "###...",
+        "......"
+      ],
+      "atlas": 8,
+      "tile": 8
+    },
+    {
+      "id": "pillar_raise",
+      "color": "e8be72",
+      "tier": "D",
+      "family": "EARTH",
+      "glyph": [
+        ".####.",
+        "..##..",
+        "..##..",
+        "..##..",
+        "..##..",
+        ".####."
+      ],
+      "atlas": 8,
+      "tile": 9
+    },
+    {
+      "id": "construction_fill",
+      "color": "e8be72",
+      "tier": "C",
+      "family": "EARTH",
+      "glyph": [
+        ".####.",
+        "##..##",
+        "#.##.#",
+        "#.##.#",
+        "##..##",
+        ".####."
+      ],
+      "atlas": 8,
+      "tile": 10
+    },
+    {
+      "id": "hardened_blood",
+      "color": "b52548",
+      "tier": "C",
+      "family": "BLOOD",
+      "glyph": [
+        ".#.#..",
+        "#####.",
+        "######",
+        "######",
+        ".####.",
+        "..###."
+      ],
+      "atlas": 8,
+      "tile": 11
+    },
+    {
+      "id": "blood_return",
+      "color": "ce3659",
+      "tier": "C",
+      "family": "BLOOD",
+      "glyph": [
+        "..###.",
+        ".#....",
+        "#.###.",
+        "#...#.",
+        ".####.",
+        "..##.."
+      ],
+      "atlas": 8,
+      "tile": 12
+    }
+  ]
+}

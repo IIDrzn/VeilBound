@@ -1,1 +1,6 @@
-{"model":{"type":"minecraft:model","model":"maxmod:item/divergent_fist_spell"}}
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "maxmod:item/cursed_energy_spell"
+  }
+}
