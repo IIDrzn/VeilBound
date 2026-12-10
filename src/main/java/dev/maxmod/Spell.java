@@ -285,7 +285,9 @@ public enum Spell {
     WALL_PLACEMENT("wall_placement",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two locations to build a one-block-high wall; sneak cast repeats one block higher."),
     FLOOR_PLACEMENT("floor_placement",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two corners to build a floor; sneak cast repeats one block higher."),
     PILLAR_RAISE("pillar_raise",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two heights to build a pillar at the first location."),
-    CONSTRUCTION_FILL("construction_fill",0xe8be72,Tier.C,Category.UTILITY,40,"Mark two corners to fill an area; sneak cast the second corner to build only its shell.");
+    CONSTRUCTION_FILL("construction_fill",0xe8be72,Tier.C,Category.UTILITY,40,"Mark two corners to fill an area; sneak cast the second corner to build only its shell."),
+    HARDENED_BLOOD("hardened_blood",0xb52548,Tier.C,Category.TOGGLES,120,"Manifest crimson crystal gauntlets that reinforce barehanded hits and apply Blood Coated. Recast to dismiss."),
+    BLOOD_RETURN("blood_return",0xce3659,Tier.C,Category.COMBAT,180,"Recall your Blood Coated marks within 12 blocks, lightly drawing targets closer and restoring a little health.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -420,7 +422,7 @@ public enum Spell {
             case UPDRAFT, FEATHERFALL, AEGIS_STEP, AIR_GUST, AIR_FIST, AIR_VORTEX, TORNADO, TRI_TORNADO, MEGA_TORNADO, AIR_WALK, AIR_BARRIER, SOUNDWAVE_DISRUPTION, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE -> School.WIND;
             case MUGETSU, RIFT_PIN, FLASH_STEP, SENBONZAKURA_KAGEYOSHI, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI -> School.SPIRIT;
             case DANKU, HAINAWA -> School.KIDO;
-            case CRIMSON_EDGE, SLICING_EXORCISM, CRIMSON_BINDING, CRIMSON_BLOOM, BLOOD_BEAM, BLOOD_REGENERATION -> School.BLOOD;
+            case CRIMSON_EDGE, SLICING_EXORCISM, CRIMSON_BINDING, CRIMSON_BLOOM, BLOOD_BEAM, BLOOD_REGENERATION, HARDENED_BLOOD, BLOOD_RETURN -> School.BLOOD;
             case BLOOD_TENDRILS, CENTIPEDE -> School.KAGUNE;
             case BLOOD_SUCK, FREEZING_GRASP -> School.VAMPIRISM;
             case HOLLOWFICATION, SONIDO, GRAN_REY_CERO, BALA, CERO, HIERRO, CERO_DOBLE, NEGACION,
@@ -517,7 +519,7 @@ public enum Spell {
     /** Mutually exclusive native-melee coatings; Explosive Touch only in armed alternate mode. */
     public boolean meleeCoating() {
         return switch (this) {
-            case DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, INCREASE_GRAVITY,
+            case DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, HARDENED_BLOOD, INCREASE_GRAVITY,
                  REVERSE_GRAVITY, ULTIMATE_PLANETARY_BALL, EXPLOSIVE_TOUCH -> true;
             default -> false;
         };
