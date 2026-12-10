@@ -224,3 +224,14 @@ User clarified at 06:24 UTC that thin meant horizontal width, not opacity. Rever
 User screenshot at 06:23 UTC confirms the grounded base design removed the player from the chest core. Retain server-side walking/optional flight correction; project the entire rendered player model into the chest using the same size and terrain foot-plane calculation as the giant. Third-person camera follows the projection; first-person remains at the real grounded eye. This is a visual-only solution, not a physical elevated pilot: hitbox, attack origin, server position, nametag/shadow and unrelated world-space effects may still be at the base. No teleport or movement lock reintroduced.
 - [ ] SUSANOO-CORE-01 — Stage V chest contains the visible player model (local and tracking client), at growth/full size, while walking, jumping and flying. Verify held items/accessories and fade on cancellation; check renderer culling from elevated freecam and distant angles.
 - [ ] SUSANOO-CORE-02 — Third-person follows the visible core and freecam starts near it; first-person and server attacks remain grounded. Check walls, terrain clearance, camera aim/lock-on, player hitbox mismatch and remote observer behavior. A physically elevated pilot with grounded locomotion would require a separate movement/mount architecture; this patch does not implement it.
+
+
+## December 10 — Earth, Lava, Gravity filter, Fullbring follow-up (runtime pending)
+- [ ] Earth Throw gathers 19 actual geological block displays in a round cluster, with no fire impact; check inventory-only fallback, cancellation, impact and cleanup.
+- [ ] Lava Throw gathers visible ground/inventory material, then becomes magma/obsidian with a molten core, retaining the cluster in flight.
+- [ ] Ultimate Planetary gathers real fractured terrain blocks into a bounded growing sphere; verify normal impact, cancellation, and restoration.
+- [ ] Floor Is Lava uses animated vanilla lava texture and converts only one exposed surface block per column, follows slopes inside existing vertical range, preserves caster platform and restores terrain; check rank-five sneak variant separately.
+- [ ] Gravity filter excludes Curse-school techniques but retains actual Gravity and non-Curse gravity-element techniques; Curse filter unchanged.
+- [ ] Fullbring mantle chest/arms/legs/visor assemble in sequence, no axial stretching, ribbons close to body; test both skin widths, moving, reactivation, remote players and sword swings.
+- [ ] Crescent Fang and Cross Fang have readable sweeps and release follow-through; test projectile alignment, both main hands, and interrupted casts.
+Source correction only; local build and rendered verification not performed.

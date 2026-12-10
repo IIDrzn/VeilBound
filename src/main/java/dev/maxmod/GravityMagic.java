@@ -40,6 +40,8 @@ final class GravityMagic {
         Vec3 graspOrigin, rotationOrigin;
         LivingEntity grasp;
         Singularity planet;
+        EarthBundle planetBundle;
+        void discardPlanetBundle(){if(planetBundle!=null)planetBundle.discard();planetBundle=null;}
         Vec3 lastPlanetTarget;
         RepelWave repel;
         FracturedTerrain.Blast collapse;
@@ -191,6 +193,8 @@ final class GravityMagic {
             } else {
                 Vec3 origin = target.position();
                 Vec3 center = origin.add(0, Math.max(1, Math.min(19, state.level.getMaxY() - 3 - origin.y)), 0);
+                state.discardPlanetBundle();
+                state.planetBundle=new EarthBundle(state.level);
                 state.planet = new Singularity(target, origin, center, time);
                 state.lastPlanetTarget = target.getBoundingBox().getCenter();
                 velocity(target, new Vec3(0, .95, 0));
@@ -298,7 +302,7 @@ final class GravityMagic {
     private static void tickPlanet(ServerPlayer player, State state, long now) {
         var planet = state.planet;
         long age = now - planet.start();
-        if (age < 96 && !ChargeAnchor.hold(player, planet)) { state.planet = null; return; }
+        if (age < 96 && !ChargeAnchor.hold(player, planet)) { state.planet = null; state.discardPlanetBundle(); return; }
         if (planet.core().level() == state.level && !planet.core().isRemoved())
             state.lastPlanetTarget = planet.core().getBoundingBox().getCenter();
         Vec3 center = planet.origin().lerp(planet.center(), Math.min(1, age / 22.0));
@@ -311,12 +315,13 @@ final class GravityMagic {
                     SoundSource.PLAYERS, 2.6f, .64f);
             if (player.mayBuild()) state.collapse = new FracturedTerrain.Blast(impact, 23);
             state.planet = null;
+            state.discardPlanetBundle();
             return;
         }
-        if (age % 3 == 0) {
-            double radius = .65 + age * .085;
-            ElementalMagic.fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, center, center.add(radius, 0, 0), 1);
-        }
+        double radiusNow=.65+age*.085;
+        if(state.planetBundle!=null)state.planetBundle.update(center,radiusNow,1);
+        if(age%3==0&&(state.planetBundle==null||state.planetBundle.empty()))
+            ElementalMagic.fx(player,MagicNetwork.Effect.ELEMENTAL_ORB,center,center.add(radiusNow,0,0),1);
         for (var victim : ElementalMagic.victims(player, center, 22)) {
             Vec3 delta = center.subtract(victim.getBoundingBox().getCenter());
             if (delta.lengthSqr() > .45 && (victim == planet.core() || player.hasLineOfSight(victim))) {
@@ -341,7 +346,7 @@ final class GravityMagic {
                 Vec3 from = Vec3.atCenterOf(pos);
                 state.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, material),
                         from.x, from.y, from.z, 0, center.x - from.x, center.y - from.y, center.z - from.z, .045);
-                if (lifted % 4 == 0) TerrainDebris.display(state.level, material, from.subtract(.5, .5, .5), center, 22);
+                if(state.planetBundle!=null&&lifted%4==0)state.planetBundle.add(material,from);
             }
         }
     }
@@ -671,6 +676,6 @@ final class GravityMagic {
 
     static void clear(ServerPlayer player) {
         var state = STATES.remove(player);
-        if (state != null) releaseRotation(player, state);
+        if (state != null) {state.discardPlanetBundle();releaseRotation(player, state);}
     }
 }

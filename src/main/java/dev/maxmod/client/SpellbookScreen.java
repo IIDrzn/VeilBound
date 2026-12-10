@@ -273,7 +273,8 @@ final class SpellbookScreen extends MatrixScreen {
 
     private static Spell[] spellsFor(Spell.Category category, String filter) {
         return Arrays.stream(Spell.values()).filter(spell -> visibleIn(spell,category))
-                .filter(spell -> filter == null || filter.equals(spell.school().label) || filter.equals(spell.element().label))
+                .filter(spell -> filter == null || filter.equals(spell.school().label)
+                        || filter.equals(spell.element().label) && !(filter.equals(Spell.School.GRAVITY.label) && spell.school()==Spell.School.CURSE))
                 .sorted(Comparator.comparing(spell -> spell.tier)).toArray(Spell[]::new);
     }
 

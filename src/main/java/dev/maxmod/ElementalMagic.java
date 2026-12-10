@@ -136,7 +136,7 @@ final class ElementalMagic {
                 MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.CANCEL);
                 return true;
             }
-            if(spell==Spell.ROCK_THROW){if(state.chargeBundle==null||!state.chargeBundle.matches(material)){state.discardCharge();state.chargeBundle=new EarthBundle(player,material);}state.chargeBundle.update(start,radius,1);}
+            if(state.chargeBundle==null||!state.chargeBundle.matches(material)){state.discardCharge();state.chargeBundle=new EarthBundle(player,material);}if(spell==Spell.LAVA_THROW)state.chargeBundle.melt();state.chargeBundle.update(start,radius,1);
             material.consume(player);
             MagicCasting.recover(player, spell);
         }
@@ -200,7 +200,7 @@ final class ElementalMagic {
             }
             case ROCK_THROW, LAVA_THROW, SUPER_NOVA -> {
                 if (state.charging != null || state.bolts.size() >= 2) yield false;
-                if(spell==Spell.ROCK_THROW){var supply=EarthMaterials.prepare(player,spell);if(supply==null)yield false;state.discardCharge();state.chargeBundle=new EarthBundle(player,supply);}
+                if(EarthMaterials.chargedThrow(spell)){var supply=EarthMaterials.prepare(player,spell);if(supply==null)yield false;state.discardCharge();state.chargeBundle=new EarthBundle(player,supply);}
                 state.charging = spell;
                 state.chargeStart = now;
                 state.chargeBlack = fire.black();
@@ -399,14 +399,16 @@ final class ElementalMagic {
             state.charging = null;
             return;
         }
-        if (now % 3 != 0 && state.charging!=Spell.ROCK_THROW) return;
+        if (now % 3 != 0 && !EarthMaterials.chargedThrow(state.charging)) return;
         var spell = state.charging;
         double size = size(spell, Math.round(elapsed * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.CASTING_SPEED))) * state.chargeScale;
         Vec3 at = focus(player, spell, size);
         boolean startsAsRock = spell == Spell.ROCK_THROW || spell == Spell.LAVA_THROW && elapsed < 12;
         float tint = spell==Spell.SUPER_NOVA?(state.chargeBlack?-4:4):startsAsRock ? 1 : state.chargeBlack ? -2 : spell == Spell.LAVA_THROW ? 3 : 2;
-        if(spell==Spell.ROCK_THROW){if(state.chargeBundle!=null)state.chargeBundle.update(at,size,Math.min(1,elapsed/12d));}
-        else fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, at, at.add(size, 0, 0), tint);
+        if(EarthMaterials.chargedThrow(spell)){
+            if(state.chargeBundle!=null){if(spell==Spell.LAVA_THROW&&elapsed>=12)state.chargeBundle.melt();state.chargeBundle.update(at,size,Math.min(1,elapsed/12d));}
+            if(spell==Spell.LAVA_THROW&&elapsed>=12&&now%3==0)fx(player,MagicNetwork.Effect.ELEMENTAL_ORB,at,at.add(size*.65,0,0),3);
+        } else fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, at, at.add(size, 0, 0), tint);
         if (!startsAsRock && spell!=Spell.SUPER_NOVA) particles(state.level, at, state.chargeBlack, size * .36, 8);
     }
 
@@ -458,7 +460,8 @@ final class ElementalMagic {
         }
         float tint = bolt.spell()==Spell.SUPER_NOVA?(bolt.black()?-4:4):bolt.spell() == Spell.ROCK_THROW ? 1 : bolt.black() ? -2 : bolt.spell() == Spell.LAVA_THROW ? 3 : 2;
         if(bundle!=null){if(impact)bundle.discard();else bundle.update(end,bolt.radius(),1);}
-        else if(bolt.spell()!=Spell.ROCK_THROW)fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, point, point.add(bolt.radius(), 0, 0), tint);
+        if(bolt.spell()==Spell.LAVA_THROW&&!impact)fx(player,MagicNetwork.Effect.ELEMENTAL_ORB,end,end.add(bolt.radius()*.65,0,0),3);
+        else if(bundle==null&&bolt.spell()!=Spell.ROCK_THROW)fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, point, point.add(bolt.radius(), 0, 0), tint);
         if (!impact) return new Bolt(bolt.spell(), end, bolt.velocity(), bolt.black(), bolt.life() - 1,
                 bolt.radius(), bolt.focused(), bolt.sizeScale(), bolt.damageScale(), bolt.awakened(),bolt.contact(),bolt.budget());
         boolean nova = bolt.spell() == Spell.SUPER_NOVA;
@@ -477,7 +480,7 @@ final class ElementalMagic {
                 Spellbook.practice(player, bolt.spell());
             }
         }
-        fx(player, MagicNetwork.Effect.ELEMENTAL_BURST, hitAt, hitAt.add(0, 1, 0), (float) (bolt.black() ? -radius : radius));
+        fx(player, bolt.spell()==Spell.ROCK_THROW?MagicNetwork.Effect.EARTH_BURST:MagicNetwork.Effect.ELEMENTAL_BURST, hitAt, hitAt.add(0, 1, 0), (float) (bolt.spell()!=Spell.ROCK_THROW&&bolt.black() ? -radius : radius));
         if (bolt.spell() == Spell.FIREBALL && bolt.black()) blackField(player, hitAt, 1.5 * bolt.sizeScale(), 120, bolt.damageScale(), budget);
         if (nova && !bolt.focused()) state.blast = new FracturedTerrain.Blast(hitAt, (int) radius);
         if (nova && bolt.awakened()) {
@@ -589,10 +592,21 @@ final class ElementalMagic {
         if (!player.mayBuild() || !player.onGround() || state.lavaFloor != null) return false;
         BlockPos under = player.blockPosition().below();
         int width = EarthBalance.FLOOR_WIDTH.get(), depth = EarthBalance.FLOOR_DEPTH.get();
-        var points = new ArrayList<BlockPos>(width * width * (depth * 2 + 1));
-        for (int x = -width / 2; x < width - width / 2; x++) for (int z = -width / 2; z < width - width / 2; z++)
-            if (Math.abs(x) > 1 || Math.abs(z) > 1)
-                for (int y = -depth; y <= depth; y++) points.add(under.offset(x, y, z));
+        var points = new ArrayList<BlockPos>(width * width);
+        for (int x = -width / 2; x < width - width / 2; x++) for (int z = -width / 2; z < width - width / 2; z++) {
+            if (Math.abs(x)<=1 && Math.abs(z)<=1) continue;
+            // One exposed geological surface per column; never excavate stacked layers.
+            for(int y=depth;y>=-depth;y--){
+                BlockPos p=under.offset(x,y,z);
+                if(!state.level.hasChunkAt(p))break;
+                var ground=state.level.getBlockState(p);var above=state.level.getBlockState(p.above());
+                if(ground.isAir()||!ground.getFluidState().isEmpty())continue;
+                if(EarthMaterials.lavaFloorGround(player,p)&&ground.isCollisionShapeFullBlock(state.level,p)
+                        &&above.getFluidState().isEmpty()&&!above.isCollisionShapeFullBlock(state.level,p.above())){
+                    points.add(p);break;
+                }
+            }
+        }
         if (points.stream().noneMatch(point -> EarthMaterials.lavaFloorGround(player, point)
                 && state.level.mayInteract(player, point) && !CurtainVeils.protectsTerrain(state.level, Vec3.atCenterOf(point)))) return false;
         points.sort(Comparator.comparingInt(point -> (point.getX() - under.getX()) * (point.getX() - under.getX())

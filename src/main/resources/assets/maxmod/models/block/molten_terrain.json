@@ -1,9 +1,4 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "maxmod:block/molten_fissures",
-    "top": "maxmod:block/molten_fissures",
-    "bottom": "maxmod:block/molten_fissures",
-    "particle": "maxmod:block/molten_fissures"
-  }
+  "parent": "minecraft:block/cube_all",
+  "textures": {"all": "minecraft:block/lava_still", "particle": "minecraft:block/lava_still"}
 }

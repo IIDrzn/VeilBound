@@ -83,14 +83,14 @@ public final class FullbringArmorLayer extends RenderLayer<AvatarRenderState, Pl
                 || !MagicClient.mantle(state.id, game.level.getGameTime())) return;
         var model=getParentModel();
         float age=MagicClient.mantleAge(state.id,game.level.getGameTime(),state.partialTick);
-        float chest=progress(age,4,13),limbs=progress(age,8,19),visor=progress(age,17,23);
+        float chest=progress(age,4,12),arms=progress(age,9,17),legs=progress(age,12,21),visor=progress(age,19,24);
         if(age<24)ribbons(stack,collector,model.body,age,state.ageInTicks);
         piece(stack,collector,model.body,pieces.getChild("chest"),light,chest,0,1);
         piece(stack,collector,model.head,pieces.getChild("visor"),light,visor,0,1);
-        arm(stack,collector,model.leftArm,light,limbs);
-        arm(stack,collector,model.rightArm,light,limbs);
-        piece(stack,collector,model.leftLeg,pieces.getChild("leg"),light,limbs,0,1);
-        piece(stack,collector,model.rightLeg,pieces.getChild("leg"),light,limbs,0,1);
+        arm(stack,collector,model.leftArm,light,arms);
+        arm(stack,collector,model.rightArm,light,arms);
+        piece(stack,collector,model.leftLeg,pieces.getChild("leg"),light,legs,0,1);
+        piece(stack,collector,model.rightLeg,pieces.getChild("leg"),light,legs,0,1);
     }
 
     private static float progress(float age,float from,float to){float t=Math.clamp((age-from)/(to-from),0,1);return t*t*(3-2*t);}
@@ -103,7 +103,9 @@ public final class FullbringArmorLayer extends RenderLayer<AvatarRenderState, Pl
     private static void piece(PoseStack stack,SubmitNodeCollector collector,ModelPart anchor,ModelPart part,int light,float growth,float offset,float scaleX){
         if(growth<=0)return;
         stack.pushPose();anchor.translateAndRotate(stack);stack.translate(offset,0,0);
-        stack.scale(scaleX,Math.max(.025f,growth),1);
+        // Grow radially around the limb instead of stretching its length from the joint.
+        float shell=.86f+.14f*growth;
+        stack.scale(scaleX*shell,1,shell);
         collector.submitModelPart(part,stack,SURFACE,light,OverlayTexture.NO_OVERLAY,null);
         stack.popPose();
     }
@@ -114,14 +116,14 @@ public final class FullbringArmorLayer extends RenderLayer<AvatarRenderState, Pl
         SpellGeometry.submit(collector,stack,SpellSurfaces.WHITE.layer,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,time*.02f);
             double open=progress(age,0,8),close=progress(age,9,24);
-            double radius=(.12+.72*open)*(1-.78*close);
+            double radius=(.17+.37*open)*(1-.72*close);
             int alpha=(int)(235*(1-close));
             for(int strip=0;strip<6;strip++){
                 net.minecraft.world.phys.Vec3 l0=null,r0=null;
                 for(int j=0;j<=28;j++){
-                    double u=j/28d,a=strip*Math.TAU/6+u*4.8+age*.15;
+                    double u=j/28d,a=strip*Math.TAU/6+u*3.4+age*.09;
                     double reach=Math.sin(u*Math.PI*.86)*radius;
-                    var point=new net.minecraft.world.phys.Vec3(Math.cos(a)*reach,.26+(u-.5)*1.40*open,-.19+Math.sin(a)*reach);
+                    var point=new net.minecraft.world.phys.Vec3(Math.cos(a)*reach,.37+(u-.5)*.82*open,-.07+Math.sin(a)*reach);
                     var width=new net.minecraft.world.phys.Vec3(-Math.sin(a),.26,Math.cos(a)).normalize().scale(.035+.035*Math.sin(u*Math.PI));
                     var l=point.subtract(width);var r=point.add(width);
                     if(l0!=null){out.vertex(l0,(alpha<<24)|0xb3f5ff);out.vertex(r0,(alpha<<24)|0xffffff);out.vertex(r,(alpha<<24)|0xffffff);out.vertex(l,(alpha<<24)|0x78e1ef);}

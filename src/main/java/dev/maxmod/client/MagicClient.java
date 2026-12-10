@@ -1446,9 +1446,10 @@ public final class MagicClient {
         if (spell == Spell.FULLBRING_MANTLE) {
             if (cast.phase() == MagicNetwork.CastPhase.START) {
                 MANTLES.put(cast.entityId(), now + (self ? duration(spell, Spell.FULLBRING_DURATION) : 12));
-                MANTLE_STARTS.put(cast.entityId(),now);
+                MANTLE_STARTS.putIfAbsent(cast.entityId(),now);
             } else {
                 MANTLES.remove(cast.entityId());
+                MANTLE_STARTS.remove(cast.entityId());
                 if (self) READY_AT[spell.ordinal()] = now + cooldown(spell);
             }
             if (cast.phase() == MagicNetwork.CastPhase.START) POSES.put(cast.entityId(), new Pose(spell, now, cast.phase()));
