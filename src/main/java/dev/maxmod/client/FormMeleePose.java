@@ -34,7 +34,7 @@ public final class FormMeleePose {
         boolean guardian=SpellVisuals.guardianMeleeActive(state.id,now);
         boolean scythe=DivineScytheLayer.active(state.id)&&player.getMainHandItem().isEmpty();
         boolean bankai=BankaiRelicLayer.active(state.id)&&dev.maxmod.BankaiMedallionItem.sustained(player.getMainHandItem());
-        boolean fullbring=FullbringManifestLayer.bladeActive(state.id)&&player.getMainHandItem().isEmpty();
+        boolean fullbring=FullbringManifestLayer.bladeActive(state.id);
         if(!guardian&&!scythe&&!bankai&&!fullbring&&form==null)return;
         // Never replace explicit ability charge/release poses, entry cinematics, or guards.
         if(cast!=null&&!(fullbring&&cast.spell()==Spell.SPIRITUAL_BLADE)&&!(scythe&&cast.spell()==Spell.DIVINE_ENERGY_SCYTHE)

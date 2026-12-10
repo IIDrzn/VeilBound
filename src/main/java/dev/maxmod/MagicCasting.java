@@ -1694,7 +1694,7 @@ final class MagicCasting {
                 if(now>=session.releaseAt){session.pending=null;boolean released=spell==Spell.CROSS_FANG?Fullbring.cross(player):Fullbring.barrage(player);
                     MagicNetwork.effect(player,MagicNetwork.Effect.FULLBRING_CROSS_CHARGE,player.position(),player.position(),0);
                     if(released){recover(player,spell);playPose(player,spell,MagicNetwork.CastPhase.RELEASE);}else playPose(player,spell,MagicNetwork.CastPhase.CANCEL);
-                }else Fullbring.chargeCross(player,spell,elapsed);
+                }else Fullbring.chargeCross(player, spell, elapsed, session.releaseAt - session.startedAt);
             }
             case DRAGON_FIST -> {
                 if (elapsed >= Spell.DRAGON_FIST_WINDUP) {

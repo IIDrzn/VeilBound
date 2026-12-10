@@ -265,3 +265,10 @@ Source correction only; local build and rendered verification not performed.
 - [ ] FB-17 Validate new shader compiles in-game (F3+T), black bodies and red edges readable with shader packs off; no purple flickering or detached wheel charge.
 - [ ] FB-18 Clad stage reveal spreads from main arm through torso and legs; irregular black robe silhouette, white trim, blade tracking, no exposed corners on both skin widths.
 - [ ] FB-19 Cross Fang wheel distinct from six-blade barrage, charge disappears on cancel/release, impact immediately removes traveling mesh; Bringer Light afterimages and ground/aerial flares.
+
+### Fullbring recording follow-up (0.75.31)
+
+- [ ] FB-20 In the Matrix and equipped HUD, inspect the Clad-Type, Spiritual Blade, Bringer Kick, Golden Getsuga, Energy Infusion and Energy Barrage icons. Check that each has its own sprite.
+- [ ] FB-21 In Clad-Type, check the torn silhouette and progressive assembly. Draw Spiritual Blade in each hand setting with empty hands and with an equipped sword. Check hand tracking in first and third person, then activate Energy Infusion in Complete Fullbring and check that the stronger red edge clears on expiry.
+- [ ] FB-22 With a training dummy in daylight, use Cross Fang, Energy Blast and Energy Barrage from several steps away. Check the cross charge and impact, visible spinning blades as the Energy Blast blade count drops, and that the three Barrage projectiles remain individually readable. Hold and release Badge Guard while turning and verify the solid black tsuba clears on release.
+- [ ] FB-23 Use Bringer Light from the ground and in midair. Look for the low ground flare and the vertical aerial flare. Repeat in Complete Fullbring and check the staggered sprint afterimages.

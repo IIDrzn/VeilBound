@@ -2,11 +2,14 @@ package dev.maxmod.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.maxmod.client.FullbringManifestLayer;
 import dev.maxmod.client.ZangetsuWrapLayer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -23,10 +26,11 @@ abstract class ZangetsuHeldHandMixin {
     // This does not touch the inventory, the equipped relic, or the server cast.
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method="submitArmWithItem",
             at=@At("HEAD"),argsOnly=true,ordinal=0)
-    private ItemStack veilBound$hideBankaiFirstPerson(ItemStack item) {
-        var player=Minecraft.getInstance().player;
-        return player!=null&&dev.maxmod.client.BankaiRelicLayer.hideBankaiItem(player.getId(),item)
-                ? ItemStack.EMPTY : item;
+    private ItemStack veilBound$hideManifestedFirstPerson(ItemStack item, AbstractClientPlayer player,
+                                                         float partial, float pitch, InteractionHand hand) {
+        boolean fullbring = hand == InteractionHand.MAIN_HAND && !player.isInvisible() && !player.isUsingItem()
+                && FullbringManifestLayer.replacesHeldItem(player.getId(), item);
+        return fullbring || dev.maxmod.client.BankaiRelicLayer.hideBankaiItem(player.getId(), item) ? ItemStack.EMPTY : item;
     }
 
     @Inject(method = "renderItem", at = @At("HEAD"),cancellable=true)

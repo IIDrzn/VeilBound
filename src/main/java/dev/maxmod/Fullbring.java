@@ -400,11 +400,12 @@ final class Fullbring {
         return false;
     }
 
-    static void chargeCross(ServerPlayer player, Spell spell, int elapsed) {
-        if(elapsed%2!=0)return;
-        Vec3 start=badgeOrigin(player);
-        int windup=spell==Spell.ENERGY_BARRAGE?Spell.ENERGY_BARRAGE_WINDUP:Spell.CROSS_FANG_WINDUP;
-        MagicNetwork.effect(player,MagicNetwork.Effect.FULLBRING_CROSS_CHARGE,start,start.add(player.getLookAngle()),Math.clamp((elapsed+1)/(float)windup,.05f,1));
+    static void chargeCross(ServerPlayer player, Spell spell, int elapsed, long windup) {
+        if (elapsed % 2 != 0) return;
+        Vec3 start = badgeOrigin(player);
+        float progress = Math.clamp((elapsed + 1) / (float) Math.max(1, windup), .05f, 1);
+        MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_CROSS_CHARGE, start,
+                start.add(player.getLookAngle()), spell == Spell.ENERGY_BARRAGE ? -progress : progress);
     }
     static boolean cross(ServerPlayer player){
         return FullbringManifest.form(player)&&FullbringProjectiles.launch(player,Spell.CROSS_FANG,4,1);

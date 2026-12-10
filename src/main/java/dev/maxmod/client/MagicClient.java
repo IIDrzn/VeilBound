@@ -1481,6 +1481,7 @@ public final class MagicClient {
         }
         if ((spell.chargeTicks() > 0 || spell == Spell.GRAN_REY_CERO || spell.kamehameha() || spell.destructoDisc()
                 || spell == Spell.SPECIAL_BEAM_CANNON || spell == Spell.SENBONZAKURA_KAGEYOSHI || spell == Spell.CROSS_FANG
+                || spell == Spell.ENERGY_BARRAGE
                 || spell == Spell.FINAL_EXPLOSION)
                 && (cast.phase() == MagicNetwork.CastPhase.RELEASE || cast.phase() == MagicNetwork.CastPhase.CANCEL
                         || (spell.kamehameha() || spell == Spell.CERO_DOBLE) && cast.phase() == MagicNetwork.CastPhase.CHANNEL))
