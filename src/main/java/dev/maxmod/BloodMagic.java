@@ -473,6 +473,7 @@ final class BloodMagic {
             if ((box.contains(start) || box.clip(start, end).isPresent())
                     && !ExpansionMagic.shielded(level, caster, start, target)
                     && budget.hit((net.minecraft.server.level.ServerLevel) target.level(), target, damage, Spell.BLOOD_BEAM.damage(caster, opening ? 10 : 4, target))) {
+                BloodResonance.mark(caster,target);
                 AccessoryEffects.bloodKill(caster, Spell.BLOOD_BEAM, target);
                 target.push(aim.x * 0.20, 0.05, aim.z * 0.20);
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(caster, Spell.BLOOD_BEAM);
