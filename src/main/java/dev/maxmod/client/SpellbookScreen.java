@@ -686,6 +686,7 @@ final class SpellbookScreen extends MatrixScreen {
         StringBuilder text=new StringBuilder("\nRegistry cooldown: "+String.format(Locale.ROOT,"%.2fs",spell.cooldown/20d));
         text.append("\nMastery-only cooldown: ").append(String.format(Locale.ROOT,"%.2fs",spell.cooldownAt(spell.recoveryRank(uses))/20d));
         text.append("\nMastery credits: ").append(uses);
+        if(spell.meleeCoating())text.append(spell==Spell.EXPLOSIVE_TOUCH?"\nAlternate melee mode replaces the active coating.":"\nMelee coating · replaces other active coatings.");
         if(spell.displayCategory()==Spell.Category.COMBAT)text.append("\nDelivery: ").append(dev.maxmod.CombatClassification.delivery(spell)).append(" · Role: ").append(dev.maxmod.CombatClassification.role(spell));
         for(var req:progress.requirements())text.append("\nRequires ").append(MagicClient.spellName(req.spell()).getString()).append(" · ").append(req.credits()).append(" credits");
         for(var req:progress.alternatives())text.append("\nAlternative: ").append(MagicClient.spellName(req.spell()).getString()).append(" · ").append(req.credits()).append(" credits");

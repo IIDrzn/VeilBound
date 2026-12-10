@@ -59,3 +59,13 @@ No compile or runtime evidence. Full PvP coverage (periodic fields, summons, oth
 
 ## P0 continuation: 43 handler traces and reactive balance fixes
 See [P0_HANDLER_REVIEW.md](P0_HANDLER_REVIEW.md). All 43 previously flagged catalog rows have a representative source trace; Kamui player-return timing, native+proc interactions, unlinked environmental damage and other specialty/variant paths still need detailed review. Reactive Fire activation budgets, 85% Flame Shield mitigation cap, Antithesis direct shared scaling and Infernal variant reservation fix committed in 46223e5. Java compile run 48450004964 SUCCESS; runtime untested. P0 remains open.
+
+## P0 — melee coating exclusivity
+Source commit f3885ec2fa5d2d475590c9dedf0eef8d60858791: added centralized MeleeCoatings selection and Spell.meleeCoating classification. All eight listed activation paths clear conflicting controllers without clearing forms, other active casts, or saved Explosive Touch item marks. Divergent Fist cancellation uses its existing pending-impact cleanup; Cleave cancellation does not clear curse takeover state; Air Fist and Lightning Fist use existing dismissal paths; gravity clears only unspent armed effects and its heavy toggle; Explosive Touch clears only unspent melee arm. This deliberately includes armed melee-contact abilities as well as persistent coatings. Black Flash passive and unique form bonuses remain independent. No registry IDs or network protocol changes. 
+
+Acceptance (all NOT TESTED):
+- Activate each of the four primary coatings in both directions against each other; only most recently activated coating contributes damage, knockback, lightning or VFX.
+- Switch while a Divergent Fist delayed impact is pending; it is cancelled and not revived by reselecting.
+- Test Cursed Fist/Heian Cleave, both directions, with Heian remaining active; repeat with other form bonuses.
+- Switch to/from Increase Gravity, Reverse Gravity, Planetary Ball and alternate Explosive Touch; only one armed or persistent contact effect can trigger on a native hit. Prior landed effects follow their own lifecycle.
+- Verify failed casts, on-cooldown switches, dismissal, preset changes, death and relog; no restoration/refund, no unrelated toggle cancellation. Check normal Explosive Touch item mark, passive Black Flash and dedicated cast attacks remain independent.
