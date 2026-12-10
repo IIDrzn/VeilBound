@@ -60,6 +60,20 @@ abstract class GuardHandMixin {
             pose.mulPose(Axis.ZP.rotationDegrees(side*(20-88*cut)*release));
             pose.mulPose(Axis.XP.rotationDegrees((-8-20*cut)*release));
         }
+        if(hand==InteractionHand.MAIN_HAND&&bloodEdge!=null&&bloodEdge.spell()==dev.maxmod.Spell.CROSS_FANG
+                &&!player.isUsingItem()&&!player.isPassenger()&&!player.isFallFlying()){
+            float age=player.level().getGameTime()-bloodEdge.start()+partial;
+            boolean released=bloodEdge.phase()==dev.maxmod.MagicNetwork.CastPhase.RELEASE;
+            float first=Math.clamp((age-(dev.maxmod.Spell.CROSS_FANG_WINDUP-12))/6f,0,1);
+            float second=Math.clamp((age-(dev.maxmod.Spell.CROSS_FANG_WINDUP-6))/6f,0,1);
+            first=first*first*(3-2*first);second=second*second*(3-2*second);
+            float w=released?Math.clamp(1-age/10f,0,1):1;
+            float diagonal=released?-1: -1+2*first-2*second;
+            float side=arm==HumanoidArm.RIGHT?1:-1;
+            pose.translate(side*.35*diagonal*w,-.26*diagonal*w,-.10*w);
+            pose.mulPose(Axis.ZP.rotationDegrees(side*49*diagonal*w));
+            pose.mulPose(Axis.YP.rotationDegrees(side*18*diagonal*w));
+        }
         if(item.isEmpty()&&player.getMainHandItem().isEmpty()&&player.getOffhandItem().isEmpty()
                 &&!player.isUsingItem()&&!player.isFallFlying()&&!player.isPassenger()
                 &&MagicClient.clashPose(player.getId())==null&&MagicClient.pose(player.getId())==null

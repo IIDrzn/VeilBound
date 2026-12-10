@@ -111,7 +111,7 @@ public final class FullbringArmorLayer extends RenderLayer<AvatarRenderState, Pl
     private static void ribbons(PoseStack stack,SubmitNodeCollector collector,ModelPart body,float age,float time){
         stack.pushPose();body.translateAndRotate(stack);
         // White ribbons unfurl from the front of the chest, then close around the avatar.
-        SpellGeometry.submit(collector,stack,SpellSurfaces.CURSE.layer,(pose,vertices)->{
+        SpellGeometry.submit(collector,stack,SpellSurfaces.WHITE.layer,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,time*.02f);
             double open=progress(age,0,8),close=progress(age,9,24);
             double radius=(.12+.72*open)*(1-.78*close);
@@ -123,7 +123,7 @@ public final class FullbringArmorLayer extends RenderLayer<AvatarRenderState, Pl
                     double reach=Math.sin(u*Math.PI*.86)*radius;
                     var point=new net.minecraft.world.phys.Vec3(Math.cos(a)*reach,.26+(u-.5)*1.40*open,-.19+Math.sin(a)*reach);
                     var width=new net.minecraft.world.phys.Vec3(-Math.sin(a),.26,Math.cos(a)).normalize().scale(.035+.035*Math.sin(u*Math.PI));
-                    var l=point.subtract(width),r=point.add(width);
+                    var l=point.subtract(width);var r=point.add(width);
                     if(l0!=null){out.vertex(l0,(alpha<<24)|0xb3f5ff);out.vertex(r0,(alpha<<24)|0xffffff);out.vertex(r,(alpha<<24)|0xffffff);out.vertex(l,(alpha<<24)|0x78e1ef);}
                     l0=l;r0=r;
                 }

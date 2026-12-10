@@ -367,6 +367,7 @@ final class Fullbring {
     static boolean cross(ServerPlayer player) {
         if (!active(player) || !hasSword(player)) return false;
         if (!slash(player, Spell.CROSS_FANG, 28)) return false;
+        // Mantle recovery is tied to the successful Cross Fang submission.
         endMantle(player);
         return true;
     }
