@@ -24,3 +24,5 @@ Implement coherent systems end-to-end, then tune. Maintain atomic requirements, 
 
 ## Open work
 Universal cast-budget coverage, remaining special form timing and recovery persistence, full damage and dimension audit, compilation and runtime verification remain outstanding. Shared reaction-chain PvP scaling, stage previews, appendage timing and gear recovery have source implementations; runtime validation is outstanding. Live form profile synchronization, Orbit Blue/Hamon activation budgets and targeted legacy config annotations are source-implemented; see the implementation ledger for caveats. Combat delivery/role filters and conventional timing defaults are source-implemented; see docs/BALANCE_OVERHAUL_STATUS.md for implementation evidence and acceptance tests.
+
+P0 implementation note: registry identity and form-point invariants checked; compilation is now tracked by branch-only CI. Treat the registry export as nominal metadata, not runtime proof. Delayed and environmental damage exceptions, unique form mechanics and per-technique acceptance require the implementation ledger and explicit evidence.
