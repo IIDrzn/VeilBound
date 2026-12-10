@@ -2144,10 +2144,13 @@ public final class SpellVisuals {
             }
             case CRIMSON_RESTRAINT -> {
                 // Open, three-dimensional magic loops originate on one side and converge.
-                double h=start.distanceTo(end),q=Math.clamp(time/8,0,1),tight=q*q*(3-2*q);
+                double h=start.distanceTo(end),q=Math.clamp((time-3)/5,0,1),tight=q*q*(3-2*q);
                 double r=Math.max(.21,visual.scale()*.61);
                 for(int band=0;band<6;band++){
-                    double phase=band*2.399963,tilt=(band%2==0?1:-1)*(.16+band%3*.055);
+                    double phase=band*.13,tilt=(band%2==0?1:-1)*(.16+band%3*.055);
+                    double spread=Math.clamp((time-band*.23)/2.5,0,1);
+                    spread=spread*spread*(3-2*spread);
+                    if(spread<=0)continue;
                     double base=.25+band*.105;
                     Vec3[] previous=null;
                     int steps=48;
@@ -2157,8 +2160,11 @@ public final class SpellVisuals {
                         double expansion=1+(1-tight)*(.9+.42*Math.sin(Math.PI*u));
                         double rr=r*expansion*(1+(square-1)*tight*.65);
                         Vec3 radial=new Vec3(dx,0,dz);
-                        Vec3 center=start.add(dx*rr+(1-tight)*r*.42,h*(base+tilt*Math.sin(a)*(1.6-.6*tight)),dz*rr);
-                        double w=Math.max(.034,Math.min(.10,h*.041))*(.8+.2*Math.sin(a*3+phase));
+                        Vec3 loop=start.add(dx*rr+(1-tight)*r*.42,h*(base+tilt*Math.sin(a)*(1.6-.6*tight)),dz*rr);
+                        // The first frames fan out from a common side anchor before the wraps close.
+                        Vec3 seed=start.add(r*.95,h*.53,0);
+                        Vec3 center=seed.lerp(loop,spread);
+                        double w=Math.max(.034,Math.min(.10,h*.041))*(.8+.2*Math.sin(a*3+phase))*Math.max(.18,spread);
                         Vec3 wide=new Vec3(-dx*tilt*Math.cos(a),1,-dz*tilt*Math.cos(a)).normalize();
                         Vec3[] ring=new Vec3[8];
                         for(int k=0;k<8;k++){double angle=k*Math.TAU/8;ring[k]=center.add(radial.scale(Math.cos(angle)*w*.52)).add(wide.scale(Math.sin(angle)*w));}
