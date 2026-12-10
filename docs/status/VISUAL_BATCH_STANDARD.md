@@ -155,3 +155,8 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 ## Blocking movement slowdown — runtime acceptance
 - [ ] Hold the dedicated block key: normal locomotion is 50% of its otherwise applicable movement speed; repeated guard refreshes do not stack the penalty.
 - [ ] Release, dodge, guard break, stun, item use, death, dimension change and relog: guard speed modifier clears; other movement modifiers remain intact. Test transformed and untransformed players and multiplayer synchronization.
+
+## Zoltraak — ritual-circle beam presentation
+- [ ] Cast once in first and third person and observe from another client: exactly one stationary blue-white rune circle, normal aligned to cast direction, beam visibly connected to its central aperture and no rings along its flight.
+- [ ] Check horizontal, steep upward/downward and point-blank casts; the beam stops at the existing collision endpoint and does not extend through walls or shields. No changes to damage, cooldown, speed, mastery or hit width; Ice-Make Lance unchanged.
+- [ ] Check circle legibility in daylight/darkness, animation and fade, end-on beam appearance, concurrent multiplayer casts, and performance. Source implementation is not rendered verification.
