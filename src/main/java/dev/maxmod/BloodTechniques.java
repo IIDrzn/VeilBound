@@ -23,7 +23,7 @@ final class BloodTechniques {
 
     static boolean usesBloodRanks(Spell spell) {
         return switch (spell) {
-            case BLOOD_TENDRILS, BLOOD_BEAM, CRIMSON_EDGE, CRIMSON_BINDING, SLICING_EXORCISM, CRIMSON_BLOOM -> true;
+            case BLOOD_TENDRILS, BLOOD_BEAM, CRIMSON_EDGE, CRIMSON_BINDING, SLICING_EXORCISM, CRIMSON_BLOOM, HARDENED_BLOOD, BLOOD_RETURN -> true;
             default -> false;
         };
     }
@@ -108,6 +108,7 @@ final class BloodTechniques {
     }
 
     static void tick(ServerPlayer caster) {
+        BloodResonance.tick(caster);
         if (Fullbring.sealed(caster) || !caster.isAlive() || caster.isSpectator()) {
             clear(caster);
             return;
@@ -243,6 +244,7 @@ final class BloodTechniques {
     }
 
     static void clear(ServerPlayer player) {
+        BloodResonance.clear(player);
         interrupt(player);
         BINDINGS.remove(player);
     }
