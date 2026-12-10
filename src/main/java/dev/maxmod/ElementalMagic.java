@@ -42,6 +42,10 @@ final class ElementalMagic {
         final java.util.ArrayDeque<FlameBlade> blades = new java.util.ArrayDeque<>();
         final Map<Integer, Long> swept = new HashMap<>();
         Spell charging;
+        EarthBundle chargeBundle;
+        final Map<PvPBalance.Cast,EarthBundle> rockBundles=new java.util.IdentityHashMap<>();
+        void discardCharge(){if(chargeBundle!=null)chargeBundle.discard();chargeBundle=null;}
+        void discardBundles(){discardCharge();rockBundles.values().forEach(EarthBundle::discard);rockBundles.clear();}
         long chargeStart;
         boolean chargeBlack;
         FireProgression.Cast chargeFire = FireProgression.Cast.NORMAL;
@@ -97,6 +101,7 @@ final class ElementalMagic {
     private static State state(ServerPlayer player) {
         var current = STATES.get(player);
         if (current == null || current.level != player.level()) {
+            if(current!=null)current.discardBundles();
             current = new State(player.level());
             STATES.put(player, current);
         }
@@ -130,13 +135,16 @@ final class ElementalMagic {
                 MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.CANCEL);
                 return true;
             }
+            if(spell==Spell.ROCK_THROW){if(state.chargeBundle==null||!state.chargeBundle.matches(material)){state.discardCharge();state.chargeBundle=new EarthBundle(player,material);}state.chargeBundle.update(start,radius,1);}
             material.consume(player);
             MagicCasting.recover(player, spell);
         }
+        var castBudget=new PvPBalance.Cast(spell);
         state.bolts.add(new Bolt(spell, start, direction.scale((spell == Spell.SUPER_NOVA ? 1.05 : focused ? 2.3 : 1.7) * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.PROJECTILE_SPEED)),
                 state.chargeBlack, AccessoryRolls.projectileLife(player, 42), radius, focused, state.chargeScale,
                 state.chargeFire.damageMultiplier() * state.chargeFire.scale(), state.chargeFire.awakened(),
-                CombatInteractions.budget(player,spell,(spell==Spell.SUPER_NOVA?21:7)*state.chargeFire.damageMultiplier()*state.chargeFire.scale()),new PvPBalance.Cast(spell)));
+                CombatInteractions.budget(player,spell,(spell==Spell.SUPER_NOVA?21:7)*state.chargeFire.damageMultiplier()*state.chargeFire.scale()),castBudget));
+        if(state.chargeBundle!=null){state.rockBundles.put(castBudget,state.chargeBundle);state.chargeBundle=null;}
         state.charging = null;
         if (spell == Spell.SUPER_NOVA) MagicCasting.finishFireCast(player, spell, state.chargeFire);
         MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.RELEASE);
@@ -191,6 +199,7 @@ final class ElementalMagic {
             }
             case ROCK_THROW, LAVA_THROW, SUPER_NOVA -> {
                 if (state.charging != null || state.bolts.size() >= 2) yield false;
+                if(spell==Spell.ROCK_THROW){var supply=EarthMaterials.prepare(player,spell);if(supply==null)yield false;state.discardCharge();state.chargeBundle=new EarthBundle(player,supply);}
                 state.charging = spell;
                 state.chargeStart = now;
                 state.chargeBlack = fire.black();
@@ -318,11 +327,13 @@ final class ElementalMagic {
         var state = STATES.get(player);
         if (state == null) return;
         if (state.level != player.level() || !player.isAlive() || Fullbring.sealed(player)) {
-            STATES.remove(player);
+            clear(player);
             return;
         }
         long now = state.level.getGameTime();
         if (state.charging != null) chargeTick(player, state, now);
+        else state.discardCharge();
+        state.rockBundles.entrySet().removeIf(e->{if(state.bolts.stream().anyMatch(b->b.budget()==e.getKey()))return false;e.getValue().discard();return true;});
         if (state.speed > now) {
             Vec3 at = player.position().add(0, .12, 0);
             Vec3 movement = player.position().subtract(player.oldPosition());
@@ -386,13 +397,14 @@ final class ElementalMagic {
             state.charging = null;
             return;
         }
-        if (now % 3 != 0) return;
+        if (now % 3 != 0 && state.charging!=Spell.ROCK_THROW) return;
         var spell = state.charging;
         double size = size(spell, Math.round(elapsed * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.CASTING_SPEED))) * state.chargeScale;
         Vec3 at = focus(player, spell, size);
         boolean startsAsRock = spell == Spell.ROCK_THROW || spell == Spell.LAVA_THROW && elapsed < 12;
         float tint = spell==Spell.SUPER_NOVA?(state.chargeBlack?-4:4):startsAsRock ? 1 : state.chargeBlack ? -2 : spell == Spell.LAVA_THROW ? 3 : 2;
-        fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, at, at.add(size, 0, 0), tint);
+        if(spell==Spell.ROCK_THROW){if(state.chargeBundle!=null)state.chargeBundle.update(at,size,Math.min(1,elapsed/12d));}
+        else fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, at, at.add(size, 0, 0), tint);
         if (!startsAsRock && spell!=Spell.SUPER_NOVA) particles(state.level, at, state.chargeBlack, size * .36, 8);
     }
 
@@ -426,8 +438,9 @@ final class ElementalMagic {
         state.bolts.replaceAll(bolt->advance(p,state,bolt));state.bolts.removeIf(java.util.Objects::isNull);
     }}
     private static Bolt advance(ServerPlayer player, State state, Bolt bolt) {
-        if(bolt.contact()!=null&&bolt.contact().cancelled)return null;
-        if(bolt.contact()!=null&&bolt.contact().held)return bolt;
+        EarthBundle bundle=state.rockBundles.get(bolt.budget());
+        if(bolt.contact()!=null&&bolt.contact().cancelled){if(bundle!=null)bundle.discard();return null;}
+        if(bolt.contact()!=null&&bolt.contact().held){if(bundle!=null)bundle.update(bolt.point(),bolt.radius(),1);return bolt;}
         Vec3 point = bolt.point(), goal = point.add(bolt.velocity());
         if (!state.level.hasChunkAt(BlockPos.containing(goal))) return null;
         Vec3 end = AdvancedMagic.traceAttack(player, point, goal);
@@ -442,7 +455,8 @@ final class ElementalMagic {
             break;
         }
         float tint = bolt.spell()==Spell.SUPER_NOVA?(bolt.black()?-4:4):bolt.spell() == Spell.ROCK_THROW ? 1 : bolt.black() ? -2 : bolt.spell() == Spell.LAVA_THROW ? 3 : 2;
-        fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, point, point.add(bolt.radius(), 0, 0), tint);
+        if(bundle!=null){if(impact)bundle.discard();else bundle.update(end,bolt.radius(),1);}
+        else if(bolt.spell()!=Spell.ROCK_THROW)fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, point, point.add(bolt.radius(), 0, 0), tint);
         if (!impact) return new Bolt(bolt.spell(), end, bolt.velocity(), bolt.black(), bolt.life() - 1,
                 bolt.radius(), bolt.focused(), bolt.sizeScale(), bolt.damageScale(), bolt.awakened(),bolt.contact(),bolt.budget());
         boolean nova = bolt.spell() == Spell.SUPER_NOVA;
@@ -916,7 +930,7 @@ final class ElementalMagic {
         return false;
     }
 
-    static void clear(ServerPlayer player) { STATES.remove(player); }
+    static void clear(ServerPlayer player) { var state=STATES.remove(player);if(state!=null)state.discardBundles(); }
 
     static void prune(ServerPlayer player) {
         var state = STATES.get(player);

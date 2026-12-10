@@ -36,6 +36,7 @@ final class TerrainDebris {
         var data = block.getPersistentData().getCompoundOrEmpty(TAG);
         if (level.getGameTime() >= data.getLongOr("until", 0)) {
             block.discard();
+        } else if(data.getBooleanOr("bundle",false)) { return;
         } else if (data.contains("x")) {
             Vec3 destination = new Vec3(data.getDoubleOr("x", 0), data.getDoubleOr("y", 0), data.getDoubleOr("z", 0));
             block.setPos(block.position().lerp(destination, .19));

@@ -16,7 +16,8 @@ final class EarthMaterials {
 
     private EarthMaterials() {}
 
-    record Supply(Item item, int cost) {
+    record Supply(Item item, int cost, net.minecraft.world.level.block.state.BlockState material, BlockPos origin) {
+        Supply(Item item,int cost){this(item,cost,item instanceof BlockItem b?b.getBlock().defaultBlockState():null,null);}
         static final Supply FREE = new Supply(null, 0);
 
         void consume(ServerPlayer player) {
@@ -111,16 +112,16 @@ final class EarthMaterials {
             case LAVA_CARVE -> EarthBalance.LAVA_CARVE_COST.get();
             default -> 0;
         };
-        if (cost == 0 || player.isCreative()) return Supply.FREE;
+        if (cost == 0) return Supply.FREE;
         var level = player.level();
         var origin = player.blockPosition();
         int radius = EarthBalance.SOURCE_RADIUS.get();
         var eye = player.getEyePosition();
         var hit = AdvancedMagic.traceBlock(player, eye, eye.add(player.getLookAngle().scale(6)));
-        if (hit.getType() == HitResult.Type.BLOCK && valid(player, hit.getBlockPos()) || valid(player, origin.below()))
-            return Supply.FREE;
-        for (var pos : BlockPos.betweenClosed(origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius))) {
-            if (pos.distSqr(origin) <= radius * radius && valid(player, pos)) return Supply.FREE;
+        if(hit.getType()==HitResult.Type.BLOCK&&valid(player,hit.getBlockPos()))return nearby(player,hit.getBlockPos());
+        if(valid(player,origin.below()))return nearby(player,origin.below());
+        for(var pos:BlockPos.betweenClosed(origin.offset(-radius,-radius,-radius),origin.offset(radius,radius,radius))){
+            if(pos.distSqr(origin)<=radius*radius&&valid(player,pos))return nearby(player,pos.immutable());
         }
         var inventory = player.getInventory();
         cost = Math.max(1, (cost * (10 - WaterProgression.rank(player, Spell.GEOLOGICAL_AFFINITY)) + 9) / 10);
@@ -129,11 +130,14 @@ final class EarthMaterials {
             var stack = inventory.getItem(slot);
             if (stack.getItem() instanceof BlockItem block && block.getBlock().defaultBlockState().is(GEOLOGICAL)
                     && counts.merge(stack.getItem(), stack.getCount(), Integer::sum) >= cost)
-                return new Supply(stack.getItem(), cost);
+                return new Supply(stack.getItem(), player.isCreative()?0:cost);
         }
+        if(player.isCreative())return new Supply(null,0,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),null);
         player.sendSystemMessage(Component.literal("Requires nearby geological material or " + cost + " matching Earth block(s)."), true);
         return null;
     }
+
+    private static Supply nearby(ServerPlayer player,BlockPos pos){return new Supply(null,0,player.level().getBlockState(pos),pos.immutable());}
 
     static boolean valid(ServerPlayer player, BlockPos pos) {
         return player.level().hasChunkAt(pos) && player.level().getBlockState(pos).is(GEOLOGICAL);

@@ -20,6 +20,7 @@
     "WindKnockbackMixin",
     "WindSilenceMixin",
     "BlockDisplayAccess",
+    "DisplayTransformAccess",
     "BetterCombatDualWieldMixin",
     "BetterCombatFormProfileMixin",
     "MagicSmithingMixin",
