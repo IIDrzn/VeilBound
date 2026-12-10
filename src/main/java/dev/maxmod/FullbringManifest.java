@@ -57,6 +57,7 @@ final class FullbringManifest {
         if(e.getInflictedDamage()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)||!e.getSource().is(DamageTypes.PLAYER_ATTACK)||!blade(p))return;
         State s=state(p);long now=p.level().getGameTime();if(now-s.lastHit<4)return;s.lastHit=now;
         MagicNetwork.effect(p,MagicNetwork.Effect.FULLBRING_BLADE_EDGE,Fullbring.badgeOrigin(p),e.getEntity().getBoundingBox().getCenter(),s.infusionUntil>now?1:.5f);
+        MagicCasting.playPose(p,Spell.SPIRITUAL_BLADE,(now%2==0)?MagicNetwork.CastPhase.START:MagicNetwork.CastPhase.RELEASE);
         if(e.getEntity() instanceof Enemy){Spellbook.practice(p,Spell.SPIRITUAL_BLADE);Spellbook.practice(p,clad(p)?Spell.FULLBRING_CLAD:Spell.FULLBRING_MANTLE);if(s.infusionUntil>now)Spellbook.practice(p,Spell.ENERGY_INFUSION);}
     }
 }

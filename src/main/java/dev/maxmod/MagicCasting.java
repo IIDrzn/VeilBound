@@ -1111,6 +1111,7 @@ final class MagicCasting {
         if(BloodTechniques.edgePending(player))BloodTechniques.interrupt(player);
         Session session = SESSIONS.get(player);
         if (session == null || session.pending == null) return;
+        if(session.pending==Spell.CROSS_FANG||session.pending==Spell.ENERGY_BARRAGE)MagicNetwork.effect(player,MagicNetwork.Effect.FULLBRING_CROSS_CHARGE,player.position(),player.position(),0);
         if (session.pending == Spell.BLOOD_BEAM) stopBeam(player, session, player.level().getGameTime());
         else playPose(player, session.pending, MagicNetwork.CastPhase.CANCEL);
         if (session.pending == Spell.CERO_DOBLE) session.dobleHits = null;
@@ -1691,6 +1692,7 @@ final class MagicCasting {
                 Spell spell=session.pending;
                 if((spell==Spell.CROSS_FANG?!FullbringManifest.form(player):!Fullbring.active(player))||!Spellbook.equipped(player,spell)){interruptCast(player);return;}
                 if(now>=session.releaseAt){session.pending=null;boolean released=spell==Spell.CROSS_FANG?Fullbring.cross(player):Fullbring.barrage(player);
+                    MagicNetwork.effect(player,MagicNetwork.Effect.FULLBRING_CROSS_CHARGE,player.position(),player.position(),0);
                     if(released){recover(player,spell);playPose(player,spell,MagicNetwork.CastPhase.RELEASE);}else playPose(player,spell,MagicNetwork.CastPhase.CANCEL);
                 }else Fullbring.chargeCross(player,spell,elapsed);
             }

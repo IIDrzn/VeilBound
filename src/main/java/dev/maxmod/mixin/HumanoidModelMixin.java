@@ -118,7 +118,7 @@ abstract class HumanoidModelMixin {
             case FULLBRING_CLAD -> 26;
             case BRINGER_KICK -> 16;
             case FULLBRING_GETSUGA -> 20;
-            case CROSS_FANG -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CROSS_FANG_WINDUP + 8 : 14;
+            case CROSS_FANG, ENERGY_BARRAGE -> 16;
             case FINAL_EXPLOSION -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.FINAL_EXPLOSION_WINDUP + 5 : 24;
             case CHIDORI -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CHIDORI_WINDUP + 8 : 15;
             case RAIGO -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.RAIGO_WINDUP + 1 : 16;
@@ -458,22 +458,19 @@ abstract class HumanoidModelMixin {
                 head.xRot += weight * (.13f * (1 - reveal) - .11f * brace);
                 body.xRot += weight * .12f * brace;
             }
-            case CROSS_FANG -> {
+            case CROSS_FANG, ENERGY_BARRAGE -> {
                 boolean release=pose.phase()==MagicNetwork.CastPhase.RELEASE;
-                float cut=Mth.clamp((elapsed-(Spell.CROSS_FANG_WINDUP-12))/6,0,1);
-                float returnCut=Mth.clamp((elapsed-(Spell.CROSS_FANG_WINDUP-6))/6,0,1);
-                cut=cut*cut*(3-2*cut);returnCut=returnCut*returnCut*(3-2*returnCut);
-                // Two opposed diagonal sweeps; the second ends at the actual release.
-                float follow=Mth.clamp(elapsed/10f,0,1);follow=follow*follow*(3-2*follow);
-                float roll=release?Mth.lerp(follow,-1.10f,-.35f):Mth.lerp(returnCut,Mth.lerp(cut,-1.06f,1.22f),-1.10f);
-                main.xRot=Mth.lerp(blend,main.xRot,release?Mth.lerp(follow,-1.18f,-.35f):-1.36f+.18f*cut);
-                main.yRot=Mth.lerp(blend,main.yRot,sign*(release?-.35f:.35f-.70f*returnCut));
-                main.zRot=Mth.lerp(blend,main.zRot,sign*roll);
-                off.xRot=Mth.lerp(blend,off.xRot,-.62f);
-                body.yRot=Mth.lerp(blend,body.yRot,sign*(release?.32f:-.28f+.56f*cut-.56f*returnCut));
+                float follow=Mth.clamp(elapsed/12f,0,1);follow=follow*follow*(3-2*follow);
+                float wind=Mth.clamp(elapsed/8f,0,1);
+                main.xRot=Mth.lerp(blend,main.xRot,release?Mth.lerp(follow,-1.48f,-.35f):Mth.lerp(wind,-.55f,-2.45f));
+                main.yRot=Mth.lerp(blend,main.yRot,sign*(release?Mth.lerp(follow,-.95f,-.15f):.72f));
+                main.zRot=Mth.lerp(blend,main.zRot,sign*(release?Mth.lerp(follow,-1.12f,-.18f):.72f));
+                off.xRot=Mth.lerp(blend,off.xRot,release?-.68f:-1.10f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(release?Mth.lerp(follow,.52f,0):-.45f*wind));
+                body.xRot+=blend*(release?.18f*(1-follow):-.09f*wind);
             }
             case CRESCENT_FANG -> {
-                float sweep=Mth.clamp(elapsed/8f,0,1);sweep=sweep*sweep*(3-2*sweep);
+                float sweep=charging?0:Mth.clamp(elapsed/8f,0,1);sweep=sweep*sweep*(3-2*sweep);
                 main.xRot=Mth.lerp(blend,main.xRot,Mth.lerp(sweep,-1.65f,-.55f));
                 main.yRot=Mth.lerp(blend,main.yRot,sign*Mth.lerp(sweep,.50f,-.58f));
                 main.zRot=Mth.lerp(blend,main.zRot,sign*Mth.lerp(sweep,.60f,-.45f));

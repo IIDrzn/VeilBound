@@ -61,7 +61,7 @@ final class CombatControls {
         else speed.removeModifier(GUARD_SPEED.id());
     }
     private static void publish(ServerPlayer p,State s,boolean raised){
-        if(!raised&&s.badgeGuard){s.badgeGuard=false;MagicCasting.recover(p,Spell.BADGE_GUARD);}
+        if(!raised&&s.badgeGuard){s.badgeGuard=false;MagicCasting.recover(p,Spell.BADGE_GUARD);MagicNetwork.effect(p,MagicNetwork.Effect.FULLBRING_GUARD,p.position(),p.position(),0);}
         if(raised!=s.guardPublished)guardMovement(p,raised);
         s.guardPublished=raised;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.GuardState(p.getId(),

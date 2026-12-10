@@ -156,6 +156,9 @@ public final class MagicClient {
                 case DECAY_GRASP -> 31;
                 case BLOOD_BEAM -> Spell.BLOOD_BEAM_WINDUP + 8;
                 case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
+                case FULLBRING_CLAD -> 30;
+                case CROSS_FANG, ENERGY_BARRAGE -> 16;
+                case SPIRITUAL_BLADE -> 12;
                 case MUGETSU -> switch (phase) {
                     case DANGAI_RISE -> Spell.DANGAI_AWAKEN_TICKS;
                     case DANGAI_PREVIEW -> 100;

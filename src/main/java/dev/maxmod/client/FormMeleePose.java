@@ -34,9 +34,10 @@ public final class FormMeleePose {
         boolean guardian=SpellVisuals.guardianMeleeActive(state.id,now);
         boolean scythe=DivineScytheLayer.active(state.id)&&player.getMainHandItem().isEmpty();
         boolean bankai=BankaiRelicLayer.active(state.id)&&dev.maxmod.BankaiMedallionItem.sustained(player.getMainHandItem());
-        if(!guardian&&!scythe&&!bankai&&form==null)return;
+        boolean fullbring=FullbringManifestLayer.bladeActive(state.id)&&player.getMainHandItem().isEmpty();
+        if(!guardian&&!scythe&&!bankai&&!fullbring&&form==null)return;
         // Never replace explicit ability charge/release poses, entry cinematics, or guards.
-        if(cast!=null&&!(scythe&&cast.spell()==Spell.DIVINE_ENERGY_SCYTHE)
+        if(cast!=null&&!(fullbring&&cast.spell()==Spell.SPIRITUAL_BLADE)&&!(scythe&&cast.spell()==Spell.DIVINE_ENERGY_SCYTHE)
             &&!(guardian&&cast.spell()==Spell.SUSANO_FORM&&(cast.phase()==MagicNetwork.CastPhase.RELEASE||cast.phase()==MagicNetwork.CastPhase.SLAM)))return;
         ModelPart main=player.getMainArm()==HumanoidArm.RIGHT?model.rightArm:model.leftArm;
         ModelPart off=main==model.rightArm?model.leftArm:model.rightArm;
@@ -65,6 +66,9 @@ public final class FormMeleePose {
             if(slam&&player.onGround()){model.rightLeg.xRot-=.12f*effort;model.leftLeg.xRot-=.12f*effort;}
         }else if(scythe){
             scythe(player,cast,now,partial,model.body,model.head,main,off,sign);
+        }else if(fullbring){
+            if(cast==null){main.xRot=main.xRot*.52f-.38f;main.zRot=sign*.25f;main.yRot=sign*.18f;}
+            else {float t=smooth((now-cast.start()+partial)/11f);float dir=cast.phase()==MagicNetwork.CastPhase.RELEASE?-sign:sign;float hit=pulse((now-cast.start()+partial),11);main.xRot=-.45f-1.27f*hit;main.yRot=dir*(1-2*t)*.9f;main.zRot=dir*(.7f-1.35f*t);model.body.yRot=-dir*.38f*(1-2*t)*hit;off.xRot=-.28f-.42f*hit;}
         }else if(bankai){
             int mode=BankaiRelicLayer.meleeMode(state.id);
             if(mode==3||mode==5)return; // existing Raikoben hand aiming owns these modes

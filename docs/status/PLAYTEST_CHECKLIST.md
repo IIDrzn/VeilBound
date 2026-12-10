@@ -261,3 +261,7 @@ Source correction only; local build and rendered verification not performed.
 - [ ] FB-14 Badge Guard, Energy Blast and Clad activation with empty hands or normal equipment, no badge item in hand; locked and sealed players remain denied.
 - [ ] FB-15 Bringer Light ground/air and pursuit use independent new green path; cooldown unchanged. Check existing mantle summon and armor unchanged.
 - [ ] FB-16 Cross Fang and spinning projectiles, charge/impact and ragged Clad rendering need runtime visual review; source changes not visual acceptance.
+
+- [ ] FB-17 Validate new shader compiles in-game (F3+T), black bodies and red edges readable with shader packs off; no purple flickering or detached wheel charge.
+- [ ] FB-18 Clad stage reveal spreads from main arm through torso and legs; irregular black robe silhouette, white trim, blade tracking, no exposed corners on both skin widths.
+- [ ] FB-19 Cross Fang wheel distinct from six-blade barrage, charge disappears on cancel/release, impact immediately removes traveling mesh; Bringer Light afterimages and ground/aerial flares.
