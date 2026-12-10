@@ -1836,7 +1836,7 @@ public final class MagicClient {
                 case B -> Spell.FLASH_STEP;
                 case A -> Spell.CERO;
                 case S -> Spell.SPIRIT_BALL;
-                case SS -> Spell.FINAL_EXPLOSION;
+                case SS, SSS -> Spell.FINAL_EXPLOSION;
             };
             return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(icon.id + "_spell")));
         }
