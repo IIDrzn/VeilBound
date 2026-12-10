@@ -298,7 +298,8 @@ public final class MagicNetwork {
     }
 
     private static void sendEffect(ServerLevel level, Visual visual) {
-        if (visual.source() >= 0 && level.getEntity(visual.source()) instanceof ServerPlayer player) SpellReplay.note(player, visual);
+        if (visual.source() >= 0 && !(visual.effect()==Effect.BLOOD_RESONANCE&&visual.scale()>=0)
+                && level.getEntity(visual.source()) instanceof ServerPlayer player) SpellReplay.note(player, visual);
         Vec3 middle = visual.start().lerp(visual.end(), 0.5);
         PacketDistributor.sendToPlayersNear(level, null, middle.x, middle.y, middle.z, 96,
                 visual);
