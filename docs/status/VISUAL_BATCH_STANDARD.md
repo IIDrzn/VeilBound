@@ -151,3 +151,7 @@ Next batch: ordinary Ki five-profile visual parity and remaining major forms; co
 - [ ] Strafe, move close and Flash Step/Sonido/Bringer Light around target: rapid rotation catches up without oscillation; check first/third person, crossing ±180°, lock loss and rotated gravity.
 - [ ] Block animation: raise both arms unarmed, held weapon guard, left/right-handed, first/third person; natural entry/exit, stable on refresh, walking allowed; does not obscure center excessively.
 - [ ] Remote observer sees pose and late tracking; release, dodge, item use, death, dimension/focus change clear guard. Check tendril, shield, ability and clash precedence; previous control tests still pass. Build and renderer verification separate.
+
+## Blocking movement slowdown — runtime acceptance
+- [ ] Hold the dedicated block key: normal locomotion is 50% of its otherwise applicable movement speed; repeated guard refreshes do not stack the penalty.
+- [ ] Release, dodge, guard break, stun, item use, death, dimension change and relog: guard speed modifier clears; other movement modifiers remain intact. Test transformed and untransformed players and multiplayer synchronization.
