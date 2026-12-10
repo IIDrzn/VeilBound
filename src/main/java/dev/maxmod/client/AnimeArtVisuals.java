@@ -29,7 +29,7 @@ final class AnimeArtVisuals {
                 FIREBALL_SHELL,ELEMENTAL_ORB,ELEMENTAL_BURST,FUGA_IMPACT,FUGA_ARROW,
                 KI_BLAST,BALA,BLOOD_BEAM,VASTO_CERO,ZOLTRAAK_BOLT,QUINCY_ARROW,
                 GRAVITY_TETHER,CLEAVE_CONTACT,STEAM_CLOUD,STEAM_PRESSURE,
-                BLUE_ORB,REVERSAL_WAVE,PURPLE_FLIGHT,CRIMSON_ORB,BANKAI_GOLD_SHOT,BANKAI_CRIMSON_BEAM,
+                BLUE_ORB,REVERSAL_WAVE,PURPLE_FLIGHT,BANKAI_GOLD_SHOT,BANKAI_CRIMSON_BEAM,
                 CRESCENT_FANG,CROSS_FANG,CURSED_SLASH,GETSUGA_WAVE,FINAL_EXPLOSION_WAVE,
                 FLASH,SONIDO,REISHI_STEP,BRINGER_LIGHT,REVERSE_HEAL,FIST_PULSE,BADGE_PARRY,BOSS_NOVA,SUSANOO_SLAM,EARTH_BURST -> true;
             default -> false;
@@ -138,7 +138,7 @@ final class AnimeArtVisuals {
             return .20f+.80f*beamVolumeWeight(start,start.add(0,Math.max(.2,31*clamp(age/13d,0,1)),0));
         return switch(e){
             case FINAL_EXPLOSION_CHARGE -> .12f;
-            case KI_BLAST,BALA,FIREBALL_SHELL,ELEMENTAL_ORB,BLUE_ORB,REVERSAL_WAVE,PURPLE_FLIGHT,CRIMSON_ORB -> .12f;
+            case KI_BLAST,BALA,FIREBALL_SHELL,ELEMENTAL_ORB,BLUE_ORB,REVERSAL_WAVE,PURPLE_FLIGHT -> .12f;
             case CROSS_FANG,CURSED_SLASH,FLASH,SONIDO,REISHI_STEP,BRINGER_LIGHT,REVERSE_HEAL,FIST_PULSE,BADGE_PARRY,BANKAI_GOLD_SHOT -> .22f;
             case FINAL_EXPLOSION_WAVE,BOSS_NOVA,SUSANOO_SLAM,EARTH_BURST -> .38f;
             case WIND_PRESSURE_SPHERE,WIND_GUST,RAIGO_ORB,RAIGO_FALL,RAIGO_WAVE,ELEMENTAL_BURST,STEAM_CLOUD,STEAM_PRESSURE -> .23f;
@@ -382,7 +382,6 @@ final class AnimeArtVisuals {
                 if(age<1)billboard(out,at,1.07,tint(0xa971ff,fade),PURPLE);
                 sheet(out,start,at,.13,.31,tint(0x9d5dff,fade*.65),SPEED_ART);
             }
-            case CRIMSON_ORB -> billboard(out,start.lerp(end,clamp((1-fade)*2.5,0,1)),.34,tint(0xe72d65,fade),REPULSION);
             case BANKAI_GOLD_SHOT -> {
                 Vec3 dir=end.subtract(start).normalize();
                 sheet(out,end.subtract(dir.scale(3.3)),end,.39,.60,tint(0xffc65b,fade),BOLT_ART);
