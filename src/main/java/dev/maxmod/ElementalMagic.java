@@ -740,6 +740,7 @@ final class ElementalMagic {
         float amount=spell.damage(player,base*scale,victim,supreme);
         if(budget==null&&black&&fire&&victim instanceof ServerPlayer)budget=new PvPBalance.Cast(supreme&&TechniqueBalance.supremeVariant(spell)?Spell.Tier.SSS:spell.tier);
         if(!(budget==null?victim.hurtServer(player.level(),damageSource,amount):budget.hit(player.level(),victim,damageSource,amount)))return false;
+        if(spell.school()==Spell.School.BLOOD)BloodResonance.mark(player,victim);
         if (fire) {
             ignite(player, victim, black, scale,budget);
             if (!black && spell.school() == Spell.School.FIRE) AccessoryEffects.kindling(player, victim, wasBurning);
