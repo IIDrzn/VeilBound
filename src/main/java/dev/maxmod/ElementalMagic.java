@@ -51,7 +51,7 @@ final class ElementalMagic {
         final long[] shieldInterceptedAt = new long[4];
         final java.util.ArrayDeque<FireField> fireFields = new java.util.ArrayDeque<>();
         NovaRing novaRing;
-        PvPBalance.Cast speedBudget;
+        PvPBalance.Cast speedBudget, shieldBudget, mirageBudget;
         long speed, shield, mirage;
         boolean speedBlack, shieldBlack, mirageBlack, stoneWalk;
         int height;
@@ -67,7 +67,7 @@ final class ElementalMagic {
     }
 
     private record Bolt(Spell spell, Vec3 point, Vec3 velocity, boolean black, int life, float radius, boolean focused,
-                        float sizeScale, float damageScale, boolean awakened,CombatInteractions.Budget contact) {}
+                        float sizeScale, float damageScale, boolean awakened,CombatInteractions.Budget contact, PvPBalance.Cast budget) {}
     private record NovaRing(Vec3 at, double radius, long start, boolean black, float damageScale, java.util.Set<Integer> hit, PvPBalance.Cast budget) {}
     private record Burn(LivingEntity caster, ServerLevel level, long ends, long nextDamage, float scale, PvPBalance.Cast budget) {}
     static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> BLACK_FLAME_DAMAGE =
@@ -136,7 +136,7 @@ final class ElementalMagic {
         state.bolts.add(new Bolt(spell, start, direction.scale((spell == Spell.SUPER_NOVA ? 1.05 : focused ? 2.3 : 1.7) * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.PROJECTILE_SPEED)),
                 state.chargeBlack, AccessoryRolls.projectileLife(player, 42), radius, focused, state.chargeScale,
                 state.chargeFire.damageMultiplier() * state.chargeFire.scale(), state.chargeFire.awakened(),
-                CombatInteractions.budget(player,spell,(spell==Spell.SUPER_NOVA?21:7)*state.chargeFire.damageMultiplier()*state.chargeFire.scale())));
+                CombatInteractions.budget(player,spell,(spell==Spell.SUPER_NOVA?21:7)*state.chargeFire.damageMultiplier()*state.chargeFire.scale()),new PvPBalance.Cast(spell)));
         state.charging = null;
         if (spell == Spell.SUPER_NOVA) MagicCasting.finishFireCast(player, spell, state.chargeFire);
         MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.RELEASE);
@@ -166,6 +166,7 @@ final class ElementalMagic {
             case FLAME_SHIELD -> {
                 state.shield = now + Spellbook.duration(player, spell, 180);
                 state.shieldBlack = fire.black();
+                state.shieldBudget = new PvPBalance.Cast(spell);
                 state.shieldAwakened = fire.awakened();
                 state.shieldScale = fire.scale();
                 java.util.Arrays.fill(state.shieldInterceptedAt, Long.MIN_VALUE);
@@ -175,6 +176,7 @@ final class ElementalMagic {
             case FLAME_MIRAGE -> {
                 state.mirage = now + 75;
                 state.mirageBlack = fire.black();
+                state.mirageBudget = new PvPBalance.Cast(spell);
                 state.mirageAwakened = fire.awakened();
                 state.mirageScale = fire.scale();
                 fx(player, MagicNetwork.Effect.FIRE_BODY, player.position(), player.position().add(0, player.getBbHeight(), 0),
@@ -442,13 +444,13 @@ final class ElementalMagic {
         float tint = bolt.spell()==Spell.SUPER_NOVA?(bolt.black()?-4:4):bolt.spell() == Spell.ROCK_THROW ? 1 : bolt.black() ? -2 : bolt.spell() == Spell.LAVA_THROW ? 3 : 2;
         fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, point, point.add(bolt.radius(), 0, 0), tint);
         if (!impact) return new Bolt(bolt.spell(), end, bolt.velocity(), bolt.black(), bolt.life() - 1,
-                bolt.radius(), bolt.focused(), bolt.sizeScale(), bolt.damageScale(), bolt.awakened(),bolt.contact());
+                bolt.radius(), bolt.focused(), bolt.sizeScale(), bolt.damageScale(), bolt.awakened(),bolt.contact(),bolt.budget());
         boolean nova = bolt.spell() == Spell.SUPER_NOVA;
         double radius = nova ? 4.5 * bolt.sizeScale() + bolt.radius() * 1.4
                 : bolt.spell() == Spell.FIREBALL ? 2.1 * bolt.sizeScale() : 2.1;
         if (bolt.focused()) radius *= .62;
         radius = AccessoryRolls.radius(player, radius);
-        PvPBalance.Cast budget=new PvPBalance.Cast(bolt.spell());
+        PvPBalance.Cast budget=bolt.budget();
         for (var target : victims(player, hitAt, radius)) {
             Vec3 targetAt = target.getBoundingBox().getCenter();
             if (CurtainVeils.projectileHit(state.level, hitAt, targetAt) != null
@@ -851,7 +853,7 @@ final class ElementalMagic {
         long now = state.level.getGameTime();
         if (state.mirage > now) {
             state.mirage = 0;
-            ignite(player, attacker, state.mirageBlack, state.mirageScale);
+            ignite(player, attacker, state.mirageBlack, state.mirageScale,state.mirageBudget);
             Vec3 before = player.position();
             Vec3 back = Vec3.directionFromRotation(0, attacker.getYRot()).scale(-1.6);
             Vec3 destination = attacker.position().add(back);
@@ -860,7 +862,7 @@ final class ElementalMagic {
                 player.teleportTo(above.x, above.y, above.z);
                 state.bolts.add(new Bolt(Spell.FLAME_MIRAGE, above.add(0, -.4, 0), new Vec3(0, -.55, 0),
                         state.mirageBlack, 12, .55f * state.mirageScale, false, state.mirageScale,
-                        state.mirageScale * (state.mirageBlack ? 1.5f : 1.25f), true,CombatInteractions.budget(player,Spell.FLAME_MIRAGE,7)));
+                        state.mirageScale * (state.mirageBlack ? 1.5f : 1.25f), true,CombatInteractions.budget(player,Spell.FLAME_MIRAGE,7),state.mirageBudget));
             } else if (UtilityMagic.approveTeleport(player, destination) && UtilityMagic.safe(player, destination)) {
                 Vec3 aim = attacker.getEyePosition().subtract(destination.add(0, player.getEyeHeight(), 0));
                 player.connection.teleport(destination.x, destination.y, destination.z,
@@ -874,17 +876,17 @@ final class ElementalMagic {
                 Spellbook.practice(player, Spell.FLAME_MIRAGE);
             }
         } else if (state.shield > now) {
-            ignite(player, attacker, state.shieldBlack, state.shieldScale);
+            ignite(player, attacker, state.shieldBlack, state.shieldScale,state.shieldBudget);
             if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
                 if (state.shieldAwakened) {
                     if (!interceptOrbit(player, attacker, event.getSource().getDirectEntity(), state, now)) return;
                 } else if (attacker.position().subtract(player.position()).normalize().dot(player.getLookAngle()) <= .35) return;
                 float reduction = .20f + .07f * Spellbook.rank(player, Spell.FLAME_SHIELD);
                 if (state.shieldAwakened) reduction += .15f;
-                event.setAmount(event.getAmount() * (1 - reduction * state.shieldScale));
+                event.setAmount(event.getAmount() * (1 - Math.clamp(reduction * state.shieldScale,0f,.85f)));
                 if (state.shieldBlack) for (LivingEntity target : victims(player, player.position(), 3.0 * state.shieldScale)) {
                     if (target instanceof net.minecraft.world.entity.monster.Enemy && player.hasLineOfSight(target))
-                        ignite(player, target, true, state.shieldScale);
+                        ignite(player, target, true, state.shieldScale,state.shieldBudget);
                 }
                 if (attacker instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.FLAME_SHIELD);
             }

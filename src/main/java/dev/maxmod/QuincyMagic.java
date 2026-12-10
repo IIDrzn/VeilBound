@@ -382,7 +382,7 @@ final class QuincyMagic {
         }
         float recorded = state.damageTaken;
         float value = Math.min(rival instanceof ServerPlayer ? 5 : 12,
-                BindingVow.power(player, Spell.ANTITHESIS, recorded * (state.ascendedMark ? .85f : .65f)));
+                Spell.ANTITHESIS.damage(player, recorded * (state.ascendedMark ? .85f : .65f), rival));
         int protection = rival.invulnerableTime;
         float previousHealth = rival.getHealth();
         boolean landed;
