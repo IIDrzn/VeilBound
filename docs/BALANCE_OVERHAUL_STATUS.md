@@ -69,3 +69,7 @@ Acceptance (all NOT TESTED):
 - Test Cursed Fist/Heian Cleave, both directions, with Heian remaining active; repeat with other form bonuses.
 - Switch to/from Increase Gravity, Reverse Gravity, Planetary Ball and alternate Explosive Touch; only one armed or persistent contact effect can trigger on a native hit. Prior landed effects follow their own lifecycle.
 - Verify failed casts, on-cooldown switches, dismissal, preset changes, death and relog; no restoration/refund, no unrelated toggle cancellation. Check normal Explosive Touch item mark, passive Black Flash and dedicated cast attacks remain independent.
+
+
+## Fullbring overhaul source pass (December 10)
+Protected current mantle model, textures, summon geometry, renderer and timing; original 60/60 timing retained. Existing ID crescent_fang = Energy Blast (B, 200 ticks, raw 12 at six blades, 14-block nominal range); cross_fang = Energy Barrage (S, 560 ticks, raw 34 total split over three shots, 28 blocks, 64-tick charge and existing mantle consumption retained). Existing badge_guard restored (B, 125 ticks on guard end, normal frontal guard mitigation). Stage 3 grants Badge Guard, Energy Blast and Bringer Light; legacy stage 4/5 progression retained in this pass to avoid invalidating the mantle trial. Degradation 6→4→2; 480 ticks quiet resets. New projectile geometry source implemented; no build or runtime verification yet. Remaining: Clad-Type form, manifested weapon and M1, Bringer Kick, Golden Getsuga, infusion and full progression/trial redesign; no completed-state claims.

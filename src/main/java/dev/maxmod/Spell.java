@@ -61,10 +61,10 @@ public enum Spell {
     SPECIAL_BEAM_CANNON("special_beam_cannon", 0xffd677, Tier.S, Category.ULTIMATES, 540, "Charge a spiraling beam that pierces targets."),
     SENBONZAKURA_KAGEYOSHI("senbonzakura_kageyoshi", 0xf59bd2, Tier.S, Category.ULTIMATES, 720, "Mark three lanes and sweep them with blade petals."),
     BRINGER_LIGHT("bringer_light", 0x80ffe6, Tier.B, Category.UTILITY, 88, "Dash twice. Aim at a nearby wall to rebound."),
-    BADGE_GUARD("badge_guard", 0xd5f4ec, Tier.B, Category.UTILITY, 125, "Parry one front-facing hit and prime a counter."),
-    CRESCENT_FANG("crescent_fang", 0xa7dfcb, Tier.A, Category.COMBAT, 180, "Send a low crescent from your sword."),
+    BADGE_GUARD("badge_guard", 0xd5f4ec, Tier.B, Category.UTILITY, 125, "Hold the bound key with the badge or completed form to raise a spiritual guard. Uses the normal guard and recovery rules."),
+    CRESCENT_FANG("crescent_fang", 0xa7dfcb, Tier.A, Category.COMBAT, 180, "Energy Blast: hold to charge up to six spinning blades; repeated shots lose blades until recovered."),
     FULLBRING_MANTLE("fullbring_mantle", 0xe9f7e7, Tier.A, Category.FORMS, 850, "Summon armor and give sword swings an energy edge."),
-    CROSS_FANG("cross_fang", 0xd3fffc, Tier.S, Category.ULTIMATES, 560, "Charge a cross slash that consumes Fullbring Mantle."),
+    CROSS_FANG("cross_fang", 0xd3fffc, Tier.S, Category.ULTIMATES, 560, "Energy Barrage: release three full-strength spinning projectiles with a shared damage budget. Consumes Fullbring Mantle."),
     FINAL_EXPLOSION("final_explosion", 0xffd355, Tier.SS, Category.ULTIMATES, 2400, "Charge for 10 seconds and unleash an expanding blast."),
     THE_WORLD("the_world", 0xf5dd82, Tier.S, Category.COMBAT, 1800, "Stop time in a 50-block cube for six seconds. Cast it to counter an active stop."),
     LEGACY_REMOVED_TECHNIQUE("removed_technique", 0, Tier.SS, Category.COMBAT, 0, ""),
@@ -505,7 +505,7 @@ public enum Spell {
 
     public boolean retired() {
         return this == LEGACY_REMOVED_TECHNIQUE || this == NEGACION || this == KI_BARRIER
-                || this == BADGE_GUARD || this == ENLIGHTENMENT || this == SHRINE_MANIFESTATION
+                || this == ENLIGHTENMENT || this == SHRINE_MANIFESTATION
                 || this == BLACK_FLASH || this == RESURRECCION || this == DIVINE_KNOWLEDGE || this == CURSED_INCANTATION;
     }
 
@@ -726,6 +726,8 @@ float damage(
     public Component nameText() {
         if(this==HEIAN_ERA)return Component.literal("Heian Era Sukuna");
         if(this==CURSED_INCANTATION)return Component.literal("Cursed Incantation");
+        if(this==CRESCENT_FANG)return Component.literal("Energy Blast");
+        if(this==CROSS_FANG)return Component.literal("Energy Barrage");
         return Component.translatable("item.maxmod." + id + "_spell");
     }
 
@@ -770,8 +772,8 @@ float damage(
 
     public int fullbringRequirement() {
         return switch (this) {
-            case BRINGER_LIGHT -> 2;
-            case CRESCENT_FANG, FULLBRING_MANTLE -> 4;
+            case BRINGER_LIGHT, BADGE_GUARD, CRESCENT_FANG -> 3;
+            case FULLBRING_MANTLE -> 4;
             case CROSS_FANG -> 5;
             default -> 0;
         };

@@ -51,6 +51,8 @@ final class Fullbring {
         long stepUntil;
         long mantleUntil, mantleStarted;
         long nextSwing;
+        int blastBlades=6;
+        long lastBlast=-10000;
 
         State(ServerLevel level) { this.level = level; }
     }
@@ -348,9 +350,31 @@ final class Fullbring {
                 AdvancedMagic.traceAttack(player, start, start.add(player.getLookAngle().scale(3))), .45f);
     }
 
-    static boolean crescent(ServerPlayer player) {
-        if (!hasSword(player)) return false;
-        return slash(player, Spell.CRESCENT_FANG, 14);
+    static boolean canManifestBadge(ServerPlayer player){
+        return active(player)||player.getMainHandItem().getItem() instanceof LostBadgeItem
+                ||player.getOffhandItem().getItem() instanceof LostBadgeItem;
+    }
+    static boolean energyBlast(ServerPlayer player,int heldTicks){
+        if(!canManifestBadge(player))return false;
+        State s=state(player);long now=s.level.getGameTime();
+        // Base cooldown is 200 ticks. Recovery exceeds two ordinary cast intervals so successive shots genuinely degrade.
+        if(now-s.lastBlast>=480)s.blastBlades=6;
+        int blades=active(player)?6:Math.min(s.blastBlades,2+(int)Math.floor(Math.clamp(heldTicks,0,30)*4d/30));
+        if(!FullbringProjectiles.launch(player,Spell.CRESCENT_FANG,blades,1))return false;
+        if(!active(player)){s.lastBlast=now;s.blastBlades=Math.max(2,s.blastBlades-2);}
+        return true;
+    }
+    static boolean badgeGuardReady(ServerPlayer player){
+        return Spellbook.equipped(player,Spell.BADGE_GUARD)&&canCast(player,Spell.BADGE_GUARD)&&canManifestBadge(player)
+                &&!CurtainVeils.noMagic(player)&&!TemporalMagic.locked(player)
+                &&MagicCasting.accessoryCooldownRemaining(player,Spell.BADGE_GUARD)==0;
+    }
+    static Vec3 badgeOrigin(ServerPlayer player){
+        Vec3 forward=player.getLookAngle();Vec3 side=Vec3.directionFromRotation(0,player.getYRot()+90);
+        boolean offhand=!active(player)&&!(player.getMainHandItem().getItem() instanceof LostBadgeItem)
+                &&player.getOffhandItem().getItem() instanceof LostBadgeItem;
+        double sign=(player.getMainArm()==HumanoidArm.RIGHT?1:-1)*(offhand?-1:1);
+        return player.getEyePosition().add(0,-.48*player.getScale(),0).add(side.scale(sign*.28*player.getScale())).add(forward.scale(.55*player.getScale()));
     }
 
     static boolean beginCross(ServerPlayer player) {
@@ -358,7 +382,7 @@ final class Fullbring {
             tell(player, "mantle_required", true);
             return false;
         }
-        return hasSword(player);
+        return true;
     }
 
     static boolean hasSword(ServerPlayer player) {
@@ -374,8 +398,9 @@ final class Fullbring {
     }
 
     static boolean cross(ServerPlayer player) {
-        if (!active(player) || !hasSword(player)) return false;
-        if (!slash(player, Spell.CROSS_FANG, 28)) return false;
+        if (!active(player)) return false;
+        if (!FullbringProjectiles.launch(player,Spell.CROSS_FANG,6,3)) return false;
+        MagicCasting.playPose(player,Spell.CROSS_FANG,MagicNetwork.CastPhase.RELEASE);
         // Mantle recovery is tied to the successful Cross Fang submission.
         endMantle(player);
         return true;
@@ -427,10 +452,12 @@ final class Fullbring {
         State state = STATES.get(player);
         if (state == null) return;
         endMantle(player);
+        FullbringProjectiles.clear(player);
         state.stepUntil = 0;
     }
 
     static void clearLife(ServerPlayer player) {
+        FullbringProjectiles.clear(player);
         State state = STATES.get(player);
         if (state == null) return;
         stopTrial(state);

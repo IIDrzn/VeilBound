@@ -53,6 +53,8 @@ public final class MagicClient {
     private static final Map<Integer, TendrilPose> TENDRILS = new HashMap<>();
     private static final Map<Integer, TendrilPose> RETRACTING_TENDRILS = new HashMap<>();
     private static final boolean[] CAST_HELD = new boolean[Spell.SLOT_COUNT];
+    private static final boolean[] FULLBRING_BLAST_HELD=new boolean[Spell.SLOT_COUNT];
+    private static boolean badgeGuardSent;
     private static final long[] READY_AT = new long[Spell.values().length];
     private static int bowSlot = -1;
     private static KeyMapping pendantInput;
@@ -438,11 +440,15 @@ public final class MagicClient {
             return;
         }
         for (int i = 0; i < KEYS.length; i++) {
-            if (consumePress(KEYS[i]) && !CAST_HELD[i] && spell(i) != null) {
+            if(FULLBRING_BLAST_HELD[i]&&(!KEYS[i].isDown()||spell(i)!=Spell.CRESCENT_FANG)){
+                net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i,-6));FULLBRING_BLAST_HELD[i]=false;
+            }
+            if (consumePress(KEYS[i]) && !CAST_HELD[i] && spell(i) != null && spell(i)!=Spell.BADGE_GUARD) {
                 // Freecam movement keys must not change the player's cast direction.
                 int controls = DebugFreeCamera.active()?0:(game.options.keyUp.isDown() ? 1 : 0) | (game.options.keyDown.isDown() ? 2 : 0)
                         | (game.options.keyLeft.isDown() ? 4 : 0) | (game.options.keyRight.isDown() ? 8 : 0) | (game.player.isShiftKeyDown() ? 16 : 0);
                 net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i, -2, controls));
+                if(spell(i)==Spell.CRESCENT_FANG){FULLBRING_BLAST_HELD[i]=KEYS[i].isDown();if(!FULLBRING_BLAST_HELD[i])net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i,-6));}
                 if (spell(i) == Spell.REVERSE_CURSED_TECHNIQUE) healingSlot = i;
                 if (spell(i) == Spell.HEILIG_BOGEN && !alternate(i) && bowSlot != Accessories.PENDANT_BOW_SLOT) {
                     bowSlot = i;
@@ -468,16 +474,18 @@ public final class MagicClient {
         boolean active=game.gui.screen()==null&&game.isWindowActive()&&game.player.isAlive()
             &&!game.player.isSpectator()&&!motionLocked()&&!DebugFreeCamera.active();
         boolean pressed=consumePress(DODGE);
-        boolean guard=active&&BLOCK.isDown();
+        boolean badge=false;
+        if(active)for(int i=0;i<KEYS.length;i++)if(spell(i)==Spell.BADGE_GUARD&&KEYS[i].isDown()){badge=true;break;}
+        boolean guard=active&&(BLOCK.isDown()||badge);
         if(pressed&&!dodgeHeld&&active){
             if(blockSent)sendDefense(MagicNetwork.DefenseAction.RELEASE,0,0);
             blockSent=false;
             int controls=(game.options.keyUp.isDown()?1:0)|(game.options.keyDown.isDown()?2:0)
                 |(game.options.keyLeft.isDown()?4:0)|(game.options.keyRight.isDown()?8:0)|(game.options.keyJump.isDown()?16:0)|(game.options.keyShift.isDown()?32:0);
             sendDefense(MagicNetwork.DefenseAction.DODGE,0,controls);
-        }else if(guard!=blockSent||guard&&now>=blockRefresh){
-            sendDefense(guard?MagicNetwork.DefenseAction.GUARD:MagicNetwork.DefenseAction.RELEASE,0,0);
-            blockSent=guard;blockRefresh=now+5;
+        }else if(guard!=blockSent||badge!=badgeGuardSent||guard&&now>=blockRefresh){
+            sendDefense(guard?MagicNetwork.DefenseAction.GUARD:MagicNetwork.DefenseAction.RELEASE,badge?1:0,0);
+            badgeGuardSent=badge;blockSent=guard;blockRefresh=now+5;
         }
         dodgeHeld=DODGE.isDown();
     }
@@ -974,7 +982,7 @@ public final class MagicClient {
         tracedUntil = 0;
         SpellVisuals.clear();
         DivineScytheLayer.clear();
-        Arrays.fill(CAST_HELD, false);
+        Arrays.fill(CAST_HELD, false);Arrays.fill(FULLBRING_BLAST_HELD,false);badgeGuardSent=false;
         bowSlot = -1;
         pendantInput = null;
         pendantUseHeld = false;

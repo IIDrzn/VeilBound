@@ -314,6 +314,7 @@ public final class SpellVisuals {
             case CROSS_CHARGE -> 8;
             case CROSS_FANG -> 28;
             case FULLBRING_ARMOR -> 0;
+            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> 3;
             case FULLBRING_SUMMON -> Spell.FULLBRING_SUMMON_TICKS;
             case BLACK_HORIZON -> 48;
             case VASTO_SHOCK -> 22;
@@ -430,7 +431,7 @@ public final class SpellVisuals {
                     CRIMSON_ORB, CRIMSON_RESTRAINT, LIGHTNING_CLOAK_TRAIL, CLOSED_DOMAIN -> true;
             case BLOOD_RESONANCE -> visual.scale()>=0;
             case CERO_DOBLE -> visual.scale() != 0;
-            case PURPLE_FLIGHT -> true;
+            case PURPLE_FLIGHT, FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> true;
             case ZOLTRAAK_BOLT -> visual.scale()>=0;
             case BLOOD_ARC -> visual.scale() == 4 || visual.scale() == 3;
             default -> false;
@@ -1016,6 +1017,11 @@ public final class SpellVisuals {
                 Vec3 axis=visual.end().subtract(visual.start()).normalize();
                 visual=new MagicNetwork.Visual(visual.effect(),center,center.add(axis.scale(size)),visual.source(),size);
             }
+            if(visual.effect()==MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE){
+                Vec3 head=visual.start().lerp(visual.end(),Math.clamp(tick-effect.updatedAt()+partial,0,1));
+                Vec3 axis=visual.end().subtract(visual.start()).normalize();
+                visual=new MagicNetwork.Visual(visual.effect(),head,head.add(axis),visual.source(),visual.scale());
+            }
             if(visual.effect()==MagicNetwork.Effect.PURPLE_FLIGHT){
                 Vec3 head=visual.start().lerp(visual.end(),Math.clamp((tick-effect.updatedAt()+partial),0,1));
                 Vec3 axis=visual.end().subtract(visual.start()).normalize();
@@ -1138,6 +1144,7 @@ public final class SpellVisuals {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
             case METAL_SWORD -> effect.lifetime()==7?1-Mth.clamp((elapsed-4)/3,0,1):1-Mth.clamp(elapsed/3,0,1);
+            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> 1;
             case PURPLE_FLIGHT -> 1-Mth.clamp((elapsed-2)/3,0,1);
             case BLOOD_RESONANCE -> effect.effect().scale()>=0?1:1-Mth.clamp((elapsed-8)/4,0,1);
             case CRIMSON_RESTRAINT -> 1-Mth.clamp((elapsed-5)/6,0,1);
@@ -1819,6 +1826,7 @@ public final class SpellVisuals {
                 ring(pose, out, center, side, up, forward, radius, shade(0xbfffe3, fade));
             }
             case CROSS_FANG -> crossFang(pose, out, start, end, forward, side, up, time, fade);
+            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD -> fullbringTsuba(pose,out,start,end,forward,side,up,time,fade,visual.scale(),visual.effect()==MagicNetwork.Effect.FULLBRING_GUARD);
             case FULLBRING_ARMOR -> { }
             case FULLBRING_SUMMON -> FullbringSummonVisual.draw(out, start, end, time, visual.scale());
             case VASTO_SHOCK -> vastoRupture(pose, out, start, end, side, time, fade, visual.scale());
@@ -3140,6 +3148,35 @@ public final class SpellVisuals {
             vertex(pose, out, crest, upper);
             tubeStroke(pose, out, surface, crest, .06 + flicker * .19, 0,
                     shade(i % 4 == 0 ? 0xffffe6 : 0xfab52f, fade * .84f));
+        }
+    }
+
+    private static void fullbringTsuba(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float encoded,boolean guard){
+        int count=Math.clamp((int)encoded,2,6);
+        double radius=guard?.93:.34+.095*count;
+        Vec3 center=guard?start:start.lerp(end,Math.clamp(time,0,1));
+        double spin=time*.67;
+        energyOrb(pose,out,center,radius*.14,time,0x10080e,0xcb243d,fade);
+        for(int i=0;i<count;i++){
+            double a=spin+i*Math.TAU/count;
+            Vec3 radial=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+            Vec3 tangent=side.scale(-Math.sin(a)).add(up.scale(Math.cos(a)));
+            Vec3 a0=center.add(radial.scale(radius*.13)).add(tangent.scale(-radius*.09));
+            Vec3 a1=center.add(radial.scale(radius*.74)).add(tangent.scale(-radius*.19));
+            Vec3 a2=center.add(radial.scale(radius)).add(tangent.scale(radius*.29));
+            Vec3 a3=center.add(radial.scale(radius*.51)).add(tangent.scale(radius*.13));
+            Vec3 thickness=forward.scale(radius*.055);
+            Vec3[] points={a0,a1,a2,a3};
+            int body=shade(0x120b13,fade),edge=shade(0xf73550,fade);
+            for(int j=0;j<4;j++){
+                vertex(pose,out,points[j].add(thickness),body);
+            }
+            for(int j=3;j>=0;j--)vertex(pose,out,points[j].subtract(thickness),body);
+            for(int j=0;j<4;j++){
+                Vec3 p=points[j],q=points[(j+1)%4];
+                vertex(pose,out,p.add(thickness),edge);vertex(pose,out,q.add(thickness),edge);
+                vertex(pose,out,q.subtract(thickness),edge);vertex(pose,out,p.subtract(thickness),edge);
+            }
         }
     }
 

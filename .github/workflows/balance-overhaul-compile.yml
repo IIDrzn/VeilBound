@@ -1,7 +1,7 @@
 name: Balance overhaul compile
 on:
   push:
-    branches: [balance-overhaul]
+    branches: [balance-overhaul, fullbring-overhaul]
   workflow_dispatch:
 permissions:
   contents: read

@@ -30,6 +30,8 @@ final class CombatInteractions {
     enum Material { FIRE, WATER, SPIRIT, HOLLOW, ICE, CURSE, RELIC, KI, BLOOD, WIND, LIGHTNING, EARTH }
     record Profile(Delivery delivery, Material material) {}
     private static final Map<Spell, Profile> PROFILES = Map.ofEntries(
+            Map.entry(Spell.CRESCENT_FANG,new Profile(Delivery.PROJECTILE,Material.SPIRIT)),
+            Map.entry(Spell.CROSS_FANG,new Profile(Delivery.PROJECTILE,Material.SPIRIT)),
             Map.entry(Spell.FIREBALL, new Profile(Delivery.PROJECTILE, Material.FIRE)),
             Map.entry(Spell.WATER_BULLETS, new Profile(Delivery.PROJECTILE, Material.WATER)),
             Map.entry(Spell.SPIRIT_BALL, new Profile(Delivery.PROJECTILE, Material.SPIRIT)),
@@ -172,6 +174,7 @@ final class CombatInteractions {
             LightningTechniques.collectContacts(level,contacts);
             BloodTechniques.collectContacts(level,contacts);
             FireAvatar.collectContacts(level,contacts);
+            FullbringProjectiles.collect(level,contacts);
             CombatClashes.collect(level,contacts);
             CombatTest.collect(level, contacts);
             if(!contacts.isEmpty()){
@@ -193,12 +196,14 @@ final class CombatInteractions {
                     LightningTechniques.consumeContacts(level,consumed);
                     BloodTechniques.consumeContacts(level,consumed);
                     FireAvatar.consumeContacts(level,consumed);
+                    FullbringProjectiles.consume(level,consumed);
                     CombatClashes.consume(level,consumed);
                     CombatTest.consume(level, consumed);
                 }
             }
         }
         CombatClashes.flush(level);
+        FullbringProjectiles.advance(level);
         CombatTest.advance(level);
     }
 
