@@ -153,6 +153,7 @@ public final class MagicClient {
                 case STEAM_BEAM -> 35;
                 case DECAY_GRASP -> 31;
                 case BLOOD_BEAM -> Spell.BLOOD_BEAM_WINDUP + 8;
+                case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
                 case MUGETSU -> switch (phase) {
                     case DANGAI_RISE -> Spell.DANGAI_AWAKEN_TICKS;
                     case DANGAI_PREVIEW -> 100;
@@ -951,6 +952,7 @@ public final class MagicClient {
         RETRACTING_TENDRILS.clear();
         SAIYAN.clear();
         MANTLES.clear();MANTLE_STARTS.clear();
+        MANTLES.clear();
         REBIRTHS.clear();
         moveRebirthCamera(game, false);
         movingInStasis = new int[0];
@@ -1321,9 +1323,13 @@ public final class MagicClient {
         return sealed && player != null && !player.isCreative();
     }
 
-    static float mantleAge(int entity,long now,float partial){return Math.max(0,now-MANTLE_STARTS.getOrDefault(entity,now-25)+partial);}
+    static float mantleAge(int entity,long now,float partial){return Math.max(0,now-MANTLE_STARTS.getOrDefault(entity,now-Spell.FULLBRING_SUMMON_TICKS)+partial);}
     static boolean mantle(int entity, long now) {
         return MANTLES.getOrDefault(entity, 0L) > now;
+    }
+
+    public static float mantleAssembly(int entity, long now, float partial) {
+        return Mth.clamp(mantleAge(entity, now, partial) / Spell.FULLBRING_SUMMON_TICKS, 0, 1);
     }
 
     static Spell favored() { return favored; }
@@ -1372,6 +1378,7 @@ public final class MagicClient {
                 RETRACTING_TENDRILS.remove(cast.entityId());
                 SAIYAN.remove(cast.entityId());
                 MANTLES.remove(cast.entityId());
+                SpellVisuals.stopFullbringSummon(cast.entityId());
                 divergentFist = false;
                 HOLLOW_MASKS.remove(cast.entityId());
                 hollowUntil = 0;
@@ -1396,6 +1403,7 @@ public final class MagicClient {
             POSES.put(cast.entityId(),new Pose(spell,now,cast.phase()));return;
         }
         if (spell != Spell.DISMANTLE && spell != Spell.SHADOW_SNEAK && spell != Spell.CLEAVE
+                && spell != Spell.FULLBRING_MANTLE
                 && (cast.phase() == MagicNetwork.CastPhase.START || cast.phase() == MagicNetwork.CastPhase.CHARGE)
                 && game.level.getEntity(cast.entityId()) instanceof net.minecraft.world.entity.LivingEntity caster) {
             Vec3 point = caster.position().add(0, .055, 0);
@@ -1450,10 +1458,9 @@ public final class MagicClient {
             } else {
                 MANTLES.remove(cast.entityId());
                 MANTLE_STARTS.remove(cast.entityId());
+                SpellVisuals.stopFullbringSummon(cast.entityId());
                 if (self) READY_AT[spell.ordinal()] = now + cooldown(spell);
             }
-            if (cast.phase() == MagicNetwork.CastPhase.START) POSES.put(cast.entityId(), new Pose(spell, now, cast.phase()));
-            else POSES.computeIfPresent(cast.entityId(), (id, pose) -> pose.spell() == spell ? null : pose);
             return;
         }
         if (spell == Spell.DIVERGENT_FIST) {

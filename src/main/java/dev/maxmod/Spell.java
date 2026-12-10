@@ -317,6 +317,8 @@ public enum Spell {
     public static final int SENBONZAKURA_WINDUP = 64;
     public static final int HOLLOW_PURPLE_COOLDOWN = 45 * 20;
     public static final int FULLBRING_DURATION = 900;
+    public static final int FULLBRING_SUMMON_TICKS = 42;
+    public static final int FULLBRING_SUMMON_REVEAL = 29;
     public static final int CROSS_FANG_WINDUP = 64;
     public static final int FINAL_EXPLOSION_WINDUP = 200;
     public static final int FINAL_EXPLOSION_RADIUS = 55;

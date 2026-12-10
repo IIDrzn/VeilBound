@@ -114,6 +114,7 @@ public final class SpellVisuals {
         if(visual.effect()==MagicNetwork.Effect.GUM_LIMB){RubberLimbVisuals.receive(visual,now);return;}
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if(visual.effect()==MagicNetwork.Effect.REVERSAL_WAVE&&visual.scale()==-5)EFFECTS.removeIf(a->a.effect().effect()==visual.effect()&&a.effect().source()==visual.source()&&a.effect().scale()==-5);
+        if (visual.effect() == MagicNetwork.Effect.FULLBRING_SUMMON) stopFullbringSummon(visual.source());
         if (visual.effect() == MagicNetwork.Effect.DIVERGENT_HIT && (visual.scale() == 0 || visual.scale() >= 10)) {
             EFFECTS.removeIf(active -> active.effect().effect() == MagicNetwork.Effect.DIVERGENT_HIT
                     && active.effect().source() == visual.source() && active.effect().scale() >= 10);
@@ -313,6 +314,7 @@ public final class SpellVisuals {
             case CROSS_CHARGE -> 8;
             case CROSS_FANG -> 28;
             case FULLBRING_ARMOR -> 0;
+            case FULLBRING_SUMMON -> Spell.FULLBRING_SUMMON_TICKS;
             case BLACK_HORIZON -> 48;
             case VASTO_SHOCK -> 22;
             case VASTO_CERO -> 42;
@@ -764,6 +766,11 @@ public final class SpellVisuals {
         });
     }
 
+    static void stopFullbringSummon(int entity) {
+        EFFECTS.removeIf(active -> active.effect().source() == entity
+                && active.effect().effect() == MagicNetwork.Effect.FULLBRING_SUMMON);
+    }
+
     private record Frame(Vec3 camera, long tick, float partial, List<Active> effects) {}
     private static final ContextKey<Frame> FRAME = new ContextKey<>(MaxMod.id("spell_visuals"));
 
@@ -777,6 +784,23 @@ public final class SpellVisuals {
         List<Active> visible = new ArrayList<>();
         for (Active effect : EFFECTS) {
             MagicNetwork.Visual visual = effect.effect();
+            if (visual.effect() == MagicNetwork.Effect.FULLBRING_SUMMON && visual.source() >= 0) {
+                if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
+                        || !wearer.isAlive() || wearer.isInvisible()) continue;
+                Vec3 feet = wearer.getPosition(partial);
+                if (event.getCamera().position().distanceToSqr(feet) > 64 * 64) continue;
+                boolean firstPerson = wearer == game.player && game.options.getCameraType().isFirstPerson();
+                float yaw = firstPerson ? wearer.getViewYRot(partial) : Mth.rotLerp(partial, wearer.yBodyRotO, wearer.yBodyRot);
+                Vec3 forward = Vec3.directionFromRotation(0, yaw);
+                double handedness = wearer.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+                double age = tick - effect.startedAt() + partial;
+                double reach = Mth.clamp(age / 5, 0, 1);
+                float size = wearer.getScale();
+                Vec3 hand = feet.add(forward.scale((.26 + .47 * reach) * size))
+                        .add(forward.cross(Y).scale(.35 * handedness * size))
+                        .add(0, wearer.getBbHeight() * (.56 + .16 * reach), 0);
+                visual = new MagicNetwork.Visual(visual.effect(), feet, hand, visual.source(), firstPerson ? -size : size);
+            }
             if (visual.effect() == MagicNetwork.Effect.DIVERGENT_HIT && visual.scale() >= 10) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity target)
                         || !target.isAlive()) continue;
@@ -1796,6 +1820,7 @@ public final class SpellVisuals {
             }
             case CROSS_FANG -> crossFang(pose, out, start, end, forward, side, up, time, fade);
             case FULLBRING_ARMOR -> { }
+            case FULLBRING_SUMMON -> FullbringSummonVisual.draw(out, start, end, time, visual.scale());
             case VASTO_SHOCK -> vastoRupture(pose, out, start, end, side, time, fade, visual.scale());
             case VASTO_CERO -> {
                 helix(pose, out, start, end, side, up, time, visual.scale() * .95, 0xff2956, fade);

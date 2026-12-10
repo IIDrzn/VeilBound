@@ -15,6 +15,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -307,6 +308,14 @@ final class Fullbring {
         AccessoryEffects.transformed(player, Spell.FULLBRING_MANTLE);
         FormRuntime.tick(player);
         armor(player);
+        Vec3 feet = player.position();
+        Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
+        float size = player.getScale();
+        double handSide = player.getMainArm() == HumanoidArm.RIGHT ? .35 : -.35;
+        Vec3 hand = feet.add(forward.scale(.73 * size))
+                .add(forward.cross(new Vec3(0, 1, 0)).scale(handSide * size))
+                .add(0, player.getBbHeight() * .72, 0);
+        MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_SUMMON, feet, hand, size);
         sound(player, player.position(), SoundEvents.BEACON_POWER_SELECT, 1.18f);
     }
 
@@ -325,7 +334,7 @@ final class Fullbring {
     private static void armor(ServerPlayer player) {
         var state=STATES.get(player);
         if(state==null)return;
-        MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_ARMOR, player.position(), player.position().add(0, 2.3, 0),Math.min(25,Math.max(1,state.level.getGameTime()-state.mantleStarted+1)));
+        MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_ARMOR, player.position(), player.position().add(0, 2.3, 0),Math.min(Spell.FULLBRING_SUMMON_TICKS + 1, Math.max(1, state.level.getGameTime() - state.mantleStarted + 1)));
     }
 
     static void swing(ServerPlayer player) {

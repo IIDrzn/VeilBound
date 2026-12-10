@@ -114,7 +114,7 @@ abstract class HumanoidModelMixin {
                 case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
-            case FULLBRING_MANTLE -> 26;
+            case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
             case CROSS_FANG -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CROSS_FANG_WINDUP + 8 : 14;
             case FINAL_EXPLOSION -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.FINAL_EXPLOSION_WINDUP + 5 : 24;
             case CHIDORI -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CHIDORI_WINDUP + 8 : 15;
@@ -439,15 +439,18 @@ abstract class HumanoidModelMixin {
                 body.yRot = Mth.lerp(blend, body.yRot, sign * (release ? 0.25f : -0.30f));
             }
             case FULLBRING_MANTLE -> {
-                float gather=Mth.clamp(elapsed/7f,0,1),unfold=Mth.clamp((elapsed-8)/12f,0,1);
-                gather=gather*gather*(3-2*gather);unfold=unfold*unfold*(3-2*unfold);
-                main.xRot=Mth.lerp(blend,main.xRot,-1.10f*gather+.85f*unfold);
-                off.xRot=Mth.lerp(blend,off.xRot,-.95f*gather+.75f*unfold);
-                main.yRot=Mth.lerp(blend,main.yRot,sign*(.42f*gather-.42f*unfold));
-                off.yRot=Mth.lerp(blend,off.yRot,-sign*(.42f*gather-.42f*unfold));
-                main.zRot=Mth.lerp(blend,main.zRot,sign*(.12f+.26f*unfold));
-                off.zRot=Mth.lerp(blend,off.zRot,-sign*(.12f+.26f*unfold));
-                body.xRot=Mth.lerp(blend,body.xRot,.10f*gather-.10f*unfold);
+                float extension = Mth.clamp(elapsed / 5, 0, 1);
+                extension *= extension * (3 - 2 * extension);
+                float reveal = Mth.clamp((elapsed - Spell.FULLBRING_SUMMON_REVEAL) / 9, 0, 1);
+                float brace = Mth.sin(reveal * Mth.PI);
+                float weight = blend * extension;
+                main.xRot = Mth.lerp(weight, main.xRot, Mth.lerp(reveal, -1.32f, -.28f));
+                main.yRot = Mth.lerp(weight, main.yRot, sign * Mth.lerp(reveal, -.10f, .18f));
+                main.zRot = Mth.lerp(weight, main.zRot, sign * (.08f + .20f * brace));
+                off.xRot = Mth.lerp(weight, off.xRot, -.13f + .30f * brace);
+                off.zRot = Mth.lerp(weight, off.zRot, -sign * (.12f + .26f * brace));
+                head.xRot += weight * (.13f * (1 - reveal) - .11f * brace);
+                body.xRot += weight * .12f * brace;
             }
             case CROSS_FANG -> {
                 boolean release=pose.phase()==MagicNetwork.CastPhase.RELEASE;

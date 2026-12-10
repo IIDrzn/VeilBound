@@ -48,6 +48,7 @@ abstract class PlayerRendererMixin {
         dev.maxmod.client.DivergentFistLayer.firstPerson(stack, collector, arm);
         dev.maxmod.client.CursedComboAnimation.firstPersonTrail(stack,collector,arm);
         dev.maxmod.client.AccessoryLayer.firstPerson(stack, collector, arm, light, sleeve);
+        dev.maxmod.client.FullbringArmorLayer.firstPerson(stack, collector, arm, light);
         dev.maxmod.client.QuincyBowLayer.firstPerson(stack, collector, arm);
         dev.maxmod.client.DivineScytheLayer.firstPerson(stack, collector, arm);
         var player = net.minecraft.client.Minecraft.getInstance().player;
