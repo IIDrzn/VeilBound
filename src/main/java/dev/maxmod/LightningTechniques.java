@@ -75,7 +75,11 @@ final class LightningTechniques {
         long now = player.level().getGameTime();
         if (spell == Spell.LIGHTNING_FIST || spell == Spell.LIGHTNING_CLOAK) {
             State state = STATES.computeIfAbsent(player, p -> new State(p.level()));
-            if (spell == Spell.LIGHTNING_FIST) state.fist = now + Spellbook.duration(player, spell, 400);
+            if (spell == Spell.LIGHTNING_FIST) {
+                MeleeCoatings.select(player, spell);
+                state.fist = now + Spellbook.duration(player, spell, 400);
+                state.punches = 0;
+            }
             else state.cloak = now + Spellbook.duration(player, spell, 240);
             StaticCharge.cast(player, false);
             return true;

@@ -162,7 +162,13 @@ final class ExpansionMagic {
 
     static void toggleDivergence(ServerPlayer player) {
         var state = state(player);
+        if (!state.divergent) MeleeCoatings.select(player, Spell.DIVERGENT_FIST);
         setDivergence(player, state, !state.divergent);
+    }
+
+    static void dismissDivergence(ServerPlayer player) {
+        var state = ACTIVE.get(player);
+        if (state != null && state.divergent) setDivergence(player, state, false);
     }
 
     private static void setDivergence(ServerPlayer player, Active state, boolean enabled) {

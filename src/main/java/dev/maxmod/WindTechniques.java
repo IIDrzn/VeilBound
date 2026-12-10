@@ -93,6 +93,7 @@ public final class WindTechniques {
         boolean activated = switch (spell) {
             case AIR_GUST -> { gust(caster, profile); yield true; }
             case AIR_FIST -> {
+                MeleeCoatings.select(caster, Spell.AIR_FIST);
                 state.fist = true;
                 state.fistCast = profile;
                 fists(caster, true);

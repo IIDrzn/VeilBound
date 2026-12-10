@@ -514,6 +514,15 @@ public enum Spell {
         default -> false;
     };}
 
+    /** Mutually exclusive native-melee coatings; Explosive Touch only in armed alternate mode. */
+    public boolean meleeCoating() {
+        return switch (this) {
+            case DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, INCREASE_GRAVITY,
+                 REVERSE_GRAVITY, ULTIMATE_PLANETARY_BALL, EXPLOSIVE_TOUCH -> true;
+            default -> false;
+        };
+    }
+
     public boolean passive() { return category == Category.PASSIVES; }
 
     public boolean toggleablePassive() { return passive() && this != DIVINE_KI && this != STATIC_CHARGE && this != GEOLOGICAL_AFFINITY && this != STONE_SKIN && this != MINERAL_AFFINITY && this != BLACK_FLAME_ATTUNEMENT && this != WIND_MOMENTUM && this != AERODYNAMIC && this != FEATHER_BODY && this != JET_STREAM && this != TEMPEST_SOVEREIGN && this != ATMOSPHERIC_COLLAPSE && this != WATER_VAPOR && this != STEAM_ENGINE; }

@@ -129,10 +129,15 @@ final class CursedMagic {
     static void toggle(ServerPlayer player) {
         if (!afflicted(player)) return;
         if (CLEAVE.remove(player) == null) {
+            MeleeCoatings.select(player, Spell.CLEAVE);
             CLEAVE.put(player, player.level());
             player.sendSystemMessage(Component.literal("Cleave enabled"), true);
             if(HeianSupreme.active(player))AbilityTitles.release(player,Spell.CLEAVE);
         } else MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
+    }
+
+    static void dismissCleave(ServerPlayer player) {
+        if (CLEAVE.remove(player) != null) MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
     }
 
     static void blockCleave(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
