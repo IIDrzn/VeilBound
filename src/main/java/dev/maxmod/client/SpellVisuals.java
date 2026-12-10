@@ -363,6 +363,7 @@ public final class SpellVisuals {
             case WIND_FUNNEL, WIND_BARRIER, WIND_HEAD, MEGA_WIND_CHARGE -> 7;
             case CRIMSON_RESTRAINT -> visual.scale() < 0 ? Math.round(-visual.scale()) : 7;
             case CRIMSON_ORB -> 3;
+            case BLOOD_RESONANCE -> visual.scale()<0?12:9;
             case CRIMSON_BLOOM_FIELD -> visual.scale() < 0 ? 48 : (int) Math.round(visual.start().distanceTo(visual.end()));
             case CENTIPEDE_NEST_RIBS -> 28;
             case CLOSED_DOMAIN -> {
@@ -402,6 +403,7 @@ public final class SpellVisuals {
             case SUSANOO -> false;
             case TIDAL_WALL, TIDE_BODY, TIME_FIELD, WIND_BARRIER, WIND_HEAD, MEGA_WIND_CHARGE, JET_STREAM_CURRENT,
                     CRIMSON_ORB, CRIMSON_RESTRAINT, LIGHTNING_CLOAK_TRAIL, CLOSED_DOMAIN -> true;
+            case BLOOD_RESONANCE -> visual.scale()>=0;
             case CERO_DOBLE -> visual.scale() != 0;
             case ZOLTRAAK_BOLT -> visual.scale()>=0;
             case BLOOD_ARC -> visual.scale() == 4 || visual.scale() == 3;
@@ -930,6 +932,13 @@ public final class SpellVisuals {
                 if (visual.scale() > 0) at = at.add(facing.scale(guard.getScale() * .87));
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(facing), visual.source(), visual.scale());
             }
+            if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()>=0){
+                if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity target)
+                    ||!target.isAlive()||!target.hasEffect(MaxMod.BLOOD_COATED_EFFECT))continue;
+                if(target==game.player&&game.options.getCameraType().isFirstPerson())continue;
+                Vec3 feet=target.getPosition(partial);
+                visual=new MagicNetwork.Visual(visual.effect(),feet,feet.add(0,target.getBbHeight(),0),visual.source(),target.getBbWidth());
+            }
             if (visual.effect() == MagicNetwork.Effect.WIND_HEAD || visual.effect() == MagicNetwork.Effect.CRIMSON_RESTRAINT) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity target)
                         || !target.isAlive()) continue;
@@ -1063,6 +1072,7 @@ public final class SpellVisuals {
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
+            case BLOOD_RESONANCE -> effect.effect().scale()>=0?1:1-Mth.clamp((elapsed-8)/4,0,1);
             case ZOLTRAAK_BOLT -> effect.effect().scale()<0?1-Mth.clamp((elapsed-8)/5,0,1):1-Mth.clamp((elapsed-1)/4,0,1);
             case KI_CHARGE -> 1-Mth.clamp((elapsed-3)/4,0,1);
             case ROSE_AURA -> 1-Mth.clamp((elapsed-8)/4,0,1);
@@ -2058,6 +2068,35 @@ public final class SpellVisuals {
                     Vec3 d=x.scale(Math.sin(angle)).add(y.scale(Math.cos(angle)));
                     tubeStroke(pose,out,center.add(d.scale(radius* .965)),center.add(d.scale(radius*(mark%5==0?.895:.94))),
                             mark%5==0?.027:.014,.008,shade(color,fade*.75f));
+                }
+            }
+            case BLOOD_RESONANCE -> {
+                if(visual.scale()>=0){
+                    // Stable, faceted crimson magic clinging to the marked entity.
+                    double radius=Math.max(.16,visual.scale()*.52),height=start.distanceTo(end);
+                    for(int i=0;i<14;i++){
+                        double a=i*2.399963, y=.13+(i*.381966%1)*.76;
+                        Vec3 normal=new Vec3(Math.cos(a),0,Math.sin(a)),tangent=new Vec3(-normal.z,0,normal.x);
+                        Vec3 center=start.add(0,height*y,0).add(normal.scale(radius));
+                        double w=Math.max(.055,radius*.25),h=Math.max(.08,height*.105);
+                        Vec3 top=center.add(0,h,0),bottom=center.add(0,-h,0);
+                        Vec3 left=center.subtract(tangent.scale(w)),right=center.add(tangent.scale(w)),ridge=center.add(normal.scale(w*.38));
+                        int dark=shade(0x79112f,.91f*fade),red=shade(0xc42b4b,.88f*fade),light=shade(0xe65d72,.88f*fade);
+                        vertex(pose,out,top,dark);vertex(pose,out,left,dark);vertex(pose,out,bottom,red);vertex(pose,out,ridge,red);
+                        vertex(pose,out,top,light);vertex(pose,out,ridge,red);vertex(pose,out,bottom,red);vertex(pose,out,right,dark);
+                    }
+                }else{
+                    double progress=Math.clamp((time+1)/9,0,1);
+                    for(int branch=0;branch<5;branch++){
+                        Vec3 previous=null;
+                        for(int j=0;j<=14;j++){
+                            double u=j/14d,q=Math.clamp(progress-u*.35,0,1),angle=branch*Math.TAU/5+u*4-time*.18;
+                            double r=.27*(1-q);
+                            Vec3 at=start.lerp(end,q).add(side.scale(Math.cos(angle)*r)).add(up.scale(Math.sin(angle)*r+.24*Math.sin(q*Math.PI)));
+                            if(previous!=null)tubeStroke(pose,out,previous,at,.048*(1-u*.75),.034*(1-u*.75),shade(branch==0?0xef6278:0xa51b41,fade));
+                            previous=at;
+                        }
+                    }
                 }
             }
             case CRIMSON_ORB -> {
