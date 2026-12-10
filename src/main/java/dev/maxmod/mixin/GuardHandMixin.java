@@ -49,6 +49,17 @@ abstract class GuardHandMixin {
         HumanoidArm arm=hand==InteractionHand.MAIN_HAND?player.getMainArm():
                 player.getMainArm()==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT;
         if(w>0)veilBound$guardTransform(pose,arm,item.isEmpty(),w);
+        var bloodEdge=MagicClient.pose(player.getId());
+        if(hand==InteractionHand.MAIN_HAND&&bloodEdge!=null&&bloodEdge.spell()==dev.maxmod.Spell.CRIMSON_EDGE
+                &&!player.isUsingItem()&&!player.isPassenger()&&!player.isFallFlying()){
+            float age=player.level().getGameTime()-bloodEdge.start()+partial;
+            float cut=Math.clamp((age-.7f)/4.6f,0,1);cut=cut*cut*(3-2*cut);
+            float release=Math.clamp((13-age)/6f,0,1);
+            float side=arm==HumanoidArm.RIGHT?1:-1;
+            pose.translate(side*(.12-.74*cut)*release,(-.15+.60*cut)*release,-.15*release);
+            pose.mulPose(Axis.ZP.rotationDegrees(side*(20-88*cut)*release));
+            pose.mulPose(Axis.XP.rotationDegrees((-8-20*cut)*release));
+        }
         if(item.isEmpty()&&player.getMainHandItem().isEmpty()&&player.getOffhandItem().isEmpty()
                 &&!player.isUsingItem()&&!player.isFallFlying()&&!player.isPassenger()
                 &&MagicClient.clashPose(player.getId())==null&&MagicClient.pose(player.getId())==null
@@ -81,7 +92,11 @@ abstract class GuardHandMixin {
                 &&(cast.phase()==dev.maxmod.MagicNetwork.CastPhase.CHARGE||cast.phase()==dev.maxmod.MagicNetwork.CastPhase.RELEASE);
         float age=cero?player.level().getGameTime()-cast.start()+partial:0;
         float castWeight=cero?(cast.phase()==dev.maxmod.MagicNetwork.CastPhase.CHARGE?Math.clamp(age/5f,0,1):Math.clamp(1-age/10f,0,1)):0;
-        float show=Math.max(castWeight,Math.max(w,strike==null?0:strike.weight()));
+        var hardened=player.getEffect(dev.maxmod.MaxMod.HARDENED_BLOOD_EFFECT);
+        float hardenedWeight=hardened!=null&&!player.isInvisible()&&!player.isUsingItem()&&!player.isPassenger()
+                &&!player.isFallFlying()&&player.getMainHandItem().isEmpty()&&MagicClient.clashPose(player.getId())==null
+                ?Math.clamp((400-hardened.getDuration()+partial)/10f,0,1)*.8f:0;
+        float show=Math.max(hardenedWeight,Math.max(castWeight,Math.max(w,strike==null?0:strike.weight())));
         if(show<=0||!player.getOffhandItem().isEmpty())return;
         HumanoidArm arm=player.getMainArm()==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT;
         pose.pushPose();

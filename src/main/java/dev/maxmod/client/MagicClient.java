@@ -1788,8 +1788,10 @@ public final class MagicClient {
 
     /** UI-only item model: no surrogate item or new learnable fragment registration. */
     static ItemStack icon(Spell spell) {
-        ItemStack icon=new ItemStack(net.minecraft.world.item.Items.PAPER);
-        icon.set(net.minecraft.core.component.DataComponents.ITEM_MODEL,MaxMod.id(spell.id+"_spell"));
+        var model=MaxMod.id(spell.id+"_spell");
+        var fragment=BuiltInRegistries.ITEM.getValue(model);
+        ItemStack icon=new ItemStack(fragment==net.minecraft.world.item.Items.AIR?net.minecraft.world.item.Items.PAPER:fragment);
+        icon.set(net.minecraft.core.component.DataComponents.ITEM_MODEL,model);
         return icon;
     }
 

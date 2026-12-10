@@ -4895,7 +4895,7 @@ public final class SpellVisuals {
             Vec3[] v={spine.add(across.scale(width*.46)),spine.add(forward.scale(depth)),
                 spine.subtract(across.scale(width)),spine.subtract(forward.scale(depth*.60))};
             if(prev!=null){
-                int[] colors={0xffb74b,0xb42343,0x65122e,0xa92242};
+                int[] colors={0xff7989,0xb42343,0x65122e,0xa92242};
                 for(int j=0;j<4;j++){
                     int k=(j+1)%4,col=shade(colors[j],alpha);
                     vertex(pose,out,prev[j],col);vertex(pose,out,prev[k],col);
