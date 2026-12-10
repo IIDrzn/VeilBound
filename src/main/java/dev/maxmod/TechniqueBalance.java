@@ -8,7 +8,7 @@ public final class TechniqueBalance {
             case "prospector", "ore_smelt", "lava_summon", "cleanse" -> Spell.Tier.D;
             case "flash_step", "bala", "ki_blast", "gum_pistol", "flame_fist", "crimson_edge", "sonido", "hirenkyaku", "air_fist", "water_pillar", "flame_resistance", "wind_momentum", "aerodynamic", "feather_body", "geological_affinity", "stone_skin", "mineral_affinity", "water_vapor", "shadow_sneak", "gum_rocket", "rubber_rebound", "wind_step", "ki_burst_step", "kagune_vault", "cursed_reinforcement_step", "divergent_fist", "earth_carve", "ore_extract", "ice_make_lance", "lava_walker", "soundwave_disruption", "increase_gravity" -> Spell.Tier.C;
             case "chain_lightning", "gum_bazooka", "black_whip", "solar_flare", "pesquisa", "rotate_gravity", "crescent_fang", "freezing_grasp", "air_walk" -> Spell.Tier.B;
-            case "point_blank_cero", "kagune_impale", "blood_regeneration", "tornado", "repel_all", "time_accelerate", "lava_carve", "lava_prison", "pressure_release" -> Spell.Tier.A;
+            case "cross_fang", "point_blank_cero", "kagune_impale", "blood_regeneration", "tornado", "repel_all", "time_accelerate", "lava_carve", "lava_prison", "pressure_release" -> Spell.Tier.A;
             case "antithesis", "raigo", "super_nova", "ultimate_planetary_ball", "fuga", "mega_tornado", "tempest_sovereign", "atmospheric_collapse", "oceanic_collapse", "sudo_vasto_lorde" -> Spell.Tier.S;
             case "heian_era" -> Spell.Tier.SSS;
             default -> original;
@@ -65,7 +65,8 @@ public final class TechniqueBalance {
             case "destructo_disc" -> 520;
             case "gran_rey_cero" -> 600;
             case "spirit_ball" -> 600;
-            case "cross_fang" -> 560;
+            case "cross_fang" -> 240;
+            case "energy_barrage" -> 560;
             case "dismantle" -> 400;
             case "fuga" -> 900;
             case "super_nova" -> 900;
@@ -104,7 +105,7 @@ public final class TechniqueBalance {
             case "point_blank_cero" -> 1.1f;
             case "dragon_fist" -> 1.3f;
             case "special_beam_cannon" -> 1.1f;
-            case "cross_fang" -> 1.2f;
+            case "energy_barrage" -> 1.2f;
             case "kirin" -> 1.15f;
             case "ultimate_planetary_ball" -> 1.5f;
             case "super_nova" -> 1.5f;
@@ -130,7 +131,7 @@ public final class TechniqueBalance {
     /** Only explicitly audited single-impact handlers use the new direct-hit PvP ceiling. */
     public static boolean singleImpact(String id) {
         return switch (id) {
-            case "fire_palm", "flame_blade", "zoltraak", "crimson_edge", "slicing_exorcism", "gum_pistol", "flame_fist", "ice_make_lance", "cero", "crescent_fang", "cross_fang", "fullbring_getsuga", "bringer_kick", "dragon_fist", "dismantle", "fuga", "hakai", "final_explosion", "special_beam_cannon", "crimson_bloom", "oceanic_collapse", "ultimate_planetary_ball", "hollow_purple", "susano_form", "hollow_rebirth", "mugetsu", "spirit_ball", "fireball", "water_bullets", "rock_throw", "lava_throw", "ki_blast", "lightning_bolt", "reversal_red", "gran_rey_cero", "antithesis" -> true;
+            case "fire_palm", "flame_blade", "zoltraak", "crimson_edge", "slicing_exorcism", "gum_pistol", "flame_fist", "ice_make_lance", "cero", "crescent_fang", "cross_fang", "energy_barrage", "fullbring_getsuga", "bringer_kick", "dragon_fist", "dismantle", "fuga", "hakai", "final_explosion", "special_beam_cannon", "crimson_bloom", "oceanic_collapse", "ultimate_planetary_ball", "hollow_purple", "susano_form", "hollow_rebirth", "mugetsu", "spirit_ball", "fireball", "water_bullets", "rock_throw", "lava_throw", "ki_blast", "lightning_bolt", "reversal_red", "gran_rey_cero", "antithesis" -> true;
             default -> false;
         };
     }

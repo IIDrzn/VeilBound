@@ -663,10 +663,11 @@ final class MagicCasting {
                 SaiyanMagic.end(player);
                 Fullbring.beginMantle(player);
             }
-            case CROSS_FANG -> {
-                if (!Fullbring.beginCross(player)) return;
-                session.pending = spell;
-                session.startedAt = now;
+            case CROSS_FANG, ENERGY_BARRAGE -> {
+                if(spell==Spell.CROSS_FANG?!Fullbring.beginCross(player):!Fullbring.active(player))return;
+                session.pending=spell;session.startedAt=now;
+                session.releaseAt=now+BindingVow.charge(player,spell==Spell.CROSS_FANG?Spell.CROSS_FANG_WINDUP:Spell.ENERGY_BARRAGE_WINDUP);
+                playPose(player,spell,MagicNetwork.CastPhase.CHARGE);return;
             }
             case HAKAI, GOD_SPLIT_CUT, BLACK_KAMEHAMEHA, DIVINE_RIFT -> {
                 if(!DivineCombat.canStart(player,spell))return;
@@ -958,7 +959,7 @@ final class MagicCasting {
     static boolean clashReinforce(ServerPlayer player,int slot){
         Spell spell=Spellbook.bound(player,slot);
         if(spell==null||!Spellbook.knows(player,spell)||!CombatInteractions.contestSpell(spell)||!Fullbring.canCast(player,spell)
-                ||spell==Spell.SUSANO_FORM||spell==Spell.GETSUGA_TENSHO||spell==Spell.FULL_POWER_GETSUGA||spell==Spell.CROSS_FANG||spell==Spell.FUGA||spell==Spell.HOLLOW_PURPLE
+                ||spell==Spell.SUSANO_FORM||spell==Spell.GETSUGA_TENSHO||spell==Spell.FULL_POWER_GETSUGA||spell==Spell.CROSS_FANG||spell==Spell.ENERGY_BARRAGE||spell==Spell.FUGA||spell==Spell.HOLLOW_PURPLE
                 ||spell==Spell.GRAN_REY_CERO||accessoryCooldownRemaining(player,spell)>0)return false;
         recover(player,spell);return true;
     }
@@ -1525,7 +1526,7 @@ final class MagicCasting {
         long elapsed = now - session.startedAt;
         return switch (session.pending) {
             case SPIRIT_BALL, KAMEHAMEHA, DESTRUCTO_DISC,
-                    SUDO_VASTO_LORDE, SUPER_SAIYAN, DRAGON_FIST, CROSS_FANG, FINAL_EXPLOSION,
+                    SUDO_VASTO_LORDE, SUPER_SAIYAN, DRAGON_FIST, ENERGY_BARRAGE, FINAL_EXPLOSION,
                     HAMON_OVERDRIVE, SPECIAL_BEAM_CANNON, SENBONZAKURA_KAGEYOSHI, FULL_POWER_GETSUGA -> true;
             case KAMEHAMEHA_QUICK, DESTRUCTO_DISC_QUICK -> HeavyKi.quickChargeTime(player, session.pending) >= 20;
             case CERO, GRAN_REY_CERO, CERO_DOBLE -> session.remaining >= 20 && elapsed < session.remaining;
@@ -1686,15 +1687,12 @@ final class MagicCasting {
                     playPose(player, spell, released ? MagicNetwork.CastPhase.RELEASE : MagicNetwork.CastPhase.CANCEL);
                 } else SoulReaperShikai.chargeFullGetsuga(player, elapsed);
             }
-            case CROSS_FANG -> {
-                if (!Fullbring.active(player)) {
-                    session.pending = null;
-                    playPose(player, Spell.CROSS_FANG, MagicNetwork.CastPhase.CANCEL);
-                } else if (elapsed >= Spell.CROSS_FANG_WINDUP) {
-                    session.pending = null;
-                    boolean released = Fullbring.cross(player);
-                    if(!released)playPose(player,Spell.CROSS_FANG,MagicNetwork.CastPhase.CANCEL); // release pose is emitted by the actual clash-resolved attack
-                } else Fullbring.chargeCross(player, elapsed);
+            case CROSS_FANG, ENERGY_BARRAGE -> {
+                Spell spell=session.pending;
+                if((spell==Spell.CROSS_FANG?!FullbringManifest.form(player):!Fullbring.active(player))||!Spellbook.equipped(player,spell)){interruptCast(player);return;}
+                if(now>=session.releaseAt){session.pending=null;boolean released=spell==Spell.CROSS_FANG?Fullbring.cross(player):Fullbring.barrage(player);
+                    if(released){recover(player,spell);playPose(player,spell,MagicNetwork.CastPhase.RELEASE);}else playPose(player,spell,MagicNetwork.CastPhase.CANCEL);
+                }else Fullbring.chargeCross(player,spell,elapsed);
             }
             case DRAGON_FIST -> {
                 if (elapsed >= Spell.DRAGON_FIST_WINDUP) {

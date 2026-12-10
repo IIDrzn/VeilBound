@@ -303,7 +303,7 @@ final class Fullbring {
         } else player.teleportTo(end.x, end.y, end.z);
         AccessoryEffects.aerialDash(player, airborne);
         if (shift.lengthSqr() >= 16) Spellbook.practice(player, Spell.BRINGER_LIGHT);
-        MagicNetwork.effect(player, MagicNetwork.Effect.BRINGER_LIGHT, start, end, rebound ? 1 : 0);
+        MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_STEP, start, end, (active(player)?2:1)*(airborne?-1:1));
         sound(player, end, SoundEvents.BREEZE_JUMP, rebound ? 1.28f : 1.55f);
         return true;
     }
@@ -363,8 +363,7 @@ final class Fullbring {
     }
 
     static boolean canManifestBadge(ServerPlayer player){
-        return active(player)||FullbringManifest.clad(player)||player.getMainHandItem().getItem() instanceof LostBadgeItem
-                ||player.getOffhandItem().getItem() instanceof LostBadgeItem;
+        return !sealed(player)&&(Spellbook.fullbringStage(player)>=3||player.isCreative());
     }
     static boolean energyBlast(ServerPlayer player,int heldTicks){
         if(!canManifestBadge(player))return false;
@@ -383,15 +382,13 @@ final class Fullbring {
     }
     static Vec3 badgeOrigin(ServerPlayer player){
         Vec3 forward=player.getLookAngle();Vec3 side=Vec3.directionFromRotation(0,player.getYRot()+90);
-        boolean offhand=!active(player)&&!(player.getMainHandItem().getItem() instanceof LostBadgeItem)
-                &&player.getOffhandItem().getItem() instanceof LostBadgeItem;
-        double sign=(player.getMainArm()==HumanoidArm.RIGHT?1:-1)*(offhand?-1:1);
+        double sign=player.getMainArm()==HumanoidArm.RIGHT?1:-1;
         return player.getEyePosition().add(0,-.48*player.getScale(),0).add(side.scale(sign*.28*player.getScale())).add(forward.scale(.55*player.getScale()));
     }
 
     static boolean beginCross(ServerPlayer player) {
-        if (!active(player)) {
-            tell(player, "mantle_required", true);
+        if (!FullbringManifest.form(player)) {
+            player.sendSystemMessage(Component.literal("Clad-Type or Complete Fullbring required."),true);
             return false;
         }
         return true;
@@ -403,19 +400,18 @@ final class Fullbring {
         return false;
     }
 
-    static void chargeCross(ServerPlayer player, int elapsed) {
-        if (elapsed % 5 != 0) return;
-        Vec3 start = player.getEyePosition().add(0, -.45, 0);
-        MagicNetwork.effect(player, MagicNetwork.Effect.CROSS_CHARGE, start, start.add(player.getLookAngle()), elapsed / (float) Spell.CROSS_FANG_WINDUP);
+    static void chargeCross(ServerPlayer player, Spell spell, int elapsed) {
+        if(elapsed%2!=0)return;
+        Vec3 start=badgeOrigin(player);
+        int windup=spell==Spell.ENERGY_BARRAGE?Spell.ENERGY_BARRAGE_WINDUP:Spell.CROSS_FANG_WINDUP;
+        MagicNetwork.effect(player,MagicNetwork.Effect.FULLBRING_CROSS_CHARGE,start,start.add(player.getLookAngle()),Math.clamp((elapsed+1)/(float)windup,.05f,1));
     }
-
-    static boolean cross(ServerPlayer player) {
-        if (!active(player)) return false;
-        if (!FullbringProjectiles.launch(player,Spell.CROSS_FANG,6,3)) return false;
-        MagicCasting.playPose(player,Spell.CROSS_FANG,MagicNetwork.CastPhase.RELEASE);
-        // Mantle recovery is tied to the successful Cross Fang submission.
-        endMantle(player);
-        return true;
+    static boolean cross(ServerPlayer player){
+        return FullbringManifest.form(player)&&FullbringProjectiles.launch(player,Spell.CROSS_FANG,4,1);
+    }
+    static boolean barrage(ServerPlayer player){
+        if(!active(player)||!FullbringProjectiles.launch(player,Spell.ENERGY_BARRAGE,6,3))return false;
+        endMantle(player);return true;
     }
 
     private static boolean slash(ServerPlayer player, Spell spell, double reach) {

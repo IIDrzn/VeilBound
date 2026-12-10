@@ -196,13 +196,14 @@ final class CombatControls {
         MagicNetwork.Effect effect=spell==null?MagicNetwork.Effect.COMBAT_PURSUIT:switch(spell){
             case FLASH_STEP -> MagicNetwork.Effect.FLASH;
             case SONIDO -> MagicNetwork.Effect.SONIDO;
-            case BRINGER_LIGHT -> MagicNetwork.Effect.BRINGER_LIGHT;
+            case BRINGER_LIGHT -> MagicNetwork.Effect.FULLBRING_STEP;
             case WIND_STEP -> MagicNetwork.Effect.WIND_STEP;
             case SUBSTITUTION,SHADOW_STEP -> MagicNetwork.Effect.TRANSMISSION_ECHO;
             case KAGUNE_VAULT -> MagicNetwork.Effect.DODGE_KAGUNE;
             default -> MagicNetwork.Effect.COMBAT_PURSUIT;
         };
-        MagicNetwork.effect(p,effect,from.add(0,.8,0),to.add(0,.8,0),1);
+        if(spell==Spell.BRINGER_LIGHT)MagicNetwork.effect(p,effect,from,to,(Fullbring.active(p)?2:1)*(p.onGround()?1:-1));
+        else MagicNetwork.effect(p,effect,from.add(0,.8,0),to.add(0,.8,0),1);
         if(initial&&spell==Spell.FLASH_STEP)p.level().playSound(null,p.blockPosition(),MaxMod.FLASH_STEP_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1.12f);
         if(initial&&spell==Spell.SONIDO)p.level().playSound(null,p.blockPosition(),MaxMod.SONIDO_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1);
         if(initial&&spell==Spell.CURSED_REINFORCEMENT_STEP)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_CURSED_AURA,from,from.add(0,p.getBbHeight(),0),(HeianSupreme.active(p)||(Accessories.wornKinds(p)&Accessories.MARK)!=0)?-1:1);

@@ -255,3 +255,9 @@ Source correction only; local build and rendered verification not performed.
 - [ ] FB-10 Kick: approach, collision, animation, target hit and finisher recovery.
 - [ ] FB-11 Golden Getsuga: charge, golden mesh, travel, contact and shared PvP cap.
 - [ ] FB-12 Clad and weapon: first/third person, slim/standard model, no ghost effects. Compare original mantle summon and appearance.
+
+### Fullbring reference correction (2026-12-10)
+- [ ] FB-13 Stage 4 Cross Fang and Stage 5 Energy Barrage separate; old Cross Fang mastery/bindings preserved and stage 5 copies mastery once to Barrage. Cross Fang does not end form; Barrage retains prior mantle consumption.
+- [ ] FB-14 Badge Guard, Energy Blast and Clad activation with empty hands or normal equipment, no badge item in hand; locked and sealed players remain denied.
+- [ ] FB-15 Bringer Light ground/air and pursuit use independent new green path; cooldown unchanged. Check existing mantle summon and armor unchanged.
+- [ ] FB-16 Cross Fang and spinning projectiles, charge/impact and ragged Clad rendering need runtime visual review; source changes not visual acceptance.

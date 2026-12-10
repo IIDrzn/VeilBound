@@ -20,7 +20,7 @@ final class FullbringManifest {
     private static State state(ServerPlayer p){State s=STATES.get(p);if(s==null||s.level!=p.level()){s=new State(p);STATES.put(p,s);}return s;}
     static boolean clad(ServerPlayer p){State s=STATES.get(p);return s!=null&&s.level==p.level()&&s.cladUntil>p.level().getGameTime();}
     static boolean form(ServerPlayer p){return clad(p)||Fullbring.active(p);}
-    private static boolean hand(ServerPlayer p){return p.getMainHandItem().isEmpty()||p.getMainHandItem().getItem() instanceof LostBadgeItem;}
+    private static boolean hand(ServerPlayer p){return p.getMainHandItem().isEmpty()||p.getMainHandItem().getItem() instanceof LostBadgeItem||p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS);}
     static boolean blade(ServerPlayer p){State s=STATES.get(p);return s!=null&&s.level==p.level()&&s.blade&&form(p)&&hand(p)&&!CurtainVeils.noMagic(p);}
     static boolean beginClad(ServerPlayer p){
         if(!Fullbring.canManifestBadge(p))return false;
@@ -50,7 +50,7 @@ final class FullbringManifest {
     }
     static void damage(LivingIncomingDamageEvent e){
         if(e.isCanceled()||e.getAmount()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)||!e.getSource().is(DamageTypes.PLAYER_ATTACK)||!blade(p)||!CombatControls.valid(p)||CombatControls.guarding(p)||!AdvancedMagic.canHit(p,e.getEntity()))return;
-        State s=state(p);float amount=e.getAmount();float bonus=Math.min(4f,amount*2);if(e.getEntity() instanceof ServerPlayer)bonus=Math.min(2f,bonus);
+        State s=state(p);float amount=e.getAmount();float bonus=p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS)?0:Math.min(4f,amount*2);if(e.getEntity() instanceof ServerPlayer)bonus=Math.min(2f,bonus);
         float total=amount+bonus;if(s.infusionUntil>p.level().getGameTime()){float coating=total*.25f;if(e.getEntity() instanceof ServerPlayer)coating=Math.min(1.5f,coating);total+=coating;}e.setAmount(total);
     }
     static void landed(LivingDamageEvent.Post e){

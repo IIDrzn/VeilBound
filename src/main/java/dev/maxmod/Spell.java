@@ -61,10 +61,10 @@ public enum Spell {
     SPECIAL_BEAM_CANNON("special_beam_cannon", 0xffd677, Tier.S, Category.ULTIMATES, 540, "Charge a spiraling beam that pierces targets."),
     SENBONZAKURA_KAGEYOSHI("senbonzakura_kageyoshi", 0xf59bd2, Tier.S, Category.ULTIMATES, 720, "Mark three lanes and sweep them with blade petals."),
     BRINGER_LIGHT("bringer_light", 0x80ffe6, Tier.B, Category.UTILITY, 88, "Dash twice. Aim at a nearby wall to rebound."),
-    BADGE_GUARD("badge_guard", 0xd5f4ec, Tier.B, Category.UTILITY, 125, "Hold the bound key with the badge or completed form to raise a spiritual guard. Uses the normal guard and recovery rules."),
+    BADGE_GUARD("badge_guard", 0xd5f4ec, Tier.B, Category.UTILITY, 125, "Hold the bound key to manifest a spiritual tsuba guard. No held badge required. Uses the normal guard and recovery rules."),
     CRESCENT_FANG("crescent_fang", 0xa7dfcb, Tier.A, Category.COMBAT, 180, "Energy Blast: hold to charge up to six spinning blades; repeated shots lose blades until recovered."),
     FULLBRING_MANTLE("fullbring_mantle", 0xe9f7e7, Tier.A, Category.FORMS, 850, "Summon armor and give sword swings an energy edge."),
-    CROSS_FANG("cross_fang", 0xd3fffc, Tier.S, Category.ULTIMATES, 560, "Energy Barrage: release three full-strength spinning projectiles with a shared damage budget. Consumes Fullbring Mantle."),
+    CROSS_FANG("cross_fang", 0xed354f, Tier.S, Category.COMBAT, 240, "Release a large cross-shaped black spiritual slash in Clad-Type or Complete Fullbring."),
     FINAL_EXPLOSION("final_explosion", 0xffd355, Tier.SS, Category.ULTIMATES, 2400, "Charge for 10 seconds and unleash an expanding blast."),
     THE_WORLD("the_world", 0xf5dd82, Tier.S, Category.COMBAT, 1800, "Stop time in a 50-block cube for six seconds. Cast it to counter an active stop."),
     LEGACY_REMOVED_TECHNIQUE("removed_technique", 0, Tier.SS, Category.COMBAT, 0, ""),
@@ -293,7 +293,8 @@ public enum Spell {
     SPIRITUAL_BLADE("spiritual_blade",0xed354f,Tier.C,Category.TOGGLES,120,"Draw or sheathe the spiritual blade while Fullbring is active."),
     BRINGER_KICK("bringer_kick",0x39e89c,Tier.C,Category.COMBAT,120,"A Bringer Light melee combo finisher."),
     FULLBRING_GETSUGA("fullbring_getsuga",0xedae32,Tier.A,Category.ULTIMATES,280,"Release a golden spirit crescent in Complete Fullbring."),
-    ENERGY_INFUSION("energy_infusion",0xed354f,Tier.C,Category.TOGGLES,120,"Infuse the manifested weapon. Mutually exclusive melee coating.");
+    ENERGY_INFUSION("energy_infusion",0xed354f,Tier.C,Category.TOGGLES,120,"Infuse the manifested weapon. Mutually exclusive melee coating."),
+    ENERGY_BARRAGE("energy_barrage",0xed354f,Tier.S,Category.ULTIMATES,560,"Release three six-bladed spiritual projectiles with a shared damage budget. Consumes Complete Fullbring.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -324,7 +325,8 @@ public enum Spell {
     public static final int FULLBRING_DURATION = 900;
     public static final int FULLBRING_SUMMON_TICKS = 42;
     public static final int FULLBRING_SUMMON_REVEAL = 29;
-    public static final int CROSS_FANG_WINDUP = 64;
+    public static final int CROSS_FANG_WINDUP = 20;
+    public static final int ENERGY_BARRAGE_WINDUP = 64;
     public static final int FINAL_EXPLOSION_WINDUP = 200;
     public static final int FINAL_EXPLOSION_RADIUS = 55;
     public static final int FINAL_EXPLOSION_RING_TICKS = 2;
@@ -446,7 +448,7 @@ public enum Spell {
                     REVERSE_CURSED_TECHNIQUE, BOOGIE_WOOGIE -> School.CURSE;
             case THE_WORLD, EXPLOSIVE_TOUCH -> School.STAND;
             case TIME_STOP_CONDENSED, TIME_SLOW, TIME_ACCELERATE, ACCELERATED_AGING -> School.TIME;
-            case BRINGER_LIGHT, BADGE_GUARD, CRESCENT_FANG, FULLBRING_MANTLE, CROSS_FANG, FULLBRING_CLAD, SPIRITUAL_BLADE, BRINGER_KICK, FULLBRING_GETSUGA, ENERGY_INFUSION -> School.FULLBRING;
+            case BRINGER_LIGHT, BADGE_GUARD, CRESCENT_FANG, FULLBRING_MANTLE, CROSS_FANG, FULLBRING_CLAD, SPIRITUAL_BLADE, BRINGER_KICK, FULLBRING_GETSUGA, ENERGY_INFUSION, ENERGY_BARRAGE -> School.FULLBRING;
             case WAYLIGHT, WAYMARK, RECALL, CLEANSE, MENDER, ZOLTRAAK, SUTURE, LOCK_ON -> School.ARCANE;
             default -> School.ARCANE;
         };
@@ -732,7 +734,8 @@ float damage(
         if(this==HEIAN_ERA)return Component.literal("Heian Era Sukuna");
         if(this==CURSED_INCANTATION)return Component.literal("Cursed Incantation");
         if(this==CRESCENT_FANG)return Component.literal("Energy Blast");
-        if(this==CROSS_FANG)return Component.literal("Energy Barrage");
+        if(this==CROSS_FANG)return Component.literal("Cross Fang");
+        if(this==ENERGY_BARRAGE)return Component.literal("Energy Barrage");
         if(this==FULLBRING_CLAD)return Component.literal("Clad-Type Fullbring");
         if(this==FULLBRING_MANTLE)return Component.literal("Complete Fullbring");
         if(this==SPIRITUAL_BLADE)return Component.literal("Spiritual Blade");
@@ -786,8 +789,8 @@ float damage(
     public int fullbringRequirement() {
         return switch (this) {
             case BRINGER_LIGHT, BADGE_GUARD, CRESCENT_FANG -> 3;
-            case FULLBRING_CLAD, SPIRITUAL_BLADE, BRINGER_KICK -> 4;
-            case FULLBRING_MANTLE, CROSS_FANG, FULLBRING_GETSUGA, ENERGY_INFUSION -> 5;
+            case FULLBRING_CLAD, SPIRITUAL_BLADE, BRINGER_KICK, CROSS_FANG -> 4;
+            case FULLBRING_MANTLE, ENERGY_BARRAGE, FULLBRING_GETSUGA, ENERGY_INFUSION -> 5;
             default -> 0;
         };
     }
