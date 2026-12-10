@@ -349,7 +349,7 @@ def fragments():
     spells = dict(
         (identifier, (constant, color, tier))
         for constant, identifier, color, tier in re.findall(
-            r'([A-Z_0-9]+)\("([a-z_0-9]+)", 0x([0-9a-f]{6}), Tier\.([A-Z]+)', source
+            r'([A-Z_0-9]+)\("([a-z_0-9]+)",\s*0x([0-9a-f]{6}),\s*Tier\.([A-Z]+)', source
         )
     )
     school_source = source.split("public School school()", 1)[1].split("public enum Element", 1)[0]

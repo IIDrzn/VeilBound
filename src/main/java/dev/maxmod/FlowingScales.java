@@ -10,6 +10,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class FlowingScales {
     private static final String PRESSURE="red_scales_pressure", DEBT="red_scales_debt", CLOCK="red_scales_clock";
     private static final java.util.Map<ServerPlayer,Integer> STAGES=new java.util.WeakHashMap<>();
+    private static final java.util.Map<ServerPlayer,net.minecraft.world.phys.Vec3> LAST_POS=new java.util.WeakHashMap<>();
     private FlowingScales(){}
     static int stage(ServerPlayer p){return STAGES.getOrDefault(p,0);}
     static boolean canBegin(ServerPlayer p,boolean alternate){
@@ -26,14 +27,22 @@ final class FlowingScales {
         if(p.hasEffect(MaxMod.FLOWING_SCALES_EFFECT))p.removeEffect(MaxMod.FLOWING_SCALES_EFFECT);
     }
     static void begin(ServerPlayer p,boolean alternate){
-        idle(p);STAGES.put(p,alternate?2:1);
+        idle(p);STAGES.put(p,alternate?2:1);LAST_POS.put(p,p.position());
         p.addEffect(new MobEffectInstance(MaxMod.FLOWING_SCALES_EFFECT,1000000,alternate?1:0,false,false,false));
     }
     static void end(ServerPlayer p){
-        STAGES.remove(p);p.removeEffect(MaxMod.FLOWING_SCALES_EFFECT);ExtrasData.get(p).putLong(CLOCK,now(p));FormRuntime.clear(p);
+        STAGES.remove(p);LAST_POS.remove(p);p.removeEffect(MaxMod.FLOWING_SCALES_EFFECT);ExtrasData.get(p).putLong(CLOCK,now(p));FormRuntime.clear(p);
     }
     static boolean tick(ServerPlayer p){
         if(!p.hasEffect(MaxMod.FLOWING_SCALES_EFFECT)||!Spellbook.equipped(p,Spell.FLOWING_RED_SCALES))return false;
+        var previous=LAST_POS.put(p,p.position());
+        if(previous!=null&&now(p)%3==0){
+            var delta=p.position().subtract(previous);
+            if(delta.lengthSqr()>.035&&delta.lengthSqr()<25){
+                var chest=p.position().add(0,p.getBbHeight()*.64,0);
+                MagicNetwork.effect(p,MagicNetwork.Effect.BLOOD_RESONANCE,chest,chest.subtract(delta.normalize().scale(stage(p)==2?1.5:.85)),stage(p)==2?-3f:-2f);
+            }
+        }
         if(p.isCreative())return true;
         var d=ExtrasData.get(p);int pressure=Math.min(320,d.getIntOr(PRESSURE,0)+1);
         d.putInt(PRESSURE,pressure);d.putLong(CLOCK,now(p));

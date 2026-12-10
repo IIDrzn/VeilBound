@@ -128,6 +128,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                 scalesMark(stack,collector,model.head,player.ageInTicks,age,effect.getAmplifier()>0,true);
                 scalesMark(stack,collector,model.rightArm,player.ageInTicks,age,effect.getAmplifier()>0,false);
                 scalesMark(stack,collector,model.leftArm,player.ageInTicks+3,age,effect.getAmplifier()>0,false);
+                if(effect.getAmplifier()>0)scalesMark(stack,collector,model.body,player.ageInTicks,age,true,false);
             }
         }
         if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity wearer&&wearer.hasEffect(MaxMod.HARDENED_BLOOD_EFFECT)){
@@ -290,6 +291,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                 for(int s:new int[]{-1,1}){
                     Vec3 a=new Vec3(mid+s*(x1-x0)*.28,y,z),b=a.add(s*.035,.10*growth,0);
                     scalesLine(out,a,b,.018,hot);
+                    if(age>=4)scalesLine(out,a.add(-.037,-.052,-.004),a.add(.037,-.052,-.004),.009,evolved?0xffed687d:0xffb52d47);
                     if(evolved){scalesLine(out,a.add(s*.027,-.045,0),a.add(s*.10,-.105*growth,0),.016,dark);
                         scalesLine(out,b,b.add(s*.042,.052*growth,0),.013,hot);}
                 }

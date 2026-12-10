@@ -944,7 +944,7 @@ public final class SpellVisuals {
                 Vec3 feet=target.getPosition(partial);
                 visual=new MagicNetwork.Visual(visual.effect(),feet,feet.add(0,target.getBbHeight(),0),visual.source(),target.getBbWidth());
             }
-            if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()<0
+            if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()==-1
                     &&game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster){
                 visual=new MagicNetwork.Visual(visual.effect(),visual.start(),caster.getEyePosition(partial).add(0,-.35,0),visual.source(),visual.scale());
             }
@@ -2097,6 +2097,17 @@ public final class SpellVisuals {
                                 vertex(pose,out,r,shade(0xa8213e,fade*.82f));vertex(pose,out,l,shade(0x6b122a,fade*.82f));
                             }
                             lastL=l;lastR=r;
+                        }
+                    }
+                }else if(visual.scale()<=-2){
+                    float strength=visual.scale()<=-3?1:.65f;
+                    for(int i=0;i<3;i++){
+                        Vec3 previous=null;
+                        for(int j=0;j<=16;j++){
+                            double u=j/16d,a=i*Math.TAU/3+u*3;
+                            Vec3 p=start.lerp(end,u).add(side.scale(Math.cos(a)*(.25+.12*u))).add(up.scale(Math.sin(a)*.16));
+                            if(previous!=null)tubeStroke(pose,out,previous,p,.025*(1-u),.018*(1-u),shade(0xc43251,fade*strength));
+                            previous=p;
                         }
                     }
                 }else{

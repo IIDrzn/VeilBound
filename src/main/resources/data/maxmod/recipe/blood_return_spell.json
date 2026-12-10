@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_gem",
+    "maxmod:blood_gem",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "maxmod:blood_return_spell",
+    "count": 1
+  }
+}

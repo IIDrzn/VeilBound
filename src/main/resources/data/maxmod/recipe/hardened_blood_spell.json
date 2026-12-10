@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "maxmod:blood_gem",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "id": "maxmod:hardened_blood_spell",
+    "count": 1
+  }
+}
