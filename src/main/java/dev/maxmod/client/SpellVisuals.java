@@ -2061,32 +2061,47 @@ public final class SpellVisuals {
                 }
             }
             case CRIMSON_ORB -> {
-                Vec3 orb = start.lerp(end, Math.clamp((1 - fade) * 2.5, 0, 1));
-                energyOrb(pose, out, orb, .27, time, 0x750520, 0xff5c86, .97f);
-                solidOrb(pose, out, orb, .115, true, 0xffe93f66);
-                for (int thread = 0; thread < 3; thread++) {
-                    double angle = thread * Math.TAU / 3 + time * .83;
-                    Vec3 edge = side.scale(Math.cos(angle) * .19).add(up.scale(Math.sin(angle) * .19));
-                    tubeStroke(pose, out, orb.add(edge), orb.add(edge.scale(.42)).subtract(forward.scale(.43)),
-                            .041, .006, shade(0xd13f64, fade));
+                // A compact travelling knot of liquid magic, not a spherical energy bolt.
+                Vec3 knot=start.lerp(end,Math.clamp((1-fade)*2.5,0,1));
+                for(int branch=0;branch<5;branch++){
+                    Vec3 previous=null;
+                    for(int j=0;j<=18;j++){
+                        double u=j/18d,angle=branch*Math.TAU/5+u*5.8+time*.72;
+                        double r=.22*(.30+.70*Math.sin(Math.PI*u));
+                        Vec3 at=knot.subtract(forward.scale(u*.72)).add(side.scale(Math.cos(angle)*r)).add(up.scale(Math.sin(angle)*r));
+                        if(previous!=null){
+                            double w=(.028+.045*Math.sin(Math.PI*u))*(1-.65*u);
+                            tubeStroke(pose,out,previous,at,w,w,shade(0x681026,fade));
+                            Vec3 glint=up.scale(.022);
+                            tubeStroke(pose,out,previous.add(glint),at.add(glint),w*.31,w*.24,shade(0xda3455,fade*.72f));
+                        }
+                        previous=at;
+                    }
+                }
+                for(int i=0;i<5;i++){
+                    double a=i*2.39996+time*.47;
+                    Vec3 at=knot.subtract(forward.scale(.35+i*.09)).add(side.scale(Math.cos(a)*.20)).add(up.scale(Math.sin(a)*.20));
+                    tubeStroke(pose,out,at,at.subtract(forward.scale(.12)),.035,.008,shade(0xa7193b,fade*.85f));
                 }
             }
             case CRIMSON_RESTRAINT -> {
-                double radius = Math.max(.26, visual.scale() * .74);
-                double height = start.distanceTo(end);
-                for (int strand = 0; strand < 3; strand++) {
-                    Vec3 last = null;
-                    for (int step = 0; step <= 24; step++) {
-                        double t = step / 24d;
-                        double angle = t * 9 + strand * Math.TAU / 3 + time * .07;
-                        double r = radius * (.73 + .25 * Math.sin(t * Math.PI));
-                        Vec3 point = start.add(r * Math.cos(angle), height * (.10 + t * .81), r * Math.sin(angle));
-                        if (last != null) {
-                            tubeStroke(pose, out, last, point, .061, .061, shade(0x5d1028, fade));
-                            tubeStroke(pose, out, last.add(0, .04, 0), point.add(0, .04, 0), .026, .024,
-                                    shade(0xff617d, fade * (.55f + .40f * (float) Math.sin(t * 18 - time * .41))));
+                // Dense liquid cords cling to the target; dark maroon body and moving red highlights.
+                double radius=Math.max(.26,visual.scale()*.69);
+                double height=start.distanceTo(end);
+                for(int cord=0;cord<4;cord++){
+                    Vec3 last=null;
+                    double handed=cord%2==0?1:-1;
+                    for(int step=0;step<=32;step++){
+                        double u=step/32d,a=handed*u*8+cord*Math.TAU/4;
+                        double r=radius*(.82+.14*Math.sin(u*Math.PI)+.025*Math.sin(u*25-time*.5));
+                        Vec3 at=start.add(r*Math.cos(a),height*(.11+u*.79),r*Math.sin(a));
+                        if(last!=null){
+                            double w=.061+.018*Math.sin(u*22-time*.48+cord);
+                            tubeStroke(pose,out,last,at,w,w,shade(0x570b21,fade));
+                            Vec3 shine=new Vec3(Math.cos(a)*.023,.025,Math.sin(a)*.023);
+                            tubeStroke(pose,out,last.add(shine),at.add(shine),w*.35,w*.28,shade(0xc42a4b,fade*.85f));
                         }
-                        last = point;
+                        last=at;
                     }
                 }
             }
