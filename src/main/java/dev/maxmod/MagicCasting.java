@@ -179,6 +179,7 @@ final class MagicCasting {
         if (ElementalMagic.recast(player, spell) || GravityMagic.recast(player, spell) || EyeMagic.recast(player, spell, (controls & 16) != 0 || player.isShiftKeyDown())
                 || WaterTechniques.toggleOff(player, spell) || WindTechniques.toggleOff(player, spell)) return;
         if (LightningTechniques.dismiss(player, spell)) return;
+        if (spell==Spell.HARDENED_BLOOD&&BloodResonance.dismiss(player)) return;
         if (spell == Spell.SUMMON_SWORDS && MetalSwords.release(player)) return;
         if (ElementalMagic.charging(player)) return;
         if (spell == Spell.SHADOW_SNEAK) {
@@ -715,6 +716,8 @@ final class MagicCasting {
             case TIDAL_WAVE, WATER_PILLAR -> { if (!WaterTechniques.cast(player, spell)) return; }
             case TIME_STOP_CONDENSED -> { if (!TemporalMagic.cast(player, true)) return; }
             case TIME_SLOW, TIME_ACCELERATE, ACCELERATED_AGING -> { if (!TimeTechniques.cast(player, spell)) return; }
+            case HARDENED_BLOOD -> { if(!BloodResonance.harden(player))return; }
+            case BLOOD_RETURN -> { if(!BloodResonance.recall(player))return; }
             case CRIMSON_EDGE, CRIMSON_BINDING, SLICING_EXORCISM, CRIMSON_BLOOM -> {
                 if (!BloodTechniques.cast(player, spell)) return;
             }
