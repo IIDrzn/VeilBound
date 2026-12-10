@@ -575,14 +575,14 @@ abstract class HumanoidModelMixin {
                 off.yRot = Mth.lerp(blend, off.yRot, -sign * (.2f + .32f * clap));
             }
             case CRIMSON_EDGE -> {
-                // Rising diagonal: dominant hand starts low/outside, sweeps across to opposite shoulder.
-                float cut=Mth.clamp((elapsed-.5f)/4.5f,0,1);
+                // Rotate around the actual shoulder: down/outside to up/across, with the hand held forward.
+                float cut=Mth.clamp((elapsed-.7f)/4.6f,0,1);
                 cut=cut*cut*(3-2*cut);
-                main.xRot=Mth.lerp(blend,main.xRot,Mth.lerp(cut,-.35f,-2.48f));
-                main.yRot=Mth.lerp(blend,main.yRot,sign*Mth.lerp(cut,.42f,-.65f));
-                main.zRot=Mth.lerp(blend,main.zRot,sign*Mth.lerp(cut,.62f,-.84f));
-                off.xRot=Mth.lerp(blend,off.xRot,-.28f);
-                body.yRot=Mth.lerp(blend,body.yRot,sign*Mth.lerp(cut,-.30f,.37f));
+                main.xRot=Mth.lerp(blend,main.xRot,-.66f);
+                main.yRot=Mth.lerp(blend,main.yRot,0);
+                main.zRot=Mth.lerp(blend,main.zRot,sign*Mth.lerp(cut,.58f,-2.28f));
+                off.xRot=Mth.lerp(blend,off.xRot,-.20f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*Mth.lerp(cut,-.16f,.25f));
             }
             case FLAME_BLADE, SLICING_EXORCISM -> {
                 float cut = Mth.clamp((elapsed - 1) / 7, 0, 1);

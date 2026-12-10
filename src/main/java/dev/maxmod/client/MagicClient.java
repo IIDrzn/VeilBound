@@ -1786,61 +1786,11 @@ public final class MagicClient {
         return BOOK.matches(event);
     }
 
+    /** UI-only item model: no surrogate item or new learnable fragment registration. */
     static ItemStack icon(Spell spell) {
-        if(spell==Spell.HEIAN_ERA||spell==Spell.CURSED_INCANTATION)return new ItemStack(net.minecraft.world.item.Items.NETHER_STAR);
-        if(spell.gumGum())return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("gum_gum_fruit")));
-        if (spell == Spell.SUDO_VASTO_LORDE)
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("hollowfication_spell")));
-        if (spell == Spell.INFINITE_VOID || spell == Spell.SHRINE_DOMAIN || spell == Spell.GETSUGA_TENSHO || spell == Spell.FULL_POWER_GETSUGA
-                || spell == Spell.BANKAI || spell == Spell.RANSOTENGAI) {
-            ItemStack icon = new ItemStack(net.minecraft.world.item.Items.PAPER);
-            icon.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, MaxMod.id(spell.id));
-            return icon;
-        }
-        if (spell == Spell.LIGHTNING_CLOAK) return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("thunder_gem")));
-        if (spell == Spell.GEOLOGICAL_AFFINITY || spell == Spell.STONE_SKIN)
-            return new ItemStack(net.minecraft.world.item.Items.STONE);
-        if (spell == Spell.MINERAL_AFFINITY) return new ItemStack(net.minecraft.world.item.Items.RAW_IRON);
-        if (spell == Spell.PRIMORDIAL_TIDE || spell == Spell.OCEANIC_COLLAPSE)
-            return new ItemStack(net.minecraft.world.item.Items.HEART_OF_THE_SEA);
-        if (spell == Spell.WATER_VAPOR || spell == Spell.STEAM_ENGINE || spell == Spell.STEAM_SPLIT || spell == Spell.PRESSURE_RELEASE)
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(
-                    spell == Spell.WATER_VAPOR ? "water_gem" : "steam_beam_spell")));
-        if (spell == Spell.ATMOSPHERIC_COLLAPSE || spell == Spell.TEMPEST_SOVEREIGN || spell == Spell.JET_STREAM || spell == Spell.WIND_MOMENTUM || spell == Spell.AERODYNAMIC || spell == Spell.FEATHER_BODY) {
-            String id = switch (spell) {
-                case WIND_MOMENTUM -> "wind_gem";
-                case JET_STREAM, AERODYNAMIC -> "updraft_spell";
-                default -> "air_walk_spell";
-            };
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(id)));
-        }
-        if (spell == Spell.FLAME_RESISTANCE || spell == Spell.INFERNAL_HEART || spell == Spell.BLACK_INFERNAL_MANIFESTATION) {
-            String id = switch (spell) {
-                case FLAME_RESISTANCE -> "flame_shield_spell";
-                case INFERNAL_HEART -> "fire_gem";
-                default -> "black_flame_totem";
-            };
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(id)));
-        }
-        if (spell.school() == Spell.School.SHARINGAN || spell == Spell.BLACK_FLAME_ATTUNEMENT)
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(
-                    spell == Spell.BLACK_FLAME_ATTUNEMENT ? "black_flame_totem" : "uchiha_eye")));
-        if (spell == Spell.BLOOD_SUCK || spell == Spell.FREEZING_GRASP)
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(spell == Spell.BLOOD_SUCK ? "blood_gem" : "vampire_mask")));
-        if (spell == Spell.CLEAVE || spell == Spell.DISMANTLE || spell == Spell.FUGA)
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id("cursed_finger")));
-        if (spell.category == Spell.Category.CLASS) {
-            var icon = switch (spell.tier) {
-                case D -> Spell.WAYLIGHT;
-                case C -> Spell.HAINAWA;
-                case B -> Spell.FLASH_STEP;
-                case A -> Spell.CERO;
-                case S -> Spell.SPIRIT_BALL;
-                case SS, SSS -> Spell.FINAL_EXPLOSION;
-            };
-            return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(icon.id + "_spell")));
-        }
-        return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(spell.id + "_spell")));
+        ItemStack icon=new ItemStack(net.minecraft.world.item.Items.PAPER);
+        icon.set(net.minecraft.core.component.DataComponents.ITEM_MODEL,MaxMod.id(spell.id+"_spell"));
+        return icon;
     }
 
     static net.minecraft.network.chat.Component spellName(Spell spell) {

@@ -2312,7 +2312,8 @@ public final class SpellVisuals {
                         }
                     }
                 } else {
-                    crimsonCut(pose, out, start, end, forward, side, up, time, fade, visual.scale() == 1);
+                    if(visual.scale()>0&&visual.scale()<2)bloodEdge(pose,out,start,end,forward,side,up,time,visual.scale()>1.1f);
+                    else crimsonCut(pose, out, start, end, forward, side, up, time, fade, false);
                 }
             }
             case GUIDING_ORB -> guidingFlame(pose, out, start, time);
@@ -4863,17 +4864,49 @@ public final class SpellVisuals {
     }
 
     static void crimsonHandBlade(PoseStack.Pose pose, SpellSurfaces.Writer out, float age) {
-        float growth = Math.clamp((age + .5f) / 3f, 0, 1);
-        float fade = Math.clamp((10 - age) / 4, 0, 1);
-        Vec3 previous = Vec3.ZERO;
-        for (int segment = 1; segment <= 12; segment++) {
-            double t = segment / 12d;
-            Vec3 tip = new Vec3(t * t * .18, t * .72 * growth, -.27 * t * growth);
-            double width = (.02 + .082 * Math.sin(Math.PI * t)) * growth;
-            tubeStroke(pose, out, previous, tip, width, width * .8, shade(0x67112c, fade));
-            Vec3 edge = new Vec3(width * .63, 0, -.018);
-            tubeStroke(pose, out, previous.add(edge), tip.add(edge), width * .25, width * .17, shade(0xff7391, fade));
-            previous = tip;
+        float fade=Math.clamp((6-age)/2,0,1);
+        double grow=Math.clamp((age+.5)/1.5,0,1);
+        for(int k=0;k<4;k++){
+            Vec3 last=Vec3.ZERO;
+            for(int j=1;j<=12;j++){
+                double u=j/12d,a=k*Math.TAU/4+u*3-age*.25,r=.08*Math.sin(Math.PI*u);
+                Vec3 next=new Vec3(Math.cos(a)*r,.34*u*grow,Math.sin(a)*r-.12*u);
+                tubeStroke(pose,out,last,next,.045*(1-u*.8),.034*(1-u*.8),shade(k%2==0?0x8a1738:0xd43a55,fade));
+                last=next;
+            }
+        }
+    }
+
+    /** A broad, bevelled rising crescent, not a chain of round tubes. */
+    private static void bloodEdge(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 forward,Vec3 side,Vec3 up,float time,boolean leftHand){
+        if(time<1.5f)return;
+        double progress=Math.clamp((time-1.5)/6,0,1);
+        float alpha=(float)Math.clamp((13-time)/4,0,1);
+        Vec3 center=start.lerp(end,progress);
+        Vec3 axis=side.scale(leftHand?-1:1).add(up).normalize();
+        Vec3 across=forward.cross(axis).normalize();
+        double span=1.58*(.45+.55*Math.min(1,progress*2));
+        Vec3[] prev=null;
+        for(int i=0;i<=40;i++){
+            double u=i/40d,x=2*u-1,e=Math.sin(Math.PI*u),bow=e*e;
+            Vec3 spine=center.add(axis.scale(x*span)).add(across.scale(bow*.45*span)).add(forward.scale(bow*.19));
+            double width=(.016+.28*e)*(1+.10*Math.sin(u*33));
+            double depth=.025+.09*e;
+            Vec3[] v={spine.add(across.scale(width*.46)),spine.add(forward.scale(depth)),
+                spine.subtract(across.scale(width)),spine.subtract(forward.scale(depth*.60))};
+            if(prev!=null){
+                int[] colors={0xffb74b,0xb42343,0x65122e,0xa92242};
+                for(int j=0;j<4;j++){
+                    int k=(j+1)%4,col=shade(colors[j],alpha);
+                    vertex(pose,out,prev[j],col);vertex(pose,out,prev[k],col);
+                    vertex(pose,out,v[k],col);vertex(pose,out,v[j],col);
+                }
+                if(i%5==0&&i<38){
+                    Vec3 trail=spine.subtract(forward.scale(.35+.45*e)).subtract(across.scale(width*.3));
+                    tubeStroke(pose,out,spine,trail,.035*e,.002,shade(0xa82443,alpha*.64f));
+                }
+            }
+            prev=v;
         }
     }
 

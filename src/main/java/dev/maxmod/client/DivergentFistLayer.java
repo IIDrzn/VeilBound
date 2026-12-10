@@ -116,8 +116,10 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (level == null) return;
         var model = getParentModel();
         if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity wearer&&wearer.hasEffect(MaxMod.HARDENED_BLOOD_EFFECT)){
-            hardenedBlood(stack,collector,model.rightArm,player.ageInTicks);
-            hardenedBlood(stack,collector,model.leftArm,player.ageInTicks+4);
+            var effect=wearer.getEffect(MaxMod.HARDENED_BLOOD_EFFECT);
+            float age=effect==null?24:Math.max(0,400-effect.getDuration()+player.partialTick);
+            hardenedBlood(stack,collector,model.rightArm,player.ageInTicks,age);
+            hardenedBlood(stack,collector,model.leftArm,player.ageInTicks+4,age);
         }
         meleeCharge(stack,collector,player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.rightArm:model.leftArm,player.id,player.ageInTicks,true);
         meleeCharge(stack,collector,player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.leftArm:model.rightArm,player.id,player.ageInTicks,false);
@@ -210,7 +212,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
-        if(game.player.hasEffect(MaxMod.HARDENED_BLOOD_EFFECT))hardenedBlood(stack,collector,arm,time);
+        var hardening=game.player.getEffect(MaxMod.HARDENED_BLOOD_EFFECT);
+        if(hardening!=null)hardenedBlood(stack,collector,arm,time,Math.max(0,400-hardening.getDuration()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         meleeCharge(stack,collector,arm,id,time,right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT));
         if (right == (game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
             crimsonBlade(stack, collector, arm, id, game.level.getGameTime());
@@ -232,39 +235,80 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                 arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
     }
 
-    /** Angular solid crimson gauntlets fitted to either vanilla arm width. */
-    private static void hardenedBlood(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,float time){
+    /** A flowing magical coating solidifies from upper forearm to the knuckles over 24 ticks. */
+    private static void hardenedBlood(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,float time,float age){
         var cube=arm.getRandomCube(FIST_CUBE);
-        double rx=(cube.maxX-cube.minX)/32d+.035,rz=(cube.maxZ-cube.minZ)/32d+.035;
+        double rx=(cube.maxX-cube.minX)/32d+.022,rz=(cube.maxZ-cube.minZ)/32d+.025;
+        double top=cube.minY/16d+(cube.maxY-cube.minY)/16d*.32,bottom=cube.maxY/16d+.024;
         stack.pushPose();arm.translateAndRotate(stack);
-        stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d-.18,(cube.minZ+cube.maxZ)/32d);
+        stack.translate((cube.minX+cube.maxX)/32d,0,(cube.minZ+cube.maxZ)/32d);
         SpellGeometry.submit(collector,stack,dev.maxmod.BloodVitality.layeredMaterial()?PortalMaterials.BLOOD:SpellSurfaces.CURSE.layer,(pose,vertices)->{
-            var out=new SpellSurfaces.Writer(pose,vertices,time*.045f);
-            // Beveled octagonal shell, pointed knuckles and tapered forearm shards.
-            double[] ys={-.30,-.20,.06,.23,.26},sizes={.70,1.02,1.18,1.10,.72};
-            for(int row=0;row<ys.length-1;row++)for(int i=0;i<8;i++){
-                double a=(i+.5)*Math.TAU/8,b=(i+1.5)*Math.TAU/8;
-                int color=(i%4==0?0xffef4564:i%2==0?0xffa31d3c:0xff64102b);
-                out.vertex(new Vec3(Math.cos(a)*rx*sizes[row],ys[row],Math.sin(a)*rz*sizes[row]),color);
-                out.vertex(new Vec3(Math.cos(b)*rx*sizes[row],ys[row],Math.sin(b)*rz*sizes[row]),color);
-                out.vertex(new Vec3(Math.cos(b)*rx*sizes[row+1],ys[row+1],Math.sin(b)*rz*sizes[row+1]),color);
-                out.vertex(new Vec3(Math.cos(a)*rx*sizes[row+1],ys[row+1],Math.sin(a)*rz*sizes[row+1]),color);
+            var out=new SpellSurfaces.Writer(pose,vertices,time*.032f);
+            double wet=Math.clamp(age/17d,0,1),solid=Math.clamp((age-5)/19d,0,1);
+            double[] ys={0,.16,.39,.65,.86,1},sizes={.98,1.01,1.09,1.16,1.15,1.04};
+            // Square-cut bevels rather than an oversized rounded sleeve.
+            for(int row=0;row<ys.length-1;row++){
+                double u=ys[row],v=Math.min(ys[row+1],wet);
+                if(v<=u)continue;
+                double p=(v-u)/(ys[row+1]-u),r0=sizes[row],r1=r0+(sizes[row+1]-r0)*p;
+                double crystallized=Math.clamp((solid-u)*5,0,1);
+                for(int i=0;i<8;i++){
+                    double a=(i+.5)*Math.TAU/8,b=(i+1.5)*Math.TAU/8;
+                    double ax=Math.copySign(Math.pow(Math.abs(Math.cos(a)),.52),Math.cos(a));
+                    double az=Math.copySign(Math.pow(Math.abs(Math.sin(a)),.52),Math.sin(a));
+                    double bx=Math.copySign(Math.pow(Math.abs(Math.cos(b)),.52),Math.cos(b));
+                    double bz=Math.copySign(Math.pow(Math.abs(Math.sin(b)),.52),Math.sin(b));
+                    int facet=i%4==0?0xd33a50:i%2==0?0x9c1d39:0x6e142d;
+                    int color=0xff000000|(crystallized>.5?facet:0x691027);
+                    double y0=top+(bottom-top)*u,y1=top+(bottom-top)*v;
+                    out.vertex(new Vec3(ax*rx*r0,y0,az*rz*r0),color);
+                    out.vertex(new Vec3(bx*rx*r0,y0,bz*rz*r0),color);
+                    out.vertex(new Vec3(bx*rx*r1,y1,bz*rz*r1),color);
+                    out.vertex(new Vec3(ax*rx*r1,y1,az*rz*r1),color);
+                }
             }
-            for(int i=0;i<8;i++){
-                double a=(i+.5)*Math.TAU/8,b=(i+1.5)*Math.TAU/8;
-                Vec3 tip=new Vec3(Math.cos(a)*rx*.63,.28,Math.sin(a)*rz*.63);
-                out.vertex(new Vec3(Math.cos(a)*rx*.72,.26,Math.sin(a)*rz*.72),0xffc22b4c);
-                out.vertex(new Vec3(Math.cos(b)*rx*.72,.26,Math.sin(b)*rz*.72),0xffa31d3c);
-                out.vertex(new Vec3(0,.29,0),0xffe75973);out.vertex(tip,0xffe75973);
+            // Surface-bound crimson streams ahead of the crystallization front.
+            if(age<24){
+                for(int stream=0;stream<5;stream++){
+                    double start=Math.max(0,wet-.29-stream*.025),end=wet;
+                    for(int j=0;j<10;j++){
+                        double u=start+(end-start)*j/10d,v=start+(end-start)*(j+1)/10d;
+                        if(v<=u)continue;
+                        double a=stream*Math.TAU/5+u*3.4-time*.12,b=stream*Math.TAU/5+v*3.4-time*.12;
+                        double w=.09+.05*Math.sin(j*Math.PI/10);
+                        Vec3 p=new Vec3(Math.cos(a)*rx*1.20,top+(bottom-top)*u,Math.sin(a)*rz*1.20);
+                        Vec3 q=new Vec3(Math.cos(b)*rx*1.20,top+(bottom-top)*v,Math.sin(b)*rz*1.20);
+                        Vec3 t=new Vec3(-Math.sin(a)*rx*w,0,Math.cos(a)*rz*w);
+                        out.vertex(p.subtract(t),0xff7d1835);out.vertex(p.add(t),0xffc43a54);
+                        out.vertex(q.add(t),0xffdc5166);out.vertex(q.subtract(t),0xff861c39);
+                    }
+                }
             }
-            for(int i=0;i<6;i++){
-                double a=i*Math.TAU/6;
-                Vec3 n=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-n.z,0,n.x);
-                Vec3 root=new Vec3(n.x*rx,.0,n.z*rz);
-                Vec3 tip=root.add(n.scale(.09)).add(0,-.33-(i%2)*.07,0);
-                Vec3 left=root.add(t.scale(.056)),right=root.subtract(t.scale(.056)),ridge=root.add(n.scale(.075)).add(0,-.08,0);
-                out.vertex(left,0xffa11d3f);out.vertex(tip,0xffe63b5b);out.vertex(ridge,0xffd32b4b);out.vertex(root.add(0,.12,0),0xff651128);
-                out.vertex(right,0xff78132e);out.vertex(root.add(0,.12,0),0xff78132e);out.vertex(ridge,0xffa92747);out.vertex(tip,0xffc2294a);
+            // Compact asymmetric faceted plates, growing sequentially down the arm.
+            for(int row=0;row<3;row++){
+                double u=.14+row*.29,g=Math.clamp((solid-u)*6,0,1);if(g<=0)continue;
+                for(int i=0;i<4;i++){
+                    double a=i*Math.TAU/4+row*.18;
+                    Vec3 n=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-n.z,0,n.x);
+                    double y=top+(bottom-top)*u;
+                    Vec3 root=new Vec3(n.x*rx*1.12,y,n.z*rz*1.12);
+                    Vec3 tip=root.add(0,-.085*g,0),base=root.add(0,.14*g,0),ridge=root.add(n.scale(.045*g)).add(0,.045*g,0);
+                    Vec3 l=root.add(t.scale(.070*g)),r=root.subtract(t.scale(.070*g));
+                    out.vertex(l,0xffa32440);out.vertex(tip,0xffde405b);out.vertex(ridge,0xfff16978);out.vertex(base,0xff76132c);
+                    out.vertex(r,0xff641329);out.vertex(base,0xff8a1e36);out.vertex(ridge,0xffb92847);out.vertex(tip,0xffab2441);
+                }
+            }
+            if(wet>=1){
+                double g=Math.clamp((solid-.72)*3.6,0,1);
+                if(g>0)for(int i=0;i<8;i++){
+                    double a=(i+.5)*Math.TAU/8,b=(i+1.5)*Math.TAU/8;
+                    double ax=Math.copySign(Math.pow(Math.abs(Math.cos(a)),.52),Math.cos(a)),az=Math.copySign(Math.pow(Math.abs(Math.sin(a)),.52),Math.sin(a));
+                    double bx=Math.copySign(Math.pow(Math.abs(Math.cos(b)),.52),Math.cos(b)),bz=Math.copySign(Math.pow(Math.abs(Math.sin(b)),.52),Math.sin(b));
+                    Vec3 center=new Vec3(0,bottom+.018*g,0);
+                    out.vertex(new Vec3(ax*rx*1.04,bottom,az*rz*1.04),0xffbd2f4b);
+                    out.vertex(new Vec3(bx*rx*1.04,bottom,bz*rz*1.04),0xff91203c);
+                    out.vertex(center,0xffd7465d);out.vertex(center,0xffd7465d);
+                }
             }
         });
         stack.popPose();
@@ -284,7 +328,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var cast = MagicClient.pose(id);
         if (cast == null || cast.spell() != dev.maxmod.Spell.CRIMSON_EDGE) return;
         float age = now - cast.start() + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        if (age < 0 || age >= 10) return;
+        if (age < 0 || age >= 6) return;
         stack.pushPose();
         arm.translateAndRotate(stack);
         stack.translate(0, .54, 0);

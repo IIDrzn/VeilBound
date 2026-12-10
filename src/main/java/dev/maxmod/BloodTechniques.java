@@ -35,7 +35,7 @@ final class BloodTechniques {
         return switch (spell) {
             case CRIMSON_EDGE -> {
                 Vec3 end = AdvancedMagic.traceAttack(caster, eye, eye.add(aim.scale(AccessoryRolls.range(caster, 8 + rank))));
-                MagicNetwork.effect(caster, MagicNetwork.Effect.BLOOD_ARC, eye, end, 1);
+                MagicNetwork.effect(caster, MagicNetwork.Effect.BLOOD_ARC, eye, end, caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT?1.25f:1f);
                 hitPath(caster, spell, eye, end, 2.2, 7, new java.util.HashSet<>());
                 yield true;
             }
