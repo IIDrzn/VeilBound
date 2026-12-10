@@ -35,7 +35,19 @@ final class BloodResonance {
         if(was)p.removeEffect(MaxMod.HARDENED_BLOOD_EFFECT);
         return was;
     }
-    static void clear(ServerPlayer p){dismiss(p);MARKS.remove(p);}
+    static void clear(ServerPlayer p){
+        dismiss(p);
+        var old=MARKS.remove(p);
+        if(old!=null)for(var target:old.keySet())clearMarkIfUnowned(target);
+    }
+    private static void clearMarkIfUnowned(LivingEntity target){
+        if(target==null||!(target.level() instanceof ServerLevel level))return;
+        long now=level.getGameTime();
+        if(MARKS.values().stream().anyMatch(m->m.getOrDefault(target,0L)>now))return;
+        target.removeEffect(MaxMod.BLOOD_COATED_EFFECT);
+        Vec3 at=target.position();
+        MagicNetwork.effect(level,MagicNetwork.Effect.BLOOD_RESONANCE,at,at,target.getId(),0);
+    }
     static void mark(ServerPlayer caster,LivingEntity target){
         if(target.level()!=caster.level()||!AdvancedMagic.canHit(caster,target))return;
         MARKS.computeIfAbsent(caster,k->new WeakHashMap<>()).put(target,caster.level().getGameTime()+MARK_TICKS);
@@ -51,8 +63,15 @@ final class BloodResonance {
         if(!active(caster))dismiss(caster);
         var marks=MARKS.get(caster);if(marks==null)return;
         long now=caster.level().getGameTime();
-        marks.entrySet().removeIf(e->e.getKey()==null||!e.getKey().isAlive()||e.getKey().level()!=caster.level()
-            ||e.getValue()<=now||!e.getKey().hasEffect(MaxMod.BLOOD_COATED_EFFECT));
+        var expired=new ArrayList<LivingEntity>();
+        var it=marks.entrySet().iterator();
+        while(it.hasNext()){
+            var e=it.next();var target=e.getKey();
+            if(target==null||!target.isAlive()||target.level()!=caster.level()||e.getValue()<=now||!target.hasEffect(MaxMod.BLOOD_COATED_EFFECT)){
+                it.remove();if(target!=null)expired.add(target);
+            }
+        }
+        for(var target:expired)clearMarkIfUnowned(target);
         if(now%5==0)for(var target:marks.keySet())show(caster,target);
         if(marks.isEmpty())MARKS.remove(caster);
     }
@@ -88,10 +107,9 @@ final class BloodResonance {
         boolean hostile=false;
         for(LivingEntity target:targets){
             marks.remove(target);
-            boolean other=MARKS.values().stream().anyMatch(m->m.getOrDefault(target,0L)>now);
-            if(!other)target.removeEffect(MaxMod.BLOOD_COATED_EFFECT);
+            clearMarkIfUnowned(target);
             Vec3 center=target.getBoundingBox().getCenter();
-            MagicNetwork.effect(caster.level(),MagicNetwork.Effect.BLOOD_RESONANCE,center,hand,-1,-1);
+            MagicNetwork.effect(caster,MagicNetwork.Effect.BLOOD_RESONANCE,center,hand,-1);
             Vec3 toward=caster.position().subtract(target.position()).multiply(1,0,1);
             if(toward.lengthSqr()>.8){
                 Vec3 impulse=toward.normalize().scale(Math.min(.38,toward.length()*.18));
