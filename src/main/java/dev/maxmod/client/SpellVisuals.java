@@ -365,7 +365,7 @@ public final class SpellVisuals {
             case TIDAL_WALL -> 6;
             case WIND_GUST -> 13;
             case WIND_FUNNEL, WIND_BARRIER, WIND_HEAD, MEGA_WIND_CHARGE -> 7;
-            case CRIMSON_RESTRAINT -> visual.scale() < 0 ? Math.round(-visual.scale()) : 7;
+            case CRIMSON_RESTRAINT -> visual.scale() < 0 ? Math.round(-visual.scale()) : 9;
             case CRIMSON_ORB -> 3;
             case BLOOD_RESONANCE -> visual.scale()<0?12:9;
             case CRIMSON_BLOOM_FIELD -> visual.scale() < 0 ? 48 : (int) Math.round(visual.start().distanceTo(visual.end()));
@@ -2081,18 +2081,23 @@ public final class SpellVisuals {
             }
             case BLOOD_RESONANCE -> {
                 if(visual.scale()>=0){
-                    // Stable, faceted crimson magic clinging to the marked entity.
-                    double radius=Math.max(.16,visual.scale()*.52),height=start.distanceTo(end);
-                    for(int i=0;i<14;i++){
-                        double a=i*2.399963, y=.13+(i*.381966%1)*.76;
-                        Vec3 normal=new Vec3(Math.cos(a),0,Math.sin(a)),tangent=new Vec3(-normal.z,0,normal.x);
-                        Vec3 center=start.add(0,height*y,0).add(normal.scale(radius));
-                        double w=Math.max(.055,radius*.25),h=Math.max(.08,height*.105);
-                        Vec3 top=center.add(0,h,0),bottom=center.add(0,-h,0);
-                        Vec3 left=center.subtract(tangent.scale(w)),right=center.add(tangent.scale(w)),ridge=center.add(normal.scale(w*.38));
-                        int dark=shade(0x79112f,.91f*fade),red=shade(0xc42b4b,.88f*fade),light=shade(0xe65d72,.88f*fade);
-                        vertex(pose,out,top,dark);vertex(pose,out,left,dark);vertex(pose,out,bottom,red);vertex(pose,out,ridge,red);
-                        vertex(pose,out,top,light);vertex(pose,out,ridge,red);vertex(pose,out,bottom,red);vertex(pose,out,right,dark);
+                    // Thin, smooth crimson magic stains and surface-flow ribbons, never crystal plates.
+                    double radius=Math.max(.12,visual.scale()*.505),height=start.distanceTo(end);
+                    for(int i=0;i<9;i++){
+                        double a=i*2.399963, y=.17+(i*.381966%1)*.65;
+                        Vec3 lastL=null,lastR=null;
+                        for(int j=0;j<=12;j++){
+                            double u=j/12d,angle=a+.44*Math.sin(u*3+i)+.035*Math.sin(time*.12+i);
+                            double w=(.05+.08*Math.sin(Math.PI*u))*Math.max(.45,visual.scale());
+                            Vec3 normal=new Vec3(Math.cos(angle),0,Math.sin(angle)),tangent=new Vec3(-normal.z,0,normal.x);
+                            Vec3 at=start.add(0,height*(y-.17*u),0).add(normal.scale(radius+.006));
+                            Vec3 l=at.subtract(tangent.scale(w)),r=at.add(tangent.scale(w));
+                            if(lastL!=null){
+                                vertex(pose,out,lastL,shade(0x79152e,fade*.88f));vertex(pose,out,lastR,shade(0xb72c45,fade*.88f));
+                                vertex(pose,out,r,shade(0xa8213e,fade*.82f));vertex(pose,out,l,shade(0x6b122a,fade*.82f));
+                            }
+                            lastL=l;lastR=r;
+                        }
                     }
                 }else{
                     double progress=Math.clamp((time+1)/9,0,1);
@@ -2109,45 +2114,40 @@ public final class SpellVisuals {
                 }
             }
             case CRIMSON_ORB -> {
-                // A compact travelling knot of liquid magic, not a spherical energy bolt.
-                Vec3 knot=start.lerp(end,Math.clamp((1-fade)*2.5,0,1));
-                for(int branch=0;branch<5;branch++){
-                    Vec3 previous=null;
-                    for(int j=0;j<=18;j++){
-                        double u=j/18d,angle=branch*Math.TAU/5+u*5.8+time*.72;
-                        double r=.22*(.30+.70*Math.sin(Math.PI*u));
-                        Vec3 at=knot.subtract(forward.scale(u*.72)).add(side.scale(Math.cos(angle)*r)).add(up.scale(Math.sin(angle)*r));
-                        if(previous!=null){
-                            double w=(.028+.045*Math.sin(Math.PI*u))*(1-.65*u);
-                            tubeStroke(pose,out,previous,at,w,w,shade(0x681026,fade));
-                            Vec3 glint=up.scale(.022);
-                            tubeStroke(pose,out,previous.add(glint),at.add(glint),w*.31,w*.24,shade(0xda3455,fade*.72f));
+                // Traveling cluster of open, flattened liquid ribbons, no central orb.
+                Vec3 tip=start.lerp(end,Math.clamp((1-fade)*2.5,0,1));
+                for(int i=0;i<4;i++){
+                    Vec3 last=null;
+                    for(int j=0;j<=24;j++){
+                        double u=j/24d,a=i*Math.TAU/4+u*5.4+time*.45,r=.32*Math.sin(Math.PI*u);
+                        Vec3 at=tip.subtract(forward.scale(.80*u)).add(side.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r));
+                        if(last!=null){
+                            double w=.035+.045*Math.sin(Math.PI*u);
+                            strand(pose,out,last,at,side,w,w,shade(0x80152f,fade));
+                            tubeStroke(pose,out,last,at,w*.35,w*.35,shade(0xce3a55,fade*.85f));
                         }
-                        previous=at;
+                        last=at;
                     }
-                }
-                for(int i=0;i<5;i++){
-                    double a=i*2.39996+time*.47;
-                    Vec3 at=knot.subtract(forward.scale(.35+i*.09)).add(side.scale(Math.cos(a)*.20)).add(up.scale(Math.sin(a)*.20));
-                    tubeStroke(pose,out,at,at.subtract(forward.scale(.12)),.035,.008,shade(0xa7193b,fade*.85f));
                 }
             }
             case CRIMSON_RESTRAINT -> {
-                // Dense liquid cords cling to the target; dark maroon body and moving red highlights.
-                double radius=Math.max(.26,visual.scale()*.69);
-                double height=start.distanceTo(end);
-                for(int cord=0;cord<4;cord++){
+                // Wide loose loops converge into overlapping crossed bands.
+                double h=start.distanceTo(end),tight=Math.clamp(time/7,0,1);
+                double r=Math.max(.22,visual.scale()*.61),expand=1+(1-tight)*1.05;
+                for(int band=0;band<7;band++){
+                    double phase=band*2.399963, tilt=(band%2==0?1:-1)*(.14+band%3*.05);
                     Vec3 last=null;
-                    double handed=cord%2==0?1:-1;
-                    for(int step=0;step<=32;step++){
-                        double u=step/32d,a=handed*u*8+cord*Math.TAU/4;
-                        double r=radius*(.82+.14*Math.sin(u*Math.PI)+.025*Math.sin(u*25-time*.5));
-                        Vec3 at=start.add(r*Math.cos(a),height*(.11+u*.79),r*Math.sin(a));
+                    for(int j=0;j<=48;j++){
+                        double a=j*Math.TAU/48+phase,rr=r*expand*(1+.12*Math.sin(a*3+phase));
+                        double y=h*(.23+band*.083+tilt*Math.sin(a));
+                        Vec3 at=start.add(Math.cos(a)*rr,y,Math.sin(a)*rr);
+                        Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
                         if(last!=null){
-                            double w=.061+.018*Math.sin(u*22-time*.48+cord);
-                            tubeStroke(pose,out,last,at,w,w,shade(0x570b21,fade));
-                            Vec3 shine=new Vec3(Math.cos(a)*.023,.025,Math.sin(a)*.023);
-                            tubeStroke(pose,out,last.add(shine),at.add(shine),w*.35,w*.28,shade(0xc42a4b,fade*.85f));
+                            double w=Math.max(.038,Math.min(.13,h*.055))*(.78+.22*Math.sin(a*2+phase));
+                            Vec3 tangent=at.subtract(last).normalize(),wide=radial.cross(tangent).normalize();
+                            strand(pose,out,last,at,wide,w,w,shade(0x74132e,fade));
+                            Vec3 sheen=radial.scale(.013);
+                            strand(pose,out,last.add(sheen),at.add(sheen),wide,w*.24,w*.24,shade(0xd43b55,fade*.85f));
                         }
                         last=at;
                     }
@@ -4879,17 +4879,16 @@ public final class SpellVisuals {
 
     /** A broad, bevelled rising crescent, not a chain of round tubes. */
     private static void bloodEdge(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 forward,Vec3 side,Vec3 up,float time,boolean leftHand){
-        if(time<1.5f)return;
-        double progress=Math.clamp((time-1.5)/6,0,1);
+        double progress=Math.clamp(time/6,0,1);
         float alpha=(float)Math.clamp((13-time)/4,0,1);
         Vec3 center=start.lerp(end,progress);
         Vec3 axis=side.scale(leftHand?-1:1).add(up).normalize();
         Vec3 across=forward.cross(axis).normalize();
-        double span=1.58*(.45+.55*Math.min(1,progress*2));
+        double span=1.58*(.68+.32*Math.min(1,progress*2));
         Vec3[] prev=null;
         for(int i=0;i<=40;i++){
             double u=i/40d,x=2*u-1,e=Math.sin(Math.PI*u),bow=e*e;
-            Vec3 spine=center.add(axis.scale(x*span)).add(across.scale(bow*.45*span)).add(forward.scale(bow*.19));
+            Vec3 spine=center.add(axis.scale(x*span)).add(across.scale(bow*.28*span)).add(forward.scale(bow*.16));
             double width=(.016+.28*e)*(1+.10*Math.sin(u*33));
             double depth=.025+.09*e;
             Vec3[] v={spine.add(across.scale(width*.46)),spine.add(forward.scale(depth)),

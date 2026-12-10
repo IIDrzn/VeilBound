@@ -53,7 +53,7 @@ abstract class GuardHandMixin {
         if(hand==InteractionHand.MAIN_HAND&&bloodEdge!=null&&bloodEdge.spell()==dev.maxmod.Spell.CRIMSON_EDGE
                 &&!player.isUsingItem()&&!player.isPassenger()&&!player.isFallFlying()){
             float age=player.level().getGameTime()-bloodEdge.start()+partial;
-            float cut=Math.clamp((age-.7f)/4.6f,0,1);cut=cut*cut*(3-2*cut);
+            float cut=Math.clamp((age-.5f)/4.5f,0,1);cut=cut*cut*(3-2*cut);
             float release=Math.clamp((13-age)/6f,0,1);
             float side=arm==HumanoidArm.RIGHT?1:-1;
             pose.translate(side*(.12-.74*cut)*release,(-.15+.60*cut)*release,-.15*release);

@@ -17,6 +17,9 @@ final class BloodTechniques {
     private static final Map<ServerPlayer, Binding> BINDINGS = new WeakHashMap<>();
     private record Orb(ServerLevel level, Vec3 at, Vec3 velocity, int ticks,CombatInteractions.Budget contact) {}
     private record Binding(LivingEntity target, long until) {}
+    private record Edge(ServerLevel level,long release,boolean left){}
+    private static final Map<ServerPlayer,Edge> EDGES=new WeakHashMap<>();
+    static boolean edgePending(ServerPlayer p){return EDGES.containsKey(p);}
     private record Bloom(ServerLevel level, Vec3 center, long start, long release, int radius, boolean focused, int rank) {}
     static boolean blooming(ServerPlayer player) { return BLOOMS.containsKey(player); }
     private BloodTechniques() {}
@@ -34,9 +37,9 @@ final class BloodTechniques {
         int rank = Spellbook.rank(caster, spell);
         return switch (spell) {
             case CRIMSON_EDGE -> {
-                Vec3 end = AdvancedMagic.traceAttack(caster, eye, eye.add(aim.scale(AccessoryRolls.range(caster, 8 + rank))));
-                MagicNetwork.effect(caster, MagicNetwork.Effect.BLOOD_ARC, eye, end, caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT?1.25f:1f);
-                hitPath(caster, spell, eye, end, 2.2, 7, new java.util.HashSet<>());
+                if(EDGES.containsKey(caster))yield false;
+                EDGES.put(caster,new Edge(caster.level(),caster.level().getGameTime()+FlowingScales.windup(caster,spell,5),
+                        caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT));
                 yield true;
             }
             case SLICING_EXORCISM -> {
@@ -114,6 +117,20 @@ final class BloodTechniques {
             return;
         }
 
+        var edge=EDGES.get(caster);
+        if(edge!=null){
+            if(edge.level()!=caster.level()||!Spellbook.equipped(caster,Spell.CRIMSON_EDGE)||CombatFlow.stunned(caster)
+                    ||TemporalMagic.locked(caster)||CurtainVeils.noMagic(caster))EDGES.remove(caster);
+            else if(caster.level().getGameTime()>=edge.release()){
+                EDGES.remove(caster);
+                Vec3 eye=caster.getEyePosition().add(0,-.24,0),aim=TargetLock.aim(caster,eye);
+                Vec3 end=AdvancedMagic.traceAttack(caster,eye,eye.add(aim.scale(AccessoryRolls.range(caster,8+Spellbook.rank(caster,Spell.CRIMSON_EDGE)))));
+                // Same signed diagonal as the animated hand: near hand release, then forward.
+                Vec3 muzzle=eye.add(aim.scale(Math.min(.55,eye.distanceTo(end)*.3)));
+                MagicNetwork.effect(caster,MagicNetwork.Effect.BLOOD_ARC,muzzle,end,edge.left()?1.25f:1f);
+                hitPath(caster,Spell.CRIMSON_EDGE,eye,end,2.2,7,new java.util.HashSet<>());
+            }
+        }
         var binding = BINDINGS.get(caster);
         if (binding != null) {
             var target = binding.target();
@@ -251,6 +268,7 @@ final class BloodTechniques {
 
     static void interrupt(ServerPlayer player) {
         cancelBloom(player);
+        EDGES.remove(player);
         ORBS.remove(player);
     }
 

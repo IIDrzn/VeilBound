@@ -574,9 +574,15 @@ abstract class HumanoidModelMixin {
                 main.yRot = Mth.lerp(blend, main.yRot, sign * (.2f + .32f * clap));
                 off.yRot = Mth.lerp(blend, off.yRot, -sign * (.2f + .32f * clap));
             }
+            case FLOWING_RED_SCALES -> {
+                float w=Mth.clamp((10-elapsed)/3f,0,1)*blend;
+                float t=Mth.clamp(elapsed/6f,0,1);
+                main.xRot=Mth.lerp(w,main.xRot,-.82f-.24f*t);off.xRot=Mth.lerp(w,off.xRot,-.82f-.24f*t);
+                main.zRot=Mth.lerp(w,main.zRot,sign*.32f);off.zRot=Mth.lerp(w,off.zRot,-sign*.32f);
+            }
             case CRIMSON_EDGE -> {
                 // Rotate around the actual shoulder: down/outside to up/across, with the hand held forward.
-                float cut=Mth.clamp((elapsed-.7f)/4.6f,0,1);
+                float cut=Mth.clamp((elapsed-.5f)/4.5f,0,1);
                 cut=cut*cut*(3-2*cut);
                 main.xRot=Mth.lerp(blend,main.xRot,-.66f);
                 main.yRot=Mth.lerp(blend,main.yRot,0);

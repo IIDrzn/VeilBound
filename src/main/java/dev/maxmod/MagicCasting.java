@@ -124,7 +124,7 @@ final class MagicCasting {
         if(slot==Spell.SLOT_COUNT&&!CombatControls.castingDodge(player))return;
         if(CombatFlow.stunned(player)||CombatControls.guarding(player)||!FightingStyles.canDefend(player))return;
         if(CombatClashes.input(player,slot))return;
-        if (ClosedDomains.locked(player) || BankaiRelics.busy(player) || BloodTechniques.blooming(player)) return;
+        if (ClosedDomains.locked(player) || BankaiRelics.busy(player) || BloodTechniques.blooming(player)||BloodTechniques.edgePending(player)) return;
         Spell spell = Spellbook.bound(player, slot);
         if (BankaiRelics.active(player) && spell != null && ((spell.category == Spell.Category.FORMS && spell != Spell.VOLLSTANDIG) || spell == Spell.BANKAI || spell == Spell.MUGETSU)) return;
         if (ClosedDomains.forming(player)) {
@@ -776,7 +776,7 @@ final class MagicCasting {
         }
         if(session.pending==null)AbilityTitles.release(player,spell);
         if (!ElementalMagic.charging(player) && !(spell == Spell.CERO_DOBLE && session.dobleHits != null)) {
-            int skip = spell == Spell.SENBONZAKURA_KAGEYOSHI ? AnimeMagic.windup(spell) - session.remaining : 0;
+            int skip = spell == Spell.SENBONZAKURA_KAGEYOSHI ? AnimeMagic.windup(spell) - session.remaining : spell==Spell.CRIMSON_EDGE?5-FlowingScales.windup(player,spell,5):0;
             playPose(player, spell, spell == Spell.CRIMSON_BLOOM ? MagicNetwork.CastPhase.CHARGE : MagicNetwork.CastPhase.START, skip);
         }
         if ((spell == Spell.BLUT_VENE || spell == Spell.BLUT_ARTERIE) && !noCooldowns) {
@@ -1069,6 +1069,7 @@ final class MagicCasting {
 
     static void interruptCast(ServerPlayer player) {
         ClosedDomains.interruptFormation(player);
+        if(BloodTechniques.edgePending(player))BloodTechniques.interrupt(player);
         Session session = SESSIONS.get(player);
         if (session == null || session.pending == null) return;
         if (session.pending == Spell.BLOOD_BEAM) stopBeam(player, session, player.level().getGameTime());

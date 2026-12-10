@@ -115,6 +115,14 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
+        if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity scaled){
+            var effect=scaled.getEffect(MaxMod.FLOWING_SCALES_EFFECT);
+            if(effect!=null){float age=1000000-effect.getDuration()+player.partialTick;
+                scalesMark(stack,collector,model.head,player.ageInTicks,age,effect.getAmplifier()>0,true);
+                scalesMark(stack,collector,model.rightArm,player.ageInTicks,age,effect.getAmplifier()>0,false);
+                scalesMark(stack,collector,model.leftArm,player.ageInTicks+3,age,effect.getAmplifier()>0,false);
+            }
+        }
         if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity wearer&&wearer.hasEffect(MaxMod.HARDENED_BLOOD_EFFECT)){
             var effect=wearer.getEffect(MaxMod.HARDENED_BLOOD_EFFECT);
             float age=effect==null?24:Math.max(0,400-effect.getDuration()+player.partialTick);
@@ -212,6 +220,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
+        var scales=game.player.getEffect(MaxMod.FLOWING_SCALES_EFFECT);
+        if(scales!=null)scalesMark(stack,collector,arm,time,1000000-scales.getDuration()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false),scales.getAmplifier()>0,false);
         var hardening=game.player.getEffect(MaxMod.HARDENED_BLOOD_EFFECT);
         if(hardening!=null)hardenedBlood(stack,collector,arm,time,Math.max(0,400-hardening.getDuration()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         meleeCharge(stack,collector,arm,id,time,right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT));
@@ -233,6 +243,43 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (!flame && !wind) return;
         fist(stack, collector, arm, time,
                 arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
+    }
+
+    /** Thin body-attached crimson markings. No armor shell or persistent aura. */
+    private static void scalesMark(PoseStack stack,SubmitNodeCollector collector,ModelPart part,float time,float age,boolean evolved,boolean face){
+        float growth=Math.clamp(age/(face?4f:9f),0,1);
+        if(growth<=0)return;
+        var cube=part.getRandomCube(FIST_CUBE);
+        double x0=cube.minX/16d,x1=cube.maxX/16d,y0=cube.minY/16d,y1=cube.maxY/16d,z=cube.minZ/16d-.008;
+        stack.pushPose();part.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,SpellSurfaces.CURSE.layer,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,time*.035f);
+            int dark=0xff8c1c37,hot=0xffce3e57;
+            if(face){
+                double mid=(x0+x1)*.5,y=y0+(y1-y0)*.61;
+                scalesLine(out,new Vec3(mid-(x1-x0)*.42*growth,y,z),new Vec3(mid+(x1-x0)*.42*growth,y,z),.022,dark);
+                for(int s:new int[]{-1,1}){
+                    Vec3 a=new Vec3(mid+s*(x1-x0)*.28,y,z),b=a.add(s*.035,.10*growth,0);
+                    scalesLine(out,a,b,.018,hot);
+                    if(evolved){scalesLine(out,a.add(s*.027,-.045,0),a.add(s*.10,-.105*growth,0),.016,dark);
+                        scalesLine(out,b,b.add(s*.042,.052*growth,0),.013,hot);}
+                }
+            }else{
+                int count=evolved?4:2;
+                for(int i=0;i<count;i++){
+                    double x=x0+(x1-x0)*(i+1)/(count+1),end=y0+(y1-y0)*growth;
+                    for(int j=0;j<8;j++){
+                        double a=y0+(end-y0)*j/8,b=y0+(end-y0)*(j+1)/8;
+                        Vec3 from=new Vec3(x+.018*Math.sin(j*2+i),a,z),to=new Vec3(x+.018*Math.sin((j+1)*2+i),b,z);
+                        scalesLine(out,from,to,evolved?.014:.010,(j+(int)(time*.13))%4==0?hot:dark);
+                    }
+                }
+            }
+        });stack.popPose();
+    }
+    private static void scalesLine(SpellSurfaces.Writer out,Vec3 a,Vec3 b,double w,int color){
+        Vec3 n=new Vec3(-(b.y-a.y),b.x-a.x,0).normalize().scale(w);
+        out.vertex(a.subtract(n),color);out.vertex(a.add(n),color);out.vertex(b.add(n),color);out.vertex(b.subtract(n),color);
     }
 
     /** A flowing magical coating solidifies from upper forearm to the knuckles over 24 ticks. */
