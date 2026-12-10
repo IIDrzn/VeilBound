@@ -288,7 +288,12 @@ public enum Spell {
     CONSTRUCTION_FILL("construction_fill",0xe8be72,Tier.C,Category.UTILITY,40,"Mark two corners to fill an area; sneak cast the second corner to build only its shell."),
     HARDENED_BLOOD("hardened_blood",0xb52548,Tier.C,Category.TOGGLES,120,"Manifest crimson crystal gauntlets that reinforce barehanded hits and apply Blood Coated. Recast to dismiss."),
     BLOOD_RETURN("blood_return",0xce3659,Tier.C,Category.COMBAT,180,"Recall your Blood Coated marks within 12 blocks, lightly drawing targets closer and restoring a little health."),
-    FLOWING_RED_SCALES("flowing_red_scales",0xd83755,Tier.A,Category.FORMS,40,"Burst physical enhancement. Vitality upkeep rises with extended use. Mastery 5 unlocks Stack with sneak-cast or an alternate binding.");
+    FLOWING_RED_SCALES("flowing_red_scales",0xd83755,Tier.A,Category.FORMS,40,"Burst physical enhancement. Vitality upkeep rises with extended use. Mastery 5 unlocks Stack with sneak-cast or an alternate binding."),
+    FULLBRING_CLAD("fullbring_clad",0x1e1323,Tier.B,Category.FORMS,900,"Manifest spiritual clothing and an arm-bound blade."),
+    SPIRITUAL_BLADE("spiritual_blade",0xed354f,Tier.C,Category.TOGGLES,120,"Draw or sheathe the spiritual blade while Fullbring is active."),
+    BRINGER_KICK("bringer_kick",0x39e89c,Tier.C,Category.COMBAT,120,"A Bringer Light melee combo finisher."),
+    FULLBRING_GETSUGA("fullbring_getsuga",0xedae32,Tier.A,Category.ULTIMATES,280,"Release a golden spirit crescent in Complete Fullbring."),
+    ENERGY_INFUSION("energy_infusion",0xed354f,Tier.C,Category.TOGGLES,120,"Infuse the manifested weapon. Mutually exclusive melee coating.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -441,7 +446,7 @@ public enum Spell {
                     REVERSE_CURSED_TECHNIQUE, BOOGIE_WOOGIE -> School.CURSE;
             case THE_WORLD, EXPLOSIVE_TOUCH -> School.STAND;
             case TIME_STOP_CONDENSED, TIME_SLOW, TIME_ACCELERATE, ACCELERATED_AGING -> School.TIME;
-            case BRINGER_LIGHT, BADGE_GUARD, CRESCENT_FANG, FULLBRING_MANTLE, CROSS_FANG -> School.FULLBRING;
+            case BRINGER_LIGHT, BADGE_GUARD, CRESCENT_FANG, FULLBRING_MANTLE, CROSS_FANG, FULLBRING_CLAD, SPIRITUAL_BLADE, BRINGER_KICK, FULLBRING_GETSUGA, ENERGY_INFUSION -> School.FULLBRING;
             case WAYLIGHT, WAYMARK, RECALL, CLEANSE, MENDER, ZOLTRAAK, SUTURE, LOCK_ON -> School.ARCANE;
             default -> School.ARCANE;
         };
@@ -522,7 +527,7 @@ public enum Spell {
     /** Mutually exclusive native-melee coatings; Explosive Touch only in armed alternate mode. */
     public boolean meleeCoating() {
         return switch (this) {
-            case DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, HARDENED_BLOOD, INCREASE_GRAVITY,
+            case ENERGY_INFUSION, DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, HARDENED_BLOOD, INCREASE_GRAVITY,
                  REVERSE_GRAVITY, ULTIMATE_PLANETARY_BALL, EXPLOSIVE_TOUCH -> true;
             default -> false;
         };
@@ -728,6 +733,12 @@ float damage(
         if(this==CURSED_INCANTATION)return Component.literal("Cursed Incantation");
         if(this==CRESCENT_FANG)return Component.literal("Energy Blast");
         if(this==CROSS_FANG)return Component.literal("Energy Barrage");
+        if(this==FULLBRING_CLAD)return Component.literal("Clad-Type Fullbring");
+        if(this==FULLBRING_MANTLE)return Component.literal("Complete Fullbring");
+        if(this==SPIRITUAL_BLADE)return Component.literal("Spiritual Blade");
+        if(this==BRINGER_KICK)return Component.literal("Bringer Kick");
+        if(this==FULLBRING_GETSUGA)return Component.literal("Golden Getsuga Tenshō");
+        if(this==ENERGY_INFUSION)return Component.literal("Energy Infusion");
         return Component.translatable("item.maxmod." + id + "_spell");
     }
 
@@ -741,6 +752,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
+        if(fullbringRequirement()>0)return true;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
@@ -758,6 +770,7 @@ float damage(
     }
 
     public boolean hasScroll() {
+        if(fullbringRequirement()>0)return false;
         if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
@@ -773,8 +786,8 @@ float damage(
     public int fullbringRequirement() {
         return switch (this) {
             case BRINGER_LIGHT, BADGE_GUARD, CRESCENT_FANG -> 3;
-            case FULLBRING_MANTLE -> 4;
-            case CROSS_FANG -> 5;
+            case FULLBRING_CLAD, SPIRITUAL_BLADE, BRINGER_KICK -> 4;
+            case FULLBRING_MANTLE, CROSS_FANG, FULLBRING_GETSUGA, ENERGY_INFUSION -> 5;
             default -> 0;
         };
     }

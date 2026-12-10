@@ -34,7 +34,7 @@ public final class FormBalance {
             case BLOOD_TENDRILS -> new Timing(90,20);
             case WATER_TENTACLES -> new Timing(75,30);
             case CENTIPEDE -> new Timing(90,120);
-            case SUPER_SAIYAN -> new Timing(55,45);
+            case SUPER_SAIYAN,FULLBRING_CLAD -> new Timing(55,45);
             case HOLLOWFICATION,FULLBRING_MANTLE -> new Timing(60,60);
             case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN,JET_STREAM -> new Timing(75,120);
             case LEGENDARY_SUPER_SAIYAN,ULTRA_INSTINCT,SUPER_SAIYAN_ROSE,HOLLOW_REBIRTH -> new Timing(75,240);
@@ -59,6 +59,7 @@ public final class FormBalance {
             case WATER_TENTACLES -> new Profile(Spell.Tier.B, "Water Tentacles", new Stats(2, 2, 1.5, 2, 0.5), new Stats(0, 0.5, 0, 0.5, 0), "Water appendages, guarding and double jump.");
             case SUPER_SAIYAN -> new Profile(Spell.Tier.B, "Super Saiyan", new Stats(3, 1, 2, 1, 1), new Stats(0.5, 0, 0.5, 0, 0), "Ki charge acceleration.");
             case HOLLOWFICATION -> new Profile(Spell.Tier.A, "Hollowfication", new Stats(3, 3, 2, 1, 2), new Stats(0.5, 0.5, 0, 0, 0), "Hollow combat identity and enhanced regeneration.");
+            case FULLBRING_CLAD -> new Profile(Spell.Tier.B,"Clad-Type Fullbring",new Stats(2,1,3,1,1),new Stats(.5,0,.5,0,0),"Spiritual blade and Bringer Light mobility.");
             case FULLBRING_MANTLE -> new Profile(Spell.Tier.A, "Fullbring Mantle", new Stats(3, 2, 2, 3, 1), new Stats(0.5, 0, 0, 0.5, 0), "Sword energy edge and Cross Fang release.");
             case SUDO_VASTO_LORDE -> new Profile(Spell.Tier.S, "Incomplete Vasto Lorde", new Stats(4, 3, 3, 2, 2), new Stats(0.5, 0.5, 0, 0, 0), "Evolved Hollow projectiles and reserve Sonido.");
             case CENTIPEDE -> new Profile(Spell.Tier.S, "Centipede", new Stats(4, 3, 3, 3, 1), new Stats(0.5, 0, 0.5, 0, 0), "Kagune swipe, slam and unique locomotion.");

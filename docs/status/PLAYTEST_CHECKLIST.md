@@ -245,3 +245,9 @@ Source correction only; local build and rendered verification not performed.
 - [ ] Energy Barrage three full-blade shots and existing mantle consumption; verify shared damage cap.
 - [ ] Existing legacy stage unlocks preserved; recovery trial grants restored guard and energy blast.
 - [ ] Remaining new abilities and Clad-Type form are NOT implemented by this source pass.
+
+### Fullbring continuation
+- [ ] FB-06 Stage I/II M3 trial gates, stage III unlock, existing stage 4 mantle owners retain access.
+- [ ] FB-07 Clad 55/45 timing and lifecycle; virtual blade has no inventory item; native attack caps and mastery.
+- [ ] FB-08 Infusion expiry and coating exclusivity; form remains active.
+- [ ] FB-09 New rendering and attack handlers still pending; do not mark complete until compiled and integrated.

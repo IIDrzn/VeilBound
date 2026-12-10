@@ -81,7 +81,8 @@ final class Fullbring {
             tell(player, "cast_sealed", true);
             return false;
         }
-        return player.isCreative() || spell.fullbringRequirement() == 0 || Spellbook.fullbringStage(player) >= spell.fullbringRequirement();
+        return player.isCreative() || spell.fullbringRequirement() == 0 || Spellbook.fullbringStage(player) >= spell.fullbringRequirement()
+                || spell==Spell.FULLBRING_MANTLE&&Spellbook.fullbringStage(player)==4&&Spellbook.knows(player,spell);
     }
 
     private static State state(ServerPlayer player) {
@@ -110,9 +111,15 @@ final class Fullbring {
             tell(player, "trial_ground", true);
             return false;
         }
-        if (stage == 4 && !active(player)) {
+        if (stage == 4 && !active(player) && !FullbringManifest.clad(player)) {
             tell(player, "mantle_required", true);
             return false;
+        }
+        if(stage==3&&!player.isCreative()&&!mastered(player,Spell.BRINGER_LIGHT,Spell.BADGE_GUARD,Spell.CRESCENT_FANG)){
+            player.sendSystemMessage(Component.literal("Reach mastery 3 in Bringer Light, Badge Guard and Energy Blast before the Clad-Type trial."),true);return false;
+        }
+        if(stage==4&&!player.isCreative()&&!Spellbook.knows(player,Spell.FULLBRING_MANTLE)&&!mastered(player,Spell.FULLBRING_CLAD,Spell.SPIRITUAL_BLADE,Spell.BRINGER_KICK)){
+            player.sendSystemMessage(Component.literal("Reach mastery 3 in Clad-Type, Spiritual Blade and Bringer Kick before the completion trial."),true);return false;
         }
         Mob enemy = EntityTypes.HUSK.create(state.level, EntitySpawnReason.TRIGGERED);
         if (enemy == null || !placeTrialMob(player, enemy)) {
@@ -165,7 +172,10 @@ final class Fullbring {
         return false;
     }
 
+    private static boolean mastered(ServerPlayer p,Spell... skills){for(Spell s:skills)if(s.disciplineMasteryRank(Spellbook.masteryCredits(p,s))<3)return false;return true;}
+
     static void tick(ServerPlayer player) {
+        FullbringManifest.tick(player);
         State state = STATES.get(player);
         if (state == null) return;
         if (state.level != player.level() || !player.isAlive() || player.isSpectator()) {
@@ -204,7 +214,7 @@ final class Fullbring {
         State state = STATES.get(player);
         if (state == null || state.trial == null || state.trial.enemy != mob
                 || Spellbook.fullbringStage(player) != state.trial.stage) return;
-        if (state.trial.stage == 4 && !active(player)) {
+        if (state.trial.stage == 4 && !active(player) && !FullbringManifest.clad(player)) {
             state.trial = null;
             tell(player, "mantle_required", true);
         } else advance(player, state);
@@ -304,6 +314,7 @@ final class Fullbring {
     }
 
     static void beginMantle(ServerPlayer player) {
+        FullbringManifest.endClad(player);
         State state = state(player);
         state.mantleStarted=state.level.getGameTime();
         state.mantleUntil = state.level.getGameTime() + Spellbook.duration(player, Spell.FULLBRING_MANTLE, Spell.FULLBRING_DURATION);
@@ -325,6 +336,7 @@ final class Fullbring {
         State state = STATES.get(player);
         if (state == null || state.mantleUntil == 0) return false;
         state.mantleUntil = 0;
+        FullbringManifest.clear(player);
         player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(MANTLE);
         player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(MANTLE);
         player.getAttribute(Attributes.ARMOR).removeModifier(MANTLE);
@@ -351,7 +363,7 @@ final class Fullbring {
     }
 
     static boolean canManifestBadge(ServerPlayer player){
-        return active(player)||player.getMainHandItem().getItem() instanceof LostBadgeItem
+        return active(player)||FullbringManifest.clad(player)||player.getMainHandItem().getItem() instanceof LostBadgeItem
                 ||player.getOffhandItem().getItem() instanceof LostBadgeItem;
     }
     static boolean energyBlast(ServerPlayer player,int heldTicks){
@@ -449,6 +461,7 @@ final class Fullbring {
     }
 
     static void suppress(ServerPlayer player) {
+        FullbringManifest.clear(player);
         State state = STATES.get(player);
         if (state == null) return;
         endMantle(player);
@@ -457,6 +470,7 @@ final class Fullbring {
     }
 
     static void clearLife(ServerPlayer player) {
+        FullbringManifest.clear(player);
         FullbringProjectiles.clear(player);
         State state = STATES.get(player);
         if (state == null) return;
