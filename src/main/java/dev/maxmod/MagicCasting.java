@@ -474,8 +474,8 @@ final class MagicCasting {
                 playPose(player, spell, MagicNetwork.CastPhase.START);
                 return;
             }
-            case PRIMORDIAL_TIDE, JET_STREAM, THUNDER_ASCENSION, GRAVITY_SOVEREIGN, ENLIGHTENMENT, SHRINE_MANIFESTATION -> {
-                if (!DisciplineAwakening.begin(player, spell)) return;
+            case FLOWING_RED_SCALES, PRIMORDIAL_TIDE, JET_STREAM, THUNDER_ASCENSION, GRAVITY_SOVEREIGN, ENLIGHTENMENT, SHRINE_MANIFESTATION -> {
+                if (!DisciplineAwakening.begin(player, spell, alternate)) return;
                 recover(player, spell);
                 playPose(player, spell, MagicNetwork.CastPhase.START);
                 return;
@@ -1216,6 +1216,7 @@ final class MagicCasting {
     }
 
     private static void stopMagic(ServerPlayer player, boolean seal) {
+        DisciplineAwakening.end(player,Spell.FLOWING_RED_SCALES);
         FormRuntime.clear(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
@@ -1328,6 +1329,7 @@ final class MagicCasting {
             SteamTechniques.tick(player);
             WindProgression.trackDescent(player);
             DisciplineAwakening.tick(player);
+            FlowingScales.idle(player);
             FurnaceMagic.tick(player);
             HollowRebirth.tick(player);
             HuecoMagic.tickGuard(player);

@@ -54,6 +54,7 @@ public final class FormBalance {
     /** stage: Susanoo I-V; Gear II-IV; Tide 1 liquid, 2 vapor. */
     public static Profile profile(Spell spell, int stage) {
         return switch(spell) {
+            case FLOWING_RED_SCALES -> stage==2?new Profile(Spell.Tier.A,"Flowing Red Scales: Stack",new Stats(3,1,4,0,3),new Stats(0,0,0.5,0,0.5),"Burst speed, escalating Vitality upkeep and Blood Return recovery."):new Profile(Spell.Tier.A,"Flowing Red Scales",new Stats(2,1,3,2,3),new Stats(0.25,0,0.5,0,0.25),"Short burst enhancement; exact Blood-specific modifiers and escalating upkeep.");
             case BLOOD_TENDRILS -> new Profile(Spell.Tier.C, "Blood Tendrils", new Stats(1.5, 1.5, 1.5, 0.5, 0), new Stats(0.5, 0, 0.5, 0, 0), "Appendage lashes, climbing, guarding and aerial mobility.");
             case WATER_TENTACLES -> new Profile(Spell.Tier.B, "Water Tentacles", new Stats(2, 2, 1.5, 2, 0.5), new Stats(0, 0.5, 0, 0.5, 0), "Water appendages, guarding and double jump.");
             case SUPER_SAIYAN -> new Profile(Spell.Tier.B, "Super Saiyan", new Stats(3, 1, 2, 1, 1), new Stats(0.5, 0, 0.5, 0, 0), "Ki charge acceleration.");

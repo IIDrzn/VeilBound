@@ -11,7 +11,7 @@ final class FormRecovery {
     private FormRecovery(){}
     static boolean managed(Spell spell){
         return FormBalance.timing(spell)!=null || FireProgression.isForm(spell)
-                || spell==Spell.JET_STREAM || spell==Spell.PRIMORDIAL_TIDE
+                || spell==Spell.FLOWING_RED_SCALES || spell==Spell.JET_STREAM || spell==Spell.PRIMORDIAL_TIDE
                 || spell==Spell.SUSANO_FORM || spell==Spell.GUM_GEARS;
     }
     private static long now(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}
@@ -31,7 +31,8 @@ final class FormRecovery {
         // Fallback reservation covers abrupt server shutdowns where end hooks cannot run.
         var timing=FormBalance.timing(spell);
         int duration;
-        if(timing!=null)duration=Spellbook.duration(p,spell,timing.durationSeconds()*20);
+        if(spell==Spell.FLOWING_RED_SCALES)duration=160;
+        else if(timing!=null)duration=Spellbook.duration(p,spell,timing.durationSeconds()*20);
         else if(spell==Spell.JET_STREAM)duration=JetStream.duration(p);
         else if(spell==Spell.PRIMORDIAL_TIDE)duration=PrimordialTide.duration(p);
         else {

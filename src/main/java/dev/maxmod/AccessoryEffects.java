@@ -303,7 +303,7 @@ final class AccessoryEffects {
     }
 
     static int windup(ServerPlayer player, Spell spell, int base) {
-        int ticks = AccessoryRolls.castTime(player, base);
+        int ticks = AccessoryRolls.castTime(player, FlowingScales.windup(player,spell,base));
         State s = STATES.get(player);
         if (s != null && s.windupSpell == spell) endWindup(player, spell);
         if (s == null || ticks <= 1 || !equipped(player, Accessories.DIVINE_EARRINGS)

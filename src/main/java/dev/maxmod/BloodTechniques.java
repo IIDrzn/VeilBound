@@ -23,7 +23,7 @@ final class BloodTechniques {
 
     static boolean usesBloodRanks(Spell spell) {
         return switch (spell) {
-            case BLOOD_TENDRILS, BLOOD_BEAM, CRIMSON_EDGE, CRIMSON_BINDING, SLICING_EXORCISM, CRIMSON_BLOOM, HARDENED_BLOOD, BLOOD_RETURN -> true;
+            case BLOOD_TENDRILS, BLOOD_BEAM, CRIMSON_EDGE, CRIMSON_BINDING, SLICING_EXORCISM, CRIMSON_BLOOM, HARDENED_BLOOD, BLOOD_RETURN, FLOWING_RED_SCALES -> true;
             default -> false;
         };
     }

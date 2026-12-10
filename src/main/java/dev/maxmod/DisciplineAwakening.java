@@ -19,12 +19,14 @@ final class DisciplineAwakening {
     private DisciplineAwakening() {}
 
     static boolean supports(Spell spell) {
-        return spell == Spell.PRIMORDIAL_TIDE || spell == Spell.JET_STREAM || spell == Spell.THUNDER_ASCENSION || spell == Spell.GRAVITY_SOVEREIGN;
+        return spell == Spell.FLOWING_RED_SCALES || spell == Spell.PRIMORDIAL_TIDE || spell == Spell.JET_STREAM || spell == Spell.THUNDER_ASCENSION || spell == Spell.GRAVITY_SOVEREIGN;
     }
 
-    static boolean begin(ServerPlayer player, Spell spell) {
+    static boolean begin(ServerPlayer player, Spell spell) {return begin(player,spell,false);}
+    static boolean begin(ServerPlayer player, Spell spell,boolean alternate) {
         if (!supports(spell)) return false;
-        if (!player.isCreative()) {
+        if(spell==Spell.FLOWING_RED_SCALES&&!FlowingScales.canBegin(player,alternate))return false;
+        if (!player.isCreative()&&spell!=Spell.FLOWING_RED_SCALES) {
             boolean paid = switch (spell) {
                 case SHRINE_MANIFESTATION -> CursedMagic.afflicted(player) && player.getFoodData().getFoodLevel() >= 8;
                 default -> player.getFoodData().getFoodLevel() >= 6;
@@ -45,8 +47,9 @@ final class DisciplineAwakening {
         Fullbring.endMantle(player);
         ServerLevel level = player.level();
         long now = level.getGameTime();
-        var form = new Form(level, spell, now, now + (spell == Spell.JET_STREAM ? JetStream.duration(player) : spell == Spell.PRIMORDIAL_TIDE ? PrimordialTide.duration(player) : Spellbook.duration(player, spell, 360)));
+        var form = new Form(level, spell, now, spell==Spell.FLOWING_RED_SCALES?Long.MAX_VALUE:now + (spell == Spell.JET_STREAM ? JetStream.duration(player) : spell == Spell.PRIMORDIAL_TIDE ? PrimordialTide.duration(player) : Spellbook.duration(player, spell, 360)));
         FORMS.put(player, form);
+        if(spell==Spell.FLOWING_RED_SCALES)FlowingScales.begin(player,alternate);
         AccessoryEffects.transformed(player, spell);
         if (spell == Spell.PRIMORDIAL_TIDE) PrimordialTide.begin(player);
         if (spell == Spell.JET_STREAM) JetStream.apply(player);
@@ -74,6 +77,7 @@ final class DisciplineAwakening {
         Form form = FORMS.get(player);
         if (form == null || expected != null && form.spell != expected) return false;
         FORMS.remove(player);
+        if(form.spell==Spell.FLOWING_RED_SCALES)FlowingScales.end(player);
         if (form.spell == Spell.PRIMORDIAL_TIDE) PrimordialTide.end(player);
         if (form.spell == Spell.THUNDER_ASCENSION)
             MagicNetwork.effect(player, MagicNetwork.Effect.THUNDER_BODY, player.position(), player.position(), 0);
@@ -104,6 +108,7 @@ final class DisciplineAwakening {
             end(player, null);
             return;
         }
+        if(form.spell==Spell.FLOWING_RED_SCALES){if(!FlowingScales.tick(player))end(player,null);return;}
         if (TemporalMagic.frozen(player)) return;
         if (form.spell == Spell.JET_STREAM) JetStream.tick(player);
         if (now % 20 == 0 && !player.isCreative())

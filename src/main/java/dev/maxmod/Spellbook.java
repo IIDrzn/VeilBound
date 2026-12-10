@@ -226,6 +226,7 @@ static boolean accessoryCooldownEligible(Spell spell) {
 
 static int cooldown(ServerPlayer player, Spell spell) {
     if(spell==Spell.HEIAN_ERA)return BindingVow.formRecovery(player,HeianSupreme.RECOVERY);
+    if(spell==Spell.FLOWING_RED_SCALES)return 40;
     var timing=FormBalance.timing(spell);
     if(timing!=null)return BindingVow.formRecovery(player,timing.recoveryTicks(spell.disciplineMasteryRank(masteryCredits(player,spell))));
 
@@ -256,7 +257,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         );
     }
 
-    return spell.movementDash()?EquipmentEnchantments.dodge(player,ticks):spell.category==Spell.Category.FORMS?BindingVow.formRecovery(player,ticks):ticks;
+    return spell.movementDash()?FlowingScales.dodge(player,EquipmentEnchantments.dodge(player,ticks)):spell.category==Spell.Category.FORMS?BindingVow.formRecovery(player,ticks):ticks;
 }
 
 
@@ -688,6 +689,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static boolean canBind(ServerPlayer player, Spell spell, boolean alternate) {
+        if(alternate&&spell==Spell.FLOWING_RED_SCALES&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         if(alternate&&spell==Spell.REVERSAL_RED&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         if (spell == Spell.CENTIPEDE && alternate && spell.disciplineMasteryRank(masteryCredits(player, spell)) < 5)
             return false;

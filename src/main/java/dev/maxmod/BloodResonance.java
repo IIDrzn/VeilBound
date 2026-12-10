@@ -53,6 +53,7 @@ final class BloodResonance {
         MARKS.computeIfAbsent(caster,k->new WeakHashMap<>()).put(target,caster.level().getGameTime()+MARK_TICKS);
         target.addEffect(new MobEffectInstance(MaxMod.BLOOD_COATED_EFFECT,MARK_TICKS,0,false,false,false));
         show(caster,target);
+        if(target instanceof Enemy&&FlowingScales.stage(caster)>0)Spellbook.practice(caster,Spell.FLOWING_RED_SCALES);
     }
     private static void show(ServerPlayer caster,LivingEntity target){
         Vec3 feet=target.position();
@@ -118,6 +119,7 @@ final class BloodResonance {
             hostile|=target instanceof Enemy;
         }
         caster.heal(Math.min(2f,targets.size()*.5f));
+        if(FlowingScales.stage(caster)>0)BloodVitality.restoreForm(caster,Math.min(4,targets.size()));
         if(hostile)Spellbook.practice(caster,Spell.BLOOD_RETURN);
         if(marks.isEmpty())MARKS.remove(caster);
         return true;

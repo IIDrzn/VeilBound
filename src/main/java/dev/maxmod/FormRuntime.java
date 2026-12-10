@@ -36,6 +36,7 @@ final class FormRuntime {
         else if (AscendedMagic.risen(p,Spell.ULTRA_INSTINCT)) form = Spell.ULTRA_INSTINCT;
         else if (AscendedMagic.risen(p,Spell.LEGENDARY_SUPER_SAIYAN)) form = Spell.LEGENDARY_SUPER_SAIYAN;
         else if (FireProgression.form(p)!=null) form=FireProgression.form(p);
+        else if (DisciplineAwakening.active(p,Spell.FLOWING_RED_SCALES)) {form=Spell.FLOWING_RED_SCALES;stage=FlowingScales.stage(p);}
         else if (DisciplineAwakening.active(p,Spell.PRIMORDIAL_TIDE)) {form=Spell.PRIMORDIAL_TIDE;stage=PrimordialTide.profile(p)==PrimordialTide.Profile.VAPOR?2:1;}
         else if (DisciplineAwakening.active(p,Spell.JET_STREAM)) form=Spell.JET_STREAM;
         else if (DisciplineAwakening.active(p,Spell.THUNDER_ASCENSION)) form=Spell.THUNDER_ASCENSION;
@@ -55,25 +56,27 @@ final class FormRuntime {
     static float techniquePower(ServerPlayer p, Spell spell, Entity target) {
         if (spell.category==Spell.Category.CLASS || spell==Spell.HAKAI) return 1;
         var a=active(p);
-        return a==null?1:(float)FormBalance.power(a.stats(),target instanceof Player);
+        return a==null?1:a.spell()==Spell.FLOWING_RED_SCALES?(spell.school()==Spell.School.BLOOD?1+FlowingScales.bloodPower(p)*(target instanceof Player?.5f:1):1):(float)FormBalance.power(a.stats(),target instanceof Player);
     }
     static int cooldown(ServerPlayer p, Spell spell, int ticks) {
         if(ticks<=0||spell.category==Spell.Category.FORMS||spell.category==Spell.Category.CLASS
                 ||spell.movementDash()||spell.passive()||ClosedDomains.isDomain(spell))return ticks;
         var a=active(p);
-        return a==null?ticks:Math.max(1,(int)Math.ceil(ticks*FormBalance.efficiency(a.stats())));
+        return a==null||a.spell()==Spell.FLOWING_RED_SCALES?ticks:Math.max(1,(int)Math.ceil(ticks*FormBalance.efficiency(a.stats())));
     }
     static double coverage(ServerPlayer p) {
         var a=active(p);
-        return a==null?1:FormBalance.coverage(a.stats());
+        return a==null||a.spell()==Spell.FLOWING_RED_SCALES?1:FormBalance.coverage(a.stats());
     }
     static void tick(ServerPlayer p) {
         var a=active(p);
         publish(p,a);
         if(a==null){clear(p);return;}
         FormRecovery.reserve(p,a.spell());
-        modifier(p,Attributes.MOVEMENT_SPEED,FormBalance.mobility(a.stats()));
-        modifier(p,Attributes.ATTACK_DAMAGE,FormBalance.power(a.stats(),false)-1);
+        boolean scales=a.spell()==Spell.FLOWING_RED_SCALES;
+        modifier(p,Attributes.MOVEMENT_SPEED,scales?FlowingScales.speed(p):FormBalance.mobility(a.stats()));
+        modifier(p,Attributes.ATTACK_DAMAGE,scales?FlowingScales.melee(p):FormBalance.power(a.stats(),false)-1);
+        modifier(p,Attributes.ATTACK_SPEED,scales?FlowingScales.attackSpeed(p):0);
     }
     private static void modifier(ServerPlayer p, Holder<Attribute> type, double amount) {
         var attr=p.getAttribute(type);if(attr==null)return;
@@ -83,7 +86,7 @@ final class FormRuntime {
             attr.addOrUpdateTransientModifier(new AttributeModifier(MOD,amount,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
     static void clear(ServerPlayer p) {
-        for(var type:java.util.List.of(Attributes.MOVEMENT_SPEED,Attributes.ATTACK_DAMAGE)){
+        for(var type:java.util.List.of(Attributes.MOVEMENT_SPEED,Attributes.ATTACK_DAMAGE,Attributes.ATTACK_SPEED)){
             var attr=p.getAttribute(type);if(attr!=null&&attr.getModifier(MOD)!=null)attr.removeModifier(MOD);
         }
     }
@@ -103,6 +106,6 @@ final class FormRuntime {
         if(!(event.getEntity() instanceof ServerPlayer p)||event.isCanceled()||event.getAmount()<=0
                 ||event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))return;
         var a=active(p);
-        if(a!=null)event.setAmount(event.getAmount()*(float)FormBalance.defense(a.stats()));
+        if(a!=null)event.setAmount(event.getAmount()*(a.spell()==Spell.FLOWING_RED_SCALES?1-FlowingScales.defense(p):(float)FormBalance.defense(a.stats())));
     }
 }

@@ -48,7 +48,7 @@ public final class BloodVitality {
     }
     private static final java.util.List<Spell> ACTIVE = java.util.List.of(Spell.CRIMSON_EDGE, Spell.BLOOD_BEAM,
             Spell.BLOOD_TENDRILS, Spell.CRIMSON_BINDING, Spell.SLICING_EXORCISM, Spell.CRIMSON_BLOOM, Spell.CENTIPEDE,
-            Spell.HARDENED_BLOOD, Spell.BLOOD_RETURN);
+            Spell.HARDENED_BLOOD, Spell.BLOOD_RETURN, Spell.FLOWING_RED_SCALES);
 
     private BloodVitality() {}
 
@@ -77,6 +77,11 @@ public final class BloodVitality {
         sync(player);
     }
 
+    static void restoreForm(ServerPlayer player,int amount){
+        if(amount<=0||player.isCreative())return;
+        ExtrasData.get(player).putInt(POINTS,Math.min(CAPACITY.get(),points(player)+amount));sync(player);
+    }
+
     static boolean restoreAccessory(ServerPlayer player, int percent) {
         if (percent <= 0 || player.isCreative() || perfected(player) || ACTIVE.stream().noneMatch(spell -> Spellbook.knows(player, spell))) return false;
         int before = points(player), capacity = CAPACITY.get();
@@ -92,7 +97,7 @@ public final class BloodVitality {
         var data = ExtrasData.get(player);
         long now = time(player);
         regenerate(player, data, now);
-        if (!data.contains(POINTS)) return;
+        if (FlowingScales.stage(player)>0 || !data.contains(POINTS)) return;
         int value = points(player);
         int max = CAPACITY.get();
         if (value >= max || now < data.getLongOr(RECOVER_AT, 0)) return;
@@ -138,7 +143,7 @@ public final class BloodVitality {
                 CAPACITY.get(), perfected(player)));
     }
 
-    private static int points(ServerPlayer player) {
+    static int points(ServerPlayer player) {
         return Math.clamp(ExtrasData.get(player).getIntOr(POINTS, CAPACITY.get()), 0, CAPACITY.get());
     }
 

@@ -155,7 +155,7 @@ final class CombatControls {
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
                     p.teleportTo(end.x,end.y,end.z);
-                    spendBasic(p,s,now,EquipmentEnchantments.dodge(p,20));s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
+                    spendBasic(p,s,now,FlowingScales.dodge(p,EquipmentEnchantments.dodge(p,20)));s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
                 }
             }
             case RELEASE -> {}
@@ -179,7 +179,7 @@ final class CombatControls {
     static void airPursuitUsed(ServerPlayer p){
         State s=state(p);long now=p.level().getGameTime();
         s.lastDodge=now;s.guardUntil=0;
-        Spell spell=selected(p);int ticks=spell==null?EquipmentEnchantments.dodge(p,20):Spellbook.cooldown(p,spell);
+        Spell spell=selected(p);int ticks=spell==null?FlowingScales.dodge(p,EquipmentEnchantments.dodge(p,20)):Spellbook.cooldown(p,spell);
         if(spell!=null){MagicCasting.pursuitRecovery(p,spell,ticks);Spellbook.practice(p,spell);s.readyAt=now+5;}
         else spendBasic(p,s,now,ticks);
         s.dodgeSuccess=now;

@@ -485,7 +485,7 @@ final class SpellbookScreen extends MatrixScreen {
             AlternateCast alternate = selected == null ? null : AlternateCast.forSpell(selected);
             boolean color = dev.maxmod.FormColors.supports(selected);
             boolean passive = selected != null && selected.toggleablePassive();
-            castMode.visible = passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : selected == Spell.CENTIPEDE
+            castMode.visible = passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : (selected == Spell.CENTIPEDE || selected == Spell.FLOWING_RED_SCALES)
                     ? selected.disciplineMasteryRank(MagicClient.masteryUses(selected)) == 5 : selected == Spell.HEILIG_BOGEN || selected.masteryRank(MagicClient.masteryUses(selected)) == 3)
                     && (!selected.blackFlameAlternate() || selected == Spell.FIREBALL
                             || MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT));
