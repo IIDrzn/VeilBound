@@ -47,7 +47,8 @@ public final class BloodVitality {
         return new TechniqueProgression.Milestones(m2, m3, m4, Math.max(m4 + 1, REGEN_M5.get()), 1);
     }
     private static final java.util.List<Spell> ACTIVE = java.util.List.of(Spell.CRIMSON_EDGE, Spell.BLOOD_BEAM,
-            Spell.BLOOD_TENDRILS, Spell.CRIMSON_BINDING, Spell.SLICING_EXORCISM, Spell.CRIMSON_BLOOM, Spell.CENTIPEDE);
+            Spell.BLOOD_TENDRILS, Spell.CRIMSON_BINDING, Spell.SLICING_EXORCISM, Spell.CRIMSON_BLOOM, Spell.CENTIPEDE,
+            Spell.HARDENED_BLOOD, Spell.BLOOD_RETURN);
 
     private BloodVitality() {}
 
