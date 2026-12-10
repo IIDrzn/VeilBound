@@ -35,11 +35,11 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
     private static final RenderType SEAMS = SpellSurfaces.WHITE.layer;
     private static final double[] RADII = {0.12, 0.145, 0.115, 0.075, 0.035, 0.004};
 
-    private record Grab(Vec3 previous,Vec3 target,long tick){}
+    private record Grab(Vec3 previous,Vec3 target,long tick,int victim){}
     private static final java.util.Map<Integer,Grab> GRABS=new java.util.HashMap<>();
     static void grab(MagicNetwork.Visual v,long now){
         if(v.scale()==-7){GRABS.remove(v.source());return;}
-        var old=GRABS.get(v.source());GRABS.put(v.source(),new Grab(old==null?v.end():old.target(),v.end(),now));
+        var old=GRABS.get(v.source());GRABS.put(v.source(),new Grab(old==null?v.end():old.target(),v.end(),now,v.scale()<=-8?Math.round(-v.scale()-8):-1));
     }
     static void clearGrabs(){GRABS.clear();}
     private TendrilLayer(AvatarRenderer<AbstractClientPlayer> renderer) {
@@ -221,8 +221,11 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         float partial=player.partialTick;
         double age=game.level.getGameTime()-cast.start()+partial;
         double reveal=manifested?1:Math.clamp(age/7,0,1);
-        double reach=Math.clamp((age-2)/8,0,1);
-        Vec3 target=grab.previous().lerp(grab.target(),Math.clamp((game.level.getGameTime()-grab.tick()+partial+1)/2,0,1));
+        double reach=Math.clamp((age-2)/6,0,1);
+        var victim=game.level.getEntity(grab.victim());
+        Vec3 target=victim instanceof net.minecraft.world.entity.LivingEntity held&&held.isAlive()
+            ?held.getPosition(partial).add(0,held.getBbHeight()*.5,0)
+            :grab.previous().lerp(grab.target(),Math.clamp((game.level.getGameTime()-grab.tick()+partial+1)/2,0,1));
         Vec3 delta=target.subtract(entity.getPosition(partial));
         Vec3 forward=Vec3.directionFromRotation(0,player.bodyRot),left=new Vec3(0,1,0).cross(forward);
         var body=getParentModel().body;
@@ -234,7 +237,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         for(int i=0;i<4;i++){
             int side=i%2==0?-1:1;boolean upper=i<2;
             Vec3[] points=idle(side,upper,(float)age+i*5);Vec3 origin=points[0];
-            Vec3 tip=end.add(side*.23,upper?-.24:.24,0);
+            double halfWidth=victim==null?.23:Math.min(.23,victim.getBbWidth()*.25);
+            double halfHeight=victim==null?.24:Math.min(.24,victim.getBbHeight()*.15);
+            Vec3 tip=end.add(side*halfWidth,upper?-halfHeight:halfHeight,0);
             for(int j=1;j<points.length;j++){
                 double u=j/(double)(points.length-1);
                 Vec3 bent=origin.lerp(tip,u).add(side*Math.sin(Math.PI*u)*1.05,(upper?-.8:.72)*Math.sin(Math.PI*u),.65*Math.sin(Math.PI*u));
