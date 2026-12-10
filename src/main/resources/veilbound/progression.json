@@ -471,6 +471,13 @@
   "crimson_edge": {
     "objective": "HIT"
   },
+  "hardened_blood": {
+    "objective": "HIT"
+  },
+  "blood_return": {
+    "objective": "PULL",
+    "requires": ["crimson_edge:15"]
+  },
   "crimson_binding": {
     "objective": "RESTRAIN",
     "requires": [
