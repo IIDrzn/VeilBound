@@ -142,7 +142,8 @@ final class AnimeArtVisuals {
             case CROSS_FANG,CURSED_SLASH,FLASH,SONIDO,REISHI_STEP,BRINGER_LIGHT,REVERSE_HEAL,FIST_PULSE,BADGE_PARRY,BANKAI_GOLD_SHOT -> .22f;
             case FINAL_EXPLOSION_WAVE,BOSS_NOVA,SUSANOO_SLAM,EARTH_BURST -> .38f;
             case WIND_PRESSURE_SPHERE,WIND_GUST,RAIGO_ORB,RAIGO_FALL,RAIGO_WAVE,ELEMENTAL_BURST,STEAM_CLOUD,STEAM_PRESSURE -> .23f;
-            case CHIDORI_THRUST,LIGHTNING_FLIGHT,ZOLTRAAK_BOLT,QUINCY_ARROW,GRAVITY_TETHER,FUGA_ARROW,CLEAVE_CONTACT -> .25f;
+            case ZOLTRAAK_BOLT -> 1;
+            case CHIDORI_THRUST,LIGHTNING_FLIGHT,QUINCY_ARROW,GRAVITY_TETHER,FUGA_ARROW,CLEAVE_CONTACT -> .25f;
             default -> supportWeight(e);
         };
     }
@@ -351,7 +352,10 @@ final class AnimeArtVisuals {
                 if(art>.002f)sheet(out,start,start.lerp(end,beamReach(v.effect(),scale,age)),r*1.26,r*(blood?.82:1.26),
                     tint(blood?0xb91847:0xff355a,fade*art),blood?BLOOD_ART:BEAM);
             }
-            case ZOLTRAAK_BOLT,QUINCY_ARROW,GRAVITY_TETHER -> {
+            case ZOLTRAAK_BOLT -> {
+                if(scale>=0)sheet(out,start,end,.24,.19,tint(0x8adfff,fade*.32f),BOLT_ART);
+            }
+            case QUINCY_ARROW,GRAVITY_TETHER -> {
                 boolean arrow=v.effect()==MagicNetwork.Effect.QUINCY_ARROW,gravity=v.effect()==MagicNetwork.Effect.GRAVITY_TETHER;
                 Vec3 a=arrow?start.lerp(end,Math.max(0,(age-4)/11d)):start;
                 Vec3 b=arrow?start.lerp(end,Math.min(1,(age+1)/4d)):end;
