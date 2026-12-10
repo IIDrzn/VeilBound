@@ -155,8 +155,9 @@ final class MeleeTechniques {
                 // Keep the captured target at its original ranged distance (bounded).
                 // Free mouse aim is supplied by the normal player rotation packets.
                 Vec3 desired=eye.add(p.getLookAngle().scale(m.holdRange)).subtract(0,t.getBbHeight()*.5,0);
-                if(age>=8)guide(p,t,desired,.65);
-                if(age%2==0)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),t.getBoundingBox().getCenter(),-6);
+                if(age>=8)guideImpale(p,t,desired);
+                // Encode the captured entity ID; clients use its actual interpolated render position.
+                MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),t.getBoundingBox().getCenter(),-8f-t.getId());
             }
             case METEOR_COMBINATION -> {
                 if(!valid(p,t,4.5)){cancel(p);return;}
@@ -168,6 +169,33 @@ final class MeleeTechniques {
             }
             default -> MOVES.remove(p);
         }
+    }
+    /** Move the held entity to the same anchor the rendered tendrils use, with swept collision checks. */
+    private static void guideImpale(ServerPlayer p,LivingEntity t,Vec3 goal){
+        Vec3 from=t.position(),delta=goal.subtract(from),safe=from;
+        if(delta.lengthSqr()>1e-6){
+            int steps=Math.max(1,(int)Math.ceil(delta.length()/.25));
+            for(int i=1;i<=steps;i++){
+                Vec3 next=from.lerp(goal,i/(double)steps);
+                var pos=net.minecraft.core.BlockPos.containing(next);
+                var box=t.getBoundingBox().move(next.subtract(from));
+                if(!p.level().hasChunkAt(pos)||!p.level().isInWorldBounds(pos)
+                    ||!p.level().getWorldBorder().isWithinBounds(box)||!p.level().noCollision(t,box)
+                    ||ClosedDomains.barrier(p.level(),safe,next)!=null
+                    ||CurtainVeils.deniesMovement(p.level(),safe,next)||CurtainVeils.noMagic(p.level(),next)
+                    ||!p.level().mayInteract(p,pos))break;
+                safe=next;
+            }
+            if(safe.distanceToSqr(from)>1e-6){
+                var event=net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                    new net.neoforged.neoforge.event.entity.EntityTeleportEvent.TeleportCommand(t,p.level(),safe.x,safe.y,safe.z));
+                if(!event.isCanceled()&&event.getTarget().distanceToSqr(safe)<.0001){
+                    if(t instanceof ServerPlayer victim)victim.teleportTo(safe.x,safe.y,safe.z);
+                    else t.setPos(safe.x,safe.y,safe.z);
+                }
+            }
+        }
+        t.setDeltaMovement(Vec3.ZERO);t.hurtMarked=true;t.resetFallDistance();
     }
     private static void guide(ServerPlayer p,LivingEntity t,Vec3 goal,double speed){
         Vec3 delta=goal.subtract(t.position());
