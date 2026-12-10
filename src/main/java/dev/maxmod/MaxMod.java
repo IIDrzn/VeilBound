@@ -85,6 +85,8 @@ public final class MaxMod {
     static final Holder<net.minecraft.world.item.alchemy.Potion> SWIFT_CASTING_POTION=POTIONS.register("swift_casting",()->new net.minecraft.world.item.alchemy.Potion("swift_casting",new net.minecraft.world.effect.MobEffectInstance(SWIFT_CASTING_EFFECT,2400)));
     public static final Holder<MobEffect> LAVA_WALKING =
             EFFECTS.register("lava_walking", () -> new MagicEffect(0xff572d));
+    public static final Holder<MobEffect> HARDENED_BLOOD_EFFECT=EFFECTS.register("hardened_blood",()->new MagicEffect(0xb52548));
+    public static final Holder<MobEffect> BLOOD_COATED_EFFECT=EFFECTS.register("blood_coated",()->new MobEffect(MobEffectCategory.HARMFUL,0xa82b48){});
     static final Holder<MobEffect> BLACK_FLAME_BURNING = EFFECTS.register("black_flame_burning",
             () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x803aba) {});
     static final Holder<MobEffect> SHOCK = EFFECTS.register("shock",
@@ -666,6 +668,8 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(WindPassives::defend);
         NeoForge.EVENT_BUS.addListener(EarthProgression::defend);
         NeoForge.EVENT_BUS.addListener(LightningTechniques::punch);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,BloodResonance::reinforce);
+        NeoForge.EVENT_BUS.addListener(BloodResonance::landed);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, EarthProgression::mined);
         NeoForge.EVENT_BUS.addListener(PrimordialTide::defend);
         NeoForge.EVENT_BUS.addListener(FireAvatar::summons);
