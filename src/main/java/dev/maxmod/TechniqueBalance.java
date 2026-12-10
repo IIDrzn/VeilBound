@@ -111,6 +111,17 @@ public final class TechniqueBalance {
             case "oceanic_collapse" -> 1.5f;
             case "raigo" -> 0.85f;
             case "hakai" -> 1.35f;
+            // P0 role-aware tuning: conditional close-range and underpowered impact techniques.
+            case "flash_step_assault" -> 1.3f;
+            case "red_counter" -> 1.25f;
+            case "meteor_combination" -> 0.85f;
+            case "kagune_impale" -> 1.3f;
+            case "pressure_release" -> 1.35f;
+            case "lava_throw" -> 1.75f;
+            case "chain_lightning" -> 1.25f;
+            case "reversal_red" -> 1.5f;
+            case "cero_doble" -> 1.2f;
+            case "gran_rey_cero" -> 0.9f;
             default -> 1f;
         };
     }
@@ -118,7 +129,7 @@ public final class TechniqueBalance {
     /** Only explicitly audited single-impact handlers use the new direct-hit PvP ceiling. */
     public static boolean singleImpact(String id) {
         return switch (id) {
-            case "fire_palm", "flame_blade", "zoltraak", "crimson_edge", "slicing_exorcism", "gum_pistol", "flame_fist", "ice_make_lance", "cero", "crescent_fang", "cross_fang", "dragon_fist", "dismantle", "fuga", "hakai", "final_explosion", "special_beam_cannon", "crimson_bloom", "oceanic_collapse", "ultimate_planetary_ball", "hollow_purple", "susano_form", "hollow_rebirth", "mugetsu" -> true;
+            case "fire_palm", "flame_blade", "zoltraak", "crimson_edge", "slicing_exorcism", "gum_pistol", "flame_fist", "ice_make_lance", "cero", "crescent_fang", "cross_fang", "dragon_fist", "dismantle", "fuga", "hakai", "final_explosion", "special_beam_cannon", "crimson_bloom", "oceanic_collapse", "ultimate_planetary_ball", "hollow_purple", "susano_form", "hollow_rebirth", "mugetsu", "spirit_ball", "fireball", "water_bullets", "rock_throw", "lava_throw", "ki_blast", "lightning_bolt", "reversal_red", "gran_rey_cero" -> true;
             default -> false;
         };
     }

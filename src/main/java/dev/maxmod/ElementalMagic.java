@@ -51,6 +51,7 @@ final class ElementalMagic {
         final long[] shieldInterceptedAt = new long[4];
         final java.util.ArrayDeque<FireField> fireFields = new java.util.ArrayDeque<>();
         NovaRing novaRing;
+        PvPBalance.Cast speedBudget;
         long speed, shield, mirage;
         boolean speedBlack, shieldBlack, mirageBlack, stoneWalk;
         int height;
@@ -68,12 +69,12 @@ final class ElementalMagic {
     private record Bolt(Spell spell, Vec3 point, Vec3 velocity, boolean black, int life, float radius, boolean focused,
                         float sizeScale, float damageScale, boolean awakened,CombatInteractions.Budget contact) {}
     private record NovaRing(Vec3 at, double radius, long start, boolean black, float damageScale, java.util.Set<Integer> hit, PvPBalance.Cast budget) {}
-    private record Burn(LivingEntity caster, ServerLevel level, long ends, long nextDamage, float scale) {}
+    private record Burn(LivingEntity caster, ServerLevel level, long ends, long nextDamage, float scale, PvPBalance.Cast budget) {}
     static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> BLACK_FLAME_DAMAGE =
             net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, MaxMod.id("black_flame"));
-    private record FireField(Vec3 center, double radius, long expires, float scale) {}
+    private record FireField(Vec3 center, double radius, long expires, float scale, PvPBalance.Cast budget) {}
     private record FlameBlade(Vec3 center, Vec3 facing, double remaining, FireProgression.Cast profile,
-                              java.util.Set<Integer> hit) {}
+                              java.util.Set<Integer> hit, PvPBalance.Cast budget) {}
 
     private ElementalMagic() {}
 
@@ -155,6 +156,7 @@ final class ElementalMagic {
                 state.speedAwakened = fire.awakened();
                 state.speedScale = fire.scale();
                 state.speedDamage = fire.scale() * fire.damageMultiplier();
+                state.speedBudget = new PvPBalance.Cast(spell);
                 state.speedRadius = 1.6 * fire.scale() * (fire.awakened() ? FireBalance.AWAKENED_SPEED_RADIUS.get() : 1);
                 state.swept.clear();
                 int amplifier = Math.max(0, Math.round((fire.awakened() ? 8 : 4) * fire.scale()) - 1);
@@ -252,7 +254,7 @@ final class ElementalMagic {
         Vec3 facing = player.getLookAngle();
         if (state.blades.size() >= 4) return false;
         state.blades.addLast(new FlameBlade(center, facing, AccessoryRolls.range(player, (fire.awakened() ? 18 : 10) * fire.scale()),
-                fire, new java.util.HashSet<>()));
+                fire, new java.util.HashSet<>(), new PvPBalance.Cast(Spell.FLAME_BLADE)));
         sound(player, center, SoundEvents.FIRECHARGE_USE);
         return true;
     }
@@ -270,7 +272,7 @@ final class ElementalMagic {
                     || AdvancedMagic.traceAttack(player, start, center).distanceToSqr(center) > .1) continue;
             blade.hit().add(target.getId());
             hit(player, target, Spell.FLAME_BLADE, 7 * blade.profile().damageMultiplier(), blade.profile().black(),
-                    true, start, blade.profile().scale());
+                    true, start, blade.profile().scale(), false, blade.budget());
         }
         boolean blocked = requested.distanceToSqr(end) > .001;
         double traveled = start.distanceTo(end);
@@ -279,14 +281,14 @@ final class ElementalMagic {
                 blade.profile().black() ? -scale : scale);
         if (blade.profile().black()) {
             Vec3 trail = end.add(0, -.75 * scale, 0);
-            blackField(player, trail, .72 * scale, 80, blade.profile().scale() * blade.profile().damageMultiplier());
+            blackField(player, trail, .72 * scale, 80, blade.profile().scale() * blade.profile().damageMultiplier(), blade.budget());
         }
         if (blocked || remaining <= .01) {
             fx(player, MagicNetwork.Effect.ELEMENTAL_BURST, end, end.add(blade.facing()),
                     blade.profile().black() ? -scale : scale);
             return null;
         }
-        return new FlameBlade(end, blade.facing(), remaining, blade.profile(), blade.hit());
+        return new FlameBlade(end, blade.facing(), remaining, blade.profile(), blade.hit(), blade.budget());
     }
 
     private static boolean clone(ServerPlayer player, FireProgression.Cast fire) {
@@ -328,11 +330,11 @@ final class ElementalMagic {
                     fx(player, MagicNetwork.Effect.FLAME_TRAIL, at.subtract(movement.scale(2)), at,
                             (state.speedBlack ? -1 : 1) * state.speedScale * (state.speedAwakened ? 1.65f : 1));
                 double radius = state.speedRadius;
-                if (state.speedBlack && now % 5 == 0) blackField(player, at, radius * .65, 60, state.speedScale);
+                if (state.speedBlack && now % 5 == 0) blackField(player, at, radius * .65, 60, state.speedScale, state.speedBudget);
                 for (var target : victims(player, at, radius)) {
                     if (state.swept.getOrDefault(target.getId(), Long.MIN_VALUE) > now) continue;
                     state.swept.put(target.getId(), now + 14);
-                    hit(player, target, Spell.SPEED_DEMON, 5, state.speedBlack, true, at, state.speedDamage);
+                    hit(player, target, Spell.SPEED_DEMON, 5, state.speedBlack, true, at, state.speedDamage, false, state.speedBudget);
                 }
             }
         }
@@ -458,7 +460,7 @@ final class ElementalMagic {
             }
         }
         fx(player, MagicNetwork.Effect.ELEMENTAL_BURST, hitAt, hitAt.add(0, 1, 0), (float) (bolt.black() ? -radius : radius));
-        if (bolt.spell() == Spell.FIREBALL && bolt.black()) blackField(player, hitAt, 1.5 * bolt.sizeScale(), 120, bolt.damageScale());
+        if (bolt.spell() == Spell.FIREBALL && bolt.black()) blackField(player, hitAt, 1.5 * bolt.sizeScale(), 120, bolt.damageScale(), budget);
         if (nova && !bolt.focused()) state.blast = new FracturedTerrain.Blast(hitAt, (int) radius);
         if (nova && bolt.awakened()) {
             state.novaRing = new NovaRing(hitAt, radius * 1.35, state.level.getGameTime(), bolt.black(), bolt.damageScale(), new java.util.HashSet<>(), budget);
@@ -484,7 +486,7 @@ final class ElementalMagic {
                 if (ring.budget().hit(player.level(),target,AdvancedMagic.damage(player.level(),
                         ring.black() ? BLACK_FLAME_DAMAGE : MagicCasting.FIRE_DAMAGE, player, ring.at()),
                         Spell.SUPER_NOVA.damage(player, 8*ring.damageScale(), target))) {
-                    ignite(player, target, ring.black(), ring.damageScale());
+                    ignite(player, target, ring.black(), ring.damageScale(),ring.budget());
                     if (!ring.black()) AccessoryEffects.kindling(player, target, wasBurning);
                 }
             }
@@ -734,9 +736,10 @@ final class ElementalMagic {
         boolean wasBurning = victim.isOnFire();
         var damageSource=AdvancedMagic.damage(player.level(),source,player,at);
         float amount=spell.damage(player,base*scale,victim,supreme);
+        if(budget==null&&black&&fire&&victim instanceof ServerPlayer)budget=new PvPBalance.Cast(supreme&&TechniqueBalance.supremeVariant(spell)?Spell.Tier.SSS:spell.tier);
         if(!(budget==null?victim.hurtServer(player.level(),damageSource,amount):budget.hit(player.level(),victim,damageSource,amount)))return false;
         if (fire) {
-            ignite(player, victim, black, scale);
+            ignite(player, victim, black, scale,budget);
             if (!black && spell.school() == Spell.School.FIRE) AccessoryEffects.kindling(player, victim, wasBurning);
         }
         if ((spell == Spell.FIRE_PALM || spell == Spell.FLAME_BLADE || spell == Spell.AIR_GUST || spell == Spell.SUPER_NOVA
@@ -750,28 +753,41 @@ final class ElementalMagic {
     }
 
     static void ignite(ServerPlayer caster, LivingEntity target, boolean black, float scale) {
+        ignite(caster,target,black,scale,null);
+    }
+    static void ignite(ServerPlayer caster, LivingEntity target, boolean black, float scale, PvPBalance.Cast budget) {
         if (!AdvancedMagic.canHit(caster, target)) return;
-        if (black) applyBlackBurn(caster.level(), caster, target, scale);
+        if (black) applyBlackBurn(caster.level(), caster, target, scale,budget);
         else target.igniteForSeconds(Math.max(1, Math.round(4 * scale)));
     }
 
     static void applyBlackBurn(ServerLevel level, LivingEntity caster, LivingEntity target, float scale) {
+        applyBlackBurn(level,caster,target,scale,null);
+    }
+    private static void applyBlackBurn(ServerLevel level, LivingEntity caster, LivingEntity target, float scale,PvPBalance.Cast budget) {
         if (target instanceof FlameAvatarMob) return;
         long now = level.getGameTime();
         int duration = FireBalance.BURN_DURATION.get() * 20;
         if (duration == 0) return;
         Burn previous = BLACK_FIRES.get(target);
         long next = previous == null || previous.level() != level ? now + 20 : previous.nextDamage();
-        BLACK_FIRES.put(target, new Burn(caster, level, now + duration, next, scale));
+        if(caster instanceof ServerPlayer&&target instanceof ServerPlayer&&budget==null){
+            // Unattributed retaliatory burns retain a bounded, non-refreshable status budget.
+            budget=previous!=null&&previous.caster()==caster&&previous.level()==level&&previous.ends()>=now&&previous.budget()!=null?previous.budget():new PvPBalance.Cast(Spell.Tier.D);
+        }
+        BLACK_FIRES.put(target, new Burn(caster, level, now + duration, next, scale,budget));
         target.addEffect(new MobEffectInstance(MaxMod.BLACK_FLAME_BURNING, duration, 0, false, false));
     }
 
     static void blackField(ServerPlayer caster, Vec3 center, double radius, int duration, float scale) {
+        blackField(caster,center,radius,duration,scale,new PvPBalance.Cast(Spell.Tier.D));
+    }
+    static void blackField(ServerPlayer caster, Vec3 center, double radius, int duration, float scale,PvPBalance.Cast budget) {
         if (CurtainVeils.noMagic(caster.level(), center)) return;
         State state = state(caster);
         while (state.fireFields.size() >= 24) state.fireFields.removeFirst();
         Vec3 at = center.add(0, .12, 0);
-        state.fireFields.addLast(new FireField(at, radius, caster.level().getGameTime() + duration, scale));
+        state.fireFields.addLast(new FireField(at, radius, caster.level().getGameTime() + duration, scale,budget));
         MagicNetwork.effect(caster.level(), MagicNetwork.Effect.BLACK_FLAME_FIELD, at, at.add(radius, 0, 0), -1, duration);
     }
 
@@ -781,7 +797,7 @@ final class ElementalMagic {
             for (LivingEntity target : victims(player, field.center(), field.radius())) {
                 Vec3 end = target.getBoundingBox().getCenter();
                 if (AdvancedMagic.traceAttack(player, field.center(), end).distanceToSqr(end) <= .10)
-                    ignite(player, target, true, field.scale());
+                    ignite(player, target, true, field.scale(),field.budget());
             }
         }
     }
@@ -808,12 +824,14 @@ final class ElementalMagic {
             if (now >= burn.nextDamage()) {
                 BURN_TICKS.add(target);
                 try {
-                    target.hurtServer(level, AdvancedMagic.damage(level, BLACK_FLAME_DAMAGE, caster, caster.position()),
-                            burn.scale() * (float) (double) FireBalance.BURN_DAMAGE.get());
+                    var source=AdvancedMagic.damage(level,BLACK_FLAME_DAMAGE,caster,caster.position());
+                    float amount=burn.scale()*FireBalance.BURN_DAMAGE.get().floatValue();
+                    if(burn.budget()==null)target.hurtServer(level,source,amount);
+                    else burn.budget().hit(level,target,source,amount);
                 } finally {
                     BURN_TICKS.remove(target);
                 }
-                BLACK_FIRES.replace(target, burn, new Burn(caster, level, burn.ends(), now + 20, burn.scale()));
+                BLACK_FIRES.replace(target, burn, new Burn(caster, level, burn.ends(), now + 20, burn.scale(),burn.budget()));
             }
         }
     }

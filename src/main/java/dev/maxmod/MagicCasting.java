@@ -45,7 +45,7 @@ final class MagicCasting {
     private MagicCasting() {}
 
     private static final class Session {
-        PvPBalance.Cast steamBudget, bloodBudget;
+        PvPBalance.Cast steamBudget, bloodBudget, shotBudget;
         final long[] readyAt = new long[Spell.values().length];
         final java.util.EnumSet<Spell> dashReserves = java.util.EnumSet.noneOf(Spell.class);
         boolean sonidoReserve;
@@ -87,7 +87,7 @@ final class MagicCasting {
     }
 
     private record Shot(int owner, Spell spell, Vec3 position, Vec3 velocity, int life, boolean charged,
-                        FireProgression.Cast heat, float powerScale, CombatInteractions.Budget contact) {}
+                        FireProgression.Cast heat, float powerScale, CombatInteractions.Budget contact, PvPBalance.Cast pvpBudget) {}
 
     static void collectContacts(ServerLevel level, List<CombatInteractions.Contact> contacts) {
         var shots = SHOTS.get(level);
@@ -367,6 +367,7 @@ final class MagicCasting {
         FireProgression.Cast fireCast = FireProgression.prepare(player, spell, black);
         switch (spell) {
             case FIREBALL -> {
+                session.shotBudget = new PvPBalance.Cast(spell);
                 if (alternate && !fireCast.black()) {
                     if (!MasteredMagic.placeEmber(player, fireCast.scale())) return;
                     break;
@@ -380,6 +381,7 @@ final class MagicCasting {
                 level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 0.65f, 1.65f);
             }
             case WATER_BULLETS -> {
+                session.shotBudget = new PvPBalance.Cast(spell);
                 session.waterBarrage = PrimordialTide.profile(player);
                 if (session.waterBarrage != PrimordialTide.Profile.ORDINARY) {
                     session.pending = spell;
@@ -1725,7 +1727,7 @@ final class MagicCasting {
                     if (AdvancedMagic.trace(player, focus, origin).distanceToSqr(origin) > .04) origin = focus;
                     SHOTS.computeIfAbsent(level, key -> new ArrayList<>()).add(new Shot(player.getId(),
                             Spell.WATER_BULLETS, origin, aim.scale(2.7 * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.PROJECTILE_SPEED)), AccessoryRolls.projectileLife(player, 18), false, FireProgression.Cast.NORMAL, .55f,
-                            CombatInteractions.budget(player, Spell.WATER_BULLETS, 2 * .55f)));
+                            CombatInteractions.budget(player, Spell.WATER_BULLETS, 2 * .55f), session.shotBudget));
                     MagicNetwork.effect(player, MagicNetwork.Effect.WATER_DRAW, focus, origin.add(aim.scale(.3)), .7f);
                 } else launch(level, player, session.pending, 0, fire ? 44 : 18, fire && session.chargedFireball,
                         fire ? session.fireball : FireProgression.Cast.NORMAL);
@@ -1814,7 +1816,8 @@ final class MagicCasting {
         double speed = charged ? 1.42 : fire ? 1.05 : 2.5 + .18 * Spellbook.rank(player, spell);
         SHOTS.computeIfAbsent(level, key -> new ArrayList<>()).add(
                 new Shot(player.getId(), spell, origin, aim.scale(speed * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.PROJECTILE_SPEED)), AccessoryRolls.projectileLife(player, lifetime), charged, heat, 1,
-                        CombatInteractions.budget(player, spell, (charged ? 10 : fire ? 6 : 2) * heat.damageMultiplier() * heat.scale())));
+                        CombatInteractions.budget(player, spell, (charged ? 10 : fire ? 6 : 2) * heat.damageMultiplier() * heat.scale()),
+                        SESSIONS.get(player).shotBudget));
         level.playSound(null, player.blockPosition(), fire ? SoundEvents.BLAZE_SHOOT : SoundEvents.FISHING_BOBBER_THROW,
                 SoundSource.PLAYERS, fire ? 0.9f : 0.7f, fire ? 0.85f : 1.6f);
     }
@@ -1871,8 +1874,8 @@ final class MagicCasting {
             float power = (shot.charged ? 10 : fire ? 6 : 2) * shot.heat.damageMultiplier() * shot.powerScale;
             boolean wasBurning = target.isOnFire();
             boolean damaged = shot.heat.black()
-                    ? ElementalMagic.hit(owner, target, shot.spell, power, true, true, start, shot.heat.scale())
-                    : target.hurtServer(level, new DamageSource(damageType, null, owner, start),
+                    ? ElementalMagic.hit(owner, target, shot.spell, power, true, true, start, shot.heat.scale(), false, shot.pvpBudget)
+                    : shot.pvpBudget.hit(level, target, new DamageSource(damageType, null, owner, start),
                             shot.spell.damage(owner, power * shot.heat.scale(), target));
             if (damaged) {
                 if (fire) {
@@ -1887,7 +1890,7 @@ final class MagicCasting {
         if (hit != null || barrier != null || domainBoundary != null || block.getType() != HitResult.Type.MISS) {
             if (shot.heat.black() && barrier == null && (domainBoundary == null || hit != null))
                 ElementalMagic.blackField(owner, impact, 1.55 * projectileScale, 120,
-                        shot.heat.scale() * shot.heat.damageMultiplier());
+                        shot.heat.scale() * shot.heat.damageMultiplier(), shot.pvpBudget);
             if (fire) MagicNetwork.effect(level, MagicNetwork.Effect.ELEMENTAL_BURST, impact, impact.add(0, 1, 0), -1,
                     (shot.heat.black() ? -1 : 1) * projectileScale);
             ring(level, impact, (fire ? 0.95 : 0.43) * shot.heat.scale(), shot.spell, fire ? 18 : 9);
@@ -1896,7 +1899,7 @@ final class MagicCasting {
                     SoundSource.PLAYERS, 0.6f, fire ? 0.72f : 1.55f);
             return null;
         }
-        return new Shot(shot.owner, shot.spell, end, shot.velocity, shot.life - 1, shot.charged, shot.heat, shot.powerScale, shot.contact);
+        return new Shot(shot.owner, shot.spell, end, shot.velocity, shot.life - 1, shot.charged, shot.heat, shot.powerScale, shot.contact, shot.pvpBudget);
     }
 
     private static boolean raiseWall(ServerLevel level, ServerPlayer player, boolean ramp) {
