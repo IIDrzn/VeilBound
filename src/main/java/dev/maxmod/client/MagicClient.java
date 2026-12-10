@@ -876,6 +876,8 @@ public final class MagicClient {
         if (Minecraft.getInstance().gui.screen() instanceof MatrixStorageScreen screen) screen.receive(state);
     }
 
+    static MagicNetwork.BalanceFormStatus balanceForm=new MagicNetwork.BalanceFormStatus(-1,0,0);
+    public static void receive(MagicNetwork.BalanceFormStatus status){var game=Minecraft.getInstance();updateLevel(game);if(game.level!=null)balanceForm=status;}
     private static final Map<Integer,MagicNetwork.GumStatus> GUM_STATUS=new HashMap<>();
     public static void receive(MagicNetwork.GumStatus value){var game=Minecraft.getInstance();updateLevel(game);if(game.level!=null)GUM_STATUS.put(value.entityId(),value);}
     static int gumGear(int entity){var status=GUM_STATUS.get(entity);return status==null?1:Math.clamp(status.gear(),1,4);}
@@ -888,7 +890,7 @@ public final class MagicClient {
     private static void updateLevel(Minecraft game) {
         if (game.level == currentLevel) return;
         revealedVow=null;
-        GUM_STATUS.clear();HEIAN.clear();
+        GUM_STATUS.clear();HEIAN.clear();balanceForm=new MagicNetwork.BalanceFormStatus(-1,0,0);
         if (game.level == null) {
             starter=new MagicNetwork.StarterStatus(-1,0,false);
             CurtainRenderer.clear();

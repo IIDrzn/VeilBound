@@ -693,7 +693,7 @@ final class SpellbookScreen extends MatrixScreen {
         var timing=spell==Spell.GUM_GEARS?dev.maxmod.FormBalance.gearTiming(formStage(spell)):dev.maxmod.FormBalance.timing(spell);
         if(timing!=null){int mastery=spell.disciplineMasteryRank(uses);text.append("\nForm duration: ").append(timing.durationTicks(mastery)/20d).append("s · Recovery: ").append(timing.recoveryTicks(mastery)/20d).append("s (before accessories/vows)");}
         if(form!=null){
-            var stat=form.stats(spell.disciplineMasteryRank(uses));
+            var stat=form.stats(formRank(spell,spell.disciplineMasteryRank(uses)));
             String[] names={"Power","Defense","Mobility","Coverage","Efficiency"};
             text.append("\n").append(form.label()).append(" · ").append(form.tier()).append(" form profile");
             for(int i=0;i<5;i++)text.append("\n").append(names[i]).append(": ").append(String.format(Locale.ROOT,"%.2f/5",stat.axis(i)));
@@ -717,8 +717,8 @@ final class SpellbookScreen extends MatrixScreen {
         var form=formProfile(spell);
         g.text(font,(form==null?spell.tier:form.tier()).name()+" · "+font.plainSubstrByWidth(spell.school().label,w-38),x+23,y+14,MUTED,false);
         if(form!=null){
-            if(previewCount(spell)>1)g.text(font,font.plainSubstrByWidth(form.label()+" ▸",w-8),x+4,y+21,GOLD,false);
-            drawFormRadar(g,x,y,w,form,rank);return;
+            if(previewCount(spell)>1||liveProfile(spell)!=null)g.text(font,font.plainSubstrByWidth(form.label()+(previewCount(spell)>1?" ▸":""),w-8),x+4,y+21,GOLD,false);
+            drawFormRadar(g,x,y,w,form,formRank(spell,rank));return;
         }
         mastery(g,x+4,y+25,rank);
         g.text(font,"M"+rank,x+45,y+25,GOLD,false);
@@ -750,8 +750,18 @@ final class SpellbookScreen extends MatrixScreen {
         int stage=formStage(spell);
         previewForm=spell;previewStage=first+(stage-first+1)%count;return true;
     }
-    private dev.maxmod.FormBalance.Profile formProfile(Spell spell){return dev.maxmod.FormBalance.profile(spell,formStage(spell));}
+    private Spell liveProfile(Spell spell){
+        if(previewForm==spell)return null;
+        int ordinal=MagicClient.balanceForm.spell();
+        if(ordinal<0||ordinal>=Spell.values().length)return null;
+        Spell active=Spell.values()[ordinal];
+        boolean fire=(spell==Spell.INFERNAL_MANIFESTATION||spell==Spell.BLACK_INFERNAL_MANIFESTATION)&&(active==Spell.INFERNAL_MANIFESTATION||active==Spell.BLACK_INFERNAL_MANIFESTATION);
+        return active==spell||fire?active:null;
+    }
+    private int formRank(Spell spell,int fallback){return liveProfile(spell)==null?fallback:Math.clamp(MagicClient.balanceForm.mastery(),1,5);}
+    private dev.maxmod.FormBalance.Profile formProfile(Spell spell){var live=liveProfile(spell);return dev.maxmod.FormBalance.profile(live==null?spell:live,formStage(spell));}
     private int formStage(Spell spell){
+        if(liveProfile(spell)!=null)return MagicClient.balanceForm.stage();
         int stage=1;
         if(spell==Spell.SUSANO_FORM)stage=MagicClient.sharinganStatus.active()>0
                 ?MagicClient.sharinganStatus.active():Math.max(1,MagicClient.sharinganStatus.unlocked());

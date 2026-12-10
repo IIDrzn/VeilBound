@@ -14,6 +14,16 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 final class FormRuntime {
     private static final net.minecraft.resources.Identifier MOD = MaxMod.id("form_balance_stats");
     private FormRuntime() {}
+    private record Published(net.minecraft.server.level.ServerLevel level,long tick,MagicNetwork.BalanceFormStatus status){}
+    private static final java.util.Map<ServerPlayer,Published> PUBLISHED=new java.util.WeakHashMap<>();
+    private static void publish(ServerPlayer p,Active active){
+        long now=p.level().getGameTime();
+        var status=active==null?new MagicNetwork.BalanceFormStatus(-1,0,0):new MagicNetwork.BalanceFormStatus(active.spell().ordinal(),active.stage(),active.spell().disciplineMasteryRank(Spellbook.masteryCredits(p,active.spell())));
+        var last=PUBLISHED.get(p);
+        if(last!=null&&last.level()==p.level()&&last.status().equals(status)&&now-last.tick()<20)return;
+        PUBLISHED.put(p,new Published(p.level(),now,status));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,status);
+    }
     record Active(Spell spell, int stage, FormBalance.Stats stats) {}
     static Active active(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator() || Fullbring.sealed(p) || CurtainVeils.noMagic(p)) return null;
@@ -59,6 +69,7 @@ final class FormRuntime {
     }
     static void tick(ServerPlayer p) {
         var a=active(p);
+        publish(p,a);
         if(a==null){clear(p);return;}
         FormRecovery.reserve(p,a.spell());
         modifier(p,Attributes.MOVEMENT_SPEED,FormBalance.mobility(a.stats()));

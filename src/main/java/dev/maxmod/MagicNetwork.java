@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("91");
+        var registrar = event.registrar("92");
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
@@ -117,6 +117,9 @@ public final class MagicNetwork {
         });
         registrar.playToServer(DefenseInput.TYPE,DefenseInput.CODEC,(input,context)->{
             if(context.player() instanceof ServerPlayer player)CombatControls.input(player,input);
+        });
+        registrar.playToClient(BalanceFormStatus.TYPE,BalanceFormStatus.CODEC,(status,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);
         });
         registrar.playToClient(GumStatus.TYPE,GumStatus.CODEC,(status,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);
@@ -663,6 +666,13 @@ public final class MagicNetwork {
             (buf,input)->buf.writeEnum(input.action).writeVarInt(input.value).writeByte(input.controls),
             buf->new DefenseInput(buf.readEnum(DefenseAction.class),buf.readVarInt(),buf.readUnsignedByte()&63));
         @Override public Type<DefenseInput> type(){return TYPE;}
+    }
+    public record BalanceFormStatus(int spell,int stage,int mastery) implements CustomPacketPayload {
+        static final Type<BalanceFormStatus> TYPE=MagicNetwork.type("balance_form_status");
+        static final StreamCodec<FriendlyByteBuf,BalanceFormStatus> CODEC=StreamCodec.of(
+            (b,p)->b.writeVarInt(p.spell).writeVarInt(p.stage).writeVarInt(p.mastery),
+            b->new BalanceFormStatus(b.readVarInt(),b.readVarInt(),b.readVarInt()));
+        @Override public Type<BalanceFormStatus> type(){return TYPE;}
     }
     public record GumStatus(int entityId,int unlocked,int gear,int training) implements CustomPacketPayload {
         static final Type<GumStatus> TYPE=MagicNetwork.type("gum_status");
