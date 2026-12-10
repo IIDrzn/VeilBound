@@ -42,7 +42,7 @@ final class AnimeMagic {
 
     private AnimeMagic() {}
 
-    private record Bolt(Spell spell, Vec3 position, Vec3 velocity, int ticks, CombatInteractions.Budget contact) {}
+    private record Bolt(Spell spell, Vec3 position, Vec3 velocity, int ticks, CombatInteractions.Budget contact, Vec3 visualOrigin) {}
     private record Melee(LivingEntity victim, long time) {}
     private record Lane(Vec3 start, Vec3 end) {}
     private record Petals(List<Lane> lanes, Set<Integer> hit, long when, int next) {}
@@ -116,7 +116,7 @@ final class AnimeMagic {
                 boolean ice = spell == Spell.ICE_MAKE_LANCE;
                 Vec3 position = muzzle(player);
                 Vec3 look = player.getLookAngle();
-                state(player).bolts.add(new Bolt(spell, position, look.scale(ice ? 1.8 : 3.3), ice ? 13 : 8, CombatInteractions.budget(player, spell, ice ? 10 : 4)));
+                state(player).bolts.add(new Bolt(spell, position, look.scale(ice ? 1.8 : 3.3), ice ? 13 : 8, CombatInteractions.budget(player, spell, ice ? 10 : 4), null));
                 sound(player, position, ice ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.ILLUSIONER_CAST_SPELL,
                         .8f, ice ? .9f : 1.55f);
                 yield true;
@@ -651,7 +651,19 @@ final class AnimeMagic {
         boolean ice = bolt.spell() == Spell.ICE_MAKE_LANCE;
         var hit = first(player, start, limit, ice ? .28f : .12f, false);
         Vec3 hitPoint = hit == null ? limit : hit.getLocation();
-        MagicNetwork.effect(player, ice ? MagicNetwork.Effect.ICE_LANCE : MagicNetwork.Effect.ZOLTRAAK_BOLT, start, hitPoint, 0);
+        Vec3 visualOrigin=bolt.visualOrigin();
+        if(ice)MagicNetwork.effect(player,MagicNetwork.Effect.ICE_LANCE,start,hitPoint,0);
+        else{
+            // Presentation only: the original muzzle, swept hit test and damage remain unchanged.
+            if(visualOrigin==null){
+                Vec3 axis=bolt.velocity().normalize();
+                double offset=Math.min(.86,start.distanceTo(hitPoint)*.65);
+                visualOrigin=start.add(axis.scale(offset));
+                MagicNetwork.effect(player,MagicNetwork.Effect.ZOLTRAAK_BOLT,visualOrigin,visualOrigin.add(axis),-1);
+            }
+            if(hitPoint.subtract(visualOrigin).dot(bolt.velocity())>0)
+                MagicNetwork.effect(player,MagicNetwork.Effect.ZOLTRAAK_BOLT,visualOrigin,hitPoint,0);
+        }
         if (hit != null) {
             var target = (LivingEntity) hit.getEntity();
             if (damage(player, bolt.spell(), target, ice ? 10 : 4, start) && ice && target instanceof Mob mob
@@ -663,7 +675,7 @@ final class AnimeMagic {
             return null;
         }
         if (limit.distanceToSqr(next) > .001 || bolt.ticks() <= 1) return null;
-        return new Bolt(bolt.spell(), next, bolt.velocity(), bolt.ticks() - 1, bolt.contact());
+        return new Bolt(bolt.spell(), next, bolt.velocity(), bolt.ticks() - 1, bolt.contact(),visualOrigin);
     }
 
     private static net.minecraft.world.phys.EntityHitResult first(ServerPlayer player, Vec3 from, Vec3 to, float width, boolean hostile) {
