@@ -51,6 +51,8 @@ final class SpellbookScreen extends MatrixScreen {
     private int left;
     private int top;
     private Spell selected;
+    private Spell previewForm;
+    private int previewStage;
     private boolean selectedAlternate;
     private Entry castMode;
     private Entry dodgeSlot;
@@ -282,6 +284,9 @@ final class SpellbookScreen extends MatrixScreen {
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (dropdown.click(event.x(), event.y(), this::selectFilter)) return true;
+        if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_LEFT
+                &&event.x()>=left+188&&event.x()<left+283&&event.y()>=top+52&&event.y()<top+75
+                &&cycleFormPreview(selected))return true;
         int localY = (int) Math.floor(event.y() - top - 52);
         if (!dropdown.isOpen() && event.x() >= rowLeft() && event.x() < rowLeft()+rowWidth()
                 && localY >= 0 && localY < rowStride()*rowCount() && localY % rowStride()<rowHeight()) {
@@ -711,12 +716,15 @@ final class SpellbookScreen extends MatrixScreen {
         g.text(font,font.plainSubstrByWidth(MagicClient.spellName(spell).getString(),w-26),x+23,y+4,PAPER,false);
         var form=formProfile(spell);
         g.text(font,(form==null?spell.tier:form.tier()).name()+" · "+font.plainSubstrByWidth(spell.school().label,w-38),x+23,y+14,MUTED,false);
-        if(form!=null){drawFormRadar(g,x,y,w,form,rank);return;}
+        if(form!=null){
+            if(previewCount(spell)>1)g.text(font,font.plainSubstrByWidth(form.label()+" ▸",w-8),x+4,y+21,GOLD,false);
+            drawFormRadar(g,x,y,w,form,rank);return;
+        }
         mastery(g,x+4,y+25,rank);
         g.text(font,"M"+rank,x+45,y+25,GOLD,false);
         String cd=spell.cooldown==0?"Special / toggle":String.format(Locale.ROOT,"Base CD %.1fs",spell.cooldown/20d);
         g.text(font,font.plainSubstrByWidth(cd,w-8),x+4,y+37,PAPER,false);
-        int remaining=MagicClient.cooldown(spell);
+        int remaining=MagicClient.remainingCooldown(spell);
         String timer=remaining>0?String.format(Locale.ROOT,"Ready in %.1fs",remaining/20d):"Ready";
         g.text(font,timer,x+4,y+47,MUTED,false);
         String detail=selectedAlternate&&AlternateCast.forSpell(spell)!=null?AlternateCast.forSpell(spell).description:MagicClient.spellDescription(spell);
@@ -729,6 +737,19 @@ final class SpellbookScreen extends MatrixScreen {
         }
     }
 
+    private int previewCount(Spell spell){
+        if(spell==Spell.SUSANO_FORM)return Math.max(1,MagicClient.sharinganStatus.unlocked());
+        if(spell==Spell.GUM_GEARS)return Math.max(1,MagicClient.gumUnlocked()-1);
+        if(spell==Spell.PRIMORDIAL_TIDE)return 2;
+        return 1;
+    }
+    private int firstPreview(Spell spell){return spell==Spell.GUM_GEARS?2:1;}
+    private boolean cycleFormPreview(Spell spell){
+        int count=previewCount(spell);if(count<=1)return false;
+        int first=firstPreview(spell);
+        int stage=previewForm==spell&&previewStage>=first?previewStage:first;
+        previewForm=spell;previewStage=first+(stage-first+1)%count;return true;
+    }
     private dev.maxmod.FormBalance.Profile formProfile(Spell spell){
         int stage=1;
         if(spell==Spell.SUSANO_FORM)stage=MagicClient.sharinganStatus.active()>0
@@ -737,11 +758,12 @@ final class SpellbookScreen extends MatrixScreen {
             var player=net.minecraft.client.Minecraft.getInstance().player;
             stage=player==null?2:Math.max(2,MagicClient.gumGear(player.getId()));
         }
+        if(previewForm==spell)stage=Math.clamp(previewStage,firstPreview(spell),firstPreview(spell)+previewCount(spell)-1);
         return dev.maxmod.FormBalance.profile(spell,stage);
     }
     private void drawFormRadar(GuiGraphicsExtractor g,int x,int y,int w,dev.maxmod.FormBalance.Profile profile,int rank){
         var stat=profile.stats(rank);
-        int cx=x+w/2,cy=y+55,radius=23;
+        int cx=x+w/2,cy=y+60,radius=20;
         int[][] point=new int[5][2];
         for(int ring=1;ring<=5;ring++){
             for(int i=0;i<5;i++){double a=i*Math.PI*2/5;point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*ring/5d);point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*ring/5d);}
@@ -750,7 +772,7 @@ final class SpellbookScreen extends MatrixScreen {
         String[] labels={"P","D","M","C","E"};
         for(int i=0;i<5;i++){
             double a=i*Math.PI*2/5;
-            int lx=cx+(int)Math.round(Math.sin(a)*32),ly=cy-(int)Math.round(Math.cos(a)*32)-3;
+            int lx=cx+(int)Math.round(Math.sin(a)*27),ly=cy-(int)Math.round(Math.cos(a)*27)-3;
             g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
             point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*stat.axis(i)/5d);
             point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*stat.axis(i)/5d);

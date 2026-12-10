@@ -879,6 +879,8 @@ public final class MagicClient {
     private static final Map<Integer,MagicNetwork.GumStatus> GUM_STATUS=new HashMap<>();
     public static void receive(MagicNetwork.GumStatus value){var game=Minecraft.getInstance();updateLevel(game);if(game.level!=null)GUM_STATUS.put(value.entityId(),value);}
     static int gumGear(int entity){var status=GUM_STATUS.get(entity);return status==null?1:Math.clamp(status.gear(),1,4);}
+    static int gumUnlocked(){var status=localGum();return status==null?1:Math.clamp(status.unlocked(),1,4);}
+    static int remainingCooldown(Spell spell){var level=Minecraft.getInstance().level;return level==null?0:(int)Math.clamp(READY_AT[spell.ordinal()]-level.getGameTime(),0,Integer.MAX_VALUE);}
     private static MagicNetwork.GumStatus localGum(){var p=Minecraft.getInstance().player;return p==null?null:GUM_STATUS.get(p.getId());}
     private record HeianFrame(float phase,long until){}
     private static final Map<Integer,HeianFrame> HEIAN=new HashMap<>();

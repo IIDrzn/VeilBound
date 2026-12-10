@@ -578,7 +578,11 @@ float damage(
         if (Spellbook.passiveEnabled(caster, SPIRITUAL_POTENTIAL)) power *= 1.10f;
     }
 
-    return damageForTier(power, target, supreme && TechniqueBalance.supremeVariant(this) ? Tier.SSS : tier);
+    float amount=damageForTier(power, target, supreme && TechniqueBalance.supremeVariant(this) ? Tier.SSS : tier);
+    // Apply the existing bounded reaction-chain scale once, after PvP limits.
+    if(target instanceof net.minecraft.world.entity.player.Player rival)
+        amount*=CombatFlow.damageScale(caster,rival);
+    return amount;
 }
 
 
