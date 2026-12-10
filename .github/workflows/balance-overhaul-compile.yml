@@ -1,0 +1,19 @@
+name: Balance overhaul compile
+on:
+  push:
+    branches: [balance-overhaul]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Compile Veilbound
+        run: bash ./gradlew --no-daemon compileJava
