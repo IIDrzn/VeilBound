@@ -82,7 +82,14 @@ final class MetalSwords {
         return true;
     }
 
-    static void clear(ServerPlayer player) { ACTIVE.remove(player); }
+    static void clear(ServerPlayer player) {
+        Group group=ACTIVE.remove(player);if(group==null)return;
+        for(int i=0;i<=group.rank;i++)endVisual(player,group,i);
+    }
+    private static void endVisual(ServerPlayer player,Group group,int index){
+        Vec3 at=player.position();
+        MagicNetwork.effect(group.level,MagicNetwork.Effect.METAL_SWORD,at,at.add(0,1,0),player.getId(),-1-index);
+    }
 
     static void tick(ServerPlayer player) {
         Group group = ACTIVE.get(player);
@@ -118,7 +125,8 @@ final class MetalSwords {
                     MagicNetwork.effect(player, MagicNetwork.Effect.METAL_SWORD, impact,
                             impact.add(group.direction.scale(.45)), .45f);
                 }
-                visual(player, hit != null ? hit.getLocation() : to, group.direction, 1);
+                if(hit!=null||from.distanceToSqr(to)<2.8)endVisual(player,group,i);
+                else visual(player,to,group.direction,1,i);
                 group.blades.set(i, hit != null || from.distanceToSqr(to) < 2.8 ? null : to);
             }
             return;
@@ -129,10 +137,10 @@ final class MetalSwords {
             if (age % 2 == 0) {
                 if (group.mode == Mode.GATHER) {
                     float progress = Math.max(.15f, age / (float) EarthBalance.SWORD_WINDUP.get());
-                    visual(player, player.getBoundingBox().getCenter().lerp(at, progress), axis, progress);
+                    visual(player, player.getBoundingBox().getCenter().lerp(at, progress), axis, progress,i);
                     group.level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.x, at.y, at.z,
                             3, .14, .18, .14, .03);
-                } else visual(player, at, axis, 1);
+                } else visual(player, at, axis, 1,i);
             }
             if (group.mode != Mode.ORBIT || age % 3 != 0) continue;
             for (LivingEntity victim : group.level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(.85),
@@ -158,7 +166,7 @@ final class MetalSwords {
         }
     }
 
-    private static void visual(ServerPlayer player, Vec3 at, Vec3 axis, float size) {
-        MagicNetwork.effect(player, MagicNetwork.Effect.METAL_SWORD, at, at.add(axis.scale(size)), size);
+    private static void visual(ServerPlayer player, Vec3 at, Vec3 axis, float size,int index) {
+        MagicNetwork.effect(player, MagicNetwork.Effect.METAL_SWORD, at, at.add(axis.scale(size)), 10+index+size*.1f);
     }
 }

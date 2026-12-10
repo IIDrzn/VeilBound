@@ -66,6 +66,7 @@ final class ElementalMagic {
         boolean lavaCredit;
         boolean volcanicFloor;
         FracturedTerrain.Blast blast;
+        CavernCarve cavern;
 
         State(ServerLevel level) { this.level = level; }
     }
@@ -383,6 +384,7 @@ final class ElementalMagic {
             if (!state.lavaFloor.hasNext()) state.lavaFloor = null;
         }
         if (state.blast != null && !state.blast.advance(player, player)) state.blast = null;
+        if(state.cavern!=null&&!state.cavern.advance(player))state.cavern=null;
 
         for (int count = state.blades.size(); count > 0; count--) {
             var next = advanceBlade(player, state.blades.removeFirst());
@@ -522,33 +524,17 @@ final class ElementalMagic {
             source = EarthMaterials.prepare(player, Spell.LAVA_CARVE);
             if (source == null) return false;
         }
-        boolean changed = false;
-        Spell spell = lava ? Spell.LAVA_CARVE : Spell.EARTH_CARVE;
-        boolean focused = Spellbook.rank(player, spell) >= 2 && player.isShiftKeyDown();
-        int radius = focused ? 2 : lava ? EarthBalance.LAVA_CARVE_RADIUS.get() : EarthBalance.EARTH_CARVE_RADIUS.get();
-        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
-            if (x * x + z * z > radius * radius) continue;
-            int depth = !focused && x * x + z * z < radius * radius * .45 ? 3 : 1;
-            for (int y = 0; y < depth; y++) {
-                var pos = center.offset(x, -y, z);
-                if (!player.level().hasChunkAt(pos)) continue;
-                var terrain = player.level().getBlockState(pos);
-                if (!(EarthMaterials.valid(player, pos) || terrain.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
-                        || terrain.is(net.minecraft.tags.BlockTags.BASE_STONE_NETHER)
-                        || terrain.is(net.minecraft.tags.BlockTags.DIRT)
-                        || terrain.is(net.minecraft.tags.BlockTags.SAND)
-                        || terrain.is(Blocks.GRAVEL))) continue;
-                if (lava && y == depth - 1) changed |= FracturedTerrain.summon(player, pos, FracturedTerrain.Kind.MOLTEN, EarthBalance.CARVE_LIFETIME.get(), true);
-                else changed |= FracturedTerrain.fracture(player, pos, 35);
-            }
-        }
-        if (changed) {
-            source.consume(player);
-            Vec3 at = ground.getLocation();
-            fx(player, lava ? MagicNetwork.Effect.ELEMENTAL_BURST : MagicNetwork.Effect.EARTH_BURST,
-                    at, at.add(0, 1, 0), radius);
-        }
-        return changed;
+        var state=state(player);
+        if(state.cavern!=null||!player.mayBuild())return false;
+        Spell spell= lava?Spell.LAVA_CARVE:Spell.EARTH_CARVE;
+        boolean focused=Spellbook.rank(player,spell)>=2&&player.isShiftKeyDown();
+        int radius=focused?2:lava?EarthBalance.LAVA_CARVE_RADIUS.get():EarthBalance.EARTH_CARVE_RADIUS.get();
+        var cavern=new CavernCarve(center,radius,lava,source);
+        if(!cavern.hasCandidate(player))return false;
+        state.cavern=cavern;
+        Vec3 at=ground.getLocation();
+        fx(player,lava?MagicNetwork.Effect.ELEMENTAL_BURST:MagicNetwork.Effect.EARTH_BURST,at,at.add(0,1,0),radius);
+        return true;
     }
 
     private static boolean prison(ServerPlayer player, boolean lava) {

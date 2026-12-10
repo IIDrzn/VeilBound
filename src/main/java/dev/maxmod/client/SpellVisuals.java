@@ -89,6 +89,23 @@ public final class SpellVisuals {
     }
 
     static void add(MagicNetwork.Visual visual, long now, int age) {
+        if(visual.effect()==MagicNetwork.Effect.METAL_SWORD){
+            if(visual.scale()<0){
+                int index=Math.round(-visual.scale()-1);
+                EFFECTS.removeIf(a->a.effect().effect()==visual.effect()&&a.effect().source()==visual.source()&&a.effect().scale()>=10&&(int)a.effect().scale()-10==index);
+                return;
+            }
+            if(visual.scale()>=10){
+                int index=(int)visual.scale()-10;
+                for(int i=0;i<EFFECTS.size();i++){
+                    Active prior=EFFECTS.get(i);
+                    if(prior.effect().effect()!=visual.effect()||prior.effect().source()!=visual.source()||prior.effect().scale()<10||(int)prior.effect().scale()-10!=index)continue;
+                    Vec3 previous=prior.previous().lerp(prior.effect().start(),Math.clamp((now-prior.updatedAt())/2.0,0,1));
+                    EFFECTS.set(i,new Active(visual,prior.startedAt(),now,7,previous));return;
+                }
+                EFFECTS.add(new Active(visual,now,now,7));return;
+            }
+        }
         if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()==0){
             EFFECTS.removeIf(a->a.effect().effect()==visual.effect()&&a.effect().source()==visual.source()&&a.effect().scale()>0);
             return;
@@ -969,6 +986,12 @@ public final class SpellVisuals {
                 Vec3 center = effect.previous().lerp(visual.start(), progress);
                 visual = new MagicNetwork.Visual(visual.effect(), center, center.add(0, 1, 0), visual.source(), -visual.scale());
             }
+            if(visual.effect()==MagicNetwork.Effect.METAL_SWORD&&visual.scale()>=10){
+                float size=Math.max(.15f,Math.min(1,(visual.scale()-(int)visual.scale())*10));
+                Vec3 center=effect.previous().lerp(visual.start(),Math.clamp((tick-effect.updatedAt()+partial)/2.0,0,1));
+                Vec3 axis=visual.end().subtract(visual.start()).normalize();
+                visual=new MagicNetwork.Visual(visual.effect(),center,center.add(axis.scale(size)),visual.source(),size);
+            }
             if(visual.effect()==MagicNetwork.Effect.PURPLE_FLIGHT){
                 Vec3 head=visual.start().lerp(visual.end(),Math.clamp((tick-effect.updatedAt()+partial),0,1));
                 Vec3 axis=visual.end().subtract(visual.start()).normalize();
@@ -1090,6 +1113,7 @@ public final class SpellVisuals {
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
+            case METAL_SWORD -> effect.lifetime()==7?1-Mth.clamp((elapsed-4)/3,0,1):1-Mth.clamp(elapsed/3,0,1);
             case PURPLE_FLIGHT -> 1-Mth.clamp((elapsed-2)/3,0,1);
             case BLOOD_RESONANCE -> effect.effect().scale()>=0?1:1-Mth.clamp((elapsed-8)/4,0,1);
             case CRIMSON_RESTRAINT -> 1-Mth.clamp((elapsed-5)/6,0,1);
