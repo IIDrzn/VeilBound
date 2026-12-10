@@ -671,6 +671,8 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(LightningTechniques::punch);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,BloodResonance::reinforce);
         NeoForge.EVENT_BUS.addListener(BloodResonance::landed);
+        NeoForge.EVENT_BUS.addListener(FullbringManifest::damage);
+        NeoForge.EVENT_BUS.addListener(FullbringManifest::landed);
         NeoForge.EVENT_BUS.addListener(FlowingScales::landed);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, EarthProgression::mined);
         NeoForge.EVENT_BUS.addListener(PrimordialTide::defend);

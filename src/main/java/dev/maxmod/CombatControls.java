@@ -21,7 +21,7 @@ final class CombatControls {
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State {
         ServerLevel level;long guardUntil,readyAt,lastDodge=Long.MIN_VALUE,guardRaised=-100,dodgeSuccess=-100;
-        boolean casting,guardPublished,basicReserve;long nextBasicInput;int controls;
+        boolean casting,guardPublished,basicReserve,badgeGuard;long nextBasicInput;int controls;
     }
     private CombatControls(){}
     private static State state(ServerPlayer p){
@@ -61,6 +61,7 @@ final class CombatControls {
         else speed.removeModifier(GUARD_SPEED.id());
     }
     private static void publish(ServerPlayer p,State s,boolean raised){
+        if(!raised&&s.badgeGuard){s.badgeGuard=false;MagicCasting.recover(p,Spell.BADGE_GUARD);}
         if(raised!=s.guardPublished)guardMovement(p,raised);
         s.guardPublished=raised;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.GuardState(p.getId(),
@@ -69,7 +70,8 @@ final class CombatControls {
     static void tick(ServerPlayer p){
         DodgeTechniques.tick(p);
         State s=STATES.get(p);if(s==null||s.level!=p.level()){guardMovement(p,false);return;}
-        if(s.guardPublished&&!guarding(p)){s.guardUntil=0;publish(p,s,false);}
+        if(s.guardPublished&&(!guarding(p)||s.badgeGuard&&!Fullbring.badgeGuardReady(p))){s.guardUntil=0;publish(p,s,false);}
+        if(s.badgeGuard&&guarding(p)){Vec3 at=Fullbring.badgeOrigin(p);MagicNetwork.effect(p,MagicNetwork.Effect.FULLBRING_GUARD,at,at.add(p.getLookAngle()),6);}
     }
     static void startTracking(PlayerEvent.StartTracking event){
         if(event.getEntity() instanceof ServerPlayer viewer&&event.getTarget() instanceof ServerPlayer p&&guarding(p)){
@@ -127,10 +129,12 @@ final class CombatControls {
             }
             case GUARD -> {
                 if(BindingVow.has(p,VowKind.UNTOUCHABLE))return;
+                if(input.value()==1&&!Fullbring.badgeGuardReady(p))return;
+                if(s.badgeGuard&&input.value()!=1){s.guardUntil=0;publish(p,s,false);}
                 if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()&&FightingStyles.canDefend(p)){
                     FightingStyles.interrupt(p);
                     if(!guarding(p))s.guardRaised=now;
-                    s.guardUntil=now+12;publish(p,s,true);
+                    s.badgeGuard=input.value()==1;s.guardUntil=now+12;publish(p,s,true);
                 }
             }
             case DODGE -> {
@@ -225,6 +229,7 @@ final class CombatControls {
         if(blocksFrom(p,e.getSource().getSourcePosition())){
             State s=state(p);boolean perfect=p.level().getGameTime()-s.guardRaised<=4;
             e.setAmount(e.getAmount()*(perfect?.15f:.40f));
+            if(s.badgeGuard)Spellbook.practice(p,Spell.BADGE_GUARD);
             if(perfect&&e.getSource().getEntity() instanceof LivingEntity attacker)CombatMastery.defense(p,attacker,3);
         }
     }

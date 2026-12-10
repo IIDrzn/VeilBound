@@ -224,6 +224,9 @@ final class MagicCasting {
         if (spell == Spell.KI_FLIGHT && KiMagic.endFlight(player)) return;
         if (spell == Spell.BRINGER_LIGHT && Fullbring.recastStep(player)) return;
         if (spell == Spell.FULLBRING_MANTLE && Fullbring.endMantle(player)) return;
+        if(spell==Spell.FULLBRING_CLAD&&FullbringManifest.endClad(player))return;
+        if(spell==Spell.SPIRITUAL_BLADE&&FullbringManifest.dismissBlade(player))return;
+        if(spell==Spell.ENERGY_INFUSION&&FullbringManifest.dismissInfusion(player))return;
         if (spell == Spell.INSTANT_TRANSMISSION && ExpansionMagic.markingTransmission(player)) {
             ExpansionMagic.cast(player, spell);
             return;
@@ -353,6 +356,7 @@ final class MagicCasting {
         boolean geologicalThrow = EarthMaterials.chargedThrow(spell);
         EarthMaterials.Supply earth = geologicalThrow || spell == Spell.LAVA_CARVE ? EarthMaterials.Supply.FREE : EarthMaterials.prepare(player, spell);
         if (earth == null) return;
+        if(spell.category==Spell.Category.FORMS&&spell!=Spell.FULLBRING_CLAD)FullbringManifest.endClad(player);
         if (spell.category == Spell.Category.FORMS) GumGumProgression.clear(player);
         if (spell.category == Spell.Category.FORMS && spell!=Spell.SUPER_SAIYAN_ROSE) DivineCombat.endRose(player);
         if (spell.category == Spell.Category.FORMS && spell != Spell.SUSANO_FORM) EyeMagic.endForm(player);
@@ -617,7 +621,12 @@ final class MagicCasting {
             case BRINGER_LIGHT -> {
                 if (!(ringFollowup ? Fullbring.extraStep(player) : Fullbring.beginStep(player))) return;
             }
-            case CRESCENT_FANG -> { if (!Fullbring.crescent(player)) return; }
+            case CRESCENT_FANG -> {
+                if(!Fullbring.canManifestBadge(player))return;
+                session.pending=spell;session.startedAt=now;
+                playPose(player,spell,MagicNetwork.CastPhase.CHARGE);
+                return;
+            }
             case GETSUGA_TENSHO -> { if (!SoulReaperShikai.getsuga(player)) return; }
             case FULL_POWER_GETSUGA -> {
                 if (!SoulReaperShikai.canGetsuga(player)) {
@@ -633,6 +642,19 @@ final class MagicCasting {
                 return;
             }
             case BANKAI -> { if (!SoulReaperShikai.releaseBankai(player)) return; }
+            case FULLBRING_CLAD -> {
+                if(!Fullbring.canManifestBadge(player))return;
+                AscendedMagic.end(player);QuincyMagic.endForm(player);BloodMagic.end(player);HollowMagic.end(player);SaiyanMagic.end(player);Fullbring.endMantle(player);
+                if(!FullbringManifest.beginClad(player))return;
+            }
+            case SPIRITUAL_BLADE -> {if(!FullbringManifest.draw(player))return;}
+            case ENERGY_INFUSION -> {if(!FullbringManifest.infuse(player))return;}
+            case FULLBRING_GETSUGA -> {
+                if(!Fullbring.active(player))return;
+                session.pending=spell;session.startedAt=now;session.releaseAt=now+BindingVow.charge(player,16);
+                playPose(player,spell,MagicNetwork.CastPhase.CHARGE);return;
+            }
+            case BRINGER_KICK -> {return;} // handled by shared MeleeTechniques before this switch
             case FULLBRING_MANTLE -> {
                 AscendedMagic.end(player);
                 QuincyMagic.endForm(player);
@@ -964,6 +986,24 @@ final class MagicCasting {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.ClassRecovery(index, (int) (session.readyAt[index] - now)));
     }
 
+    static void releaseFullbringBlast(ServerPlayer player,int slot){
+        var session=SESSIONS.get(player);
+        if(slot<0||slot>=Spell.SLOT_COUNT||session==null||session.level!=player.level()
+                ||session.pending!=Spell.CRESCENT_FANG||Spellbook.bound(player,slot)!=Spell.CRESCENT_FANG)return;
+        releaseFullbringBlast(player,session,player.level().getGameTime());
+    }
+    private static void releaseFullbringBlast(ServerPlayer player,Session session,long now){
+        session.pending=null;
+        if(!canCast(player)||CombatFlow.stunned(player)||TemporalMagic.locked(player)||CurtainVeils.noMagic(player)
+                ||ClosedDomains.locked(player)||!Spellbook.equipped(player,Spell.CRESCENT_FANG)||!Fullbring.canManifestBadge(player)){
+            playPose(player,Spell.CRESCENT_FANG,MagicNetwork.CastPhase.CANCEL);return;
+        }
+        if(Fullbring.energyBlast(player,(int)Math.min(30,now-session.startedAt))){
+            recover(player,Spell.CRESCENT_FANG);
+            playPose(player,Spell.CRESCENT_FANG,MagicNetwork.CastPhase.RELEASE);
+        }else playPose(player,Spell.CRESCENT_FANG,MagicNetwork.CastPhase.CANCEL);
+    }
+
     private static void releaseCharged(ServerPlayer player, Session session, long now) {
         Spell spell = session.pending;
         int elapsed = (int) (now - session.startedAt);
@@ -1116,6 +1156,7 @@ final class MagicCasting {
         if (!Spellbook.equipped(player, Spell.KI_FLIGHT)) KiMagic.endFlight(player);
         else KiMagic.pruneAlternate(player);
         if (!Spellbook.equipped(player, Spell.FULLBRING_MANTLE)) Fullbring.endMantle(player);
+        if(!Spellbook.equipped(player,Spell.FULLBRING_CLAD))FullbringManifest.endClad(player);
         UtilityMagic.prunePreset(player);
         ExpansionMagic.prunePreset(player);
         AnimeMagic.prunePreset(player);
@@ -1551,6 +1592,14 @@ final class MagicCasting {
             case STEAM_BEAM -> {
                 if (elapsed >= session.steamDuration || CurtainVeils.noMagic(player)) session.pending = null;
                 else if (elapsed % 2 == 0) AdvancedMagic.steam(player, elapsed, session.focusedSteam, session.steamProfile, session.steamBudget);
+            }
+            case FULLBRING_GETSUGA -> {
+                if(!Fullbring.active(player)||!Spellbook.equipped(player,Spell.FULLBRING_GETSUGA)){interruptCast(player);return;}
+                if(now>=session.releaseAt){session.pending=null;if(FullbringProjectiles.launch(player,Spell.FULLBRING_GETSUGA,6,1)){recover(player,Spell.FULLBRING_GETSUGA);playPose(player,Spell.FULLBRING_GETSUGA,MagicNetwork.CastPhase.RELEASE);}else playPose(player,Spell.FULLBRING_GETSUGA,MagicNetwork.CastPhase.CANCEL);}
+            }
+            case CRESCENT_FANG -> {
+                if(!Fullbring.canManifestBadge(player)||!Spellbook.equipped(player,Spell.CRESCENT_FANG))interruptCast(player);
+                else if(elapsed>=30)releaseFullbringBlast(player,session,now);
             }
             case SPIRIT_BALL -> {
                 AdvancedMagic.chargeSpirit(player, elapsed);

@@ -936,16 +936,11 @@ static int cooldown(ServerPlayer player, Spell spell) {
             book.putInt("fullbring_stage", 3);
             book.putBoolean(Spell.BRINGER_LIGHT.id, true);
         }
-        String id = Spell.BADGE_GUARD.id;
-        book.remove(id);
-        book.getCompoundOrEmpty("mastery").remove(id);
-        book.getCompoundOrEmpty("mastery_last").remove(id);
-        book.getCompoundOrEmpty("disabled_passives").remove(id);
-        var retired = java.util.Set.of(id);
-        for (int preset = 0; preset < Spell.PRESET_COUNT; preset++)
-            removeRetiredBindings(preset == 0 ? book : book.getCompoundOrEmpty("preset" + preset), retired);
-        var loadouts = book.getCompoundOrEmpty("matrix_loadouts");
-        for (String key : loadouts.keySet()) removeRetiredBindings(loadouts.getCompoundOrEmpty(key), retired);
+        int stage=book.getIntOr("fullbring_stage",0);
+        // Re-enable the old guard ID and unlock earlier techniques without resetting prior mastery or bindings.
+        if(stage>=3){book.putBoolean(Spell.BRINGER_LIGHT.id,true);book.putBoolean(Spell.BADGE_GUARD.id,true);book.putBoolean(Spell.CRESCENT_FANG.id,true);}
+        if(stage>=4){book.putBoolean(Spell.FULLBRING_CLAD.id,true);book.putBoolean(Spell.SPIRITUAL_BLADE.id,true);book.putBoolean(Spell.BRINGER_KICK.id,true);}
+        if(stage>=5){book.putBoolean(Spell.FULLBRING_MANTLE.id,true);book.putBoolean(Spell.CROSS_FANG.id,true);book.putBoolean(Spell.FULLBRING_GETSUGA.id,true);book.putBoolean(Spell.ENERGY_INFUSION.id,true);}
     }
 
     static void respawn(PlayerEvent.PlayerRespawnEvent event) {

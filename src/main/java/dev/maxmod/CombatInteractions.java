@@ -30,6 +30,9 @@ final class CombatInteractions {
     enum Material { FIRE, WATER, SPIRIT, HOLLOW, ICE, CURSE, RELIC, KI, BLOOD, WIND, LIGHTNING, EARTH }
     record Profile(Delivery delivery, Material material) {}
     private static final Map<Spell, Profile> PROFILES = Map.ofEntries(
+            Map.entry(Spell.CRESCENT_FANG,new Profile(Delivery.PROJECTILE,Material.SPIRIT)),
+            Map.entry(Spell.CROSS_FANG,new Profile(Delivery.PROJECTILE,Material.SPIRIT)),
+            Map.entry(Spell.FULLBRING_GETSUGA,new Profile(Delivery.PROJECTILE,Material.SPIRIT)),
             Map.entry(Spell.FIREBALL, new Profile(Delivery.PROJECTILE, Material.FIRE)),
             Map.entry(Spell.WATER_BULLETS, new Profile(Delivery.PROJECTILE, Material.WATER)),
             Map.entry(Spell.SPIRIT_BALL, new Profile(Delivery.PROJECTILE, Material.SPIRIT)),
@@ -88,7 +91,7 @@ final class CombatInteractions {
 
     static boolean contestSpell(Spell spell){return spell!=null&&switch(spell){
         case SPIRIT_BALL,HOLLOW_PURPLE,FUGA,SUPER_NOVA,DESTRUCTO_DISC,DESTRUCTO_DISC_QUICK,KAMEHAMEHA,KAMEHAMEHA_QUICK,BLACK_KAMEHAMEHA,
-             CERO,CERO_DOBLE,GRAN_REY_CERO,SPECIAL_BEAM_CANNON,GETSUGA_TENSHO,FULL_POWER_GETSUGA,CRESCENT_FANG,CROSS_FANG,SUSANO_FORM -> true;
+             CERO,CERO_DOBLE,GRAN_REY_CERO,SPECIAL_BEAM_CANNON,GETSUGA_TENSHO,FULL_POWER_GETSUGA,CRESCENT_FANG,CROSS_FANG,FULLBRING_GETSUGA,SUSANO_FORM -> true;
         default->false;};}
     static Material material(Spell spell){if(spell==null)return Material.SPIRIT;var profile=PROFILES.get(spell);if(profile!=null)return profile.material;
         return switch(spell.school()){
@@ -172,6 +175,7 @@ final class CombatInteractions {
             LightningTechniques.collectContacts(level,contacts);
             BloodTechniques.collectContacts(level,contacts);
             FireAvatar.collectContacts(level,contacts);
+            FullbringProjectiles.collect(level,contacts);
             CombatClashes.collect(level,contacts);
             CombatTest.collect(level, contacts);
             if(!contacts.isEmpty()){
@@ -193,12 +197,14 @@ final class CombatInteractions {
                     LightningTechniques.consumeContacts(level,consumed);
                     BloodTechniques.consumeContacts(level,consumed);
                     FireAvatar.consumeContacts(level,consumed);
+                    FullbringProjectiles.consume(level,consumed);
                     CombatClashes.consume(level,consumed);
                     CombatTest.consume(level, consumed);
                 }
             }
         }
         CombatClashes.flush(level);
+        FullbringProjectiles.advance(level);
         CombatTest.advance(level);
     }
 

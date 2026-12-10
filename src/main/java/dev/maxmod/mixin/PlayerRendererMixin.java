@@ -51,6 +51,7 @@ abstract class PlayerRendererMixin {
         dev.maxmod.client.FullbringArmorLayer.firstPerson(stack, collector, arm, light);
         dev.maxmod.client.QuincyBowLayer.firstPerson(stack, collector, arm);
         dev.maxmod.client.DivineScytheLayer.firstPerson(stack, collector, arm);
+        dev.maxmod.client.FullbringManifestLayer.firstPerson(stack,collector,arm);
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (player != null && (Object) this instanceof AvatarRenderer<?> renderer)
             dev.maxmod.client.ZangetsuWrapLayer.firstPerson(stack, collector, renderer.getModel(), player, arm, light);

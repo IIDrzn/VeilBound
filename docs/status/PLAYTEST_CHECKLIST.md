@@ -235,3 +235,23 @@ User screenshot at 06:23 UTC confirms the grounded base design removed the playe
 - [ ] Fullbring mantle chest/arms/legs/visor assemble in sequence, no axial stretching, ribbons close to body; test both skin widths, moving, reactivation, remote players and sword swings.
 - [ ] Crescent Fang and Cross Fang have readable sweeps and release follow-through; test projectile alignment, both main hands, and interrupted casts.
 Source correction only; local build and rendered verification not performed.
+
+
+## Fullbring rework — projectile and guard foundation
+- [ ] Existing mantle appearance, summon effect and duration unchanged.
+- [ ] Energy Blast tap vs 30-tick charge; successive 6/4/2 blades and 480-tick recovery; complete form ignores degradation.
+- [ ] Projectile contacts, collision, PvP shared budgets, PvE single hit per target per activation, multiplayer, cancel/logout.
+- [ ] Badge Guard bound hold, actual badge possession, release/unequip, guard break, slowdown and 125-tick recovery.
+- [ ] Energy Barrage three full-blade shots and existing mantle consumption; verify shared damage cap.
+- [ ] Existing legacy stage unlocks preserved; recovery trial grants restored guard and energy blast.
+- [ ] Remaining new abilities and Clad-Type form are NOT implemented by this source pass.
+
+### Fullbring continuation
+- [ ] FB-06 Stage I/II M3 trial gates, stage III unlock, existing stage 4 mantle owners retain access.
+- [ ] FB-07 Clad 55/45 timing and lifecycle; virtual blade has no inventory item; native attack caps and mastery.
+- [ ] FB-08 Infusion expiry and coating exclusivity; form remains active.
+- [ ] FB-09 New rendering and attack handlers still pending; do not mark complete until compiled and integrated.
+
+- [ ] FB-10 Kick: approach, collision, animation, target hit and finisher recovery.
+- [ ] FB-11 Golden Getsuga: charge, golden mesh, travel, contact and shared PvP cap.
+- [ ] FB-12 Clad and weapon: first/third person, slim/standard model, no ghost effects. Compare original mantle summon and appearance.

@@ -115,6 +115,9 @@ abstract class HumanoidModelMixin {
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
             case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
+            case FULLBRING_CLAD -> 26;
+            case BRINGER_KICK -> 16;
+            case FULLBRING_GETSUGA -> 20;
             case CROSS_FANG -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CROSS_FANG_WINDUP + 8 : 14;
             case FINAL_EXPLOSION -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.FINAL_EXPLOSION_WINDUP + 5 : 24;
             case CHIDORI -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CHIDORI_WINDUP + 8 : 15;
@@ -438,6 +441,9 @@ abstract class HumanoidModelMixin {
                 off.xRot = Mth.lerp(blend, off.xRot, release ? -.58f : -.86f + .41f * gather);
                 body.yRot = Mth.lerp(blend, body.yRot, sign * (release ? 0.25f : -0.30f));
             }
+            case FULLBRING_CLAD -> {float w=Mth.clamp(elapsed/8f,0,1);main.xRot=Mth.lerp(blend*w,main.xRot,-1.3f);main.yRot=Mth.lerp(blend*w,main.yRot,sign*.2f);off.xRot=Mth.lerp(blend*w,off.xRot,-.4f);body.xRot+=.12f*w*blend;}
+            case BRINGER_KICK -> {float pulse=charging?Mth.clamp(elapsed/10f,0,1):Mth.clamp(1-elapsed/12f,0,1);ModelPart leg=main==rightArm?rightLeg:leftLeg;leg.xRot=Mth.lerp(blend,leg.xRot,-1.4f*pulse);body.xRot=Mth.lerp(blend,body.xRot,-.24f*pulse);off.xRot=Mth.lerp(blend,off.xRot,-.7f*pulse);}
+            case FULLBRING_GETSUGA -> {float cut=charging?Mth.clamp(elapsed/16f,0,1):Mth.clamp(elapsed/8f,0,1);main.xRot=Mth.lerp(blend,main.xRot,charging?-.6f-1.6f*cut:-2.2f+1.6f*cut);main.yRot=Mth.lerp(blend,main.yRot,sign*(charging?.32f:-.55f));body.yRot=Mth.lerp(blend,body.yRot,sign*(charging?-.3f:.4f));}
             case FULLBRING_MANTLE -> {
                 float extension = Mth.clamp(elapsed / 5, 0, 1);
                 extension *= extension * (3 - 2 * extension);
