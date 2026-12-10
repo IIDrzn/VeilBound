@@ -388,7 +388,10 @@ final class SpellMaterials {
                             tint(0xff6f93, alpha * .56f));
                 } else ribbon(pose, out, start, end, time, .32, Material.SHADOW, tint(0xe55488, alpha * .72f));
             }
-            case KI_BLAST, ZOLTRAAK_BOLT, SPECIAL_BEAM -> ribbon(pose, out, start, end, time, .29,
+            case ZOLTRAAK_BOLT -> {
+                if(effect.scale()>=0)ribbon(pose,out,start,end,time,.24,Material.CURRENT,tint(0x72d6ff,alpha*.42f));
+            }
+            case KI_BLAST, SPECIAL_BEAM -> ribbon(pose, out, start, end, time, .29,
                     Material.CURRENT, tint(0x72d6ff, alpha * .68f));
             case LASH -> {
                 if (effect.scale() <= 0)

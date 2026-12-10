@@ -272,7 +272,8 @@ public final class SpellVisuals {
             case BLUE_END -> 0;
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
-            case ZOLTRAAK_BOLT, ICE_LANCE -> 4;
+            case ZOLTRAAK_BOLT -> visual.scale()<0?13:5;
+            case ICE_LANCE -> 4;
             case ICE_PIN, HAINAWA_ROPE -> 24;
             case HAMON_SPARK, SPECIAL_CHARGE, PETAL_CHARGE -> 8;
             case REVERSAL_WAVE -> visual.scale()==-5?3:21;
@@ -402,6 +403,7 @@ public final class SpellVisuals {
             case TIDAL_WALL, TIDE_BODY, TIME_FIELD, WIND_BARRIER, WIND_HEAD, MEGA_WIND_CHARGE, JET_STREAM_CURRENT,
                     CRIMSON_ORB, CRIMSON_RESTRAINT, LIGHTNING_CLOAK_TRAIL, CLOSED_DOMAIN -> true;
             case CERO_DOBLE -> visual.scale() != 0;
+            case ZOLTRAAK_BOLT -> visual.scale()>=0;
             case BLOOD_ARC -> visual.scale() == 4 || visual.scale() == 3;
             default -> false;
         }) {
@@ -409,6 +411,7 @@ public final class SpellVisuals {
                 Active prior = EFFECTS.get(i);
                 if (prior.effect().source() == visual.source() && prior.effect().effect() == visual.effect()
                         && now - prior.updatedAt() < prior.lifetime()
+                        && (visual.effect()!=MagicNetwork.Effect.ZOLTRAAK_BOLT || prior.effect().scale()>=0)
                         && (visual.effect() != MagicNetwork.Effect.CERO_DOBLE && visual.effect() != MagicNetwork.Effect.CERO_CHARGE
                         || Math.signum(prior.effect().scale()) == Math.signum(visual.scale()))) {
                     Vec3 previous = visual.effect() == MagicNetwork.Effect.BLUE_ORB && visual.scale() < 0
@@ -1060,6 +1063,7 @@ public final class SpellVisuals {
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
+            case ZOLTRAAK_BOLT -> effect.effect().scale()<0?1-Mth.clamp((elapsed-8)/5,0,1):1-Mth.clamp((elapsed-1)/4,0,1);
             case KI_CHARGE -> 1-Mth.clamp((elapsed-3)/4,0,1);
             case ROSE_AURA -> 1-Mth.clamp((elapsed-8)/4,0,1);
             case DODGE_CURSED_AURA -> Math.abs(effect.effect().scale())<.75f?1-Mth.clamp(elapsed/8,0,1):1-Mth.clamp((elapsed-10)/8,0,1);
@@ -1577,11 +1581,8 @@ public final class SpellVisuals {
                 }
             }
             case ZOLTRAAK_BOLT -> {
-                ring(pose, out, start, side, up, forward, .77, shade(0xa9e9ff, fade));
-                ring(pose, out, start, side, up, forward, .55, shade(0xf1fcff, fade));
-                strand(pose, out, start, end, side, .045, .016, shade(0xfdffff, fade));
-                strand(pose, out, start, end, up, .09, .022, shade(0x86c5f2, fade));
-                ring(pose, out, end, side, up, forward, .08 + .1 * fade, shade(0xe9fcff, fade));
+                if(visual.scale()<0)zoltraakCircle(pose,out,start,side,up,forward,time,fade);
+                else zoltraakBeam(pose,out,start,end,side,up,forward,time,fade);
             }
             case BANKAI_GOLD_SHOT -> {
                 Vec3 tail=end.subtract(forward.scale(3.3));
@@ -4885,6 +4886,85 @@ public final class SpellVisuals {
             Vec3 spark = start.lerp(tip, .08 + ((i * 13 + time * 5) % 31) / 36.0).add(radial.scale(.34 + i % 3 * .18));
             strand(pose, out, spark, spark.add(forward.scale(.5 + i % 4 * .28)), radial, .065, 0,
                     shade(i % 3 == 0 ? 0xffd5c9 : 0xe9295b, fade * .9f));
+        }
+    }
+
+    private static Vec3 zolPoint(Vec3 center,Vec3 side,Vec3 up,double radius,double angle){
+        return center.add(side.scale(radius*Math.cos(angle))).add(up.scale(radius*Math.sin(angle)));
+    }
+    // Ribbon lies in the circle plane; it remains readable head-on, not just edge-on.
+    private static void zolLine(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 normal,double width,int color){
+        if(a.distanceToSqr(b)<1e-8)return;
+        strand(pose,out,a,b,normal.cross(b.subtract(a)).normalize(),width,width,color);
+    }
+    private static void zolRing(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 center,Vec3 side,Vec3 up,Vec3 normal,double radius,double width,int color){
+        for(int i=0;i<64;i++){
+            Vec3 a=zolPoint(center,side,up,radius,i*Math.TAU/64);
+            Vec3 b=zolPoint(center,side,up,radius,(i+1)*Math.TAU/64);
+            zolLine(pose,out,a,b,normal,width,color);
+        }
+    }
+    private static void zoltraakCircle(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 center,Vec3 side,Vec3 up,Vec3 normal,float time,float fade){
+        double r=1.10*(.87+.13*Math.clamp((time+1)/2.0,0,1));
+        double rotation=time*.035;
+        int cyan=shade(0x72dfff,fade),white=shade(0xe9fbff,fade),soft=shade(0x409fff,fade*.40f);
+        for(double band:new double[]{1,.95,.77,.68,.38,.18}){
+            zolRing(pose,out,center,side,up,normal,r*band,.030,soft);
+            zolRing(pose,out,center,side,up,normal,r*band,.011,band==1||band==.18?white:cyan);
+        }
+        // Interlocked hexagrams and curved inner petals, counterrotating relative to the glyph band.
+        for(int triangle=0;triangle<2;triangle++)for(int i=0;i<3;i++){
+            double a=i*Math.TAU/3+triangle*Math.PI/3-rotation;
+            zolLine(pose,out,zolPoint(center,side,up,r*.67,a),zolPoint(center,side,up,r*.67,a+Math.TAU/3),normal,.011,white);
+        }
+        for(int petal=0;petal<6;petal++){
+            double angle=petal*Math.TAU/6-rotation;
+            Vec3 node=zolPoint(center,side,up,r*.36,angle);
+            zolRing(pose,out,node,side,up,normal,r*.30,.009,cyan);
+            Vec3 outer=zolPoint(center,side,up,r*.77,angle);
+            zolRing(pose,out,outer,side,up,normal,r*.065,.012,white);
+        }
+        // Original procedural angular glyphs, not a texture or a billboard.
+        for(int glyph=0;glyph<24;glyph++){
+            double a=glyph*Math.TAU/24+rotation;
+            Vec3 base=zolPoint(center,side,up,r*.815,a);
+            Vec3 tip=zolPoint(center,side,up,r*.914,a);
+            Vec3 left=zolPoint(center,side,up,r*.864,a-.035);
+            Vec3 right=zolPoint(center,side,up,r*.864,a+.035);
+            zolLine(pose,out,base,tip,normal,.009,white);
+            zolLine(pose,out,(glyph%2==0?base:tip),left,normal,.008,cyan);
+            zolLine(pose,out,(glyph%3==0?tip:base),right,normal,.008,cyan);
+        }
+        for(int i=0;i<4;i++){
+            double a=i*Math.TAU/4+rotation;
+            Vec3 tip=zolPoint(center,side,up,r*1.10,a);
+            Vec3 l=zolPoint(center,side,up,r*.92,a-.055),rr=zolPoint(center,side,up,r*.92,a+.055);
+            zolLine(pose,out,l,tip,normal,.013,white);zolLine(pose,out,tip,rr,normal,.013,white);
+        }
+        energyOrb(pose,out,center,r*.12,time,0x79ddff,0xffffff,fade*.92f);
+    }
+    private static void zoltraakBeam(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 side,Vec3 up,Vec3 forward,float time,float fade){
+        double length=start.distanceTo(end);if(length<.035)return;
+        // Closed cylindrical meshes, bright inner core and translucent animated cyan envelope.
+        for(int layer=0;layer<3;layer++){
+            double radius=layer==0?.235:layer==1?.145:.082;
+            int color=shade(layer==0?0x55c5ff:layer==1?0xc2f5ff:0xffffff,fade*(layer==0?.24f:layer==1?.64f:1));
+            for(int i=0;i<24;i++){
+                double a=i*Math.TAU/24,b=(i+1)*Math.TAU/24;
+                double taper=layer==0?.78:.91;
+                vertex(pose,out,zolPoint(start,side,up,radius,a),color);
+                vertex(pose,out,zolPoint(start,side,up,radius,b),color);
+                vertex(pose,out,zolPoint(end,side,up,radius*taper,b),color);
+                vertex(pose,out,zolPoint(end,side,up,radius*taper,a),color);
+            }
+        }
+        for(int i=0;i<9;i++){
+            double phase=(time*.16+i/9.0)%1;
+            Vec3 from=start.lerp(end,phase);
+            Vec3 to=start.lerp(end,Math.min(1,phase+Math.min(.17,1.4/length)));
+            double a=i*2.39996+time*.14;
+            Vec3 offset=side.scale(Math.cos(a)*.24).add(up.scale(Math.sin(a)*.24));
+            strand(pose,out,from.add(offset),to.add(offset),offset.normalize(),.018,0,shade(0xacf1ff,fade*.8f));
         }
     }
 
