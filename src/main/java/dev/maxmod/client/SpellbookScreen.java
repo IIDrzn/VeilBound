@@ -690,7 +690,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(alternate!=null)text.append("\nAlternate: ").append(alternate.label).append(" · ").append(alternate.description);
         if(spell.chargeTicks()>0)text.append("\nRegistered maximum charge: ").append(spell.chargeTicks()/20d).append("s");
         var form=formProfile(spell);
-        var timing=spell==Spell.GUM_GEARS?dev.maxmod.FormBalance.gearTiming(previewForm==spell?previewStage:Math.max(2,MagicClient.gumUnlocked())):dev.maxmod.FormBalance.timing(spell);
+        var timing=spell==Spell.GUM_GEARS?dev.maxmod.FormBalance.gearTiming(formStage(spell)):dev.maxmod.FormBalance.timing(spell);
         if(timing!=null){int mastery=spell.disciplineMasteryRank(uses);text.append("\nForm duration: ").append(timing.durationTicks(mastery)/20d).append("s · Recovery: ").append(timing.recoveryTicks(mastery)/20d).append("s (before accessories/vows)");}
         if(form!=null){
             var stat=form.stats(spell.disciplineMasteryRank(uses));
@@ -747,10 +747,11 @@ final class SpellbookScreen extends MatrixScreen {
     private boolean cycleFormPreview(Spell spell){
         int count=previewCount(spell);if(count<=1)return false;
         int first=firstPreview(spell);
-        int stage=previewForm==spell&&previewStage>=first?previewStage:first;
+        int stage=formStage(spell);
         previewForm=spell;previewStage=first+(stage-first+1)%count;return true;
     }
-    private dev.maxmod.FormBalance.Profile formProfile(Spell spell){
+    private dev.maxmod.FormBalance.Profile formProfile(Spell spell){return dev.maxmod.FormBalance.profile(spell,formStage(spell));}
+    private int formStage(Spell spell){
         int stage=1;
         if(spell==Spell.SUSANO_FORM)stage=MagicClient.sharinganStatus.active()>0
                 ?MagicClient.sharinganStatus.active():Math.max(1,MagicClient.sharinganStatus.unlocked());
@@ -759,7 +760,7 @@ final class SpellbookScreen extends MatrixScreen {
             stage=player==null?2:Math.max(2,MagicClient.gumGear(player.getId()));
         }
         if(previewForm==spell)stage=Math.clamp(previewStage,firstPreview(spell),firstPreview(spell)+previewCount(spell)-1);
-        return dev.maxmod.FormBalance.profile(spell,stage);
+        return stage;
     }
     private void drawFormRadar(GuiGraphicsExtractor g,int x,int y,int w,dev.maxmod.FormBalance.Profile profile,int rank){
         var stat=profile.stats(rank);
