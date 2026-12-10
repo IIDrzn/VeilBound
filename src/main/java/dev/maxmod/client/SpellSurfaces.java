@@ -133,6 +133,11 @@ enum SpellSurfaces {
         private final int light;
         private int count, face;
         private float opacityScale = 1;
+        private java.util.function.UnaryOperator<Vec3> deformation;
+        Writer deform(java.util.function.UnaryOperator<Vec3> mapping){
+            deformation=mapping;
+            return this;
+        }
         void opacityScale(float value) { opacityScale = Math.clamp(value,0,1); }
 
         Writer(PoseStack.Pose pose, VertexConsumer output, float time) {
@@ -154,7 +159,7 @@ enum SpellSurfaces {
         void vertex(Vec3 point, int color, float u, float v) { vertex(point,color,u,v,true); }
         private void vertex(Vec3 point, int color, float texU, float texV, boolean mapped) {
             us[count]=texU;vs[count]=texV;explicit[count]=mapped;
-            quad[count] = point;
+            quad[count] = deformation==null?point:deformation.apply(point);
             colors[count++] = (color & 0xffffff) | ((int)((color >>> 24)*opacityScale) << 24);
             if (count < 4) return;
             count = 0;

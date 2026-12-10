@@ -34,7 +34,8 @@ abstract class HumanoidModelMixin {
                 ||player.isPassenger()||MagicClient.clashPose(avatar.id)!=null
                 ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0)return;
         var strike=MagicClient.stylePose(avatar.id,avatar.partialTick);
-        if(strike!=null&&MagicClient.pose(avatar.id)==null&&player.getMainHandItem().isEmpty()
+        if(strike!=null&&!dev.maxmod.client.PalCombatBridge.owns(player)
+                &&MagicClient.pose(avatar.id)==null&&player.getMainHandItem().isEmpty()
                 &&player.getOffhandItem().isEmpty())
             dev.maxmod.client.FightingStylePose.apply(player,strike,body,head,rightArm,leftArm,rightLeg,leftLeg);
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);

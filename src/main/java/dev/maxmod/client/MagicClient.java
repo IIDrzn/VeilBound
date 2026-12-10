@@ -324,6 +324,7 @@ public final class MagicClient {
         if (bowSlot == Accessories.PENDANT_BOW_SLOT && (!pendantInput.isDown() || game.gui.screen() != null
                 || !game.isWindowActive() || !game.player.getMainHandItem().isEmpty()))
             releasePendant();
+        PalCombatBridge.tick(game);
         STYLE_ANIMATIONS.entrySet().removeIf(entry->now>entry.getValue().start()+entry.getValue().ticks()+3
                 ||game.level.getEntity(entry.getKey())==null);
         GUARDS.entrySet().removeIf(entry->entry.getValue().blend(now)<=0&&now>entry.getValue().changed()+5
@@ -586,6 +587,7 @@ public final class MagicClient {
         double now=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var old=STYLE_ANIMATIONS.get(strike.entityId());
         if(strike.ticks()==0){
+            PalCombatBridge.stop(game,strike.entityId());
             if(old!=null&&old.canceled()<0)STYLE_ANIMATIONS.put(strike.entityId(),
                     new StyleAnimation(old.style(),old.step(),old.start(),old.ticks(),now,old.entryWeight()));
             return;
@@ -597,6 +599,7 @@ public final class MagicClient {
                     &&now>=old.start()+old.ticks()-1&&now<=old.start()+old.ticks()+3;
             float entry=linked?styleWeight(old,now):0;
             STYLE_ANIMATIONS.put(strike.entityId(),new StyleAnimation(style,strike.step(),now,strike.ticks(),-1,entry));
+            PalCombatBridge.play(game,strike.entityId(),style,strike.step(),strike.ticks(),linked);
         }
     }
     private static float styleWeight(StyleAnimation pose,double now){
@@ -796,6 +799,7 @@ public final class MagicClient {
             preset = 0;
         }
         DODGES.clear();
+        PalCombatBridge.clear();
         STYLE_ANIMATIONS.clear();
         if(game.level==null||currentLevel==null)fightingStyle=dev.maxmod.FightingStyle.UNARMED;
         GUARDS.clear();

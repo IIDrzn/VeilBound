@@ -56,31 +56,32 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         var model = getParentModel();
         var level = Minecraft.getInstance().level;
         if (level == null || !(level.getEntity(player.id) instanceof Player wearer)) return;
+        var bends = BendAttachments.capture(player,wearer,model);
         boolean right = player.mainArm == HumanoidArm.RIGHT;
         boolean rightSleeve = wearer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
         boolean leftSleeve = wearer.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
         double face = wearer.isModelPartShown(PlayerModelPart.HAT) ? -.284 : -.253;
         double chest = wearer.isModelPartShown(PlayerModelPart.JACKET) ? -.144 : -.128;
         if (worn(player.id, Accessories.MARK)) {
-            geometry(stack, collector, model.head, ACCESSORY_MARKING, light, out -> markFace(out, face));
-            geometry(stack, collector, model.body, ACCESSORY_MARKING, light, out -> markTorso(out, chest));
-            arm(stack, collector, model.rightArm, true, rightSleeve, light, Accessories.MARK);
-            arm(stack, collector, model.leftArm, false, leftSleeve, light, Accessories.MARK);
+            geometry(bends, stack, collector, model.head, ACCESSORY_MARKING, light, out -> markFace(out, face));
+            geometry(bends, stack, collector, model.body, ACCESSORY_MARKING, light, out -> markTorso(out, chest));
+            arm(bends, stack, collector, model.rightArm, true, rightSleeve, light, Accessories.MARK);
+            arm(bends, stack, collector, model.leftArm, false, leftSleeve, light, Accessories.MARK);
         }
         var mainArm = right ? model.rightArm : model.leftArm;
         var offArm = right ? model.leftArm : model.rightArm;
         boolean mainSleeve = right ? rightSleeve : leftSleeve;
         boolean offSleeve = right ? leftSleeve : rightSleeve;
-        if (worn(player.id, Accessories.GALE_BRACER)) arm(stack, collector, offArm, !right, offSleeve, light, Accessories.GALE_BRACER);
-        if (worn(player.id, Accessories.PUPPET_RING)) arm(stack, collector, offArm, !right, offSleeve, light, Accessories.PUPPET_RING);
-        if (worn(player.id, Accessories.DRAGON_EARRING)) geometry(stack, collector, model.head, light, out -> {
+        if (worn(player.id, Accessories.GALE_BRACER)) arm(bends, stack, collector, offArm, !right, offSleeve, light, Accessories.GALE_BRACER);
+        if (worn(player.id, Accessories.PUPPET_RING)) arm(bends, stack, collector, offArm, !right, offSleeve, light, Accessories.PUPPET_RING);
+        if (worn(player.id, Accessories.DRAGON_EARRING)) geometry(bends, stack, collector, model.head, light, out -> {
             double x = -face + .005;
             box(out, x-.018, -.185, -.035, x+.015, -.13, .035, 0xffbc843b);
             ringXY(out, x+.010, -.12, -.045, .025, .009, 0xfff5cc75, 10);
             box(out, x+.002, -.10, -.055, x+.019, -.035, -.035, 0xffe9b65e);
             tapered(out, new Vec3(x+.011, -.042, -.044), new Vec3(x+.011, .055, -.044), .036, .002, 0xffa83148);
         });
-        if (worn(player.id, Accessories.HALO)) geometry(stack, collector, model.head, 0xf000f0, out -> {
+        if (worn(player.id, Accessories.HALO)) geometry(bends, stack, collector, model.head, 0xf000f0, out -> {
             // Three genuinely separated three-dimensional halo arcs.
             for (int i = 0; i < 3; i++) {
                 double a = i * Math.PI * 2 / 3;
@@ -89,26 +90,26 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             }
         });
         if (worn(player.id, Accessories.SOVEREIGN_HORN)) {
-            geometry(stack, collector, model.head, light, out -> sovereignHorn(out, face));
-            geometry(stack, collector, model.head, ACCESSORY_MARKING, light, out -> hornMark(out, face - .002));
+            geometry(bends, stack, collector, model.head, light, out -> sovereignHorn(out, face));
+            geometry(bends, stack, collector, model.head, ACCESSORY_MARKING, light, out -> hornMark(out, face - .002));
         }
         if (worn(player.id, Accessories.MONOCLE)) {
             // Metal frame and mounting arm are opaque. The lens is a single translucent pane,
             // not a translucent box (which would blend its own front and back surfaces).
             double z = face - .032;
-            geometry(stack, collector, model.head, light, out -> {
+            geometry(bends, stack, collector, model.head, light, out -> {
                 line(out, z-.002, -.238,-.310,-.062,-.310,.009,SILVER);
                 line(out, z-.002, -.238,-.205,-.062,-.205,.009,SILVER);
                 line(out, z-.002, -.062,-.310,-.062,-.205,.008,SILVER);
                 line(out, z-.002, -.238,-.310,-.238,-.205,.008,SILVER);
                 box(out, face-.024,-.318,z+.003,-.232,-.197,.04,0xff8399aa);
             });
-            geometry(stack, collector, model.head, ACCESSORY_TRANSLUCENT, 0xf000f0, out -> {
+            geometry(bends, stack, collector, model.head, ACCESSORY_TRANSLUCENT, 0xf000f0, out -> {
                 quad(out, new Vec3(-.230,-.302,z), new Vec3(-.230,-.213,z),
                         new Vec3(-.070,-.213,z), new Vec3(-.070,-.302,z), 0x9970d8f2);
             });
         }
-        if (worn(player.id, Accessories.TEMPORAL_CHARM)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.TEMPORAL_CHARM)) geometry(bends, stack, collector, model.body, light, out -> {
             box(out,-.255,.62,-.06,-.225,.72,.01,0xffc6a36a);
             // Octagonal watch housing and dark dial.
             tapered(out,new Vec3(-.27,.76,-.135),new Vec3(-.27,.76,-.17),.082,.082,0xffbd9350);
@@ -117,7 +118,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             line(out,-.184,-.27,.76,-.27,.716,.004,0xffffe9b5);
             line(out,-.184,-.27,.76,-.238,.785,.004,0xffffe9b5);
         });
-        if (worn(player.id, Accessories.SHRINE_TAG)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.SHRINE_TAG)) geometry(bends, stack, collector, model.body, light, out -> {
             box(out,.175,.61,-.159,.245,.668,-.123,0xffa34543);
             box(out,.164,.665,-.155,.251,.88,-.140,0xffe6d7b2);
             line(out,-.157,.177,.695,.237,.695,.004,0xffaa3d49);
@@ -125,7 +126,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             line(out,-.157,.179,.751,.235,.751,.005,0xffaa3d49);
             line(out,-.157,.177,.805,.236,.785,.005,0xffaa3d49);
         });
-        if (worn(player.id, Accessories.LOTUS_ANKLET)) geometry(stack, collector, model.rightLeg, light, out -> {
+        if (worn(player.id, Accessories.LOTUS_ANKLET)) geometry(bends, stack, collector, model.rightLeg, light, out -> {
             band(out,.585,.023,.146,.146,0xff70538f);
             band(out,.56,.006,.150,.150,0xffc3a8e8);
             for (int i=-1;i<=1;i++) {
@@ -134,7 +135,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             }
             box(out,-.014,.578,-.181,.014,.607,-.152,0xffe0fff0);
         });
-        if (worn(player.id, Accessories.MOONWALK_SASH)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.MOONWALK_SASH)) geometry(bends, stack, collector, model.body, light, out -> {
             double d = -chest + .008;
             band(out,.655,.050,.273,d,0xff332e42);
             band(out,.610,.006,.277,d+.004,0xffafb9cc);
@@ -147,7 +148,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
                     new Vec3(.140,.86,chest-.039),new Vec3(.075,.88,chest-.045),0xff403849);
             line(out,chest-.053,-.133,.755,-.145,.923,.005,0xffaeb6c7);
         });
-        if (worn(player.id, Accessories.BLOOD_CHOKER)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.BLOOD_CHOKER)) geometry(bends, stack, collector, model.body, light, out -> {
             double z = chest-.010;
             box(out,-.139,.010,z-.016,.139,.067,z,0xff211720);
             line(out,z-.018,-.130,.012,-.053,.012,.005,0xff713142);
@@ -156,7 +157,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             tapered(out,new Vec3(0,.051,z-.040),new Vec3(0,.051,z-.046),.028,.025,0xffdc4058);
             line(out,z-.048,-.028,.041,0,.058,.005,0xfff1868c);
         });
-        if (worn(player.id, Accessories.CINDER_EMBLEM)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.CINDER_EMBLEM)) geometry(bends, stack, collector, model.body, light, out -> {
             double x=-.171,y=.175,z=chest-.018;
             tapered(out,new Vec3(x,y,z+.010),new Vec3(x,y,z-.017),.070,.062,0xff372526);
             // Angular layered flame insignia on the wearer's right chest.
@@ -165,7 +166,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             quad(out,new Vec3(x-.020,y+.026,z-.024),new Vec3(x+.018,y+.026,z-.024),
                     new Vec3(x+.022,y-.004,z-.024),new Vec3(x-.006,y-.039,z-.024),0xffffc55b);
         });
-        if (worn(player.id, Accessories.ONI_BEADS)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.ONI_BEADS)) geometry(bends, stack, collector, model.body, light, out -> {
             for(int i=0;i<11;i++) {
                 double t=i/10.0, x=(t-.5)*.39, y=.065+.188*Math.sin(Math.PI*t);
                 bead(out,new Vec3(x,y,chest-.036),.027,.027,i==5?0xffbd8e45:0xff483329);
@@ -174,8 +175,8 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             line(out,chest-.087,-.015,.301,.015,.301,.006,0xffefd081);
             line(out,chest-.087,0,.284,0,.327,.005,0xffefd081);
         });
-        if (worn(player.id, Accessories.IRON_ARMLET)) arm(stack, collector, model.leftArm, false, leftSleeve, light, Accessories.IRON_ARMLET);
-        if (worn(player.id, Accessories.SHADOW_KNOT)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.IRON_ARMLET)) arm(bends, stack, collector, model.leftArm, false, leftSleeve, light, Accessories.IRON_ARMLET);
+        if (worn(player.id, Accessories.SHADOW_KNOT)) geometry(bends, stack, collector, model.body, light, out -> {
             double x=-.129,y=.687,z=-chest+.032;
             box(out,x-.025,y-.070,z-.018,x+.025,y-.014,z+.009,0xff36303e);
             bead(out,new Vec3(x-.035,y,z),.036,.025,0xff30253d);
@@ -185,7 +186,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             line(out,z+.040,x+.030,y+.018,x+.063,y+.156,.014,0xff3a284b);
             line(out,z+.039,x-.030,y+.018,x-.065,y+.167,.014,0xff3a284b);
         });
-        if (worn(player.id, Accessories.DIVINE_EARRINGS)) geometry(stack, collector, model.head, light, out -> {
+        if (worn(player.id, Accessories.DIVINE_EARRINGS)) geometry(bends, stack, collector, model.head, light, out -> {
             for(int side : new int[]{-1,1}) {
                 double x=side*(-face+.025), z=.061;
                 ringXY(out,x,-.143,z,.028,.008,0xffd3a34c,12);
@@ -194,7 +195,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
                 bead(out,new Vec3(x,-.053,z-.006),.023,.010,0xffeed28a);
             }
         });
-        if (worn(player.id, Accessories.MONARCH_CREST)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.MONARCH_CREST)) geometry(bends, stack, collector, model.body, light, out -> {
             double x=.170,y=.173,z=chest-.021;
             // Shield-shaped metal plate with an inset violet diamond, opposite Cinder Emblem.
             quad(out,new Vec3(x-.062,y-.047,z),new Vec3(x+.062,y-.047,z),
@@ -208,7 +209,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             quad(out,new Vec3(x,y-.028,z-.008),new Vec3(x+.026,y+.006,z-.008),
                     new Vec3(x,y+.041,z-.008),new Vec3(x-.026,y+.006,z-.008),0xff9569c8);
         });
-        if (worn(player.id, Accessories.SPIRIT_GOURD)) geometry(stack, collector, model.body, light, out -> {
+        if (worn(player.id, Accessories.SPIRIT_GOURD)) geometry(bends, stack, collector, model.body, light, out -> {
             double x=.153,z=-chest+.085;
             box(out,x-.025,.600,z-.038,x+.025,.696,z+.006,0xff368e83);
             bead(out,new Vec3(x,.719,z),.064,.065,0xffc9b48e);
@@ -218,9 +219,9 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             ringXZ(out,x,.765,z,.059,.007,0xff3b9d90);
             line(out,z+.086,x-.040,.774,x+.043,.798,.007,0xff80cfc0);
         });
-        if (worn(player.id, Accessories.PENDANT)) arm(stack, collector, mainArm, right, mainSleeve, light, Accessories.PENDANT);
-        if (worn(player.id, Accessories.SPEEDSTER)) arm(stack, collector, mainArm, right, mainSleeve, light, Accessories.SPEEDSTER);
-        if (worn(player.id, Accessories.ANKLET)) geometry(stack, collector, model.leftLeg, light, out -> {
+        if (worn(player.id, Accessories.PENDANT)) arm(bends, stack, collector, mainArm, right, mainSleeve, light, Accessories.PENDANT);
+        if (worn(player.id, Accessories.SPEEDSTER)) arm(bends, stack, collector, mainArm, right, mainSleeve, light, Accessories.SPEEDSTER);
+        if (worn(player.id, Accessories.ANKLET)) geometry(bends, stack, collector, model.leftLeg, light, out -> {
             band(out, .602, .019, .146, .146, 0xff797e9d);
             band(out, .587, .006, .150, .150, 0xff98e5df);
         });
@@ -230,18 +231,18 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         var player = Minecraft.getInstance().player;
         if (player == null || player.isInvisible() || player.isSpectator()) return;
         boolean right = arm.x < 0;
-        if (worn(player.getId(), Accessories.MARK)) arm(stack, collector, arm, right, sleeve, light, Accessories.MARK);
-        if (!right && worn(player.getId(), Accessories.IRON_ARMLET)) arm(stack, collector, arm, right, sleeve, light, Accessories.IRON_ARMLET);
+        if (worn(player.getId(), Accessories.MARK)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.MARK);
+        if (!right && worn(player.getId(), Accessories.IRON_ARMLET)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.IRON_ARMLET);
         if (right != (player.getMainArm() == HumanoidArm.RIGHT)) {
-            if (worn(player.getId(), Accessories.GALE_BRACER)) arm(stack, collector, arm, right, sleeve, light, Accessories.GALE_BRACER);
-            if (worn(player.getId(), Accessories.PUPPET_RING)) arm(stack, collector, arm, right, sleeve, light, Accessories.PUPPET_RING);
+            if (worn(player.getId(), Accessories.GALE_BRACER)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.GALE_BRACER);
+            if (worn(player.getId(), Accessories.PUPPET_RING)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.PUPPET_RING);
             return;
         }
-        if (worn(player.getId(), Accessories.PENDANT)) arm(stack, collector, arm, right, sleeve, light, Accessories.PENDANT);
-        if (worn(player.getId(), Accessories.SPEEDSTER)) arm(stack, collector, arm, right, sleeve, light, Accessories.SPEEDSTER);
+        if (worn(player.getId(), Accessories.PENDANT)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.PENDANT);
+        if (worn(player.getId(), Accessories.SPEEDSTER)) arm(null, stack, collector, arm, right, sleeve, light, Accessories.SPEEDSTER);
     }
 
-    private static void arm(PoseStack stack, SubmitNodeCollector collector, ModelPart arm, boolean right,
+    private static void arm(BendAttachments.Frame bends, PoseStack stack, SubmitNodeCollector collector, ModelPart arm, boolean right,
                             boolean sleeve, int light, int kind) {
         stack.pushPose();
         arm.translateAndRotate(stack);
@@ -251,9 +252,11 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         double radius = (slim ? .09375 : .125) + (sleeve ? .015625 : 0) + .004;
         double depth = .125 + (sleeve ? .015625 : 0) + .004;
         double front = -depth;
-        stack.translate((right ? -1 : 1) * (slim ? .03125 : .0625), 0, 0);
+        double center=(right ? -1 : 1) * (slim ? .03125 : .0625);
+        var deform=BendAttachments.mapping(bends,arm,new Vec3(center,0,0));
+        stack.translate(center, 0, 0);
         collector.submitCustomGeometry(stack, kind == Accessories.MARK ? ACCESSORY_MARKING : ACCESSORY_SOLID, (pose, vertices) -> {
-            var out = new SpellSurfaces.Writer(pose, vertices, 0, light);
+            var out = new SpellSurfaces.Writer(pose, vertices, 0, light).deform(deform);
             if (kind == Accessories.PENDANT) {
                 band(out, .49, .013, radius+.006, depth+.006, SILVER);
                 strip(out, new Vec3(0, .48, front-.012), new Vec3(0, .63, front-.012), .019, REISHI);
@@ -290,23 +293,24 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             }
         });
         if (kind == Accessories.PUPPET_RING) collector.submitCustomGeometry(stack, ACCESSORY_TRANSLUCENT, (pose, vertices) -> {
-            var out = new SpellSurfaces.Writer(pose, vertices, 0);
+            var out = new SpellSurfaces.Writer(pose, vertices, 0).deform(deform);
             double x = right ? .05 : -.05;
             for (int i=-1;i<=1;i++) line(out,front-.049,x,.58,x+i*.028,.63,.002,0x99d4c2ff);
         });
         stack.popPose();
     }
 
-    private static void geometry(PoseStack stack, SubmitNodeCollector collector, ModelPart part, int light,
+    private static void geometry(BendAttachments.Frame bends, PoseStack stack, SubmitNodeCollector collector, ModelPart part, int light,
                                  java.util.function.Consumer<SpellSurfaces.Writer> render) {
-        geometry(stack, collector, part, ACCESSORY_SOLID, light, render);
+        geometry(bends, stack, collector, part, ACCESSORY_SOLID, light, render);
     }
-    private static void geometry(PoseStack stack, SubmitNodeCollector collector, ModelPart part, RenderType material, int light,
+    private static void geometry(BendAttachments.Frame bends, PoseStack stack, SubmitNodeCollector collector, ModelPart part, RenderType material, int light,
                                  java.util.function.Consumer<SpellSurfaces.Writer> render) {
+        var deform=BendAttachments.mapping(bends,part,Vec3.ZERO);
         stack.pushPose();
         part.translateAndRotate(stack);
         collector.submitCustomGeometry(stack, material,
-                (pose, vertices) -> render.accept(new SpellSurfaces.Writer(pose, vertices, 0, light)));
+                (pose, vertices) -> render.accept(new SpellSurfaces.Writer(pose, vertices, 0, light).deform(deform)));
         stack.popPose();
     }
 

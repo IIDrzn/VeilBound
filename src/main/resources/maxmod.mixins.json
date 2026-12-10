@@ -23,6 +23,7 @@
   "client": [
     "ClientInputAccessor",
     "HumanoidModelMixin",
+    "PlayerJointBendMixin",
     "GameRendererMixin",
     "PlayerRendererMixin",
     "ZangetsuHeldHandMixin",
