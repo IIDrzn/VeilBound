@@ -48,7 +48,7 @@ final class Fullbring {
         final ServerLevel level;
         Trial trial;
         long stepUntil;
-        long mantleUntil;
+        long mantleUntil, mantleStarted;
         long nextSwing;
 
         State(ServerLevel level) { this.level = level; }
@@ -302,6 +302,7 @@ final class Fullbring {
 
     static void beginMantle(ServerPlayer player) {
         State state = state(player);
+        state.mantleStarted=state.level.getGameTime();
         state.mantleUntil = state.level.getGameTime() + Spellbook.duration(player, Spell.FULLBRING_MANTLE, Spell.FULLBRING_DURATION);
         AccessoryEffects.transformed(player, Spell.FULLBRING_MANTLE);
         FormRuntime.tick(player);
@@ -322,7 +323,9 @@ final class Fullbring {
     }
 
     private static void armor(ServerPlayer player) {
-        MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_ARMOR, player.position(), player.position().add(0, 2.3, 0));
+        var state=STATES.get(player);
+        if(state==null)return;
+        MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_ARMOR, player.position(), player.position().add(0, 2.3, 0),Math.min(25,Math.max(1,state.level.getGameTime()-state.mantleStarted+1)));
     }
 
     static void swing(ServerPlayer player) {
@@ -380,7 +383,8 @@ final class Fullbring {
         return true;
     }
     private static void releaseSlash(ServerPlayer player,Spell spell,Vec3 start,Vec3 desired,Vec3 forward,boolean mantle){
-        if(!player.getMainHandItem().is(ItemTags.SWORDS))return;
+        if(!player.getMainHandItem().is(ItemTags.SWORDS)){if(spell==Spell.CROSS_FANG)MagicCasting.playPose(player,spell,MagicNetwork.CastPhase.CANCEL);return;}
+        if(spell==Spell.CROSS_FANG)MagicCasting.playPose(player,spell,MagicNetwork.CastPhase.RELEASE);
         Vec3 end=AdvancedMagic.traceAttack(player,start,desired);
         double length=start.distanceTo(end);boolean cross=spell==Spell.CROSS_FANG;
         State state=state(player);

@@ -1644,7 +1644,7 @@ final class MagicCasting {
                 } else if (elapsed >= Spell.CROSS_FANG_WINDUP) {
                     session.pending = null;
                     boolean released = Fullbring.cross(player);
-                    playPose(player, Spell.CROSS_FANG, released ? MagicNetwork.CastPhase.RELEASE : MagicNetwork.CastPhase.CANCEL);
+                    if(!released)playPose(player,Spell.CROSS_FANG,MagicNetwork.CastPhase.CANCEL); // release pose is emitted by the actual clash-resolved attack
                 } else Fullbring.chargeCross(player, elapsed);
             }
             case DRAGON_FIST -> {

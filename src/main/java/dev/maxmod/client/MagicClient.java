@@ -94,6 +94,7 @@ public final class MagicClient {
     private static int alternates;
     private static boolean sealed;
     private static final Map<Integer, Long> MANTLES = new HashMap<>();
+    private static final Map<Integer, Long> MANTLE_STARTS=new HashMap<>();
     private static boolean blackFlashArmed;
     private static ClientLevel currentLevel;
     private static BitSet learned = new BitSet();
@@ -389,6 +390,7 @@ public final class MagicClient {
         INFERNAL_FORMS.values().removeIf(form -> now >= form.end());
         SAIYAN.values().removeIf(end -> now >= end);
         MANTLES.values().removeIf(end -> now >= end);
+        MANTLE_STARTS.keySet().retainAll(MANTLES.keySet());
         REBIRTHS.values().removeIf(form -> now >= form.expires());
         var cast = pose(game.player.getId());
         boolean berserk = cast != null && cast.spell() == Spell.LEGENDARY_SUPER_SAIYAN
@@ -948,7 +950,7 @@ public final class MagicClient {
         TENDRILS.clear();
         RETRACTING_TENDRILS.clear();
         SAIYAN.clear();
-        MANTLES.clear();
+        MANTLES.clear();MANTLE_STARTS.clear();
         REBIRTHS.clear();
         moveRebirthCamera(game, false);
         movingInStasis = new int[0];
@@ -1319,6 +1321,7 @@ public final class MagicClient {
         return sealed && player != null && !player.isCreative();
     }
 
+    static float mantleAge(int entity,long now,float partial){return Math.max(0,now-MANTLE_STARTS.getOrDefault(entity,now-25)+partial);}
     static boolean mantle(int entity, long now) {
         return MANTLES.getOrDefault(entity, 0L) > now;
     }
@@ -1443,6 +1446,7 @@ public final class MagicClient {
         if (spell == Spell.FULLBRING_MANTLE) {
             if (cast.phase() == MagicNetwork.CastPhase.START) {
                 MANTLES.put(cast.entityId(), now + (self ? duration(spell, Spell.FULLBRING_DURATION) : 12));
+                MANTLE_STARTS.put(cast.entityId(),now);
             } else {
                 MANTLES.remove(cast.entityId());
                 if (self) READY_AT[spell.ordinal()] = now + cooldown(spell);
@@ -1638,6 +1642,7 @@ public final class MagicClient {
             long now = game.level.getGameTime();
             if (visual.effect() == MagicNetwork.Effect.FULLBRING_ARMOR && visual.source() >= 0) {
                 MANTLES.merge(visual.source(), now + 12, Math::max);
+                MANTLE_STARTS.putIfAbsent(visual.source(),now-Math.max(0,Math.round(visual.scale())-1));
                 return;
             }
             if (visual.effect() == MagicNetwork.Effect.HOLLOW_AURA && visual.source() >= 0)

@@ -159,7 +159,7 @@ public enum Spell {
     SUPER_NOVA("super_nova", 0xff7033, Tier.SS, Category.ULTIMATES, 1500, "Charge an overhead sun. Recast to throw it."),
     FIRE_PALM("fire_palm", 0xff7033, Tier.D, Category.COMBAT, 42, "Blast a wide cone of fire at close range."),
     FIRE_CLONE("fire_clone", 0xff7033, Tier.B, Category.COMBAT, 285, "Summon a fire clone that attacks hostile mobs and burns on contact."),
-    FLAME_SHIELD("flame_shield", 0xff7033, Tier.B, Category.COMBAT, 250, "Gain fire resistance and burn enemies who strike you."),
+    FLAME_SHIELD("flame_shield", 0xff7033, Tier.B, Category.COMBAT, 250, "Gain fire resistance, partially reduce hostile attack damage, and burn enemies who strike you."),
     FLAME_MIRAGE("flame_mirage", 0xff7033, Tier.B, Category.COMBAT, 320, "Counter a hit with a burst of fire and step behind your attacker."),
     STONE_WALK("stone_walk", 0xba9468, Tier.C, Category.TOGGLES, 40, "Ride a temporary stone pillar. Jump to rise and sneak to lower."),
     ROCK_THROW("rock_throw", 0xba9468, Tier.C, Category.COMBAT, 90, "Gather rock in front of you. Recast to throw."),

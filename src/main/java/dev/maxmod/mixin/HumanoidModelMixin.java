@@ -114,7 +114,8 @@ abstract class HumanoidModelMixin {
                 case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
-            case CROSS_FANG -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CROSS_FANG_WINDUP + 4 : 20;
+            case FULLBRING_MANTLE -> 26;
+            case CROSS_FANG -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CROSS_FANG_WINDUP + 8 : 14;
             case FINAL_EXPLOSION -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.FINAL_EXPLOSION_WINDUP + 5 : 24;
             case CHIDORI -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.CHIDORI_WINDUP + 8 : 15;
             case RAIGO -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.RAIGO_WINDUP + 1 : 16;
@@ -437,12 +438,32 @@ abstract class HumanoidModelMixin {
                 off.xRot = Mth.lerp(blend, off.xRot, release ? -.58f : -.86f + .41f * gather);
                 body.yRot = Mth.lerp(blend, body.yRot, sign * (release ? 0.25f : -0.30f));
             }
-            case CROSS_FANG, CRESCENT_FANG -> {
-                boolean release = pose.spell() == Spell.CRESCENT_FANG || pose.phase() == MagicNetwork.CastPhase.RELEASE;
-                main.xRot = Mth.lerp(blend, main.xRot, release ? -1.53f : -2.42f);
-                main.yRot = Mth.lerp(blend, main.yRot, sign * (release ? -.46f : .60f));
-                off.xRot = Mth.lerp(blend, off.xRot, -.83f);
-                body.yRot = Mth.lerp(blend, body.yRot, sign * (release ? .44f : -.32f));
+            case FULLBRING_MANTLE -> {
+                float unfold=Mth.clamp((elapsed-4)/14,0,1);
+                main.xRot=Mth.lerp(blend,main.xRot,-1.55f+unfold*.95f);
+                main.yRot=Mth.lerp(blend,main.yRot,sign*(.35f-.35f*unfold));
+                main.zRot=Mth.lerp(blend,main.zRot,sign*(.10f+.42f*unfold));
+                off.xRot=Mth.lerp(blend,off.xRot,-.55f*(1-unfold));
+                off.zRot=Mth.lerp(blend,off.zRot,-sign*.50f*unfold);
+            }
+            case CROSS_FANG -> {
+                boolean release=pose.phase()==MagicNetwork.CastPhase.RELEASE;
+                float cut=Mth.clamp((elapsed-(Spell.CROSS_FANG_WINDUP-12))/6,0,1);
+                float returnCut=Mth.clamp((elapsed-(Spell.CROSS_FANG_WINDUP-6))/6,0,1);
+                cut=cut*cut*(3-2*cut);returnCut=returnCut*returnCut*(3-2*returnCut);
+                // Two opposed diagonal sweeps; the second ends at the actual release.
+                float roll=release?-1.10f:Mth.lerp(returnCut,Mth.lerp(cut,-1.06f,1.22f),-1.10f);
+                main.xRot=Mth.lerp(blend,main.xRot,release?-1.18f:-1.36f+.18f*cut);
+                main.yRot=Mth.lerp(blend,main.yRot,sign*(release?-.35f:.35f-.70f*returnCut));
+                main.zRot=Mth.lerp(blend,main.zRot,sign*roll);
+                off.xRot=Mth.lerp(blend,off.xRot,-.62f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(release?.32f:-.28f+.56f*cut-.56f*returnCut));
+            }
+            case CRESCENT_FANG -> {
+                main.xRot=Mth.lerp(blend,main.xRot,-1.53f);
+                main.yRot=Mth.lerp(blend,main.yRot,-sign*.46f);
+                off.xRot=Mth.lerp(blend,off.xRot,-.83f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*.44f);
             }
             case FINAL_EXPLOSION -> {
                 boolean released = pose.phase() == MagicNetwork.CastPhase.RELEASE;

@@ -840,7 +840,7 @@ final class ElementalMagic {
     }
 
     static void defend(LivingIncomingDamageEvent event) {
-        if (BURN_TICKS.contains(event.getEntity())) return;
+        if (event.isCanceled() || event.getAmount()<=0 || BURN_TICKS.contains(event.getEntity())) return;
         if (event.getEntity() instanceof ServerPlayer walker && walker.hasEffect(MaxMod.LAVA_WALKING)
                 && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.LAVA)
                 && !CurtainVeils.noMagic(walker)) {
@@ -878,13 +878,18 @@ final class ElementalMagic {
             }
         } else if (state.shield > now) {
             ignite(player, attacker, state.shieldBlack, state.shieldScale,state.shieldBudget);
-            if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
-                if (state.shieldAwakened) {
-                    if (!interceptOrbit(player, attacker, event.getSource().getDirectEntity(), state, now)) return;
-                } else if (attacker.position().subtract(player.position()).normalize().dot(player.getLookAngle()) <= .35) return;
-                float reduction = .20f + .07f * Spellbook.rank(player, Spell.FLAME_SHIELD);
-                if (state.shieldAwakened) reduction += .15f;
-                event.setAmount(event.getAmount() * (1 - Math.clamp(reduction * state.shieldScale,0f,.85f)));
+            // Baseline protection on hostile attacks from any direction; interception adds the old projectile bonus.
+            if(event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                    ||event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR))return;
+            int rank=Spellbook.rank(player,Spell.FLAME_SHIELD);
+            float reduction=.15f+.025f*rank;
+            if(event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)){
+                boolean intercepted=state.shieldAwakened?interceptOrbit(player,attacker,event.getSource().getDirectEntity(),state,now)
+                    :attacker.position().subtract(player.position()).normalize().dot(player.getLookAngle())>.35;
+                if(intercepted)reduction=.20f+.07f*rank+(state.shieldAwakened?.15f:0);
+            }
+            event.setAmount(event.getAmount()*(1-Math.clamp(reduction*state.shieldScale,0f,.85f)));
+            {
                 if (state.shieldBlack) for (LivingEntity target : victims(player, player.position(), 3.0 * state.shieldScale)) {
                     if (target instanceof net.minecraft.world.entity.monster.Enemy && player.hasLineOfSight(target))
                         ignite(player, target, true, state.shieldScale,state.shieldBudget);
