@@ -115,6 +115,10 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
+        if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity wearer&&wearer.hasEffect(MaxMod.HARDENED_BLOOD_EFFECT)){
+            hardenedBlood(stack,collector,model.rightArm,player.ageInTicks);
+            hardenedBlood(stack,collector,model.leftArm,player.ageInTicks+4);
+        }
         meleeCharge(stack,collector,player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.rightArm:model.leftArm,player.id,player.ageInTicks,true);
         meleeCharge(stack,collector,player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.leftArm:model.rightArm,player.id,player.ageInTicks,false);
         var strike=MagicClient.stylePose(player.id,player.partialTick);
@@ -206,6 +210,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
+        if(game.player.hasEffect(MaxMod.HARDENED_BLOOD_EFFECT))hardenedBlood(stack,collector,arm,time);
         meleeCharge(stack,collector,arm,id,time,right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT));
         if (right == (game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
             crimsonBlade(stack, collector, arm, id, game.level.getGameTime());
@@ -225,6 +230,44 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (!flame && !wind) return;
         fist(stack, collector, arm, time,
                 arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
+    }
+
+    /** Angular solid crimson gauntlets fitted to either vanilla arm width. */
+    private static void hardenedBlood(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,float time){
+        var cube=arm.getRandomCube(FIST_CUBE);
+        double rx=(cube.maxX-cube.minX)/32d+.035,rz=(cube.maxZ-cube.minZ)/32d+.035;
+        stack.pushPose();arm.translateAndRotate(stack);
+        stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d-.18,(cube.minZ+cube.maxZ)/32d);
+        SpellGeometry.submit(collector,stack,dev.maxmod.BloodVitality.layeredMaterial()?PortalMaterials.BLOOD:SpellSurfaces.CURSE.layer,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,time*.045f);
+            // Beveled octagonal shell, pointed knuckles and tapered forearm shards.
+            double[] ys={-.30,-.20,.06,.23,.26},sizes={.70,1.02,1.18,1.10,.72};
+            for(int row=0;row<ys.length-1;row++)for(int i=0;i<8;i++){
+                double a=(i+.5)*Math.TAU/8,b=(i+1.5)*Math.TAU/8;
+                int color=(i%4==0?0xffef4564:i%2==0?0xffa31d3c:0xff64102b);
+                out.vertex(new Vec3(Math.cos(a)*rx*sizes[row],ys[row],Math.sin(a)*rz*sizes[row]),color);
+                out.vertex(new Vec3(Math.cos(b)*rx*sizes[row],ys[row],Math.sin(b)*rz*sizes[row]),color);
+                out.vertex(new Vec3(Math.cos(b)*rx*sizes[row+1],ys[row+1],Math.sin(b)*rz*sizes[row+1]),color);
+                out.vertex(new Vec3(Math.cos(a)*rx*sizes[row+1],ys[row+1],Math.sin(a)*rz*sizes[row+1]),color);
+            }
+            for(int i=0;i<8;i++){
+                double a=(i+.5)*Math.TAU/8,b=(i+1.5)*Math.TAU/8;
+                Vec3 tip=new Vec3(Math.cos(a)*rx*.63,.28,Math.sin(a)*rz*.63);
+                out.vertex(new Vec3(Math.cos(a)*rx*.72,.26,Math.sin(a)*rz*.72),0xffc22b4c);
+                out.vertex(new Vec3(Math.cos(b)*rx*.72,.26,Math.sin(b)*rz*.72),0xffa31d3c);
+                out.vertex(new Vec3(0,.29,0),0xffe75973);out.vertex(tip,0xffe75973);
+            }
+            for(int i=0;i<6;i++){
+                double a=i*Math.TAU/6;
+                Vec3 n=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-n.z,0,n.x);
+                Vec3 root=new Vec3(n.x*rx,.0,n.z*rz);
+                Vec3 tip=root.add(n.scale(.09)).add(0,-.33-(i%2)*.07,0);
+                Vec3 left=root.add(t.scale(.056)),right=root.subtract(t.scale(.056)),ridge=root.add(n.scale(.075)).add(0,-.08,0);
+                out.vertex(left,0xffa11d3f);out.vertex(tip,0xffe63b5b);out.vertex(ridge,0xffd32b4b);out.vertex(root.add(0,.12,0),0xff651128);
+                out.vertex(right,0xff78132e);out.vertex(root.add(0,.12,0),0xff78132e);out.vertex(ridge,0xffa92747);out.vertex(tip,0xffc2294a);
+            }
+        });
+        stack.popPose();
     }
 
     static void lightningHand(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
