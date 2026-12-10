@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 final class DomainTerrain {
-    private static final int SCAN_LIMIT = 8192;
+    private static final int SCAN_LIMIT = 16384;
     private static final int WRITE_LIMIT = 768;
     private static final List<DomainTerrain> RESTORING = new ArrayList<>();
 
@@ -70,7 +70,10 @@ final class DomainTerrain {
     }
 
     void release() {
-        if (!replacements.isEmpty()) RESTORING.add(this);
+        // Restore loaded snapshots in this release call, not in a multi-tick visual wave.
+        // Occupied or unsupported positions retain the snapshot's safe retry path.
+        while(restored<replacements.size())FracturedTerrain.releaseDomainTerrain(level,replacements.get(restored++),owner);
+        replacements.clear();
     }
 
     static void restore(ServerLevel level) {

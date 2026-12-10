@@ -117,9 +117,9 @@ final class FracturedTerrain extends Block implements EntityBlock {
         var state = level.getBlockState(pos);
         if ((!state.is(MaxMod.DOMAIN_VOID.get()) && !state.is(MaxMod.DOMAIN_FLOOR.get()))
                 || !(level.getBlockEntity(pos) instanceof Snapshot snapshot) || !owner.equals(snapshot.owner)) return;
-        snapshot.restoresAt = level.getGameTime() + 1;
+        snapshot.restoresAt = level.getGameTime();
         snapshot.setChanged();
-        level.scheduleTick(pos, state.getBlock(), 1);
+        if(state.getBlock() instanceof FracturedTerrain marker)marker.tick(state,level,pos,level.getRandom());
     }
 
     private static boolean open(ServerLevel level, BlockPos pos, BlockState original, int delay, Block marker,
@@ -251,9 +251,9 @@ final class FracturedTerrain extends Block implements EntityBlock {
         if (NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, original, caster)).isCanceled()
                 || partner != caster && NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, original, partner)).isCanceled()
                 || level.getBlockState(pos) != original || !open(level, pos, original, delay + FIGHT_RECOVERY_TICKS)) return false;
-        // Grass and other small foliage must not remain suspended over a temporary crater.
-        clearSurfacePlants(caster, partner, pos, delay + FIGHT_RECOVERY_TICKS);
-        if (level.getRandom().nextInt(16) == 0) debris(level, pos, original);
+        // Fast rejection avoids repeated foliage protection checks for buried blocks.
+        if(surfacePlant(level.getBlockState(pos.above())))clearSurfacePlants(caster, partner, pos, delay + FIGHT_RECOVERY_TICKS);
+        if (level.getRandom().nextInt(48) == 0) debris(level, pos, original);
         return true;
     }
 
@@ -304,11 +304,13 @@ final class FracturedTerrain extends Block implements EntityBlock {
 
         boolean advance(ServerPlayer caster, ServerPlayer partner) {
             if (!caster.mayBuild() || !partner.mayBuild() || caster.level() != partner.level()) return false;
-            int budget = 450;
-            for (int inspected = 0; inspected < 3000 && budget > 0 && blocks.hasNext(); inspected++) {
+            int budget = 650;
+            long stop=System.nanoTime()+3_000_000L;
+            for (int inspected = 0; inspected < 12000 && budget > 0 && blocks.hasNext(); inspected++) {
+                if(inspected>=128&&(inspected&63)==0&&System.nanoTime()>=stop)break;
                 BlockPos pos = blocks.next();
-                if (Vec3.atCenterOf(pos).distanceToSqr(center) <= radiusSquared
-                        && fracture(caster, pos, 170, partner)) budget--;
+                if(!caster.level().hasChunkAt(pos)||caster.level().getBlockState(pos).isAir())continue;
+                if (fracture(caster, pos, 170, partner)) budget--;
             }
             return blocks.hasNext();
         }
@@ -383,7 +385,7 @@ final class FracturedTerrain extends Block implements EntityBlock {
             var fluid = original.getFluidState();
             if ((kind == Kind.DOMAIN_VOID || kind == Kind.DOMAIN_FLOOR) && !fluid.isEmpty())
                 level.scheduleTick(pos, fluid.getType(), fluid.getType().getTickDelay(level));
-            if (!original.isAir() && random.nextInt(12) == 0) debris(level, pos, original);
+            if (kind!=Kind.DOMAIN_VOID&&kind!=Kind.DOMAIN_FLOOR&&!original.isAir() && random.nextInt(36) == 0) debris(level, pos, original);
         }
     }
 

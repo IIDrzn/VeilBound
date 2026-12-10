@@ -19,9 +19,10 @@ final class ReverseTechnique {
     static boolean begin(ServerPlayer caster, int slot, boolean alternate) {
         if (CHANNELS.containsKey(caster) || !canPay(caster)) return false;
         ServerPlayer target = alternate ? aimedAlly(caster) : caster;
-        if (target == null || target.getHealth() >= target.getMaxHealth()) return false;
+        if (target == null || !validRecipient(caster,target) || target.getHealth() >= target.getMaxHealth()) return false;
         CHANNELS.put(caster, new Channel(caster.level(), target, slot, caster.level().getGameTime()));
         MagicCasting.playPose(caster, SPELL, MagicNetwork.CastPhase.CHANNEL);
+        pulse(caster,target); // one useful pulse even on a tap; further pulses require holding
         return true;
     }
 
@@ -61,8 +62,13 @@ final class ReverseTechnique {
         }
         if (age % 6 == 0)
             MagicNetwork.effect(caster, MagicNetwork.Effect.REVERSE_HEAL, caster.getBoundingBox().getCenter(),
-                    target.getBoundingBox().getCenter(), caster == target ? -.7f : .7f);
-        if (age < 8 || (age - 8) % 18 != 0) return;
+                    target.getBoundingBox().getCenter().add(0,caster==target?.65:0,0), caster == target ? -.7f : .7f);
+        if (age < 18 || age % 18 != 0 || age > 54) return;
+        pulse(caster,target);
+    }
+
+    private static void pulse(ServerPlayer caster,ServerPlayer target){
+        if(!canPay(caster)||target.getHealth()>=target.getMaxHealth())return;
         if (!caster.isCreative()) {
             if (VampireMagic.vampire(caster)) VampireMagic.spendBlood(caster, 1);
             else caster.getFoodData().setFoodLevel(caster.getFoodData().getFoodLevel() - 1);

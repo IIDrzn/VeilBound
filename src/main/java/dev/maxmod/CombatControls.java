@@ -201,7 +201,7 @@ final class CombatControls {
         MagicNetwork.effect(p,effect,from.add(0,.8,0),to.add(0,.8,0),1);
         if(initial&&spell==Spell.FLASH_STEP)p.level().playSound(null,p.blockPosition(),MaxMod.FLASH_STEP_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1.12f);
         if(initial&&spell==Spell.SONIDO)p.level().playSound(null,p.blockPosition(),MaxMod.SONIDO_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1);
-        if(initial&&spell==Spell.CURSED_REINFORCEMENT_STEP)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_CURSED_AURA,from,from.add(0,p.getBbHeight(),0),CursedMagic.afflicted(p)?-1:1);
+        if(initial&&spell==Spell.CURSED_REINFORCEMENT_STEP)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_CURSED_AURA,from,from.add(0,p.getBbHeight(),0),(HeianSupreme.active(p)||(Accessories.wornKinds(p)&Accessories.MARK)!=0)?-1:1);
     }
     static boolean blocksFrom(ServerPlayer p,Vec3 origin){
         if(!guarding(p)||BloodMagic.active(p))return false;

@@ -127,7 +127,7 @@ final class DodgeTechniques {
             }
             case CURSED_REINFORCEMENT_STEP -> {
                 if(!blink(p,spell,dir,2.8,MagicNetwork.Effect.COMBAT_PURSUIT,1))return false;
-                Vec3 at=p.position();float tint=CursedMagic.afflicted(p)?-1:1;
+                Vec3 at=p.position();float tint=(HeianSupreme.active(p)||(Accessories.wornKinds(p)&Accessories.MARK)!=0)?-1:1;
                 MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_CURSED_AURA,at,at.add(0,p.getBbHeight(),0),tint);
                 MagicNetwork.effect(p.level(),MagicNetwork.Effect.DODGE_CURSED_AURA,from,from.add(0,p.getBbHeight(),0),-1,tint*.5f);
             }

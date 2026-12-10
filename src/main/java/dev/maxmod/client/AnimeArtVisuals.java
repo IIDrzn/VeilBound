@@ -138,7 +138,8 @@ final class AnimeArtVisuals {
             return .20f+.80f*beamVolumeWeight(start,start.add(0,Math.max(.2,31*clamp(age/13d,0,1)),0));
         return switch(e){
             case FINAL_EXPLOSION_CHARGE -> .12f;
-            case KI_BLAST,BALA,FIREBALL_SHELL,ELEMENTAL_ORB,BLUE_ORB,REVERSAL_WAVE,PURPLE_FLIGHT -> .12f;
+            case PURPLE_FLIGHT -> 1f;
+            case KI_BLAST,BALA,FIREBALL_SHELL,ELEMENTAL_ORB,BLUE_ORB,REVERSAL_WAVE -> .12f;
             case CROSS_FANG,CURSED_SLASH,FLASH,SONIDO,REISHI_STEP,BRINGER_LIGHT,REVERSE_HEAL,FIST_PULSE,BADGE_PARRY,BANKAI_GOLD_SHOT -> .22f;
             case FINAL_EXPLOSION_WAVE,BOSS_NOVA,SUSANOO_SLAM,EARTH_BURST -> .38f;
             case WIND_PRESSURE_SPHERE,WIND_GUST,RAIGO_ORB,RAIGO_FALL,RAIGO_WAVE,ELEMENTAL_BURST,STEAM_CLOUD,STEAM_PRESSURE -> .23f;
@@ -378,9 +379,9 @@ final class AnimeArtVisuals {
                 }
             }
             case PURPLE_FLIGHT -> {
-                Vec3 at=start.lerp(end,clamp(age+.24,0,1));
-                if(age<1)billboard(out,at,1.07,tint(0xa971ff,fade),PURPLE);
-                sheet(out,start,at,.13,.31,tint(0x9d5dff,fade*.65),SPEED_ART);
+                Vec3 at=end;
+                billboard(out,at,1.07,tint(0xa971ff,fade*.50f),PURPLE);
+                sheet(out,start,at,.13,.31,tint(0x9d5dff,fade*.48f),SPEED_ART);
             }
             case BANKAI_GOLD_SHOT -> {
                 Vec3 dir=end.subtract(start).normalize();

@@ -504,7 +504,7 @@ public enum Spell {
     public boolean retired() {
         return this == LEGACY_REMOVED_TECHNIQUE || this == NEGACION || this == KI_BARRIER
                 || this == BADGE_GUARD || this == ENLIGHTENMENT || this == SHRINE_MANIFESTATION
-                || this == BLACK_FLASH || this == RESURRECCION || this == DIVINE_KNOWLEDGE;
+                || this == BLACK_FLASH || this == RESURRECCION || this == DIVINE_KNOWLEDGE || this == CURSED_INCANTATION;
     }
 
     public boolean movementDash() {

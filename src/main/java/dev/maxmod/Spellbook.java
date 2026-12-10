@@ -65,7 +65,6 @@ final class Spellbook {
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
-        if(spell==Spell.CURSED_INCANTATION)return HeianSupreme.chantKnown(player);
         if(spell.gumGum())return GumGumProgression.knows(player,spell);
         if(spell.advancedDodge())return data(player).getBooleanOr(spell.id,false)||DodgeTechniques.unlocked(player,spell);
         if (spell == Spell.SPIRITUAL_POTENTIAL) return DragonWishes.potential(player);

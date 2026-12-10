@@ -139,9 +139,13 @@ final class MeleeTechniques {
             }
             case BLUE_IMPACT -> {
                 Vec3 delta=p.position().subtract(t.position());
-                if(age<10&&delta.length()>1.6){Vec3 v=delta.normalize().scale(Math.min(.85,delta.length()-1.4));t.setDeltaMovement(v);t.hurtMarked=true;}
-                if(age%3==0)MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_ORB,at,eye,.65f);
-                if(age>=10){MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}MOVES.remove(p);}
+                if(age<10&&delta.length()>1.6){
+                    Vec3 goal=p.position().subtract(delta.normalize().scale(1.55));
+                    double speed=Math.min(1.45,Math.max(.12,(delta.length()-1.55)/Math.max(1,10-age)));
+                    guide(p,t,goal,speed);
+                }
+                if(age<10){Vec3 center=at.lerp(eye,.30);MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_ORB,center,eye,-.65f);}
+                if(age>=10){MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_END,eye,eye.add(0,1,0));MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}MOVES.remove(p);}
             }
             case POINT_BLANK_CERO -> {
                 if(!valid(p,t,5)){cancel(p);return;}

@@ -56,7 +56,7 @@ final class CursedMagic {
     }
     /** Drawbacks/marking only while a Shrine technique occupies an active slot. */
     static boolean afflicted(ServerPlayer player) {
-        return (owned(player)||HeianSupreme.testing(player))&&Spellbook.presetContains(player,Spell.CLEAVE,Spell.DISMANTLE,Spell.FUGA,Spell.SHRINE_DOMAIN,Spell.SHRINE_MANIFESTATION,Spell.HEIAN_ERA,Spell.CURSED_INCANTATION);
+        return (owned(player)||HeianSupreme.testing(player))&&Spellbook.presetContains(player,Spell.CLEAVE,Spell.DISMANTLE,Spell.FUGA,Spell.SHRINE_DOMAIN,Spell.SHRINE_MANIFESTATION,Spell.HEIAN_ERA);
     }
 
     static boolean knowsFuga(ServerPlayer player) {

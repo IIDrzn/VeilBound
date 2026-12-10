@@ -150,7 +150,7 @@ final class MagicCasting {
             }
             return;
         }
-        if (spell == null || CurtainVeils.noMagic(player) || ReverseTechnique.active(player) || !canCast(player) || TemporalMagic.locked(player) || CursedMagic.taken(player)
+        if (spell == null || spell.retired() || CurtainVeils.noMagic(player) || ReverseTechnique.active(player) || !canCast(player) || TemporalMagic.locked(player) || CursedMagic.taken(player)
                 || !Fullbring.canCast(player, spell)) return;
         if (Dangai.transforming(player)) return;
         if(HeianSupreme.entering(player)&&spell!=Spell.HEIAN_ERA)return;
@@ -309,14 +309,7 @@ final class MagicCasting {
         }
         boolean noCooldowns = Spellbook.noCooldowns(player);
         if(spell==Spell.HEIAN_ERA){if(session.pending==null)HeianSupreme.cast(player);return;}
-        if(spell==Spell.CURSED_INCANTATION){
-            if(session.pending!=null||!noCooldowns&&now<session.readyAt[spell.ordinal()]||!HeianSupreme.chant(player))return;
-            session.readyAt[spell.ordinal()]=now+Spellbook.cooldown(player,spell);
-            session.readyAt[Spell.DISMANTLE.ordinal()]=now;
-            playPose(player,spell,MagicNetwork.CastPhase.RELEASE);Spellbook.practice(player,spell);
-            sendCooldown(player,spell,noCooldowns?0:Spellbook.cooldown(player,spell));return;
-        }
-        if(spell==Spell.DISMANTLE&&HeianSupreme.prepared(player))session.readyAt[spell.ordinal()]=now;
+
         if(spell==Spell.GUM_GEARS){
             if(session.pending==null)GumGumProgression.cycle(player,(controls&16)!=0||player.isShiftKeyDown());
             return;
@@ -1353,6 +1346,7 @@ final class MagicCasting {
             VampireMagic.tick(player);
             GumGumProgression.tick(player);
             if (CurtainVeils.noMagic(player)) {
+                ReverseTechnique.clear(player);
                 EyeMagic.clear(player);
                 QuincyMagic.clear(player);
                 BloodTechniques.clear(player);

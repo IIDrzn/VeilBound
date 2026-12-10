@@ -289,7 +289,7 @@ public final class SpellVisuals {
             case HOLLOW_PURPLE_CHARGE -> visual.scale() == Spell.DIRECT_PURPLE_RADIUS ? Spell.DIRECT_PURPLE_WINDUP
                     : visual.scale() > Spell.HOLLOW_PURPLE_RADIUS ? Spell.HOLLOW_NUKE_WINDUP : Spell.HOLLOW_PURPLE_WINDUP;
             case HOLLOW_PURPLE_IMPACT -> visual.scale()<0?28:77;
-            case PURPLE_FLIGHT -> 4;
+            case PURPLE_FLIGHT -> 5;
             case BADGE_PARRY -> 14;
             case CRESCENT_FANG -> 15;
             case CROSS_CHARGE -> 8;
@@ -392,6 +392,7 @@ public final class SpellVisuals {
             case TIME_FIELD -> 13;
             case BLOOD_ARC -> visual.scale() == 5 ? 28 : visual.scale() == 4 ? 8 : 13;
         };
+        if (visual.effect()==MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT)EFFECTS.removeIf(a->a.effect().effect()==MagicNetwork.Effect.PURPLE_FLIGHT&&a.effect().source()==visual.source());
         if (visual.start().distanceToSqr(visual.end()) < 0.001) return;
         if(visual.effect()==MagicNetwork.Effect.GATE_PORTAL){
             for(int i=0;i<EFFECTS.size();i++){Active prior=EFFECTS.get(i);if(prior.effect().effect()==visual.effect()&&prior.effect().start().distanceToSqr(visual.start())<.01){EFFECTS.set(i,new Active(visual,prior.startedAt(),now,duration,visual.start()));return;}}
@@ -409,6 +410,7 @@ public final class SpellVisuals {
                     CRIMSON_ORB, CRIMSON_RESTRAINT, LIGHTNING_CLOAK_TRAIL, CLOSED_DOMAIN -> true;
             case BLOOD_RESONANCE -> visual.scale()>=0;
             case CERO_DOBLE -> visual.scale() != 0;
+            case PURPLE_FLIGHT -> true;
             case ZOLTRAAK_BOLT -> visual.scale()>=0;
             case BLOOD_ARC -> visual.scale() == 4 || visual.scale() == 3;
             default -> false;
@@ -965,6 +967,11 @@ public final class SpellVisuals {
                 Vec3 center = effect.previous().lerp(visual.start(), progress);
                 visual = new MagicNetwork.Visual(visual.effect(), center, center.add(0, 1, 0), visual.source(), -visual.scale());
             }
+            if(visual.effect()==MagicNetwork.Effect.PURPLE_FLIGHT){
+                Vec3 head=visual.start().lerp(visual.end(),Math.clamp((tick-effect.updatedAt()+partial),0,1));
+                Vec3 axis=visual.end().subtract(visual.start()).normalize();
+                visual=new MagicNetwork.Visual(visual.effect(),head.subtract(axis.scale(.85)),head,visual.source(),visual.scale());
+            }
             if (visual.effect() == MagicNetwork.Effect.CLOSED_DOMAIN) {
                 double range = 96 + Math.abs(visual.scale()) * 1.16;
                 if (event.getCamera().position().distanceToSqr(visual.start()) > range * range) continue;
@@ -1081,6 +1088,7 @@ public final class SpellVisuals {
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
+            case PURPLE_FLIGHT -> 1-Mth.clamp((elapsed-2)/3,0,1);
             case BLOOD_RESONANCE -> effect.effect().scale()>=0?1:1-Mth.clamp((elapsed-8)/4,0,1);
             case CRIMSON_RESTRAINT -> 1-Mth.clamp((elapsed-5)/6,0,1);
             case ZOLTRAAK_BOLT -> effect.effect().scale()<0?1-Mth.clamp((elapsed-8)/5,0,1):1-Mth.clamp((elapsed-1)/4,0,1);
@@ -1733,8 +1741,8 @@ public final class SpellVisuals {
             case HOLLOW_PURPLE_CHARGE -> purpleCharge(pose, out, start, forward, side, up, time, visual.scale());
             case HOLLOW_PURPLE_IMPACT -> purpleImpact(pose, out, start, forward, side, up, time, fade, visual.scale());
             case PURPLE_FLIGHT -> {
-                Vec3 head = start.lerp(end, Math.clamp(time + .24, 0, 1));
-                if (time < 1) purpleCore(pose, out, head, forward, side, up, .87, tick + time, .94f);
+                Vec3 head = end;
+                purpleCore(pose, out, head, forward, side, up, .87, tick + time, fade);
                 tubeStroke(pose, out, start, head, .13 * fade, .31 * fade, shade(0x9945da, fade * .64f));
             }
             case BRINGER_LIGHT -> {
