@@ -89,6 +89,10 @@ public final class SpellVisuals {
     }
 
     static void add(MagicNetwork.Visual visual, long now, int age) {
+        if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()==0){
+            EFFECTS.removeIf(a->a.effect().effect()==visual.effect()&&a.effect().source()==visual.source()&&a.effect().scale()>0);
+            return;
+        }
         if(visual.effect()==MagicNetwork.Effect.DODGE_KAGUNE&&visual.scale()<=-6){TendrilLayer.grab(visual,now);return;}
         if(visual.effect()==MagicNetwork.Effect.GUM_LIMB){RubberLimbVisuals.receive(visual,now);return;}
         var level = net.minecraft.client.Minecraft.getInstance().level;
@@ -414,6 +418,7 @@ public final class SpellVisuals {
                 if (prior.effect().source() == visual.source() && prior.effect().effect() == visual.effect()
                         && now - prior.updatedAt() < prior.lifetime()
                         && (visual.effect()!=MagicNetwork.Effect.ZOLTRAAK_BOLT || prior.effect().scale()>=0)
+                        && (visual.effect()!=MagicNetwork.Effect.BLOOD_RESONANCE || prior.effect().scale()>0)
                         && (visual.effect() != MagicNetwork.Effect.CERO_DOBLE && visual.effect() != MagicNetwork.Effect.CERO_CHARGE
                         || Math.signum(prior.effect().scale()) == Math.signum(visual.scale()))) {
                     Vec3 previous = visual.effect() == MagicNetwork.Effect.BLUE_ORB && visual.scale() < 0
@@ -932,12 +937,16 @@ public final class SpellVisuals {
                 if (visual.scale() > 0) at = at.add(facing.scale(guard.getScale() * .87));
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(facing), visual.source(), visual.scale());
             }
-            if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()>=0){
+            if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()>0){
                 if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity target)
-                    ||!target.isAlive()||!target.hasEffect(MaxMod.BLOOD_COATED_EFFECT))continue;
+                    ||!target.isAlive())continue;
                 if(target==game.player&&game.options.getCameraType().isFirstPerson())continue;
                 Vec3 feet=target.getPosition(partial);
                 visual=new MagicNetwork.Visual(visual.effect(),feet,feet.add(0,target.getBbHeight(),0),visual.source(),target.getBbWidth());
+            }
+            if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()<0
+                    &&game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster){
+                visual=new MagicNetwork.Visual(visual.effect(),visual.start(),caster.getEyePosition(partial).add(0,-.35,0),visual.source(),visual.scale());
             }
             if (visual.effect() == MagicNetwork.Effect.WIND_HEAD || visual.effect() == MagicNetwork.Effect.CRIMSON_RESTRAINT) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity target)
