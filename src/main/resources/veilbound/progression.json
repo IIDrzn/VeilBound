@@ -475,7 +475,7 @@
     "objective": "HIT"
   },
   "blood_return": {
-    "objective": "PULL",
+    "objective": "CAST",
     "requires": ["crimson_edge:15"]
   },
   "crimson_binding": {
