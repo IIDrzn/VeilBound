@@ -5,6 +5,8 @@ import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -15,6 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Dedicated input and selection. Existing cast pipeline owns learned dash mechanics. */
 final class CombatControls {
     private static final String CHOICE="combat_dodge",ALT="combat_dodge_alternate";
+    private static final AttributeModifier GUARD_SPEED=new AttributeModifier(MaxMod.id("combat_guard_speed"),-.50,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
     private static final class State {
         ServerLevel level;long guardUntil,readyAt,lastDodge=Long.MIN_VALUE,guardRaised=-100,dodgeSuccess=-100;
@@ -23,7 +26,7 @@ final class CombatControls {
     private CombatControls(){}
     private static State state(ServerPlayer p){
         State s=STATES.computeIfAbsent(p,k->new State());
-        if(s.level!=p.level()){s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.guardRaised=-100;s.dodgeSuccess=-100;s.casting=false;s.guardPublished=false;s.basicReserve=false;s.nextBasicInput=0;}
+        if(s.level!=p.level()){guardMovement(p,false);s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.guardRaised=-100;s.dodgeSuccess=-100;s.casting=false;s.guardPublished=false;s.basicReserve=false;s.nextBasicInput=0;}
         return s;
     }
     static Spell selected(ServerPlayer p){
@@ -50,14 +53,22 @@ final class CombatControls {
         State s=STATES.get(p);
         return !BindingVow.has(p,VowKind.UNTOUCHABLE)&&s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()&&valid(p)&&!p.isUsingItem();
     }
+    /** Slow movement relative to the player's current speed, without changing other modifiers. */
+    private static void guardMovement(ServerPlayer p,boolean raised){
+        var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if(speed==null)return;
+        if(raised)speed.addOrUpdateTransientModifier(GUARD_SPEED);
+        else speed.removeModifier(GUARD_SPEED.id());
+    }
     private static void publish(ServerPlayer p,State s,boolean raised){
+        if(raised!=s.guardPublished)guardMovement(p,raised);
         s.guardPublished=raised;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.GuardState(p.getId(),
             raised?(int)Math.max(0,s.guardUntil-p.level().getGameTime()):0));
     }
     static void tick(ServerPlayer p){
         DodgeTechniques.tick(p);
-        State s=STATES.get(p);if(s==null||s.level!=p.level())return;
+        State s=STATES.get(p);if(s==null||s.level!=p.level()){guardMovement(p,false);return;}
         if(s.guardPublished&&!guarding(p)){s.guardUntil=0;publish(p,s,false);}
     }
     static void startTracking(PlayerEvent.StartTracking event){
@@ -218,6 +229,6 @@ final class CombatControls {
         }
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){
-        if(e.getEntity() instanceof ServerPlayer p){STATES.remove(p);DodgeTechniques.clear(p);}
+        if(e.getEntity() instanceof ServerPlayer p){guardMovement(p,false);STATES.remove(p);DodgeTechniques.clear(p);}
     }
 }
