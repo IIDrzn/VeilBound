@@ -67,12 +67,12 @@ abstract class GuardHandMixin {
             float first=Math.clamp((age-(dev.maxmod.Spell.CROSS_FANG_WINDUP-12))/6f,0,1);
             float second=Math.clamp((age-(dev.maxmod.Spell.CROSS_FANG_WINDUP-6))/6f,0,1);
             first=first*first*(3-2*first);second=second*second*(3-2*second);
-            float w=released?Math.clamp(1-age/10f,0,1):1;
+            float sweepWeight=released?Math.clamp(1-age/10f,0,1):1;
             float diagonal=released?-1: -1+2*first-2*second;
             float side=arm==HumanoidArm.RIGHT?1:-1;
-            pose.translate(side*.35*diagonal*w,-.26*diagonal*w,-.10*w);
-            pose.mulPose(Axis.ZP.rotationDegrees(side*49*diagonal*w));
-            pose.mulPose(Axis.YP.rotationDegrees(side*18*diagonal*w));
+            pose.translate(side*.35*diagonal*sweepWeight,-.26*diagonal*sweepWeight,-.10*sweepWeight);
+            pose.mulPose(Axis.ZP.rotationDegrees(side*49*diagonal*sweepWeight));
+            pose.mulPose(Axis.YP.rotationDegrees(side*18*diagonal*sweepWeight));
         }
         if(item.isEmpty()&&player.getMainHandItem().isEmpty()&&player.getOffhandItem().isEmpty()
                 &&!player.isUsingItem()&&!player.isFallFlying()&&!player.isPassenger()
