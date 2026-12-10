@@ -44,6 +44,7 @@ final class MeleeTechniques {
     static boolean busy(ServerPlayer p){return MOVES.containsKey(p);}
     static void cancel(ServerPlayer p){Move m=MOVES.remove(p);if(m!=null&&m.level==p.level()){
         if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);
+        if(m.spell==Spell.BLUE_IMPACT){Vec3 at=p.position();MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_END,at,at.add(0,1,0),-.65f);}
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.CANCEL);
     }}
     private static boolean valid(ServerPlayer p,LivingEntity t,double range){
@@ -145,7 +146,7 @@ final class MeleeTechniques {
                     guide(p,t,goal,speed);
                 }
                 if(age<10){Vec3 center=at.lerp(eye,.30);MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_ORB,center,eye,-.65f);}
-                if(age>=10){MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_END,eye,eye.add(0,1,0));MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}MOVES.remove(p);}
+                if(age>=10){MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_END,eye,eye.add(0,1,0),-.65f);MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);if(valid(p,t,4)&&hit(p,m.spell,t,7,"light")){FightingStyles.techniqueCombo(p,t,true);Spellbook.practice(p,m.spell);}MOVES.remove(p);}
             }
             case POINT_BLANK_CERO -> {
                 if(!valid(p,t,5)){cancel(p);return;}

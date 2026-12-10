@@ -1797,7 +1797,7 @@ public final class MagicClient {
 
     static net.minecraft.network.chat.Component spellName(Spell spell) {
         var local=Minecraft.getInstance().player;
-        if(local!=null&&heian(local.getId())>=2){String name=switch(spell){case DISMANTLE->"World Cutting Slash";case CLEAVE->"Cataclysmic Cleave";case FUGA->"Divine Furnace";case SHRINE_DOMAIN->"Incomplete Malevolent Shrine";case CURSED_INCANTATION->"Twin Incantation";default->null;};if(name!=null)return net.minecraft.network.chat.Component.literal(name);}
+        if(local!=null&&heian(local.getId())>=2){String name=switch(spell){case DISMANTLE->"World Cutting Slash";case CLEAVE->"Cataclysmic Cleave";case FUGA->"Divine Furnace";case SHRINE_DOMAIN->"Incomplete Malevolent Shrine";default->null;};if(name!=null)return net.minecraft.network.chat.Component.literal(name);}
         if(spell.gumGum()){
             var status=localGum();int g=status==null?1:Math.clamp(status.gear(),1,4);
             String label= switch(spell){

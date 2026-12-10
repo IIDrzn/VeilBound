@@ -103,10 +103,11 @@ final class FracturedTerrain extends Block implements EntityBlock {
 
     static boolean domainTerrain(ServerPlayer caster, BlockPos pos, boolean floor, int delay) {
         ServerLevel level = caster.level();
-        if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
-                || !level.mayInteract(caster, pos) || CurtainVeils.protectsTerrain(level, Vec3.atCenterOf(pos))) return false;
-        var original = level.getBlockState(pos);
-        if (original.hasBlockEntity() || original.getDestroySpeed(level, pos) < 0 || original.isAir() && !floor) return false;
+        if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos))return false;
+        var original=level.getBlockState(pos);
+        if(original.isAir()&&!floor||original.hasBlockEntity()||original.getDestroySpeed(level,pos)<0)return false;
+        if(!level.getWorldBorder().isWithinBounds(pos)||!level.mayInteract(caster,pos)
+                ||CurtainVeils.protectsTerrain(level,Vec3.atCenterOf(pos)))return false;
         if (!original.isAir() && NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, original, caster)).isCanceled()) return false;
         return level.getBlockState(pos) == original && open(level, pos, original, delay,
                 floor ? MaxMod.DOMAIN_FLOOR.get() : MaxMod.DOMAIN_VOID.get(), caster, null, false);
@@ -292,14 +293,8 @@ final class FracturedTerrain extends Block implements EntityBlock {
             radiusSquared = radius * radius;
             BlockPos min = BlockPos.containing(center.add(-radius, -radius, -radius));
             BlockPos max = BlockPos.containing(center.add(radius, radius, radius));
-            var shells = new java.util.ArrayList<java.util.List<BlockPos>>(radius + 1);
-            for (int i = 0; i <= radius; i++) shells.add(new java.util.ArrayList<>());
-            for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
-                double distance = Vec3.atCenterOf(pos).distanceToSqr(center);
-                if (distance <= radiusSquared) shells.get((int) Math.sqrt(distance)).add(pos.immutable());
-            }
-            for (var shell : shells) java.util.Collections.shuffle(shell, new java.util.Random(4669));
-            blocks = shells.stream().flatMap(java.util.List::stream).iterator();
+            // Lazy scan: no giant shell lists, shuffle or allocation spike at cast release.
+            blocks = BlockPos.betweenClosed(min,max).iterator();
         }
 
         boolean advance(ServerPlayer caster, ServerPlayer partner) {
@@ -309,7 +304,8 @@ final class FracturedTerrain extends Block implements EntityBlock {
             for (int inspected = 0; inspected < 12000 && budget > 0 && blocks.hasNext(); inspected++) {
                 if(inspected>=128&&(inspected&63)==0&&System.nanoTime()>=stop)break;
                 BlockPos pos = blocks.next();
-                if(!caster.level().hasChunkAt(pos)||caster.level().getBlockState(pos).isAir())continue;
+                double dx=pos.getX()+.5-center.x,dy=pos.getY()+.5-center.y,dz=pos.getZ()+.5-center.z;
+                if(dx*dx+dy*dy+dz*dz>radiusSquared||!caster.level().hasChunkAt(pos)||caster.level().getBlockState(pos).isAir())continue;
                 if (fracture(caster, pos, 170, partner)) budget--;
             }
             return blocks.hasNext();

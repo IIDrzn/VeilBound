@@ -273,7 +273,7 @@ public enum Spell {
     RUBBER_PHYSIOLOGY("rubber_physiology",0xc091e8,Tier.B,Category.PASSIVES,0,"Reduced fall and lightning damage while a rubber technique is equipped. Submersion suppresses rubber power."),
     RUBBER_REBOUND("rubber_rebound",0xc091e8,Tier.B,Category.DODGE,100,"Elastic directional spring dodge; changes with your gear."),
     HEIAN_ERA("heian_era",0xe62b47,Tier.SS,Category.FORMS,36000,"Supreme form. Eight-second incarnation, 120 seconds active, 30-minute recovery. Evolves Shrine techniques."),
-    CURSED_INCANTATION("cursed_incantation",0xc13c53,Tier.A,Category.UTILITY,600,"Prepare a reinforced Dismantle and recover its cooldown. In Heian Era, prepare two empowered casts."),
+    CURSED_INCANTATION("cursed_incantation",0xc13c53,Tier.A,Category.UTILITY,600,"Retired; reserved for save compatibility."),
     FLASH_STEP_ASSAULT("flash_step_assault",0xd3b3ff,Tier.B,Category.COMBAT,100,"Circle a target with Flash Step and open a melee combo."),
     POINT_BLANK_CERO("point_blank_cero",0xfc577e,Tier.B,Category.COMBAT,180,"Hold a target briefly and release a close-range Cero finisher."),
     RED_COUNTER("red_counter",0xff3859,Tier.B,Category.COMBAT,160,"Prepare a short counter window that repels an incoming melee attacker."),

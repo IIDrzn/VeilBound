@@ -197,7 +197,8 @@ public final class SpellVisuals {
         }
         if (visual.effect() == MagicNetwork.Effect.BLUE_END) {
             EFFECTS.removeIf(active -> active.effect().effect() == MagicNetwork.Effect.BLUE_ORB
-                    && active.effect().source() == visual.source());
+                    && active.effect().source() == visual.source()
+                    && (visual.scale()<0?active.effect().scale()==-.65f:active.effect().scale()!=-.65f));
             return;
         }
         if (visual.effect() == MagicNetwork.Effect.VAMPIRE_BAT_END) {
@@ -421,6 +422,7 @@ public final class SpellVisuals {
                         && now - prior.updatedAt() < prior.lifetime()
                         && (visual.effect()!=MagicNetwork.Effect.ZOLTRAAK_BOLT || prior.effect().scale()>=0)
                         && (visual.effect()!=MagicNetwork.Effect.BLOOD_RESONANCE || prior.effect().scale()>0)
+                        && (visual.effect()!=MagicNetwork.Effect.BLUE_ORB || (visual.scale()==-.65f)==(prior.effect().scale()==-.65f))
                         && (visual.effect() != MagicNetwork.Effect.CERO_DOBLE && visual.effect() != MagicNetwork.Effect.CERO_CHARGE
                         || Math.signum(prior.effect().scale()) == Math.signum(visual.scale()))) {
                     Vec3 previous = visual.effect() == MagicNetwork.Effect.BLUE_ORB && visual.scale() < 0
