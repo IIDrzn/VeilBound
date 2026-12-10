@@ -693,7 +693,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(alternate!=null)text.append("\nAlternate: ").append(alternate.label).append(" · ").append(alternate.description);
         if(spell.chargeTicks()>0)text.append("\nRegistered maximum charge: ").append(spell.chargeTicks()/20d).append("s");
         var form=formProfile(spell);
-        var timing=spell==Spell.GUM_GEARS?dev.maxmod.FormBalance.gearTiming(formStage(spell)):dev.maxmod.FormBalance.timing(spell);
+        var timing=spell==Spell.GUM_GEARS?dev.maxmod.FormBalance.gearTiming(formStage(spell)):spell==Spell.SUSANO_FORM?dev.maxmod.FormBalance.susanooTiming(formStage(spell)):dev.maxmod.FormBalance.timing(spell);
         if(timing!=null){int mastery=spell.disciplineMasteryRank(uses);text.append("\nForm duration: ").append(timing.durationTicks(mastery)/20d).append("s · Recovery: ").append(timing.recoveryTicks(mastery)/20d).append("s (before accessories/vows)");}
         if(form!=null){
             var stat=form.stats(formRank(spell,spell.disciplineMasteryRank(uses)));

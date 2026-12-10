@@ -10,7 +10,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 final class JetStream {
     private static final net.minecraft.resources.Identifier MODIFIER = MaxMod.id("jet_stream");
-    private static final int[] DURATIONS = {900, 1000, 1100, 1200, 1500};
 
     record Cast(float size, boolean awakened) {
         float damage(float base) { return base; /* FormRuntime owns generic power */ }
@@ -45,7 +44,7 @@ final class JetStream {
     }
 
     static int duration(ServerPlayer player) {
-        return AccessoryRolls.extend(player, AccessoryRolls.Stat.TRANSFORMATION_DURATION, DURATIONS[Spell.JET_STREAM.disciplineMasteryRank(Spellbook.masteryCredits(player, Spell.JET_STREAM)) - 1]);
+        return Spellbook.duration(player,Spell.JET_STREAM,1500);
     }
 
     static float exhaustion(ServerPlayer player) {

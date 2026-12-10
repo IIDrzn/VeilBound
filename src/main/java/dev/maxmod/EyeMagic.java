@@ -316,7 +316,7 @@ final class EyeMagic {
                 if(state.slamAt!=0){tell(player,"Finish the current Susanoo attack first.");return true;}
                 if(state.stage<unlocked(player)){
                     if(state.stage==4 && !canManifestPerfect(player,state)){tell(player,"Perfect Susanoo cannot manifest in the current state.");return true;}
-                    state.stage++;applyStage(player,state);guardianStatus(player,0);
+                    state.stage++;reserveGuardian(player,state);applyStage(player,state);guardianStatus(player,0);
                     PacketDistributor.sendToPlayer(player,new MagicNetwork.PhaseStatus(state.phased,state.stage>=2));
                     sync(player);tell(player,"Susanoo Stage "+state.stage+" manifested.");
                 }else tell(player,"No further Susanoo evolution unlocked.");
@@ -358,7 +358,8 @@ final class EyeMagic {
                 Fullbring.endMantle(player);
                 QuincyMagic.endForm(player);
                 state.stage=1;
-                state.form = now + Spellbook.duration(player, spell, 600);
+                state.form = now + AccessoryRolls.extend(player,AccessoryRolls.Stat.TRANSFORMATION_DURATION,FormBalance.susanooTiming(1).durationTicks(guardianMastery(player)));
+                reserveGuardian(player,state);
                 applyStage(player,state);
                 AccessoryEffects.transformed(player,spell);
                 guardianStatus(player, 0);
@@ -692,9 +693,13 @@ final class EyeMagic {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.PhaseStatus(false, state.stage>=2 && state.form > player.level().getGameTime()));
     }
 
+    private static int guardianMastery(ServerPlayer player){return Spell.SUSANO_FORM.disciplineMasteryRank(Spellbook.masteryCredits(player,Spell.SUSANO_FORM));}
+    private static int guardianRecovery(ServerPlayer player,int stage){return BindingVow.formRecovery(player,FormBalance.susanooTiming(stage).recoveryTicks(guardianMastery(player)));}
+    private static void reserveGuardian(ServerPlayer player,State state){FormRecovery.write(player,Spell.SUSANO_FORM,(int)Math.max(0,state.form-player.level().getGameTime())+guardianRecovery(player,state.stage));}
     static void endForm(ServerPlayer player) {
         var state = STATES.get(player);
         if (state == null || state.form == 0) return;
+        int recovery=guardianRecovery(player,state.stage);
         state.form = 0;
         state.stage = 0;
         var speed=player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -714,7 +719,7 @@ final class EyeMagic {
         state.slamAt = 0;
         guardianStatus(player, -1);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.PhaseStatus(state.phased));
-        MagicCasting.formEnded(player, Spell.SUSANO_FORM);
+        MagicCasting.recover(player, Spell.SUSANO_FORM,recovery);
         MagicCasting.playPose(player, Spell.SUSANO_FORM, MagicNetwork.CastPhase.CANCEL);
         sync(player);
     }

@@ -36,11 +36,13 @@ public final class FormBalance {
             case CENTIPEDE -> new Timing(90,120);
             case SUPER_SAIYAN -> new Timing(55,45);
             case HOLLOWFICATION,FULLBRING_MANTLE -> new Timing(60,60);
-            case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN -> new Timing(75,120);
+            case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN,JET_STREAM -> new Timing(75,120);
             case LEGENDARY_SUPER_SAIYAN,ULTRA_INSTINCT,SUPER_SAIYAN_ROSE,HOLLOW_REBIRTH -> new Timing(75,240);
             default -> null;
         };
     }
+    /** One activation timer; advancement never grants extra duration. Recovery uses highest manifested stage. */
+    public static Timing susanooTiming(int stage){return new Timing(75,switch(Math.clamp(stage,1,5)){case 1->20;case 2->45;case 3->60;case 4->120;default->240;});}
     /** Gears trade shorter windows for stronger burst; stage advancement is not a new activation. */
     public static Timing gearTiming(int gear){
         return switch(Math.clamp(gear,2,4)){

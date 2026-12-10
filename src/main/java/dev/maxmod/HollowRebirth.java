@@ -227,8 +227,11 @@ public final class HollowRebirth {
                     || ExpansionMagic.shielded(level, player, start, target)
                     || !player.hasLineOfSight(target)) continue;
             struck.add(target.getId());
-            target.hurtServer(level, AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, start),
-                    Math.min(target instanceof ServerPlayer?pvp:Float.MAX_VALUE,Spell.HOLLOW_REBIRTH.damage(player,damage,target)));
+            if(target.hurtServer(level, AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, start),
+                    Math.min(target instanceof ServerPlayer?pvp:Float.MAX_VALUE,Spell.HOLLOW_REBIRTH.damage(player,damage,target)))&&target instanceof net.minecraft.world.entity.monster.Enemy){
+                Form form=FORMS.get(player);
+                if(form!=null&&!form.rehearsal)Spellbook.practice(player,Spell.HOLLOW_REBIRTH);
+            }
         }
     }
 
