@@ -18,6 +18,7 @@ public final class TechniqueBalance {
     public static int cooldown(String id, int original, int floor) {
         if (original == 0) return 0;
         return switch (id) {
+            case "flowing_red_scales" -> 40;
             case "air_gust" -> 60;
             case "fireball" -> 40;
             case "water_bullets" -> 40;

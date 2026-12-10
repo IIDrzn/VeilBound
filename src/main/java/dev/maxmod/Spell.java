@@ -192,7 +192,7 @@ public enum Spell {
     PHASE_DROP("phase_drop", 0xcf4163, Tier.A, Category.COMBAT, 430, "Phase your target through the floor briefly."),
     CRIMSON_EDGE("crimson_edge", 0xeb486e, Tier.B, Category.COMBAT, 125, "Sweep a crackling blade of crimson energy."),
     SLICING_EXORCISM("slicing_exorcism", 0xeb486e, Tier.A, Category.COMBAT, 270, "Hurl three converging arcs of compressed blood magic."),
-    CRIMSON_BINDING("crimson_binding", 0xeb486e, Tier.B, Category.COMBAT, 230, "Throw an orb that wraps the first target it hits in crimson cords."),
+    CRIMSON_BINDING("crimson_binding", 0xeb486e, Tier.B, Category.COMBAT, 230, "Send flowing crimson ribbons that loop around and bind the first target hit."),
     CRIMSON_BLOOM("crimson_bloom", 0xeb486e, Tier.S, Category.ULTIMATES, 660, "Gather hostile mobs into a crimson field, then unfold a devastating bloom. Successful hits refresh Blood techniques."),
     LAVA_WALKER("lava_walker", 0xff592b, Tier.B, Category.UTILITY, 360, "Walk on lava for 30 seconds. Also activates with The Floor Is Lava."),
     FUGA("fuga", 0xff572d, Tier.SS, Category.ULTIMATES, 1600, "Stand still to charge a cursed flame arrow that erupts on impact."),

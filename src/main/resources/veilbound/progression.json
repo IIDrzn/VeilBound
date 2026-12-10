@@ -474,6 +474,10 @@
   "hardened_blood": {
     "objective": "HIT"
   },
+  "flowing_red_scales": {
+    "objective": "CONTROL_FORM",
+    "requires": ["crimson_edge:50", "hardened_blood:15"]
+  },
   "blood_return": {
     "objective": "CAST",
     "requires": ["crimson_edge:15"]

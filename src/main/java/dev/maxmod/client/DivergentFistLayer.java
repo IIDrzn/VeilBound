@@ -117,6 +117,13 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var model = getParentModel();
         if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity scaled){
             var effect=scaled.getEffect(MaxMod.FLOWING_SCALES_EFFECT);
+            if(scaled.hasEffect(MaxMod.BLOOD_COATED_EFFECT)){
+                coatedMark(stack,collector,model.body,player.ageInTicks);
+                coatedMark(stack,collector,model.rightArm,player.ageInTicks+2);
+                coatedMark(stack,collector,model.leftArm,player.ageInTicks+5);
+                coatedMark(stack,collector,model.rightLeg,player.ageInTicks+8);
+                coatedMark(stack,collector,model.leftLeg,player.ageInTicks+11);
+            }
             if(effect!=null){float age=1000000-effect.getDuration()+player.partialTick;
                 scalesMark(stack,collector,model.head,player.ageInTicks,age,effect.getAmplifier()>0,true);
                 scalesMark(stack,collector,model.rightArm,player.ageInTicks,age,effect.getAmplifier()>0,false);
@@ -243,6 +250,28 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (!flame && !wind) return;
         fist(stack, collector, arm, time,
                 arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
+    }
+
+    /** Flat magical stain ribbons hug animated parts rather than floating around a hitbox. */
+    private static void coatedMark(PoseStack stack,SubmitNodeCollector collector,ModelPart part,float time){
+        var cube=part.getRandomCube(FIST_CUBE);
+        double x0=cube.minX/16d,x1=cube.maxX/16d,y0=cube.minY/16d,y1=cube.maxY/16d;
+        double z0=cube.minZ/16d-.012,z1=cube.maxZ/16d+.012;
+        stack.pushPose();part.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,SpellSurfaces.CURSE.layer,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,time*.025f);
+            for(double z:new double[]{z0,z1})for(int i=0;i<3;i++){
+                double x=x0+(x1-x0)*(.24+.25*i),height=(y1-y0)*(.30+.08*i),start=y0+(y1-y0)*(.17+.09*i);
+                Vec3 left=null,right=null;
+                for(int j=0;j<=12;j++){
+                    double u=j/12d,y=start+height*u,xx=x+.020*Math.sin(u*5+i);
+                    double w=(x1-x0)*(.055+.13*Math.sin(Math.PI*u))*(.85+.15*Math.sin(u*11+i));
+                    Vec3 l=new Vec3(xx-w,y,z),r=new Vec3(xx+w,y,z);
+                    if(left!=null){out.vertex(left,0xb8781731);out.vertex(right,0xd5a9213e);out.vertex(r,0xd2b32c44);out.vertex(l,0xc16e132a);}
+                    left=l;right=r;
+                }
+            }
+        });stack.popPose();
     }
 
     /** Thin body-attached crimson markings. No armor shell or persistent aura. */

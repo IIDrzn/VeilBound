@@ -940,7 +940,7 @@ public final class SpellVisuals {
             if(visual.effect()==MagicNetwork.Effect.BLOOD_RESONANCE&&visual.scale()>0){
                 if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity target)
                     ||!target.isAlive())continue;
-                if(target==game.player&&game.options.getCameraType().isFirstPerson())continue;
+                if(target instanceof net.minecraft.world.entity.player.Player)continue; // player model layer supplies actual limb-attached stains
                 Vec3 feet=target.getPosition(partial);
                 visual=new MagicNetwork.Visual(visual.effect(),feet,feet.add(0,target.getBbHeight(),0),visual.source(),target.getBbWidth());
             }

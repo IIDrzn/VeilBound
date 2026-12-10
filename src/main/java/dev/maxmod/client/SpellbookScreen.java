@@ -695,6 +695,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(spell.chargeTicks()>0)text.append("\nRegistered maximum charge: ").append(spell.chargeTicks()/20d).append("s");
         var form=formProfile(spell);
         var timing=spell==Spell.GUM_GEARS?dev.maxmod.FormBalance.gearTiming(formStage(spell)):spell==Spell.SUSANO_FORM?dev.maxmod.FormBalance.susanooTiming(formStage(spell)):dev.maxmod.FormBalance.timing(spell);
+        if(spell==Spell.FLOWING_RED_SCALES)text.append("\nResource-driven burst · 2s recovery · Upkeep increases after 5/10/15s · Pressure clears after up to 8s outside the form. M5 Stack: +35% movement, +25% attack speed, +20% melee, +15% Blood power, +20% cast/dodge speed, 10% resistance (PvP power reduced).");
         if(timing!=null){int mastery=spell.disciplineMasteryRank(uses);text.append("\nForm duration: ").append(timing.durationTicks(mastery)/20d).append("s · Recovery: ").append(timing.recoveryTicks(mastery)/20d).append("s (before accessories/vows)");}
         if(form!=null){
             var stat=form.stats(formRank(spell,spell.disciplineMasteryRank(uses)));
@@ -746,6 +747,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(spell==Spell.SUSANO_FORM)return Math.max(1,MagicClient.sharinganStatus.unlocked());
         if(spell==Spell.GUM_GEARS)return Math.max(1,MagicClient.gumUnlocked()-1);
         if(spell==Spell.PRIMORDIAL_TIDE)return 2;
+        if(spell==Spell.FLOWING_RED_SCALES)return spell.disciplineMasteryRank(MagicClient.masteryUses(spell))==5?2:1;
         return 1;
     }
     private int firstPreview(Spell spell){return spell==Spell.GUM_GEARS?2:1;}
