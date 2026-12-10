@@ -15,7 +15,7 @@ final class WaterBalance {
     static final ModConfigSpec.IntValue VEIL_RADIUS = integer("steam.veilRadius", 5, 1, 16);
     static final ModConfigSpec.IntValue VEIL_DURATION = integer("steam.veilDurationTicks", 160, 10, 1200);
     static final ModConfigSpec.IntValue PRESSURE_RADIUS = integer("steam.pressureRadius", 7, 1, 24);
-    static final ModConfigSpec.IntValue COLLAPSE_COOLDOWN = integer("collapse.cooldownTicks", 2400, 20, 24000);
+    static final ModConfigSpec.IntValue COLLAPSE_COOLDOWN = integer("collapse.cooldownTicks", 900, 20, 24000);
     static final ModConfigSpec.IntValue COLLAPSE_RADIUS = integer("collapse.radius", 10, 1, 32);
     static final ModConfigSpec.IntValue AWAKENED_RADIUS = integer("collapse.awakenedRadius", 22, 1, 40);
     static final ModConfigSpec.IntValue GATHER = integer("collapse.gatherTicks", 30, 5, 200);

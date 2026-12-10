@@ -46,7 +46,7 @@ final class AnimeMagic {
     private record Melee(LivingEntity victim, long time) {}
     private record Lane(Vec3 start, Vec3 end) {}
     private record Petals(List<Lane> lanes, Set<Integer> hit, long when, int next) {}
-    private record Barrage(long when, int strike) {}
+    private record Barrage(long when, int strike, PvPBalance.Cast budget) {}
     private record Purple(ServerPlayer owner, Vec3 center, Vec3 forward, long when, boolean maximum, boolean direct, CombatInteractions.Budget contact) {}
 
     private static final class State {
@@ -284,9 +284,8 @@ final class AnimeMagic {
                     || ClosedDomains.barrier(level, center, middle) != null
                     || ExpansionMagic.shielded(level, caster, center, target)) continue;
             double falloff = 1 - distance / radius;
-            float damage = purple.direct() ? Spell.HOLLOW_PURPLE.damage(caster, (float) (12 + 22 * falloff), target)
-                    : Spell.Tier.S.damage(BindingVow.power(caster, Spell.REVERSAL_RED,
-                        (float) ((purple.maximum() ? 30 : 22) + 46 * falloff)) * AccessoryRolls.techniqueDamageMultiplier(caster), target);
+            float raw=purple.direct()?(float)(12+22*falloff):(float)((purple.maximum()?30:22)+46*falloff);
+            float damage=Spell.HOLLOW_PURPLE.damage(caster,raw,target);
             if (target.hurtServer(level, AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, caster, center), damage)) {
                 if (purple.direct() && target instanceof Enemy) Spellbook.practice(caster, Spell.HOLLOW_PURPLE);
                 Vec3 direction = offset.multiply(1, 0, 1).normalize();
@@ -337,7 +336,7 @@ final class AnimeMagic {
         switch (spell) {
             case HAMON_OVERDRIVE -> {
                 State state = state(player);
-                punch(player, state, state.level.getGameTime(), 0);
+                punch(player, state, state.level.getGameTime(), 0, new PvPBalance.Cast(Spell.HAMON_OVERDRIVE));
             }
             case SPECIAL_BEAM_CANNON -> specialBeam(player);
             case SENBONZAKURA_KAGEYOSHI -> {
@@ -356,7 +355,7 @@ final class AnimeMagic {
         }
     }
 
-    private static void punch(ServerPlayer player, State state, long now, int strike) {
+    private static void punch(ServerPlayer player, State state, long now, int strike, PvPBalance.Cast budget) {
         Vec3 start = muzzle(player);
         Vec3 aim = player.getLookAngle();
         Vec3 end = AdvancedMagic.traceAttack(player, start, start.add(aim.scale(3.6)));
@@ -366,7 +365,7 @@ final class AnimeMagic {
             var victim = (LivingEntity) hit.getEntity();
             boolean undead = victim.is(EntityTypeTags.UNDEAD);
             float damage = Spell.HAMON_OVERDRIVE.damage(player, undead ? 15 : 7, victim) / Spell.HAMON_PUNCHES;
-            landed = victim.hurtServer(state.level, AdvancedMagic.damage(state.level, HAMON_DAMAGE, player, start), damage);
+            landed = budget.hit(state.level,victim,AdvancedMagic.damage(state.level,HAMON_DAMAGE,player,start),damage);
             if (landed && victim instanceof Enemy) Spellbook.practice(player, Spell.HAMON_OVERDRIVE);
             end = hit.getLocation();
         }
@@ -375,7 +374,7 @@ final class AnimeMagic {
         sound(player, end, landed ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.PLAYER_ATTACK_SWEEP,
                 .58f, 1.26f + .12f * (strike % 3));
         int next = strike + 1;
-        state.barrage = next < Spell.HAMON_PUNCHES ? new Barrage(now + Spell.HAMON_PUNCH_SPACING, next) : null;
+        state.barrage = next < Spell.HAMON_PUNCHES ? new Barrage(now + Spell.HAMON_PUNCH_SPACING, next, budget) : null;
     }
 
     private static void specialBeam(ServerPlayer player) {
@@ -573,7 +572,7 @@ final class AnimeMagic {
         if (state.petals != null && now >= state.petals.when()) sweep(player, state, now);
         if (state.barrage != null && now >= state.barrage.when()) {
             if (player.isPassenger() || player.isFallFlying()) state.barrage = null;
-            else punch(player, state, now, state.barrage.strike());
+            else punch(player, state, now, state.barrage.strike(), state.barrage.budget());
         }
         if (state.purple != null && !state.purple.direct() && now >= state.purple.when()) detonatePurple(player, state);
         if (state.purpleTerrain != null && !state.purpleTerrain.advance(player, state.purplePartner)) {

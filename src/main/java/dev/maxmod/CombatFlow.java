@@ -141,6 +141,7 @@ public final class CombatFlow {
         if(!clip.reaction().equals("air")&&!clip.reaction().equals("slam")&&!clip.reaction().equals("launcher"))AIR_CHAINS.remove(p);
         if(clip.lunge()>0&&valid(p,target))LUNGES.put(p,new Lunge(p.level(),target,clip.lunge(),2));
     }
+    /** Shared bounded reaction-chain scaling: ordinary PvP melee and techniques use this once. */
     static float damageScale(ServerPlayer p,LivingEntity target){
         var r=REACTIONS.get(target);if(r==null||r.level!=p.level()||!r.owner.equals(p.getUUID())||(!stunned(target)&&!suspended(target)))return 1;
         return Math.max(.50f,1-.12f*r.hits);

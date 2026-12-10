@@ -37,10 +37,7 @@ final class FireProgression {
 
     record Cast(boolean black, boolean awakened, float scale, float cost) {
         static final Cast NORMAL = new Cast(false, false, 1, 0);
-        float damageMultiplier() {
-            return awakened ? 1 + (float) (double) (black ? FireBalance.BLACK_FORM_DAMAGE.get()
-                    : FireBalance.NORMAL_FORM_DAMAGE.get()) : 1;
-        }
+        float damageMultiplier() { return 1; /* baseline power is shared */ }
     }
 
     private FireProgression() {}
@@ -240,9 +237,7 @@ final class FireProgression {
 
     static void defend(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || CurtainVeils.noMagic(player) || Fullbring.sealed(player)) return;
-        Spell form = form(player);
-        if (form != null) event.setAmount(event.getAmount() * (1 - (float) (double) (form == Spell.BLACK_INFERNAL_MANIFESTATION
-                ? FireBalance.BLACK_FORM_RESISTANCE.get() : FireBalance.NORMAL_FORM_RESISTANCE.get())));
+        // Shared form defense replaces the former awakening-wide resistance.
         if (!event.getSource().is(DamageTypeTags.IS_FIRE) || !Spellbook.passiveEnabled(player, Spell.FLAME_RESISTANCE)) return;
         int rank = Spell.FLAME_RESISTANCE.disciplineMasteryRank(Spellbook.masteryCredits(player, Spell.FLAME_RESISTANCE));
         if (rank >= 5) event.setCanceled(true);
@@ -290,6 +285,9 @@ AccessoryEffects.transformed(player, state.form);
         Spell form = state.form;
         state.form = null;
         state.binding = null;
+        // Both spell IDs share this awakening, including alternate casts.
+        MagicCasting.formEnded(player, Spell.INFERNAL_MANIFESTATION);
+        MagicCasting.formEnded(player, Spell.BLACK_INFERNAL_MANIFESTATION);
         MagicCasting.playPose(player, form, MagicNetwork.CastPhase.CANCEL);
         var at = player.position();
         MagicNetwork.effect(player, MagicNetwork.Effect.INFERNAL_BODY, at, at, 0);

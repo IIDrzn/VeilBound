@@ -876,9 +876,13 @@ public final class MagicClient {
         if (Minecraft.getInstance().gui.screen() instanceof MatrixStorageScreen screen) screen.receive(state);
     }
 
+    static MagicNetwork.BalanceFormStatus balanceForm=new MagicNetwork.BalanceFormStatus(-1,0,0);
+    public static void receive(MagicNetwork.BalanceFormStatus status){var game=Minecraft.getInstance();updateLevel(game);if(game.level!=null)balanceForm=status;}
     private static final Map<Integer,MagicNetwork.GumStatus> GUM_STATUS=new HashMap<>();
     public static void receive(MagicNetwork.GumStatus value){var game=Minecraft.getInstance();updateLevel(game);if(game.level!=null)GUM_STATUS.put(value.entityId(),value);}
     static int gumGear(int entity){var status=GUM_STATUS.get(entity);return status==null?1:Math.clamp(status.gear(),1,4);}
+    static int gumUnlocked(){var status=localGum();return status==null?1:Math.clamp(status.unlocked(),1,4);}
+    static int remainingCooldown(Spell spell){var level=Minecraft.getInstance().level;return level==null?0:(int)Math.clamp(READY_AT[spell.ordinal()]-level.getGameTime(),0,Integer.MAX_VALUE);}
     private static MagicNetwork.GumStatus localGum(){var p=Minecraft.getInstance().player;return p==null?null:GUM_STATUS.get(p.getId());}
     private record HeianFrame(float phase,long until){}
     private static final Map<Integer,HeianFrame> HEIAN=new HashMap<>();
@@ -886,7 +890,7 @@ public final class MagicClient {
     private static void updateLevel(Minecraft game) {
         if (game.level == currentLevel) return;
         revealedVow=null;
-        GUM_STATUS.clear();HEIAN.clear();
+        GUM_STATUS.clear();HEIAN.clear();balanceForm=new MagicNetwork.BalanceFormStatus(-1,0,0);
         if (game.level == null) {
             starter=new MagicNetwork.StarterStatus(-1,0,false);
             CurtainRenderer.clear();
@@ -1329,12 +1333,14 @@ public final class MagicClient {
 
     static int cooldown(Spell spell) {
         if (spell == Spell.INFERNAL_MANIFESTATION || spell == Spell.BLACK_INFERNAL_MANIFESTATION) return 3600;
-        int ticks = spell.cooldownAt(spell.recoveryRank(masteryUses(spell)));
+        var timing=dev.maxmod.FormBalance.timing(spell);
+        int ticks = timing==null?spell.cooldownAt(spell.recoveryRank(masteryUses(spell))):timing.recoveryTicks(spell.disciplineMasteryRank(masteryUses(spell)));
         return vowCooldown(spell, ticks);
     }
 
     private static int duration(Spell spell, int base) {
-        int ticks = spell == Spell.VOLLSTANDIG
+        var timing=dev.maxmod.FormBalance.timing(spell);
+        int ticks = timing!=null?timing.durationTicks(spell.disciplineMasteryRank(masteryUses(spell))):spell == Spell.VOLLSTANDIG
                 ? Math.round(base * (1f + .15f * (spell.disciplineMasteryRank(masteryUses(spell)) - 1)))
                 : dev.maxmod.KiProfiles.isForm(spell) ? dev.maxmod.KiProfiles.duration(spell.disciplineMasteryRank(masteryUses(spell)),base) : spell.durationAt(base, spell.masteryRank(masteryUses(spell)));
         var player = Minecraft.getInstance().player;
@@ -1830,7 +1836,7 @@ public final class MagicClient {
                 case B -> Spell.FLASH_STEP;
                 case A -> Spell.CERO;
                 case S -> Spell.SPIRIT_BALL;
-                case SS -> Spell.FINAL_EXPLOSION;
+                case SS, SSS -> Spell.FINAL_EXPLOSION;
             };
             return new ItemStack(BuiltInRegistries.ITEM.getValue(MaxMod.id(icon.id + "_spell")));
         }

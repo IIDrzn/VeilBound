@@ -38,6 +38,9 @@ final class SpellbookScreen extends MatrixScreen {
     private final FilterDropdown<String> dropdown = new FilterDropdown<>(value -> value == null
             ? Component.translatable("screen.maxmod.matrix.all").getString() : value);
     private String filter = lastFilter;
+    private dev.maxmod.CombatClassification.Delivery delivery = dev.maxmod.CombatClassification.Delivery.ALL;
+    private dev.maxmod.CombatClassification.Role role = dev.maxmod.CombatClassification.Role.ALL;
+    private Entry deliveryFilter, roleFilter;
     private Spell[] spells;
     private EditBox search;
     private String query = "";
@@ -48,6 +51,8 @@ final class SpellbookScreen extends MatrixScreen {
     private int left;
     private int top;
     private Spell selected;
+    private Spell previewForm;
+    private int previewStage;
     private boolean selectedAlternate;
     private Entry castMode;
     private Entry dodgeSlot;
@@ -64,7 +69,7 @@ final class SpellbookScreen extends MatrixScreen {
         category = switch (section) {
             case PASSIVES -> Spell.Category.PASSIVES;
             case FORMS -> Spell.Category.FORMS;
-            default -> lastCategory;
+            default -> lastCategory == Spell.Category.ULTIMATES ? Spell.Category.COMBAT : lastCategory;
         };
         if (section != MatrixNavigation.Section.TECHNIQUES) page = 0;
         filter = compactTechniques()?lastFilter:SECTION_FILTERS.get(category);
@@ -83,7 +88,7 @@ final class SpellbookScreen extends MatrixScreen {
         left = contentLeft();
         top = topFor(PANEL_HEIGHT);
         if (section == MatrixNavigation.Section.TECHNIQUES) {
-            search = field(left + 13, top + 6, 188, 15, Component.literal("Search techniques"));
+            search = field(left + 13, top + 6, 92, 15, Component.literal("Search techniques"));
             search.setHint(Component.literal("Search…"));
             search.setMaxLength(64);
             search.setValue(query);
@@ -93,6 +98,7 @@ final class SpellbookScreen extends MatrixScreen {
                 refreshRows();
             });
             addRenderableWidget(search);
+            addCombatFilters();
         }
         if(compactTechniques()) addDisciplineNavigation();
         for (int index = 0; index < rowCount(); index++) {
@@ -100,6 +106,7 @@ final class SpellbookScreen extends MatrixScreen {
             int y = top + 52 + rowStride() * index;
             rows[index] = addRenderableWidget(new Entry(rowLeft(), y, rowWidth(), rowHeight(), Component.empty(),
                     button -> {
+                        if(selected!=spellAt(row)){previewForm=null;previewStage=0;}
                         selected = spellAt(row);
                         selectedAlternate = false;
                         refreshRows();
@@ -183,6 +190,27 @@ final class SpellbookScreen extends MatrixScreen {
         refreshFlameProfile();
     }
 
+    private void addCombatFilters(){
+        deliveryFilter=addRenderableWidget(new Entry(left+108,top+6,48,15,Component.literal("Type: All"),ignored->{
+            var values=dev.maxmod.CombatClassification.Delivery.values();
+            delivery=values[(delivery.ordinal()+1)%values.length];page=0;selected=null;refreshRows();
+        }){
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float tick){
+                control(g,getX(),getY(),getWidth(),getHeight(),active,isHoveredOrFocused());
+                g.centeredText(font,font.plainSubstrByWidth(delivery==dev.maxmod.CombatClassification.Delivery.ALL?"Type: All":delivery.name(),getWidth()-4),getX()+getWidth()/2,getY()+4,PAPER);
+            }
+        });
+        roleFilter=addRenderableWidget(new Entry(left+158,top+6,44,15,Component.literal("Role: All"),ignored->{
+            var values=dev.maxmod.CombatClassification.Role.values();
+            role=values[(role.ordinal()+1)%values.length];page=0;selected=null;refreshRows();
+        }){
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float tick){
+                control(g,getX(),getY(),getWidth(),getHeight(),active,isHoveredOrFocused());
+                g.centeredText(font,font.plainSubstrByWidth(role==dev.maxmod.CombatClassification.Role.ALL?"Role: All":role.name(),getWidth()-4),getX()+getWidth()/2,getY()+4,PAPER);
+            }
+        });
+    }
+
     private void addDisciplineNavigation(){
         for(int i=0;i<DISCIPLINE_ROWS;i++){
             final int row=i;int y=top+52+i*12;
@@ -206,7 +234,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(!compactTechniques())return;
         var values=new java.util.ArrayList<String>();
         values.add("All schools");
-        values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,Spell.Category.COMBAT)||visibleIn(spell,Spell.Category.UTILITY)||visibleIn(spell,Spell.Category.TOGGLES)||visibleIn(spell,Spell.Category.ULTIMATES)||visibleIn(spell,Spell.Category.DODGE)||(dev.maxmod.PlayerClass.ENABLED&&visibleIn(spell,Spell.Category.CLASS)))
+        values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,Spell.Category.COMBAT)||visibleIn(spell,Spell.Category.UTILITY)||visibleIn(spell,Spell.Category.TOGGLES)||visibleIn(spell,Spell.Category.FORMS)||visibleIn(spell,Spell.Category.DODGE)||(dev.maxmod.PlayerClass.ENABLED&&visibleIn(spell,Spell.Category.CLASS)))
                 .map(spell->spell.school().label).distinct().sorted().toList());
         disciplineChoices=values;
         disciplineOffset=Math.clamp(disciplineOffset,0,Math.max(0,values.size()-DISCIPLINE_ROWS));
@@ -257,6 +285,11 @@ final class SpellbookScreen extends MatrixScreen {
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (dropdown.click(event.x(), event.y(), this::selectFilter)) return true;
+        if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                &&event.x()>=left+188&&event.x()<left+283&&event.y()>=top+52&&event.y()<top+75&&previewForm==selected){previewForm=null;previewStage=0;return true;}
+        if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_LEFT
+                &&event.x()>=left+188&&event.x()<left+283&&event.y()>=top+52&&event.y()<top+75
+                &&cycleFormPreview(selected))return true;
         int localY = (int) Math.floor(event.y() - top - 52);
         if (!dropdown.isOpen() && event.x() >= rowLeft() && event.x() < rowLeft()+rowWidth()
                 && localY >= 0 && localY < rowStride()*rowCount() && localY % rowStride()<rowHeight()) {
@@ -312,12 +345,22 @@ final class SpellbookScreen extends MatrixScreen {
         return spell == Spell.FIREBALL && !MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT);
     }
 
+    void openForms() {
+        category = Spell.Category.FORMS;
+        filter = null;
+        lastFilter = null;
+        page = 0;
+        selected = null;
+        dropdown.close();
+        refreshRows();
+    }
+
     private void addCategoryTabs() {
         int count = dev.maxmod.PlayerClass.ENABLED ? 6 : 5;
         int index = 0;
         for (Spell.Category tab : Spell.Category.values()) {
             if (!dev.maxmod.PlayerClass.ENABLED && tab == Spell.Category.CLASS) continue;
-            if (tab == Spell.Category.PASSIVES || tab == Spell.Category.FORMS) continue;
+            if (tab == Spell.Category.PASSIVES || tab == Spell.Category.ULTIMATES) continue;
             int stride = 270 / count;
             int tabWidth = stride - 1;
             int x = left + 13 + index++ * stride;
@@ -334,8 +377,7 @@ final class SpellbookScreen extends MatrixScreen {
                 protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
                     boolean current = category == tab;
                     control(g, x, y, tabWidth, 17, true, current || isHoveredOrFocused());
-                    String label = tab == Spell.Category.ULTIMATES && font.width(tab.label) > tabWidth - 3
-                            ? "Ultimate" : tab.label;
+                    String label = tab.label;
                     g.centeredText(font, label, x + tabWidth / 2, y + 5, current ? PAPER : 0xffbfb3c7);
                 }
             });
@@ -397,6 +439,19 @@ final class SpellbookScreen extends MatrixScreen {
     private void refreshRows() {
 
         spells = spellsFor(category, filter);
+        boolean combat=category==Spell.Category.COMBAT;
+        if(deliveryFilter!=null){
+            deliveryFilter.active=deliveryFilter.visible=combat;
+            deliveryFilter.setTooltip(Tooltip.create(Component.literal("Delivery: "+delivery.name()+" · Click to cycle")));
+        }
+        if(roleFilter!=null){
+            roleFilter.active=roleFilter.visible=combat;
+            roleFilter.setTooltip(Tooltip.create(Component.literal("Combat role: "+role.name()+" · Click to cycle")));
+        }
+        if(combat)spells=Arrays.stream(spells)
+                .filter(spell->delivery==dev.maxmod.CombatClassification.Delivery.ALL||dev.maxmod.CombatClassification.delivery(spell)==delivery)
+                .filter(spell->role==dev.maxmod.CombatClassification.Role.ALL||dev.maxmod.CombatClassification.role(spell)==role)
+                .toArray(Spell[]::new);
         refreshDisciplines();
         if (favoritesOnly) spells = Arrays.stream(spells)
                 .filter(spell -> MatrixTheme.get().favorites.contains(spell.id)).toArray(Spell[]::new);
@@ -631,11 +686,24 @@ final class SpellbookScreen extends MatrixScreen {
         StringBuilder text=new StringBuilder("\nRegistry cooldown: "+String.format(Locale.ROOT,"%.2fs",spell.cooldown/20d));
         text.append("\nMastery-only cooldown: ").append(String.format(Locale.ROOT,"%.2fs",spell.cooldownAt(spell.recoveryRank(uses))/20d));
         text.append("\nMastery credits: ").append(uses);
+        if(spell.meleeCoating())text.append(spell==Spell.EXPLOSIVE_TOUCH?"\nAlternate melee mode replaces the active coating.":"\nMelee coating · replaces other active coatings.");
+        if(spell.displayCategory()==Spell.Category.COMBAT)text.append("\nDelivery: ").append(dev.maxmod.CombatClassification.delivery(spell)).append(" · Role: ").append(dev.maxmod.CombatClassification.role(spell));
         for(var req:progress.requirements())text.append("\nRequires ").append(MagicClient.spellName(req.spell()).getString()).append(" · ").append(req.credits()).append(" credits");
         for(var req:progress.alternatives())text.append("\nAlternative: ").append(MagicClient.spellName(req.spell()).getString()).append(" · ").append(req.credits()).append(" credits");
         var alternate=AlternateCast.forSpell(spell);
         if(alternate!=null)text.append("\nAlternate: ").append(alternate.label).append(" · ").append(alternate.description);
         if(spell.chargeTicks()>0)text.append("\nRegistered maximum charge: ").append(spell.chargeTicks()/20d).append("s");
+        var form=formProfile(spell);
+        var timing=spell==Spell.GUM_GEARS?dev.maxmod.FormBalance.gearTiming(formStage(spell)):spell==Spell.SUSANO_FORM?dev.maxmod.FormBalance.susanooTiming(formStage(spell)):dev.maxmod.FormBalance.timing(spell);
+        if(timing!=null){int mastery=spell.disciplineMasteryRank(uses);text.append("\nForm duration: ").append(timing.durationTicks(mastery)/20d).append("s · Recovery: ").append(timing.recoveryTicks(mastery)/20d).append("s (before accessories/vows)");}
+        if(form!=null){
+            var stat=form.stats(formRank(spell,spell.disciplineMasteryRank(uses)));
+            String[] names={"Power","Defense","Mobility","Coverage","Efficiency"};
+            text.append("\n").append(form.label()).append(" · ").append(form.tier()).append(liveProfile(spell)!=null?" active profile":" preview profile");
+            if(previewCount(spell)>1)text.append("\nClick profile header to cycle; right-click to reset.");
+            for(int i=0;i<5;i++)text.append("\n").append(names[i]).append(": ").append(String.format(Locale.ROOT,"%.2f/5",stat.axis(i)));
+            text.append("\n").append(form.feature());
+        }
         return text.toString();
     }
 
@@ -651,12 +719,17 @@ final class SpellbookScreen extends MatrixScreen {
         int rank=spell.disciplineMasteryRank(uses);
         g.item(MagicClient.icon(spell),x+4,y+3);
         g.text(font,font.plainSubstrByWidth(MagicClient.spellName(spell).getString(),w-26),x+23,y+4,PAPER,false);
-        g.text(font,spell.tier.name()+" · "+font.plainSubstrByWidth(spell.school().label,w-38),x+23,y+14,MUTED,false);
+        var form=formProfile(spell);
+        g.text(font,(form==null?spell.tier:form.tier()).name()+" · "+font.plainSubstrByWidth(spell.school().label,w-38),x+23,y+14,MUTED,false);
+        if(form!=null){
+            if(previewCount(spell)>1||liveProfile(spell)!=null)g.text(font,font.plainSubstrByWidth(form.label()+(previewCount(spell)>1?" ▸":""),w-8),x+4,y+21,GOLD,false);
+            drawFormRadar(g,x,y,w,form,formRank(spell,rank));return;
+        }
         mastery(g,x+4,y+25,rank);
         g.text(font,"M"+rank,x+45,y+25,GOLD,false);
         String cd=spell.cooldown==0?"Special / toggle":String.format(Locale.ROOT,"Base CD %.1fs",spell.cooldown/20d);
         g.text(font,font.plainSubstrByWidth(cd,w-8),x+4,y+37,PAPER,false);
-        int remaining=MagicClient.cooldown(spell);
+        int remaining=MagicClient.remainingCooldown(spell);
         String timer=remaining>0?String.format(Locale.ROOT,"Ready in %.1fs",remaining/20d):"Ready";
         g.text(font,timer,x+4,y+47,MUTED,false);
         String detail=selectedAlternate&&AlternateCast.forSpell(spell)!=null?AlternateCast.forSpell(spell).description:MagicClient.spellDescription(spell);
@@ -667,6 +740,72 @@ final class SpellbookScreen extends MatrixScreen {
             g.text(font,part,x+4,y+58+line*10,MUTED,false);
             if(line<2)detail=detail.substring(Math.min(part.length(),detail.length())).stripLeading();
         }
+    }
+
+    private int previewCount(Spell spell){
+        if(spell==Spell.SUSANO_FORM)return Math.max(1,MagicClient.sharinganStatus.unlocked());
+        if(spell==Spell.GUM_GEARS)return Math.max(1,MagicClient.gumUnlocked()-1);
+        if(spell==Spell.PRIMORDIAL_TIDE)return 2;
+        return 1;
+    }
+    private int firstPreview(Spell spell){return spell==Spell.GUM_GEARS?2:1;}
+    private boolean cycleFormPreview(Spell spell){
+        int count=previewCount(spell);if(count<=1)return false;
+        int first=firstPreview(spell);
+        int stage=formStage(spell);
+        previewForm=spell;previewStage=first+(stage-first+1)%count;return true;
+    }
+    private Spell liveProfile(Spell spell){
+        if(previewForm==spell)return null;
+        int ordinal=MagicClient.balanceForm.spell();
+        if(ordinal<0||ordinal>=Spell.values().length)return null;
+        Spell active=Spell.values()[ordinal];
+        boolean fire=(spell==Spell.INFERNAL_MANIFESTATION||spell==Spell.BLACK_INFERNAL_MANIFESTATION)&&(active==Spell.INFERNAL_MANIFESTATION||active==Spell.BLACK_INFERNAL_MANIFESTATION);
+        return active==spell||fire?active:null;
+    }
+    private int formRank(Spell spell,int fallback){return liveProfile(spell)==null?fallback:Math.clamp(MagicClient.balanceForm.mastery(),1,5);}
+    private dev.maxmod.FormBalance.Profile formProfile(Spell spell){var live=liveProfile(spell);return dev.maxmod.FormBalance.profile(live==null?spell:live,formStage(spell));}
+    private int formStage(Spell spell){
+        if(liveProfile(spell)!=null)return MagicClient.balanceForm.stage();
+        int stage=1;
+        if(spell==Spell.SUSANO_FORM)stage=MagicClient.sharinganStatus.active()>0
+                ?MagicClient.sharinganStatus.active():Math.max(1,MagicClient.sharinganStatus.unlocked());
+        if(spell==Spell.GUM_GEARS){
+            var player=net.minecraft.client.Minecraft.getInstance().player;
+            stage=player==null?2:Math.max(2,MagicClient.gumGear(player.getId()));
+        }
+        if(previewForm==spell)stage=Math.clamp(previewStage,firstPreview(spell),firstPreview(spell)+previewCount(spell)-1);
+        return stage;
+    }
+    private void drawFormRadar(GuiGraphicsExtractor g,int x,int y,int w,dev.maxmod.FormBalance.Profile profile,int rank){
+        var stat=profile.stats(rank);
+        int cx=x+w/2,cy=y+60,radius=20;
+        int[][] point=new int[5][2];
+        for(int ring=1;ring<=5;ring++){
+            for(int i=0;i<5;i++){double a=i*Math.PI*2/5;point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*ring/5d);point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*ring/5d);}
+            for(int i=0;i<5;i++)radarLine(g,point[i][0],point[i][1],point[(i+1)%5][0],point[(i+1)%5][1],0xff564967);
+        }
+        String[] labels={"P","D","M","C","E"};
+        for(int i=0;i<5;i++){
+            double a=i*Math.PI*2/5;
+            int lx=cx+(int)Math.round(Math.sin(a)*27),ly=cy-(int)Math.round(Math.cos(a)*27)-3;
+            g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
+            point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*stat.axis(i)/5d);
+            point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*stat.axis(i)/5d);
+        }
+        int color=0xff000000|profile.tier().color;
+        // Scanline fill keeps the polygon legible without a custom render pipeline.
+        for(int py=cy-radius;py<=cy+radius;py++){
+            double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
+            for(int i=0;i<5;i++){int[] a=point[i],b=point[(i+1)%5];if((a[1]<=py&&b[1]>py)||(b[1]<=py&&a[1]>py)){double px=a[0]+(double)(py-a[1])*(b[0]-a[0])/(b[1]-a[1]);lo=Math.min(lo,px);hi=Math.max(hi,px);}}
+            if(lo<=hi)g.fill((int)Math.ceil(lo),py,(int)Math.floor(hi)+1,py+1,0x50000000|profile.tier().color);
+        }
+        for(int i=0;i<5;i++){int[] a=point[i],b=point[(i+1)%5];radarLine(g,a[0],a[1],b[0],b[1],color);g.fill(a[0]-1,a[1]-1,a[0]+2,a[1]+2,color);}
+        g.text(font,String.format(Locale.ROOT,"M%d · %.2f pts",rank,stat.total()),x+4,y+84,color,false);
+    }
+    private static void radarLine(GuiGraphicsExtractor g,int x0,int y0,int x1,int y1,int color){
+        int dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
+        while(true){g.fill(x0,y0,x0+1,y0+1,color);if(x0==x1&&y0==y1)break;int e=2*err;if(e>=dy){err+=dy;x0+=sx;}if(e<=dx){err+=dx;y0+=sy;}}
     }
 
     @Override

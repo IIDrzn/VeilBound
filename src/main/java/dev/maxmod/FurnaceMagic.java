@@ -102,8 +102,11 @@ final class FurnaceMagic {
         for (var victim : ElementalMagic.victims(player, center, radius)) {
             if (victim instanceof ServerPlayer && victim.getBoundingBox().getCenter().distanceToSqr(center) > (supreme?radius*radius:24*24)) continue;
             if (ExpansionMagic.shielded(level, player, center, victim)) continue;
-            if (ElementalMagic.hit(player, victim, Spell.FUGA, supreme?96:40, black, true, center))
+            if (ElementalMagic.hit(player, victim, Spell.FUGA, supreme?96:40, black, true, center, 1, supreme)) {
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, victim);
+                if (supreme && victim instanceof net.minecraft.world.entity.monster.Enemy && HeianSupreme.active(player))
+                    Spellbook.practice(player, Spell.HEIAN_ERA);
+            }
             Vec3 push = victim.position().subtract(center).normalize().scale(.9);
             victim.push(push.x, .31, push.z);
         }

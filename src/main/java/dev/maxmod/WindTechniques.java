@@ -41,6 +41,7 @@ public final class WindTechniques {
         float barrierScale = 1, vortexScale = 1;
         double barrierIntegrity;
         JetStream.Cast fistCast, vortexCast;
+        PvPBalance.Cast vortexBudget;
         Vec3 walkOrigin;
 
         State(ServerLevel level) { this.level = level; }
@@ -52,11 +53,12 @@ public final class WindTechniques {
         final long started;
         final JetStream.Cast profile;
         final Map<LivingEntity, Long> hitTicks;
+        final PvPBalance.Cast pvpBudget;
         boolean aftermath;
         int budget;
         double groundY;
 
-        Funnel(Spell spell, Vec3 origin, Vec3 forward, long started, int budget, JetStream.Cast profile, Map<LivingEntity, Long> hitTicks) {
+        Funnel(Spell spell, Vec3 origin, Vec3 forward, long started, int budget, JetStream.Cast profile, Map<LivingEntity, Long> hitTicks, PvPBalance.Cast pvpBudget) {
             this.spell = spell;
             this.origin = origin;
             this.groundY = origin.y;
@@ -65,6 +67,7 @@ public final class WindTechniques {
             this.budget = budget;
             this.profile = profile;
             this.hitTicks = hitTicks;
+            this.pvpBudget = pvpBudget;
         }
     }
 
@@ -90,6 +93,7 @@ public final class WindTechniques {
         boolean activated = switch (spell) {
             case AIR_GUST -> { gust(caster, profile); yield true; }
             case AIR_FIST -> {
+                MeleeCoatings.select(caster, Spell.AIR_FIST);
                 state.fist = true;
                 state.fistCast = profile;
                 fists(caster, true);
@@ -102,6 +106,7 @@ public final class WindTechniques {
                 state.vortex = target;
                 state.vortexScale = scale;
                 state.vortexCast = profile;
+                state.vortexBudget = new PvPBalance.Cast(spell);
                 state.vortexUntil = now + (target instanceof ServerPlayer ? 48 : 90 + rank * 12);
                 yield true;
             }
@@ -121,11 +126,12 @@ public final class WindTechniques {
                 }
                 Vec3 look = facing(caster);
                 Map<LivingEntity, Long> hitTicks = new IdentityHashMap<>();
+                PvPBalance.Cast pvpBudget = new PvPBalance.Cast(spell);
                 for (int i = 0; i < count; i++) {
                     float spread = Spellbook.rank(caster, spell) >= 2 && caster.isShiftKeyDown() ? .22f : .43f;
                     Vec3 direction = count == 1 ? look : look.yRot(count == 6 ? i * (float) Math.TAU / count : (i - 1) * spread);
                     state.funnels.add(new Funnel(spell, caster.position().add(direction), direction,
-                            now, count == 1 ? 90 : 35, profile, hitTicks));
+                            now, count == 1 ? 90 : 35, profile, hitTicks, pvpBudget));
                 }
                 yield true;
             }
@@ -249,7 +255,7 @@ public final class WindTechniques {
         }
     }
 
-    static void collapseAftermath(ServerPlayer caster, Vec3 center, float radius, JetStream.Cast profile) {
+    static void collapseAftermath(ServerPlayer caster, Vec3 center, float radius, JetStream.Cast profile, PvPBalance.Cast pvpBudget) {
         State state = ACTIVE.computeIfAbsent(caster, player -> new State(player.level()));
         int active = caster.level().players().stream().map(ACTIVE::get)
                 .filter(other -> other != null && other.level == caster.level())
@@ -260,7 +266,7 @@ public final class WindTechniques {
             double angle = i * Math.TAU / count;
             Vec3 direction = new Vec3(Math.cos(angle), 0, Math.sin(angle));
             Vec3 origin = center.add(direction.scale(radius * .65));
-            var funnel = new Funnel(Spell.TRI_TORNADO, origin, direction, state.level.getGameTime(), 0, profile, hitTicks);
+            var funnel = new Funnel(Spell.TRI_TORNADO, origin, direction, state.level.getGameTime(), 0, profile, hitTicks, pvpBudget);
             funnel.aftermath = true;
             state.funnels.add(funnel);
         }
@@ -316,14 +322,14 @@ public final class WindTechniques {
         if (now % 4 == 0) MagicNetwork.effect(state.level, MagicNetwork.Effect.WIND_HEAD, head,
                 head.add(0, .85, 0), target.getId(), -.73f * state.vortexScale);
         if (now % 12 == 0) {
-            windHit(caster, target, Spell.AIR_VORTEX, state.vortexCast.damage(target instanceof ServerPlayer ? 2 : 3), head);
+            windHit(caster, target, Spell.AIR_VORTEX, state.vortexCast.damage(target instanceof ServerPlayer ? 2 : 3), head, state.vortexBudget);
             if (state.vortexCast.awakened()) {
                 double radius = AccessoryRolls.radius(caster, 2 * state.vortexCast.size());
                 for (LivingEntity nearby : state.level.getEntitiesOfClass(LivingEntity.class, new AABB(head, head).inflate(radius),
                         victim -> victim != target && AdvancedMagic.canHit(caster, victim)
                                 && victim.getBoundingBox().getCenter().distanceToSqr(head) <= radius * radius
                                 && visible(caster, head, victim.getBoundingBox().getCenter()))) {
-                    windHit(caster, nearby, Spell.AIR_VORTEX, state.vortexCast.damage(nearby instanceof ServerPlayer ? 2 : 3), head);
+                    windHit(caster, nearby, Spell.AIR_VORTEX, state.vortexCast.damage(nearby instanceof ServerPlayer ? 2 : 3), head, state.vortexBudget);
                 }
             }
         }
@@ -343,7 +349,7 @@ public final class WindTechniques {
             return;
         }
         state.megaRelease = 0;
-        state.funnels.add(new Funnel(Spell.MEGA_TORNADO, origin, direction, now, 640, JetStream.sample(caster), new IdentityHashMap<>()));
+        state.funnels.add(new Funnel(Spell.MEGA_TORNADO, origin, direction, now, 640, JetStream.sample(caster), new IdentityHashMap<>(), new PvPBalance.Cast(Spell.MEGA_TORNADO)));
         JetStream.commitWind(caster, Spell.MEGA_TORNADO);
         state.level.playSound(null, BlockPos.containing(origin), net.minecraft.sounds.SoundEvents.BREEZE_WHIRL,
                 SoundSource.PLAYERS, 1.8f, .57f);
@@ -411,8 +417,8 @@ public final class WindTechniques {
             if (age % 12 == 0 && now - funnel.hitTicks.getOrDefault(victim, now - 12) >= 12) {
                 funnel.hitTicks.put(victim, now);
                 if (funnel.aftermath) ElementalMagic.hit(caster, victim, Spell.ATMOSPHERIC_COLLAPSE,
-                        funnel.profile.damage(4), false, false, base);
-                else windHit(caster, victim, funnel.spell, funnel.profile.damage(mega ? 10 : large ? 5 : 4), base);
+                        funnel.profile.damage(4), false, false, base, 1, false, funnel.pvpBudget);
+                else windHit(caster, victim, funnel.spell, funnel.profile.damage(mega ? 10 : large ? 5 : 4), base, funnel.pvpBudget);
             }
         }
         if (caster.mayBuild() && funnel.budget > 0) tearBlocks(caster, funnel, base, radius, age);
@@ -420,7 +426,10 @@ public final class WindTechniques {
     }
 
     static void windHit(ServerPlayer caster, LivingEntity target, Spell spell, float power, Vec3 at) {
-        if (ElementalMagic.hit(caster, target, spell, power, false, false, at)
+        windHit(caster,target,spell,power,at,null);
+    }
+    static void windHit(ServerPlayer caster, LivingEntity target, Spell spell, float power, Vec3 at, PvPBalance.Cast budget) {
+        if (ElementalMagic.hit(caster, target, spell, power, false, false, at, 1, false, budget)
                 && target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(caster, spell);
     }
 

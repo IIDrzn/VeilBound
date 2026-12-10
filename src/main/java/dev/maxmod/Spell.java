@@ -333,6 +333,8 @@ public enum Spell {
     public final String id;
     public final int color;
     public final Tier tier;
+    /** Acquisition-era tier retained for existing mastery thresholds. */
+    final Tier legacyTier;
     public final Category category;
     public final int cooldown;
     public final String description;
@@ -340,12 +342,10 @@ public enum Spell {
     Spell(String id, int color, Tier tier, Category category, int cooldown, String description) {
         this.id = id;
         this.color = color;
-        this.tier = tier;
+        this.legacyTier = tier;
+        this.tier = TechniqueBalance.tier(id, tier);
         this.category = category;
-        this.cooldown = switch (id) {
-            case "flash_step", "sonido", "bringer_light", "instant_transmission", "boogie_woogie" -> cooldown;
-            default -> cooldown == 0 ? 0 : Math.max(cooldown, tier.cooldownFloor);
-        };
+        this.cooldown = TechniqueBalance.cooldown(id, cooldown, this.tier.cooldownFloor);
         this.description = description;
     }
 
@@ -353,10 +353,10 @@ public enum Spell {
     public Category displayCategory() {
         return switch (this) {
             case KI_FLIGHT, DIVINE_ENERGY_SCYTHE -> Category.TOGGLES;
-            case THE_WORLD -> Category.ULTIMATES;
+            case THE_WORLD -> Category.COMBAT;
             case SPEED_DEMON -> Category.UTILITY;
             case FLASH_STEP, SONIDO, BRINGER_LIGHT, HIRENKYAKU, AEGIS_STEP -> Category.DODGE;
-            default -> category;
+            default -> category == Category.ULTIMATES ? Category.COMBAT : category;
         };
     }
 
@@ -514,6 +514,15 @@ public enum Spell {
         default -> false;
     };}
 
+    /** Mutually exclusive native-melee coatings; Explosive Touch only in armed alternate mode. */
+    public boolean meleeCoating() {
+        return switch (this) {
+            case DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, INCREASE_GRAVITY,
+                 REVERSE_GRAVITY, ULTIMATE_PLANETARY_BALL, EXPLOSIVE_TOUCH -> true;
+            default -> false;
+        };
+    }
+
     public boolean passive() { return category == Category.PASSIVES; }
 
     public boolean toggleablePassive() { return passive() && this != DIVINE_KI && this != STATIC_CHARGE && this != GEOLOGICAL_AFFINITY && this != STONE_SKIN && this != MINERAL_AFFINITY && this != BLACK_FLAME_ATTUNEMENT && this != WIND_MOMENTUM && this != AERODYNAMIC && this != FEATHER_BODY && this != JET_STREAM && this != TEMPEST_SOVEREIGN && this != ATMOSPHERIC_COLLAPSE && this != WATER_VAPOR && this != STEAM_ENGINE; }
@@ -528,11 +537,12 @@ public enum Spell {
         B(75, 1.10f, 5, 0xa1aefe),
         A(130, 1.20f, 6, 0xd7a1f6),
         S(240, 1.30f, 8, 0xffbe60),
-        SS(0, 1.50f, 12, 0xff6389);
+        SS(0, 1.50f, 12, 0xff86bd),
+        SSS(0, 1.75f, 18, 0xe62b47);
 
         private final int cooldownFloor;
-        private final float power;
-        private final float pvpLimit;
+        final float power;
+        final float pvpLimit;
         public final int color;
 
         Tier(int cooldownFloor, float power, float pvpLimit, int color) {
@@ -549,7 +559,11 @@ public enum Spell {
     }
 
     float damage(float base, net.minecraft.world.entity.Entity target) {
-        float damage = tier.damage(base, target);
+        return damageForTier(base, target, tier);
+    }
+
+    private float damageForTier(float base, net.minecraft.world.entity.Entity target, Tier effective) {
+        float damage = PvPBalance.damage(this, effective, base, target);
         return target instanceof StormGuardian && element() == Element.LIGHTNING
                 ? damage * (1 - LightningBalance.GUARDIAN_RESISTANCE.get().floatValue()) : damage;
     }
@@ -561,15 +575,35 @@ float damage(
         net.minecraft.world.entity.Entity target
 ) {
 
+    return damage(caster, base, target, this == CLEAVE || this == DISMANTLE ? HeianSupreme.active(caster) : false);
+}
+
+    float damage(net.minecraft.server.level.ServerPlayer caster, float base, net.minecraft.world.entity.Entity target, boolean supreme) {
+        Tier effective=supreme&&TechniqueBalance.supremeVariant(this)?Tier.SSS:tier;
+        if(this==SUSANO_FORM){
+            var profile=FormBalance.profile(this,EyeMagic.activeStage(caster));
+            if(profile!=null)effective=profile.tier();
+        }
+        return damageAtTier(caster,base,target,effective,true);
+    }
+    /** Additive native melee effects share the native attack's reaction scaling later in the event. */
+    float meleeBonus(net.minecraft.server.level.ServerPlayer caster,float base,net.minecraft.world.entity.Entity target,boolean supreme){
+        return damageAtTier(caster,base,target,supreme&&TechniqueBalance.supremeVariant(this)?Tier.SSS:tier,false);
+    }
+    private float damageAtTier(net.minecraft.server.level.ServerPlayer caster,float base,net.minecraft.world.entity.Entity target,Tier effective,boolean reaction){
     float power = BindingVow.power(caster, this, base, target)
-            * SoulReaperShikai.abilityPower(caster, this);
+            * FormRuntime.techniquePower(caster, this, target);
 
     if (category != Category.CLASS) {
         power *= AccessoryRolls.techniqueDamageMultiplier(caster) * AccessoryEffects.techniquePower(caster, this, target) * KiProfiles.damage(caster, this);
         if (Spellbook.passiveEnabled(caster, SPIRITUAL_POTENTIAL)) power *= 1.10f;
     }
 
-    return damage(power, target);
+    float amount=damageForTier(power, target, effective);
+    // Apply the existing bounded reaction-chain scale once, after PvP limits.
+    if(reaction&&target instanceof net.minecraft.world.entity.player.Player rival)
+        amount*=CombatFlow.damageScale(caster,rival);
+    return amount;
 }
 
 
@@ -580,14 +614,15 @@ float damage(
     }
 
     public int masteryGoal() {
+        if (this == HEIAN_ERA) return 30;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m4();
         if (usesStandardDisciplineRanks()) return 120;
-        return switch (tier) {
+        return switch (legacyTier) {
             case D, C -> 1800;
             case B, A -> 1200;
             case S -> 540;
-            case SS -> this == MUGETSU ? 65 : 240;
+            case SS, SSS -> this == MUGETSU ? 65 : 240;
         };
     }
 
@@ -598,6 +633,7 @@ float damage(
     }
 
     public int perfectedGoal() {
+        if (this == HEIAN_ERA) return 50;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m5();
         if (usesStandardDisciplineRanks()) return 250;
@@ -613,11 +649,13 @@ float damage(
     }
 
     private int practicedGoal() {
+        if (this == HEIAN_ERA) return 5;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m2();
         return usesStandardDisciplineRanks() ? 15 : masteryGoal() / 6;
     }
     private int expertGoal() {
+        if (this == HEIAN_ERA) return 15;
         var milestones = configuredMilestones();
         if (milestones != null) return milestones.m3();
         return usesStandardDisciplineRanks() ? 50 : masteryGoal() / 2;
@@ -713,6 +751,7 @@ float damage(
     }
 
     public boolean hasScroll() {
+        if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
         return this != LEGACY_REMOVED_TECHNIQUE && this != HOLLOW_REBIRTH && this != CLEAVE && this != DISMANTLE && this != FUGA && this != BLOOD_SUCK && this != BLOOD_REGENERATION

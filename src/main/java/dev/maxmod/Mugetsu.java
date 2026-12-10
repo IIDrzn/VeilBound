@@ -78,7 +78,7 @@ final class Mugetsu {
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(9),
                 entity -> AdvancedMagic.canHit(player, entity))) {
             if (wave.contains(target.getBoundingBox().getCenter(), Math.min(2, target.getBbWidth() * 0.5), false)
-                    && target.hurtServer(level, damage, Spell.MUGETSU.damage(96 * multiplier, target))) {
+                    && target.hurtServer(level, damage, Spell.MUGETSU.damage(player,96 * multiplier, target))) {
                 landed = true;
                 target.push(forward.x * 0.85, 0.27, forward.z * 0.85);
                 target.hurtMarked = true;

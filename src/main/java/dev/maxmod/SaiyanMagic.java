@@ -62,9 +62,7 @@ final class SaiyanMagic {
         int duration = Spellbook.duration(player, Spell.SUPER_SAIYAN, Spell.SAIYAN_DURATION);
         FORMS.put(player, new Form(level, level.getGameTime() + duration));
         AccessoryEffects.transformed(player, Spell.SUPER_SAIYAN);
-        setBoost(player, Attributes.MOVEMENT_SPEED, .30);
-        setBoost(player, Attributes.ATTACK_DAMAGE, .25);
-        setBoost(player, Attributes.ATTACK_SPEED, .05);
+        FormRuntime.tick(player);
         aura(player);
         level.sendParticles(GOLD, player.getX(), player.getY() + .95, player.getZ(), 24, .74, .80, .74, .095);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1, .68f);

@@ -304,12 +304,7 @@ final class Fullbring {
         State state = state(player);
         state.mantleUntil = state.level.getGameTime() + Spellbook.duration(player, Spell.FULLBRING_MANTLE, Spell.FULLBRING_DURATION);
         AccessoryEffects.transformed(player, Spell.FULLBRING_MANTLE);
-        player.getAttribute(Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(
-                new AttributeModifier(MANTLE, .10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        player.getAttribute(Attributes.ATTACK_DAMAGE).addOrUpdateTransientModifier(
-                new AttributeModifier(MANTLE, .12, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        player.getAttribute(Attributes.ARMOR).addOrUpdateTransientModifier(
-                new AttributeModifier(MANTLE, 2, AttributeModifier.Operation.ADD_VALUE));
+        FormRuntime.tick(player);
         armor(player);
         sound(player, player.position(), SoundEvents.BEACON_POWER_SELECT, 1.18f);
     }

@@ -31,7 +31,7 @@ public final class TimeTechniques {
     private static final Map<LivingEntity, ServerLevel> BOOSTED = new WeakHashMap<>();
     private static final int RANGE = 8;
 
-    private record Mark(ServerPlayer caster, ServerLevel level, long starts, long ends) {}
+    private record Mark(ServerPlayer caster, ServerLevel level, long starts, long ends, PvPBalance.Cast budget) {}
     private record Zone(ServerPlayer caster, Vec3 center, long ends) {}
 
     private TimeTechniques() {}
@@ -49,12 +49,12 @@ public final class TimeTechniques {
         if (target == null) return false;
         if (spell == Spell.TIME_SLOW) {
             int duration = target instanceof ServerPlayer ? 40 : Spellbook.duration(player, spell, 85);
-            SLOW.put(target, new Mark(player, player.level(), now, now + duration));
+            SLOW.put(target, new Mark(player, player.level(), now, now + duration, null));
             if (target instanceof ServerPlayer) modifier(target, SLOW_MODIFIER, -.95, true);
             target.setDeltaMovement(target.getDeltaMovement().scale(.05));
             target.hurtMarked = true;
             if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, spell);
-        } else AGING.put(target, new Mark(player, player.level(), now, now + 100));
+        } else AGING.put(target, new Mark(player, player.level(), now, now + 100, new PvPBalance.Cast(spell)));
         cue(player, target.position(), target.position().add(0, target.getBbHeight(), 0), spell == Spell.TIME_SLOW ? -1 : -2);
         return true;
     }
@@ -116,7 +116,7 @@ public final class TimeTechniques {
             AccessoryEffects.protectedEffect(target, new MobEffectInstance(MobEffects.WEAKNESS, 16, age < 50 ? 0 : 1));
             if (age >= 20 && age % 20 == 0
                     && ElementalMagic.hit(mark.caster, target, Spell.ACCELERATED_AGING, target instanceof ServerPlayer ? 2 : 4,
-                            false, false, target.position())
+                            false, false, target.position(), 1, false, mark.budget())
                     && target instanceof net.minecraft.world.entity.monster.Enemy)
                 Spellbook.practice(mark.caster, Spell.ACCELERATED_AGING);
             cue(mark.caster, target.position(), target.position().add(0, 1, 0), -2);

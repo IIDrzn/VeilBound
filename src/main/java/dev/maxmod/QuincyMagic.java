@@ -382,7 +382,7 @@ final class QuincyMagic {
         }
         float recorded = state.damageTaken;
         float value = Math.min(rival instanceof ServerPlayer ? 5 : 12,
-                BindingVow.power(player, Spell.ANTITHESIS, recorded * (state.ascendedMark ? .85f : .65f)));
+                Spell.ANTITHESIS.damage(player, recorded * (state.ascendedMark ? .85f : .65f), rival));
         int protection = rival.invulnerableTime;
         float previousHealth = rival.getHealth();
         boolean landed;
@@ -553,8 +553,13 @@ final class QuincyMagic {
     }
 
     static boolean damage(ServerPlayer player, Spell spell, LivingEntity target, float strength, Vec3 origin) {
-        return AdvancedMagic.canHit(player, target) && target.hurtServer(player.level(),
-                AdvancedMagic.damage(player.level(), HuecoMagic.CERO_DAMAGE, player, origin), spell.damage(player, strength, target));
+        return damage(player,spell,target,strength,origin,null);
+    }
+    static boolean damage(ServerPlayer player,Spell spell,LivingEntity target,float strength,Vec3 origin,PvPBalance.Cast budget){
+        if(!AdvancedMagic.canHit(player,target))return false;
+        var source=AdvancedMagic.damage(player.level(),HuecoMagic.CERO_DAMAGE,player,origin);
+        float amount=spell.damage(player,strength,target);
+        return budget==null?target.hurtServer(player.level(),source,amount):budget.hit(player.level(),target,source,amount);
     }
 
     static void tell(ServerPlayer player, String key, Object... args) {

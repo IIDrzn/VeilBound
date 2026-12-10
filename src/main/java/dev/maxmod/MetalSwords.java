@@ -25,6 +25,7 @@ final class MetalSwords {
         final ServerLevel level;
         final int rank;
         final Map<UUID, Long> hits = new HashMap<>();
+        final PvPBalance.Cast pvpBudget=new PvPBalance.Cast(SPELL);
         final ArrayList<Vec3> blades = new ArrayList<>();
         Mode mode = Mode.GATHER;
         long start;
@@ -151,7 +152,7 @@ final class MetalSwords {
     private static void hit(ServerPlayer player, Group group, LivingEntity victim, Vec3 from) {
         long now = group.level.getGameTime();
         if (now - group.hits.getOrDefault(victim.getUUID(), now - 12) < 12) return;
-        if (ElementalMagic.hit(player, victim, SPELL, EarthBalance.SWORD_DAMAGE.get().floatValue(), false, false, from)) {
+        if (ElementalMagic.hit(player, victim, SPELL, EarthBalance.SWORD_DAMAGE.get().floatValue(), false, false, from, 1, false, group.pvpBudget)) {
             group.hits.put(victim.getUUID(), now);
             if (victim instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, SPELL);
         }

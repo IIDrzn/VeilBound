@@ -67,8 +67,11 @@ final class ExplosiveTouch {
         else item.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
     }
 
+    static void disarmMelee(ServerPlayer player) { ARMED.remove(player); }
+
     static boolean mark(ServerPlayer player, boolean alternate) {
         if (alternate) {
+            MeleeCoatings.select(player, Spell.EXPLOSIVE_TOUCH);
             ARMED.put(player, new Arm(player.level(), player.level().getGameTime() + 120));
             tell(player, "armed");
             return true;

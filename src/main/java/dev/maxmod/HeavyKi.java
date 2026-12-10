@@ -38,6 +38,7 @@ final class HeavyKi {
         final double radius;
         final float power;
         final CombatInteractions.Budget contact;
+        PvPBalance.Cast pvpBudget;
         final Set<Integer> hit = new HashSet<>();
         Vec3 pos;
         int life;
@@ -51,6 +52,7 @@ final class HeavyKi {
             this.radius = AccessoryRolls.radius(caster, radius);
             this.power = power;
             this.contact = CombatInteractions.budget(caster, spell, power);
+            this.pvpBudget = new PvPBalance.Cast(spell);
             this.life = AccessoryRolls.projectileLife(caster, life);
         }
     }
@@ -61,9 +63,13 @@ final class HeavyKi {
         var profile = HollowProgression.profile(player);
         int spread = profile == HollowProgression.Profile.ORDINARY ? 0 : 1;
         int damage = (int) Math.round(12 * profile.modifier(HollowBalance.Stat.BALA_DAMAGE) / (2 * spread + 1));
-        for (int index = -spread; index <= spread; index++)
-            add(player, new Shot(player, Spell.BALA, start, aim.yRot(index * .10f).scale(2),
-                    .23, 6, damage));
+        PvPBalance.Cast budget = new PvPBalance.Cast(Spell.BALA);
+        for (int index = -spread; index <= spread; index++) {
+            // Shot constructor takes power before life. Use a fixed 12-tick base flight lifetime.
+            Shot shot = new Shot(player, Spell.BALA, start, aim.yRot(index * .10f).scale(2), .23, damage, 12);
+            shot.pvpBudget = budget;
+            add(player, shot);
+        }
         player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, .65f, 1.72f);
     }
 
@@ -119,7 +125,7 @@ final class HeavyKi {
                 return;
             }
             Vec3 desired=start.add(look.scale(fullPower?34+15*progress:24));
-            double width=(fullPower?1.20+3.3*progress:.39)*KiProfiles.size(player);
+            double width=AccessoryRolls.radius(player,fullPower?1.20+3.3*progress:.39);
             float power=fullPower?18+38*progress:11;
             CombatClashes.beam(player,spell,start,desired,width,power,true,()->{
                 Vec3 end=FracturedTerrain.beam(player,start,desired,fullPower?14+(int)(progress*21):4).end();
@@ -166,7 +172,7 @@ final class HeavyKi {
         Vec3 start = player.getEyePosition().add(0, -.28, 0);
         Vec3 tip=start.add(player.getLookAngle().scale(30));
         int reserved=Math.max(0,Math.min(3,budget));
-        double width=(1.65+3.45*scale)*KiProfiles.size(player);
+        double width=AccessoryRolls.radius(player,1.65+3.45*scale);
         float power=10+18*scale;
         if(CombatClashes.busy(player))return 0;
         CombatClashes.beam(player,Spell.KAMEHAMEHA,start,tip,width,power,true,()->{
@@ -287,7 +293,7 @@ final class HeavyKi {
                     (float) shot.radius);
             if (hit != null) {
                 var target = hit.getEntity();
-                if (target instanceof LivingEntity living && target.hurtServer(level,
+                if (target instanceof LivingEntity living && shot.pvpBudget.hit(level, living,
                         AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, shot.pos),
                         Spell.BALA.damage(player, shot.power, target))) HollowProgression.landed(player, Spell.BALA, living);
                 return false;

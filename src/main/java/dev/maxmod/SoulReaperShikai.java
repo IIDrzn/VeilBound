@@ -79,9 +79,7 @@ final class SoulReaperShikai {
         var level = player.level();
         BANKAI.put(player, new Bankai(level, player.getMainHandItem(), level.getGameTime() + Spellbook.duration(player, Spell.BANKAI, 900)));
         AccessoryEffects.transformed(player, Spell.BANKAI);
-        var speed = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
-        if (speed != null) speed.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                SPEED, .30, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        FormRuntime.tick(player);
         AsauchiItem.applyManifestation(player, player.getMainHandItem());
         Vec3 at = player.position();
         MagicNetwork.effect(player, MagicNetwork.Effect.BANKAI_RELEASE, at, at.add(0, 2, 0));
@@ -96,18 +94,18 @@ final class SoulReaperShikai {
         if (speed != null) speed.removeModifier(SPEED);
         AsauchiItem.applyManifestation(player, form.blade());
         MagicCasting.clearBankaiStep(player);
+        MagicCasting.formEnded(player, Spell.BANKAI);
         return true;
     }
 
     static void melee(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
-        if (event.getEntity() instanceof ServerPlayer defender && Dangai.active(defender))
-            event.setNewDamage(event.getNewDamage() * .60f);
+        // FormRuntime supplies baseline form defense.
         var source = event.getSource();
         if (!(source.getDirectEntity() instanceof ServerPlayer player)
                 || !source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) return;
         boolean dangai = Dangai.active(player);
         if (!dangai && !bankai(player)) return;
-        event.setNewDamage(event.getNewDamage() * (dangai ? 2f : 1.25f));
+        // The shared melee attribute supplies baseline form power.
         Vec3 at = player.getEyePosition().add(0, -.48, 0);
         MagicNetwork.effect(player, MagicNetwork.Effect.GETSUGA_ARC, at, event.getEntity().getBoundingBox().getCenter(),
                 dangai ? -4.52f : -.55f);

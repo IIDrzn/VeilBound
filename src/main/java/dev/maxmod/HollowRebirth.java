@@ -24,12 +24,7 @@ public final class HollowRebirth {
     static final int CERO_WINDUP = 80;
     static final int CERO_RECOVERY = 400;
     private static final Map<ServerPlayer, Form> FORMS = new WeakHashMap<>();
-    private static final List<Boost> BOOSTS = List.of(
-            new Boost(Attributes.ATTACK_DAMAGE, .45),
-            new Boost(Attributes.MOVEMENT_SPEED, .30),
-            new Boost(Attributes.ATTACK_SPEED, .25),
-            new Boost(Attributes.KNOCKBACK_RESISTANCE, .50),
-            new Boost(Attributes.ARMOR, 8));
+    private static final List<Boost> BOOSTS = List.of(new Boost(Attributes.KNOCKBACK_RESISTANCE, .50));
 
     private HollowRebirth() {}
 
@@ -39,23 +34,25 @@ public final class HollowRebirth {
         final long start;
         final Vec3 anchor;
         final boolean rehearsal;
+        final int duration;
         boolean risen;
         long ceroReady;
         long ceroRelease;
         int swings;
         long swingAt = Long.MIN_VALUE;
 
-        Form(ServerLevel level, long start, Vec3 anchor, boolean rehearsal) {
+        Form(ServerLevel level, long start, Vec3 anchor, boolean rehearsal,int duration) {
             this.level = level;
             this.start = start;
             this.anchor = anchor;
             this.rehearsal = rehearsal;
+            this.duration=duration;
         }
     }
 
     static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()
-                || !HollowMagic.active(player) || Fullbring.sealed(player) || active(player)
+                || !HollowMagic.active(player) || Fullbring.sealed(player) || active(player) || FormRecovery.remaining(player,Spell.HOLLOW_REBIRTH)>0
                 || event.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) return;
         boolean awakened = Spellbook.rebirthAwakened(player);
         if (!awakened && !player.level().dimension().equals(HuecoTravel.LEVEL)) return;
@@ -98,7 +95,9 @@ public final class HollowRebirth {
         player.hurtMarked = true;
         player.fallDistance = 0;
         var level = player.level();
-        Form form = new Form(level, level.getGameTime(), player.position(), rehearsal);
+        int duration=rehearsal?FORM_TICKS:Spellbook.duration(player,Spell.HOLLOW_REBIRTH,FORM_TICKS);
+        Form form = new Form(level, level.getGameTime(), player.position(), rehearsal,duration);
+        if(!rehearsal)FormRecovery.write(player,Spell.HOLLOW_REBIRTH,ENTRY_TICKS+duration+Spellbook.cooldown(player,Spell.HOLLOW_REBIRTH));
         FORMS.put(player, form);
         MagicNetwork.effect(player, MagicNetwork.Effect.REBIRTH_RITUAL, form.anchor, form.anchor.add(0, 4, 0));
         level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.4f, .62f);
@@ -116,7 +115,7 @@ public final class HollowRebirth {
         long age = form.level.getGameTime() - form.start;
         if (player.level() != form.level || !player.isAlive() || player.isSpectator()
                 || form.rehearsal && !player.isCreative() || Fullbring.sealed(player)
-                || age >= ENTRY_TICKS + FORM_TICKS) {
+                || age >= ENTRY_TICKS + form.duration) {
             end(player);
             return;
         }
@@ -228,8 +227,11 @@ public final class HollowRebirth {
                     || ExpansionMagic.shielded(level, player, start, target)
                     || !player.hasLineOfSight(target)) continue;
             struck.add(target.getId());
-            target.hurtServer(level, AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, start),
-                    target instanceof ServerPlayer ? pvp : damage);
+            if(target.hurtServer(level, AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, start),
+                    Math.min(target instanceof ServerPlayer?pvp:Float.MAX_VALUE,Spell.HOLLOW_REBIRTH.damage(player,damage,target)))&&target instanceof net.minecraft.world.entity.monster.Enemy){
+                Form form=FORMS.get(player);
+                if(form!=null&&!form.rehearsal)Spellbook.practice(player,Spell.HOLLOW_REBIRTH);
+            }
         }
     }
 
@@ -253,6 +255,7 @@ public final class HollowRebirth {
         Form form = FORMS.remove(player);
         if (form == null) return;
         MagicCasting.clearSonidoReserve(player);
+        if(!form.rehearsal)MagicCasting.formEnded(player,Spell.HOLLOW_REBIRTH);
         for (Boost boost : BOOSTS) {
             var attribute = player.getAttribute(boost.attribute);
             if (attribute != null) attribute.removeModifier(MaxMod.id("hollow_rebirth"));
@@ -272,7 +275,7 @@ public final class HollowRebirth {
     }
 
     private static void sendForm(Form form, ServerPlayer subject, ServerPlayer watcher) {
-        var packet = new MagicNetwork.Rebirth(subject.getId(), form.start + ENTRY_TICKS, form.start + ENTRY_TICKS + FORM_TICKS);
+        var packet = new MagicNetwork.Rebirth(subject.getId(), form.start + ENTRY_TICKS, form.start + ENTRY_TICKS + form.duration);
         if (watcher == null) PacketDistributor.sendToPlayersTrackingEntityAndSelf(subject, packet);
         else PacketDistributor.sendToPlayer(watcher, packet);
     }

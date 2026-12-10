@@ -91,12 +91,23 @@ final class GravityMagic {
         return false;
     }
 
+    static void dismissCoatingExcept(ServerPlayer player, Spell next) {
+        var state = STATES.get(player);
+        if (state == null) return;
+        if (next != Spell.INCREASE_GRAVITY) state.heavy = false;
+        if (state.armed != null && state.armed != next) {
+            state.armed = null;
+            state.armedUntil = 0;
+        }
+    }
+
     static boolean cast(ServerPlayer player, Spell spell) {
         State state = state(player);
         long now = state.level.getGameTime();
         return switch (spell) {
             case REVERSE_GRAVITY, ULTIMATE_PLANETARY_BALL -> {
                 if (spell == Spell.ULTIMATE_PLANETARY_BALL && state.planet != null) yield false;
+                MeleeCoatings.select(player, spell);
                 state.armed = spell;
                 state.armedUntil = now + 130;
                 ElementalMagic.fx(player, MagicNetwork.Effect.GRAVITY_HALO, player.position(),
@@ -104,6 +115,7 @@ final class GravityMagic {
                 yield true;
             }
             case INCREASE_GRAVITY -> {
+                MeleeCoatings.select(player, spell);
                 state.heavy = true;
                 yield true;
             }

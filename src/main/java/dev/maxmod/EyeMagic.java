@@ -90,6 +90,7 @@ final class EyeMagic {
     private EyeMagic() {}
 
     static boolean manifested(ServerPlayer p){var state=STATES.get(p);return state!=null&&state.form>p.level().getGameTime();}
+    static int activeStage(ServerPlayer p){var state=STATES.get(p);return state!=null&&state.level==p.level()&&state.form>p.level().getGameTime()?state.stage:0;}
     static boolean learned(ServerPlayer player) { return ExtrasData.get(player).getBooleanOr("sharingan", false); }
 
     static boolean implant(ServerPlayer player) {
@@ -315,7 +316,7 @@ final class EyeMagic {
                 if(state.slamAt!=0){tell(player,"Finish the current Susanoo attack first.");return true;}
                 if(state.stage<unlocked(player)){
                     if(state.stage==4 && !canManifestPerfect(player,state)){tell(player,"Perfect Susanoo cannot manifest in the current state.");return true;}
-                    state.stage++;applyStage(player,state);guardianStatus(player,0);
+                    state.stage++;reserveGuardian(player,state);applyStage(player,state);guardianStatus(player,0);
                     PacketDistributor.sendToPlayer(player,new MagicNetwork.PhaseStatus(state.phased,state.stage>=2));
                     sync(player);tell(player,"Susanoo Stage "+state.stage+" manifested.");
                 }else tell(player,"No further Susanoo evolution unlocked.");
@@ -357,7 +358,8 @@ final class EyeMagic {
                 Fullbring.endMantle(player);
                 QuincyMagic.endForm(player);
                 state.stage=1;
-                state.form = now + Spellbook.duration(player, spell, 600);
+                state.form = now + AccessoryRolls.extend(player,AccessoryRolls.Stat.TRANSFORMATION_DURATION,FormBalance.susanooTiming(1).durationTicks(guardianMastery(player)));
+                reserveGuardian(player,state);
                 applyStage(player,state);
                 AccessoryEffects.transformed(player,spell);
                 guardianStatus(player, 0);
@@ -661,12 +663,13 @@ final class EyeMagic {
             event.setCanceled(true);
         } else if (state.form > player.level().getGameTime()) {
             if(event.isCanceled()||event.getAmount()<=0)return;
-            double reduction=SharinganBalance.defense(state.stage);
+            // Baseline defense comes from FormRuntime; high stages retain frontal guardian protection.
+            double reduction=0;
             if(state.stage>=4&&event.getSource().getEntity()!=null){
                 Vec3 delta=event.getSource().getEntity().position().subtract(player.position());
-                if(delta.lengthSqr()>.01&&delta.normalize().dot(Vec3.directionFromRotation(0,player.getYRot()))<.25)reduction=SharinganBalance.defense(3);
+                if(delta.lengthSqr()>.01&&delta.normalize().dot(Vec3.directionFromRotation(0,player.getYRot()))>=.25)reduction=state.stage==5?.12:.08;
             }
-            event.setAmount(event.getAmount()*(1-(float)reduction));
+            if(reduction>0)event.setAmount(event.getAmount()*(1-(float)reduction));
             if(event.getSource().getEntity() instanceof net.minecraft.world.entity.monster.Enemy)Spellbook.practice(player,Spell.SUSANO_FORM);
             MagicNetwork.effect(player,MagicNetwork.Effect.SUSANOO_SLAM,player.position().add(0,.5,0),player.position().add(0,1.5,0),FormColors.get(player,Spell.SUSANO_FORM));
         }
@@ -690,9 +693,13 @@ final class EyeMagic {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.PhaseStatus(false, state.stage>=2 && state.form > player.level().getGameTime()));
     }
 
+    private static int guardianMastery(ServerPlayer player){return Spell.SUSANO_FORM.disciplineMasteryRank(Spellbook.masteryCredits(player,Spell.SUSANO_FORM));}
+    private static int guardianRecovery(ServerPlayer player,int stage){return BindingVow.formRecovery(player,FormBalance.susanooTiming(stage).recoveryTicks(guardianMastery(player)));}
+    private static void reserveGuardian(ServerPlayer player,State state){FormRecovery.write(player,Spell.SUSANO_FORM,(int)Math.max(0,state.form-player.level().getGameTime())+guardianRecovery(player,state.stage));}
     static void endForm(ServerPlayer player) {
         var state = STATES.get(player);
         if (state == null || state.form == 0) return;
+        int recovery=guardianRecovery(player,state.stage);
         state.form = 0;
         state.stage = 0;
         var speed=player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -712,6 +719,7 @@ final class EyeMagic {
         state.slamAt = 0;
         guardianStatus(player, -1);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.PhaseStatus(state.phased));
+        MagicCasting.recover(player, Spell.SUSANO_FORM,recovery);
         MagicCasting.playPose(player, Spell.SUSANO_FORM, MagicNetwork.CastPhase.CANCEL);
         sync(player);
     }
@@ -727,9 +735,7 @@ final class EyeMagic {
         var speed=player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         if(speed!=null){
             speed.removeModifier(SPEED_ID);
-            double modifier=SharinganBalance.speed(state.stage)-1;
-            if(modifier!=0)speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED_ID,modifier,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            // FormRuntime owns generic movement.
         }
         if(state.stage==5&&!player.getAbilities().mayfly){
             state.grantedFlight=true;ExtrasData.get(player).putBoolean("susanoo_granted_flight",true);

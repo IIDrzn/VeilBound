@@ -36,12 +36,14 @@ final class LightningTechniques {
         final double flightSpeed;
         final List<Bolt> bolts = new ArrayList<>();
         final Set<Integer> struck = new HashSet<>();
+        final PvPBalance.Cast pvpBudget;
         int ticks;
         boolean practiced;
 
         Volley(ServerPlayer player, Spell spell, boolean enhanced, boolean awakened, Vec3 from, Vec3 aim) {
             this.level = player.level();
             this.spell = spell;
+            this.pvpBudget = new PvPBalance.Cast(spell);
             this.enhanced = enhanced;
             this.awakened = awakened;
             radius = LightningBalance.BOLT_RADIUS.get().floatValue()
@@ -73,7 +75,11 @@ final class LightningTechniques {
         long now = player.level().getGameTime();
         if (spell == Spell.LIGHTNING_FIST || spell == Spell.LIGHTNING_CLOAK) {
             State state = STATES.computeIfAbsent(player, p -> new State(p.level()));
-            if (spell == Spell.LIGHTNING_FIST) state.fist = now + Spellbook.duration(player, spell, 400);
+            if (spell == Spell.LIGHTNING_FIST) {
+                MeleeCoatings.select(player, spell);
+                state.fist = now + Spellbook.duration(player, spell, 400);
+                state.punches = 0;
+            }
             else state.cloak = now + Spellbook.duration(player, spell, 240);
             StaticCharge.cast(player, false);
             return true;
@@ -144,7 +150,7 @@ final class LightningTechniques {
         if (!volley.struck.add(target.getId())) return;
         Vec3 at = target.getBoundingBox().getCenter();
         if (volley.enhanced) arc(player, at.add(0, 4, 0), at, 1.35f);
-        if (!ElementalMagic.hit(player, target, volley.spell, damage * (volley.enhanced ? 1.4f : 1), false, false, from)) return;
+        if (!ElementalMagic.hit(player, target, volley.spell, damage * (volley.enhanced ? 1.4f : 1), false, false, from, 1, false, volley.pvpBudget)) return;
         shock(target, volley.awakened);
         if (!volley.practiced && target instanceof Enemy) {
             volley.practiced = true;

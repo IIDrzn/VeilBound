@@ -40,7 +40,7 @@ public final class ClosedDomains {
                              Vec3 origin, Vec3 shrineOffset, int castId) {}
     private record Active(ServerLevel level, Spell spell, DomainSphere sphere, long start, long ends,
                           float damage, int pulseTicks, Map<LivingEntity, Vec3> captured, Vec3 shrineOffset,
-                          int castId, DomainTerrain terrain) {}
+                          int castId, DomainTerrain terrain, Map<java.util.UUID, Float> pvpSpent) {}
     private static final Map<ServerPlayer, Formation> FORMING = new HashMap<>();
     private static final Map<ServerPlayer, Active> ACTIVE = new HashMap<>();
 
@@ -317,7 +317,7 @@ public final class ClosedDomains {
             captured.put(owner, owner.position());
             long ends = now + (cast.spell == Spell.INFINITE_VOID ? balance.voidSeconds.get() : balance.shrineSeconds.get()) * 20L;
             Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.shrineOffset.lengthSqr()>25?2.4f:1f),
-                    SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, new DomainTerrain(owner, sphere));
+                    SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, new DomainTerrain(owner, sphere), new HashMap<>());
             ACTIVE.put(owner, domain);
             show(owner, domain, false);
             level.playSound(null, net.minecraft.core.BlockPos.containing(center),
@@ -377,10 +377,21 @@ public final class ClosedDomains {
                     Vec3 origin = domain.sphere.center();
                     if (!domain.sphere.contains(at) || domain.damage <= 0
                             || ExpansionMagic.barrierHit(level, owner, origin, at) != null) continue;
+                    boolean supreme = domain.shrineOffset.lengthSqr() > 25;
+                    float power = Spell.SHRINE_DOMAIN.damage(owner, domain.damage, target, supreme);
+                    // Each formed domain owns a per-victim budget, independent of later form expiry.
+                    if (target instanceof ServerPlayer) {
+                        float remaining = PvPBalance.directBudget(supreme ? Spell.Tier.SSS : Spell.Tier.SS)
+                                - domain.pvpSpent.getOrDefault(target.getUUID(), 0f);
+                        power = Math.min(power, Math.max(0, remaining));
+                    }
+                    if (power <= 0) continue;
                     boolean damaged = target.hurtServer(level,
-                            AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, owner, origin),
-                            Spell.SHRINE_DOMAIN.damage(owner, domain.damage, target));
+                            AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, owner, origin), power);
                     if (damaged) {
+                        if (target instanceof ServerPlayer) domain.pvpSpent.merge(target.getUUID(), power, Float::sum);
+                        if (supreme && HeianSupreme.active(owner) && target instanceof net.minecraft.world.entity.monster.Enemy)
+                            Spellbook.practice(owner, Spell.HEIAN_ERA);
                         long pulse = (now - domain.start) / pulseTicks;
                         double angle = pulse * 2.39996 + target.getId() * .61;
                         Vec3 approach = new Vec3(Math.cos(angle), .24 * Math.sin(angle * 2), Math.sin(angle));

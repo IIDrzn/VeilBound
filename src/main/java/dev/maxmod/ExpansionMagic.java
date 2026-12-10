@@ -58,6 +58,7 @@ final class ExpansionMagic {
     private static final class Active {
         final ServerLevel level;
         Mark blue;
+        PvPBalance.Cast blueBudget;
         boolean orbitBlue;
         int blueTerrain;
         Rock rock;
@@ -161,7 +162,13 @@ final class ExpansionMagic {
 
     static void toggleDivergence(ServerPlayer player) {
         var state = state(player);
+        if (!state.divergent) MeleeCoatings.select(player, Spell.DIVERGENT_FIST);
         setDivergence(player, state, !state.divergent);
+    }
+
+    static void dismissDivergence(ServerPlayer player) {
+        var state = ACTIVE.get(player);
+        if (state != null && state.divergent) setDivergence(player, state, false);
     }
 
     private static void setDivergence(ServerPlayer player, Active state, boolean enabled) {
@@ -193,7 +200,7 @@ final class ExpansionMagic {
 
     // The bonus shares the original technique's tier, eligible modifiers and PvP cap.
     private static float cursedBonus(ServerPlayer player, LivingEntity victim, float cooldown) {
-        return Spell.DIVERGENT_FIST.damage(player, divergentBase(victim) * CURSED_FIST_MULTIPLIER * cooldown, victim);
+        return Spell.DIVERGENT_FIST.meleeBonus(player, divergentBase(victim) * CURSED_FIST_MULTIPLIER * cooldown, victim,false);
     }
 
     static float meleeInteractionBonus(ServerPlayer player, LivingEntity victim) {
@@ -265,6 +272,7 @@ final class ExpansionMagic {
         Vec3 center = state.blue.point();
         MagicNetwork.effect(state.level, MagicNetwork.Effect.BLUE_END, center, center.add(0, 1, 0), player.getId(), 0);
         state.blue = null;
+        state.blueBudget = null;
     }
 
     static boolean cast(ServerPlayer player, Spell spell) { return cast(player, spell, false); }
@@ -280,6 +288,7 @@ final class ExpansionMagic {
                 if (alternate) {
                     state.blueTerrain = 480;
                     state.blue = new Mark(orbitPoint(player, now), now + BLUE_TICKS);
+                    state.blueBudget = new PvPBalance.Cast(Spell.BLUE);
                     blueVisual(player, state.blue.point(), true);
                     yield true;
                 }
@@ -296,6 +305,7 @@ final class ExpansionMagic {
                 if (!state.level.isInWorldBounds(pos) || !state.level.hasChunkAt(pos)
                         || !state.level.getWorldBorder().isWithinBounds(pos)) yield false;
                 state.blue = new Mark(center, now + BLUE_TICKS);
+                state.blueBudget = new PvPBalance.Cast(Spell.BLUE);
                 blueVisual(player, center);
                 sound(player, center, SoundEvents.BEACON_ACTIVATE, 1.5f);
                 yield true;
@@ -397,11 +407,13 @@ final class ExpansionMagic {
         LivingEntity victim = dash.victim();
         if (victim != null && valid(player, victim, 3) && player.hasLineOfSight(victim)) {
             if (victim instanceof HollowMob boss && boss.kind().boss()) boss.stagger();
-            if (victim.hurtServer((net.minecraft.server.level.ServerLevel) victim.level(), player.damageSources().playerAttack(player), Spell.DRAGON_FIST.damage(player, 30, victim))
-                    && victim instanceof Mob mob) {
-                mob.getNavigation().stop();
-                AccessoryEffects.protectedEffect(mob, new net.minecraft.world.effect.MobEffectInstance(
-                        net.minecraft.world.effect.MobEffects.SLOWNESS, 34, 3), player);
+            if (victim.hurtServer((net.minecraft.server.level.ServerLevel) victim.level(), AdvancedMagic.damage(player.level(), HuecoMagic.CERO_DAMAGE, player, player.position()), Spell.DRAGON_FIST.damage(player, 30, victim))) {
+                CombatFlow.landed(player,victim,"light",6);
+                if(victim instanceof Mob mob){
+                    mob.getNavigation().stop();
+                    AccessoryEffects.protectedEffect(mob, new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.SLOWNESS, 34, 3), player);
+                }
             }
         }
     }
@@ -429,7 +441,7 @@ final class ExpansionMagic {
                 if (state.orbitBlue && state.blueTerrain > 0)
                     state.blueTerrain -= fractureBlue(player, state.blue.point(), Math.min(24, state.blueTerrain));
                 double bonus = DisciplineAwakening.active(player, Spell.ENLIGHTENMENT) ? 2 : 0;
-                pull(player, state.blue.point(), now, state.orbitBlue ? 10.5 : BLUE_RADIUS + bonus, state.orbitBlue);
+                pull(player, state.blue.point(), now, state.orbitBlue ? 10.5 : BLUE_RADIUS + bonus, state.orbitBlue, state.blueBudget);
             }
         }
         if (state.barrier != null) {
@@ -480,10 +492,11 @@ final class ExpansionMagic {
                 state.resolvingDivergence = true;
                 boolean landed;
                 try {
-                    landed = victim.hurtServer(state.level, state.level.damageSources().playerAttack(player),
-                            Spell.DIVERGENT_FIST.damage(damage * AccessoryRolls.techniqueDamageMultiplier(player), victim));
+                    landed = victim.hurtServer(state.level, AdvancedMagic.damage(state.level,HuecoMagic.CERO_DAMAGE,player,player.position()),
+                            Spell.DIVERGENT_FIST.damage(player,damage,victim));
                 } finally { state.resolvingDivergence = false; }
                 if (landed) {
+                    CombatFlow.landed(player,victim,"light",6);
                     divergentImpact(player, victim, 1.35f);
                     sound(player, center(victim), SoundEvents.PLAYER_ATTACK_CRIT, .73f);
                 }
@@ -518,7 +531,7 @@ final class ExpansionMagic {
                 && player.distanceToSqr(target) <= range * range;
     }
 
-    private static void pull(ServerPlayer player, Vec3 center, long now, double radius, boolean orbit) {
+    private static void pull(ServerPlayer player, Vec3 center, long now, double radius, boolean orbit, PvPBalance.Cast budget) {
         ServerLevel level = player.level();
         if (orbit || now % 6 == 0) blueVisual(player, center, orbit);
         for (Entity entity : level.getEntities(player, new AABB(center, center).inflate(radius), candidate ->
@@ -529,8 +542,8 @@ final class ExpansionMagic {
             if (distance >= radius || !clearLine(level, entity, middle, center)) continue;
             if (orbit && now % 10 == 0 && distance < 4.6 && entity instanceof LivingEntity target
                     && !shielded(level, player, center, target)) {
-                target.hurtServer(level, level.damageSources().indirectMagic(player, player),
-                        Spell.BLUE.damage((target instanceof ServerPlayer ? 2 : 5) * AccessoryRolls.techniqueDamageMultiplier(player), target));
+                if(budget!=null)budget.hit(level,target,level.damageSources().indirectMagic(player,player),
+                        Spell.BLUE.damage(player,target instanceof ServerPlayer ? 2 : 5,target));
             }
             if (distance < .15) continue;
             boolean pvp = entity instanceof ServerPlayer;

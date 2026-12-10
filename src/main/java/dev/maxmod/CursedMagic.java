@@ -16,7 +16,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 final class CursedMagic {
@@ -129,10 +129,15 @@ final class CursedMagic {
     static void toggle(ServerPlayer player) {
         if (!afflicted(player)) return;
         if (CLEAVE.remove(player) == null) {
+            MeleeCoatings.select(player, Spell.CLEAVE);
             CLEAVE.put(player, player.level());
             player.sendSystemMessage(Component.literal("Cleave enabled"), true);
             if(HeianSupreme.active(player))AbilityTitles.release(player,Spell.CLEAVE);
         } else MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
+    }
+
+    static void dismissCleave(ServerPlayer player) {
+        if (CLEAVE.remove(player) != null) MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
     }
 
     static void blockCleave(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
@@ -180,24 +185,27 @@ final class CursedMagic {
         }
     }
 
-    static void melee(LivingDamageEvent.Pre event) {
-        if (event.getNewDamage() <= 0 || !(event.getSource().getDirectEntity() instanceof ServerPlayer player)
+    static void melee(LivingIncomingDamageEvent event) {
+        if (event.isCanceled() || event.getAmount() <= 0 || !(event.getSource().getDirectEntity() instanceof ServerPlayer player)
                 || !event.getSource().is(DamageTypes.PLAYER_ATTACK) || !cleaving(player)
                 || !AdvancedMagic.canHit(player, event.getEntity())) return;
         var target = event.getEntity();
-        float extra = target instanceof ServerPlayer ? 2.0f : Math.min(7, 2.3f + event.getNewDamage() * .40f);
+        float extra = target instanceof ServerPlayer ? 2.0f : Math.min(7, 2.3f + event.getAmount() * .40f);
         if (target instanceof net.minecraft.world.entity.monster.Enemy
                 && DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION)) extra = Math.min(9, extra * 1.25f);
         boolean supreme=HeianSupreme.active(player);
-        if(supreme)extra*=2.5f;
-        event.setNewDamage(event.getNewDamage() + extra);
+        if(supreme)extra=target instanceof ServerPlayer ? 6f : extra*2.5f;
+        event.setAmount(event.getAmount() + Spell.CLEAVE.meleeBonus(player,extra,target,supreme));
         Vec3 center = target.getBoundingBox().getCenter();
         Vec3 away = center.subtract(player.getEyePosition()).normalize()
                 .yRot((player.getRandom().nextFloat() - .5f) * 1.7f)
                 .xRot((player.getRandom().nextFloat() - .5f) * .95f);
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_CLEAVE:MagicNetwork.Effect.CLEAVE_CONTACT, center, center.add(away),
                 Math.clamp(target.getBbHeight() * .59f, .43f, 2.4f)*(supreme?4.5f:1));
-        if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.CLEAVE);
+        if (target instanceof net.minecraft.world.entity.monster.Enemy) {
+            Spellbook.practice(player, Spell.CLEAVE);
+            if (supreme) Spellbook.practice(player, Spell.HEIAN_ERA);
+        }
         DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
     }
 
@@ -241,7 +249,10 @@ final class CursedMagic {
             }else if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
                     || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
             if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?1.35f:1f), start)) {
-                if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, Spell.DISMANTLE);
+                if (target instanceof net.minecraft.world.entity.monster.Enemy) {
+                    Spellbook.practice(player, Spell.DISMANTLE);
+                    if (supreme) Spellbook.practice(player, Spell.HEIAN_ERA);
+                }
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
                 Vec3 at = target.getBoundingBox().getCenter();
                 MagicNetwork.effect(player, MagicNetwork.Effect.DISMANTLE_IMPACT, at, at.add(direction.yRot((player.getRandom().nextFloat()-.5f)*.42f).xRot((player.getRandom().nextFloat()-.5f)*.32f)),

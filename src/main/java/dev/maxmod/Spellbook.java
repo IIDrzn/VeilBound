@@ -186,6 +186,8 @@ final class Spellbook {
     }
 
     static int duration(ServerPlayer player, Spell spell, int base) {
+        var timing = FormBalance.timing(spell);
+        if(timing!=null)return AccessoryRolls.extend(player,AccessoryRolls.Stat.TRANSFORMATION_DURATION,timing.durationTicks(spell.disciplineMasteryRank(masteryCredits(player,spell))));
         int ticks = spell == Spell.VOLLSTANDIG ? QuincyMagic.formDuration(QuincyMagic.rank(player, spell), base)
                 : KiProfiles.isForm(spell) ? KiProfiles.duration(spell.disciplineMasteryRank(masteryCredits(player,spell)),base) : spell.durationAt(base, rank(player, spell));
         if (spell == Spell.MUGETSU || spell == Spell.HOLLOW_REBIRTH || spell == Spell.HOLLOW_REHEARSAL
@@ -224,6 +226,8 @@ static boolean accessoryCooldownEligible(Spell spell) {
 
 static int cooldown(ServerPlayer player, Spell spell) {
     if(spell==Spell.HEIAN_ERA)return BindingVow.formRecovery(player,HeianSupreme.RECOVERY);
+    var timing=FormBalance.timing(spell);
+    if(timing!=null)return BindingVow.formRecovery(player,timing.recoveryTicks(spell.disciplineMasteryRank(masteryCredits(player,spell))));
 
     if (FireProgression.isForm(spell))
         return BindingVow.formRecovery(player,FireProgression.awakeningCooldown());
@@ -235,26 +239,13 @@ static int cooldown(ServerPlayer player, Spell spell) {
         return BindingVow.formRecovery(player,WaterBalance.TIDE_COOLDOWN.get());
 
     if (spell == Spell.OCEANIC_COLLAPSE)
-        return WaterBalance.COLLAPSE_COOLDOWN.get();
+        return FormRuntime.cooldown(player, spell, WaterBalance.COLLAPSE_COOLDOWN.get());
 
     int ticks = spell.cooldownAt(
         spell.recoveryRank(masteryCredits(player, spell))
     );
 
-    if (PrimordialTide.profile(player)
-            == PrimordialTide.Profile.LIQUID
-            && WaterProgression.usesWaterRanks(spell)) {
-
-        ticks = Math.round(ticks * .70f);
-    }
-
-    if (WindPassives.activeTechnique(spell)
-            && JetStream.active(player)) {
-
-        ticks = Math.round(ticks * .85f);
-    }
-
-    ticks = KiProfiles.cooldown(player,spell,ticks);
+    ticks = FormRuntime.cooldown(player, spell, ticks);
     ticks = BindingVow.cooldown(player, spell, ticks);
 
     if (accessoryCooldownEligible(spell)) {
@@ -334,10 +325,10 @@ static int cooldown(ServerPlayer player, Spell spell) {
         long now = player.level().getServer().overworld().getGameTime();
         CompoundTag last = book.getCompoundOrEmpty("mastery_last");
         var milestones = TechniqueProgression.forSpell(spell).mastery();
-        int interval = milestones != null ? milestones.practiceInterval() : spell.usesStandardDisciplineRanks() ? 30 * 20 : switch (spell.tier) {
+        int interval = spell == Spell.HEIAN_ERA ? 20 * 20 : milestones != null ? milestones.practiceInterval() : spell.usesStandardDisciplineRanks() ? 30 * 20 : switch (spell.legacyTier) {
             case D, C -> 20 * 20;
             case B, A -> 75 * 20;
-            case S, SS -> 120 * 20;
+            case S, SS, SSS -> 120 * 20;
         };
         if (now - last.getLongOr(spell.id, now - interval) < interval) return;
         last.putLong(spell.id, now);
@@ -553,7 +544,10 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static void cloneLifeState(PlayerEvent.Clone event) {
-        if (event.isWasDeath() && event.getOriginal() instanceof ServerPlayer original) MagicCasting.clearLife(original);
+        if (event.isWasDeath() && event.getOriginal() instanceof ServerPlayer original) {
+            MagicCasting.clearLife(original);
+            if(event.getEntity() instanceof ServerPlayer replacement)FormRecovery.copyAfterDeath(original,replacement);
+        }
         if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) Dangai.clearAfterDeath(player);
         if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) FireProgression.resetHeat(player);
         event.getEntity().getPersistentData().putBoolean(MUGETSU_SPENT,
@@ -770,6 +764,13 @@ static int cooldown(ServerPlayer player, Spell spell) {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(new int[]{
                 Spell.INFINITE_VOID.ordinal(), domainCooldownRemaining(player, Spell.INFINITE_VOID),
                 Spell.SHRINE_DOMAIN.ordinal(), domainCooldownRemaining(player, Spell.SHRINE_DOMAIN)}));
+        var activeForm=FormRuntime.active(player);
+        var formClocks=new it.unimi.dsi.fastutil.ints.IntArrayList();
+        for(Spell form:Spell.values())if(FormRecovery.managed(form)){
+            boolean active=activeForm!=null&&(activeForm.spell()==form||FireProgression.isForm(activeForm.spell())&&FireProgression.isForm(form));
+            formClocks.add(form.ordinal());formClocks.add(active?0:FormRecovery.remaining(player,form));
+        }
+        PacketDistributor.sendToPlayer(player,new MagicNetwork.CooldownClock(formClocks.toIntArray()));
         for (Spell form : new Spell[]{Spell.SUSANO_FORM, Spell.VOLLSTANDIG})
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new MagicNetwork.FormColor(form.ordinal(), FormColors.get(player, form)));

@@ -45,6 +45,7 @@ final class MagicCasting {
     private MagicCasting() {}
 
     private static final class Session {
+        PvPBalance.Cast steamBudget, bloodBudget, shotBudget;
         final long[] readyAt = new long[Spell.values().length];
         final java.util.EnumSet<Spell> dashReserves = java.util.EnumSet.noneOf(Spell.class);
         boolean sonidoReserve;
@@ -86,7 +87,7 @@ final class MagicCasting {
     }
 
     private record Shot(int owner, Spell spell, Vec3 position, Vec3 velocity, int life, boolean charged,
-                        FireProgression.Cast heat, float powerScale, CombatInteractions.Budget contact) {}
+                        FireProgression.Cast heat, float powerScale, CombatInteractions.Budget contact, PvPBalance.Cast pvpBudget) {}
 
     static void collectContacts(ServerLevel level, List<CombatInteractions.Contact> contacts) {
         var shots = SHOTS.get(level);
@@ -335,7 +336,7 @@ final class MagicCasting {
             return;
         }
         boolean onCooldown = ClosedDomains.isDomain(spell)
-                ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()];
+                ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()] || FormRecovery.remaining(player,spell)>0;
         boolean ringFollowup = onCooldown && ringReserve(player,spell);
         boolean hollowSonido = spell == Spell.SONIDO && HollowProgression.profile(player) != HollowProgression.Profile.ORDINARY;
         boolean hollowFollowup = onCooldown && hollowSonido && session.sonidoReserve;
@@ -366,6 +367,7 @@ final class MagicCasting {
         FireProgression.Cast fireCast = FireProgression.prepare(player, spell, black);
         switch (spell) {
             case FIREBALL -> {
+                session.shotBudget = new PvPBalance.Cast(spell);
                 if (alternate && !fireCast.black()) {
                     if (!MasteredMagic.placeEmber(player, fireCast.scale())) return;
                     break;
@@ -379,6 +381,7 @@ final class MagicCasting {
                 level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 0.65f, 1.65f);
             }
             case WATER_BULLETS -> {
+                session.shotBudget = new PvPBalance.Cast(spell);
                 session.waterBarrage = PrimordialTide.profile(player);
                 if (session.waterBarrage != PrimordialTide.Profile.ORDINARY) {
                     session.pending = spell;
@@ -425,6 +428,7 @@ final class MagicCasting {
                 if (!raiseWall(level, player, alternate)) return;
             }
             case STEAM_BEAM -> {
+                session.steamBudget = new PvPBalance.Cast(Spell.STEAM_BEAM);
                 session.pending = spell;
                 session.startedAt = now;
                 int rank = Spellbook.rank(player, spell);
@@ -511,6 +515,7 @@ final class MagicCasting {
             }
             case BLOOD_BEAM -> {
                 if (player.isPassenger() || player.isFallFlying()) return;
+                session.bloodBudget = new PvPBalance.Cast(Spell.BLOOD_BEAM);
                 session.pending = spell;
                 session.startedAt = now;
                 session.remaining = AccessoryEffects.windup(player, spell, Spell.BLOOD_BEAM_WINDUP);
@@ -915,13 +920,15 @@ final class MagicCasting {
         Session session = SESSIONS.computeIfAbsent(player, key -> new Session());
         if (session.level != player.level()) {session.level = player.level();session.pending=null;}
         session.readyAt[spell.ordinal()] = player.level().getGameTime() + ticks;
+        if(FormRecovery.managed(spell))FormRecovery.end(player,spell,ticks);
         if (ClosedDomains.isDomain(spell)) {
             Spellbook.domainCooldown(player, spell, ticks);
             sendCooldown(player, spell, ticks);
         }
         else {
             PacketDistributor.sendToPlayer(player, new MagicNetwork.Cast(player.getId(), spell.ordinal(), MagicNetwork.CastPhase.RECOVERY));
-            syncAccessoryCooldown(player, spell);
+            if(spell.category==Spell.Category.FORMS)sendCooldown(player,spell,ticks);
+            else syncAccessoryCooldown(player, spell);
         }
     }
 
@@ -1015,6 +1022,7 @@ final class MagicCasting {
 
     /** Survival consumable: clear recovery timers without cancelling active casts or forms. */
     static void potionCooldowns(ServerPlayer player){
+        FormRecovery.clear(player);
         BankaiRelics.resetRecoveryOnly(player);
         CombatControls.resetDodgeRecovery(player);
         Spellbook.domainCooldown(player,Spell.INFINITE_VOID,0);
@@ -1025,6 +1033,7 @@ final class MagicCasting {
         HeianSupreme.sync(player);
     }
     static void resetCooldowns(ServerPlayer player) {
+        FormRecovery.clear(player);
         BankaiRelics.resetCooldowns(player);
         Spellbook.domainCooldown(player, Spell.INFINITE_VOID, 0);
         Spellbook.domainCooldown(player, Spell.SHRINE_DOMAIN, 0);
@@ -1141,11 +1150,17 @@ final class MagicCasting {
     }
 
     static void formEnded(ServerPlayer player, Spell spell) {
+        int ticks=Spellbook.cooldown(player,spell);
+        FormRecovery.end(player,spell,ticks);
         Session session = SESSIONS.get(player);
-        if (session != null) session.readyAt[spell.ordinal()] = player.level().getGameTime() + Spellbook.cooldown(player, spell);
+        if(session!=null && session.level==player.level()){
+            session.readyAt[spell.ordinal()]=player.level().getGameTime()+ticks;
+            sendCooldown(player,spell,ticks);
+        }
     }
 
     static void clearLife(ServerPlayer player) {
+        FormRuntime.clear(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
         GravityShrine.clear(player);
@@ -1198,6 +1213,7 @@ final class MagicCasting {
     }
 
     private static void stopMagic(ServerPlayer player, boolean seal) {
+        FormRuntime.clear(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
         SoulReaperShikai.endBankai(player);
@@ -1289,6 +1305,7 @@ final class MagicCasting {
         WindTechniques.tick(level);
         var animeReady = new java.util.HashSet<ServerPlayer>();
         for (ServerPlayer player : level.players()) {
+            FormRuntime.tick(player);
             MeleeTechniques.tick(player);
             HeianSupreme.tick(player);
             CombatControls.tick(player);
@@ -1437,6 +1454,7 @@ final class MagicCasting {
                 if (spell == null) continue;
                 slots.add(spell.ordinal());
                 if(spell==Spell.HEIAN_ERA){slots.add(HeianSupreme.remaining(player));continue;}
+                if(FormRecovery.managed(spell)){var form=FormRuntime.active(player);slots.add(form!=null&&(form.spell()==spell||FireProgression.isForm(form.spell())&&FireProgression.isForm(spell))?0:Math.max(FormRecovery.remaining(player,spell),(int)Math.max(0,session.readyAt[spell.ordinal()]-now)));continue;}
                 slots.add(session.dashReserves.contains(spell) || spell == Spell.SONIDO && session.sonidoReserve
                         || spell == Spell.FLASH_STEP && session.bankaiStep
                         ? 0 : (int) Math.max(0, session.readyAt[spell.ordinal()] - now));
@@ -1527,7 +1545,7 @@ final class MagicCasting {
             }
             case STEAM_BEAM -> {
                 if (elapsed >= session.steamDuration || CurtainVeils.noMagic(player)) session.pending = null;
-                else if (elapsed % 2 == 0) AdvancedMagic.steam(player, elapsed, session.focusedSteam, session.steamProfile);
+                else if (elapsed % 2 == 0) AdvancedMagic.steam(player, elapsed, session.focusedSteam, session.steamProfile, session.steamBudget);
             }
             case SPIRIT_BALL -> {
                 AdvancedMagic.chargeSpirit(player, elapsed);
@@ -1709,7 +1727,7 @@ final class MagicCasting {
                     if (AdvancedMagic.trace(player, focus, origin).distanceToSqr(origin) > .04) origin = focus;
                     SHOTS.computeIfAbsent(level, key -> new ArrayList<>()).add(new Shot(player.getId(),
                             Spell.WATER_BULLETS, origin, aim.scale(2.7 * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.PROJECTILE_SPEED)), AccessoryRolls.projectileLife(player, 18), false, FireProgression.Cast.NORMAL, .55f,
-                            CombatInteractions.budget(player, Spell.WATER_BULLETS, 2 * .55f)));
+                            CombatInteractions.budget(player, Spell.WATER_BULLETS, 2 * .55f), session.shotBudget));
                     MagicNetwork.effect(player, MagicNetwork.Effect.WATER_DRAW, focus, origin.add(aim.scale(.3)), .7f);
                 } else launch(level, player, session.pending, 0, fire ? 44 : 18, fire && session.chargedFireball,
                         fire ? session.fireball : FireProgression.Cast.NORMAL);
@@ -1759,7 +1777,7 @@ final class MagicCasting {
             BloodVitality.spend(player, bloodCost);
             playPose(player, Spell.BLOOD_BEAM, MagicNetwork.CastPhase.CHANNEL);
         }
-        if (channel % 2 == 0) BloodMagic.beam(player, channel % 10 == 0, channel == 0);
+        if (channel % 2 == 0) BloodMagic.beam(player, channel % 10 == 0, channel == 0, session.bloodBudget);
     }
 
     private static void stopBeam(ServerPlayer player, Session session, long now) {
@@ -1798,7 +1816,8 @@ final class MagicCasting {
         double speed = charged ? 1.42 : fire ? 1.05 : 2.5 + .18 * Spellbook.rank(player, spell);
         SHOTS.computeIfAbsent(level, key -> new ArrayList<>()).add(
                 new Shot(player.getId(), spell, origin, aim.scale(speed * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.PROJECTILE_SPEED)), AccessoryRolls.projectileLife(player, lifetime), charged, heat, 1,
-                        CombatInteractions.budget(player, spell, (charged ? 10 : fire ? 6 : 2) * heat.damageMultiplier() * heat.scale())));
+                        CombatInteractions.budget(player, spell, (charged ? 10 : fire ? 6 : 2) * heat.damageMultiplier() * heat.scale()),
+                        SESSIONS.get(player).shotBudget));
         level.playSound(null, player.blockPosition(), fire ? SoundEvents.BLAZE_SHOOT : SoundEvents.FISHING_BOBBER_THROW,
                 SoundSource.PLAYERS, fire ? 0.9f : 0.7f, fire ? 0.85f : 1.6f);
     }
@@ -1855,9 +1874,9 @@ final class MagicCasting {
             float power = (shot.charged ? 10 : fire ? 6 : 2) * shot.heat.damageMultiplier() * shot.powerScale;
             boolean wasBurning = target.isOnFire();
             boolean damaged = shot.heat.black()
-                    ? ElementalMagic.hit(owner, target, shot.spell, power, true, true, start, shot.heat.scale())
-                    : target.hurtServer(level, new DamageSource(damageType, null, owner, start),
-                            shot.spell.damage(owner, power, target) * shot.heat.scale());
+                    ? ElementalMagic.hit(owner, target, shot.spell, power, true, true, start, shot.heat.scale(), false, shot.pvpBudget)
+                    : shot.pvpBudget.hit(level, target, new DamageSource(damageType, null, owner, start),
+                            shot.spell.damage(owner, power * shot.heat.scale(), target));
             if (damaged) {
                 if (fire) {
                     if (!shot.heat.black()) {
@@ -1871,7 +1890,7 @@ final class MagicCasting {
         if (hit != null || barrier != null || domainBoundary != null || block.getType() != HitResult.Type.MISS) {
             if (shot.heat.black() && barrier == null && (domainBoundary == null || hit != null))
                 ElementalMagic.blackField(owner, impact, 1.55 * projectileScale, 120,
-                        shot.heat.scale() * shot.heat.damageMultiplier());
+                        shot.heat.scale() * shot.heat.damageMultiplier(), shot.pvpBudget);
             if (fire) MagicNetwork.effect(level, MagicNetwork.Effect.ELEMENTAL_BURST, impact, impact.add(0, 1, 0), -1,
                     (shot.heat.black() ? -1 : 1) * projectileScale);
             ring(level, impact, (fire ? 0.95 : 0.43) * shot.heat.scale(), shot.spell, fire ? 18 : 9);
@@ -1880,7 +1899,7 @@ final class MagicCasting {
                     SoundSource.PLAYERS, 0.6f, fire ? 0.72f : 1.55f);
             return null;
         }
-        return new Shot(shot.owner, shot.spell, end, shot.velocity, shot.life - 1, shot.charged, shot.heat, shot.powerScale, shot.contact);
+        return new Shot(shot.owner, shot.spell, end, shot.velocity, shot.life - 1, shot.charged, shot.heat, shot.powerScale, shot.contact, shot.pvpBudget);
     }
 
     private static boolean raiseWall(ServerLevel level, ServerPlayer player, boolean ramp) {

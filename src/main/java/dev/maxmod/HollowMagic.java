@@ -19,13 +19,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 final class HollowMagic {
     private static final net.minecraft.resources.Identifier MODIFIER = MaxMod.id("hollowfication");
     private static final List<Boost> BOOSTS = List.of(
-            new Boost(Attributes.ATTACK_DAMAGE, .45, Operation.ADD_MULTIPLIED_TOTAL),
-            new Boost(Attributes.ATTACK_SPEED, .30, Operation.ADD_MULTIPLIED_TOTAL),
-            new Boost(Attributes.MOVEMENT_SPEED, .25, Operation.ADD_MULTIPLIED_TOTAL),
             new Boost(Attributes.JUMP_STRENGTH, .30, Operation.ADD_MULTIPLIED_TOTAL),
-            new Boost(Attributes.MAX_HEALTH, 4, Operation.ADD_VALUE),
-            new Boost(Attributes.ARMOR, 4, Operation.ADD_VALUE),
-            new Boost(Attributes.ARMOR_TOUGHNESS, 3, Operation.ADD_VALUE),
             new Boost(Attributes.KNOCKBACK_RESISTANCE, .30, Operation.ADD_VALUE));
     private static final Map<ServerPlayer, Form> FORMS = new WeakHashMap<>();
 
