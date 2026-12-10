@@ -9,12 +9,12 @@ public final class KiProfiles {
     public enum Profile { NORMAL, SUPER, LEGENDARY, INSTINCT, ROSE }
     private static final ModConfigSpec.DoubleValue[] DAMAGE = new ModConfigSpec.DoubleValue[5], SIZE = new ModConfigSpec.DoubleValue[5], CHARGE = new ModConfigSpec.DoubleValue[5];
     private static final double[] D = {1,1.25,1.75,1.15,1.35}, S = {1,1.25,2,1,1.25}, C = {1,.75,1,.4,.8};
-    private static final ModConfigSpec.DoubleValue UI_RECOVERY = B.defineInRange("instinctCooldownMultiplier", .75, .1, 1.0);
+    private static final ModConfigSpec.DoubleValue UI_RECOVERY = B.comment("Legacy compatibility key; generic form recovery is now controlled by FormBalance and FormRuntime.").defineInRange("instinctCooldownMultiplier", .75, .1, 1.0);
     static final ModConfigSpec SPEC;
     static { for (Profile profile : Profile.values()) {
         int i=profile.ordinal(); B.push(profile.name().toLowerCase(java.util.Locale.ROOT));
-        DAMAGE[i]=B.defineInRange("techniqueDamage",D[i],.1,4.0);
-        SIZE[i]=B.defineInRange("techniqueSize",S[i],.25,3.0);
+        DAMAGE[i]=B.comment("Legacy compatibility key; generic form Power comes from FormBalance.").defineInRange("techniqueDamage",D[i],.1,4.0);
+        SIZE[i]=B.comment("Legacy compatibility key; eligible generic Coverage comes from FormBalance.").defineInRange("techniqueSize",S[i],.25,3.0);
         CHARGE[i]=B.defineInRange("chargeTime",C[i],.1,2.0); B.pop();
     } SPEC=B.build(); }
     private KiProfiles() {}

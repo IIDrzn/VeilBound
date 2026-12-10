@@ -20,7 +20,7 @@ final class FormRuntime {
         long now=p.level().getGameTime();
         var status=active==null?new MagicNetwork.BalanceFormStatus(-1,0,0):new MagicNetwork.BalanceFormStatus(active.spell().ordinal(),active.stage(),active.spell().disciplineMasteryRank(Spellbook.masteryCredits(p,active.spell())));
         var last=PUBLISHED.get(p);
-        if(last!=null&&last.level()==p.level()&&last.status().equals(status)&&now-last.tick()<20)return;
+        if(last!=null&&last.level()==p.level()&&last.status().equals(status)&&(active==null||now-last.tick()<20))return;
         PUBLISHED.put(p,new Published(p.level(),now,status));
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,status);
     }

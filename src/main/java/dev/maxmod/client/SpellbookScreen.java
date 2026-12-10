@@ -106,6 +106,7 @@ final class SpellbookScreen extends MatrixScreen {
             int y = top + 52 + rowStride() * index;
             rows[index] = addRenderableWidget(new Entry(rowLeft(), y, rowWidth(), rowHeight(), Component.empty(),
                     button -> {
+                        if(selected!=spellAt(row)){previewForm=null;previewStage=0;}
                         selected = spellAt(row);
                         selectedAlternate = false;
                         refreshRows();
@@ -284,6 +285,8 @@ final class SpellbookScreen extends MatrixScreen {
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (dropdown.click(event.x(), event.y(), this::selectFilter)) return true;
+        if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                &&event.x()>=left+188&&event.x()<left+283&&event.y()>=top+52&&event.y()<top+75&&previewForm==selected){previewForm=null;previewStage=0;return true;}
         if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_LEFT
                 &&event.x()>=left+188&&event.x()<left+283&&event.y()>=top+52&&event.y()<top+75
                 &&cycleFormPreview(selected))return true;
@@ -695,7 +698,8 @@ final class SpellbookScreen extends MatrixScreen {
         if(form!=null){
             var stat=form.stats(formRank(spell,spell.disciplineMasteryRank(uses)));
             String[] names={"Power","Defense","Mobility","Coverage","Efficiency"};
-            text.append("\n").append(form.label()).append(" · ").append(form.tier()).append(" form profile");
+            text.append("\n").append(form.label()).append(" · ").append(form.tier()).append(liveProfile(spell)!=null?" active profile":" preview profile");
+            if(previewCount(spell)>1)text.append("\nClick profile header to cycle; right-click to reset.");
             for(int i=0;i<5;i++)text.append("\n").append(names[i]).append(": ").append(String.format(Locale.ROOT,"%.2f/5",stat.axis(i)));
             text.append("\n").append(form.feature());
         }

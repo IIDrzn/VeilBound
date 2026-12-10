@@ -20,9 +20,13 @@ final class FireBalance {
     static final ModConfigSpec.IntValue BASE_DURATION = integer("awakening.baseSeconds", 45, 300);
     static final ModConfigSpec.IntValue STEP_DURATION = integer("awakening.additionalSecondsPerRank", 5, 300);
     static final ModConfigSpec.IntValue PERFECTED_DURATION = integer("awakening.perfectedSeconds", 75, 300);
+    /** Legacy key retained for config compatibility; shared FormBalance owns generic stats. */
     static final ModConfigSpec.DoubleValue NORMAL_FORM_DAMAGE = decimal("awakening.ordinaryAddedDamage", .25, 5);
+    /** Legacy key retained for config compatibility; shared FormBalance owns generic stats. */
     static final ModConfigSpec.DoubleValue BLACK_FORM_DAMAGE = decimal("awakening.blackAddedDamage", .50, 5);
+    /** Legacy key retained for config compatibility; shared FormBalance owns generic stats. */
     static final ModConfigSpec.DoubleValue NORMAL_FORM_RESISTANCE = decimal("awakening.ordinaryDamageReduction", .15, 1);
+    /** Legacy key retained for config compatibility; shared FormBalance owns generic stats. */
     static final ModConfigSpec.DoubleValue BLACK_FORM_RESISTANCE = decimal("awakening.blackDamageReduction", .25, 1);
     static final ModConfigSpec.DoubleValue BLACK_RECOVERY = decimal("blackFlame.additionalRecovery", .25, 5);
     static final ModConfigSpec.IntValue BURN_DURATION = integer("blackFlame.burnSeconds", 8, 120);

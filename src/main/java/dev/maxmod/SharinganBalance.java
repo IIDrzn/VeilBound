@@ -18,10 +18,10 @@ final class SharinganBalance {
         double[] defense={.25,.40,.50,.65,.80}, reach={3,5,7,9,16}, damage={1,1.5,2,2.5,4}, speed={1,1,.95,.90,.80};
         for(int i=0;i<5;i++) {
             B.push("stage"+(i+1));
-            DEFENSE[i]=B.defineInRange("damageReduction",defense[i],0,.95);
+            DEFENSE[i]=B.comment("Legacy generic defense key; FormBalance owns the baseline defense profile.").defineInRange("damageReduction",defense[i],0,.95);
             REACH[i]=B.defineInRange("attackReach",reach[i],1,32);
             DAMAGE[i]=B.defineInRange("attackMultiplier",damage[i],0,10);
-            SPEED[i]=B.defineInRange("groundSpeedMultiplier",speed[i],.1,2);
+            SPEED[i]=B.comment("Legacy generic movement key; FormBalance owns baseline mobility.").defineInRange("groundSpeedMultiplier",speed[i],.1,2);
             B.pop();
         }
         int[] health={24,85,145,220};

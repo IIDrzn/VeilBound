@@ -401,11 +401,13 @@ final class ExpansionMagic {
         LivingEntity victim = dash.victim();
         if (victim != null && valid(player, victim, 3) && player.hasLineOfSight(victim)) {
             if (victim instanceof HollowMob boss && boss.kind().boss()) boss.stagger();
-            if (victim.hurtServer((net.minecraft.server.level.ServerLevel) victim.level(), AdvancedMagic.damage(player.level(), HuecoMagic.CERO_DAMAGE, player, player.position()), Spell.DRAGON_FIST.damage(player, 30, victim))
-                    && victim instanceof Mob mob) {
-                mob.getNavigation().stop();
-                AccessoryEffects.protectedEffect(mob, new net.minecraft.world.effect.MobEffectInstance(
-                        net.minecraft.world.effect.MobEffects.SLOWNESS, 34, 3), player);
+            if (victim.hurtServer((net.minecraft.server.level.ServerLevel) victim.level(), AdvancedMagic.damage(player.level(), HuecoMagic.CERO_DAMAGE, player, player.position()), Spell.DRAGON_FIST.damage(player, 30, victim))) {
+                CombatFlow.landed(player,victim,"light",6);
+                if(victim instanceof Mob mob){
+                    mob.getNavigation().stop();
+                    AccessoryEffects.protectedEffect(mob, new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.SLOWNESS, 34, 3), player);
+                }
             }
         }
     }
@@ -488,6 +490,7 @@ final class ExpansionMagic {
                             Spell.DIVERGENT_FIST.damage(player,damage,victim));
                 } finally { state.resolvingDivergence = false; }
                 if (landed) {
+                    CombatFlow.landed(player,victim,"light",6);
                     divergentImpact(player, victim, 1.35f);
                     sound(player, center(victim), SoundEvents.PLAYER_ATTACK_CRIT, .73f);
                 }
