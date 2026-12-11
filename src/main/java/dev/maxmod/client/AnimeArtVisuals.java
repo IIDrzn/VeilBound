@@ -181,6 +181,17 @@ final class AnimeArtVisuals {
             var out=new SpellSurfaces.Writer(pose,vertices,0);
             for(var s:selected)draw(out,camera,s);
         });
+        if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested()){
+            var auras=selected.stream().filter(s->switch(s.effect().effect()){
+                case SAIYAN_AURA,LEGENDARY_AURA,INSTINCT_AURA->true;
+                default->false;
+            }).toList();
+            if(!auras.isEmpty()&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                SpellGeometry.submitEmission(collector,stack,PortalMaterials.auraEmission(),(pose,vertices)->{
+                    var out=new SpellSurfaces.Writer(pose,vertices,0);
+                    for(var s:auras)draw(out,camera,s);
+                });
+        }
     }
     private static void quad(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float domain){
         out.vertex(a,color,domain,0);out.vertex(b,color,domain+1,0);out.vertex(c,color,domain+1,1);out.vertex(d,color,domain,1);
