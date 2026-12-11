@@ -2,158 +2,141 @@ package dev.maxmod.client;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Render-only Cross Fang geometry shared by windup, projectile and contact. */
+/** Layered ink blades for Cross Fang's windup, travel and contact. */
 final class FullbringCrossVisual {
-    private static final int INK = 0x09050b;
-    private static final int SCARLET = 0xff304f;
-    private static final int EMBER = 0xff9299;
-    private static final int AURA = 0xd91136;
+    private static final int INK = 0x08040a;
+    private static final int RED = 0xf41a3c;
+    private static final int SCARLET = 0xff5260;
+    private static final double ANGLE = Math.PI * .239;
+    private static final int PANELS = 8;
+
+    private record Slice(Vec3 center, double width, double thickness, double glow) {}
 
     private FullbringCrossVisual() {}
 
-    static void charge(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, Vec3 side, Vec3 up,
+    static void charge(SpellSurfaces.Writer out, Vec3 hand, Vec3 forward, Vec3 side, Vec3 up,
                        float age, float progress, float fade) {
-        double opening = ease(progress);
-        double radius = .29 + 1.33 * opening;
-        double angle = .74 + age * (.135 - .09 * opening);
-        cross(out, center, forward, side, up, radius, angle, age, fade);
+        double open = smooth(progress);
+        double radius = .31 + 1.43 * open;
+        double angle = ANGLE - .15 * (1 - open);
+        cut(out, hand, forward, side, up, radius, angle, age, fade, .62 + .38 * open);
 
-        for (int shard = 0; shard < 10; shard++) {
-            double a = angle + shard * 2.39996;
-            double drift = (age / 8 + shard * .39) % 1;
-            Vec3 radial = axis(side, up, a);
-            Vec3 tangent = forward.cross(radial);
-            Vec3 tip = center.add(radial.scale(radius * (1.04 - drift * .82)))
-                    .add(forward.scale(radius * (1 - drift) * .37));
-            Vec3 tail = tip.add(radial.scale(radius * (.16 + .12 * (shard % 3))))
-                    .add(forward.scale(radius * .12));
-            float alpha = (float) (fade * opening * Math.sin(drift * Math.PI));
-            pointed(out, tail, tip, tangent, radius * .024, shard % 3 == 0 ? EMBER : SCARLET, alpha);
+        for (int index = 0; index < 4; index++) {
+            Vec3 radial = axis(side, up, angle + .36 + index * Math.PI * .5);
+            double drift = (age * .13 + index * .31) % 1;
+            Vec3 point = hand.add(radial.scale(radius * (1.05 - drift * .89)))
+                    .add(forward.scale(radius * (1 - drift) * .22));
+            Vec3 tail = point.add(radial.scale(radius * .20));
+            shard(out, tail, point, radial.cross(forward), radius * .033,
+                    fade * open * Math.sin(drift * Math.PI) * .7);
         }
     }
 
     static void flight(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, Vec3 side, Vec3 up,
                        float age, float fade) {
-        double radius = 1.54 + .57 * ease(age / 3);
-        double angle = .72 + age * .30;
-        cross(out, center, forward, side, up, radius, angle, age, fade);
-
-        for (int spoke = 0; spoke < 4; spoke++) {
-            double a = angle + spoke * Math.PI * .5;
-            Vec3 radial = axis(side, up, a);
-            Vec3 tangent = axis(side, up, a + Math.PI * .5);
-            Vec3 head = center.add(radial.scale(radius * .87)).add(tangent.scale(radius * .11));
-            Vec3 tail = center.add(radial.scale(radius * .68)).subtract(forward.scale(radius * 1.16))
-                    .subtract(tangent.scale(radius * .31));
-            pointed(out, head, tail, tangent, radius * .064, INK, fade * .84f);
-            pointed(out, head.add(tangent.scale(radius * .053)), tail, tangent, radius * .017, SCARLET, fade * .85f);
-        }
+        double radius = 1.70 + .33 * smooth(age / 3);
+        double angle = ANGLE + .07 * smooth(age / 7);
+        cut(out, center, forward, side, up, radius, angle, age, fade, 1);
     }
 
     static void impact(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, Vec3 side, Vec3 up,
                        float age, float fade) {
-        double burst = ease(age / 10);
-        double radius = 1.25 + 2.26 * burst;
-        // Keep the contact silhouette just outside a target face when the target owns the depth buffer.
-        Vec3 front = center.subtract(forward.scale(.28 + burst * .48));
-        double angle = .68 + age * .035;
-        if (age < 6) {
-            cross(out, front, forward, side, up, radius * .86, angle, age,
-                    (float) (fade * (1 - ease(age / 6))));
-        }
-        for (int i = 0; i < 12; i++) {
-            double a = angle + (i / 3) * Math.PI * .5 + ((i % 3) - 1) * .19;
-            Vec3 radial = axis(side, up, a);
-            Vec3 tangent = forward.cross(radial);
-            double length = radius * (i % 3 == 1 ? 1.10 : .76);
-            Vec3 tip = front.add(radial.scale(length)).add(tangent.scale(radius * .12));
-            Vec3 heel = front.add(radial.scale(radius * (.15 + .28 * burst)));
-            double width = radius * (i % 3 == 1 ? .115 : .046) * (1 - .63 * burst);
-            pointed(out, heel, tip, tangent, width, INK, fade);
-            pointed(out, heel.add(tangent.scale(width * .76)), tip, tangent, width * .24,
-                    i % 3 == 1 ? EMBER : SCARLET, fade);
+        // Draw the full-size stamp on the first contact frame. Adjacent hits can skip every flight frame.
+        double expand = smooth(age / 7);
+        Vec3 front = center.subtract(forward.scale(.41 + .39 * expand));
+        double radius = 1.83 + 1.15 * expand;
+        double hold = 1 - smooth((age - 5) / 8);
+        cut(out, front, forward, side, up, radius, ANGLE + .07, age, fade * hold, 1.20);
+
+        double breakOff = smooth((age - 3) / 8);
+        if (breakOff <= 0) return;
+        for (int blade = 0; blade < 4; blade++) {
+            Vec3 radial = axis(side, up, ANGLE + .07 + blade * Math.PI * .5);
+            Vec3 tangent = radial.cross(forward);
+            Vec3 heel = front.add(radial.scale(radius * (.58 + .45 * breakOff)))
+                    .add(tangent.scale(radius * .13 * breakOff));
+            Vec3 tip = heel.add(radial.scale(radius * (.31 + .22 * breakOff)))
+                    .add(tangent.scale(radius * .17));
+            shard(out, heel, tip, tangent, radius * (.05 + .017 * (blade % 2)),
+                    fade * breakOff * .96);
         }
     }
 
-    private static void cross(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, Vec3 side, Vec3 up,
-                              double radius, double angle, float age, float fade) {
-        for (int spoke = 0; spoke < 4; spoke++) {
-            double a = angle + spoke * Math.PI * .5;
-            Vec3 radial = axis(side, up, a);
-            Vec3 tangent = axis(side, up, a + Math.PI * .5);
-            double width = radius * .113;
-            double curl = Math.sin(age * .42 + spoke * 1.7) * .08;
-            Vec3 knee = center.add(radial.scale(radius * .67)).add(tangent.scale(radius * curl));
-            Vec3 shoulder = center.add(radial.scale(radius * .86)).add(tangent.scale(radius * (.10 + curl)));
-            Vec3 tip = center.add(radial.scale(radius * (1.16 + (spoke % 2) * .12)))
-                    .add(tangent.scale(radius * (.37 + curl)));
-            Vec3 depth = forward.scale(radius * .041);
-            blade(out, center, knee, tangent, depth, width * 1.12, width * .67, fade);
-            blade(out, knee, shoulder, tangent, depth, width * .67, width * .94, fade);
-            blade(out, shoulder, tip, tangent, depth, width * .94, 0, fade);
-
-            Vec3 crossTip = knee.subtract(tangent.scale(radius * .36));
-            Vec3 barb = shoulder.subtract(radial.scale(radius * .065));
-            pointed(out, barb, crossTip, radial, radius * .056, INK, fade);
-            pointed(out, barb.add(radial.scale(radius * .043)), crossTip, radial, radius * .014, SCARLET, fade);
-            rim(out, center.subtract(forward.scale(radius * .058)), side, up, a, radius, fade);
-        }
-        for (int axisIndex = 0; axisIndex < 2; axisIndex++) {
-            Vec3 diagonal = axis(side, up, angle + .785 + axisIndex * Math.PI * .5).scale(radius * .129);
-            Vec3 inner = axis(side, up, angle + 2.36 + axisIndex * Math.PI * .5).scale(radius * .040);
-            Vec3 raised = center.add(forward.scale(radius * .048));
-            quad(out, raised.subtract(diagonal), raised.add(inner), raised.add(diagonal), raised.subtract(inner),
-                    tint(SCARLET, fade), tint(EMBER, fade));
-        }
-    }
-
-    private static void rim(SpellSurfaces.Writer out, Vec3 center, Vec3 side, Vec3 up, double angle,
-                            double radius, float fade) {
-        for (int segment = 0; segment < 8; segment++) {
-            double a = angle + .10 + segment * .172;
-            double b = a + .172;
-            Vec3 first = axis(side, up, a);
-            Vec3 second = axis(side, up, b);
-            double start = .64 + .025 * Math.sin(segment * 2.7);
-            double end = .64 + .025 * Math.sin((segment + 1) * 2.7);
-            int ink = tint(INK, fade * .97f);
-            int edge = tint(segment % 3 == 0 ? SCARLET : AURA, fade * .89f);
-            quad(out, center.add(first.scale(radius * start)), center.add(second.scale(radius * end)),
-                    center.add(second.scale(radius * (end + .086))), center.add(first.scale(radius * (start + .086))),
-                    ink, ink);
-            quad(out, center.add(first.scale(radius * (start + .083))), center.add(second.scale(radius * (end + .083))),
-                    center.add(second.scale(radius * (end + .102))), center.add(first.scale(radius * (start + .102))),
-                    ink, edge);
-        }
-    }
-
-    private static void blade(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 side, Vec3 depth,
-                              double startWidth, double endWidth, float fade) {
-        int ink = tint(INK, fade), rim = tint(SCARLET, fade);
-        Vec3 leftFrom = from.subtract(side.scale(startWidth));
-        Vec3 rightFrom = from.add(side.scale(startWidth));
-        Vec3 leftTo = to.subtract(side.scale(endWidth));
-        Vec3 rightTo = to.add(side.scale(endWidth));
-        quad(out, leftFrom.add(depth), leftTo.add(depth), rightTo.add(depth), rightFrom.add(depth), ink, ink);
-        quad(out, leftFrom.subtract(depth), rightFrom.subtract(depth), rightTo.subtract(depth), leftTo.subtract(depth), ink, ink);
-        quad(out, leftFrom.subtract(depth), leftTo.subtract(depth), leftTo.add(depth), leftFrom.add(depth), rim, ink);
-        quad(out, rightFrom.add(depth), rightTo.add(depth), rightTo.subtract(depth), rightFrom.subtract(depth), ink, rim);
-        for (int face : new int[]{-1, 1}) {
-            Vec3 lifted = depth.scale(face * 1.02);
-            for (int sign : new int[]{-1, 1}) {
-                Vec3 offsetFrom = side.scale(sign * startWidth);
-                Vec3 offsetTo = side.scale(sign * endWidth);
-                quad(out, from.add(lifted).add(offsetFrom.scale(.73)), to.add(lifted).add(offsetTo.scale(.73)),
-                        to.add(lifted).add(offsetTo), from.add(lifted).add(offsetFrom), ink, rim);
+    private static void cut(SpellSurfaces.Writer out, Vec3 origin, Vec3 normal, Vec3 side, Vec3 up,
+                            double radius, double angle, float age, double alpha, double heat) {
+        if (alpha <= .01) return;
+        for (int blade = 0; blade < 4; blade++) {
+            double direction = angle + blade * Math.PI * .5;
+            Vec3 along = axis(side, up, direction);
+            Vec3 across = normal.cross(along).normalize();
+            Slice previous = slice(origin, along, across, radius, blade, age, 0);
+            for (int panel = 1; panel <= PANELS; panel++) {
+                Slice next = slice(origin, along, across, radius, blade, age, (double) panel / PANELS);
+                inkSegment(out, previous, next, across, normal, alpha, heat);
+                previous = next;
             }
         }
     }
 
-    private static void pointed(SpellSurfaces.Writer out, Vec3 start, Vec3 tip, Vec3 side, double width,
-                                int color, float alpha) {
-        Vec3 shoulder = start.lerp(tip, .25);
-        int body = tint(color, alpha);
-        quad(out, start, shoulder.add(side.scale(width)), tip, shoulder.subtract(side.scale(width)), body, body);
+    private static Slice slice(Vec3 origin, Vec3 along, Vec3 across, double radius, int blade, float age, double t) {
+        double edge = Math.sin(t * 31 + blade * 2.77) * Math.sin(Math.PI * t);
+        double hook = Math.pow(t, 5) * (.11 + blade % 2 * .045);
+        double taper = Math.sqrt(1 - t);
+        double width = radius * (.162 + .023 * edge) * taper;
+        double thickness = radius * .053 * taper;
+        double glow = radius * (.205 + .023 * Math.sin(age * .42 + t * 10 + blade)) * taper;
+        Vec3 center = origin.add(along.scale(radius * t * (1 + .058 * (blade % 2))))
+                .add(across.scale(radius * (hook + edge * .021)));
+        return new Slice(center, width, thickness, glow);
+    }
+
+    private static void inkSegment(SpellSurfaces.Writer out, Slice a, Slice b, Vec3 side, Vec3 normal,
+                                   double alpha, double heat) {
+        int ink = tint(INK, alpha);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 facing = normal.scale(sign);
+            Vec3 aFace = a.center.add(facing.scale(a.thickness));
+            Vec3 bFace = b.center.add(facing.scale(b.thickness));
+            quad(out, aFace.subtract(side.scale(a.width)), bFace.subtract(side.scale(b.width)),
+                    bFace.add(side.scale(b.width)), aFace.add(side.scale(a.width)), ink, ink);
+
+            Vec3 edge = side.scale(sign);
+            Vec3 aEdge = a.center.add(edge.scale(a.width));
+            Vec3 bEdge = b.center.add(edge.scale(b.width));
+            quad(out, aEdge.subtract(normal.scale(a.thickness)), bEdge.subtract(normal.scale(b.thickness)),
+                    bEdge.add(normal.scale(b.thickness)), aEdge.add(normal.scale(a.thickness)), ink, ink);
+            // A second halo orientation preserves a red silhouette as the cross turns edge-on.
+            halo(out, aEdge.add(edge.scale(.003)), bEdge.add(edge.scale(.003)), normal, a.thickness, b.thickness,
+                    a.glow * .52, b.glow * .52, alpha * heat * .79);
+            halo(out, aEdge.add(edge.scale(.003)), bEdge.add(edge.scale(.003)), normal.scale(-1), a.thickness, b.thickness,
+                    a.glow * .52, b.glow * .52, alpha * heat * .79);
+            for (int lateral = -1; lateral <= 1; lateral += 2) {
+                halo(out, aFace.add(facing.scale(.003)), bFace.add(facing.scale(.003)), side.scale(lateral),
+                        a.width, b.width, a.glow, b.glow, alpha * heat);
+            }
+        }
+    }
+
+    private static void halo(SpellSurfaces.Writer out, Vec3 a, Vec3 b, Vec3 axis, double wa, double wb,
+                             double ga, double gb, double alpha) {
+        int hot = tint(SCARLET, alpha * .93);
+        int red = tint(RED, alpha * .56);
+        int clear = tint(RED, 0);
+        Vec3 aRim = a.add(axis.scale(wa));
+        Vec3 bRim = b.add(axis.scale(wb));
+        Vec3 aGlow = a.add(axis.scale(wa + ga * .34));
+        Vec3 bGlow = b.add(axis.scale(wb + gb * .34));
+        quad(out, aRim, bRim, bGlow, aGlow, hot, red);
+        quad(out, aGlow, bGlow, b.add(axis.scale(wb + gb)), a.add(axis.scale(wa + ga)), red, clear);
+    }
+
+    private static void shard(SpellSurfaces.Writer out, Vec3 heel, Vec3 tip, Vec3 side, double width, double alpha) {
+        Vec3 flank = heel.lerp(tip, .24);
+        Vec3 left = flank.subtract(side.scale(width));
+        Vec3 right = flank.add(side.scale(width));
+        int ink = tint(INK, alpha);
+        quad(out, heel, left, tip, right, ink, ink);
+        quad(out, heel, right, flank.add(side.scale(width * 2.8)), tip, tint(SCARLET, alpha), tint(RED, 0));
     }
 
     private static void quad(SpellSurfaces.Writer out, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int inner, int outer) {
@@ -167,12 +150,12 @@ final class FullbringCrossVisual {
         return side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
     }
 
-    private static double ease(double value) {
+    private static double smooth(double value) {
         double t = Math.clamp(value, 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    private static int tint(int rgb, float alpha) {
+    private static int tint(int rgb, double alpha) {
         return ((int) (255 * Math.clamp(alpha, 0, 1)) << 24) | rgb;
     }
 }

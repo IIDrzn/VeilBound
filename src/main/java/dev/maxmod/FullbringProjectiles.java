@@ -67,15 +67,15 @@ final class FullbringProjectiles {
             Vec3 desired=s.at.add(s.motion),end=AdvancedMagic.traceAttack(s.owner,s.at,desired);
             boolean hit=end.distanceToSqr(desired)>.0001;
             LivingEntity nearest=null;double closest=Double.POSITIVE_INFINITY;
+            Vec3 nearestContact=null;
             for(var e:level.getEntitiesOfClass(LivingEntity.class,new AABB(s.at,end).inflate(s.radius()),e->target(s,e))){
                 if(s.cast.targets.contains(e.getUUID()))continue;
                 var contact=e.getBoundingBox().inflate(s.radius()).clip(s.at,end);
                 if(contact.isEmpty())continue;
                 double distance=s.at.distanceToSqr(contact.get());
-                if(distance<closest){closest=distance;nearest=e;}
+                if(distance<closest){closest=distance;nearest=e;nearestContact=contact.get();}
             }
             if(nearest!=null){
-                Vec3 impact=nearest.getBoundingBox().getCenter();
                 if(!ExpansionMagic.shielded(level,s.owner,s.at,nearest)&&s.cast.cap.hit(level,nearest,
                         AdvancedMagic.damage(level,HuecoMagic.CERO_DAMAGE,s.owner,s.at),s.spell.damage(s.owner,s.raw,nearest))){
                     s.cast.targets.add(nearest.getUUID());
@@ -86,7 +86,23 @@ final class FullbringProjectiles {
                 hit=true;
             }
             MagicNetwork.effect(level,s.spell==Spell.FULLBRING_GETSUGA?MagicNetwork.Effect.FULLBRING_GOLD:s.spell==Spell.CROSS_FANG?MagicNetwork.Effect.FULLBRING_CROSS_FLIGHT:MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE,s.at,end.distanceToSqr(s.at)<.001?s.at.add(s.motion.normalize().scale(.04)):end,s.visual,s.blades);
-            if(hit){Vec3 impact=nearest==null?end:nearest.getBoundingBox().getCenter();MagicNetwork.effect(level,MagicNetwork.Effect.FULLBRING_IMPACT,impact,impact.add(s.motion.normalize()),s.visual,s.spell==Spell.FULLBRING_GETSUGA?-6:s.spell==Spell.CROSS_FANG?8:s.blades);list.remove(i);continue;}
+            if (hit) {
+                Vec3 impact = end;
+                if (nearest != null) {
+                    AABB bounds = nearest.getBoundingBox();
+                    impact = bounds.getCenter();
+                    if (s.spell == Spell.CRESCENT_FANG || s.spell == Spell.ENERGY_BARRAGE) {
+                        Vec3 center = impact;
+                        Vec3 from = nearestContact;
+                        impact = bounds.clip(s.at, end).orElseGet(() -> bounds.clip(from, center).orElse(center));
+                    }
+                }
+                float visualType = s.spell == Spell.FULLBRING_GETSUGA ? -6 : s.spell == Spell.CROSS_FANG ? 8 : s.blades;
+                MagicNetwork.effect(level, MagicNetwork.Effect.FULLBRING_IMPACT,
+                        impact, impact.add(s.motion.normalize()), s.visual, visualType);
+                list.remove(i);
+                continue;
+            }
             list.set(i,new Shot(s.owner,s.spell,s.visual,end,s.motion,s.life-1,s.blades,s.raw,s.clash,s.cast));
         }
         if(list.isEmpty())SHOTS.remove(level);

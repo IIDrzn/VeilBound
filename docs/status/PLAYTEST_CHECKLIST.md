@@ -272,3 +272,11 @@ Source correction only; local build and rendered verification not performed.
 - [ ] FB-21 In Clad-Type, check the torn silhouette and progressive assembly. Draw Spiritual Blade in each hand setting with empty hands and with an equipped sword. Check hand tracking in first and third person, then activate Energy Infusion in Complete Fullbring and check that the stronger red edge clears on expiry.
 - [ ] FB-22 With a training dummy in daylight, use Cross Fang, Energy Blast and Energy Barrage from several steps away. Check the cross charge and impact, visible spinning blades as the Energy Blast blade count drops, and that the three Barrage projectiles remain individually readable. Hold and release Badge Guard while turning and verify the solid black tsuba clears on release.
 - [ ] FB-23 Use Bringer Light from the ground and in midair. Look for the low ground flare and the vertical aerial flare. Repeat in Complete Fullbring and check the staggered sprint afterimages.
+
+### Fullbring visual revision (0.75.32)
+
+- [ ] FB-24 Hold Badge Guard in first person, pan horizontally and vertically, and release. The slim black tsuba should sit off the crosshair and clear on release. In third person, check the guard from the front and side each time.
+- [ ] FB-25 Cast Energy Blast against a dummy at arm's reach and at range, in daylight and at night. Check the small red-haloed disc and visible impact on the near side of the dummy. Recast to see the disappearing blades. Check all three Energy Barrage discs and the gathering cuts before release.
+- [ ] FB-26 Hold Cross Fang facing a dummy. Check the braced-hand charge and the black X with a scarlet halo. Cancel the cast, then land a point-blank hit and check that the full X briefly appears before it breaks apart.
+- [ ] FB-27 Enter Clad-Type, turn and sprint. Check the cloth wraps and torn drape before drawing Spiritual Blade. In Complete Fullbring, activate Energy Infusion and check the moving scarlet blade edge and landed-hit effect.
+- [ ] FB-28 Try Golden Getsuga from Complete Fullbring and check its golden charge, thick crescent, and impact. Use Bringer Kick and compare its contact cue to Bringer Light's ground and aerial wakes.

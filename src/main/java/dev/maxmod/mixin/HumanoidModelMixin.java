@@ -460,6 +460,15 @@ abstract class HumanoidModelMixin {
             }
             case CROSS_FANG, ENERGY_BARRAGE -> {
                 boolean release=pose.phase()==MagicNetwork.CastPhase.RELEASE;
+                if (!release && pose.spell() == Spell.CROSS_FANG) {
+                    main.xRot = Mth.lerp(blend, main.xRot, -1.12f);
+                    main.yRot = Mth.lerp(blend, main.yRot, sign * .10f);
+                    main.zRot = Mth.lerp(blend, main.zRot, sign * .11f);
+                    off.xRot = Mth.lerp(blend, off.xRot, -.99f);
+                    off.yRot = Mth.lerp(blend, off.yRot, -sign * .52f);
+                    body.xRot += .08f * blend;
+                    break;
+                }
                 float follow=Mth.clamp(elapsed/12f,0,1);follow=follow*follow*(3-2*follow);
                 float wind=Mth.clamp(elapsed/8f,0,1);
                 main.xRot=Mth.lerp(blend,main.xRot,release?Mth.lerp(follow,-1.48f,-.35f):Mth.lerp(wind,-.55f,-2.45f));

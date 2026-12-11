@@ -321,10 +321,10 @@ public final class SpellVisuals {
             case CROSS_FANG -> 28;
             case FULLBRING_ARMOR -> 0;
             case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD, FULLBRING_CROSS_FLIGHT -> 3;
-            case FULLBRING_CROSS_CHARGE -> 5;
-            case FULLBRING_IMPACT -> 12;
+            case FULLBRING_CROSS_CHARGE, FULLBRING_GOLD_CHARGE -> 5;
+            case FULLBRING_IMPACT -> visual.scale() == 8 ? 16 : 12;
             case FULLBRING_MANIFEST -> 0;
-            case FULLBRING_KICK, FULLBRING_BLADE_EDGE -> 10;
+            case FULLBRING_KICK, FULLBRING_BLADE_EDGE -> 13;
             case FULLBRING_STEP -> 14;
             case FULLBRING_SUMMON -> Spell.FULLBRING_SUMMON_TICKS;
             case BLACK_HORIZON -> 48;
@@ -442,7 +442,8 @@ public final class SpellVisuals {
                     CRIMSON_ORB, CRIMSON_RESTRAINT, LIGHTNING_CLOAK_TRAIL, CLOSED_DOMAIN -> true;
             case BLOOD_RESONANCE -> visual.scale()>=0;
             case CERO_DOBLE -> visual.scale() != 0;
-            case PURPLE_FLIGHT, FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD, FULLBRING_CROSS_FLIGHT, FULLBRING_CROSS_CHARGE -> true;
+            case PURPLE_FLIGHT, FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD, FULLBRING_CROSS_FLIGHT,
+                    FULLBRING_CROSS_CHARGE, FULLBRING_GOLD_CHARGE -> true;
             case ZOLTRAAK_BOLT -> visual.scale()>=0;
             case BLOOD_ARC -> visual.scale() == 4 || visual.scale() == 3;
             default -> false;
@@ -509,6 +510,7 @@ public final class SpellVisuals {
             case SPECIAL_BEAM_CANNON -> MagicNetwork.Effect.SPECIAL_CHARGE;
             case SENBONZAKURA_KAGEYOSHI -> MagicNetwork.Effect.PETAL_CHARGE;
             case CROSS_FANG, ENERGY_BARRAGE -> MagicNetwork.Effect.FULLBRING_CROSS_CHARGE;
+            case FULLBRING_GETSUGA -> MagicNetwork.Effect.FULLBRING_GOLD_CHARGE;
             case FINAL_EXPLOSION -> MagicNetwork.Effect.FINAL_EXPLOSION_CHARGE;
             default -> MagicNetwork.Effect.SPIRIT_ORB;
         };
@@ -796,16 +798,35 @@ public final class SpellVisuals {
         List<Active> visible = new ArrayList<>();
         for (Active effect : EFFECTS) {
             MagicNetwork.Visual visual = effect.effect();
+            if (visual.effect() == MagicNetwork.Effect.FULLBRING_GOLD_CHARGE && visual.source() >= 0) {
+                if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster)
+                        || !caster.isAlive() || caster.isInvisible()) continue;
+                Vec3 aim = caster.getViewVector(partial);
+                Vec3 facing = Vec3.directionFromRotation(0, caster.getViewYRot(partial));
+                float bodyScale = caster.getScale();
+                double handedness = caster.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+                boolean firstPerson = caster == game.player && game.options.getCameraType().isFirstPerson();
+                Vec3 hand = caster.getEyePosition(partial)
+                        .add(facing.cross(Y).scale(handedness * .34 * bodyScale))
+                        .add(0, (-.37 + (firstPerson ? .13 : .61) * visual.scale()) * bodyScale, 0)
+                        .add(aim.scale((firstPerson ? .96 : .49) * bodyScale));
+                visual = new MagicNetwork.Visual(visual.effect(), hand, hand.add(aim), visual.source(), visual.scale());
+            }
             if (visual.effect() == MagicNetwork.Effect.FULLBRING_CROSS_CHARGE && visual.scale() > 0
                     && game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster) {
                 if (!caster.isAlive() || caster.isInvisible()) continue;
                 boolean firstPerson = caster == game.player && game.options.getCameraType().isFirstPerson();
                 Vec3 forward = caster.getViewVector(partial);
-                Vec3 side = Vec3.directionFromRotation(0, caster.getViewYRot(partial) + 90);
+                float bodyYaw = firstPerson ? caster.getViewYRot(partial)
+                        : Mth.rotLerp(partial, caster.yBodyRotO, caster.yBodyRot);
+                Vec3 bodyForward = Vec3.directionFromRotation(0, bodyYaw);
+                Vec3 side = bodyForward.cross(Y);
                 double sign = caster.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
                 double size = caster.getScale();
-                Vec3 at = caster.getEyePosition(partial).add(0, -.48 * size, 0)
-                        .add(side.scale(sign * .28 * size)).add(forward.scale((firstPerson ? 1.27 : .72) * size));
+                Vec3 at = firstPerson
+                        ? caster.getEyePosition(partial).add(0, -.43 * size, 0).add(forward.scale(1.27 * size))
+                        : caster.getPosition(partial).add(0, caster.getBbHeight() * .67, 0).add(bodyForward.scale(.54 * size));
+                at = at.add(side.scale(sign * .28 * size));
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(forward), visual.source(), visual.scale());
             }
             if (visual.effect() == MagicNetwork.Effect.FULLBRING_SUMMON && visual.source() >= 0) {
@@ -1040,6 +1061,18 @@ public final class SpellVisuals {
                 Vec3 axis=visual.end().subtract(visual.start()).normalize();
                 visual=new MagicNetwork.Visual(visual.effect(),center,center.add(axis.scale(size)),visual.source(),size);
             }
+            if (visual.effect() == MagicNetwork.Effect.FULLBRING_CROSS_CHARGE && visual.scale() < 0 && visual.source() >= 0) {
+                if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.player.Player caster)
+                        || !caster.isAlive() || caster.isInvisible()) continue;
+                boolean firstPerson = caster == game.player && game.options.getCameraType().isFirstPerson();
+                Vec3 aim = caster.getViewVector(partial);
+                Vec3 right = Vec3.directionFromRotation(0, caster.getViewYRot(partial)).cross(Y);
+                double hand = caster.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+                float size = caster.getScale();
+                Vec3 at = caster.getEyePosition(partial).add(right.scale(.28 * hand * size))
+                        .add(aim.scale((firstPerson ? 1.30 : .70) * size)).add(0, -.39 * size, 0);
+                visual = new MagicNetwork.Visual(visual.effect(), at, at.add(aim), visual.source(), visual.scale());
+            }
             if (visual.effect() == MagicNetwork.Effect.FULLBRING_GUARD && visual.source() >= 0) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.player.Player wearer)
                         || !wearer.isAlive() || wearer.isInvisible() || wearer.isSpectator()) continue;
@@ -1048,9 +1081,11 @@ public final class SpellVisuals {
                 float size = wearer.getScale();
                 Vec3 aim = wearer.getViewVector(partial);
                 Vec3 right = Vec3.directionFromRotation(0, wearer.getViewYRot(partial)).cross(Y);
-                Vec3 at = wearer.getEyePosition(partial).add(right.scale(handedness * .26 * size))
-                        .add(aim.scale((firstPerson ? 1.04 : .80) * size)).add(0, -.43 * size, 0);
-                visual = new MagicNetwork.Visual(visual.effect(), at, at.add(aim), visual.source(), firstPerson ? -size : size);
+                Vec3 eyeUp = firstPerson ? right.cross(aim).normalize() : Y;
+                Vec3 at = wearer.getEyePosition(partial).add(right.scale(handedness * (firstPerson ? .56 : .26) * size))
+                        .add(aim.scale((firstPerson ? 1.18 : .77) * size)).subtract(eyeUp.scale((firstPerson ? .46 : .43) * size));
+                Vec3 facing = aim.subtract(right.scale(handedness * (firstPerson ? .29 : .15))).normalize();
+                visual = new MagicNetwork.Visual(visual.effect(), at, at.add(facing), visual.source(), firstPerson ? -size : size);
             }
             if(visual.effect()==MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE||visual.effect()==MagicNetwork.Effect.FULLBRING_GOLD||visual.effect()==MagicNetwork.Effect.FULLBRING_CROSS_FLIGHT){
                 Vec3 head=visual.start().lerp(visual.end(),Math.clamp(tick-effect.updatedAt()+partial,0,1));
@@ -1179,7 +1214,8 @@ public final class SpellVisuals {
         return switch (effect.effect().effect()) {
             case SUPER_PLANET, HEIAN_AURA -> 1;
             case METAL_SWORD -> effect.lifetime()==7?1-Mth.clamp((elapsed-4)/3,0,1):1-Mth.clamp(elapsed/3,0,1);
-            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD, FULLBRING_CROSS_FLIGHT, FULLBRING_CROSS_CHARGE -> 1;
+            case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD, FULLBRING_CROSS_FLIGHT, FULLBRING_CROSS_CHARGE,
+                    FULLBRING_GOLD_CHARGE -> 1;
             case PURPLE_FLIGHT -> 1-Mth.clamp((elapsed-2)/3,0,1);
             case BLOOD_RESONANCE -> effect.effect().scale()>=0?1:1-Mth.clamp((elapsed-8)/4,0,1);
             case CRIMSON_RESTRAINT -> 1-Mth.clamp((elapsed-5)/6,0,1);
@@ -1872,15 +1908,17 @@ public final class SpellVisuals {
             }
             case FULLBRING_IMPACT -> {
                 if (visual.scale() == 8) FullbringCrossVisual.impact(out, start, forward, side, up, time, fade);
-                else fullbringImpact(pose, out, start, forward, side, up, time, fade, visual.scale());
+                else if (visual.scale() < 0) FullbringStrikeVisual.goldImpact(out, start, forward, side, up, time, fade);
+                else FullbringBadgeVisuals.impact(out, start, forward, side, up, time, fade, Math.clamp(Math.round(visual.scale()), 2, 6));
             }
             case FULLBRING_MANIFEST -> { }
-            case FULLBRING_GOLD -> fullbringGold(pose,out,start,forward,side,up,time,fade);
-            case FULLBRING_KICK -> {rayBurst(pose,out,end,time,1.15,12,0x39e89c,0xe3ffe7,fade);tubeStroke(pose,out,start,end,.19,.04,shade(0x39e89c,fade));}
+            case FULLBRING_GOLD -> FullbringStrikeVisual.goldFlight(out, start, forward, side, up, time, fade);
+            case FULLBRING_GOLD_CHARGE -> FullbringStrikeVisual.goldCharge(out, start, forward, side, up, time,
+                    Math.clamp(visual.scale(), 0, 1));
+            case FULLBRING_KICK -> FullbringStrikeVisual.kick(out, end, forward, side, up, time, fade);
             case FULLBRING_STEP -> BringerLightVisual.draw(out, start, end, forward, side, up, time, fade, visual.scale());
-            case FULLBRING_BLADE_EDGE -> {
-                Vec3 last=null;for(int i=0;i<=16;i++){double a=-1.1+2.2*i/16d;Vec3 p=end.add(side.scale(Math.sin(a)*.86)).add(up.scale(Math.cos(a)*.58)).subtract(forward.scale(.35*Math.sin(a)*Math.sin(a)));if(last!=null){tubeStroke(pose,out,last,p,.07,.05,shade(0x09060c,fade));tubeStroke(pose,out,last.add(up.scale(.035)),p.add(up.scale(.035)),.018,.012,shade(0xe32f4d,fade));}last=p;}
-            }
+            case FULLBRING_BLADE_EDGE -> FullbringStrikeVisual.bladeHit(out, end, forward, side, up, time, fade,
+                    visual.scale() > .75f);
             case FULLBRING_ARMOR -> { }
             case FULLBRING_SUMMON -> FullbringSummonVisual.draw(out, start, end, time, visual.scale());
             case VASTO_SHOCK -> vastoRupture(pose, out, start, end, side, time, fade, visual.scale());
@@ -3203,22 +3241,6 @@ public final class SpellVisuals {
             tubeStroke(pose, out, surface, crest, .06 + flicker * .19, 0,
                     shade(i % 4 == 0 ? 0xffffe6 : 0xfab52f, fade * .84f));
         }
-    }
-
-    private static void fullbringGold(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 side,Vec3 up,float time,float fade){
-        for(int i=0;i<32;i++){double a=-1.2+2.4*i/32d,b=-1.2+2.4*(i+1)/32d;double wa=.25*Math.cos(a),wb=.25*Math.cos(b);Vec3 p=center.add(side.scale(Math.sin(a)*1.65)).add(up.scale(Math.cos(a)*.55)).subtract(forward.scale(.85*Math.sin(a)*Math.sin(a)));Vec3 q=center.add(side.scale(Math.sin(b)*1.65)).add(up.scale(Math.cos(b)*.55)).subtract(forward.scale(.85*Math.sin(b)*Math.sin(b)));for(int k:new int[]{-1,1}){Vec3 z=forward.scale(.06*k);vertex(pose,out,p.add(z),shade(0xffe9a0,fade));vertex(pose,out,q.add(z),shade(0xffe9a0,fade));vertex(pose,out,q.add(z).subtract(up.scale(wb)),shade(0xd89020,fade*.75f));vertex(pose,out,p.add(z).subtract(up.scale(wa)),shade(0xd89020,fade*.75f));}tubeStroke(pose,out,p,q,.048,.048,shade(0xffdf66,fade));}
-    }
-
-    private static void fullbringImpact(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){
-        if (scale >= 2 && scale <= 6) {
-            FullbringBadgeVisuals.impact(out, center, forward, side, up, time, fade, Math.round(scale));
-            return;
-        }
-        double r=(scale==8?1.35:scale<0?1.65:.34+.095*scale)*(1+time*.075);
-        int bright=scale<0?0xffd568:0xe52d4b,body=scale<0?0xb36a17:0x09060b;
-        int count=scale==8?4:Math.clamp((int)Math.abs(scale),2,6);
-        for(int i=0;i<count;i++){double a=i*Math.TAU/count+.35;Vec3 d=side.scale(Math.cos(a)).add(up.scale(Math.sin(a))),t=side.scale(-Math.sin(a)).add(up.scale(Math.cos(a)));Vec3 tip=center.add(d.scale(r));strand(pose,out,center.subtract(forward.scale(.18)),tip,t,r*.15,0,shade(body,fade));strand(pose,out,center.add(d.scale(r*.15)),tip,t,r*.034,0,shade(bright,fade));}
-        ring(pose,out,center,side,up,forward,r*.68,shade(bright,fade*.6f));
     }
 
     private static void crescentFang(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start, Vec3 end, Vec3 forward,

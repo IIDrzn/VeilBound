@@ -1598,6 +1598,12 @@ final class MagicCasting {
             case FULLBRING_GETSUGA -> {
                 if(!Fullbring.active(player)||!Spellbook.equipped(player,Spell.FULLBRING_GETSUGA)){interruptCast(player);return;}
                 if(now>=session.releaseAt){session.pending=null;if(FullbringProjectiles.launch(player,Spell.FULLBRING_GETSUGA,6,1)){recover(player,Spell.FULLBRING_GETSUGA);playPose(player,Spell.FULLBRING_GETSUGA,MagicNetwork.CastPhase.RELEASE);}else playPose(player,Spell.FULLBRING_GETSUGA,MagicNetwork.CastPhase.CANCEL);}
+                else if (elapsed % 2 == 0) {
+                    Vec3 hand = Fullbring.badgeOrigin(player);
+                    float progress = (elapsed + 1f) / (session.releaseAt - session.startedAt);
+                    MagicNetwork.effect(player, MagicNetwork.Effect.FULLBRING_GOLD_CHARGE,
+                            hand, hand.add(player.getLookAngle()), progress);
+                }
             }
             case CRESCENT_FANG -> {
                 if(!Fullbring.canManifestBadge(player)||!Spellbook.equipped(player,Spell.CRESCENT_FANG))interruptCast(player);
