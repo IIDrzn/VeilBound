@@ -99,16 +99,53 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
         }
     }
 
+    public enum Shape { QUAD, ELLIPSOID }
+    /** Local translation in blocks; rotations in degrees about local axes. */
+    public record Spatial(double x,double y,double z,double yaw,double pitch,double roll) {
+        public static final Spatial IDENTITY=new Spatial(0,0,0,0,0,0);
+        public Spatial {
+            range(x,-128,128,"offset x");range(y,-128,128,"offset y");range(z,-128,128,"offset z");
+            range(yaw,-360,360,"yaw");range(pitch,-360,360,"pitch");range(roll,-360,360,"roll");
+        }
+    }
+    /** Atlas frames are individually at most 64 pixels; the atlas may contain multiple frames. */
+    public record Asset(String texture,Shape shape,int columns,int rows,int frameWidth,int frameHeight,int rgb) {
+        public Asset {
+            resourceId(texture);Objects.requireNonNull(shape);
+            if(!texture.substring(texture.indexOf(':')+1).startsWith("textures/")||!texture.endsWith(".png"))
+                throw new IllegalArgumentException("Expected texture PNG resource");
+            if(columns<1||columns>16||rows<1||rows>16||frameWidth<1||frameWidth>64||frameHeight<1||frameHeight>64)
+                throw new IllegalArgumentException("Invalid atlas dimensions");
+            if(rgb<0||rgb>0xffffff)throw new IllegalArgumentException("Invalid RGB");
+        }
+        public Uv uv(int frame) {
+            if(frame<0||frame>=columns*rows)throw new IllegalArgumentException("Invalid atlas frame");
+            int x=frame%columns,y=frame/columns;
+            double du=.5/(columns*frameWidth),dv=.5/(rows*frameHeight);
+            return new Uv((double)x/columns+du,(double)y/rows+dv,(double)(x+1)/columns-du,(double)(y+1)/rows-dv);
+        }
+    }
+    public record Uv(double u0,double v0,double u1,double v1) {}
+
     public record Node(String id, String parent, Renderer renderer, Attachment attachment,
                        Orientation orientation, Material material, Curve width, Curve height,
                        Curve depth, Curve opacity, Curve emissiveMultiplier,
-                       int frameCount, double framesPerTick, int maxParticles) {
+                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset) {
+        public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,
+                    Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,
+                    int frameCount,double framesPerTick,int maxParticles) {
+            this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,
+                    frameCount,framesPerTick,maxParticles,Spatial.IDENTITY,null);
+        }
         public Node {
             if (id == null || !NODE_ID.matcher(id).matches()) throw new IllegalArgumentException("Invalid node ID");
             if (parent != null && !NODE_ID.matcher(parent).matches()) throw new IllegalArgumentException("Invalid parent ID");
             Objects.requireNonNull(renderer);
             Objects.requireNonNull(attachment);
             Objects.requireNonNull(orientation);
+            Objects.requireNonNull(spatial);
+            if(asset!=null && (frameCount>asset.columns()*asset.rows() || (renderer==Renderer.SPRITE && asset.shape()!=Shape.QUAD) || (renderer==Renderer.MESH && asset.shape()!=Shape.ELLIPSOID)))
+                throw new IllegalArgumentException("Incompatible visual asset");
             if (renderer != Renderer.TRANSFORM) Objects.requireNonNull(material);
             boundedCurve(width, 0, 128, "width");
             boundedCurve(height, 0, 128, "height");
