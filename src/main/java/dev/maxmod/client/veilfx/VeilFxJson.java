@@ -92,7 +92,7 @@ public final class VeilFxJson {
     private static Node node(JsonObject value) {
         fields(value, "id", "parent", "renderer", "attachment", "orientation", "material",
                 "width", "height", "depth", "opacity", "emissive_multiplier", "frame_count",
-                "frames_per_tick", "max_particles", "spatial", "asset");
+                "frames_per_tick", "max_particles", "spatial", "asset", "emitter", "window");
         String parent = value.has("parent") && !value.get("parent").isJsonNull() ? string(value, "parent") : null;
         Material material = value.has("material") && !value.get("material").isJsonNull()
                 ? material(object(value.get("material"), "material")) : null;
@@ -102,9 +102,18 @@ public final class VeilFxJson {
                 curve(value, "opacity"), curve(value, "emissive_multiplier"), integer(value, "frame_count"),
                 number(value, "frames_per_tick"), integer(value, "max_particles"),
                 value.has("spatial") ? spatial(object(required(value,"spatial"),"spatial")) : Spatial.IDENTITY,
-                value.has("asset") ? asset(object(required(value,"asset"),"asset")) : null);
+                value.has("asset") ? asset(object(required(value,"asset"),"asset")) : null,
+                value.has("emitter")?emitter(object(required(value,"emitter"),"emitter")):null,
+                value.has("window")?window(object(required(value,"window"),"window")):Window.ALWAYS);
     }
 
+    private static Emitter emitter(JsonObject v){
+        fields(v,"rate","burst","lifetime","radius","speed","motion");
+        return new Emitter(integer(v,"rate"),integer(v,"burst"),integer(v,"lifetime"),number(v,"radius"),number(v,"speed"),kind(Motion.class,string(v,"motion")));
+    }
+    private static Window window(JsonObject v){
+        fields(v,"start","end");return new Window(number(v,"start"),number(v,"end"));
+    }
     private static Spatial spatial(JsonObject v) {
         fields(v,"x","y","z","yaw","pitch","roll");
         return new Spatial(number(v,"x"),number(v,"y"),number(v,"z"),number(v,"yaw"),number(v,"pitch"),number(v,"roll"));
@@ -128,6 +137,11 @@ public final class VeilFxJson {
     private static Curve curve(JsonObject value, String name) {
         JsonElement raw = required(value, name);
         if (raw.isJsonPrimitive() && raw.getAsJsonPrimitive().isNumber()) return Curve.constant(number(value, name));
+        Interpolation interpolation=Interpolation.LINEAR;
+        if(raw.isJsonObject()){
+            var definition=raw.getAsJsonObject();fields(definition,"interpolation","keys");
+            interpolation=kind(Interpolation.class,string(definition,"interpolation"));raw=required(definition,"keys");
+        }
         JsonArray array = array(raw, name);
         if (array.size() < 1 || array.size() > 128) throw new IllegalArgumentException("Invalid curve length: " + name);
         List<Key> keys = new ArrayList<>(array.size());
@@ -136,7 +150,7 @@ public final class VeilFxJson {
             fields(key, "time", "value");
             keys.add(new Key(number(key, "time"), number(key, "value")));
         }
-        return new Curve(keys);
+        return new Curve(keys,interpolation);
     }
 
     private static void fields(JsonObject value, String... names) {
