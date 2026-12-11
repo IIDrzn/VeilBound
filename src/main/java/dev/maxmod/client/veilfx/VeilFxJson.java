@@ -117,10 +117,12 @@ public final class VeilFxJson {
     }
 
     private static Material material(JsonObject value) {
-        fields(value, "id", "blend", "emissivity", "bloom", "bloom_radius", "depth_test", "depth_write");
+        fields(value, "id", "blend", "emissivity", "bloom", "bloom_radius", "depth_test", "depth_write", "parallax", "distortion");
         return new Material(string(value, "id"), kind(Blend.class, string(value, "blend")),
                 number(value, "emissivity"), number(value, "bloom"), number(value, "bloom_radius"),
-                bool(value, "depth_test"), bool(value, "depth_write"));
+                bool(value, "depth_test"), bool(value, "depth_write"),
+                value.has("parallax")?number(value,"parallax"):0,
+                value.has("distortion")?number(value,"distortion"):0);
     }
 
     private static Curve curve(JsonObject value, String name) {
