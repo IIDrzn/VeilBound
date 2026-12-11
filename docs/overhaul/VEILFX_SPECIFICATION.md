@@ -38,3 +38,6 @@ Use a distinct emissive contribution, preserving original non-emissive contour. 
 
 ## Acceptance / progress
 Build/source/manual acceptance are separate. Record actual commit and build output. Check first/third person/observer, side/overhead/axial camera, night/day, opaque occluders, resource reload, world switching, multiplayer late join, interrupted cast, multiple simultaneous auras, low quality and shader pack interactions. Compare GPU/CPU frame time and peak instances to baseline; do not assert performance gains from design alone. No completed phase until required implementation and build succeed. Initial foundation implementation is not a rendered feature and must not be marked as such.
+
+## Binding development rules
+[VEILFX_ENGINE_RULES.md](VEILFX_ENGINE_RULES.md) codifies the engine-wide production requirements and workflow pursuant to the user's 2026-12-11 direction. All future work follows these rules; outstanding capabilities remain tracked separately in the progress record.
