@@ -85,6 +85,19 @@ public final class VeilFxRenderer {
             batch.add(node);previous=key;
         }
         if(previous!=null)submitBatch(event.getSubmitNodeCollector(),event.getPoseStack(),frame.camera(),VeilFxMaterials.layer(previous),List.copyOf(batch));
+        submitEmission(event,frame);
+    }
+
+    private static void submitEmission(SubmitCustomGeometryEvent event,Frame frame){
+        if(!VeilFxBloom.available())return;
+        var luminous=frame.nodes().stream().filter(p->p.evaluated().node().material().bloom()>0
+                &&p.evaluated().emissiveContribution()>0).toList();
+        if(luminous.isEmpty()||!VeilFxBloom.prepare())return;
+        for(var p:luminous){
+            var k=key(p);
+            submitBatch(event.getSubmitNodeCollector(),event.getPoseStack(),frame.camera(),
+                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true)),List.of(p));
+        }
     }
 
     private static VeilFxMaterials.Key key(Placed p){
@@ -163,32 +176,32 @@ public final class VeilFxRenderer {
         var e=p.evaluated();var uv=e.node().asset().uv(e.spriteFrame());
         V center=p.pose().origin().sub(camera),r=right.mul(e.channels().width()*.5),u=up.mul(e.channels().height()*.5);
         V normal=right.cross(up).unit();
-        int c=color(p,alpha);
-        vertex(pose,out,center.sub(r).sub(u),normal,c,VeilFxMaterials.parameters(e),uv.u0(),uv.v1());
-        vertex(pose,out,center.add(r).sub(u),normal,c,VeilFxMaterials.parameters(e),uv.u1(),uv.v1());
-        vertex(pose,out,center.add(r).add(u),normal,c,VeilFxMaterials.parameters(e),uv.u1(),uv.v0());
-        vertex(pose,out,center.sub(r).add(u),normal,c,VeilFxMaterials.parameters(e),uv.u0(),uv.v0());
+        int c=color(p,alpha),bloom=VeilFxBloom.pack(e);
+        vertex(pose,out,center.sub(r).sub(u),normal,c,VeilFxMaterials.parameters(e),bloom,uv.u0(),uv.v1());
+        vertex(pose,out,center.add(r).sub(u),normal,c,VeilFxMaterials.parameters(e),bloom,uv.u1(),uv.v1());
+        vertex(pose,out,center.add(r).add(u),normal,c,VeilFxMaterials.parameters(e),bloom,uv.u1(),uv.v0());
+        vertex(pose,out,center.sub(r).add(u),normal,c,VeilFxMaterials.parameters(e),bloom,uv.u0(),uv.v0());
     }
 
     private static void mesh(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera){
-        var e=p.evaluated();var uv=e.node().asset().uv(e.spriteFrame());int c=color(p,1),params=VeilFxMaterials.parameters(e);
+        var e=p.evaluated();var uv=e.node().asset().uv(e.spriteFrame());int c=color(p,1),params=VeilFxMaterials.parameters(e),bloom=VeilFxBloom.pack(e);
         for(int j=0;j<LAT;j++)for(int i=0;i<LON;i++){
-            meshVertex(pose,out,p,camera,i,j,c,params,uv);
-            meshVertex(pose,out,p,camera,i+1,j,c,params,uv);
-            meshVertex(pose,out,p,camera,i+1,j+1,c,params,uv);
-            meshVertex(pose,out,p,camera,i,j+1,c,params,uv);
+            meshVertex(pose,out,p,camera,i,j,c,params,bloom,uv);
+            meshVertex(pose,out,p,camera,i+1,j,c,params,bloom,uv);
+            meshVertex(pose,out,p,camera,i+1,j+1,c,params,bloom,uv);
+            meshVertex(pose,out,p,camera,i,j+1,c,params,bloom,uv);
         }
     }
-    private static void meshVertex(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera,int i,int j,int c,int params,Uv uv){
+    private static void meshVertex(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera,int i,int j,int c,int params,int bloom,Uv uv){
         double s=i/(double)LON,t=j/(double)LAT,theta=s*Math.TAU,phi=t*Math.PI;
         V sphere=new V(Math.cos(theta)*Math.sin(phi),Math.cos(phi),Math.sin(theta)*Math.sin(phi));
         var ch=p.evaluated().channels();
         V local=new V(sphere.x()*ch.width()*.5,sphere.y()*ch.height()*.5,sphere.z()*ch.depth()*.5);
         V normal=p.pose().direction(new V(sphere.x()/ch.width(),sphere.y()/ch.height(),sphere.z()/ch.depth())).unit();
-        vertex(pose,out,p.pose().point(local).sub(camera),normal,c,params,uv.u0()+(uv.u1()-uv.u0())*s,uv.v0()+(uv.v1()-uv.v0())*t);
+        vertex(pose,out,p.pose().point(local).sub(camera),normal,c,params,bloom,uv.u0()+(uv.u1()-uv.u0())*s,uv.v0()+(uv.v1()-uv.v0())*t);
     }
-    private static void vertex(PoseStack.Pose pose,VertexConsumer out,V p,V n,int color,int parameters,double u,double v){
+    private static void vertex(PoseStack.Pose pose,VertexConsumer out,V p,V n,int color,int parameters,int bloom,double u,double v){
         out.addVertex(pose,(float)p.x(),(float)p.y(),(float)p.z()).setColor(color).setUv((float)u,(float)v)
-                .setOverlay(parameters).setLight(0xf000f0).setNormal(pose,(float)n.x(),(float)n.y(),(float)n.z());
+                .setOverlay(parameters).setLight(bloom).setNormal(pose,(float)n.x(),(float)n.y(),(float)n.z());
     }
 }
