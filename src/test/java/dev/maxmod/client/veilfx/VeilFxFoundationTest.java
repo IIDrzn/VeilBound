@@ -91,6 +91,17 @@ public final class VeilFxFoundationTest {
         invalid(() -> VeilFxJson.decode(probe + "{}"));
         invalid(() -> VeilFxJson.decode("[".repeat(20) + "0" + "]".repeat(20)));
         check(runtime.graphs().containsKey("maxmod:probe"), "last valid resource retained");
+        Node root = new Node("root",null,Renderer.TRANSFORM,Attachment.ENTITY,Orientation.FIXED,
+                null,Curve.constant(2),Curve.constant(3),ONE,Curve.constant(.5),Curve.constant(2),1,0,0);
+        Node child = new Node("child","root",Renderer.SPRITE,Attachment.MAIN_HAND,Orientation.ADAPTIVE,
+                MAT,Curve.constant(4),Curve.constant(2),ONE,Curve.constant(.5),Curve.constant(3),8,.5,0);
+        var evaluated = VeilFxEvaluator.evaluate(new VeilFxGraph("maxmod:hierarchy",1,20,false,List.of(child,root)),7.5);
+        check(evaluated.getFirst().channels().width()==8 && evaluated.getFirst().channels().height()==6,
+                "inherited independent dimensions");
+        check(evaluated.getFirst().channels().opacity()==.25 && evaluated.getFirst().emissiveContribution()==6,
+                "inherited opacity and emissivity");
+        check(evaluated.getFirst().spriteFrame()==3 && evaluated.getFirst().drawable()
+                && !evaluated.getLast().drawable(), "frame and transform-only node");
         System.out.println("VeilFX foundation checks passed");
     }
 }
