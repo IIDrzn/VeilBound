@@ -1,0 +1,64 @@
+package dev.maxmod.client.veilfx;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Pure graph evaluation, independent of Minecraft's renderer.
+ * Parent nodes multiply size, opacity and emissive multiplier. Node-specific
+ * orientation and attachment are retained for the later pose-resolution pass.
+ * No draw calls, texture lookup or GPU bloom are performed here.
+ */
+public final class VeilFxEvaluator {
+    private static final double MAX_SIZE = 128;
+    private static final double MAX_EMISSIVE_MULTIPLIER = 32;
+    private VeilFxEvaluator() {}
+
+    public record Channels(double width, double height, double depth,
+                           double opacity, double emissiveMultiplier) {
+        private Channels times(Channels local) {
+            return new Channels(Math.min(MAX_SIZE,width*local.width),
+                    Math.min(MAX_SIZE,height*local.height), Math.min(MAX_SIZE,depth*local.depth),
+                    opacity*local.opacity, Math.min(MAX_EMISSIVE_MULTIPLIER,emissiveMultiplier*local.emissiveMultiplier));
+        }
+    }
+
+    public record Evaluated(VeilFxGraph.Node node, Channels channels, int spriteFrame) {
+        public boolean drawable() {
+            return node.renderer() != VeilFxGraph.Renderer.TRANSFORM
+                    && channels.width > 0 && channels.height > 0 && channels.opacity > 0;
+        }
+        public double emissiveContribution() {
+            return node.material() == null ? 0 : node.material().emissivity()*channels.emissiveMultiplier;
+        }
+    }
+
+    /** Output order matches the original graph; parent definitions may occur anywhere. */
+    public static List<Evaluated> evaluate(VeilFxGraph graph, double ageTicks) {
+        Objects.requireNonNull(graph);
+        double normalized = graph.normalizedAge(ageTicks);
+        Map<String,VeilFxGraph.Node> nodes = new HashMap<>();
+        for (var node : graph.nodes()) nodes.put(node.id(),node);
+        Map<String,Channels> sampled = new HashMap<>();
+        List<Evaluated> result = new ArrayList<>(graph.nodes().size());
+        for (var node : graph.nodes()) {
+            Channels channels = resolve(node,nodes,sampled,normalized);
+            result.add(new Evaluated(node,channels,node.frame(ageTicks)));
+        }
+        return List.copyOf(result);
+    }
+
+    private static Channels resolve(VeilFxGraph.Node node, Map<String,VeilFxGraph.Node> nodes,
+                                    Map<String,Channels> sampled,double normalized) {
+        Channels found=sampled.get(node.id());
+        if(found!=null)return found;
+        Channels local=new Channels(node.width().sample(normalized),node.height().sample(normalized),
+                node.depth().sample(normalized),node.opacity().sample(normalized),node.emissiveMultiplier().sample(normalized));
+        Channels resolved=node.parent()==null?local:resolve(nodes.get(node.parent()),nodes,sampled,normalized).times(local);
+        sampled.put(node.id(),resolved);
+        return resolved;
+    }
+}
