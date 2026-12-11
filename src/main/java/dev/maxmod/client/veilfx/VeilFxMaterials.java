@@ -50,7 +50,8 @@ final class VeilFxMaterials {
                 .build();
     }
     @SubscribeEvent public static void register(RegisterRenderPipelinesEvent event){
-        for(var pipeline:PIPELINES.values())event.registerPipeline(pipeline);
+        // Do not load experimental GPU pipelines during ordinary launches until visual verification.
+        if(VeilFxClient.previewEnabled())for(var pipeline:PIPELINES.values())event.registerPipeline(pipeline);
     }
     static synchronized RenderType layer(Key key){
         RenderType found=CACHE.get(key);
