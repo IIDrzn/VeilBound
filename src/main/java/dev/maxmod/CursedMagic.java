@@ -136,6 +136,24 @@ final class CursedMagic {
         } else MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
     }
 
+    static void transfer(ServerPlayer player) {
+        Takeover takeover = TAKEOVERS.get(player);
+        if (takeover != null && takeover.level != player.level()) {
+            clear(player);
+            return;
+        }
+        ServerLevel old = CLEAVE.get(player);
+        if (old == null || old == player.level()) return;
+        if (!player.isAlive() || player.isSpectator() || Fullbring.sealed(player)
+                || CurtainVeils.noMagic(player) || !afflicted(player) || !Spellbook.equipped(player,Spell.CLEAVE)) {
+            dismissCleave(player);
+            return;
+        }
+        CLEAVE.put(player,player.level());
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new MagicNetwork.Cast(player.getId(),Spell.CLEAVE.ordinal(),MagicNetwork.CastPhase.START,-1));
+    }
+
     static void dismissCleave(ServerPlayer player) {
         if (CLEAVE.remove(player) != null) MagicCasting.playPose(player, Spell.CLEAVE, MagicNetwork.CastPhase.CANCEL);
     }
