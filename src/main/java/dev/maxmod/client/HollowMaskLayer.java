@@ -28,6 +28,15 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
         RenderTypes.entityCutout(MaxMod.id("textures/entity/hollow_mask_mastery_5.png"))
     };
 
+    // One geometry cell per 2x2 texture texels; identical masks drive both art and shell.
+    private static final int[][] CELLS = {
+        {0x0300, 0x0300, 0x0100, 0x3000, 0xfc00, 0xfe00, 0xff00, 0xff00, 0x7f00, 0x0e00, 0x340c, 0x7818, 0x3c00, 0x1c00, 0x0000, 0x0000},
+        {0x1f00, 0x7f80, 0xff80, 0xff00, 0xff00, 0xff84, 0xff0e, 0xff0e, 0x7f04, 0xcf00, 0x7f8c, 0x7f98, 0x3f00, 0x1e00, 0x0f00, 0x0300},
+        {0x1f00, 0x7f80, 0xff86, 0xff0f, 0xff8f, 0xffc7, 0xffcf, 0xff8f, 0xff86, 0xffce, 0x7fde, 0x7fbe, 0x3fbc, 0x1fd8, 0x0fc0, 0x0380},
+        {0x1fe0, 0x7ff0, 0xfff6, 0xffff, 0xffcf, 0xffcf, 0xffcf, 0xffef, 0xfffe, 0xfffe, 0x7ffe, 0x7ffe, 0x3ffc, 0x1ff8, 0x0fc0, 0x03c0},
+        {0x1ff8, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7ffe, 0x7ffe, 0x3ffc, 0x1ff8, 0x0ff0, 0x03c0}
+    };
+
     private HollowMaskLayer(AvatarRenderer<AbstractClientPlayer> renderer) {
         super(renderer);
     }
@@ -62,15 +71,15 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
             if (age >= 6) {
                 int assembled = Math.min(target, 1 + (int)((age - 6) * target / 14f));
                 collector.submitCustomGeometry(stack, SURFACES[assembled - 1],
-                        (pose, out) -> drawMask(pose, out, light));
+                        (pose, out) -> drawMask(pose, out, assembled - 1, light));
             }
             if(age<25)SpellGeometry.submit(collector,stack,PortalMaterials.FULLBRING_INK,(pose,vertices)->{
                 var out=new SpellSurfaces.Writer(pose,vertices,age*.035f);
                 float fade=Math.clamp((25-age)/6f,0,1)*Math.clamp(age/5f,0,1);
                 for(int k=0;k<9;k++){
-                    double y=-.508+k*.057,a=k*2.399963;
+                    double y=-.486+k*.053,a=k*2.399963;
                     double span=.09+.10*Math.sin(a+age*.28)*Math.sin(a+age*.28);
-                    net.minecraft.world.phys.Vec3 from=new net.minecraft.world.phys.Vec3(.20*Math.sin(a+age*.19),y,-.309);
+                    net.minecraft.world.phys.Vec3 from=new net.minecraft.world.phys.Vec3(.20*Math.sin(a+age*.19),y,-.295);
                     net.minecraft.world.phys.Vec3 mid=from.add(span*.55,.025*Math.sin(a+age*.35),-.025);
                     net.minecraft.world.phys.Vec3 tip=mid.add(span*.6,.055*Math.cos(a+age*.23),.025);
                     int dark=((int)(fade*255)<<24)|0x09060c,red=((int)(fade*225)<<24)|0xdd183e;
@@ -92,14 +101,60 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
         stack.popPose();
     }
 
-    // One full head-aligned quad; cutout alpha exposes the real skin in missing fragments.
-    // Slightly outside the vanilla hat overlay to avoid z-fighting on both skin rigs.
-    private static void drawMask(PoseStack.Pose pose, VertexConsumer out, int light) {
-        float x0 = -.282f, x1 = .282f, y0 = -.532f, y1 = .032f, z = -.291f;
-        mv(pose,out,x0,y0,z,0,0,light,0,0,-1);
-        mv(pose,out,x0,y1,z,0,1,light,0,0,-1);
-        mv(pose,out,x1,y1,z,1,1,light,0,0,-1);
-        mv(pose,out,x1,y0,z,1,0,light,0,0,-1);
+    // Head base is 8/16 units wide. No geometry extends beyond that footprint.
+    // The back meets the base skin; the thin front clears the vanilla hat layer.
+    // Stepped outline and exposed fracture walls are actual geometry, not a floating quad.
+    private static boolean cell(int rank, int x, int y) {
+        return x >= 0 && x < 16 && y >= 0 && y < 16 && (CELLS[rank][y] & (1 << x)) != 0;
+    }
+
+    private static float front(int x, int y) {
+        float u = Math.abs(x - 8) / 8f;
+        float v = Math.abs(y - 7) / 9f;
+        return -.2825f - .006f * (1 - u) * (1 - .45f * v);
+    }
+
+    private static void drawMask(PoseStack.Pose pose, VertexConsumer out, int rank, int light) {
+        final float back = -.249f;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            if (!cell(rank, x, y)) continue;
+            float x0 = -.25f + x / 32f, x1 = x0 + 1 / 32f;
+            float y0 = -.5f + y / 32f, y1 = y0 + 1 / 32f;
+            float u0 = x / 16f, u1 = (x + 1) / 16f, v0 = y / 16f, v1 = (y + 1) / 16f;
+            float a = front(x,y), b = front(x,y+1), c = front(x+1,y+1), d = front(x+1,y);
+            mv(pose,out,x0,y0,a,u0,v0,light,0,0,-1);
+            mv(pose,out,x0,y1,b,u0,v1,light,0,0,-1);
+            mv(pose,out,x1,y1,c,u1,v1,light,0,0,-1);
+            mv(pose,out,x1,y0,d,u1,v0,light,0,0,-1);
+            // Sample inside this cell so the alpha of an adjacent missing cell
+            // cannot cut away its thickness. Only exposed walls are emitted.
+            float ul = u0 + 1 / 64f, ur = u1 - 1 / 64f;
+            float vt = v0 + 1 / 64f, vb = v1 - 1 / 64f;
+            if (!cell(rank,x-1,y)) {
+                mv(pose,out,x0,y0,back,ul,vt,light,-1,0,0);
+                mv(pose,out,x0,y1,back,ul,vb,light,-1,0,0);
+                mv(pose,out,x0,y1,b,ul,vb,light,-1,0,0);
+                mv(pose,out,x0,y0,a,ul,vt,light,-1,0,0);
+            }
+            if (!cell(rank,x+1,y)) {
+                mv(pose,out,x1,y0,d,ur,vt,light,1,0,0);
+                mv(pose,out,x1,y1,c,ur,vb,light,1,0,0);
+                mv(pose,out,x1,y1,back,ur,vb,light,1,0,0);
+                mv(pose,out,x1,y0,back,ur,vt,light,1,0,0);
+            }
+            if (!cell(rank,x,y-1)) {
+                mv(pose,out,x0,y0,back,ul,vt,light,0,-1,0);
+                mv(pose,out,x0,y0,a,ul,vt,light,0,-1,0);
+                mv(pose,out,x1,y0,d,ur,vt,light,0,-1,0);
+                mv(pose,out,x1,y0,back,ur,vt,light,0,-1,0);
+            }
+            if (!cell(rank,x,y+1)) {
+                mv(pose,out,x0,y1,b,ul,vb,light,0,1,0);
+                mv(pose,out,x0,y1,back,ul,vb,light,0,1,0);
+                mv(pose,out,x1,y1,back,ur,vb,light,0,1,0);
+                mv(pose,out,x1,y1,c,ur,vb,light,0,1,0);
+            }
+        }
     }
     private static void mv(PoseStack.Pose pose,VertexConsumer out,float x,float y,float z,float u,float v,int light,float nx,float ny,float nz){
         out.addVertex(pose,x,y,z).setColor(0xffffffff).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,nx,ny,nz);
