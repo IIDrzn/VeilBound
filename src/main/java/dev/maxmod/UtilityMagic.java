@@ -86,7 +86,20 @@ final class UtilityMagic {
         if (SCANS.remove(player) != null) MagicNetwork.sense(player, new int[0]);
     }
 
+    static void transferScans(ServerPlayer player) {
+        Scans old=SCANS.get(player);
+        if(old==null||old.level==player.level())return;
+        if(!player.isAlive()||player.isSpectator()||Fullbring.sealed(player)||CurtainVeils.noMagic(player)){
+            SCANS.remove(player);return;
+        }
+        var enabled=old.active.clone();
+        enabled.removeIf(spell->!Spellbook.equipped(player,spell));
+        if(enabled.isEmpty())SCANS.remove(player);
+        else SCANS.put(player,new Scans(player.level(),enabled));
+    }
+
     static void tickScans(ServerPlayer player) {
+        transferScans(player);
         Scans state = SCANS.get(player);
         if (state == null) return;
         if (state.level != player.level() || !player.isAlive() || player.isSpectator()) {
