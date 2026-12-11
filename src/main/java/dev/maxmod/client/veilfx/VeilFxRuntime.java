@@ -15,12 +15,20 @@ public final class VeilFxRuntime {
     public static final int MAX_GRAPHS = 4096;
     public static final int MAX_INSTANCES = 256;
     public static final int MAX_TOTAL_PARTICLES = 8192;
+    public static final int MAX_RETIRED = 4096;
+    public static final int RETIRED_TICKS = 1200;
+    public static final int INTERPOLATION_TICKS = 2;
 
     public record Position(double x, double y, double z) {
         public Position {
             VeilFxGraph.finite(x, "x");
             VeilFxGraph.finite(y, "y");
             VeilFxGraph.finite(z, "z");
+            if (Math.abs(x) > 32000000 || Math.abs(y) > 32000000 || Math.abs(z) > 32000000)
+                throw new IllegalArgumentException("Position outside visual bounds");
+        }
+        Position lerp(Position other, double t) {
+            return new Position(x + (other.x - x) * t, y + (other.y - y) * t, z + (other.z - z) * t);
         }
     }
 
@@ -54,9 +62,17 @@ public final class VeilFxRuntime {
     public record Frame(Start start, VeilFxGraph graph, Position position, double ageTicks,
                         double normalizedAge) {}
 
-    private record Instance(Start start, VeilFxGraph graph, Position position, long lastTick, int particleBudget) {}
+    private record Instance(Start start, VeilFxGraph graph, Position from, Position position,
+                            long lastTick, int particleBudget) {
+        Position at(long tick, double partial) {
+            double fraction = Math.clamp(((double) (tick - lastTick) + partial) / INTERPOLATION_TICKS, 0, 1);
+            return from.lerp(position, fraction);
+        }
+    }
     private Map<String, VeilFxGraph> graphs = Map.of();
     private final Map<UUID, Instance> instances = new LinkedHashMap<>();
+    private final Map<UUID, Long> retired = new LinkedHashMap<>();
+    private long clock;
     private String world;
     private int reservedParticles;
 
@@ -79,6 +95,8 @@ public final class VeilFxRuntime {
     public void resetWorld(String worldId) {
         if (worldId != null) VeilFxGraph.resourceId(worldId);
         instances.clear();
+        retired.clear();
+        clock = 0;
         reservedParticles = 0;
         world = worldId;
     }
@@ -86,12 +104,12 @@ public final class VeilFxRuntime {
     public boolean start(Start event, long nowTick) {
         Objects.requireNonNull(event);
         if (!Objects.equals(world, event.worldId()) || nowTick < 0 || event.startTick() > nowTick
-                || instances.containsKey(event.instanceId()) || instances.size() >= MAX_INSTANCES) return false;
+                || instances.containsKey(event.instanceId()) || retired.containsKey(event.instanceId()) || instances.size() >= MAX_INSTANCES) return false;
         VeilFxGraph graph = graphs.get(event.graphId());
         if (graph == null || (!graph.looping() && nowTick - event.startTick() >= graph.durationTicks())) return false;
         int budget = graph.nodes().stream().mapToInt(VeilFxGraph.Node::maxParticles).sum();
         if (reservedParticles + budget > MAX_TOTAL_PARTICLES) return false;
-        instances.put(event.instanceId(), new Instance(event, graph, event.position(), event.startTick(), budget));
+        instances.put(event.instanceId(), new Instance(event, graph, event.position(), event.position(), event.startTick(), budget));
         reservedParticles += budget;
         return true;
     }
@@ -101,14 +119,17 @@ public final class VeilFxRuntime {
         if (!Objects.equals(world, event.worldId())) return false;
         Instance old = instances.get(event.instanceId());
         if (old == null || event.tick() <= old.lastTick()) return false;
-        instances.put(event.instanceId(), new Instance(old.start(), old.graph(), event.position(),
+        instances.put(event.instanceId(), new Instance(old.start(), old.graph(), old.at(event.tick(), 0), event.position(),
                 event.tick(), old.particleBudget()));
         return true;
     }
 
     public boolean stop(Stop event) {
         Objects.requireNonNull(event);
-        return Objects.equals(world, event.worldId()) && remove(event.instanceId());
+        if (!Objects.equals(world, event.worldId())) return false;
+        boolean removed = remove(event.instanceId());
+        retire(event.instanceId());
+        return removed;
     }
 
     private boolean remove(UUID id) {
@@ -118,13 +139,21 @@ public final class VeilFxRuntime {
         return true;
     }
 
+    private void retire(UUID id) {
+        retired.put(id, clock);
+        while (retired.size() > MAX_RETIRED) retired.remove(retired.keySet().iterator().next());
+    }
+
     public void tick(long nowTick) {
         if (nowTick < 0) throw new IllegalArgumentException("Negative clock");
+        clock = Math.max(clock, nowTick);
+        retired.entrySet().removeIf(e -> clock - e.getValue() >= RETIRED_TICKS);
         var it = instances.values().iterator();
         while (it.hasNext()) {
             Instance value = it.next();
             if (!value.graph().looping() && nowTick - value.start().startTick() >= value.graph().durationTicks()) {
                 reservedParticles -= value.particleBudget();
+                retire(value.start().instanceId());
                 it.remove();
             }
         }
@@ -137,7 +166,7 @@ public final class VeilFxRuntime {
         for (Instance value : instances.values()) {
             double age = Math.max(0, (double) (nowTick - value.start().startTick()) + partialTick);
             if (!value.graph().looping() && age >= value.graph().durationTicks()) continue;
-            frames.add(new Frame(value.start(), value.graph(), value.position(), age, value.graph().normalizedAge(age)));
+            frames.add(new Frame(value.start(), value.graph(), value.at(nowTick, partialTick), age, value.graph().normalizedAge(age)));
         }
         return List.copyOf(frames);
     }
