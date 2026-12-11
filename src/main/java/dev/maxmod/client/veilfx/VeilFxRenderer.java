@@ -54,13 +54,13 @@ public final class VeilFxRenderer {
                 var e=placed.evaluated();
                 var n=e.node();
                 if(!e.drawable()||n.asset()==null||n.material()==null)continue;
-                if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE&&n.renderer()!=Renderer.EMITTER)continue;
-                if(n.renderer()==Renderer.MESH&&e.channels().depth()<=0)continue;
+                if(n.renderer()==Renderer.TRANSFORM)continue;
+                if((n.renderer()==Renderer.MESH||n.renderer()==Renderer.BEAM)&&e.channels().depth()<=0)continue;
                 // Skip unsupported blend/depth policies rather than silently rendering the wrong material.
                 if(!n.material().depthTest()||n.material().depthWrite())continue;
                 double extent=Math.max(e.channels().width(),Math.max(e.channels().height(),e.channels().depth()));
                 if(n.emitter()!=null)extent+=n.emitter().radius()+n.emitter().speed()*n.emitter().lifetime()*1.4;
-                if(placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
+                if(n.renderer()!=Renderer.TRAIL&&placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
                 if(n.renderer()==Renderer.EMITTER){
                     int limit=Math.min(MAX_DRAW_NODES-visible.size(),(MAX_QUADS-quads)/2);
                     for(var particle:VeilFxParticles.sample(placed,frame.graph(),frame.ageTicks(),frame.start().seed(),limit)){
@@ -69,9 +69,20 @@ public final class VeilFxRenderer {
                         visible.add(particle);quads+=2;
                     }
                 }else{
-                    int cost=n.renderer()==Renderer.MESH?LAT*LON:2;
+                    Placed draw=placed;
+                    if(n.renderer()==Renderer.TRAIL){
+                        var path=VeilFxPathGeometry.history(frame,placed.pose().origin().sub(world.origin()));
+                        if(path.size()<2||path.stream().noneMatch(p->p.sub(camera).lengthSquared()<=128*128))continue;
+                        draw=new Placed(e,placed.pose(),path);
+                    }
+                    int cost=switch(n.renderer()){
+                        case MESH->LAT*LON;
+                        case BEAM->VeilFxPathGeometry.SIDES*VeilFxPathGeometry.SECTIONS;
+                        case TRAIL->draw.path().size()-1;
+                        default->2;
+                    };
                     if(visible.size()>=MAX_DRAW_NODES||quads+cost>MAX_QUADS)continue;
-                    visible.add(placed);quads+=cost;
+                    visible.add(draw);quads+=cost;
                 }
             }
         }
@@ -138,7 +149,7 @@ public final class VeilFxRenderer {
                 for(var p:VeilFxTransforms.place(evaluated,a->a==attachment?Pose.at(V.ZERO):null)){
                     var e=p.evaluated();var n=e.node();
                     if(!e.drawable()||n.asset()==null||n.material()==null||!n.material().depthTest()||n.material().depthWrite())continue;
-                    if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE)continue;
+                    if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE&&n.renderer()!=Renderer.BEAM)continue;
                     if(n.renderer()==Renderer.MESH&&e.channels().depth()<=0)continue;
                     if(n.orientation()!=Orientation.FIXED&&n.orientation()!=Orientation.HORIZONTAL&&n.orientation()!=Orientation.VERTICAL)continue;
                     if(++count>32)return;
@@ -157,8 +168,29 @@ public final class VeilFxRenderer {
     }
 
     private static void drawPlaced(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera){
-        if(p.evaluated().node().renderer()==Renderer.MESH)mesh(pose,out,p,camera);
-        else sprite(pose,out,p,camera);
+        switch(p.evaluated().node().renderer()){
+            case MESH->mesh(pose,out,p,camera);
+            case BEAM,TRAIL->pathMesh(pose,out,p,camera);
+            case SPRITE,EMITTER->sprite(pose,out,p,camera);
+            default->{}
+        }
+    }
+    private static void pathMesh(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera){
+        var e=p.evaluated();var ch=e.channels();
+        var geometry=e.node().renderer()==Renderer.BEAM
+                ?VeilFxPathGeometry.tube(p.pose(),ch.width(),ch.height(),ch.depth())
+                :VeilFxPathGeometry.ribbon(p.path(),camera,ch.width());
+        var uv=e.node().asset().uv(e.spriteFrame());int params=VeilFxMaterials.parameters(e),bloom=VeilFxBloom.pack(e);
+        for(var quad:geometry){
+            pathVertex(pose,out,p,camera,quad.a(),uv,params,bloom);
+            pathVertex(pose,out,p,camera,quad.b(),uv,params,bloom);
+            pathVertex(pose,out,p,camera,quad.c(),uv,params,bloom);
+            pathVertex(pose,out,p,camera,quad.d(),uv,params,bloom);
+        }
+    }
+    private static void pathVertex(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera,VeilFxPathGeometry.Vertex v,Uv uv,int params,int bloom){
+        vertex(pose,out,v.position().sub(camera),v.normal(),color(p,v.alpha()),params,bloom,
+                uv.u0()+(uv.u1()-uv.u0())*v.u(),uv.v0()+(uv.v1()-uv.v0())*v.v());
     }
     private static int color(Placed p,double alpha){
         return ((int)Math.round(Math.clamp(p.evaluated().channels().opacity()*alpha,0,1)*255)<<24)
