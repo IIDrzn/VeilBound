@@ -97,7 +97,18 @@ final class DisciplineAwakening {
         if (form != null && !Spellbook.equipped(player, form.spell)) end(player, null);
     }
 
+    static void transfer(ServerPlayer player) {
+        Form form = FORMS.get(player);
+        if (form == null || form.level == player.level()) return;
+        long oldNow = form.level.getGameTime(), newNow = player.level().getGameTime();
+        if (oldNow >= form.ends || !player.isAlive() || player.isSpectator()) { end(player, null); return; }
+        long delta = newNow - oldNow;
+        FORMS.put(player, new Form(player.level(), form.spell, form.started + delta,
+                form.ends == Long.MAX_VALUE ? Long.MAX_VALUE : form.ends + delta));
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         Form form = FORMS.get(player);
         if (form == null) return;
         long now = player.level().getGameTime();
