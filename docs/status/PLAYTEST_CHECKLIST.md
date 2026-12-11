@@ -318,3 +318,10 @@ FB-21 and the blade-toggle and infusion portions of FB-27 are superseded by FB-2
 - [ ] GATE-21 Dungeon Break mobs take normal melee, projectile, magic and environmental damage in Overworld, creative and survival; private instance protection and no-reward rules remain.
 - [ ] HOL-32 Hollow Mask 8x8 blocky face art and unscaled M1-M5 coverage; no face clipping.
 - [ ] HOL-33 Summoned Garganta matches placed Garganta model, tint and material when open; inner aperture opens smoothly, expiry and travel unchanged.
+
+### Hollow Mask 32×32 reference redesign
+- HOL-23, HOL-27 and HOL-32's rectangular coverage and 8×8 texture expectations are superseded by HOL-34–HOL-37; their cancellation/observer regressions remain relevant.
+- [ ] HOL-34 Inspect Hollowfication M1–M5 on classic and slim skins: irregular separate fragments at early mastery, larger asymmetric plates at intermediate mastery, visible gaps at M4, complete bone-white hornless faceplate with crimson markings, dark eye sockets, yellow eyes and blocky teeth at M5. No horizontal crop or stretching.
+- [ ] HOL-35 Inspect at near and far camera distances, facing sideways and while turning head; nearest-neighbor pixel art, no z-fighting with hat/skin layer, no clipping or unexpected floating mask.
+- [ ] HOL-36 Check assembly animation at every mastery, cancel/expire/death, multiplayer observers, Bankai and Vasto interactions; no extra gameplay or mastery changes.
+- [ ] HOL-37 Equip vampire mask independently and during Hollowfication; existing layer precedence and vampire appearance unchanged.
