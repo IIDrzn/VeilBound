@@ -104,3 +104,7 @@ Always work on and commit/push changes directly to the existing `main` branch. N
 ## Texture resolution standard (approved 2026-12-11)
 
 Follow [docs/ART_TEXTURE_STANDARD.md](docs/ART_TEXTURE_STANDARD.md) for all new and revised visual assets: 16×16 ordinary blocks/icons, 32×32 custom equipment default, 64×64 hard maximum per authored tile/sprite/frame/model region. No higher authored detail; preserve procedural geometry/GLSL quality. Check dimensions and UV density during implementation. Reauthor existing noncompliant assets deliberately when touched, not via indiscriminate rescaling.
+
+## Mandatory VeilFX engine rules (user-directed 2026-12-11)
+
+Follow [VEILFX_ENGINE_RULES.md](docs/overhaul/VEILFX_ENGINE_RULES.md) and [VEILFX_SPECIFICATION.md](docs/overhaul/VEILFX_SPECIFICATION.md) for all new or revised VFX. These are binding production rules, including the Divergent Fist floor, 3D-first hybrid coverage, native selective aura/fist bloom, pose tracking, resource validation, bounded rendering and independent accessibility controls. Reuse the shared engine and documented adapters, retain unverified replacements behind explicit gates, preserve existing technique-specific requirements, and continue from the VeilFX progress record. Source, build and manual acceptance are separate. Do not stop independent approved implementation merely because manual testing is pending.
