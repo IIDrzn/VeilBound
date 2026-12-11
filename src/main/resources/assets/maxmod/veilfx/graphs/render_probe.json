@@ -70,9 +70,9 @@
       "material": {
         "id": "maxmod:veilfx/probe_alpha",
         "blend": "alpha",
-        "emissivity": 1,
-        "bloom": 0,
-        "bloom_radius": 0,
+        "emissivity": 2,
+        "bloom": 0.8,
+        "bloom_radius": 8,
         "depth_test": true,
         "depth_write": false
       },
