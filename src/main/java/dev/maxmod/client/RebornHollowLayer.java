@@ -138,23 +138,84 @@ public final class RebornHollowLayer extends RenderLayer<AvatarRenderState, Play
             stack.popPose();
             return;
         }
-        var mask = broken ? brokenMask : parts.getChild("mask");
-        for (String side : new String[]{"left", "right"}) {
-            for (int i = 0; i < 3; i++) {
-                var plume = mask.getChild(side + "_mane_" + i);
-                plume.xRot = .25f + i * .11f + (float) Math.sin(state.ageInTicks * .17 + i) * .065f;
+        float time=state.ageInTicks;
+        // New solid silhouette is independent of equipped weapons and follows animated joints.
+        shell(stack,collector,model.head,light,0,time,broken);
+        stack.pushPose();model.head.translateAndRotate(stack);
+        collector.submitCustomGeometry(stack,FACE,(pose,out)->drawFace(pose,out,light,broken));
+        stack.popPose();
+        shell(stack,collector,model.body,light,1,time,broken);
+        shell(stack,collector,model.leftArm,light,2,time,broken);
+        shell(stack,collector,model.rightArm,light,2,time,broken);
+        shell(stack,collector,model.rightLeg,light,3,time,broken);
+        shell(stack,collector,model.leftLeg,light,3,time,broken);
+    }
+
+    private static final net.minecraft.util.RandomSource CUBE=net.minecraft.util.RandomSource.create(0);
+    private static final int BONE=0xffe4dfcf,SHADOW=0xff17151d,RED=0xff912a3a,HAIR=0xffc55a23;
+    private static void shell(PoseStack stack,SubmitNodeCollector collector,ModelPart part,int light,int kind,float time,boolean broken){
+        var cube=part.getRandomCube(CUBE);
+        stack.pushPose();part.translateAndRotate(stack);
+        stack.translate((cube.minX+cube.maxX)/32d,0,(cube.minZ+cube.maxZ)/32d);
+        double x=(cube.maxX-cube.minX)/32d+.038,z=(cube.maxZ-cube.minZ)/32d+.041;
+        double y0=cube.minY/16d-.025,y1=cube.maxY/16d+.03;
+        SpellGeometry.submit(collector,stack,PortalMaterials.VASTO_BODY,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0,light);
+            // Sculpted shells cover the skin/outer skin; the tapered plates and fabric have different silhouettes.
+            for(int row=0;row<12;row++)for(int col=0;col<24;col++){
+                double a=col*Math.TAU/24,b=(col+1)*Math.TAU/24;
+                for(int k=0;k<4;k++){
+                    double u=k==0||k==3?a:b,t=(row+(k>=2?1:0))/12d;
+                    double widen=kind==0?1+.025*Math.sin(t*Math.PI):kind==1?1+.10*Math.sin(t*Math.PI):kind==3?1+.22*t:1+.06*Math.sin(t*Math.PI);
+                    double cx=Math.cos(u),sz=Math.sin(u);
+                    double px=Math.copySign(Math.pow(Math.abs(cx),.32),cx)*x*widen;
+                    double pz=Math.copySign(Math.pow(Math.abs(sz),.32),sz)*z*widen;
+                    double y=y0+(y1-y0)*t;
+                    if(kind==3&&row==11&&k>=2)y+=.045*Math.sin(u*5+time*.10);
+                    int color=kind==0?BONE:kind==1?(row>=9?SHADOW:BONE):kind==2?(row>=7?SHADOW:BONE):row>=10?BONE:SHADOW;
+                    // Recessed chest sigil and segmented crimson forearm accents.
+                    if(kind==1&&sz<-.7&&Math.abs(px)<.12&&t>.17&&t<.41)color=SHADOW;
+                    if(kind==2&&row>=6&&row<=8&&Math.abs(cx)>.65)color=RED;
+                    if(kind==0&&broken&&cx>.22&&sz<-.72&&t>.37)color=SHADOW;
+                    out.vertex(new Vec3(px,y,pz),color,(float)(u/Math.TAU),(float)t);
+                }
+            }
+            if(kind==0){
+                // Rounded, curved horns rather than a chain of rectangular boxes.
+                for(int sign:new int[]{-1,1}){
+                    if(broken&&sign>0)continue;
+                    Vec3[] curve={new Vec3(sign*.23,-.36,-.12),new Vec3(sign*.39,-.50,-.18),new Vec3(sign*.50,-.67,-.24),new Vec3(sign*.45,-.76,-.37),new Vec3(sign*.38,-.78,-.48)};
+                    taper(out,curve,new double[]{.075,.069,.051,.028,.003},BONE);
+                }
+                // Long orange mane with individual tapered volumetric locks behind the head.
+                for(int i=0;i<18;i++){
+                    double a=(i/17d-.5)*Math.PI*1.26,s=Math.sin(a),c=Math.cos(a),wave=Math.sin(time*.15+i*.85);
+                    Vec3 root=new Vec3(s*.25,-.51,.19+c*.12);
+                    Vec3 mid=root.add(s*.08,.28,.10+c*.07);
+                    Vec3 tip=mid.add(s*.11+.032*wave,.48+(i%4)*.065,.10+.045*wave);
+                    taper(out,new Vec3[]{root,mid,tip},new double[]{.062,.047,.003},i%4==0?0xffe18b35:HAIR);
+                }
+            }
+            if(kind==1){
+                // Curved rib and shoulder plates, not oversized square shoulder pads.
+                for(int sign:new int[]{-1,1})for(int j=0;j<3;j++){
+                    double yy=.28+j*.115;
+                    taper(out,new Vec3[]{new Vec3(sign*.08,yy,-.215),new Vec3(sign*.19,yy+.04,-.206),new Vec3(sign*.31,yy-.015,-.105)},new double[]{.033,.045,.008},BONE);
+                }
+            }
+        });stack.popPose();
+    }
+    private static void taper(SpellSurfaces.Writer out,Vec3[] nodes,double[] radii,int color){
+        for(int n=0;n<nodes.length-1;n++){
+            Vec3 a=nodes[n],b=nodes[n+1],axis=b.subtract(a).normalize();
+            Vec3 side=axis.cross(new Vec3(0,0,1)).normalize();if(side.lengthSqr()<.01)side=new Vec3(1,0,0);
+            Vec3 up=axis.cross(side).normalize();
+            for(int i=0;i<10;i++){
+                double p=i*Math.TAU/10,q=(i+1)*Math.TAU/10;
+                Vec3 da=side.scale(Math.cos(p)).add(up.scale(Math.sin(p))),db=side.scale(Math.cos(q)).add(up.scale(Math.sin(q)));
+                out.vertex(a.add(da.scale(radii[n])),color);out.vertex(a.add(db.scale(radii[n])),color);out.vertex(b.add(db.scale(radii[n+1])),color);out.vertex(b.add(da.scale(radii[n+1])),color);
             }
         }
-        piece(stack, collector, model.head, mask, light);
-        stack.pushPose();
-        model.head.translateAndRotate(stack);
-        collector.submitCustomGeometry(stack, FACE, (pose, out) -> drawFace(pose, out, light, broken));
-        stack.popPose();
-        piece(stack, collector, model.body, parts.getChild("torso"), light);
-        piece(stack, collector, model.leftArm, parts.getChild("pale_arm"), light);
-        piece(stack, collector, model.rightArm, parts.getChild("dark_arm"), light);
-        piece(stack, collector, model.rightLeg, parts.getChild("leg"), light);
-        piece(stack, collector, model.leftLeg, parts.getChild("leg"), light);
     }
 
     private static void drawFace(PoseStack.Pose pose, VertexConsumer out, int light, boolean broken) {

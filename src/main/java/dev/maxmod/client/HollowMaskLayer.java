@@ -25,7 +25,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
 public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final RenderType VAMPIRE_MASK = RenderTypes.entityCutout(MaxMod.id("textures/item/vampire_mask.png"));
-    private static final RenderType SURFACE = RenderTypes.entityCutout(MaxMod.id("textures/entity/hollow_mask.png"));
+    private static final RenderType SURFACE = RenderTypes.entityCutout(MaxMod.id("textures/entity/hollow_mask_complete.png"));
     private final ModelPart mask;
 
     private HollowMaskLayer(AvatarRenderer<AbstractClientPlayer> renderer) {
@@ -64,11 +64,7 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
             float age=MagicClient.hollowMaskAge(player.id,now);
             float reveal=Math.clamp((age-6)/14f,0,1);
             float coverage=rank/5f*reveal;
-            if(coverage>=.999f)collector.submitModelPart(mask,stack,SURFACE,light,OverlayTexture.NO_OVERLAY,null);
-            else if(coverage>.001f)collector.submitCustomGeometry(stack,SURFACE,(pose,out)->{
-                maskSection(pose,out,-4.5f,4.5f,-8.6f,-.6f,-5.6f,-3.6f,0,0,coverage,light);
-                maskSection(pose,out,-3.5f,3.5f,-.6f,.4f,-5.35f,-3.35f,0,13,coverage,light);
-            });
+            if(coverage>.001f)collector.submitCustomGeometry(stack,SURFACE,(pose,out)->drawMask(pose,out,coverage,light));
             if(age<25)SpellGeometry.submit(collector,stack,PortalMaterials.FULLBRING_INK,(pose,vertices)->{
                 var out=new SpellSurfaces.Writer(pose,vertices,age*.035f);
                 float fade=Math.clamp((25-age)/6f,0,1)*Math.clamp(age/5f,0,1);
@@ -98,19 +94,22 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
         stack.popPose();
     }
 
-    // Clip the original box UV layout instead of shrinking the mask across the face.
-    private static void maskSection(PoseStack.Pose pose,VertexConsumer out,float x0,float x1,float y0,float y1,float z0,float z1,int u,int v,float coverage,int light){
-        float width=x1-x0,height=y1-y0,depth=z1-z0,x=x0+width*coverage;
-        float left=(u+depth)/32f,right=(u+depth+width*coverage)/32f,top=(v+depth)/32f,bottom=(v+depth+height)/32f;
-        mv(pose,out,x0,y0,z0,left,top,light,0,0,-1);mv(pose,out,x0,y1,z0,left,bottom,light,0,0,-1);mv(pose,out,x,y1,z0,right,bottom,light,0,0,-1);mv(pose,out,x,y0,z0,right,top,light,0,0,-1);
-        float sideL=u/32f,sideR=(u+depth)/32f;
-        mv(pose,out,x0,y0,z1,sideL,top,light,-1,0,0);mv(pose,out,x0,y1,z1,sideL,bottom,light,-1,0,0);mv(pose,out,x0,y1,z0,sideR,bottom,light,-1,0,0);mv(pose,out,x0,y0,z0,sideR,top,light,-1,0,0);
-        float edgeL=(u+depth+width)/32f,edgeR=(u+2*depth+width)/32f;
-        mv(pose,out,x,y0,z0,edgeL,top,light,1,0,0);mv(pose,out,x,y1,z0,edgeL,bottom,light,1,0,0);mv(pose,out,x,y1,z1,edgeR,bottom,light,1,0,0);mv(pose,out,x,y0,z1,edgeR,top,light,1,0,0);
-        mv(pose,out,x0,y0,z1,left,v/32f,light,0,-1,0);mv(pose,out,x0,y0,z0,left,top,light,0,-1,0);mv(pose,out,x,y0,z0,right,top,light,0,-1,0);mv(pose,out,x,y0,z1,right,v/32f,light,0,-1,0);
+    // Fully opaque face atlas; reveal changes the horizontal UV coverage without scaling it.
+    private static final double[] Y={-.557,-.500,-.38,-.275,-.16,-.07,.018};
+    private static final double[] W={.255,.304,.315,.311,.294,.272,.228};
+    private static final double[] Z={-.319,-.332,-.36,-.372,-.365,-.35,-.318};
+    private static void drawMask(PoseStack.Pose pose,VertexConsumer out,float coverage,int light){
+        double limit=2*coverage-1;
+        for(int row=0;row<Y.length-1;row++)for(int col=0;col<20;col++){
+            double left=-1+2*col/20d,right=Math.min(limit,-1+2*(col+1)/20d);
+            if(right<=left)continue;
+            face(pose,out,row,left,light);face(pose,out,row+1,left,light);face(pose,out,row+1,right,light);face(pose,out,row,right,light);
+        }
     }
-    private static void mv(PoseStack.Pose pose,VertexConsumer out,float x,float y,float z,float u,float v,int light,float nx,float ny,float nz){
-        out.addVertex(pose,x/16,y/16,z/16).setColor(0xffffffff).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,nx,ny,nz);
+    private static void face(PoseStack.Pose pose,VertexConsumer out,int row,double x,int light){
+        out.addVertex(pose,(float)(W[row]*x),(float)Y[row],(float)(Z[row]+.022*x*x))
+                .setColor(0xffffffff).setUv((float)((x+1)/2),row/(float)(Y.length-1))
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,(float)(x*.18),0,-1);
     }
 
     private static void vampireVertex(PoseStack.Pose pose, VertexConsumer out, float u, float v, int light) {

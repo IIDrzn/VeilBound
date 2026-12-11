@@ -156,6 +156,7 @@ public final class MagicClient {
                 case STEAM_BEAM -> 35;
                 case DECAY_GRASP -> 31;
                 case BLOOD_BEAM -> Spell.BLOOD_BEAM_WINDUP + 8;
+                case GARGANTA_ECHO -> 24;
                 case HOLLOWFICATION -> 28;
                 case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
                 case FULLBRING_CLAD -> 30;

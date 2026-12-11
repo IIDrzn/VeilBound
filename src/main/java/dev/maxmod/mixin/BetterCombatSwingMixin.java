@@ -26,14 +26,14 @@ abstract class BetterCombatSwingMixin {
         if(p==null||original==null)return original;
         var held=p.getMainHandItem();
         boolean fist=held.isEmpty(),sword=held.is(ItemTags.SWORDS)||ZanpakutoCombatProfiles.isRelic(held);
-        boolean heavy=ZanpakutoCombatProfiles.shikai(held),katana=ZanpakutoCombatProfiles.bankai(held);
+        boolean heavy=ZanpakutoCombatProfiles.shikai(held),katana=ZanpakutoCombatProfiles.bankai(held)&&!ZanpakutoCombatProfiles.vasto(held);
         if(!fist&&!sword||!p.getOffhandItem().isEmpty()&&!heavy&&!katana)return original;
         if(!p.onGround()&&MagicClient.nativeAirHits()>=0){
             if(p.isShiftKeyDown())return fist?"maxmod:aerial_fist_slam":heavy?"bettercombat:two_handed_slam_heavy":katana?"bettercombat:two_handed_slam":"bettercombat:one_handed_slam";
             if(MagicClient.nativeAirHits()>=2)return fist?"maxmod:heavy_fist":heavy||katana?"bettercombat:two_handed_slash_horizontal_right":"bettercombat:one_handed_slash_horizontal_right";
             return original;
         }
-        if(p.onGround()&&p.isShiftKeyDown())return fist?"bettercombat:one_handed_uppercut_right":"maxmod:rising_slash";
+        if(p.onGround()&&p.isShiftKeyDown())return fist||ZanpakutoCombatProfiles.vasto(held)?"bettercombat:one_handed_uppercut_right":"maxmod:rising_slash";
         if(p.onGround()&&MagicClient.nativeGroundHits()>=2)return fist?"maxmod:heavy_fist":heavy?"bettercombat:two_handed_slam_heavy":katana?"bettercombat:two_handed_slash_vertical_right":"bettercombat:one_handed_slam";
         return original;
     }

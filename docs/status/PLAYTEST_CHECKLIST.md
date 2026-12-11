@@ -305,3 +305,9 @@ FB-21 and the blade-toggle and infusion portions of FB-27 are superseded by FB-2
 - [ ] HOL-24 Sonido and Flash Step each play only the new single-take cue, no auxiliary vanilla sound, test ordinary and pursuit variants.
 - [ ] HOL-25 Cero charge/firing are separate sounds triggered once at accepted cast and actual release; test mastery/accessory timing, cancellation, multiplayer and clashes. Black Flash sound unchanged (silent recording).
 - [ ] HOL-26 Gran Rey Cero raises dominant arm overhead, gathers cyan sphere and irregular streams from the hand, then thrusts forward; right/left-handed, first/third person, target lock, movement, cancellation and observer synchronization; GLSL runtime compile and no flicker. Existing windup, damage and cooldown unchanged.
+
+### Hollow/Blood follow-up
+- [ ] HOL-27 M5 complete mask covers both eyes and mouth; M1–M4 20/40/60/80% of the same opaque texture; no scaled texture, cancellation or observer ghosts.
+- [ ] HOL-28 Temporary Garganta starts as horizontal black slit and opens vertically, jagged rim, cast pose, expiry and travel unchanged; chunk reload displays open gate; existing permanent gates remain unchanged.
+- [ ] HOL-29 Sudo/full Vasto silhouette, curved horns, mane, shoulder/arm/leg joint fit and new shader in first/third person, armor/skin overlay and slim/normal rigs; Bankai size, one-handed normal/air/finisher clips, ordinary Bankai unchanged, restore model on end/death/swap.
+- [ ] BLOOD-20 Blood school includes Kagune Vault/Impale, Tendrils, Centipede and Blood manipulation; old mastery and bindings remain; progression path, vitality and form exclusivity unchanged.

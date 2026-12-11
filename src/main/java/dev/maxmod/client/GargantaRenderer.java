@@ -30,7 +30,8 @@ public final class GargantaRenderer {
     private static final ContextKey<List<Opening>> FRAME = new ContextKey<>(MaxMod.id("garganta_rifts"));
     private static final Map<ChunkPos, Set<BlockPos>> GATES = new HashMap<>();
     private static ClientLevel trackedLevel;
-    private record Opening(Vec3 center, Vec3 across, int color) {}
+    private static final Map<BlockPos,Long> BORN=new HashMap<>();
+    private record Opening(Vec3 center,Vec3 across,int color,boolean temporary,float age) {}
 
     private GargantaRenderer() {}
 
@@ -38,7 +39,7 @@ public final class GargantaRenderer {
 
     private static void trackLevel(ClientLevel level) {
         if (trackedLevel == level) return;
-        GATES.clear();
+        GATES.clear();BORN.clear();
         trackedLevel = level;
     }
 
@@ -47,8 +48,10 @@ public final class GargantaRenderer {
         if (!gate && !GargantaGateBlock.isGarganta(old)) return;
         trackLevel(level);
         ChunkPos key = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
-        if (gate) GATES.computeIfAbsent(key, ignored -> new HashSet<>()).add(pos.immutable());
+        if(gate){GATES.computeIfAbsent(key,ignored->new HashSet<>()).add(pos.immutable());
+            if(!GargantaGateBlock.isGarganta(old)&&state.getValue(GargantaGateBlock.TEMPORARY))BORN.put(pos.immutable(),level.getGameTime());}
         else {
+            BORN.remove(pos);
             Set<BlockPos> chunk = GATES.get(key);
             if (chunk != null && chunk.remove(pos) && chunk.isEmpty()) GATES.remove(key);
         }
@@ -66,7 +69,7 @@ public final class GargantaRenderer {
 
     @SubscribeEvent
     public static void unload(ChunkEvent.Unload event) {
-        if (event.getChunk() instanceof LevelChunk chunk && chunk.getLevel() == trackedLevel) GATES.remove(chunk.getPos());
+        if(event.getChunk() instanceof LevelChunk chunk&&chunk.getLevel()==trackedLevel){var removed=GATES.remove(chunk.getPos());if(removed!=null)for(BlockPos pos:removed)BORN.remove(pos);}
     }
 
     @SubscribeEvent
@@ -86,7 +89,10 @@ public final class GargantaRenderer {
             if (center.dot(front) > 0) front = front.reverse();
             Vec3 across = new Vec3(-front.z, 0, front.x);
             int tint = SpellDepth.color(state.getValue(GargantaGateBlock.RETURN_GATE) ? 0x442b43 : 0x223b57, .98f);
-            nearby.add(new Opening(center.add(front.scale(.053)), across, tint));
+            boolean temporary=state.getValue(GargantaGateBlock.TEMPORARY);
+            float age=level.getGameTime()-BORN.getOrDefault(pos,level.getGameTime()-30)+event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            if(temporary)center=center.add(0,.40,0);
+            nearby.add(new Opening(center.add(front.scale(.053)),across,tint,temporary,age));
         }
         if (!nearby.isEmpty()) event.getRenderState().setRenderData(FRAME, List.copyOf(nearby));
     }
@@ -96,8 +102,31 @@ public final class GargantaRenderer {
         List<Opening> gates = event.getLevelRenderState().getRenderData(FRAME);
         if (gates == null) return;
         SpellGeometry.submit(event.getSubmitNodeCollector(), event.getPoseStack(), PortalMaterials.RIFT, (pose, out) -> {
-            for (Opening gate : gates) SpellDepth.lens(pose, out, gate.center(), gate.across(), new Vec3(0, 1, 0),
+            for (Opening gate : gates) if(!gate.temporary())SpellDepth.lens(pose, out, gate.center(), gate.across(), new Vec3(0, 1, 0),
                     1.37, .365, 1.62, gate.color());
         });
+        SpellGeometry.submit(event.getSubmitNodeCollector(),event.getPoseStack(),PortalMaterials.GARGANTA_TEAR,(pose,out)->{
+            for(Opening gate:gates)if(gate.temporary())drawTear(new SpellSurfaces.Writer(pose,out,gate.age()*.035f),gate);
+        });
     }
+    private static double smooth(double p){p=Math.clamp(p,0,1);return p*p*(3-2*p);}
+    private static void drawTear(SpellSurfaces.Writer out,Opening gate){
+        double spread=smooth(gate.age()/7),open=smooth((gate.age()-5)/13);
+        double width=1.47*spread,height=.024+1.04*open;
+        if(width<.001)return;
+        // A horizontal seam stretches outward, then asymmetric teeth pull apart vertically.
+        int n=32;Vec3 up=new Vec3(0,1,0);
+        for(int i=0;i<n;i++){
+            double a=i/(double)n,b=(i+1d)/n;
+            double ha=height*edge(a,i),hb=height*edge(b,i+1);
+            Vec3 p=gate.center().add(gate.across().scale((2*a-1)*width)),q=gate.center().add(gate.across().scale((2*b-1)*width));
+            out.vertex(p.add(up.scale(-ha)),0xff0a0710,(float)a,0);out.vertex(q.add(up.scale(-hb)),0xff0a0710,(float)b,0);out.vertex(q.add(up.scale(hb)),0xff0a0710,(float)b,1);out.vertex(p.add(up.scale(ha)),0xff0a0710,(float)a,1);
+            if(open>.03){
+                double tooth=(.05+.12*((i*13%9)/8d))*open;
+                for(int sign:new int[]{-1,1}){Vec3 pa=p.add(up.scale(sign*ha)),qa=q.add(up.scale(sign*hb));
+                    out.vertex(pa,0xff08060c,(float)a,0);out.vertex(qa,0xff08060c,(float)b,0);out.vertex(pa.lerp(qa,.70).add(up.scale(sign*tooth)),0xff100b19,(float)b,.15f);out.vertex(pa.lerp(qa,.28).add(up.scale(sign*tooth*.8)),0xff100b19,(float)a,.15f);}
+            }
+        }
+    }
+    private static double edge(double x,int index){double envelope=Math.pow(Math.max(0,Math.sin(Math.PI*x)),.34);return envelope*(.82+.13*((index*17%11)/10d)+.12*Math.sin(index*2.37));}
 }

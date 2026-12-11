@@ -72,7 +72,7 @@ final class HollowMagic {
             if (attr != null) attr.addOrUpdateTransientModifier(new AttributeModifier(MODIFIER, boost.amount(), boost.operation()));
         }
         if (spell == Spell.HOLLOWFICATION) mask(player,-maskRank(player));
-        else MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_ENTRY, player.position(), player.position().add(0, 3.5, 0));
+        else MagicNetwork.effect(player, MagicNetwork.Effect.REBIRTH_RISE, player.position(), player.position().add(0, 5, 0));
         player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 0.75f, 1.4f);
         return true;
     }
@@ -92,7 +92,7 @@ final class HollowMagic {
         }
         if (elapsed % 20 == 0) player.heal(1);
         if (elapsed % 8 == 0 && form.spell == Spell.HOLLOWFICATION) aura(player);
-        if (elapsed % 10 == 0 && form.spell == Spell.SUDO_VASTO_LORDE) syncSudo(player, form, null);
+        if(elapsed%10==0&&form.spell==Spell.SUDO_VASTO_LORDE){syncSudo(player,form,null);MagicNetwork.effect(player,MagicNetwork.Effect.REBIRTH_AURA,player.position(),player.position().add(0,2.2,0));}
     }
 
     private static int maskRank(ServerPlayer player){return Spell.HOLLOWFICATION.disciplineMasteryRank(Spellbook.masteryCredits(player,Spell.HOLLOWFICATION));}

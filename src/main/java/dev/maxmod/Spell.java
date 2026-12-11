@@ -402,13 +402,13 @@ public enum Spell {
             case BLUE_IMPACT -> School.CURSE;
             case METEOR_COMBINATION -> School.KI;
             case FLAME_FIST -> School.FIRE;
-            case KAGUNE_IMPALE -> School.KAGUNE;
+            case KAGUNE_IMPALE -> School.BLOOD;
             case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> School.DEVIL_FRUIT;
             case SUBSTITUTION -> School.SHARINGAN;
             case WIND_STEP -> School.WIND;
             case LIGHTNING_FLICKER -> School.LIGHTNING;
             case KI_BURST_STEP -> School.KI;
-            case KAGUNE_VAULT -> School.KAGUNE;
+            case KAGUNE_VAULT -> School.BLOOD;
             case CURSED_REINFORCEMENT_STEP -> School.CURSE;
             case SHADOW_STEP -> School.SHADOW;
             case GRAVITY_SHIFT -> School.GRAVITY;
@@ -433,7 +433,7 @@ public enum Spell {
             case MUGETSU, RIFT_PIN, FLASH_STEP, SENBONZAKURA_KAGEYOSHI, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI -> School.SPIRIT;
             case DANKU, HAINAWA -> School.KIDO;
             case CRIMSON_EDGE, SLICING_EXORCISM, CRIMSON_BINDING, CRIMSON_BLOOM, BLOOD_BEAM, BLOOD_REGENERATION, HARDENED_BLOOD, BLOOD_RETURN, FLOWING_RED_SCALES -> School.BLOOD;
-            case BLOOD_TENDRILS, CENTIPEDE -> School.KAGUNE;
+            case BLOOD_TENDRILS, CENTIPEDE -> School.BLOOD;
             case BLOOD_SUCK, FREEZING_GRASP -> School.VAMPIRISM;
             case HOLLOWFICATION, SONIDO, GRAN_REY_CERO, BALA, CERO, HIERRO, CERO_DOBLE, NEGACION,
                     CAJA_NEGACION, GARGANTA_ECHO, PESQUISA, HOLLOW_REBIRTH, HOLLOW_REHEARSAL, RESURRECCION, SUDO_VASTO_LORDE -> School.HOLLOW;

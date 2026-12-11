@@ -84,6 +84,7 @@ final class AsauchiItem extends Item {
             applyManifestation(player, stack);
         } else if (MaxMod.id("shikai_zangetsu").equals(stack.get(DataComponents.ITEM_MODEL))
                 || MaxMod.id("tensa_zangetsu").equals(stack.get(DataComponents.ITEM_MODEL))
+                || MaxMod.id("vasto_tensa_zangetsu").equals(stack.get(DataComponents.ITEM_MODEL))
                 || MaxMod.id("dangai_zangetsu").equals(stack.get(DataComponents.ITEM_MODEL))
                 || MaxMod.id("mugetsu_concealed").equals(stack.get(DataComponents.ITEM_MODEL))) {
             if (owned(player, stack)) applyManifestation(player, stack);
@@ -103,7 +104,7 @@ final class AsauchiItem extends Item {
                 &&(HollowMagic.sudo(player)||HollowRebirth.active(player)&&!HollowRebirth.entering(player));
         boolean bankai = vasto || shikai && SoulReaperShikai.bankai(player);
         var model = MaxMod.id(dangai ? Dangai.weaponModel(player)
-                : bankai ? "tensa_zangetsu" : shikai ? "shikai_zangetsu" : awakened ? "awakened_zanpakuto" : "asauchi");
+                : vasto ? "vasto_tensa_zangetsu" : bankai ? "tensa_zangetsu" : shikai ? "shikai_zangetsu" : awakened ? "awakened_zanpakuto" : "asauchi");
         if (model.equals(stack.get(DataComponents.ITEM_MODEL))) return;
         stack.set(DataComponents.ITEM_MODEL, model);
         stack.set(DataComponents.ITEM_NAME, dangai ? Component.translatable("item.maxmod.dangai_zangetsu")
