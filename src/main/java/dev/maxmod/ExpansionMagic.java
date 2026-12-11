@@ -106,6 +106,7 @@ final class ExpansionMagic {
     }
 
     private static Active state(ServerPlayer player) {
+        transfer(player);
         Active state = ACTIVE.get(player);
         if (state == null || state.level != player.level()) {
             if (state != null && state.blue != null) dismiss(player, state);
@@ -418,7 +419,26 @@ final class ExpansionMagic {
         }
     }
 
+    /** Only the body coating travels; never carry old-world targets, barriers or projectiles. */
+    static void transfer(ServerPlayer player) {
+        Active old = ACTIVE.get(player);
+        if (old == null || old.level == player.level()) return;
+        if (old.blue != null) dismiss(player, old);
+        ACTIVE.remove(player);
+        if (!old.divergent || !player.isAlive() || player.isSpectator()
+                || !Spellbook.equipped(player, Spell.DIVERGENT_FIST) || Fullbring.sealed(player)) return;
+        Active next = new Active(player.level());
+        next.divergent = true;
+        ACTIVE.put(player, next);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new MagicNetwork.Cast(player.getId(), Spell.DIVERGENT_FIST.ordinal(), MagicNetwork.CastPhase.START, -1));
+        Vec3 at = player.position();
+        MagicNetwork.effect(player, MagicNetwork.Effect.DIVERGENT_HANDS, at,
+                at.add(Vec3.directionFromRotation(0, player.getYRot())));
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         Active state = ACTIVE.get(player);
         if (state == null) return;
         if (player.level() != state.level || !player.isAlive() || player.isSpectator()) {
