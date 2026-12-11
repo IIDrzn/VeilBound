@@ -307,6 +307,8 @@ final class EyeMagic {
                 || Fullbring.sealed(player) || CurtainVeils.noMagic(player)
                 || (state.stage == 5 && (player.level().dimension() == SpacePlanets.LEVEL
                     || state.level.dimension() == SpacePlanets.LEVEL || GravityShrine.restricted(player)))) {
+            if(state.grantedFlight && player.level().dimension()==SpacePlanets.LEVEL)
+                SpacePlanets.correctReturnFlight(player,player.isCreative()||player.isSpectator(),false,player.getAbilities().getFlyingSpeed());
             clear(player);
             return;
         }
