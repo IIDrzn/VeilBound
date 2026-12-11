@@ -47,3 +47,7 @@ The latest binding production standard is `docs/overhaul/SUPREME_EVOLUTION_STAND
 ## 2026-12-11 — Art resolution amendment
 
 User-approved [texture resolution standard](ART_TEXTURE_STANDARD.md): 16×16 vanilla-style blocks and ordinary icons, 32×32 default custom equipment, 64×64 maximum for individual authored texture regions/frames. Supersedes earlier higher-resolution artwork recommendations; does not limit procedural geometry, shader effects or engine-managed atlas packing. No gameplay changes.
+
+## 2026-12-11 — VeilFX rendering overhaul
+
+User approved the internal hybrid VFX engine and requested specification and implementation. [VeilFX specification](overhaul/VEILFX_SPECIFICATION.md) governs this visual initiative: procedural 3D geometry, animated sprites/adaptive billboards, data-driven graph/curve/timeline/attachment systems, GLSL parallax and distortion, native selective emissivity and bloom, discipline-specific production assets and developer tools. All transformation auras and Divergent Fist require bloom, without sacrificing their established silhouettes or color rules. Preserve existing gameplay and stable IDs, texture standards, server authority and the Divergent Fist visual floor. Retain working renderers until replacements are validated; source-only foundations are not rendered features.
