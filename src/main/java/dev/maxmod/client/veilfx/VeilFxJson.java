@@ -92,7 +92,7 @@ public final class VeilFxJson {
     private static Node node(JsonObject value) {
         fields(value, "id", "parent", "renderer", "attachment", "orientation", "material",
                 "width", "height", "depth", "opacity", "emissive_multiplier", "frame_count",
-                "frames_per_tick", "max_particles");
+                "frames_per_tick", "max_particles", "spatial", "asset");
         String parent = value.has("parent") && !value.get("parent").isJsonNull() ? string(value, "parent") : null;
         Material material = value.has("material") && !value.get("material").isJsonNull()
                 ? material(object(value.get("material"), "material")) : null;
@@ -100,7 +100,20 @@ public final class VeilFxJson {
                 kind(Attachment.class, string(value, "attachment")), kind(Orientation.class, string(value, "orientation")),
                 material, curve(value, "width"), curve(value, "height"), curve(value, "depth"),
                 curve(value, "opacity"), curve(value, "emissive_multiplier"), integer(value, "frame_count"),
-                number(value, "frames_per_tick"), integer(value, "max_particles"));
+                number(value, "frames_per_tick"), integer(value, "max_particles"),
+                value.has("spatial") ? spatial(object(required(value,"spatial"),"spatial")) : Spatial.IDENTITY,
+                value.has("asset") ? asset(object(required(value,"asset"),"asset")) : null);
+    }
+
+    private static Spatial spatial(JsonObject v) {
+        fields(v,"x","y","z","yaw","pitch","roll");
+        return new Spatial(number(v,"x"),number(v,"y"),number(v,"z"),number(v,"yaw"),number(v,"pitch"),number(v,"roll"));
+    }
+
+    private static Asset asset(JsonObject v) {
+        fields(v,"texture","shape","columns","rows","frame_width","frame_height","rgb");
+        return new Asset(string(v,"texture"),kind(Shape.class,string(v,"shape")),integer(v,"columns"),integer(v,"rows"),
+                integer(v,"frame_width"),integer(v,"frame_height"),integer(v,"rgb"));
     }
 
     private static Material material(JsonObject value) {
