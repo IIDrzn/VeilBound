@@ -35,6 +35,17 @@ final class BloodResonance {
         if(was)p.removeEffect(MaxMod.HARDENED_BLOOD_EFFECT);
         return was;
     }
+    static void transfer(ServerPlayer p){
+        ServerLevel old=HARDENED.get(p);
+        if(old!=null&&old!=p.level()){
+            if(p.hasEffect(MaxMod.HARDENED_BLOOD_EFFECT)&&p.isAlive()&&!p.isSpectator()
+                    &&Spellbook.equipped(p,Spell.HARDENED_BLOOD)&&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p))
+                HARDENED.put(p,p.level());
+            else dismiss(p);
+        }
+        var marks=MARKS.remove(p);
+        if(marks!=null)for(var target:marks.keySet())clearMarkIfUnowned(target);
+    }
     static void clear(ServerPlayer p){
         dismiss(p);
         var old=MARKS.remove(p);
