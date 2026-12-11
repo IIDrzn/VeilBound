@@ -324,7 +324,40 @@ final class ElementalMagic {
         return spawned;
     }
 
+    static void transfer(ServerPlayer player) {
+        State old=STATES.get(player);
+        if(old==null||old.level==player.level())return;
+        long before=old.level.getGameTime(),now=player.level().getGameTime();
+        old.discardBundles();
+        if(!player.isAlive()||player.isSpectator()||Fullbring.sealed(player)||CurtainVeils.noMagic(player)){
+            STATES.remove(player);return;
+        }
+        State next=new State(player.level());
+        next.stoneWalk=old.stoneWalk&&Spellbook.equipped(player,Spell.STONE_WALK);
+        next.height=old.height;
+        if(old.speed>before){
+            next.speed=now+old.speed-before;
+            next.speedBlack=old.speedBlack;next.speedAwakened=old.speedAwakened;
+            next.speedScale=old.speedScale;next.speedDamage=old.speedDamage;
+            next.speedRadius=old.speedRadius;next.speedBudget=old.speedBudget;
+        }
+        if(old.shield>before){
+            next.shield=now+old.shield-before;
+            next.shieldBlack=old.shieldBlack;next.shieldAwakened=old.shieldAwakened;
+            next.shieldScale=old.shieldScale;next.shieldBudget=old.shieldBudget;
+            java.util.Arrays.fill(next.shieldInterceptedAt,Long.MIN_VALUE);
+        }
+        if(old.mirage>before){
+            next.mirage=now+old.mirage-before;
+            next.mirageBlack=old.mirageBlack;next.mirageAwakened=old.mirageAwakened;
+            next.mirageScale=old.mirageScale;next.mirageBudget=old.mirageBudget;
+        }
+        STATES.put(player,next);
+        if(old.charging!=null)MagicCasting.playPose(player,old.charging,MagicNetwork.CastPhase.CANCEL);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         var state = STATES.get(player);
         if (state == null) return;
         if (state.level != player.level() || !player.isAlive() || Fullbring.sealed(player)) {
