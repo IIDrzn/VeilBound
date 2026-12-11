@@ -5,6 +5,7 @@ import dev.maxmod.MaxMod;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -16,13 +17,15 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.slf4j.Logger;
 
-/** Client-only entry point. No draw submission or gameplay packet interception yet. */
+/** Client-only entry point; optional local render probe, no ability packet interception. */
 @EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
 public final class VeilFxClient {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final VeilFxRuntime RUNTIME = new VeilFxRuntime();
     private static final int MAX_TOTAL_CHARS = 8 * 1024 * 1024;
     private static ClientLevel activeLevel;
+    private static final boolean PREVIEW = Boolean.getBoolean("veilfx.preview");
+    private static boolean previewStarted;
 
     private VeilFxClient() {}
 
@@ -64,8 +67,23 @@ public final class VeilFxClient {
         var level = Minecraft.getInstance().level;
         if (level != activeLevel) {
             activeLevel = level;
+            previewStarted = false;
             RUNTIME.resetWorld(level == null ? null : level.dimension().identifier().toString());
         }
-        if (level != null) RUNTIME.tick(level.getGameTime());
+        if (level != null) {
+            RUNTIME.tick(level.getGameTime());
+            var player = Minecraft.getInstance().player;
+            if(PREVIEW && !previewStarted && player!=null && player.isAlive()){
+                // Place a local-only diagnostic four blocks ahead, never attach to production abilities.
+                var at=player.getEyePosition().add(player.getLookAngle().scale(4));
+                long now=level.getGameTime();
+                previewStarted=RUNTIME.start(new VeilFxRuntime.Start(UUID.randomUUID(),"maxmod:veilfx/render_probe",
+                        level.dimension().identifier().toString(),null,null,
+                        new VeilFxRuntime.Position(at.x,at.y,at.z),123,now),now);
+            }
+        }
+    }
+    static List<VeilFxRuntime.Frame> snapshot(long tick,double partial){
+        return RUNTIME.snapshot(tick,partial);
     }
 }
