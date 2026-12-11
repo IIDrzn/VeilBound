@@ -1375,7 +1375,7 @@ final class MagicCasting {
         CursedMagic.transfer(player);
         ExplosiveTouch.transfer(player);
         KiMagic.transfer(player);
-        BankaiRelics.transfer(player);
+        BankaiRelics.dimensionTransfer(player);
         HeianSupreme.transfer(player);
         HollowRebirth.transfer(player);
         DivineCombat.transfer(player);
@@ -1383,6 +1383,8 @@ final class MagicCasting {
         BloodResonance.transfer(player);
         UtilityMagic.transferScans(player);
         VampireMagic.transfer(player);
+        ElementalMagic.transfer(player);
+        Dangai.transfer(player);
         Spellbook.sync(player);
     }
 
