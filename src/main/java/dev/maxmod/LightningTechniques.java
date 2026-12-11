@@ -226,7 +226,20 @@ final class LightningTechniques {
         var volleys=VOLLEYS.get(p);if(volleys==null||!p.isAlive()||p.isSpectator()||Fullbring.sealed(p)||TemporalMagic.frozen(p)||CurtainVeils.noMagic(p))continue;
         volleys.removeIf(volley->!fly(p,volley));if(volleys.isEmpty())VOLLEYS.remove(p);
     }}
+    static void transfer(ServerPlayer player) {
+        State old = STATES.get(player);
+        if (old == null || old.level == player.level()) return;
+        long before = old.level.getGameTime(), now = player.level().getGameTime();
+        State next = new State(player.level());
+        if (old.fist > before) { next.fist = now + old.fist - before; next.punches = old.punches; }
+        if (old.cloak > before) next.cloak = now + old.cloak - before;
+        else clearCloak(player,old);
+        STATES.put(player,next);
+        VOLLEYS.remove(player);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         if (!player.isAlive() || player.isSpectator()
                 || Fullbring.sealed(player) || CurtainVeils.noMagic(player)) { clear(player); return; }
         if (TemporalMagic.frozen(player)) return;
