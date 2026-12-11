@@ -69,7 +69,20 @@ final class SaiyanMagic {
         MagicCasting.playPose(player, Spell.SUPER_SAIYAN, MagicNetwork.CastPhase.START);
     }
 
+    /** Preserve an already active form without replaying activation or extending its lifetime. */
+    static void transfer(ServerPlayer player) {
+        Form form = FORMS.get(player);
+        if (form == null || form.level == player.level()) return;
+        long remaining = form.end - form.level.getGameTime();
+        if (remaining <= 0 || !player.isAlive() || player.isSpectator()) { end(player); return; }
+        FORMS.put(player, new Form(player.level(), player.level().getGameTime() + remaining));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new MagicNetwork.Cast(player.getId(), Spell.SUPER_SAIYAN.ordinal(), MagicNetwork.CastPhase.START, -(int)remaining));
+        aura(player);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         Form form = FORMS.get(player);
         if (form == null) return;
         if (player.level() != form.level || form.level.getGameTime() >= form.end
