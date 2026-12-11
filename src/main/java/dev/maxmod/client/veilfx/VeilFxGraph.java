@@ -52,6 +52,25 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
     public enum Orientation { FIXED, HORIZONTAL, VERTICAL, BILLBOARD, VERTICAL_BILLBOARD, ADAPTIVE }
     public enum Blend { ALPHA, ADDITIVE, DARK_NON_ADDITIVE }
 
+    public enum Interpolation { LINEAR, SMOOTH, STEP }
+    public enum Motion { DRIFT, ORBIT, CONVERGE, REPEL, SPIRAL, NOISE }
+    public record Emitter(int rate,int burst,int lifetime,double radius,double speed,Motion motion) {
+        public Emitter {
+            if(rate<0||rate>64||burst<0||burst>256||lifetime<1||lifetime>200)
+                throw new IllegalArgumentException("Invalid emitter schedule");
+            range(radius,0,32,"emitter radius");range(speed,0,4,"emitter speed");
+            Objects.requireNonNull(motion);
+        }
+    }
+    /** Normalized graph-age interval. Nodes outside the interval do not render. */
+    public record Window(double start,double end) {
+        public static final Window ALWAYS=new Window(0,1);
+        public Window {range(start,0,1,"window start");range(end,0,1,"window end");
+            if(start>=end)throw new IllegalArgumentException("Empty timeline window");}
+        public boolean active(double t){return t>=start&&t<=end;}
+        public double local(double t){return Math.clamp((t-start)/(end-start),0,1);}
+    }
+
     public record Key(double time, double value) {
         public Key {
             range(time, 0, 1, "key time");
@@ -60,8 +79,10 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
     }
 
     /** Linear interpolation in normalized lifetime; out-of-range samples clamp to endpoints. */
-    public record Curve(List<Key> keys) {
+    public record Curve(List<Key> keys,Interpolation interpolation) {
+        public Curve(List<Key> keys){this(keys,Interpolation.LINEAR);}
         public Curve {
+            Objects.requireNonNull(interpolation);
             keys = List.copyOf(keys);
             if (keys.isEmpty() || keys.size() > 128) throw new IllegalArgumentException("Invalid curve key count");
             double previous = -1;
@@ -81,6 +102,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
                 Key a = keys.get(i - 1), b = keys.get(i);
                 if (t <= b.time()) {
                     double f = (t - a.time()) / (b.time() - a.time());
+                    f=switch(interpolation){case LINEAR->f;case SMOOTH->f*f*(3-2*f);case STEP->f<1?0:1;};
                     return (1 - f) * a.value() + f * b.value();
                 }
             }
@@ -136,7 +158,13 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
     public record Node(String id, String parent, Renderer renderer, Attachment attachment,
                        Orientation orientation, Material material, Curve width, Curve height,
                        Curve depth, Curve opacity, Curve emissiveMultiplier,
-                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset) {
+                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset, Emitter emitter, Window window) {
+        public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,
+                    Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,
+                    int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset){
+            this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,
+                    frameCount,framesPerTick,maxParticles,spatial,asset,null,Window.ALWAYS);
+        }
         public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,
                     Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,
                     int frameCount,double framesPerTick,int maxParticles) {
@@ -149,7 +177,10 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             Objects.requireNonNull(renderer);
             Objects.requireNonNull(attachment);
             Objects.requireNonNull(orientation);
-            Objects.requireNonNull(spatial);
+            Objects.requireNonNull(spatial);Objects.requireNonNull(window);
+            if(renderer==Renderer.EMITTER&&(emitter==null||asset==null||asset.shape()!=Shape.QUAD||maxParticles<1))
+                throw new IllegalArgumentException("Emitter requires quad asset, schedule and budget");
+            if(renderer!=Renderer.EMITTER&&emitter!=null)throw new IllegalArgumentException("Emitter on non-emitter node");
             if(asset!=null && (frameCount>asset.columns()*asset.rows() || (renderer==Renderer.SPRITE && asset.shape()!=Shape.QUAD) || (renderer==Renderer.MESH && asset.shape()!=Shape.ELLIPSOID)))
                 throw new IllegalArgumentException("Incompatible visual asset");
             if (renderer != Renderer.TRANSFORM) Objects.requireNonNull(material);
