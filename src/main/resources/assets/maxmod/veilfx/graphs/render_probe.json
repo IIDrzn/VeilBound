@@ -93,6 +93,59 @@
         "frame_height": 32,
         "rgb": 16777215
       }
+    },
+    {
+      "attachment": "world",
+      "orientation": "billboard",
+      "width": 0.12,
+      "height": 0.12,
+      "depth": 0.12,
+      "opacity": 0.65,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 24,
+      "id": "sparks",
+      "parent": "root",
+      "renderer": "emitter",
+      "material": {
+        "id": "maxmod:veilfx/probe_alpha",
+        "blend": "alpha",
+        "emissivity": 1,
+        "bloom": 0.18,
+        "bloom_radius": 4,
+        "depth_test": true,
+        "depth_write": false
+      },
+      "spatial": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "yaw": 0,
+        "pitch": 0,
+        "roll": 0
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 8706559
+      },
+      "window": {
+        "start": 0.1,
+        "end": 0.95
+      },
+      "emitter": {
+        "rate": 1,
+        "burst": 4,
+        "lifetime": 16,
+        "radius": 0.95,
+        "speed": 0.085,
+        "motion": "spiral"
+      }
     }
   ]
 }
