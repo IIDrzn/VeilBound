@@ -174,7 +174,32 @@ final class Fullbring {
 
     private static boolean mastered(ServerPlayer p,Spell... skills){for(Spell s:skills)if(s.disciplineMasteryRank(Spellbook.masteryCredits(p,s))<3)return false;return true;}
 
+    static void transfer(ServerPlayer player) {
+        State old = STATES.get(player);
+        if (old == null || old.level == player.level()) return;
+        stopTrial(old);
+        FullbringProjectiles.clear(player);
+        long oldNow = old.level.getGameTime(), now = player.level().getGameTime();
+        long remaining = old.mantleUntil - oldNow;
+        if (remaining <= 0 || !player.isAlive() || player.isSpectator() || sealed(player)) {
+            endMantle(player);
+            STATES.remove(player);
+            return;
+        }
+        State next = new State(player.level());
+        next.mantleUntil = now + remaining;
+        next.mantleStarted = old.mantleStarted + now - oldNow;
+        next.nextSwing = old.nextSwing == 0 ? 0 : old.nextSwing + now - oldNow;
+        next.blastBlades = old.blastBlades;
+        next.lastBlast = old.lastBlast + now - oldNow;
+        STATES.put(player, next);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new MagicNetwork.Cast(player.getId(), Spell.FULLBRING_MANTLE.ordinal(), MagicNetwork.CastPhase.START, -(int)remaining));
+        armor(player);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         FullbringManifest.tick(player);
         State state = STATES.get(player);
         if (state == null) return;
