@@ -38,7 +38,10 @@ public final class VeilFxTransforms {
         /** Returns null when the exact attachment is unavailable. */
         Pose resolve(VeilFxGraph.Attachment attachment);
     }
-    public record Placed(VeilFxEvaluator.Evaluated evaluated,Pose pose) {}
+    public record Placed(VeilFxEvaluator.Evaluated evaluated,Pose pose,List<V> path) {
+        public Placed {path=List.copyOf(path);}
+        public Placed(VeilFxEvaluator.Evaluated evaluated,Pose pose){this(evaluated,pose,List.of());}
+    }
     public static List<Placed> place(List<VeilFxEvaluator.Evaluated> evaluated,Attachments attachments){
         Map<String,VeilFxEvaluator.Evaluated> nodes=new HashMap<>();
         for(var e:evaluated)nodes.put(e.node().id(),e);
