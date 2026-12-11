@@ -1189,7 +1189,7 @@ void main() {
     // Extraction is explicitly restricted to opted-in aura draw calls.
     color.rgb*=smoothstep(.38,.94,peak)*1.1;
 #endif
-    fragColor=vec4(max(color.rgb,vec3(0))*visibility,color.a)*ColorModulator;
+    fragColor=vec4(max(color.rgb,vec3(0))*visibility*VEILFX_LEGACY_STRENGTH,color.a)*ColorModulator;
 #else
     fragColor = apply_fog(color * ColorModulator, sphericalVertexDistance, cylindricalVertexDistance,
             FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
