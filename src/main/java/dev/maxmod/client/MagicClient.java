@@ -38,6 +38,7 @@ public final class MagicClient {
     private static final KeyMapping DODGE = key("dodge",GLFW.GLFW_KEY_LEFT_ALT);
     private static final KeyMapping BLOCK = key("block",GLFW.GLFW_KEY_H);
     private static final KeyMapping FREE_CAMERA = key("debug_free_camera",GLFW.GLFW_KEY_F8);
+    private static final KeyMapping VEILFX_STUDIO = key("veilfx_studio",GLFW.GLFW_KEY_F9);
     private static int dodgeChoice=-1;
     private static boolean dodgeAlternate,dodgeHeld,blockSent;
     private static long blockRefresh;
@@ -338,6 +339,7 @@ public final class MagicClient {
         event.register(DODGE);
         event.register(BLOCK);
         event.register(FREE_CAMERA);
+        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled())event.register(VEILFX_STUDIO);
         event.register(PENDANT_BOW);
         event.register(BANKAI_ALTERNATE);
         for (KeyMapping key : KEYS) event.register(key);
@@ -354,6 +356,8 @@ public final class MagicClient {
         updateLevel(game);
         DebugFreeCamera.validate(game);
         if(consumePress(FREE_CAMERA)&&game.gui.screen()==null&&game.isWindowActive())DebugFreeCamera.toggle(game);
+        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled()&&consumePress(VEILFX_STUDIO)
+                &&game.gui.screen()==null&&game.isWindowActive())dev.maxmod.client.veilfx.VeilFxStudioScreen.open();
         updateClashCamera(game);
         SpellVisuals.summonWeather(game);
         if (game.player == null || game.level == null) {specialAttackHeld=false;return;}
