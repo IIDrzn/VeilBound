@@ -35,7 +35,7 @@ final class AscendedMagic {
     private AscendedMagic() {}
 
     private static final class Form {
-        final ServerLevel level;
+        ServerLevel level;
         final Spell spell;
         final long rise;
         long end;
@@ -112,7 +112,24 @@ final class AscendedMagic {
         if (form != null && !Spellbook.equipped(player, form.spell)) end(player);
     }
 
+    static void transfer(ServerPlayer player) {
+        Form form = FORMS.get(player);
+        if (form == null || form.level == player.level()) return;
+        // A windup is world-bound; only completed transformations persist.
+        if (!form.risen || !player.isAlive() || player.isSpectator()) { end(player); return; }
+        long oldNow = form.level.getGameTime(), newNow = player.level().getGameTime();
+        if (oldNow >= form.end) { end(player); return; }
+        long delta = newNow - oldNow;
+        form.end += delta;
+        form.lastCombat += delta;
+        if (form.nextStep != 0) form.nextStep += delta;
+        form.level = player.level();
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new MagicNetwork.Cast(player.getId(), form.spell.ordinal(), MagicNetwork.CastPhase.START, -1));
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         tickFatigue(player);
         Form form = FORMS.get(player);
         if (form == null) return;
