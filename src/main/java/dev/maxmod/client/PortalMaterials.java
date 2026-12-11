@@ -100,6 +100,37 @@ final class PortalMaterials {
     static final RenderType MUGETSU_WAVE = layer("mugetsu_wave", MUGETSU_WAVE_PIPELINE,
             "effect/surfaces/shadow", "effect/surfaces/current", false);
 
+    // Separate emission variants reuse the identical legacy material shader and textures.
+    // They are never submitted to the main scene and are enabled only by the preview flag.
+    private static final class BloomVariants {
+        private static final RenderPipeline AURA=emissionPipeline("rose_flame","ROSE_FLAME");
+        private static final RenderPipeline FIST=emissionPipeline("divergent_fist","DIVERGENT_FIST");
+        private static final RenderType AURA_LAYER=emissionLayer("rose_flame",AURA,"effect/surfaces/ember","effect/surfaces/current");
+        private static final RenderType FIST_LAYER=emissionLayer("divergent_fist",FIST,"effect/curse_wrap","effect/surfaces/curse");
+    }
+    static RenderType auraEmission(){return BloomVariants.AURA_LAYER;}
+    static RenderType fistEmission(){return BloomVariants.FIST_LAYER;}
+    private static RenderPipeline emissionPipeline(String name,String mode){
+        var shader=MaxMod.id("core/portal_material");
+        return RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(MaxMod.id("pipeline/"+name+"_veilfx_emission"))
+                .withVertexShader(shader).withFragmentShader(shader)
+                .withShaderDefine(mode).withShaderDefine("VEILFX_LEGACY_EMISSION")
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
+                .withVertexBinding(0,DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL,false))
+                .withCull(false)
+                .withColorTargetState(new ColorTargetState(java.util.Optional.of(BlendFunction.ADDITIVE),
+                        com.mojang.blaze3d.GpuFormat.RGBA16_FLOAT,ColorTargetState.WRITE_ALL)).build();
+    }
+    private static RenderType emissionLayer(String name,RenderPipeline pipeline,String surface,String interior){
+        return RenderType.create(name+"_veilfx_emission",RenderSetup.builder(pipeline)
+                .withTexture("Sampler0",MaxMod.id("textures/"+surface+".png"))
+                .withTexture("Sampler1",MaxMod.id("textures/"+interior+".png"))
+                .setOutputTarget(dev.maxmod.client.veilfx.VeilFxBloom.emissionTarget())
+                .sortOnUpload().createRenderSetup());
+    }
     private PortalMaterials() {}
 
     @SubscribeEvent
@@ -134,6 +165,10 @@ final class PortalMaterials {
 
     @SubscribeEvent
     public static void register(RegisterRenderPipelinesEvent event) {
+        if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested()){
+            event.registerPipeline(BloomVariants.AURA);
+            event.registerPipeline(BloomVariants.FIST);
+        }
         event.registerPipeline(VOID_PIPELINE);
         event.registerPipeline(GLASS_PIPELINE);
         event.registerPipeline(FIST_PIPELINE);
