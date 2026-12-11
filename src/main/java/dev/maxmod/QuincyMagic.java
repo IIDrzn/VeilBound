@@ -453,7 +453,7 @@ final class QuincyMagic {
         next.airGlides = old.airGlides;
         next.usedWingBoost = old.usedWingBoost;
         if (next.formUntil > now) {
-            PacketDistributor.sendToPlayer(player, new MagicNetwork.Cast(player.getId(),
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new MagicNetwork.Cast(player.getId(),
                     Spell.VOLLSTANDIG.ordinal(), MagicNetwork.CastPhase.START, -(int)(next.formUntil - now)));
             formVisual(player, next);
         }
