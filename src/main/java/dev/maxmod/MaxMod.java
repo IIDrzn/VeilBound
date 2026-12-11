@@ -823,8 +823,10 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(HollowRebirth::logout);
         NeoForge.EVENT_BUS.addListener(HollowRebirth::startTracking);
         NeoForge.EVENT_BUS.addListener(HollowMagic::startTracking);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) ->
-                TemporalMagic.sync(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) -> {
+                    if (event.getEntity() instanceof ServerPlayer player) MagicCasting.transferDimension(player);
+                    TemporalMagic.sync(event.getEntity());
+                });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) ->
                 TemporalMagic.sync(event.getEntity()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) ->
