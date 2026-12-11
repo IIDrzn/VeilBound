@@ -147,6 +147,20 @@ final class Dangai {
                 && Spellbook.knows(player, Spell.MUGETSU);
     }
 
+    static void transfer(ServerPlayer player) {
+        var state=state(player);
+        if(!state.contains("blade")||state.getStringOr("dimension","").equals(player.level().dimension().identifier().toString()))return;
+        // A completed form travels, but an anchored awakening or committed ultimate does not.
+        if(state.getIntOr("awakening",0)>0||state.getIntOr("release",0)>0){cancel(player);return;}
+        UUID blade=AsauchiItem.relic(player,player.getMainHandItem());
+        if(blade==null||state.read("blade",UUIDUtil.CODEC).filter(blade::equals).isEmpty()
+                ||!player.isAlive()||player.isSpectator()||Fullbring.sealed(player)||CurtainVeils.noMagic(player)
+                ||!Spellbook.knows(player,Spell.MUGETSU)){cancel(player);return;}
+        state.putString("dimension",player.level().dimension().identifier().toString());
+        Spellbook.soulReaper(player).put(STATE,state);
+        AsauchiItem.applyManifestation(player,player.getMainHandItem());
+    }
+
     static void tick(ServerPlayer player) {
         var state = state(player);
         if (!state.contains("blade")) return;
