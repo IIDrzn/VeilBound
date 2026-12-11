@@ -125,6 +125,21 @@ public final class VeilFxFoundationTest {
         check(MAT.parallax()==0 && MAT.distortion()==0,"legacy material defaults");
         invalid(()->new Material("maxmod:invalid",Blend.ALPHA,1,0,0,true,false,1.01,0));
         invalid(()->new Material("maxmod:invalid",Blend.ALPHA,1,0,0,true,false,0,Double.NaN));
+        var smooth=new Curve(List.of(new Key(0,0),new Key(1,1)),Interpolation.SMOOTH);
+        check(Math.abs(smooth.sample(.25)-.15625)<1e-9,"smooth curve");
+        check(new Curve(List.of(new Key(0,1),new Key(1,0)),Interpolation.STEP).sample(.9)==1,"stepped curve");
+        var particleNode=new Node("emitter",null,Renderer.EMITTER,Attachment.WORLD,Orientation.BILLBOARD,
+                MAT,Curve.constant(.1),Curve.constant(.1),ONE,ONE,ONE,4,.2,16,Spatial.IDENTITY,atlas,
+                new Emitter(3,4,10,1,.15,Motion.SPIRAL),new Window(.25,.9));
+        var particles=new VeilFxGraph("maxmod:particles",1,40,false,List.of(particleNode));
+        check(!VeilFxEvaluator.evaluate(particles,5).getFirst().drawable(),"timeline gate");
+        var rootParticle=VeilFxTransforms.place(VeilFxEvaluator.evaluate(particles,15.5),
+                a1->VeilFxTransforms.Pose.at(VeilFxTransforms.V.ZERO)).getFirst();
+        var samples=VeilFxParticles.sample(rootParticle,particles,15.5,17,8);
+        check(samples.size()==8 && samples.equals(VeilFxParticles.sample(rootParticle,particles,15.5,17,8)),"particle determinism and cap");
+        check(!samples.equals(VeilFxParticles.sample(rootParticle,particles,15.5,18,8)),"seed variation");
+        check(VeilFxParticles.sample(rootParticle,particles,39,17,8).isEmpty(),"timeline ending");
+        invalid(()->new Emitter(65,0,10,1,1,Motion.DRIFT));
         System.out.println("VeilFX foundation checks passed");
     }
 }
