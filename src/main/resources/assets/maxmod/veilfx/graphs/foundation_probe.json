@@ -1,0 +1,22 @@
+{
+  "id": "maxmod:veilfx/foundation_probe",
+  "schema_version": 1,
+  "duration_ticks": 20,
+  "looping": false,
+  "nodes": [
+    {
+      "id": "root",
+      "renderer": "transform",
+      "attachment": "entity",
+      "orientation": "fixed",
+      "width": 1,
+      "height": 1,
+      "depth": 1,
+      "opacity": 1,
+      "emissive_multiplier": 0,
+      "frame_count": 1,
+      "frames_per_tick": 0,
+      "max_particles": 0
+    }
+  ]
+}
