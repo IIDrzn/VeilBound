@@ -59,7 +59,8 @@ tasks.register('veilFxTest', JavaExec) {
     group = 'verification'
     description = 'Runs the VeilFX graph, JSON and lifecycle regression checks.'
     dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
+    // ModDev provides Minecraft libraries on its compile classpath, not the standalone JavaExec runtime.
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
     mainClass = 'dev.maxmod.client.veilfx.VeilFxFoundationTest'
     javaLauncher = javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(25)
