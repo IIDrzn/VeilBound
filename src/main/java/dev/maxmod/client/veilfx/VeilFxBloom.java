@@ -57,6 +57,7 @@ public final class VeilFxBloom {
     public static boolean legacyRequested(){return LEGACY&&requested();}
     public static boolean prepareLegacy(){return legacyRequested()&&prepare();}
     public static OutputTarget emissionTarget(){return OUTPUT;}
+    public static float legacyIntensity(){return (float)INTENSITY;}
     private static double intensity(){
         try {double v=Double.parseDouble(System.getProperty("veilfx.bloomIntensity","1"));return Double.isFinite(v)?Math.clamp(v,0,2):1;}
         catch(NumberFormatException ex){return 1;}
