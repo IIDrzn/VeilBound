@@ -87,6 +87,17 @@ final class SoulReaperShikai {
         return true;
     }
 
+    static void transfer(ServerPlayer player) {
+        Bankai old=BANKAI.get(player);
+        if(old==null||old.level()==player.level())return;
+        long remaining=old.ends()-old.level().getGameTime();
+        if(remaining<=0||!active(player)||player.getMainHandItem()!=old.blade()||!Spellbook.equipped(player,Spell.BANKAI)){
+            endBankai(player);return;
+        }
+        BANKAI.put(player,new Bankai(player.level(),old.blade(),player.level().getGameTime()+remaining));
+        AsauchiItem.applyManifestation(player,old.blade());
+    }
+
     static boolean endBankai(ServerPlayer player) {
         Bankai form = BANKAI.remove(player);
         if (form == null) return false;
