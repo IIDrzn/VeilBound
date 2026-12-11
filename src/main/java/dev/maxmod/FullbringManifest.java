@@ -66,7 +66,25 @@ final class FullbringManifest {
         STATES.remove(player);
     }
 
+    static void transfer(ServerPlayer player) {
+        State old = STATES.get(player);
+        if (old == null || old.level == player.level()) return;
+        long before = old.level.getGameTime(), now = player.level().getGameTime();
+        if (old.cladUntil <= before || !player.isAlive() || player.isSpectator()
+                || Fullbring.sealed(player) || CurtainVeils.noMagic(player)
+                || !Spellbook.equipped(player, Spell.FULLBRING_CLAD)) {
+            clear(player);
+            return;
+        }
+        State next = new State(player);
+        next.cladUntil = now + old.cladUntil - before;
+        next.lastHit = old.lastHit + now - before;
+        STATES.put(player, next);
+        publishClad(player, true);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         var state = STATES.get(player);
         if (state == null) return;
         if (state.level != player.level() || !player.isAlive() || player.isSpectator()
