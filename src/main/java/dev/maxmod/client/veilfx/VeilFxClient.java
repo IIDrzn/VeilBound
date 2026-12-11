@@ -32,6 +32,9 @@ public final class VeilFxClient {
     private static boolean previewStarted;
     private static UUID previewOwner;
     private static UUID worldProbe,handProbe;
+    private static VeilFxRuntime.Frame studioFrame;
+    private static UUID studioInstance;
+    private static VeilFxRuntime.Position studioPosition;
 
     private VeilFxClient() {}
 
@@ -110,6 +113,7 @@ public final class VeilFxClient {
             worldProbe = null;
             handProbe = null;
             RUNTIME.resetWorld(level == null ? null : level.dimension().identifier().toString());
+            studioFrame=null;studioInstance=null;studioPosition=null;
         }
     }
     public static void receive(dev.maxmod.VeilFxNetwork.Event event){
@@ -133,6 +137,9 @@ public final class VeilFxClient {
         if (level != null) {
             RUNTIME.tick(level.getGameTime());
             var player = Minecraft.getInstance().player;
+            if(studioInstance!=null){
+                if(!studioAllowed())closeStudio();else return;
+            }
             if(PREVIEW && player!=null && player.isAlive() && !player.getUUID().equals(previewOwner))stopPreview();
             if(PREVIEW && !previewStarted && player!=null && player.isAlive()){
                 // Place a local-only diagnostic four blocks ahead, never attach to production abilities.
@@ -159,7 +166,37 @@ public final class VeilFxClient {
         worldProbe=null;handProbe=null;previewStarted=false;previewOwner=null;
     }
     public static boolean previewEnabled(){return PREVIEW;}
+    static boolean studioAllowed(){
+        var game=Minecraft.getInstance();
+        return PREVIEW&&game.level!=null&&game.player!=null&&game.player.isAlive()
+                &&game.player.isCreative()&&game.getSingleplayerServer()!=null;
+    }
+    static List<VeilFxGraph> studioGraphs(){
+        return RUNTIME.graphs().values().stream().sorted(java.util.Comparator.comparing(VeilFxGraph::id)).toList();
+    }
+    static boolean beginStudio(){
+        if(!studioAllowed())return false;
+        var game=Minecraft.getInstance();ensureLevel(game.level);stopPreview();
+        studioInstance=UUID.randomUUID();
+        repositionStudio();return true;
+    }
+    static void repositionStudio(){
+        if(!studioAllowed()||studioInstance==null)return;
+        var p=Minecraft.getInstance().player;
+        var at=p.getEyePosition().add(p.getLookAngle().scale(4));
+        studioPosition=new VeilFxRuntime.Position(at.x,at.y,at.z);
+    }
+    static void studioSample(VeilFxGraph graph,double age){
+        if(!studioAllowed()||studioInstance==null||studioPosition==null)return;
+        var game=Minecraft.getInstance();long now=game.level.getGameTime();
+        var start=new VeilFxRuntime.Start(studioInstance,graph.id(),game.level.dimension().identifier().toString(),
+                game.player.getUUID(),null,studioPosition,123,now);
+        double clamped=Math.clamp(age,0,Math.nextDown((double)graph.durationTicks()));
+        studioFrame=new VeilFxRuntime.Frame(start,graph,studioPosition,clamped,graph.normalizedAge(clamped));
+    }
+    static void closeStudio(){studioFrame=null;studioInstance=null;studioPosition=null;}
     static List<VeilFxRuntime.Frame> snapshot(long tick,double partial){
+        if(studioInstance!=null)return studioFrame==null?List.of():List.of(studioFrame);
         return RUNTIME.snapshot(tick,partial);
     }
 }
