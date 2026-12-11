@@ -26,6 +26,7 @@ import static dev.maxmod.client.veilfx.VeilFxTransforms.*;
 public final class VeilFxRenderer {
     private static final int MAX_DRAW_NODES=512, MAX_QUADS=16384;
     private static final int LAT=8,LON=16;
+    private static final net.minecraft.util.RandomSource ARM_CUBE=net.minecraft.util.RandomSource.create(0);
     private static final ContextKey<Frame> FRAME=new ContextKey<>(MaxMod.id("veilfx_frame"));
     private record Frame(V camera,List<Placed> nodes){}
     private VeilFxRenderer(){}
@@ -103,8 +104,9 @@ public final class VeilFxRenderer {
         try {
             part.translateAndRotate(stack);
             if(attachment==Attachment.MAIN_HAND||attachment==Attachment.OFF_HAND){
-                // ModelPart pivot to end of vanilla animated arm (model units / 16).
-                stack.translate(0,.60,0);
+                // Match the actual slim/classic arm cube, as the existing fist layer does.
+                var cube=part.getRandomCube(ARM_CUBE);
+                stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d,(cube.minZ+cube.maxZ)/32d);
             }
             for(var frame:VeilFxClient.snapshot(game.level.getGameTime(),partial)){
                 if(!game.player.getUUID().equals(frame.start().owner()))continue;
