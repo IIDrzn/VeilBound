@@ -1,17 +1,32 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,temporary=false": {
       "model": "maxmod:block/namek_pod"
     },
-    "facing=east": {
+    "facing=north,temporary=true": {
+      "model": "maxmod:block/namek_pod"
+    },
+    "facing=east,temporary=false": {
       "model": "maxmod:block/namek_pod",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,temporary=true": {
+      "model": "maxmod:block/namek_pod",
+      "y": 90
+    },
+    "facing=south,temporary=false": {
       "model": "maxmod:block/namek_pod",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,temporary=true": {
+      "model": "maxmod:block/namek_pod",
+      "y": 180
+    },
+    "facing=west,temporary=false": {
+      "model": "maxmod:block/namek_pod",
+      "y": 270
+    },
+    "facing=west,temporary=true": {
       "model": "maxmod:block/namek_pod",
       "y": 270
     }

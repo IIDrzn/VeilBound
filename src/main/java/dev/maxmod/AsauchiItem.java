@@ -98,7 +98,10 @@ final class AsauchiItem extends Item {
         boolean awakened = SoulReaperAwakening.revealed(player) && !Fullbring.zanpakutoSealed(player);
         boolean shikai = awakened && stack == player.getMainHandItem() && SoulReaperShikai.active(player);
         boolean dangai = stack == player.getMainHandItem() && Dangai.active(player);
-        boolean bankai = shikai && SoulReaperShikai.bankai(player);
+        // Vasto Lorde uses the Bankai model, not a second form or its stat budget.
+        boolean vasto=awakened&&stack==player.getMainHandItem()&&owned(player,stack)
+                &&(HollowMagic.sudo(player)||HollowRebirth.active(player)&&!HollowRebirth.entering(player));
+        boolean bankai = vasto || shikai && SoulReaperShikai.bankai(player);
         var model = MaxMod.id(dangai ? Dangai.weaponModel(player)
                 : bankai ? "tensa_zangetsu" : shikai ? "shikai_zangetsu" : awakened ? "awakened_zanpakuto" : "asauchi");
         if (model.equals(stack.get(DataComponents.ITEM_MODEL))) return;

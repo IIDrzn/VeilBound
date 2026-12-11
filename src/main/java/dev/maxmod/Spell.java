@@ -14,7 +14,7 @@ public enum Spell {
     BLOOD_TENDRILS("blood_tendrils", 0xd93257, Tier.C, Category.FORMS, 90, "Grow four tendrils. Cast again to cancel."),
     BLOOD_BEAM("blood_beam", 0xff385a, Tier.B, Category.COMBAT, 120, "Channel a piercing beam. Recast to stop."),
     MUGETSU("mugetsu", 0xa990e5, Tier.SS, Category.FORMS, 0, "With Tensa Zangetsu released, enter Dangai. Recast to release Mugetsu."),
-    HOLLOWFICATION("hollowfication", 0xf54a60, Tier.A, Category.FORMS, 1200, "Boost combat stats and regenerate for 60s."),
+    HOLLOWFICATION("hollowfication", 0xf54a60, Tier.A, Category.FORMS, 1200, "Boost combat stats and regenerate. Mask coverage grows from one fifth at M1 to a complete mask at M5."),
     BLACK_WHIP("black_whip", 0x9b83d0, Tier.A, Category.UTILITY, 100, "Pull a target to you or grapple to a block."),
     WAYLIGHT("waylight", 0xffcb6a, Tier.D, Category.UTILITY, 340, "See in darkness for 75 seconds."),
     WATERLUNG("waterlung", 0x4adad4, Tier.D, Category.UTILITY, 620, "Refill your air and breathe underwater."),
@@ -33,7 +33,7 @@ public enum Spell {
     CERO_DOBLE("cero_doble", 0xfa826f, Tier.A, Category.COMBAT, 156, "Release two charged beams in quick succession."),
     NEGACION("negacion", 0xf0ca8f, Tier.B, Category.UTILITY, 380, "Soften projectiles from hostile mobs."),
     CAJA_NEGACION("caja_negacion", 0x9a6bde, Tier.A, Category.COMBAT, 340, "Seal a lesser hostile mob in a dark pocket for 10 seconds."),
-    GARGANTA_ECHO("garganta_echo", 0xbcacff, Tier.D, Category.UTILITY, 50, "Trace a private bearing to Hueco Mundo's return gate."),
+    GARGANTA_ECHO("garganta_echo", 0xbcacff, Tier.D, Category.UTILITY, 400, "Open a temporary Garganta for 10 seconds. Interact to travel between Hueco Mundo and the return location. Cannot travel in combat."),
     KI_FLIGHT("ki_flight", 0x98efff, Tier.A, Category.UTILITY, 440, "Glide, then recast to descend. Hold sneak to brake at M2 and hover at M3. M5 normal flight has unlimited duration. Fly straight up to the Overworld build limit to reach Space."),
     SOLAR_FLARE("solar_flare", 0xffffff, Tier.A, Category.COMBAT, 280, "Disorient nearby hostile mobs with white light."),
     KAMEHAMEHA("kamehameha", 0x83c4ff, Tier.S, Category.ULTIMATES, 420, "Charge at your right hip. Recast to fire."),
@@ -732,6 +732,7 @@ float damage(
     public boolean destructoDisc() { return this == DESTRUCTO_DISC || this == DESTRUCTO_DISC_QUICK; }
 
     public Component nameText() {
+        if(this==GARGANTA_ECHO)return Component.literal("Garganta");
         if(this==HEIAN_ERA)return Component.literal("Heian Era Sukuna");
         if(this==CURSED_INCANTATION)return Component.literal("Cursed Incantation");
         if(this==CRESCENT_FANG)return Component.literal("Energy Blast");

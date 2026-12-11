@@ -20,6 +20,8 @@ public final class GargantaGateBlock extends Block {
     private static final VoxelShape RIFT_NS = Block.box(0, 1, 4, 16, 16, 12);
     private static final VoxelShape RIFT_EW = Block.box(4, 1, 0, 12, 16, 16);
     public static final BooleanProperty RETURN_GATE = BooleanProperty.create("return_gate");
+    public static final BooleanProperty TEMPORARY = BooleanProperty.create("temporary");
+    static final int TEMPORARY_TICKS=200;
     private static final VoxelShape POD = net.minecraft.world.phys.shapes.Shapes.or(
             Block.box(3, 0, 3, 13, 31, 13), Block.box(0, 5, 0, 16, 29, 16),
             Block.box(-2.5, 11, 3, 18.5, 23, 13), Block.box(0, 11, -2, 16, 23, 17));
@@ -28,7 +30,7 @@ public final class GargantaGateBlock extends Block {
     GargantaGateBlock(Properties properties, boolean namek) {
         super(properties);
         this.namek = namek;
-        registerDefaultState(stateDefinition.any().setValue(RETURN_GATE, false).setValue(FACING, net.minecraft.core.Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(RETURN_GATE, false).setValue(TEMPORARY,false).setValue(FACING, net.minecraft.core.Direction.NORTH));
     }
 
     public static boolean isGarganta(BlockState state) {
@@ -37,7 +39,7 @@ public final class GargantaGateBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(RETURN_GATE, FACING);
+        builder.add(RETURN_GATE, FACING, TEMPORARY);
     }
 
     @Override
@@ -68,9 +70,13 @@ public final class GargantaGateBlock extends Block {
 
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        return state.getValue(RETURN_GATE) ? 0 : super.getDestroyProgress(state, player, level, pos);
+        return state.getValue(RETURN_GATE)||state.getValue(TEMPORARY) ? 0 : super.getDestroyProgress(state, player, level, pos);
     }
 
+    @Override
+    protected void tick(BlockState state,net.minecraft.server.level.ServerLevel level,BlockPos pos,net.minecraft.util.RandomSource random){
+        if(!namek&&state.getValue(TEMPORARY))level.removeBlock(pos,false);
+    }
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) HuecoTravel.use(serverPlayer, pos, namek);

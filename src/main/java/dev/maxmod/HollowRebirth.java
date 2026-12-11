@@ -76,6 +76,7 @@ public final class HollowRebirth {
         VampireMagic.clear(player);
         BloodMagic.end(player);
         HollowMagic.end(player);
+        SoulReaperShikai.endBankai(player);
         SaiyanMagic.end(player);
         Fullbring.endMantle(player);
         KiMagic.endFlight(player);

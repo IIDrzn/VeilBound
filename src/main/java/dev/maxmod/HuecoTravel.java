@@ -36,12 +36,34 @@ final class HuecoTravel {
 
     private HuecoTravel() {}
 
+    static boolean openTemporary(ServerPlayer player){
+        if(!player.isAlive()||player.isSpectator()||player.isPassenger()||player.isSleeping()||UtilityMagic.combatTagged(player)){tell(player,"combat");return false;}
+        ServerLevel level=player.level();
+        if(level.getServer().getLevel(LEVEL)==null){tell(player,"unavailable");return false;}
+        Direction facing=player.getDirection();
+        for(int distance=2;distance<=4;distance++){
+            BlockPos pos=player.blockPosition().relative(facing,distance);
+            if(!level.hasChunkAt(pos)||!level.isInWorldBounds(pos.above())||!level.getWorldBorder().isWithinBounds(pos)
+                    ||!level.mayInteract(player,pos)||CurtainVeils.protectsTerrain(level,Vec3.atCenterOf(pos))
+                    ||!level.getBlockState(pos).isAir()||!level.getBlockState(pos.above()).isAir()
+                    ||!level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP))continue;
+            var gate=MaxMod.GARGANTA_GATE.get();
+            if(!level.setBlockAndUpdate(pos,gate.defaultBlockState().setValue(GargantaGateBlock.TEMPORARY,true)
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING,facing.getOpposite())))continue;
+            level.scheduleTick(pos,gate,GargantaGateBlock.TEMPORARY_TICKS);
+            level.playSound(null,pos,SoundEvents.ENDERMAN_TELEPORT,SoundSource.PLAYERS,.85f,.65f);
+            return true;
+        }
+        tell(player,"blocked");return false;
+    }
+
     static void use(ServerPlayer player, BlockPos gate) {
         use(player, gate, false);
     }
 
     static void use(ServerPlayer player, BlockPos gate, boolean namek) {
         if (player.isSpectator() || player.isPassenger() || player.isSleeping()) return;
+        if(!namek&&(CurtainVeils.noMagic(player)||CurtainVeils.noMagic(player.level(),Vec3.atCenterOf(gate))))return;
         if (UtilityMagic.combatTagged(player)) {
             tell(player, "combat");
             return;
@@ -84,7 +106,7 @@ final class HuecoTravel {
     }
 
     static void protectReturn(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
-        if (event.getState().getBlock() instanceof GargantaGateBlock && event.getState().getValue(GargantaGateBlock.RETURN_GATE)) {
+        if (event.getState().getBlock() instanceof GargantaGateBlock && (event.getState().getValue(GargantaGateBlock.RETURN_GATE)||event.getState().getValue(GargantaGateBlock.TEMPORARY))) {
             event.setCanceled(true);
         }
     }

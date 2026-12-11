@@ -295,3 +295,8 @@ FB-21 and the blade-toggle and infusion portions of FB-27 are superseded by FB-2
 - [ ] FB-33 In Clad-Type and Complete Fullbring, equip a wooden sword and compare its grip position with the unmorphed sword. Inspect both sides in third person, then swing in first person and repeat left-handed. Check that the fist stays centered on the hilt and the narrower blade has a single restrained red edge.
 - [ ] FB-34 Inspect the Clad neck and shoulders from above and behind on classic and slim skins. Watch the joints during a swing and while sprinting. Look for continuous dark cloth, with pale trim only at the V and sash.
 - [ ] FB-35 Hold Badge Guard in daylight. Check the open arcs and staggered spikes against the previous rigid ring, with the scarlet glow concentrated at the crossing. Repeat in first person and check that the reticle stays clear.
+
+### Hollow corrections
+- [ ] HOL-21 Garganta opens 2–4 blocks ahead on safe clear ground, right-click travel and return, disappears after 10s, cannot drop seal or overwrite blocks, persists expiry across save/reload, denied in combat.
+- [ ] HOL-22 Sudo Vasto and full Vasto show owned awakened Bankai sword; restore prior model on end/swap/death, no separate Bankai power or cooldown bypass.
+- [ ] HOL-23 Hollowfication M1/M2/M3/M4/M5 mask coverage 20/40/60/80/100%, hand-to-face pose and black/red reveal from clip, first/third person and observers, no ghost mask after cancel.

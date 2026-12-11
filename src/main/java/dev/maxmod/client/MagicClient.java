@@ -120,7 +120,8 @@ public final class MagicClient {
     private static boolean divergentFist;
     private static long flightUntil;
     private static boolean noCooldowns;
-    private static final Map<Integer, Long> HOLLOW_MASKS = new HashMap<>();
+    private record MaskState(int rank,long start,long until){}
+    private static final Map<Integer, MaskState> HOLLOW_MASKS = new HashMap<>();
     private static final Map<Integer, MagicNetwork.Rebirth> REBIRTHS = new HashMap<>();
     private static long worldStoppedUntil;
     private static boolean timeLocked;
@@ -155,6 +156,7 @@ public final class MagicClient {
                 case STEAM_BEAM -> 35;
                 case DECAY_GRASP -> 31;
                 case BLOOD_BEAM -> Spell.BLOOD_BEAM_WINDUP + 8;
+                case HOLLOWFICATION -> 28;
                 case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
                 case FULLBRING_CLAD -> 30;
                 case CROSS_FANG, ENERGY_BARRAGE -> 16;
@@ -1487,8 +1489,7 @@ public final class MagicClient {
                         || (spell.kamehameha() || spell == Spell.CERO_DOBLE) && cast.phase() == MagicNetwork.CastPhase.CHANNEL))
             SpellVisuals.stopCharge(cast.entityId(), spell);
         if (spell == Spell.HOLLOWFICATION) {
-            if (cast.phase() == MagicNetwork.CastPhase.START) HOLLOW_MASKS.put(cast.entityId(), now + Spell.HOLLOW_DURATION);
-            else HOLLOW_MASKS.remove(cast.entityId());
+            if(cast.phase()!=MagicNetwork.CastPhase.START)HOLLOW_MASKS.remove(cast.entityId());
             if (self) {
                 hollowUntil = cast.phase() == MagicNetwork.CastPhase.START ? now + duration(spell, Spell.HOLLOW_DURATION) : 0;
                 if (hollowUntil == 0) READY_AT[spell.ordinal()] = now + cooldown(spell);
@@ -1667,8 +1668,12 @@ public final class MagicClient {
                 MANTLE_STARTS.putIfAbsent(visual.source(),now-Math.max(0,Math.round(visual.scale())-1));
                 return;
             }
-            if (visual.effect() == MagicNetwork.Effect.HOLLOW_AURA && visual.source() >= 0)
-                HOLLOW_MASKS.merge(visual.source(), now + 13, Math::max);
+            if(visual.effect()==MagicNetwork.Effect.HOLLOW_AURA&&visual.source()>=0){
+                int rank=Math.round(visual.scale());
+                if(rank==0)HOLLOW_MASKS.remove(visual.source());
+                else HOLLOW_MASKS.compute(visual.source(),(id,old)->new MaskState(Math.clamp(Math.abs(rank),1,5),rank<0?now:old==null?now-30:old.start(),now+20));
+                return;
+            }
             if (visual.effect() == MagicNetwork.Effect.SAIYAN_AURA && visual.source() >= 0)
                 SAIYAN.merge(visual.source(), now + 13, Math::max);
             SpellVisuals.add(visual, now);
@@ -1680,12 +1685,15 @@ public final class MagicClient {
         return level != null && DIVERGENT_ARMS.getOrDefault(entity, 0L) > level.getGameTime();
     }
 
-    static boolean hollowMask(int entity, long now) {
-        Long until = HOLLOW_MASKS.get(entity);
-        if (until == null) return false;
-        if (until > now) return true;
-        HOLLOW_MASKS.remove(entity);
-        return false;
+    static boolean hollowMask(int entity,long now){return hollowMaskRank(entity,now)>0;}
+    static int hollowMaskRank(int entity,long now){
+        MaskState state=HOLLOW_MASKS.get(entity);
+        if(state==null)return 0;
+        if(state.until()<=now){HOLLOW_MASKS.remove(entity);return 0;}
+        return state.rank();
+    }
+    static float hollowMaskAge(int entity,long now){
+        MaskState state=HOLLOW_MASKS.get(entity);return state==null?30:now-state.start();
     }
 
     public static float centipedeKneel(int entity, float gameTimeOffset) {

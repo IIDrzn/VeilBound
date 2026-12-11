@@ -201,6 +201,7 @@ final class MagicCasting {
         if (spell == Spell.VOLLSTANDIG && QuincyMagic.endForm(player)) return;
         if (QuincyMagic.drawing(player) || QuincyMagic.transforming(player) || StormMagic.charging(player)) return;
         if (spell.category == Spell.Category.FORMS && HollowRebirth.active(player)) return;
+        if(spell==Spell.BANKAI&&HollowMagic.sudo(player))return;
         boolean alternate = Spellbook.alternate(player, slot);
         if(spell==Spell.FLOWING_RED_SCALES&&((controls&16)!=0||player.isShiftKeyDown())&&spell.disciplineMasteryRank(Spellbook.masteryCredits(player,spell))==5)alternate=true;
         if(spell==Spell.REVERSAL_RED&&MeleeTechniques.returnRed(player))return;

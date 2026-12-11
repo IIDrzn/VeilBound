@@ -58,7 +58,7 @@ final class HuecoMagic {
             case GARGANTA_ECHO -> echo(player);
             default -> false;
         };
-        if (ok) UtilityMagic.personalTrail(player, player.getEyePosition().add(player.getLookAngle().scale(.75)), spell.color);
+        if (ok && spell != Spell.GARGANTA_ECHO) UtilityMagic.personalTrail(player, player.getEyePosition().add(player.getLookAngle().scale(.75)), spell.color);
         return ok;
     }
 
@@ -130,19 +130,7 @@ final class HuecoMagic {
         return CajaPrison.seal(player, target);
     }
 
-    private static boolean echo(ServerPlayer player) {
-        if (player.level().dimension() != HuecoTravel.LEVEL) {
-            HuecoTravel.tell(player, "echo_only");
-            return false;
-        }
-        BlockPos hub = HuecoTravel.outpost(player.level());
-        if (hub == null) {
-            HuecoTravel.tell(player, "no_outpost");
-            return false;
-        }
-        UtilityMagic.bearing(player, "message.maxmod.garganta.bearing", hub, null);
-        return true;
-    }
+    private static boolean echo(ServerPlayer player) { return HuecoTravel.openTemporary(player); }
 
     static void guard(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;

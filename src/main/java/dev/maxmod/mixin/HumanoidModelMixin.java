@@ -114,6 +114,7 @@ abstract class HumanoidModelMixin {
                 case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
+            case HOLLOWFICATION -> 28;
             case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
             case FULLBRING_CLAD -> 26;
             case BRINGER_KICK -> 16;
@@ -582,6 +583,14 @@ abstract class HumanoidModelMixin {
                 off.xRot=Mth.lerp(blend,off.xRot,-1.50f-.82f*draw);
                 off.yRot=Mth.lerp(blend,off.yRot,sign*(.42f+.48f*draw));
                 body.yRot=Mth.lerp(blend,body.yRot,sign*-.30f);
+            }
+            case HOLLOWFICATION -> {
+                float lift=Mth.clamp(elapsed/6f,0,1),lower=Mth.clamp((elapsed-19)/8f,0,1);
+                float weight=blend*lift*(1-lower);
+                off.xRot=Mth.lerp(weight,off.xRot,-2.50f+pitch*Mth.DEG_TO_RAD*.25f);
+                off.yRot=Mth.lerp(weight,off.yRot,-sign*.58f+sign*.40f*Mth.clamp((elapsed-8)/10f,0,1));
+                off.zRot=Mth.lerp(weight,off.zRot,-sign*.22f);
+                head.xRot+=.14f*weight;body.yRot-=sign*.09f*weight;
             }
             case SUDO_VASTO_LORDE -> {
                 float gather = Mth.clamp(elapsed / 40, 0, 1);
