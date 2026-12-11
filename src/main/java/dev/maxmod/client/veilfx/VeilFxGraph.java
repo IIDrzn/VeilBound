@@ -1,0 +1,167 @@
+package dev.maxmod.client.veilfx;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Renderer-independent VeilFX graph model. No Minecraft or GPU dependencies.
+ * Graphs are validated before publication; an adapter must explicitly render them.
+ */
+public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
+                          boolean looping, List<Node> nodes) {
+    public static final int SCHEMA_VERSION = 1;
+    public static final int MAX_NODES = 64;
+    public static final int MAX_PARTICLES = 4096;
+    public static final int MAX_DURATION = 72000;
+    private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
+    private static final Pattern NODE_ID = Pattern.compile("[a-zA-Z0-9_.-]{1,64}");
+
+    public VeilFxGraph {
+        resourceId(id);
+        if (schemaVersion != SCHEMA_VERSION) throw new IllegalArgumentException("Unsupported graph version");
+        if (durationTicks < 1 || durationTicks > MAX_DURATION) throw new IllegalArgumentException("Invalid duration");
+        nodes = List.copyOf(nodes);
+        if (nodes.isEmpty() || nodes.size() > MAX_NODES) throw new IllegalArgumentException("Invalid node count");
+        Map<String, Node> index = new HashMap<>();
+        long particles = 0;
+        for (Node node : nodes) {
+            if (index.putIfAbsent(node.id(), node) != null) throw new IllegalArgumentException("Duplicate node: " + node.id());
+            particles += node.maxParticles();
+        }
+        if (particles > MAX_PARTICLES) throw new IllegalArgumentException("Graph particle budget exceeded");
+        for (Node node : nodes) {
+            Set<String> seen = new HashSet<>();
+            Node current = node;
+            while (current != null) {
+                if (!seen.add(current.id())) throw new IllegalArgumentException("Graph cycle: " + current.id());
+                String parent = current.parent();
+                if (parent == null) break;
+                current = index.get(parent);
+                if (current == null) throw new IllegalArgumentException("Unknown parent: " + parent);
+            }
+        }
+    }
+
+    public enum Renderer { TRANSFORM, MESH, SPRITE, EMITTER, BEAM, TRAIL }
+    public enum Attachment { WORLD, ENTITY, MAIN_HAND, OFF_HAND, HEAD, WEAPON }
+    public enum Orientation { FIXED, HORIZONTAL, VERTICAL, BILLBOARD, VERTICAL_BILLBOARD, ADAPTIVE }
+    public enum Blend { ALPHA, ADDITIVE, DARK_NON_ADDITIVE }
+
+    public record Key(double time, double value) {
+        public Key {
+            range(time, 0, 1, "key time");
+            finite(value, "key value");
+        }
+    }
+
+    /** Linear interpolation in normalized lifetime; out-of-range samples clamp to endpoints. */
+    public record Curve(List<Key> keys) {
+        public Curve {
+            keys = List.copyOf(keys);
+            if (keys.isEmpty() || keys.size() > 128) throw new IllegalArgumentException("Invalid curve key count");
+            double previous = -1;
+            for (Key key : keys) {
+                if (key.time() <= previous) throw new IllegalArgumentException("Curve keys must be strictly increasing");
+                previous = key.time();
+            }
+        }
+
+        public static Curve constant(double value) { return new Curve(List.of(new Key(0, value))); }
+
+        public double sample(double t) {
+            finite(t, "sample time");
+            Key first = keys.get(0);
+            if (t <= first.time()) return first.value();
+            for (int i = 1; i < keys.size(); i++) {
+                Key a = keys.get(i - 1), b = keys.get(i);
+                if (t <= b.time()) {
+                    double f = (t - a.time()) / (b.time() - a.time());
+                    return (1 - f) * a.value() + f * b.value();
+                }
+            }
+            return keys.getLast().value();
+        }
+    }
+
+    public record Material(String id, Blend blend, double emissivity, double bloom,
+                           double bloomRadius, boolean depthTest, boolean depthWrite) {
+        public Material {
+            resourceId(id);
+            Objects.requireNonNull(blend);
+            range(emissivity, 0, 32, "emissivity");
+            range(bloom, 0, 8, "bloom");
+            range(bloomRadius, 0, 32, "bloom radius");
+        }
+    }
+
+    public record Node(String id, String parent, Renderer renderer, Attachment attachment,
+                       Orientation orientation, Material material, Curve width, Curve height,
+                       Curve depth, Curve opacity, Curve emissiveMultiplier,
+                       int frameCount, double framesPerTick, int maxParticles) {
+        public Node {
+            if (id == null || !NODE_ID.matcher(id).matches()) throw new IllegalArgumentException("Invalid node ID");
+            if (parent != null && !NODE_ID.matcher(parent).matches()) throw new IllegalArgumentException("Invalid parent ID");
+            Objects.requireNonNull(renderer);
+            Objects.requireNonNull(attachment);
+            Objects.requireNonNull(orientation);
+            if (renderer != Renderer.TRANSFORM) Objects.requireNonNull(material);
+            boundedCurve(width, 0, 128, "width");
+            boundedCurve(height, 0, 128, "height");
+            boundedCurve(depth, 0, 128, "depth");
+            boundedCurve(opacity, 0, 1, "opacity");
+            boundedCurve(emissiveMultiplier, 0, 32, "emissive multiplier");
+            if (frameCount < 1 || frameCount > 256) throw new IllegalArgumentException("Invalid frame count");
+            range(framesPerTick, 0, 64, "frame rate");
+            if (maxParticles < 0 || maxParticles > MAX_PARTICLES) throw new IllegalArgumentException("Invalid emitter budget");
+        }
+
+        public int frame(double ageTicks) {
+            finite(ageTicks, "sprite age");
+            double frame = Math.floor(Math.max(0, ageTicks) * framesPerTick);
+            if (!Double.isFinite(frame)) throw new IllegalArgumentException("Sprite age overflow");
+            return (int) (frame % frameCount);
+        }
+    }
+
+    public double normalizedAge(double ageTicks) {
+        finite(ageTicks, "age");
+        double age = Math.max(0, ageTicks);
+        return looping ? (age % durationTicks) / durationTicks : Math.min(1, age / durationTicks);
+    }
+
+    /** Supplementary billboard weight, not an instruction to remove the 3D core. */
+    public static double billboardWeight(double absoluteNormalDotView, double low, double high) {
+        range(absoluteNormalDotView, 0, 1, "coverage");
+        range(low, 0, 1, "low threshold");
+        range(high, 0, 1, "high threshold");
+        if (low >= high) throw new IllegalArgumentException("Invalid adaptive thresholds");
+        double x = Math.clamp((absoluteNormalDotView - low) / (high - low), 0, 1);
+        return 1 - x * x * (3 - 2 * x);
+    }
+
+    private static void boundedCurve(Curve curve, double low, double high, String name) {
+        Objects.requireNonNull(curve);
+        for (Key key : curve.keys()) range(key.value(), low, high, name);
+    }
+
+    static void resourceId(String value) {
+        if (value == null || value.length() > 256 || !RESOURCE_ID.matcher(value).matches())
+            throw new IllegalArgumentException("Invalid resource ID: " + value);
+        for (String part : value.substring(value.indexOf(':') + 1).split("/", -1))
+            if (part.isEmpty() || part.equals(".") || part.equals("..")) throw new IllegalArgumentException("Invalid resource path");
+    }
+
+    static void finite(double value, String name) {
+        if (!Double.isFinite(value)) throw new IllegalArgumentException("Non-finite " + name);
+    }
+
+    private static void range(double value, double low, double high, String name) {
+        finite(value, name);
+        if (value < low || value > high) throw new IllegalArgumentException("Out of range: " + name);
+    }
+}
