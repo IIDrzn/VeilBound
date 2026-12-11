@@ -55,8 +55,9 @@ public final class VeilFxEvaluator {
                                     Map<String,Channels> sampled,double normalized) {
         Channels found=sampled.get(node.id());
         if(found!=null)return found;
-        Channels local=new Channels(node.width().sample(normalized),node.height().sample(normalized),
-                node.depth().sample(normalized),node.opacity().sample(normalized),node.emissiveMultiplier().sample(normalized));
+        double localAge=node.window().local(normalized);
+        Channels local=new Channels(node.width().sample(localAge),node.height().sample(localAge),
+                node.depth().sample(localAge),node.window().active(normalized)?node.opacity().sample(localAge):0,node.emissiveMultiplier().sample(localAge));
         Channels resolved=node.parent()==null?local:resolve(nodes.get(node.parent()),nodes,sampled,normalized).times(local);
         sampled.put(node.id(),resolved);
         return resolved;
