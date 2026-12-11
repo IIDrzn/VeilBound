@@ -28,8 +28,8 @@ final class HollowMagic {
     private record Boost(Holder<Attribute> attribute, double amount, Operation operation) {}
 
     private static final class Form {
-        final ServerLevel level;
-        final long startedAt;
+        ServerLevel level;
+        long startedAt;
         final int duration;
         final Spell spell;
         long nextSwing;
@@ -82,7 +82,25 @@ final class HollowMagic {
         if (form != null && !Spellbook.equipped(player, form.spell)) end(player);
     }
 
+    static void transfer(ServerPlayer player) {
+        Form form = FORMS.get(player);
+        if (form == null || form.level == player.level()) return;
+        long oldNow = form.level.getGameTime(), now = player.level().getGameTime();
+        long remaining = form.duration - (oldNow - form.startedAt);
+        if (remaining <= 0 || !player.isAlive() || player.isSpectator()) { end(player); return; }
+        long delta = now - oldNow;
+        form.startedAt += delta;
+        if (form.nextSwing != 0) form.nextSwing += delta;
+        form.level = player.level();
+        if (form.spell == Spell.HOLLOWFICATION) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                    new MagicNetwork.Cast(player.getId(), form.spell.ordinal(), MagicNetwork.CastPhase.START, -(int)remaining));
+            aura(player);
+        } else syncSudo(player, form, null);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         Form form = FORMS.get(player);
         if (form == null) return;
         long elapsed = player.level().getGameTime() - form.startedAt;
