@@ -30,6 +30,8 @@ public final class VeilFxClient {
     private static ClientLevel activeLevel;
     private static final boolean PREVIEW = Boolean.getBoolean("veilfx.preview");
     private static boolean previewStarted;
+    private static UUID previewOwner;
+    private static UUID worldProbe,handProbe;
 
     private VeilFxClient() {}
 
@@ -78,6 +80,8 @@ public final class VeilFxClient {
                 graphs.add(graph);
             }
             RUNTIME.publish(graphs);
+            VeilFxMaterials.clear();
+            stopPreview();
             LOGGER.info("VeilFX: loaded {} effect graphs", RUNTIME.graphs().size());
         } catch (IOException | RuntimeException ex) {
             LOGGER.warn("VeilFX: graph reload rejected; retaining previous definitions", ex);
@@ -104,21 +108,40 @@ public final class VeilFxClient {
         if (level != activeLevel) {
             activeLevel = level;
             previewStarted = false;
+            previewOwner = null;
+            worldProbe = null;
+            handProbe = null;
             RUNTIME.resetWorld(level == null ? null : level.dimension().identifier().toString());
         }
         if (level != null) {
             RUNTIME.tick(level.getGameTime());
             var player = Minecraft.getInstance().player;
+            if(PREVIEW && player!=null && player.isAlive() && !player.getUUID().equals(previewOwner))stopPreview();
             if(PREVIEW && !previewStarted && player!=null && player.isAlive()){
                 // Place a local-only diagnostic four blocks ahead, never attach to production abilities.
                 var at=player.getEyePosition().add(player.getLookAngle().scale(4));
                 long now=level.getGameTime();
-                previewStarted=RUNTIME.start(new VeilFxRuntime.Start(UUID.randomUUID(),"maxmod:veilfx/render_probe",
-                        level.dimension().identifier().toString(),null,null,
-                        new VeilFxRuntime.Position(at.x,at.y,at.z),123,now),now);
+                String world=level.dimension().identifier().toString();
+                worldProbe=UUID.randomUUID();
+                handProbe=UUID.randomUUID();
+                boolean a=RUNTIME.start(new VeilFxRuntime.Start(worldProbe,"maxmod:veilfx/render_probe",
+                        world,null,null,new VeilFxRuntime.Position(at.x,at.y,at.z),123,now),now);
+                boolean b=RUNTIME.start(new VeilFxRuntime.Start(handProbe,"maxmod:veilfx/attachment_probe",
+                        world,player.getUUID(),null,new VeilFxRuntime.Position(player.getX(),player.getY(),player.getZ()),321,now),now);
+                previewStarted=a||b;
+                previewOwner=player.getUUID();
             }
         }
     }
+    private static void stopPreview(){
+        if(activeLevel!=null){
+            String world=activeLevel.dimension().identifier().toString();
+            if(worldProbe!=null)RUNTIME.stop(new VeilFxRuntime.Stop(worldProbe,world));
+            if(handProbe!=null)RUNTIME.stop(new VeilFxRuntime.Stop(handProbe,world));
+        }
+        worldProbe=null;handProbe=null;previewStarted=false;previewOwner=null;
+    }
+    public static boolean previewEnabled(){return PREVIEW;}
     static List<VeilFxRuntime.Frame> snapshot(long tick,double partial){
         return RUNTIME.snapshot(tick,partial);
     }
