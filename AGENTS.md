@@ -100,3 +100,7 @@ Every implementation, fix, balance adjustment, unlock change, or retirement affe
 ## Direct-to-main development (user-approved 2026-12-10)
 
 Always work on and commit/push changes directly to the existing `main` branch. Never create new feature, development, temporary, review, or release branches, and do not use pull requests or separate branches as the default development workflow. Continue from the latest `main` HEAD; preserve concurrent and unrelated user changes, use non-forced updates with an expected-head check, and reconcile any conflict before committing. Run the available compile/tests on `main`, record actual results, and promptly fix regressions there. Do not treat a successful compile as gameplay or visual verification. The user's explicit direct-to-main instruction supersedes any earlier branch-only development or merge-after-testing practice. Preserve the normal ZIP installation method and mandatory spreadsheet/checklist updates.
+
+## Texture resolution standard (approved 2026-12-11)
+
+Follow [docs/ART_TEXTURE_STANDARD.md](docs/ART_TEXTURE_STANDARD.md) for all new and revised visual assets: 16×16 ordinary blocks/icons, 32×32 custom equipment default, 64×64 hard maximum per authored tile/sprite/frame/model region. No higher authored detail; preserve procedural geometry/GLSL quality. Check dimensions and UV density during implementation. Reauthor existing noncompliant assets deliberately when touched, not via indiscriminate rescaling.

@@ -43,3 +43,7 @@ Phase 14 completes the branch's gameplay, downstream progression, models, textur
 ## 2026-12-07 — Supreme presentation and equipment amendment
 
 The latest binding production standard is `docs/overhaul/SUPREME_EVOLUTION_STANDARD.md`. Supreme forms need distinct evolved attacks, dramatic reference-led transformations, attached animated limbs, discipline-specific materials and ordinary Forms bindings. Shrine uses two hands, Infinite Void and incomplete Shrine one hand; active Shrine floor must be opaque. Weapon rarity and stats are approved alongside armor/accessories; weapon bonuses only apply from the main hand. This supersedes earlier exclusive-accessory rarity rules.
+
+## 2026-12-11 — Art resolution amendment
+
+User-approved [texture resolution standard](ART_TEXTURE_STANDARD.md): 16×16 vanilla-style blocks and ordinary icons, 32×32 default custom equipment, 64×64 maximum for individual authored texture regions/frames. Supersedes earlier higher-resolution artwork recommendations; does not limit procedural geometry, shader effects or engine-managed atlas packing. No gameplay changes.

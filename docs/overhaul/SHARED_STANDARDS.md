@@ -68,3 +68,7 @@ The following verbatim generic statements were lifted only when standalone; they
 - Use Divergent Fist as the minimum technical and visual quality benchmark.
 - Use Divergent Fist as the minimum technical quality benchmark for newly developed procedural VFX.
 - Use the existing Divergent Fist implementation as the minimum technical and visual quality benchmark.
+
+## Texture artwork resolution — user-approved 2026-12-11
+
+Apply [ART_TEXTURE_STANDARD.md](../ART_TEXTURE_STANDARD.md): 16×16 ordinary blocks/icons; 32×32 equipment default; 64×64 maximum per authored tile, sprite, frame or model region. Maintain consistent texel density, pixel-art sampling and existing geometry/GLSL standards. Larger packed atlases may contain compliant regions only. Existing oversize art is not automatically compliant; reauthor deliberately as affected assets are revised.
