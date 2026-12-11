@@ -102,6 +102,24 @@ public final class VeilFxFoundationTest {
                 "inherited opacity and emissivity");
         check(evaluated.getFirst().spriteFrame()==3 && evaluated.getFirst().drawable()
                 && !evaluated.getLast().drawable(), "frame and transform-only node");
+        var atlas=new Asset("maxmod:textures/veilfx/probe_ring.png",Shape.QUAD,4,1,32,32,0xffffff);
+        var uv=atlas.uv(2);
+        check(uv.u0()>.5&&uv.u1()<.75&&uv.v0()>0&&uv.v1()<1,"atlas half-texel inset");
+        invalid(()->atlas.uv(4));
+        invalid(()->new Asset("maxmod:textures/veilfx/too_large.png",Shape.QUAD,1,1,65,32,0xffffff));
+        var rootSpatial=new Node("root",null,Renderer.TRANSFORM,Attachment.WORLD,Orientation.FIXED,
+                null,Curve.constant(2),ONE,ONE,ONE,ONE,1,0,0,new Spatial(1,0,0,90,0,0),null);
+        var childSpatial=new Node("child","root",Renderer.SPRITE,Attachment.WORLD,Orientation.ADAPTIVE,
+                MAT,ONE,ONE,ONE,ONE,ONE,4,.2,0,new Spatial(1,0,0,0,0,0),atlas);
+        var placed=VeilFxTransforms.place(VeilFxEvaluator.evaluate(
+                new VeilFxGraph("maxmod:spatial",1,20,false,List.of(childSpatial,rootSpatial)),5),
+                attachment->VeilFxTransforms.Pose.at(VeilFxTransforms.V.ZERO));
+        var center=placed.getFirst().pose().origin();
+        check(Math.abs(center.x()-1)<1e-8&&Math.abs(center.z()+2)<1e-8,"parent rotation and scaled offset");
+        check(placed.getFirst().evaluated().spriteFrame()==1,"atlas animation");
+        check(VeilFxTransforms.place(VeilFxEvaluator.evaluate(
+                new VeilFxGraph("maxmod:spatial",1,20,false,List.of(childSpatial,rootSpatial)),5),
+                attachment->null).isEmpty(),"missing attachment suppresses subtree");
         System.out.println("VeilFX foundation checks passed");
     }
 }
