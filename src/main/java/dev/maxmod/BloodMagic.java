@@ -46,9 +46,9 @@ final class BloodMagic {
     private record Jump(ServerLevel level, long time) {}
 
     private static final class Form {
-        final ServerLevel level;
-        final long until;
-        final long readyAt;
+        ServerLevel level;
+        long until;
+        long readyAt;
         final Spell spell;
         final boolean alternate;
         final PrimordialTide.Profile waterProfile;
@@ -137,6 +137,26 @@ final class BloodMagic {
     static Spell activeSpell(ServerPlayer player) {
         Form current = form(player);
         return current == null ? null : current.spell;
+    }
+
+    static void transfer(ServerPlayer player) {
+        LANDINGS.remove(player);
+        Form form = FORMS.get(player);
+        if (form == null || form.level == player.level()) return;
+        long oldNow = form.level.getGameTime(), now = player.level().getGameTime();
+        if (form.until <= oldNow || !player.isAlive() || player.isSpectator()
+                || form.spell == Spell.CENTIPEDE && form.readyAt > oldNow) { end(player); return; }
+        long delta = now - oldNow;
+        form.until += delta;
+        form.readyAt += delta;
+        if (form.nextStrike != 0) form.nextStrike += delta;
+        if (form.jumpedAt != 0) form.jumpedAt += delta;
+        form.level = player.level();
+        form.striding = false;
+        form.climbing = false;
+        form.guarding = false;
+        form.guardUntil = 0;
+        publish(player, form, MagicNetwork.TendrilMotion.NONE);
     }
 
     static void tick(ServerPlayer player) {
