@@ -1,0 +1,76 @@
+{
+  "id": "maxmod:veilfx/path_probe",
+  "schema_version": 1,
+  "duration_ticks": 120,
+  "looping": true,
+  "nodes": [
+    {
+      "attachment": "world",
+      "orientation": "fixed",
+      "width": 0.3,
+      "height": 0.3,
+      "depth": 2.8,
+      "opacity": 0.8,
+      "emissive_multiplier": 1,
+      "frame_count": 1,
+      "frames_per_tick": 0,
+      "max_particles": 0,
+      "id": "tube",
+      "renderer": "beam",
+      "material": {
+        "id": "maxmod:veilfx/path_probe",
+        "blend": "alpha",
+        "emissivity": 1.5,
+        "bloom": 0.35,
+        "bloom_radius": 5,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.3,
+        "distortion": 0.4
+      },
+      "asset": {
+        "texture": "maxmod:textures/effect/surfaces/current.png",
+        "columns": 1,
+        "rows": 1,
+        "frame_width": 64,
+        "frame_height": 64,
+        "rgb": 6015743,
+        "shape": "tube"
+      }
+    },
+    {
+      "attachment": "world",
+      "orientation": "billboard",
+      "width": 0.4,
+      "height": 1,
+      "depth": 1,
+      "opacity": 0.8,
+      "emissive_multiplier": 1,
+      "frame_count": 1,
+      "frames_per_tick": 0,
+      "max_particles": 0,
+      "id": "trail",
+      "renderer": "trail",
+      "material": {
+        "id": "maxmod:veilfx/path_probe",
+        "blend": "additive",
+        "emissivity": 1.5,
+        "bloom": 0.15,
+        "bloom_radius": 5,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.3,
+        "distortion": 0.4
+      },
+      "asset": {
+        "texture": "maxmod:textures/effect/surfaces/current.png",
+        "columns": 1,
+        "rows": 1,
+        "frame_width": 64,
+        "frame_height": 64,
+        "rgb": 6015743,
+        "shape": "ribbon"
+      }
+    }
+  ]
+}
