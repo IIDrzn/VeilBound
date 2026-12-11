@@ -110,7 +110,24 @@ public final class HollowRebirth {
         }
     }
 
+    static void transfer(ServerPlayer player) {
+        Form old = FORMS.get(player);
+        if (old == null || old.level == player.level()) return;
+        long before = old.level.getGameTime(), now = player.level().getGameTime();
+        long age = before-old.start;
+        if (!old.risen || age >= ENTRY_TICKS+old.duration || !player.isAlive() || player.isSpectator()
+                || Fullbring.sealed(player) || old.rehearsal && !player.isCreative()) { end(player); return; }
+        Form next = new Form(player.level(),now-age,player.position(),old.rehearsal,old.duration);
+        next.risen = true;
+        next.ceroReady = old.ceroReady == 0 ? 0 : now+Math.max(0,old.ceroReady-before);
+        next.swings = old.swings;
+        next.swingAt = old.swingAt == Long.MIN_VALUE ? Long.MIN_VALUE : old.swingAt+now-before;
+        FORMS.put(player,next);
+        sendForm(next,player,null);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         Form form = FORMS.get(player);
         if (form == null) return;
         long age = form.level.getGameTime() - form.start;
