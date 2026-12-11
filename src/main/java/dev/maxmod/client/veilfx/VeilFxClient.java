@@ -102,9 +102,7 @@ public final class VeilFxClient {
         }
     }
 
-    @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
-        var level = Minecraft.getInstance().level;
+    private static void ensureLevel(ClientLevel level){
         if (level != activeLevel) {
             activeLevel = level;
             previewStarted = false;
@@ -113,6 +111,25 @@ public final class VeilFxClient {
             handProbe = null;
             RUNTIME.resetWorld(level == null ? null : level.dimension().identifier().toString());
         }
+    }
+    public static void receive(dev.maxmod.VeilFxNetwork.Event event){
+        if(!PREVIEW)return;
+        var level=Minecraft.getInstance().level;
+        ensureLevel(level);
+        if(level==null||!level.dimension().identifier().toString().equals(event.dimension()))return;
+        long now=level.getGameTime();
+        if(event.tick()>now+20)return;
+        var p=event.position();var position=new VeilFxRuntime.Position(p.x,p.y,p.z);
+        switch(event.action()){
+            case START -> RUNTIME.start(new VeilFxRuntime.Start(event.instance(),event.graph(),event.dimension(),event.owner(),event.target(),position,event.seed(),Math.min(now,event.tick())),now);
+            case UPDATE -> RUNTIME.update(new VeilFxRuntime.Update(event.instance(),event.dimension(),position,event.tick()));
+            case STOP -> RUNTIME.stop(new VeilFxRuntime.Stop(event.instance(),event.dimension()));
+        }
+    }
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        var level=Minecraft.getInstance().level;
+        ensureLevel(level);
         if (level != null) {
             RUNTIME.tick(level.getGameTime());
             var player = Minecraft.getInstance().player;
