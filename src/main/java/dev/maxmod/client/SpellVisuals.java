@@ -785,6 +785,14 @@ public final class SpellVisuals {
                 && active.effect().effect() == MagicNetwork.Effect.FULLBRING_SUMMON);
     }
 
+    public static float granChargeProgress(int entity){
+        var level=Minecraft.getInstance().level;
+        if(level==null)return 0;
+        long now=level.getGameTime();
+        for(Active active:EFFECTS)if(active.effect().effect()==MagicNetwork.Effect.GRAN_CHARGE
+                &&active.effect().source()==entity&&now-active.updatedAt()<active.lifetime())return Math.clamp(active.effect().scale(),0,1);
+        return 0;
+    }
     private record Frame(Vec3 camera, long tick, float partial, List<Active> effects) {}
     private static final ContextKey<Frame> FRAME = new ContextKey<>(MaxMod.id("spell_visuals"));
 
@@ -798,6 +806,15 @@ public final class SpellVisuals {
         List<Active> visible = new ArrayList<>();
         for (Active effect : EFFECTS) {
             MagicNetwork.Visual visual = effect.effect();
+            if(visual.effect()==MagicNetwork.Effect.GRAN_CHARGE&&visual.source()>=0){
+                if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster)||!caster.isAlive()||caster.isInvisible())continue;
+                boolean firstPerson=caster==game.player&&game.options.getCameraType().isFirstPerson();
+                float progress=Math.clamp(visual.scale(),0,1);
+                float yaw=caster.getViewYRot(partial);
+                Vec3 at=dev.maxmod.GranReyPose.chargeCenter(caster.getPosition(partial),caster.getEyePosition(partial),yaw,caster.getViewXRot(partial),
+                        caster.getScale(),caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,firstPerson);
+                visual=new MagicNetwork.Visual(visual.effect(),at,at.add(caster.getViewVector(partial).scale(dev.maxmod.GranReyPose.radius(progress)*caster.getScale())),visual.source(),progress);
+            }
             if (visual.effect() == MagicNetwork.Effect.FULLBRING_GOLD_CHARGE && visual.source() >= 0) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster)
                         || !caster.isAlive() || caster.isInvisible()) continue;
@@ -1504,8 +1521,8 @@ public final class SpellVisuals {
                 tubeStroke(pose, out, at.subtract(forward.scale(radius * 2.9)), at, radius * .045,
                         radius * .25, shade(0xff4254, fade));
             }
-            case CERO_CHARGE, GRAN_CHARGE -> ceroCoil(pose, out, start, start.distanceTo(end),
-                    time, fade, visual.effect() == MagicNetwork.Effect.GRAN_CHARGE, visual.scale());
+            case CERO_CHARGE -> ceroCoil(pose,out,start,start.distanceTo(end),time,fade,false,visual.scale());
+            case GRAN_CHARGE -> granGather(pose,out,start,start.distanceTo(end),time,visual.scale());
             case KI_CHARGE -> {
                 double radius=Math.max(.07,start.distanceTo(end));
                 // Small spatial core only. The camera-facing art owns the
@@ -4341,6 +4358,43 @@ public final class SpellVisuals {
         }
     }
 
+    private static void granGather(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 core,double r,float time,float progress){
+        double radius=Math.max(.075,r);
+        float swell=Math.clamp(progress,0,1);
+        // Concentrated cyan-white energy rather than a large billboard.
+        solidOrb(pose,out,core,radius*.61,false,shade(0xf3ffff,1));
+        solidOrb(pose,out,core,radius*.89,false,shade(0x35bbff,.64f));
+        solidOrb(pose,out,core,radius*1.12,false,shade(0x0a70e6,.16f));
+        for(int k=0;k<8;k++){
+            double az=k*2.399963+time*.047,lat=Math.sin(k*1.83)*.84;
+            Vec3 ray=new Vec3(Math.cos(az)*Math.sqrt(1-lat*lat),lat,Math.sin(az)*Math.sqrt(1-lat*lat));
+            Vec3 a=perpendicular(ray),b=ray.cross(a).normalize(),previous=null;
+            double length=radius*(2.2+3.1*swell);
+            for(int i=0;i<=10;i++){
+                double f=i/10d,phase=time*.25+k*1.7-f*2.8;
+                Vec3 next=core.add(ray.scale(radius*.78+length*f))
+                        .add(a.scale(Math.sin(phase+f*8)*radius*.34*f))
+                        .add(b.scale(Math.cos(phase*.72+f*5)*radius*.39*f));
+                if(previous!=null){
+                    double w=radius*(.095*(1-f)+.008);
+                    tubeStroke(pose,out,previous,next,w*2.4,w*1.6,shade(0x1163db,.35f));
+                    tubeStroke(pose,out,previous,next,w,w*.64,shade(k%3==0?0xdefdff:0x50d9ff,.92f));
+                }
+                previous=next;
+            }
+        }
+        // Crawling arcs on the surface remain irregular and close to the core.
+        for(int k=0;k<5;k++){
+            Vec3 axis=new Vec3(Math.sin(k*2.1+time*.11),.70,Math.cos(k*1.7+time*.12)).normalize();
+            Vec3 side=perpendicular(axis),up=axis.cross(side).normalize(),previous=null;
+            for(int j=0;j<=14;j++){
+                double a=k*.9+time*.23+j*.28,rad=radius*(.98+.05*Math.sin(j*2.8+time*.38));
+                Vec3 next=core.add(side.scale(Math.cos(a)*rad)).add(up.scale(Math.sin(a)*rad));
+                if(previous!=null)tubeStroke(pose,out,previous,next,radius*.025,radius*.015,shade(0xb9faff,.9f));
+                previous=next;
+            }
+        }
+    }
     private static void ceroCoil(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 core, double scale,
                                  float time, float fade, boolean gran, float variant) {
         double radius = Math.max(.13, scale) * (gran ? 1.23 : 1.10);

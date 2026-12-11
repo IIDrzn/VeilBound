@@ -34,5 +34,17 @@
     "sounds": [
       "maxmod:sonido"
     ]
+  },
+  "cero_charge": {
+    "subtitle": "subtitle.maxmod.cero_charge",
+    "sounds": [
+      "maxmod:cero_charge"
+    ]
+  },
+  "cero_release": {
+    "subtitle": "subtitle.maxmod.cero_release",
+    "sounds": [
+      "maxmod:cero_release"
+    ]
   }
 }

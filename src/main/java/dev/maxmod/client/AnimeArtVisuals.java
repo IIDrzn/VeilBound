@@ -19,7 +19,7 @@ final class AnimeArtVisuals {
     private static boolean supports(MagicNetwork.Effect e){
         return switch(e){
             case SAIYAN_AURA,SAIYAN_CHARGE,LEGENDARY_AURA,LEGENDARY_RISE,INSTINCT_AURA,INSTINCT_RISE,
-                BLACK_FLASH_BURST,KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,GRAN_CHARGE,SPECIAL_CHARGE,
+                BLACK_FLASH_BURST,KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,SPECIAL_CHARGE,
                 DISK_CHARGE,HOLLOW_PURPLE_CHARGE,CROSS_CHARGE,
                 KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM,KI_DISK,
                 HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,
@@ -39,8 +39,9 @@ final class AnimeArtVisuals {
     // geometry. Do not alter lifecycle time, geometry extent or gameplay state.
     static float supportWeight(MagicNetwork.Effect e){
         return switch(e){
-            case KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,GRAN_CHARGE,SPECIAL_CHARGE,DISK_CHARGE,KI_DISK,
+            case KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,SPECIAL_CHARGE,DISK_CHARGE,KI_DISK,
                  HOLLOW_PURPLE_CHARGE,CROSS_CHARGE -> .30f;
+            case GRAN_CHARGE -> 1;
             case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM -> .32f;
             case HAKAI_IMPACT,PROJECTILE_CONTACT,HOLLOW_PURPLE_IMPACT,DISMANTLE_IMPACT,
                  CURSED_SWAP,TRANSMISSION_ECHO,GETSUGA_ARC,GOD_SPLIT -> .30f;

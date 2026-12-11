@@ -206,7 +206,10 @@ final class HeavyKi {
     static void granRey(ServerPlayer player) {
         if (!canUseGranRey(player)) return;
         if (!player.isCreative()) player.setHealth(player.getHealth() - 6);
-        Vec3 start = player.getEyePosition().add(0, -.26, 0);
+        Vec3 eyes=player.getEyePosition().add(0,-.26,0);
+        Vec3 hand=GranReyPose.chargeCenter(player.position(),player.getEyePosition(),player.getYRot(),player.getXRot(),
+                player.getScale(),player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,1,false);
+        Vec3 start=AdvancedMagic.trace(player,eyes,hand);
         Vec3 direction = TargetLock.aim(player, start);
         double width = HollowProgression.profile(player).modifier(HollowBalance.Stat.GRAN_WIDTH);
         CombatClashes.beam(player,Spell.GRAN_REY_CERO,start,start.add(direction.scale(GRAN_LENGTH)),

@@ -608,6 +608,7 @@ final class MagicCasting {
                 int baseWindup = spell == Spell.CERO_DOBLE && session.dobleProfile != HollowProgression.Profile.ORDINARY
                         ? HollowBalance.dobleCharge() : HollowProgression.chargeTime(player, spell, HuecoMagic.windup(spell));
                 session.remaining = AccessoryEffects.windup(player, spell, baseWindup);
+                if(spell==Spell.CERO)level.playSound(null,player.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),SoundSource.PLAYERS,1f,Math.clamp(18f/Math.max(1,session.remaining),.5f,2f));
                 if (spell == Spell.CERO_DOBLE && session.dobleProfile != HollowProgression.Profile.ORDINARY) {
                     session.dobleRotation = HollowBalance.dobleSweep();
                     session.dobleRecovery = HollowBalance.dobleRecovery();
@@ -795,7 +796,7 @@ final class MagicCasting {
         if(session.pending==null)AbilityTitles.release(player,spell);
         if (!ElementalMagic.charging(player) && !(spell == Spell.CERO_DOBLE && session.dobleHits != null)) {
             int skip = spell == Spell.SENBONZAKURA_KAGEYOSHI ? AnimeMagic.windup(spell) - session.remaining : spell==Spell.CRIMSON_EDGE?5-FlowingScales.windup(player,spell,5):0;
-            playPose(player, spell, spell == Spell.CRIMSON_BLOOM ? MagicNetwork.CastPhase.CHARGE : MagicNetwork.CastPhase.START, skip);
+            playPose(player, spell, spell == Spell.CRIMSON_BLOOM || spell == Spell.GRAN_REY_CERO ? MagicNetwork.CastPhase.CHARGE : MagicNetwork.CastPhase.START, skip);
         }
         if ((spell == Spell.BLUT_VENE || spell == Spell.BLUT_ARTERIE) && !noCooldowns) {
             int shared = (int) Math.max(0, session.readyAt[Spell.BLUT_VENE.ordinal()] - now);

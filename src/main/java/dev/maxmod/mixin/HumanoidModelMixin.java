@@ -352,7 +352,25 @@ abstract class HumanoidModelMixin {
                 main.yRot = Mth.lerp(blend, main.yRot, sign * (.55f - Mth.clamp(elapsed / 8, 0, 1) * 1.06f));
                 body.yRot = Mth.lerp(blend, body.yRot, -sign * .27f);
             }
-            case BALA, CERO, CERO_DOBLE, GRAN_REY_CERO, KI_BLAST, SOLAR_FLARE, BLUE, DANKU, WATER_PRISON -> {
+            case GRAN_REY_CERO -> {
+                boolean release=pose.phase()==MagicNetwork.CastPhase.RELEASE;
+                float p=release?1:dev.maxmod.client.SpellVisuals.granChargeProgress(avatar.id);
+                float aim=dev.maxmod.GranReyPose.armPitch(p,pitch*Mth.DEG_TO_RAD);
+                float gather=dev.maxmod.GranReyPose.lift(p),thrust=dev.maxmod.GranReyPose.throwForward(p);
+                main.xRot=Mth.lerp(blend,main.xRot,aim);
+                main.zRot=Mth.lerp(blend,main.zRot,sign*dev.maxmod.GranReyPose.armRoll(p));
+                main.yRot=Mth.lerp(blend,main.yRot,-sign*.06f*thrust);
+                off.xRot=Mth.lerp(blend,off.xRot,.17f*gather-.45f*thrust);
+                off.zRot=Mth.lerp(blend,off.zRot,-sign*(.24f+.15f*gather*(1-thrust)));
+                head.xRot=Mth.lerp(blend,head.xRot,-.09f*gather*(1-thrust)+pitch*Mth.DEG_TO_RAD*.20f);
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(-.16f*gather+.29f*thrust));
+                body.xRot=Mth.lerp(blend,body.xRot,-.05f*gather+.15f*thrust);
+                if(player.onGround()){
+                    rightLeg.xRot=Mth.lerp(blend,rightLeg.xRot,sign*.17f*gather);
+                    leftLeg.xRot=Mth.lerp(blend,leftLeg.xRot,-sign*.17f*gather);
+                }
+            }
+            case BALA, CERO, CERO_DOBLE, KI_BLAST, SOLAR_FLARE, BLUE, DANKU, WATER_PRISON -> {
                 if (pose.spell() == Spell.CERO_DOBLE && pose.phase() == MagicNetwork.CastPhase.CHANNEL) {
                     head.yRot = 0;
                     head.xRot = 0;
@@ -364,7 +382,7 @@ abstract class HumanoidModelMixin {
                 float aim = -1.55f + pitch * Mth.DEG_TO_RAD;
                 main.xRot = Mth.lerp(blend, main.xRot, aim);
                 main.yRot = Mth.lerp(blend, main.yRot, -sign * .2f);
-                if (pose.spell() == dev.maxmod.Spell.GRAN_REY_CERO || pose.spell() == dev.maxmod.Spell.CERO_DOBLE
+                if (pose.spell() == dev.maxmod.Spell.CERO_DOBLE
                         || pose.spell() == dev.maxmod.Spell.SOLAR_FLARE) {
                     off.xRot = Mth.lerp(blend, off.xRot, aim + .1f);
                     off.yRot = Mth.lerp(blend, off.yRot, sign * .25f);

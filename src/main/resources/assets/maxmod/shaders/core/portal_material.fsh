@@ -814,6 +814,24 @@ void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
 #ifdef CURSED_AURA
     vec4 color = cursedAuraSprite();
+#elif defined(GRAN_REY_CHARGE)
+    vec2 uv=surfaceUV,ray=rayTravel(uv);
+    float clock=GameTime*160.0;
+    float plasma=0.0;
+    for(int i=0;i<5;i++){
+        float d=float(i);
+        vec2 q=uv*vec2(2.5+d*.5,2.1+d*.41)+ray*(.02+.025*d*d)+projected*.1;
+        q+=vec2(clock*(.19+.05*d),-clock*(.11+.04*d));
+        q.x+=.19*sin(q.y*5.0+clock*.35);
+        plasma+=texture(Sampler1,fract(q)).r*(.34-.035*d);
+    }
+    float arcs=smoothstep(.45,.79,plasma);
+    float grain=texture(Sampler0,fract(uv*1.6+ray*.11+vec2(clock*.1,-clock*.08))).r;
+    vec3 pigment=surfaceColor.rgb;
+    float intensity=max(pigment.r,pigment.g);
+    vec3 energy=mix(pigment*.68,mix(pigment,vec3(.82,1.,1.),.35),.55*arcs+.2*grain);
+    energy=mix(energy,pigment,smoothstep(.8,.98,intensity)*.75);
+    vec4 color=vec4(clamp(energy,0.,1.),surfaceColor.a);
 #elif defined(FULLBRING_INK) || defined(FULLBRING_ROBE)
     // Separate dark ink, scarlet, emerald and gold roles. Explicit geometry supplies
     // the silhouette; five advected, view-dependent samples supply interior depth.

@@ -114,7 +114,6 @@ final class HuecoMagic {
         if (profile != HollowProgression.Profile.ORDINARY)
             MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMISSION_ECHO, start, end, 1);
         player.level().playSound(null, player.blockPosition(), MaxMod.SONIDO_SOUND.get(), SoundSource.PLAYERS, 1.08f, 1);
-        player.level().playSound(null,BlockPos.containing(start),SoundEvents.WARDEN_SONIC_BOOM,SoundSource.PLAYERS,.20f,1.85f);
         return true;
     }
 
@@ -171,6 +170,15 @@ final class HuecoMagic {
     }
 
     static void charge(ServerPlayer player, Spell spell, int elapsed, int windup) {
+        if (spell==Spell.GRAN_REY_CERO){
+            if(elapsed%2!=0&&elapsed<windup-1)return;
+            float progress=Math.clamp(elapsed/(float)Math.max(1,windup-1),0,1);
+            Vec3 center=GranReyPose.chargeCenter(player.position(),player.getEyePosition(),player.getYRot(),player.getXRot(),
+                    player.getScale(),player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,false);
+            double radius=GranReyPose.radius(progress)*player.getScale();
+            MagicNetwork.effect(player,MagicNetwork.Effect.GRAN_CHARGE,center,center.add(player.getLookAngle().scale(radius)),progress);
+            return;
+        }
         if (elapsed % 3 != 0) return;
         Vec3 start = player.getEyePosition().add(0, -.24, 0);
         Vec3 aim = TargetLock.aim(player, start);
@@ -237,7 +245,8 @@ final class HuecoMagic {
             fireBeam(player, spell, start, aim.yRot(-.21f), .62f, hit);
             fireBeam(player, spell, start, aim.yRot(.21f), .62f, hit);
         } else fireBeam(player, spell, start, aim, 1, new java.util.HashSet<>());
-        level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, .7f, alternate ? 1.15f : .95f);
+        if(spell==Spell.CERO)level.playSound(null,player.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),SoundSource.PLAYERS,1f,1f);
+        else level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, .7f, alternate ? 1.15f : .95f);
     }
 
     private static void fireBeam(ServerPlayer player, Spell spell, Vec3 start, Vec3 aim, float power,

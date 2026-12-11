@@ -190,6 +190,10 @@ public final class MaxMod {
             SOUNDS.register("flash_step", () -> SoundEvent.createVariableRangeEvent(id("flash_step")));
     static final java.util.function.Supplier<SoundEvent> SONIDO_SOUND =
             SOUNDS.register("sonido", () -> SoundEvent.createVariableRangeEvent(id("sonido")));
+    static final java.util.function.Supplier<SoundEvent> CERO_CHARGE_SOUND =
+            SOUNDS.register("cero_charge", () -> SoundEvent.createVariableRangeEvent(id("cero_charge")));
+    static final java.util.function.Supplier<SoundEvent> CERO_RELEASE_SOUND =
+            SOUNDS.register("cero_release", () -> SoundEvent.createVariableRangeEvent(id("cero_release")));
     static final java.util.function.Supplier<SoundEvent> MUGETSU_SOUND =
             SOUNDS.register("mugetsu", () -> SoundEvent.createVariableRangeEvent(id("mugetsu")));
     static final java.util.function.Supplier<SoundEvent> BLACK_FLASH_SOUND =

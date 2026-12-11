@@ -42,6 +42,8 @@ final class PortalMaterials {
     private static final RenderPipeline BLACK_KI_BASE_PIPELINE = pipeline("black_ki_base", "BLACK_KI_BASE", false);
     private static final RenderPipeline ROSE_FLAME_PIPELINE = pipeline("rose_flame", "ROSE_FLAME", false);
     private static final RenderPipeline CURSED_AURA_PIPELINE = pipeline("cursed_aura", "CURSED_AURA", false);
+    private static final RenderPipeline GRAN_REY_PIPELINE=pipeline("gran_rey_charge","GRAN_REY_CHARGE",false);
+    static final RenderType GRAN_REY_CHARGE=layer("gran_rey_charge",GRAN_REY_PIPELINE,"effect/surfaces/lightning","effect/surfaces/current",false);
     private static final RenderPipeline FULLBRING_INK_PIPELINE = pipeline("fullbring_ink", "FULLBRING_INK", false);
     private static final RenderPipeline FULLBRING_CLOTH_PIPELINE = pipeline("fullbring_cloth", "FULLBRING_INK", true);
     private static final RenderPipeline FULLBRING_ROBE_PIPELINE = pipeline("fullbring_robe", "FULLBRING_ROBE", true);
@@ -147,6 +149,7 @@ final class PortalMaterials {
         event.registerPipeline(CURSED_AURA_PIPELINE);
         event.registerPipeline(HEIAN_PIPELINE);
         event.registerPipeline(FULLBRING_INK_PIPELINE);
+        event.registerPipeline(GRAN_REY_PIPELINE);
         event.registerPipeline(FULLBRING_CLOTH_PIPELINE);
         event.registerPipeline(FULLBRING_ROBE_PIPELINE);
         event.registerPipeline(DIVINE_PIPELINE);

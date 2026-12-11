@@ -300,3 +300,8 @@ FB-21 and the blade-toggle and infusion portions of FB-27 are superseded by FB-2
 - [ ] HOL-21 Garganta opens 2–4 blocks ahead on safe clear ground, right-click travel and return, disappears after 10s, cannot drop seal or overwrite blocks, persists expiry across save/reload, denied in combat.
 - [ ] HOL-22 Sudo Vasto and full Vasto show owned awakened Bankai sword; restore prior model on end/swap/death, no separate Bankai power or cooldown bypass.
 - [ ] HOL-23 Hollowfication M1/M2/M3/M4/M5 mask coverage 20/40/60/80/100%, hand-to-face pose and black/red reveal from clip, first/third person and observers, no ghost mask after cancel.
+
+### Hollow audio and Gran Rey Cero
+- [ ] HOL-24 Sonido and Flash Step each play only the new single-take cue, no auxiliary vanilla sound, test ordinary and pursuit variants.
+- [ ] HOL-25 Cero charge/firing are separate sounds triggered once at accepted cast and actual release; test mastery/accessory timing, cancellation, multiplayer and clashes. Black Flash sound unchanged (silent recording).
+- [ ] HOL-26 Gran Rey Cero raises dominant arm overhead, gathers cyan sphere and irregular streams from the hand, then thrusts forward; right/left-handed, first/third person, target lock, movement, cancellation and observer synchronization; GLSL runtime compile and no flicker. Existing windup, damage and cooldown unchanged.
