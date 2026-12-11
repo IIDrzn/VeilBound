@@ -15,5 +15,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Compile Veilbound
-        run: bash ./gradlew --no-daemon compileJava
+      - name: Compile Veilbound and check VeilFX foundation
+        run: bash ./gradlew --no-daemon veilFxTest
