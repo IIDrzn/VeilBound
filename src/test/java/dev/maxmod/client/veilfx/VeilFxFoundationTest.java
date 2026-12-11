@@ -140,6 +140,8 @@ public final class VeilFxFoundationTest {
         check(!samples.equals(VeilFxParticles.sample(rootParticle,particles,15.5,18,8)),"seed variation");
         check(VeilFxParticles.sample(rootParticle,particles,39,17,8).isEmpty(),"timeline ending");
         invalid(()->new Emitter(65,0,10,1,1,Motion.DRIFT));
+        check(VeilFxJson.decode(VeilFxJson.encode(particles)).equals(particles),"emitter graph canonical export roundtrip");
+        check(VeilFxJson.decode(VeilFxJson.encode(first)).equals(first),"legacy graph canonical export roundtrip");
         System.out.println("VeilFX foundation checks passed");
     }
 }
