@@ -3,7 +3,13 @@ package dev.maxmod.client.veilfx;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.JsonNull;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import java.io.IOException;
+import java.io.StringReader;
+import java.math.BigDecimal;
+import java.util.HashSet;
 import com.google.gson.JsonPrimitive;
 
 import java.util.ArrayList;
@@ -29,7 +35,7 @@ public final class VeilFxJson {
 
     public static VeilFxGraph decode(String json) {
         if (json == null || json.length() > MAX_JSON_CHARS) throw new IllegalArgumentException("Invalid graph resource length");
-        JsonObject root = object(JsonParser.parseString(json), "root");
+        JsonObject root = object(parse(json), "root");
         fields(root, "id", "schema_version", "duration_ticks", "looping", "nodes");
         JsonArray nodes = array(required(root, "nodes"), "nodes");
         if (nodes.size() < 1 || nodes.size() > MAX_NODES) throw new IllegalArgumentException("Invalid node count");
@@ -37,6 +43,50 @@ public final class VeilFxJson {
         for (JsonElement element : nodes) decoded.add(node(object(element, "node")));
         return new VeilFxGraph(string(root, "id"), integer(root, "schema_version"),
                 integer(root, "duration_ticks"), bool(root, "looping"), decoded);
+    }
+
+    /** Bound nesting and reject duplicate fields before constructing the tree. */
+    private static JsonElement parse(String json) {
+        try (JsonReader reader = new JsonReader(new StringReader(json))) {
+            JsonElement value = read(reader, 0);
+            if (reader.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException("Trailing graph content");
+            return value;
+        } catch (IOException | IllegalStateException ex) {
+            throw new IllegalArgumentException("Malformed graph JSON", ex);
+        }
+    }
+
+    private static JsonElement read(JsonReader reader, int depth) throws IOException {
+        if (depth > 16) throw new IllegalArgumentException("Graph JSON nesting exceeds limit");
+        return switch (reader.peek()) {
+            case BEGIN_OBJECT -> {
+                JsonObject object = new JsonObject();
+                Set<String> names = new HashSet<>();
+                reader.beginObject();
+                while (reader.hasNext()) {
+                    String name = reader.nextName();
+                    if (!names.add(name)) throw new IllegalArgumentException("Duplicate graph field: " + name);
+                    object.add(name, read(reader, depth + 1));
+                }
+                reader.endObject();
+                yield object;
+            }
+            case BEGIN_ARRAY -> {
+                JsonArray array = new JsonArray();
+                reader.beginArray();
+                while (reader.hasNext()) {
+                    if (array.size() >= 256) throw new IllegalArgumentException("Graph array exceeds limit");
+                    array.add(read(reader, depth + 1));
+                }
+                reader.endArray();
+                yield array;
+            }
+            case STRING -> new JsonPrimitive(reader.nextString());
+            case NUMBER -> new JsonPrimitive(new BigDecimal(reader.nextString()));
+            case BOOLEAN -> new JsonPrimitive(reader.nextBoolean());
+            case NULL -> { reader.nextNull(); yield JsonNull.INSTANCE; }
+            default -> throw new IllegalArgumentException("Unexpected JSON token: " + reader.peek());
+        };
     }
 
     private static Node node(JsonObject value) {
