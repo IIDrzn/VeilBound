@@ -1330,7 +1330,7 @@ final class MagicCasting {
 
     /** A dimension change is not death or a new casting session. Keep recovery clocks,
      * discard spatial anchors and pending casts from the departing world. */
-    static void transferDimension(ServerPlayer player) {
+    static void transferSession(ServerPlayer player) {
         Session old = SESSIONS.get(player);
         if (old != null && old.level != player.level()) {
             long now = player.level().getGameTime();
@@ -1355,6 +1355,10 @@ final class MagicCasting {
             }
             PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(clocks.toIntArray()));
         }
+    }
+
+    static void transferDimension(ServerPlayer player) {
+        transferSession(player);
         SaiyanMagic.transfer(player);
         AscendedMagic.transfer(player);
         DisciplineAwakening.transfer(player);
@@ -1363,6 +1367,15 @@ final class MagicCasting {
         BloodMagic.transfer(player);
         FireProgression.transfer(player);
         Fullbring.transfer(player);
+        FullbringManifest.transfer(player);
+        QuincyMagic.transfer(player);
+        WindTechniques.transfer(player);
+        LightningTechniques.transfer(player);
+        GravityMagic.transfer(player);
+        CursedMagic.transfer(player);
+        ExplosiveTouch.transfer(player);
+        KiMagic.transfer(player);
+        BankaiRelics.transfer(player);
         Spellbook.sync(player);
     }
 
