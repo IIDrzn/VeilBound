@@ -8,6 +8,7 @@ in vec3 viewPosition;
 in vec2 surfaceUV;
 in vec4 surfaceColor;
 flat in ivec2 materialParams;
+flat in ivec2 bloomParams;
 in float sphericalVertexDistance;
 in float cylindricalVertexDistance;
 out vec4 fragColor;
@@ -53,6 +54,17 @@ void main(){
     float alpha=mask.a*surfaceColor.a;
     if(alpha<.004)discard;
     vec4 color=vec4(rgb,alpha)*ColorModulator;
+#ifdef VEILFX_EMISSION
+    float strength=float(bloomParams.x)/256.0;
+    float filament=mix(1.0,smoothstep(.22,.8,interior),max(parallax,distortion));
+#ifdef VEILFX_DARK_NON_ADDITIVE
+    filament*=smoothstep(.35,.85,interior);
+#endif
+    // The scene's original alpha discard and pigment select the emission. Black areas stay black.
+    float visibility=1.0-smoothstep(FogRenderDistanceStart,max(FogRenderDistanceStart+.001,FogRenderDistanceEnd),sphericalVertexDistance);
+    fragColor=vec4(rgb*emission*strength*filament*visibility,alpha*ColorModulator.a);
+#else
     fragColor=apply_fog(color,sphericalVertexDistance,cylindricalVertexDistance,
         FogEnvironmentalStart,FogEnvironmentalEnd,FogRenderDistanceStart,FogRenderDistanceEnd,FogColor);
+#endif
 }
