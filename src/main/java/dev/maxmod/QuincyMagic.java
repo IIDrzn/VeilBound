@@ -421,7 +421,47 @@ final class QuincyMagic {
         MagicNetwork.effect(player, MagicNetwork.Effect.QUINCY_MARK, at, center(player), state.ascendedMark ? 1.35f : .9f);
     }
 
+    static void transfer(ServerPlayer player) {
+        State old = ACTIVE.get(player);
+        if (old == null || old.level == player.level()) return;
+        long before = old.level.getGameTime(), now = player.level().getGameTime();
+        State next = new State(player.level());
+        ACTIVE.put(player, next);
+        if (old.draw != null) cancelDraw(player, old);
+        if (!player.isAlive() || player.isSpectator() || Fullbring.sealed(player)
+                || HollowRebirth.active(player) || CurtainVeils.noMagic(player)) {
+            if (old.formUntil != 0 || old.formRise != 0) {
+                next.formUntil = now;
+                endForm(player);
+            }
+            return;
+        }
+        if (old.formUntil > before) next.formUntil = now + old.formUntil - before;
+        else if (old.formUntil != 0 || old.formRise != 0) {
+            next.formRise = 1;
+            endForm(player);
+        }
+        if (old.defenseUntil > before && old.defenseHits > 0) {
+            next.defenseStart = old.defenseStart + now - before;
+            next.defenseUntil = now + old.defenseUntil - before;
+            next.defenseHits = Math.min(old.defenseHits, next.formUntil > now ? old.defenseHits : 3);
+        }
+        if (old.attackUntil > before) {
+            next.attackUntil = now + old.attackUntil - before;
+            next.attackCharges = Math.min(old.attackCharges, next.formUntil > now ? old.attackCharges : 1);
+        }
+        next.airGlides = old.airGlides;
+        next.usedWingBoost = old.usedWingBoost;
+        if (next.formUntil > now) {
+            PacketDistributor.sendToPlayer(player, new MagicNetwork.Cast(player.getId(),
+                    Spell.VOLLSTANDIG.ordinal(), MagicNetwork.CastPhase.START, -(int)(next.formUntil - now)));
+            formVisual(player, next);
+        }
+        veins(player, next);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         State state = ACTIVE.get(player);
         if (state == null) return;
         if (state.level != player.level() || !player.isAlive() || player.isSpectator() || HollowRebirth.active(player)
