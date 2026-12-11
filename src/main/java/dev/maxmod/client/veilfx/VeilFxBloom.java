@@ -34,6 +34,8 @@ final class VeilFxBloom {
     private static final Logger LOGGER=LogUtils.getLogger();
     private static final GpuFormat HDR=GpuFormat.RGBA16_FLOAT;
     private static final boolean REQUESTED=Boolean.getBoolean("veilfx.bloomPreview");
+    private static final double INTENSITY=intensity();
+    private static final String QUALITY=System.getProperty("veilfx.bloomQuality","medium").toLowerCase(java.util.Locale.ROOT);
     private static final RenderPipeline DOWN=filter("downsample","VEILFX_DOWNSAMPLE");
     private static final RenderPipeline HORIZONTAL=filter("horizontal","VEILFX_HORIZONTAL");
     private static final RenderPipeline VERTICAL=filter("vertical","VEILFX_VERTICAL");
@@ -50,7 +52,16 @@ final class VeilFxBloom {
     });
     private VeilFxBloom(){}
 
-    static boolean requested(){return REQUESTED&&VeilFxClient.previewEnabled();}
+    static boolean requested(){return REQUESTED&&VeilFxClient.previewEnabled()&&!QUALITY.equals("off")&&INTENSITY>0;}
+    private static double intensity(){
+        try {double v=Double.parseDouble(System.getProperty("veilfx.bloomIntensity","1"));return Double.isFinite(v)?Math.clamp(v,0,2):1;}
+        catch(NumberFormatException ex){return 1;}
+    }
+    static int pack(VeilFxEvaluator.Evaluated e){
+        var m=e.node().material();
+        return (int)Math.round(Math.clamp(m.bloom()*INTENSITY,0,16)*256)
+                |((int)Math.round(m.bloomRadius()*256)<<16);
+    }
     static boolean available(){return requested()&&!disabled;}
 
     private static RenderPipeline.Builder screen(String name,boolean composite){
@@ -120,9 +131,14 @@ final class VeilFxBloom {
             pass(DOWN,emission,null,halfA);
             pass(HORIZONTAL,halfA,null,halfB);
             pass(VERTICAL,halfB,null,halfA);
+            if(QUALITY.equals("low")){pass(COMPOSITE,halfA,halfA,main);return;}
             pass(DOWN,halfA,null,quarterA);
             pass(HORIZONTAL,quarterA,null,quarterB);
             pass(VERTICAL,quarterB,null,quarterA);
+            if(QUALITY.equals("high")){
+                pass(HORIZONTAL,quarterA,null,quarterB);
+                pass(VERTICAL,quarterB,null,quarterA);
+            }
             pass(COMPOSITE,halfA,quarterA,main);
         }catch(RuntimeException ex){fail(ex);}
         finally{depthReady=false;if(disabled)release();}
