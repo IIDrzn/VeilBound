@@ -134,11 +134,11 @@ public final class VeilFxRuntime {
         Instance old = instances.get(event.instanceId());
         if (old == null || event.tick() <= old.lastTick()) return false;
         var history=histories.get(event.instanceId());
-        if(history!=null){
-            var a=old.position();var b=event.position();double dx=a.x()-b.x(),dy=a.y()-b.y(),dz=a.z()-b.z();
-            if(dx*dx+dy*dy+dz*dz>MAX_TRAIL_STEP*MAX_TRAIL_STEP)history.clear();
-        }
-        instances.put(event.instanceId(), new Instance(old.start(), old.graph(), old.at(event.tick(), 0), event.position(),
+        var a=old.at(event.tick(),0);var b=event.position();
+        double dx=a.x()-b.x(),dy=a.y()-b.y(),dz=a.z()-b.z();
+        boolean discontinuity=dx*dx+dy*dy+dz*dz>MAX_TRAIL_STEP*MAX_TRAIL_STEP;
+        if(discontinuity&&history!=null)history.clear();
+        instances.put(event.instanceId(), new Instance(old.start(), old.graph(), discontinuity?b:a, event.position(),
                 event.tick(), old.particleBudget()));
         return true;
     }
