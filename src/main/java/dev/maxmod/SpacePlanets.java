@@ -114,6 +114,14 @@ public final class SpacePlanets {
         return null;
     }
     private static void flight(ServerPlayer p){var a=p.getAbilities();if(!a.mayfly||!a.flying){a.mayfly=true;a.flying=true;p.onUpdateAbilities();}p.resetFallDistance();}
+    // If a temporary form granted flight before entry, do not restore that expired grant on return.
+    static void correctReturnFlight(ServerPlayer p,boolean mayfly,boolean flying,float speed){
+        if(p.level().dimension()!=LEVEL)return;
+        var ex=ExtrasData.get(p);var back=ex.getCompoundOrEmpty("space_return");
+        if(!back.contains("dimension"))return;
+        back.putBoolean("mayfly",mayfly);back.putBoolean("flying",mayfly&&flying);back.putFloat("speed",speed);
+        ex.put("space_return",back);
+    }
     private static void restore(ServerPlayer p){var back=ExtrasData.get(p).getCompoundOrEmpty("space_return");if(!back.contains("dimension"))return;var a=p.getAbilities();if(!p.isCreative()&&!p.isSpectator()){a.mayfly=back.getBooleanOr("mayfly",false);a.flying=a.mayfly&&back.getBooleanOr("flying",false);a.setFlyingSpeed(back.getFloatOr("speed",.05f));p.onUpdateAbilities();}p.resetFallDistance();}
     static void tick(PlayerTickEvent.Post e){if(!(e.getEntity() instanceof ServerPlayer p))return;if(p.level().dimension()!=LEVEL){if(ExtrasData.get(p).contains("space_return")){restore(p);ExtrasData.get(p).remove("space_return");}KiMagic.ascendToSpace(p);return;}if(!p.isAlive()||p.isSpectator())return;
         flight(p);Vec3 earth=earth(p);if(p.position().distanceToSqr(earth)<=EARTH_RADIUS*EARTH_RADIUS&&p.tickCount%20==0&&travel(p))return;
