@@ -52,7 +52,25 @@ final class HeianSupreme {
         state(p,.01f);sync(p);
     }
     static void state(ServerPlayer p,float phase){Vec3 at=p.position();MagicNetwork.effect(p,MagicNetwork.Effect.HEIAN_STATE,at,at.add(0,2,0),phase);}
+    static void transfer(ServerPlayer p){
+        Form f=FORMS.get(p);
+        if(f!=null&&f.level()!=p.level()){
+            long time=now(p);
+            if(time-f.start()<ENTRY||time>=f.end()||!p.isAlive()||p.isSpectator()
+                    ||p.isPassenger()||!Spellbook.equipped(p,Spell.HEIAN_ERA)||Fullbring.sealed(p)||CurtainVeils.noMagic(p)){
+                end(p);return;
+            }
+            FORMS.put(p,new Form(p.level(),f.start(),f.end(),p.getY()));
+            state(p,2);
+        }
+        Chant c=CHANTS.get(p);
+        if(c!=null&&c.level()!=p.level()){
+            if(c.end()<=now(p))CHANTS.remove(p);
+            else CHANTS.put(p,new Chant(p.level(),c.end(),c.charges()));
+        }
+    }
     static void tick(ServerPlayer p){
+        transfer(p);
         Form f=FORMS.get(p);
         if(f==null)return;
         long time=now(p),age=time-f.start();
