@@ -5,14 +5,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.maxmod.MaxMod;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -24,7 +21,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import static dev.maxmod.client.veilfx.VeilFxGraph.*;
 import static dev.maxmod.client.veilfx.VeilFxTransforms.*;
 
-/** Initial depth-tested translucent backend. Native bloom and special material pipelines are separate work. */
+/** Depth-tested scene materials and diagnostic geometry. Native bloom remains separate. */
 @EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
 public final class VeilFxRenderer {
     private static final int MAX_DRAW_NODES=512, MAX_QUADS=16384;
@@ -59,7 +56,7 @@ public final class VeilFxRenderer {
                 if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE)continue;
                 if(n.renderer()==Renderer.MESH&&e.channels().depth()<=0)continue;
                 // Skip unsupported blend/depth policies rather than silently rendering the wrong material.
-                if(n.material().blend()!=Blend.ALPHA||!n.material().depthTest()||n.material().depthWrite())continue;
+                if(!n.material().depthTest()||n.material().depthWrite())continue;
                 double extent=Math.max(e.channels().width(),Math.max(e.channels().height(),e.channels().depth()));
                 if(placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
                 int cost=n.renderer()==Renderer.MESH?LAT*LON:2;
@@ -76,23 +73,57 @@ public final class VeilFxRenderer {
         Frame frame=event.getLevelRenderState().getRenderData(FRAME);
         if(frame==null||frame.nodes().isEmpty())return;
         // Preserve depth order between consecutive texture batches. RenderType provides quad sorting.
-        Map<String,RenderType> materials=new LinkedHashMap<>();
         List<Placed> batch=new ArrayList<>();
-        String previous=null;
+        VeilFxMaterials.Key previous=null;
         for(Placed node:frame.nodes()){
-            String key=node.evaluated().node().asset().texture();
+            var key=key(node);
             if(previous!=null&&!previous.equals(key)){
-                submitBatch(event,frame.camera(),materials.get(previous),List.copyOf(batch));
+                submitBatch(event.getSubmitNodeCollector(),event.getPoseStack(),frame.camera(),VeilFxMaterials.layer(previous),List.copyOf(batch));
                 batch.clear();
             }
-            materials.computeIfAbsent(key,k->RenderTypes.entityTranslucentEmissive(Identifier.tryParse(k),false));
             batch.add(node);previous=key;
         }
-        if(previous!=null)submitBatch(event,frame.camera(),materials.get(previous),List.copyOf(batch));
+        if(previous!=null)submitBatch(event.getSubmitNodeCollector(),event.getPoseStack(),frame.camera(),VeilFxMaterials.layer(previous),List.copyOf(batch));
     }
 
-    private static void submitBatch(SubmitCustomGeometryEvent event,V camera,RenderType type,List<Placed> batch){
-        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),type,(pose,out)->{
+    private static VeilFxMaterials.Key key(Placed p){
+        var node=p.evaluated().node();
+        return new VeilFxMaterials.Key(node.asset().texture(),node.material().blend());
+    }
+
+    /** Called from the actual animated avatar/first-person render layer, not world extraction.
+     * Fixed local geometry only until the camera basis can be transformed into bone space. */
+    public static void submitAttachment(PoseStack stack,SubmitNodeCollector collector,ModelPart part,
+                                        int ownerId,Attachment attachment){
+        var game=Minecraft.getInstance();
+        if(!VeilFxClient.previewEnabled()||game.level==null||game.player==null||game.player.getId()!=ownerId)return;
+        float partial=game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        int count=0;
+        stack.pushPose();
+        try {
+            part.translateAndRotate(stack);
+            if(attachment==Attachment.MAIN_HAND||attachment==Attachment.OFF_HAND){
+                // ModelPart pivot to end of vanilla animated arm (model units / 16).
+                stack.translate(0,.60,0);
+            }
+            for(var frame:VeilFxClient.snapshot(game.level.getGameTime(),partial)){
+                if(!game.player.getUUID().equals(frame.start().owner()))continue;
+                var evaluated=VeilFxEvaluator.evaluate(frame.graph(),frame.ageTicks());
+                for(var p:VeilFxTransforms.place(evaluated,a->a==attachment?Pose.at(V.ZERO):null)){
+                    var e=p.evaluated();var n=e.node();
+                    if(!e.drawable()||n.asset()==null||n.material()==null||!n.material().depthTest()||n.material().depthWrite())continue;
+                    if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE)continue;
+                    if(n.renderer()==Renderer.MESH&&e.channels().depth()<=0)continue;
+                    if(n.orientation()!=Orientation.FIXED&&n.orientation()!=Orientation.HORIZONTAL&&n.orientation()!=Orientation.VERTICAL)continue;
+                    if(++count>32)return;
+                    submitBatch(collector,stack,V.ZERO,VeilFxMaterials.layer(key(p)),List.of(p));
+                }
+            }
+        }finally{stack.popPose();}
+    }
+
+    private static void submitBatch(SubmitNodeCollector collector,PoseStack stack,V camera,RenderType type,List<Placed> batch){
+        collector.submitCustomGeometry(stack,type,(pose,out)->{
             for(Placed placed:batch){
                 if(placed.evaluated().node().renderer()==Renderer.MESH)mesh(pose,out,placed,camera);
                 else sprite(pose,out,placed,camera);
@@ -131,10 +162,10 @@ public final class VeilFxRenderer {
         V center=p.pose().origin().sub(camera),r=right.mul(e.channels().width()*.5),u=up.mul(e.channels().height()*.5);
         V normal=right.cross(up).unit();
         int c=color(p,alpha);
-        vertex(pose,out,center.sub(r).sub(u),normal,c,uv.u0(),uv.v1());
-        vertex(pose,out,center.add(r).sub(u),normal,c,uv.u1(),uv.v1());
-        vertex(pose,out,center.add(r).add(u),normal,c,uv.u1(),uv.v0());
-        vertex(pose,out,center.sub(r).add(u),normal,c,uv.u0(),uv.v0());
+        vertex(pose,out,center.sub(r).sub(u),normal,c,VeilFxMaterials.parameters(e),uv.u0(),uv.v1());
+        vertex(pose,out,center.add(r).sub(u),normal,c,VeilFxMaterials.parameters(e),uv.u1(),uv.v1());
+        vertex(pose,out,center.add(r).add(u),normal,c,VeilFxMaterials.parameters(e),uv.u1(),uv.v0());
+        vertex(pose,out,center.sub(r).add(u),normal,c,VeilFxMaterials.parameters(e),uv.u0(),uv.v0());
     }
 
     private static void mesh(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera){
@@ -152,10 +183,10 @@ public final class VeilFxRenderer {
         var ch=p.evaluated().channels();
         V local=new V(sphere.x()*ch.width()*.5,sphere.y()*ch.height()*.5,sphere.z()*ch.depth()*.5);
         V normal=p.pose().direction(new V(sphere.x()/ch.width(),sphere.y()/ch.height(),sphere.z()/ch.depth())).unit();
-        vertex(pose,out,p.pose().point(local).sub(camera),normal,c,uv.u0()+(uv.u1()-uv.u0())*s,uv.v0()+(uv.v1()-uv.v0())*t);
+        vertex(pose,out,p.pose().point(local).sub(camera),normal,c,VeilFxMaterials.parameters(e),uv.u0()+(uv.u1()-uv.u0())*s,uv.v0()+(uv.v1()-uv.v0())*t);
     }
-    private static void vertex(PoseStack.Pose pose,VertexConsumer out,V p,V n,int color,double u,double v){
+    private static void vertex(PoseStack.Pose pose,VertexConsumer out,V p,V n,int color,int parameters,double u,double v){
         out.addVertex(pose,(float)p.x(),(float)p.y(),(float)p.z()).setColor(color).setUv((float)u,(float)v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose,(float)n.x(),(float)n.y(),(float)n.z());
+                .setOverlay(parameters).setLight(0xf000f0).setNormal(pose,(float)n.x(),(float)n.y(),(float)n.z());
     }
 }
