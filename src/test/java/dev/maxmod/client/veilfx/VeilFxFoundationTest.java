@@ -120,6 +120,11 @@ public final class VeilFxFoundationTest {
         check(VeilFxTransforms.place(VeilFxEvaluator.evaluate(
                 new VeilFxGraph("maxmod:spatial",1,20,false,List.of(childSpatial,rootSpatial)),5),
                 attachment->null).isEmpty(),"missing attachment suppresses subtree");
+        var layered=new Material("maxmod:layered",Blend.DARK_NON_ADDITIVE,2,1,4,true,false,.6,.4);
+        check(layered.parallax()==.6 && layered.distortion()==.4,"material channels independent");
+        check(MAT.parallax()==0 && MAT.distortion()==0,"legacy material defaults");
+        invalid(()->new Material("maxmod:invalid",Blend.ALPHA,1,0,0,true,false,1.01,0));
+        invalid(()->new Material("maxmod:invalid",Blend.ALPHA,1,0,0,true,false,0,Double.NaN));
         System.out.println("VeilFX foundation checks passed");
     }
 }
