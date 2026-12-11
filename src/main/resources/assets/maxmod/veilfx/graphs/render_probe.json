@@ -33,21 +33,23 @@
       "parent": "root",
       "renderer": "mesh",
       "material": {
-        "id": "maxmod:veilfx/probe_alpha",
-        "blend": "alpha",
+        "id": "maxmod:veilfx/probe_dark",
+        "blend": "dark_non_additive",
         "emissivity": 1,
         "bloom": 0,
         "bloom_radius": 0,
         "depth_test": true,
-        "depth_write": false
+        "depth_write": false,
+        "parallax": 0.75,
+        "distortion": 0.35
       },
       "asset": {
-        "texture": "maxmod:textures/effect/surfaces/white.png",
+        "texture": "maxmod:textures/effect/surfaces/current.png",
         "shape": "ellipsoid",
         "columns": 1,
         "rows": 1,
-        "frame_width": 1,
-        "frame_height": 1,
+        "frame_width": 64,
+        "frame_height": 64,
         "rgb": 3315455
       }
     },
