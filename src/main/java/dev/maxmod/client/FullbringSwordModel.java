@@ -26,10 +26,15 @@ public final class FullbringSwordModel implements NoDataSpecialModelRenderer {
     private static final Identifier CLAD = MaxMod.id("fullbring_clad_sword");
     private static final Identifier COMPLETE = MaxMod.id("fullbring_complete_sword");
     private static final int SEGMENTS = 32;
-    private static final int INK = 0xff100b15;
-    private static final int RIDGE = 0xff292136;
-    private static final int CUTTING_EDGE = 0xff431124;
-    private static final int WRAP = 0xff3d3345;
+    private static final int INK = 0xff0c0c10;
+    private static final int SPINE = 0xff26282f;
+    private static final int BEVEL = 0xff303238;
+    private static final int CUTTING_EDGE = 0xff4a1920;
+    private static final int WRAP = 0xff393338;
+    // ItemTransform applies a -0.5 center offset after the handheld display transform.
+    // The geometry therefore starts at the source sword's grip in 0..1 model coordinates.
+    private static final float GRIP_XY = 4f / 16;
+    private static final float GRIP_Z = 8f / 16;
 
     public record Unbaked(boolean complete) implements SpecialModelRenderer.Unbaked<Void> {
         public static final MapCodec<Unbaked> CODEC = Codec.BOOL.optionalFieldOf("complete", false)
@@ -61,8 +66,10 @@ public final class FullbringSwordModel implements NoDataSpecialModelRenderer {
 
     @Override
     public void getExtents(Consumer<Vector3fc> points) {
-        points.accept(new Vector3f(-.52f, -.52f, -.15f));
-        points.accept(new Vector3f(1.55f, 1.55f, .15f));
+        for (float x : new float[]{.04f, 1.67f})
+            for (float y : new float[]{.04f, 1.60f})
+                for (float z : new float[]{.38f, .62f})
+                    points.accept(new Vector3f(x, y, z));
     }
 
     @Override
@@ -72,7 +79,7 @@ public final class FullbringSwordModel implements NoDataSpecialModelRenderer {
         float time = game.level == null ? 0 : game.level.getGameTime() % 12000
                 + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         stack.pushPose();
-        stack.translate(-.22, -.22, 0);
+        stack.translate(GRIP_XY, GRIP_XY, GRIP_Z);
         stack.mulPose(Axis.ZP.rotationDegrees(-45));
         SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_CLOTH, (pose, vertices) -> {
             var out = new SpellSurfaces.Writer(pose, vertices, 0, light);
@@ -87,13 +94,13 @@ public final class FullbringSwordModel implements NoDataSpecialModelRenderer {
     }
 
     private Vec3 blade(double t, double edge, double height) {
-        double tip = Math.pow(Math.clamp((1 - t) / .23, 0, 1), .85);
-        double body = Math.sin(Math.PI * t);
-        double sweep = (complete ? .21 : .42) * t * t * t;
-        double shortEdge = (.066 + (complete ? .041 : .074) * body) * tip;
-        double longEdge = (.087 + (complete ? .063 : .101) * body) * tip;
-        double bevel = (.026 + .021 * body) * tip;
-        return new Vec3(sweep + edge * (edge < 0 ? longEdge : shortEdge), .105 + (complete ? 1.59 : 1.85) * t,
+        double tip = Math.pow(Math.clamp((1 - t) / (complete ? .19 : .24), 0, 1), .87);
+        double shoulder = Math.sin(Math.PI * Math.sqrt(t));
+        double sweep = (complete ? .055 : .16) * t * t * t;
+        double shortEdge = (.046 + (complete ? .012 : .026) * shoulder) * tip;
+        double longEdge = (.064 + (complete ? .018 : .044) * shoulder) * tip;
+        double bevel = (.021 + .012 * shoulder) * tip;
+        return new Vec3(sweep + edge * (edge < 0 ? longEdge : shortEdge), .133 + (complete ? 1.42 : 1.70) * t,
                 height * bevel);
     }
 
@@ -101,26 +108,25 @@ public final class FullbringSwordModel implements NoDataSpecialModelRenderer {
         for (int i = 0; i < SEGMENTS; i++) {
             double a = i / (double) SEGMENTS, b = (i + 1d) / SEGMENTS;
             for (int side = -1; side <= 1; side += 2) {
-                panel(out, a, b, -1, -.9, 0, .24 * side, CUTTING_EDGE);
-                panel(out, a, b, -.9, -.14, .24 * side, side, INK);
-                panel(out, a, b, -.14, .08, side, .95 * side, RIDGE);
-                panel(out, a, b, .08, .78, .95 * side, .58 * side, INK);
-                panel(out, a, b, .78, 1, .58 * side, 0, RIDGE);
+                panel(out, a, b, -1, -.93, 0, .14 * side, CUTTING_EDGE);
+                panel(out, a, b, -.93, -.65, .14 * side, .62 * side, BEVEL);
+                panel(out, a, b, -.65, .34, .62 * side, side, INK);
+                panel(out, a, b, .34, 1, side, 0, SPINE);
             }
         }
-        quad(out, blade(0, -1, 0), blade(0, -.14, 1), blade(0, 1, 0), blade(0, -.14, -1),
+        quad(out, blade(0, -1, 0), blade(0, .34, 1), blade(0, 1, 0), blade(0, .34, -1),
                 INK, INK, 0, 1);
     }
 
     private void buildGrip(SpellSurfaces.Writer out) {
-        QuincyBowLayer.segment(out, new Vec3(0, -.25, 0), new Vec3(0, .108, 0), .046, .055, INK);
-        QuincyBowLayer.segment(out, new Vec3(0, -.272, 0), new Vec3(0, -.23, 0), .057, .052, RIDGE);
-        for (int i = 0; i < 7; i++) {
-            double y = -.224 + i * .044;
-            QuincyBowLayer.segment(out, new Vec3(0, y, 0), new Vec3(0, y + .015, 0), .048, .051, WRAP);
+        QuincyBowLayer.segment(out, new Vec3(0, -.147, 0), new Vec3(0, .139, 0), .040, .047, INK);
+        QuincyBowLayer.segment(out, new Vec3(0, -.163, 0), new Vec3(0, -.135, 0), .047, .041, SPINE);
+        for (int i = 0; i < 5; i++) {
+            double y = -.12 + i * .041;
+            QuincyBowLayer.segment(out, new Vec3(0, y, 0), new Vec3(0, y + .013, 0), .043, .044, WRAP);
         }
-        QuincyBowLayer.segment(out, new Vec3(-.15, .065, -.04), new Vec3(.13, .107, .022),
-                .035, .021, RIDGE);
+        QuincyBowLayer.segment(out, new Vec3(-.094, .108, 0), new Vec3(.085, .124, 0),
+                .032, .023, SPINE);
     }
 
     private void animateEdge(SpellSurfaces.Writer out, float time) {
@@ -129,11 +135,11 @@ public final class FullbringSwordModel implements NoDataSpecialModelRenderer {
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 heel = blade(a, -.996, 0).add(0, 0, .004 * side);
                 Vec3 tip = blade(b, -.996, 0).add(0, 0, .004 * side);
-                double heelWidth = .012 + .082 * energy(a, time);
-                double tipWidth = .012 + .082 * energy(b, time);
+                double heelWidth = .008 + .043 * energy(a, time);
+                double tipWidth = .008 + .043 * energy(b, time);
                 Vec3 outsideHeel = heel.add(-heelWidth, 0, side * heelWidth * .36);
                 Vec3 outsideTip = tip.add(-tipWidth, 0, side * tipWidth * .36);
-                int glow = (int) (115 + 118 * energy((a + b) * .5, time)) << 24 | 0xff3048;
+                int glow = (int) (74 + 145 * energy((a + b) * .5, time)) << 24 | 0xef243a;
                 quad(out, heel, tip, outsideTip, outsideHeel, glow, 0x00a50e2e, a, b);
             }
         }

@@ -814,7 +814,7 @@ void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
 #ifdef CURSED_AURA
     vec4 color = cursedAuraSprite();
-#elif defined(FULLBRING_INK)
+#elif defined(FULLBRING_INK) || defined(FULLBRING_ROBE)
     // Separate dark ink, scarlet, emerald and gold roles. Explicit geometry supplies
     // the silhouette; five advected, view-dependent samples supply interior depth.
     vec2 uv=surfaceUV, ray=rayTravel(uv);
@@ -833,9 +833,18 @@ void main() {
     float chroma=max(pigment.r,max(pigment.g,pigment.b))-min(pigment.r,min(pigment.g,pigment.b));
     float brightness=max(pigment.r,max(pigment.g,pigment.b));
     vec3 ink=vec3(.005,.004,.009)+vec3(.022,.009,.016)*(grain*.6+field*.4);
+#ifdef FULLBRING_ROBE
+    vec3 plane = cross(dFdx(viewPosition), dFdy(viewPosition));
+    vec3 normal = plane / max(length(plane), 0.00001);
+    float folded = abs(dot(normal, vec3(.35, .84, .41)));
+    vec3 clothTone = (ink + pigment * .40) * (.73 + .27 * folded);
+    vec3 edging = mix(pigment * .77, pigment, .36 + .32 * grain);
+    vec3 colorRole = mix(clothTone, edging, smoothstep(.21, .62, brightness));
+#else
     vec3 colorRole=brightness<.19?ink:mix(pigment*.46,pigment, .52+.48*vein);
     if(chroma<.11&&brightness>.65)colorRole=mix(pigment*.79,pigment,grain);
     else if(brightness>.36)colorRole=mix(colorRole,mix(pigment,vec3(1.0),.24),vein*.52);
+#endif
     vec4 color=vec4(clamp(colorRole,0.0,1.0),surfaceColor.a);
 #elif defined(HEIAN_CRIMSON)
     vec2 uv=surfaceUV;

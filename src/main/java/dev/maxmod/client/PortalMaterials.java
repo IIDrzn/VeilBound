@@ -44,8 +44,10 @@ final class PortalMaterials {
     private static final RenderPipeline CURSED_AURA_PIPELINE = pipeline("cursed_aura", "CURSED_AURA", false);
     private static final RenderPipeline FULLBRING_INK_PIPELINE = pipeline("fullbring_ink", "FULLBRING_INK", false);
     private static final RenderPipeline FULLBRING_CLOTH_PIPELINE = pipeline("fullbring_cloth", "FULLBRING_INK", true);
+    private static final RenderPipeline FULLBRING_ROBE_PIPELINE = pipeline("fullbring_robe", "FULLBRING_ROBE", true);
     static final RenderType FULLBRING_INK = layer("fullbring_ink", FULLBRING_INK_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/current", false);
     static final RenderType FULLBRING_CLOTH = layer("fullbring_cloth", FULLBRING_CLOTH_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/current", true);
+    static final RenderType FULLBRING_ROBE = layer("fullbring_robe", FULLBRING_ROBE_PIPELINE, "effect/surfaces/shadow", "effect/surfaces/current", true);
     private static final RenderPipeline HEIAN_PIPELINE = pipeline("heian_crimson", "HEIAN_CRIMSON", false);
     static final RenderType HEIAN = layer("heian_crimson", HEIAN_PIPELINE, "effect/surfaces/curse", "effect/surfaces/current", false);
     static final RenderType CURSED_AURA = layer("cursed_aura", CURSED_AURA_PIPELINE, "effect/surfaces/curse", "effect/surfaces/current", false);
@@ -146,6 +148,7 @@ final class PortalMaterials {
         event.registerPipeline(HEIAN_PIPELINE);
         event.registerPipeline(FULLBRING_INK_PIPELINE);
         event.registerPipeline(FULLBRING_CLOTH_PIPELINE);
+        event.registerPipeline(FULLBRING_ROBE_PIPELINE);
         event.registerPipeline(DIVINE_PIPELINE);
         event.registerPipeline(DIVINE_RIFT_PIPELINE);
         event.registerPipeline(HAKAI_PIPELINE);

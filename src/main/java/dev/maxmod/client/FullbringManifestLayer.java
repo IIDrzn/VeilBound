@@ -70,12 +70,18 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
                     + .025 * Math.sin(11 * angle - time * .21));
             double tear = hem * (.026 * Math.sin(5 * angle + piece * 1.7)
                     + .018 * Math.sin(9 * angle + piece + time * .13));
-            double neckline = piece == 0 ? .26 * Math.pow(Math.max(0, -z), 9) * Math.pow(1 - down, 4) : 0;
             double fabric = piece == 1 || piece == 2 ? .30 : .39;
-            return new Vec3(Math.copySign(Math.pow(Math.abs(x), fabric), x) * halfX * flare * pulse,
+            double across = Math.copySign(Math.pow(Math.abs(x), fabric), x) * halfX;
+            double neckline = piece == 0 && z < 0
+                    ? .25 * frontV(across) * Math.pow(1 - down, 4) : 0;
+            return new Vec3(across * flare * pulse,
                     top + length * down + tear + neckline,
                     Math.copySign(Math.pow(Math.abs(z), fabric), z) * halfZ * flare * pulse);
         }
+    }
+
+    private static double frontV(double across) {
+        return Math.max(0, 1 - Math.abs(across) / .156);
     }
 
     private static void shroud(PoseStack stack, SubmitNodeCollector collector, ModelPart part,
@@ -86,18 +92,29 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
         part.translateAndRotate(stack);
         stack.translate((cube.minX + cube.maxX) / 32d, 0, (cube.minZ + cube.maxZ) / 32d);
         Cloth cloth = clothBounds(cube, piece);
-        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_CLOTH, (pose, vertices) -> {
+        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_ROBE, (pose, vertices) -> {
             var out = new SpellSurfaces.Writer(pose, vertices, 0);
+            int sides = piece == 0 ? CLOTH_SIDES * 2 : CLOTH_SIDES;
             for (int row = 0; row < 16; row++) {
                 double from = row / 16d;
                 if (from >= growth) break;
                 double to = Math.min(growth, (row + 1) / 16d);
-                for (int side = 0; side < CLOTH_SIDES; side++) {
-                    double a = side * Math.TAU / CLOTH_SIDES;
-                    double b = (side + 1) * Math.TAU / CLOTH_SIDES;
-                    clothQuad(out, cloth.point(a, from, time), cloth.point(b, from, time),
-                            cloth.point(b, to, time), cloth.point(a, to, time), INK,
-                            side / (float) CLOTH_SIDES, (side + 1f) / CLOTH_SIDES, from, to);
+                for (int side = 0; side < sides; side++) {
+                    float ua = side / (float) sides, ub = (side + 1f) / sides;
+                    double a = ua * Math.TAU, b = ub * Math.TAU;
+                    double lower = from;
+                    if (piece == 0 && row == 0) {
+                        double seam = Math.min(to, .020);
+                        Vec3 first = cloth.point(a, 0, time), second = cloth.point(b, 0, time);
+                        int firstColor = frontPiping(first, a), secondColor = frontPiping(second, b);
+                        out.vertex(first, firstColor, ua, 0);
+                        out.vertex(second, secondColor, ub, 0);
+                        out.vertex(cloth.point(b, seam, time), secondColor, ub, (float) seam);
+                        out.vertex(cloth.point(a, seam, time), firstColor, ua, (float) seam);
+                        lower = seam;
+                    }
+                    if (to > lower) clothQuad(out, cloth.point(a, lower, time), cloth.point(b, lower, time),
+                            cloth.point(b, to, time), cloth.point(a, to, time), INK, ua, ub, lower, to);
                 }
             }
             if (piece == 0) collar(out, cloth, time);
@@ -134,27 +151,27 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
     }
 
     private static void collar(SpellSurfaces.Writer out, Cloth cloth, float time) {
-        for (int i = 0; i < CLOTH_SIDES; i++) {
-            double a = i * Math.TAU / CLOTH_SIDES, b = (i + 1) * Math.TAU / CLOTH_SIDES;
-            double middle = (a + b) * .5;
-            // The two sides reach the base of the neck; only the front drops into the V.
-            Vec3 innerA = collarPoint(cloth, a), innerB = collarPoint(cloth, b);
-            clothQuad(out, cloth.point(a, 0, time), cloth.point(b, 0, time), innerB, innerA,
-                    INK, i / (float) CLOTH_SIDES, (i + 1f) / CLOTH_SIDES, 0, 1);
-            if (Math.sin(middle) < -.54) {
-                Vec3 lipA = innerA.lerp(cloth.point(a, 0, time), .16).add(0, -.004, -.003);
-                Vec3 lipB = innerB.lerp(cloth.point(b, 0, time), .16).add(0, -.004, -.003);
-                clothQuad(out, lipA, lipB, innerB.add(0, -.004, -.002), innerA.add(0, -.004, -.002),
-                        BINDING, i / (float) CLOTH_SIDES, (i + 1f) / CLOTH_SIDES, 0, 1);
-            }
+        int sides = CLOTH_SIDES * 2;
+        for (int i = 0; i < sides; i++) {
+            float ua = i / (float) sides, ub = (i + 1f) / sides;
+            double a = ua * Math.TAU, b = ub * Math.TAU;
+            Vec3 outerA = cloth.point(a, 0, time), outerB = cloth.point(b, 0, time);
+            clothQuad(out, outerA, outerB, collarPoint(cloth, b, outerB), collarPoint(cloth, a, outerA),
+                    INK, ua, ub, 0, 1);
         }
     }
 
-    private static Vec3 collarPoint(Cloth cloth, double angle) {
-        double x = Math.cos(angle), z = Math.sin(angle);
-        double fall = Math.pow(Math.max(0, -z), 6);
-        return new Vec3(.106 * x, cloth.top - .018 + fall * .245,
-                z * (.093 + .067 * fall));
+    private static Vec3 collarPoint(Cloth cloth, double angle, Vec3 outer) {
+        double z = Math.sin(angle), fall = z < 0 ? frontV(outer.x) : 0;
+        // Share the outside edge with the body, closing side and back surfaces around the open front.
+        return new Vec3(Math.cos(angle) * .106, cloth.top - .014 + fall * .245,
+                z * (.104 + .058 * fall));
+    }
+
+    private static int frontPiping(Vec3 rim, double angle) {
+        double weight = Math.sin(angle) < 0 ? Math.clamp((.162 - Math.abs(rim.x)) / .022, 0, 1) : 0;
+        return 0xff000000 | (int) (11 + 181 * weight) << 16 | (int) (7 + 158 * weight) << 8
+                | (int) (13 + 135 * weight);
     }
 
     private static void shoulders(PoseStack stack, SubmitNodeCollector collector, ModelPart body,
@@ -183,7 +200,7 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
         Matrix4f sleeveToBody = new Matrix4f(inverseBody).mul(partFrame(arm))
                 .translate((cube.minX + cube.maxX) / 32f, 0, (cube.minZ + cube.maxZ) / 32f);
         int steps = 16;
-        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_CLOTH, (pose, vertices) -> {
+        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_ROBE, (pose, vertices) -> {
             var out = new SpellSurfaces.Writer(pose, vertices, 0);
             for (int arc = 0; arc < steps; arc++) {
                 double a = arc / (double) steps, b = (arc + 1d) / steps;
@@ -194,8 +211,10 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
                     Vec3 q = shoulderPoint(torso, sleeve, sleeveToBody, side, b, from, time);
                     Vec3 r = shoulderPoint(torso, sleeve, sleeveToBody, side, b, to, time);
                     Vec3 s = shoulderPoint(torso, sleeve, sleeveToBody, side, a, to, time);
-                    int shade = row == 3 ? 0xff322c35 : INK;
-                    clothQuad(out, p, q, r, s, shade, (float) a, (float) b, from, to);
+                    out.vertex(p, shoulderShade(a, from), (float) a, (float) from);
+                    out.vertex(q, shoulderShade(b, from), (float) b, (float) from);
+                    out.vertex(r, shoulderShade(b, to), (float) b, (float) to);
+                    out.vertex(s, shoulderShade(a, to), (float) a, (float) to);
                 }
             }
         });
@@ -207,12 +226,20 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
         double angle = side > 0 ? arc : Math.PI - arc;
         double fall = Math.pow(Math.abs(2 * cross - 1), 5);
         Vec3 inside = torso.point(angle, .05 + .13 * fall, time);
-        Vec3 neck = new Vec3(inside.x * .68, inside.y - .026 * (1 - fall), inside.z + .010 * Math.sin(arc));
+        double frontClearance = Math.max(0, -Math.sin(angle)) * .17;
+        Vec3 neck = new Vec3(side * Math.max(frontClearance, Math.abs(inside.x) * .68),
+                inside.y - .026 * (1 - fall), inside.z + .010 * Math.sin(arc));
         Vec3 rim = sleeve.point(angle, .12 + .13 * fall, time);
         Vector3f joint = sleeveToBody.transformPosition(new Vector3f((float) rim.x, (float) rim.y, (float) rim.z));
         double fold = Math.sin(along * Math.PI) * (1 - .80 * fall);
         return neck.lerp(new Vec3(joint.x(), joint.y(), joint.z()), along)
                 .add(0, -.069 * fold, .030 * fold * Math.sin(arc));
+    }
+
+    private static int shoulderShade(double across, double along) {
+        double fold = Math.sin(across * Math.PI) * Math.sin(along * Math.PI);
+        return 0xff000000 | (int) (11 + 16 * fold) << 16 | (int) (7 + 12 * fold) << 8
+                | (int) (13 + 19 * fold);
     }
 
     private static void sash(SpellSurfaces.Writer out, Cloth cloth, float time) {
@@ -260,7 +287,7 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
         if (growth <= .01f) return;
         stack.pushPose();
         body.translateAndRotate(stack);
-        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_CLOTH, (pose, vertices) -> {
+        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_ROBE, (pose, vertices) -> {
             var out = new SpellSurfaces.Writer(pose, vertices, 0);
             int panels = 4;
             for (int section = 0; section < panels; section++) {
