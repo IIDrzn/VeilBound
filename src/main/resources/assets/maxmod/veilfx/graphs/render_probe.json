@@ -1,0 +1,96 @@
+{
+  "id": "maxmod:veilfx/render_probe",
+  "schema_version": 1,
+  "duration_ticks": 40,
+  "looping": true,
+  "nodes": [
+    {
+      "attachment": "world",
+      "orientation": "fixed",
+      "width": 1,
+      "height": 1,
+      "depth": 1,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 1,
+      "frames_per_tick": 0,
+      "max_particles": 0,
+      "id": "root",
+      "renderer": "transform"
+    },
+    {
+      "attachment": "world",
+      "orientation": "fixed",
+      "width": 0.65,
+      "height": 1.1,
+      "depth": 0.65,
+      "opacity": 0.45,
+      "emissive_multiplier": 1,
+      "frame_count": 1,
+      "frames_per_tick": 0,
+      "max_particles": 0,
+      "id": "core",
+      "parent": "root",
+      "renderer": "mesh",
+      "material": {
+        "id": "maxmod:veilfx/probe_alpha",
+        "blend": "alpha",
+        "emissivity": 1,
+        "bloom": 0,
+        "bloom_radius": 0,
+        "depth_test": true,
+        "depth_write": false
+      },
+      "asset": {
+        "texture": "maxmod:textures/effect/surfaces/white.png",
+        "shape": "ellipsoid",
+        "columns": 1,
+        "rows": 1,
+        "frame_width": 1,
+        "frame_height": 1,
+        "rgb": 3315455
+      }
+    },
+    {
+      "attachment": "world",
+      "orientation": "adaptive",
+      "width": 1.7,
+      "height": 1.7,
+      "depth": 1.7,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 0,
+      "id": "ring",
+      "parent": "root",
+      "renderer": "sprite",
+      "material": {
+        "id": "maxmod:veilfx/probe_alpha",
+        "blend": "alpha",
+        "emissivity": 1,
+        "bloom": 0,
+        "bloom_radius": 0,
+        "depth_test": true,
+        "depth_write": false
+      },
+      "spatial": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "yaw": 30,
+        "pitch": 15,
+        "roll": 0
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 16777215
+      }
+    }
+  ]
+}
