@@ -1,0 +1,108 @@
+{
+  "id": "maxmod:veilfx/attachment_probe",
+  "schema_version": 1,
+  "duration_ticks": 40,
+  "looping": true,
+  "nodes": [
+    {
+      "attachment": "main_hand",
+      "orientation": "fixed",
+      "width": 1,
+      "height": 1,
+      "depth": 1,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 1,
+      "frames_per_tick": 0,
+      "max_particles": 0,
+      "id": "root",
+      "renderer": "transform"
+    },
+    {
+      "attachment": "main_hand",
+      "orientation": "fixed",
+      "width": 0.56,
+      "height": 0.56,
+      "depth": 0.56,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 0,
+      "id": "ring",
+      "parent": "root",
+      "renderer": "sprite",
+      "material": {
+        "id": "maxmod:veilfx/attachment_probe",
+        "blend": "alpha",
+        "emissivity": 2,
+        "bloom": 0,
+        "bloom_radius": 0,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.5,
+        "distortion": 0.65
+      },
+      "spatial": {
+        "x": 0,
+        "y": 0,
+        "z": 0.16,
+        "yaw": 0,
+        "pitch": 0,
+        "roll": 0
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 7526399
+      }
+    },
+    {
+      "attachment": "main_hand",
+      "orientation": "fixed",
+      "width": 0.56,
+      "height": 0.56,
+      "depth": 0.56,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 0,
+      "id": "cross_ring",
+      "parent": "root",
+      "renderer": "sprite",
+      "material": {
+        "id": "maxmod:veilfx/attachment_probe",
+        "blend": "additive",
+        "emissivity": 2,
+        "bloom": 0,
+        "bloom_radius": 0,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.5,
+        "distortion": 0.65
+      },
+      "spatial": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "yaw": 90,
+        "pitch": 0,
+        "roll": 0
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 7526399
+      }
+    }
+  ]
+}
