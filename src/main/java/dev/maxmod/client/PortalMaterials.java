@@ -116,6 +116,7 @@ final class PortalMaterials {
                 .withLocation(MaxMod.id("pipeline/"+name+"_veilfx_emission"))
                 .withVertexShader(shader).withFragmentShader(shader)
                 .withShaderDefine(mode).withShaderDefine("VEILFX_LEGACY_EMISSION")
+                .withShaderDefine("VEILFX_LEGACY_STRENGTH",dev.maxmod.client.veilfx.VeilFxBloom.legacyIntensity())
                 .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
                 .withVertexBinding(0,DefaultVertexFormat.ENTITY)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
