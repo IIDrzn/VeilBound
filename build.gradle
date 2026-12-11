@@ -42,6 +42,9 @@ neoForge {
             }
             if (providers.gradleProperty('veilfxPreview').map { it.toBoolean() }.getOrElse(false)) {
                 systemProperty 'veilfx.preview', 'true'
+                if (providers.gradleProperty('veilfxPathPreview').map { it.toBoolean() }.getOrElse(false)) {
+                    systemProperty 'veilfx.pathPreview', 'true'
+                }
                 if (providers.gradleProperty('veilfxBloomPreview').map { it.toBoolean() }.getOrElse(false)) {
                     systemProperty 'veilfx.bloomPreview', 'true'
                     systemProperty 'veilfx.bloomQuality', providers.gradleProperty('veilfxBloomQuality').getOrElse('medium')
