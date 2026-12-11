@@ -204,6 +204,25 @@ final class FireProgression {
         return Math.max(direct, Math.max(state.nearbyRate, magma ? FireBalance.MAGMA.get() : 0));
     }
 
+    static void transfer(ServerPlayer player) {
+        State state = STATES.get(player);
+        if (state == null || state.level == player.level()) return;
+        long now = player.level().getGameTime();
+        long oldNow = state.level == null ? now : state.level.getGameTime();
+        long remaining = state.ends - oldNow;
+        state.level = player.level();
+        state.sampledAt = null;
+        state.sampleUntil = 0;
+        state.nearbyRate = 0;
+        if (state.form != null) {
+            if (remaining <= 0 || !player.isAlive() || player.isSpectator()) finishInfernal(player);
+            else {
+                state.ends = now + remaining;
+                render(player, state.form == Spell.BLACK_INFERNAL_MANIFESTATION);
+            }
+        }
+    }
+
     static void tick(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || Fullbring.sealed(player)) {
             clear(player);
@@ -212,9 +231,7 @@ final class FireProgression {
         State state = STATES.computeIfAbsent(player, ignored -> new State());
         long now = player.level().getGameTime();
         if (state.level != player.level()) {
-            finishInfernal(player);
-            state.level = player.level();
-            state.sampledAt = null;
+            transfer(player);
         }
         if (state.form != null) {
             if (now >= state.ends || !equippedForm(player) || CurtainVeils.noMagic(player)
