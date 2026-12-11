@@ -1328,6 +1328,40 @@ final class MagicCasting {
         if (!SaiyanMagic.active(player)) SaiyanMagic.begin(player);
     }
 
+    /** A dimension change is not death or a new casting session. Keep recovery clocks,
+     * discard spatial anchors and pending casts from the departing world. */
+    static void transferDimension(ServerPlayer player) {
+        Session old = SESSIONS.get(player);
+        if (old != null && old.level != player.level()) {
+            long now = player.level().getGameTime();
+            long oldNow = old.level == null ? now : old.level.getGameTime();
+            Session next = new Session();
+            next.level = player.level();
+            for (int i = 0; i < old.readyAt.length; i++) {
+                long remaining = Math.max(0, old.readyAt[i] - oldNow);
+                next.readyAt[i] = remaining == 0 ? 0 : now + remaining;
+            }
+            if (old.pending == Spell.BLOOD_BEAM) {
+                int index = Spell.BLOOD_BEAM.ordinal();
+                next.readyAt[index] = Math.max(next.readyAt[index], now + Spellbook.cooldown(player, Spell.BLOOD_BEAM));
+            }
+            SESSIONS.put(player, next);
+            if (old.pending != null) playPose(player, old.pending, MagicNetwork.CastPhase.CANCEL);
+            var clocks = new it.unimi.dsi.fastutil.ints.IntArrayList();
+            for (Spell spell : Spell.values()) {
+                if (FormRecovery.managed(spell) || ClosedDomains.isDomain(spell)) continue;
+                clocks.add(spell.ordinal());
+                clocks.add((int)Math.min(Integer.MAX_VALUE, Math.max(0, next.readyAt[spell.ordinal()] - now)));
+            }
+            PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(clocks.toIntArray()));
+        }
+        SaiyanMagic.transfer(player);
+        AscendedMagic.transfer(player);
+        DisciplineAwakening.transfer(player);
+        ExpansionMagic.transfer(player);
+        Spellbook.sync(player);
+    }
+
     static void syncRespawn(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new MagicNetwork.Cast(player.getId(), -1, MagicNetwork.CastPhase.RESPAWN));
     }
