@@ -339,8 +339,10 @@ Both entries are unresolved user feedback, not implemented fixes. Attachment fil
 
 ## VeilFX — foundation and pending integration (2026-12-11)
 Source foundation: 7b64065f96f6e8d1e459d798584a28fde5754342 and 23363493f298e79a106802ca23b9780f2bba2d67; test: 37a4fdcc426ece462da6fb67088bfa801f3c75a5. No rendering changes yet; visual checks are blocked until adapters/bloom are implemented.
-- [ ] FX-BOOT-01 — Build latest main with Java 25; execute VeilFxFoundationTest.main using the test runtime classpath. Graph validation, curve sampling, budgets and lifecycle checks pass; existing client starts normally.
+- [ ] FX-BOOT-01 — Run `.\gradlew.bat veilFxTest` from the repository root with Java 25. Expected: `VeilFX foundation checks passed` and `BUILD SUCCESSFUL`. Covers graph validation, strict JSON parsing, curves, interpolation, budgets and recent-instance replay rejection.
+- [ ] FX-RELOAD-01 — Launch normal client; inspect `logs/latest.log` (or the development run directory's `logs/latest.log`) for `VeilFX: loaded 1 effect graphs`. Press F3+T; verify the same message and no reload failure. The graph is deliberately invisible.
+- [ ] FX-WORLD-01 — Enter a disposable world, leave/rejoin and change dimensions; confirm no crash or VeilFX lifecycle errors. Existing SSJ and Divergent Fist should remain visually unchanged.
 - [ ] FX-VIS-01 (blocked: renderer integration) — SSJ and other transformation auras: inspect first/third person, side/overhead, night/day, width vs height, glow falloff, terrain occlusion and original silhouette; compare bloom off/on and quality levels.
 - [ ] FX-VIS-02 (blocked: renderer integration) — Divergent Fist: inspect hand tracking, ordinary blue vs Disgraced Marks color, initial and delayed impact, coating cleanup and preservation of existing visual detail.
-- [ ] FX-LIFE-01 (blocked: client adapter) — World reload, dimension change, disconnect, multiple clients and interrupted abilities leave no orphan effects, duplicates or stale state.
+- [ ] FX-LIFE-01 (blocked: actual effect routing) — World reload, dimension change, disconnect, multiple clients and interrupted abilities leave no orphan effects, duplicates or stale state.
 - [ ] FX-PERF-01 (blocked: render backend) — Compare CPU/GPU frame times, draw calls and peak active effects under multiple simultaneous auras and large effects; verify low-quality fallback and shader pack behavior.
