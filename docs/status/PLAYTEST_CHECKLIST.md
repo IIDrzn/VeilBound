@@ -329,3 +329,5 @@ FB-21 and the blade-toggle and infusion portions of FB-27 are superseded by FB-2
 ### Hollow Mask fit and reference correction
 - [ ] HOL-38 On classic and slim skins, compare the M5 mask against the bare head: no width/height overhang, stepped forehead, tapered jaw, shallow shell physically meeting face. Orbit sideways and overhead; check opaque and transparent hat overlays, hair, head rotation, armor interaction and absence of floating gaps or z-fighting.
 - [ ] HOL-39 Inspect all five ranks and assembly in motion: real missing mesh cells, visible fracture thickness, no rectangular backing; full mask has brighter ivory, continuous crimson half with pale streaks, sharp dark eye sockets and two interlocking tooth rows. Check near/far readability, no missing texture, expiry and observers. Vampire mask path unchanged.
+
+- [ ] HOL-40 — Wider lower Hollow Mask: M5 jaw stays broad through cheeks and mouth, final chin spans ten of sixteen mesh cells (formerly four), no head overhang or floating; compare user screenshot and check all mastery fragments, teeth and side profile.
