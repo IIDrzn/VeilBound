@@ -1359,6 +1359,10 @@ final class MagicCasting {
         AscendedMagic.transfer(player);
         DisciplineAwakening.transfer(player);
         ExpansionMagic.transfer(player);
+        HollowMagic.transfer(player);
+        BloodMagic.transfer(player);
+        FireProgression.transfer(player);
+        Fullbring.transfer(player);
         Spellbook.sync(player);
     }
 
