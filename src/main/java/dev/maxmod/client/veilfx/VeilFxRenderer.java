@@ -59,6 +59,7 @@ public final class VeilFxRenderer {
                 // Skip unsupported blend/depth policies rather than silently rendering the wrong material.
                 if(!n.material().depthTest()||n.material().depthWrite())continue;
                 double extent=Math.max(e.channels().width(),Math.max(e.channels().height(),e.channels().depth()));
+                if(n.emitter()!=null)extent+=n.emitter().radius()+n.emitter().speed()*n.emitter().lifetime()*1.4;
                 if(placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
                 if(n.renderer()==Renderer.EMITTER){
                     int limit=Math.min(MAX_DRAW_NODES-visible.size(),(MAX_QUADS-quads)/2);
