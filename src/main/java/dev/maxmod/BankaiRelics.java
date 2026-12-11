@@ -357,7 +357,31 @@ public final class BankaiRelics {
             MagicNetwork.effect(player,gold?MagicNetwork.Effect.BANKAI_GOLD_IMPACT:MagicNetwork.Effect.BANKAI_ICE_FIELD,center,center.add(0,3,0),(float)radius);
         }else SHOTS.put(player,new Shot(shot.kind(),shot.level(),rank,end,shot.direction(),shot.remaining()-speed,shot.contact()));
     }
+    static void transfer(ServerPlayer player) {
+        Active old = ACTIVE.get(player);
+        if (old != null && old.level() != player.level()) {
+            cancelPending(player);
+            if (SERPENT.remove(player) != null) motion(player,-1,0,Vec3.ZERO,0);
+            long remaining = old.ends() - old.level().getGameTime();
+            // Space owns its own flight grant; do not nest a relic flight grant there.
+            if (remaining <= 0 || held(player) != old.kind() || !compatible(player)
+                    || (old.flight() != null && (player.level().dimension() == SpacePlanets.LEVEL
+                        || old.level().dimension() == SpacePlanets.LEVEL))) end(player);
+            else {
+                ACTIVE.put(player, new Active(old.kind(), player.level(),
+                        player.level().getGameTime() + remaining, old.rank(), old.flight()));
+                form(player, old.kind(), (int)remaining);
+            }
+        }
+        Pending pending = PENDING.get(player);
+        if (pending != null && pending.level() != player.level()) cancelPending(player);
+        Shot shot = SHOTS.get(player);
+        if (shot != null && shot.level() != player.level()) SHOTS.remove(player);
+        // Senbonzakura's lanes are world-bound even though its recovery uses the global clock.
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         tickSerpent(player);
         long tick=player.level().getGameTime();
         Active active=ACTIVE.get(player);
