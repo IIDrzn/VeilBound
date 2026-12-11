@@ -3,6 +3,10 @@ package dev.maxmod.client.veilfx;
 import com.mojang.logging.LogUtils;
 import dev.maxmod.MaxMod;
 import java.io.IOException;
+import java.io.DataInputStream;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.resources.Identifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -55,10 +59,42 @@ public final class VeilFxClient {
                     texts.add(text.toString());
                 }
             }
-            VeilFxJson.reload(RUNTIME, texts);
+            List<VeilFxGraph> graphs = new ArrayList<>(texts.size());
+            Map<String,AtlasSize> dimensions = new HashMap<>();
+            for (String text : texts) {
+                VeilFxGraph graph = VeilFxJson.decode(text);
+                for (var node : graph.nodes()) {
+                    var asset = node.asset();
+                    if (asset == null) continue;
+                    AtlasSize size = dimensions.get(asset.texture());
+                    if (size == null) {
+                        size = atlasSize(manager, asset.texture());
+                        dimensions.put(asset.texture(), size);
+                    }
+                    if (size.width() != asset.columns()*asset.frameWidth()
+                            || size.height() != asset.rows()*asset.frameHeight())
+                        throw new IOException("VeilFX atlas size mismatch: "+asset.texture());
+                }
+                graphs.add(graph);
+            }
+            RUNTIME.publish(graphs);
             LOGGER.info("VeilFX: loaded {} effect graphs", RUNTIME.graphs().size());
         } catch (IOException | RuntimeException ex) {
             LOGGER.warn("VeilFX: graph reload rejected; retaining previous definitions", ex);
+        }
+    }
+
+    private record AtlasSize(int width,int height) {}
+    /** Read the bounded PNG header, not the entire image, before publication. */
+    private static AtlasSize atlasSize(ResourceManager manager,String texture) throws IOException {
+        var resource=manager.getResource(Identifier.tryParse(texture))
+                .orElseThrow(()->new IOException("Missing VeilFX texture: "+texture));
+        try(var in=new DataInputStream(resource.open())){
+            if(in.readLong()!=0x89504e470d0a1a0aL||in.readInt()!=13||in.readInt()!=0x49484452)
+                throw new IOException("Invalid VeilFX PNG header: "+texture);
+            int w=in.readInt(),h=in.readInt();
+            if(w<1||w>1024||h<1||h>1024)throw new IOException("VeilFX atlas outside size limit: "+texture);
+            return new AtlasSize(w,h);
         }
     }
 
