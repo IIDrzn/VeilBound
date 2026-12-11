@@ -90,7 +90,7 @@ final class VeilFxBloom {
     static boolean prepare(){
         if(!available())return false;
         try {
-            var main=Minecraft.getInstance().getMainRenderTarget();
+            var main=OutputTarget.MAIN_TARGET.getRenderTarget();
             int w=main.width,h=main.height;
             if(w<1||h<1||w>8192||h>8192||!main.useDepth)return false;
             if(emission==null||w!=width||h!=height){
@@ -114,7 +114,7 @@ final class VeilFxBloom {
     @SubscribeEvent public static void opaque(RenderLevelStageEvent.AfterOpaqueFeatures event){
         if(!queued||emission==null)return;
         try {
-            emission.copyDepthFrom(Minecraft.getInstance().getMainRenderTarget());
+            emission.copyDepthFrom(OutputTarget.MAIN_TARGET.getRenderTarget());
             depthReady=true;
         }catch(RuntimeException ex){
             // The draw may already be queued. Keep its isolated target alive until after level.
@@ -126,7 +126,7 @@ final class VeilFxBloom {
         queued=false;
         try {
             if(!available()||!depthReady)return;
-            var main=Minecraft.getInstance().getMainRenderTarget();
+            var main=OutputTarget.MAIN_TARGET.getRenderTarget();
             if(main.width!=width||main.height!=height)return;
             pass(DOWN,emission,null,halfA);
             pass(HORIZONTAL,halfA,null,halfB);
