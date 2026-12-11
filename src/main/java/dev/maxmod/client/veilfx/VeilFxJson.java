@@ -45,6 +45,53 @@ public final class VeilFxJson {
                 integer(root, "duration_ticks"), bool(root, "looping"), decoded);
     }
 
+    /** Canonical resource-format export, round-trippable with the strict decoder. */
+    public static String encode(VeilFxGraph graph){
+        var root=new JsonObject();
+        root.addProperty("id",graph.id());root.addProperty("schema_version",graph.schemaVersion());
+        root.addProperty("duration_ticks",graph.durationTicks());root.addProperty("looping",graph.looping());
+        var nodes=new JsonArray();
+        for(Node n:graph.nodes()){
+            var o=new JsonObject();
+            o.addProperty("id",n.id());if(n.parent()!=null)o.addProperty("parent",n.parent());
+            o.addProperty("renderer",lower(n.renderer()));o.addProperty("attachment",lower(n.attachment()));
+            o.addProperty("orientation",lower(n.orientation()));
+            o.add("width",writeCurve(n.width()));o.add("height",writeCurve(n.height()));o.add("depth",writeCurve(n.depth()));
+            o.add("opacity",writeCurve(n.opacity()));o.add("emissive_multiplier",writeCurve(n.emissiveMultiplier()));
+            o.addProperty("frame_count",n.frameCount());o.addProperty("frames_per_tick",n.framesPerTick());
+            o.addProperty("max_particles",n.maxParticles());
+            var s=n.spatial();var spatial=new JsonObject();
+            spatial.addProperty("x",s.x());spatial.addProperty("y",s.y());spatial.addProperty("z",s.z());
+            spatial.addProperty("yaw",s.yaw());spatial.addProperty("pitch",s.pitch());spatial.addProperty("roll",s.roll());o.add("spatial",spatial);
+            var w=new JsonObject();w.addProperty("start",n.window().start());w.addProperty("end",n.window().end());o.add("window",w);
+            if(n.material()!=null){
+                var m=n.material();var v=new JsonObject();v.addProperty("id",m.id());v.addProperty("blend",lower(m.blend()));
+                v.addProperty("emissivity",m.emissivity());v.addProperty("bloom",m.bloom());v.addProperty("bloom_radius",m.bloomRadius());
+                v.addProperty("depth_test",m.depthTest());v.addProperty("depth_write",m.depthWrite());
+                v.addProperty("parallax",m.parallax());v.addProperty("distortion",m.distortion());o.add("material",v);
+            }
+            if(n.asset()!=null){
+                var a=n.asset();var v=new JsonObject();v.addProperty("texture",a.texture());v.addProperty("shape",lower(a.shape()));
+                v.addProperty("columns",a.columns());v.addProperty("rows",a.rows());v.addProperty("frame_width",a.frameWidth());
+                v.addProperty("frame_height",a.frameHeight());v.addProperty("rgb",a.rgb());o.add("asset",v);
+            }
+            if(n.emitter()!=null){
+                var e=n.emitter();var v=new JsonObject();v.addProperty("rate",e.rate());v.addProperty("burst",e.burst());
+                v.addProperty("lifetime",e.lifetime());v.addProperty("radius",e.radius());v.addProperty("speed",e.speed());
+                v.addProperty("motion",lower(e.motion()));o.add("emitter",v);
+            }
+            nodes.add(o);
+        }
+        root.add("nodes",nodes);
+        return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(root)+"\n";
+    }
+    private static String lower(Enum<?> value){return value.name().toLowerCase(Locale.ROOT);}
+    private static JsonElement writeCurve(Curve curve){
+        var o=new JsonObject();o.addProperty("interpolation",lower(curve.interpolation()));var keys=new JsonArray();
+        for(Key k:curve.keys()){var v=new JsonObject();v.addProperty("time",k.time());v.addProperty("value",k.value());keys.add(v);}
+        o.add("keys",keys);return o;
+    }
+
     /** Bound nesting and reject duplicate fields before constructing the tree. */
     private static JsonElement parse(String json) {
         try (JsonReader reader = new JsonReader(new StringReader(json))) {
