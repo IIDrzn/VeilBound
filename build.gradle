@@ -35,6 +35,11 @@ neoForge {
         client {
             client()
             gameDirectory = project.file('run-26.2')
+            if (providers.gradleProperty('veilfxAbilityBloomPreview').map { it.toBoolean() }.getOrElse(false)) {
+                systemProperty 'veilfx.abilityBloomPreview', 'true'
+                systemProperty 'veilfx.bloomQuality', providers.gradleProperty('veilfxBloomQuality').getOrElse('medium')
+                systemProperty 'veilfx.bloomIntensity', providers.gradleProperty('veilfxBloomIntensity').getOrElse('1')
+            }
             if (providers.gradleProperty('veilfxPreview').map { it.toBoolean() }.getOrElse(false)) {
                 systemProperty 'veilfx.preview', 'true'
                 if (providers.gradleProperty('veilfxBloomPreview').map { it.toBoolean() }.getOrElse(false)) {
