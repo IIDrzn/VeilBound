@@ -383,3 +383,9 @@ Source foundation: 7b64065f96f6e8d1e459d798584a28fde5754342 and 23363493f298e79a
 - [ ] FX-STUDIO-01 — Preview launch in local creative single-player, F9. Select graph/layer, scrub, play, change width/height independently, alpha, bloom, opacity curve mode and export. Check exported JSON at run-26.2/veilfx-studio, close/reopen, small window, dimension change and survival/multiplayer denial. No bundled file mutation or survival bypass.
 - [ ] FX-WIRE-01 — Optional lifecycle channel registered and client handler implemented; needs explicit server producer/test and multiplayer/dedicated server verification before production use. Existing Visual packets unchanged.
 - [ ] FX-FULL-01 — Remaining acceptance gates listed in VEILFX_PROGRESS; no blanket completion claim.
+
+### VeilFX engine rules and path geometry
+- [x] FX-CI-04 — Previous 13b6ac7 checkpoint passed Java 25 CI 48823465741; prior intensity variant passed 48823334490. New path changes require fresh CI.
+- [ ] FX-PATH-01 — Optional path preview: `.\gradlew.bat runClient -PveilfxPreview=true -PveilfxPathPreview=true`. In test world, inspect moving blue tube and fading ribbon from side, end-on and overhead. Tube depth controls length, width/height independently control cross section. Ribbon should join smoothly, taper, not bridge teleport jumps; check reload, resize and level transfer. Add `-PveilfxBloomPreview=true` for separate experimental bloom comparison.
+- [ ] FX-PATH-02 — F9 Studio selects path probe; beam width/height changes and JSON export should work. Static scrub intentionally lacks motion history so ribbon is absent in Studio. No weapon/ability trail promised yet.
+- [ ] FX-RULES-01 — Follow docs/overhaul/VEILFX_ENGINE_RULES.md for future production visual acceptance; existing pending aura/fist/GPU tests remain open. No user action required for repository instruction changes.
