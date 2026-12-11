@@ -209,8 +209,33 @@ public final class WindTechniques {
                 && !Fullbring.sealed(player) && !CurtainVeils.noMagic(player);
     }
 
+    static void transfer(ServerPlayer player) {
+        State old = ACTIVE.get(player);
+        if (old == null || old.level == player.level()) return;
+        if (!player.isAlive() || player.isSpectator() || Fullbring.sealed(player) || CurtainVeils.noMagic(player)) {
+            clear(player);
+            return;
+        }
+        State next = new State(player.level());
+        next.fist = old.fist && Spellbook.equipped(player,Spell.AIR_FIST);
+        next.fistCast = old.fistCast;
+        next.silence = old.silence && player.hasEffect(MaxMod.WIND_SILENCE);
+        next.walk = old.walk && player.hasEffect(MaxMod.AIR_WALKING);
+        next.walkOrigin = player.position();
+        long remaining = old.barrierUntil - old.level.getGameTime();
+        if (remaining > 0) {
+            next.barrierUntil = player.level().getGameTime() + remaining;
+            next.barrierScale = old.barrierScale;
+            next.barrierIntegrity = old.barrierIntegrity;
+            next.shell = old.shell;
+        }
+        ACTIVE.put(player,next);
+        if (next.fist) fists(player,true);
+    }
+
     static void tick(ServerLevel level) {
         for (ServerPlayer caster : level.players()) {
+            transfer(caster);
             State state = ACTIVE.get(caster);
             if (state == null) {
                 if (caster.hasEffect(MaxMod.AIR_WALKING) || caster.hasEffect(MaxMod.WIND_SILENCE)) clear(caster);
