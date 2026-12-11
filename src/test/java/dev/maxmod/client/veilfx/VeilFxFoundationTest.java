@@ -142,6 +142,34 @@ public final class VeilFxFoundationTest {
         invalid(()->new Emitter(65,0,10,1,1,Motion.DRIFT));
         check(VeilFxJson.decode(VeilFxJson.encode(particles)).equals(particles),"emitter graph canonical export roundtrip");
         check(VeilFxJson.decode(VeilFxJson.encode(first)).equals(first),"legacy graph canonical export roundtrip");
+        var tubeAsset=new Asset("maxmod:textures/veilfx/probe_ring.png",Shape.TUBE,4,1,32,32,0xffffff);
+        var ribbonAsset=new Asset("maxmod:textures/veilfx/probe_ring.png",Shape.RIBBON,4,1,32,32,0xffffff);
+        var tubeNode=new Node("tube",null,Renderer.BEAM,Attachment.WORLD,Orientation.FIXED,MAT,ONE,ONE,Curve.constant(4),ONE,ONE,4,.2,0,Spatial.IDENTITY,tubeAsset);
+        var ribbonNode=new Node("trail",null,Renderer.TRAIL,Attachment.WORLD,Orientation.BILLBOARD,MAT,ONE,ONE,ONE,ONE,ONE,4,.2,0,Spatial.IDENTITY,ribbonAsset);
+        invalid(()->new Node("invalid",null,Renderer.TRAIL,Attachment.MAIN_HAND,Orientation.BILLBOARD,MAT,ONE,ONE,ONE,ONE,ONE,4,.2,0,Spatial.IDENTITY,ribbonAsset));
+        var pathGraph=new VeilFxGraph("maxmod:test_path",1,100,true,List.of(tubeNode,ribbonNode));
+        check(VeilFxJson.decode(VeilFxJson.encode(pathGraph)).equals(pathGraph),"path graph roundtrip");
+        var origin=VeilFxTransforms.V.ZERO;
+        var tube=VeilFxPathGeometry.tube(VeilFxTransforms.Pose.at(origin),1,2,4);
+        check(tube.size()==96&&tube.getLast().d().position().z()==4,"tube topology and length");
+        var pathRuntime=new VeilFxRuntime();pathRuntime.publish(List.of(pathGraph));pathRuntime.resetWorld(WORLD);
+        UUID pathId=UUID.randomUUID();
+        check(pathRuntime.start(new VeilFxRuntime.Start(pathId,pathGraph.id(),WORLD,null,null,new VeilFxRuntime.Position(0,0,0),1,0),0),"trail start");
+        for(int i=1;i<=80;i++){
+            pathRuntime.update(new VeilFxRuntime.Update(pathId,WORLD,new VeilFxRuntime.Position(i,0,0),i));
+            pathRuntime.tick(i);
+        }
+        var trailFrame=pathRuntime.snapshot(80,.5).getFirst();
+        check(trailFrame.history().size()==64,"trail history cap");
+        var trail=VeilFxPathGeometry.history(trailFrame,origin);
+        var ribbon=VeilFxPathGeometry.ribbon(trail,new VeilFxTransforms.V(40,0,0),1);
+        check(!ribbon.isEmpty()&&ribbon.size()<=64,"ribbon bound and axial camera");
+        check(ribbon.getFirst().a().alpha()==0&&ribbon.getLast().c().alpha()==1,"ribbon age fade");
+        check(pathRuntime.update(new VeilFxRuntime.Update(pathId,WORLD,new VeilFxRuntime.Position(1000,0,0),81)),"teleport update");
+        pathRuntime.tick(81);
+        var afterJump=pathRuntime.snapshot(81,0).getFirst();
+        check(afterJump.history().size()==1&&afterJump.position().x()==1000,"teleport does not bridge history");
+        check(pathRuntime.stop(new VeilFxRuntime.Stop(pathId,WORLD))&&pathRuntime.snapshot(82,0).isEmpty(),"trail removal");
         System.out.println("VeilFX foundation checks passed");
     }
 }
