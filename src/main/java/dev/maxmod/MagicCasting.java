@@ -1376,6 +1376,8 @@ final class MagicCasting {
         ExplosiveTouch.transfer(player);
         KiMagic.transfer(player);
         BankaiRelics.transfer(player);
+        HeianSupreme.transfer(player);
+        HollowRebirth.transfer(player);
         Spellbook.sync(player);
     }
 
