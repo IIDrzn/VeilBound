@@ -51,3 +51,14 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// Standalone VeilFX foundation checks; does not launch Minecraft.
+tasks.register('veilFxTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the VeilFX graph, JSON and lifecycle regression checks.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.maxmod.client.veilfx.VeilFxFoundationTest'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
