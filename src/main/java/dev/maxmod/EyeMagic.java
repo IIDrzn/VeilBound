@@ -290,7 +290,36 @@ final class EyeMagic {
         if(event.getEntity() instanceof ServerPlayer player){cancelEncounter(player,true);clear(player);LAST_PROGRESS_TICK.remove(player);}
     }
     static void dimensionChanged(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event){
-        if(event.getEntity() instanceof ServerPlayer player){cancelEncounter(player,true);clear(player);}
+        if(event.getEntity() instanceof ServerPlayer player){
+            cancelEncounter(player,true);
+            transfer(player);
+        }
+    }
+
+    static void transfer(ServerPlayer player) {
+        State state = STATES.get(player);
+        if (state == null || state.level == player.level()) return;
+        long before = state.level.getGameTime(), now = player.level().getGameTime();
+        long remaining = state.form - before;
+        // Collision phasing and its safe-position anchor are world-local.
+        endPhase(player,state);
+        if (state.form == 0 || remaining <= 0 || !player.isAlive() || player.isSpectator()
+                || Fullbring.sealed(player) || CurtainVeils.noMagic(player)
+                || (state.stage == 5 && (player.level().dimension() == SpacePlanets.LEVEL
+                    || state.level.dimension() == SpacePlanets.LEVEL || GravityShrine.restricted(player)))) {
+            clear(player);
+            return;
+        }
+        state.level = player.level();
+        state.form = now + remaining;
+        state.strike = state.strike == 0 ? 0 : now + Math.max(0,state.strike-before);
+        state.slamAt = 0;
+        state.pendingSlam = false;
+        state.slamDirection = null;
+        state.lastSafe = null;
+        guardianStatus(player,0);
+        PacketDistributor.sendToPlayer(player,new MagicNetwork.PhaseStatus(false,state.stage>=2));
+        sync(player);
     }
 
     private static State state(ServerPlayer player) {
