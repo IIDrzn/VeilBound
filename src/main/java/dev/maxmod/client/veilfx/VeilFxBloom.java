@@ -30,10 +30,11 @@ import org.slf4j.Logger;
  * The preview flag is intentionally separate from normal VeilFX material preview.
  */
 @EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
-final class VeilFxBloom {
+public final class VeilFxBloom {
     private static final Logger LOGGER=LogUtils.getLogger();
     private static final GpuFormat HDR=GpuFormat.RGBA16_FLOAT;
     private static final boolean REQUESTED=Boolean.getBoolean("veilfx.bloomPreview");
+    private static final boolean LEGACY=Boolean.getBoolean("veilfx.abilityBloomPreview");
     private static final double INTENSITY=intensity();
     private static final String QUALITY=System.getProperty("veilfx.bloomQuality","medium").toLowerCase(java.util.Locale.ROOT);
     private static final RenderPipeline DOWN=filter("downsample","VEILFX_DOWNSAMPLE");
@@ -52,7 +53,10 @@ final class VeilFxBloom {
     });
     private VeilFxBloom(){}
 
-    static boolean requested(){return REQUESTED&&VeilFxClient.previewEnabled()&&!QUALITY.equals("off")&&INTENSITY>0;}
+    static boolean requested(){return (LEGACY||REQUESTED&&VeilFxClient.previewEnabled())&&!QUALITY.equals("off")&&INTENSITY>0;}
+    public static boolean legacyRequested(){return LEGACY&&requested();}
+    public static boolean prepareLegacy(){return legacyRequested()&&prepare();}
+    public static OutputTarget emissionTarget(){return OUTPUT;}
     private static double intensity(){
         try {double v=Double.parseDouble(System.getProperty("veilfx.bloomIntensity","1"));return Double.isFinite(v)?Math.clamp(v,0,2):1;}
         catch(NumberFormatException ex){return 1;}
@@ -89,6 +93,7 @@ final class VeilFxBloom {
     /** Called during geometry submission, before the opaque-depth stage. */
     static boolean prepare(){
         if(!available())return false;
+        if(queued)return emission!=null;
         try {
             var main=OutputTarget.MAIN_TARGET.getRenderTarget();
             int w=main.width,h=main.height;
