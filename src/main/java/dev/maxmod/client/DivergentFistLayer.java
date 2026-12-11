@@ -219,8 +219,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
         handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain, player.ageInTicks, charge);
         boolean cursed = MagicClient.heian(player.id)>.35f||AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
-        fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind);
-        fist(stack, collector, model.leftArm, player.ageInTicks + 3, false, cursed, flame, wind);
+        fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind,true);
+        fist(stack, collector, model.leftArm, player.ageInTicks + 3, false, cursed, flame, wind,true);
     }
 
     public static void firstPerson(PoseStack stack, SubmitNodeCollector collector, ModelPart arm) {
@@ -254,7 +254,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (jet != null && !wind) windLimb(stack, collector, arm, time, jet.storm(), false);
         if (!flame && !wind) return;
         fist(stack, collector, arm, time,
-                arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind);
+                arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind,false);
     }
 
     /** Flat magical stain ribbons hug animated parts rather than floating around a hitbox. */
@@ -453,7 +453,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     }
 
     private static void fist(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
-                             float tick, boolean right, boolean cursed, boolean flame, boolean wind) {
+                             float tick, boolean right, boolean cursed, boolean flame, boolean wind,boolean worldPass) {
         stack.pushPose();
         arm.translateAndRotate(stack);
         if (flame) {
@@ -465,7 +465,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             stack.pushPose();
             stack.translate((cube.minX + cube.maxX) / 32d, cube.maxY / 16d - .14,
                     (cube.minZ + cube.maxZ) / 32d);
-            submitFist(stack,collector,tick,cursed,width,depth,slim);
+            submitFist(stack,collector,tick,cursed,width,depth,slim,worldPass);
             stack.popPose();
         }
         if (wind) {
@@ -476,19 +476,25 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         stack.popPose();
     }
 
-    private static void submitFist(PoseStack stack,SubmitNodeCollector collector,float tick,boolean cursed,double width,double depth,boolean slim){
+    private static void submitFist(PoseStack stack,SubmitNodeCollector collector,float tick,boolean cursed,double width,double depth,boolean slim,boolean worldPass){
         SpellGeometry.submit(collector,stack,PortalMaterials.FIST,(pose,out)->{
             int tint=cursed?0xcf2047:0x4aeaff;
             wrap(pose,out,tick,0xff000000|tint,width,depth,slim);
             shed(pose,out,tick,tint,width,depth,slim);
         });
+        if(worldPass&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+            SpellGeometry.submitEmission(collector,stack,PortalMaterials.fistEmission(),(pose,out)->{
+                int tint=cursed?0xcf2047:0x4aeaff;
+                wrap(pose,out,tick,0xff000000|tint,width,depth,slim);
+                shed(pose,out,tick,tint,width,depth,slim);
+            });
     }
     static void heianWrist(PoseStack stack,SubmitNodeCollector collector,Vec3 elbow,Vec3 hand,float tick,boolean slim){
         Vec3 d=hand.subtract(elbow).normalize();if(d.lengthSqr()<.001)return;
         Vec3 at=hand.subtract(d.scale(.14));
         stack.pushPose();stack.translate(at.x,at.y,at.z);
         stack.mulPose(new org.joml.Quaternionf().rotationTo(0,1,0,(float)d.x,(float)d.y,(float)d.z));
-        submitFist(stack,collector,tick,true,(slim?4.8:5.8)/32d,5.7/32d,slim);
+        submitFist(stack,collector,tick,true,(slim?4.8:5.8)/32d,5.7/32d,slim,true);
         stack.popPose();
     }
     private static void windLimb(PoseStack stack, SubmitNodeCollector collector, ModelPart limb,
