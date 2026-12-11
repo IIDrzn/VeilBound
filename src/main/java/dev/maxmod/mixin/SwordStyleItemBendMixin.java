@@ -3,7 +3,6 @@ package dev.maxmod.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.maxmod.client.CombatJointBends;
-import dev.maxmod.client.FullbringManifestLayer;
 import dev.maxmod.client.PalCombatBridge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -25,8 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class SwordStyleItemBendMixin {
     @Inject(method="submitArmWithItem",at=@At("HEAD"),cancellable=true)
     private void veilbound$hideGold(ArmedEntityRenderState state,ItemStackRenderState item,ItemStack held,HumanoidArm arm,PoseStack stack,SubmitNodeCollector collector,int light,CallbackInfo ci){
-        if (state instanceof AvatarRenderState avatar && (dev.maxmod.client.BankaiRelicLayer.hideRaikobenItem(avatar.id, held)
-                || !avatar.isInvisible && arm == avatar.mainArm && FullbringManifestLayer.replacesHeldItem(avatar.id, held)))
+        if (state instanceof AvatarRenderState avatar && dev.maxmod.client.BankaiRelicLayer.hideRaikobenItem(avatar.id, held))
             ci.cancel();
     }
     @Inject(method="submitArmWithItem",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionfc;)V",ordinal=0),require=0)

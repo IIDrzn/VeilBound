@@ -513,7 +513,8 @@ public enum Spell {
     public boolean retired() {
         return this == LEGACY_REMOVED_TECHNIQUE || this == NEGACION || this == KI_BARRIER
                 || this == ENLIGHTENMENT || this == SHRINE_MANIFESTATION
-                || this == BLACK_FLASH || this == RESURRECCION || this == DIVINE_KNOWLEDGE || this == CURSED_INCANTATION;
+                || this == BLACK_FLASH || this == RESURRECCION || this == DIVINE_KNOWLEDGE || this == CURSED_INCANTATION
+                || this == SPIRITUAL_BLADE || this == ENERGY_INFUSION;
     }
 
     public boolean movementDash() {
@@ -529,7 +530,7 @@ public enum Spell {
     /** Mutually exclusive native-melee coatings; Explosive Touch only in armed alternate mode. */
     public boolean meleeCoating() {
         return switch (this) {
-            case ENERGY_INFUSION, DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, HARDENED_BLOOD, INCREASE_GRAVITY,
+            case DIVERGENT_FIST, CLEAVE, AIR_FIST, LIGHTNING_FIST, HARDENED_BLOOD, INCREASE_GRAVITY,
                  REVERSE_GRAVITY, ULTIMATE_PLANETARY_BALL, EXPLOSIVE_TOUCH -> true;
             default -> false;
         };

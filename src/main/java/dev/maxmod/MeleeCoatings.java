@@ -12,7 +12,6 @@ final class MeleeCoatings {
 
     static void select(ServerPlayer player, Spell next) {
         if (!next.meleeCoating()) throw new IllegalArgumentException("Not a melee coating: " + next.id);
-        if(next!=Spell.ENERGY_INFUSION)FullbringManifest.dismissInfusion(player);
         if (next != Spell.HARDENED_BLOOD) BloodResonance.dismiss(player);
         if (next != Spell.DIVERGENT_FIST) ExpansionMagic.dismissDivergence(player);
         if (next != Spell.CLEAVE) CursedMagic.dismissCleave(player);

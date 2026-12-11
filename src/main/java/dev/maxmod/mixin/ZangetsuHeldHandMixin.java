@@ -2,7 +2,6 @@ package dev.maxmod.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.maxmod.client.FullbringManifestLayer;
 import dev.maxmod.client.ZangetsuWrapLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -28,9 +27,7 @@ abstract class ZangetsuHeldHandMixin {
             at=@At("HEAD"),argsOnly=true,ordinal=0)
     private ItemStack veilBound$hideManifestedFirstPerson(ItemStack item, AbstractClientPlayer player,
                                                          float partial, float pitch, InteractionHand hand) {
-        boolean fullbring = hand == InteractionHand.MAIN_HAND && !player.isInvisible() && !player.isUsingItem()
-                && FullbringManifestLayer.replacesHeldItem(player.getId(), item);
-        return fullbring || dev.maxmod.client.BankaiRelicLayer.hideBankaiItem(player.getId(), item) ? ItemStack.EMPTY : item;
+        return dev.maxmod.client.BankaiRelicLayer.hideBankaiItem(player.getId(), item) ? ItemStack.EMPTY : item;
     }
 
     @Inject(method = "renderItem", at = @At("HEAD"),cancellable=true)

@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "maxmod:item/fullbring_sword_grip",
+    "model": {
+      "type": "maxmod:fullbring_sword"
+    }
+  }
+}

@@ -6,55 +6,110 @@ import net.minecraft.world.phys.Vec3;
 final class FullbringBadgeVisuals {
     private static final int INK = 0x110b12;
     private static final int BLACK_BEVEL = 0x39313c;
-    private static final int GUARD_EDGE = 0x542330;
+    private static final int GUARD_CRIMSON = 0xb31027;
     private static final int SCARLET = 0xff2848;
     private static final int EDGE_LIGHT = 0xff677a;
 
     private FullbringBadgeVisuals() {}
 
-    static void guard(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, Vec3 side, Vec3 up,
-                      float age, float scale) {
+    static void guard(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, float age, float scale, boolean haze) {
+        Vec3 worldUp = new Vec3(0, 1, 0);
+        Vec3 side = worldUp.cross(forward).normalize();
+        if (side.lengthSqr() < .001) side = new Vec3(1, 0, 0);
+        Vec3 up = forward.cross(side).normalize();
         double size = Math.clamp(Math.abs(scale), .2, 6);
-        double radius = size * (scale < 0 ? .35 : .80);
-        double rise = Math.clamp((age + .75) / 3, 0, 1);
-        radius *= .61 + .39 * rise;
-        Vec3 depth = forward.scale(radius * .039);
-        int black = color(INK, 1), edge = color(BLACK_BEVEL, 1);
-        // The centre apertures remain open. Only the dark annulus and drawn-out hooks write depth.
-        for (int i = 0; i < 28; i++) {
-            double a = i * Math.TAU / 28, b = (i + 1) * Math.TAU / 28;
-            double r0 = .58 + .022 * Math.sin(a * 4) + .010 * Math.sin(a * 9);
-            double r1 = .58 + .022 * Math.sin(b * 4) + .010 * Math.sin(b * 9);
-            Axes from = axes(side, up, a), to = axes(side, up, b);
-            plate(out, point(center, from, radius, .46, 0), point(center, from, radius, r0, 0),
-                    point(center, to, radius, r1, 0), point(center, to, radius, .46, 0), depth, black, edge);
+        double rise = Math.clamp((age + .8) / 4, 0, 1);
+        double radius = size * (scale < 0 ? .32 : 1.06) * (.42 + .58 * rise);
+        double angle = age * .23;
+        Vec3 depth = forward.scale(radius * .032);
+        Vec3 lift = (scale < 0 ? up : worldUp.add(forward.scale(.12))).normalize();
+        double pulse = .83 + .17 * Math.sin(age * .52);
+        if (haze) {
+            guardCore(out, center, side, up, radius, angle, rise * pulse, scale < 0);
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 face = center.add(depth.scale(sign * 1.18));
+                Vec3 wide = side.scale(radius * .095), tall = up.scale(radius * .095);
+                quad(out, face.subtract(wide), face.add(tall), face.add(wide), face.subtract(tall),
+                        color(EDGE_LIGHT, .9 * rise * pulse), color(SCARLET, .78 * rise * pulse));
+            }
         }
         for (int arm = 0; arm < 4; arm++) {
-            double angle = arm * Math.PI / 2 + Math.PI / 4 + (1 - rise) * .22;
-            Vec3[] last = guardSection(center, side, up, radius, angle, 0, arm);
-            for (int segment = 1; segment <= 8; segment++) {
-                double t = segment / 8.0;
-                Vec3[] next = guardSection(center, side, up, radius, angle, t, arm);
-                plate(out, last[0], last[1], next[1], next[0], depth, black, edge);
-                if (t > .30) {
-                    for (int sign : new int[]{-1, 1}) {
-                        Vec3 surface = depth.scale(sign * 1.018);
-                        lineLip(out, last[1], next[1], last[0], next[0], surface,
-                                color(GUARD_EDGE, 1), color(INK, 1), .17);
-                    }
-                }
-                last = next;
-            }
+            double direction = angle + arm * Math.PI / 2;
+            Axes axes = axes(side, up, direction);
+            Vec3 rest = center.add(axes.radial().scale(radius * .78));
+            Vec3 point = center.add(axes.radial().scale(radius * 1.13));
+            guardRail(out, center, rest, axes.tangent(), axes.tangent(), radius * .069, radius * .044, depth, haze, pulse);
+            guardRail(out, rest, point, axes.tangent(), axes.tangent(), radius * .044, radius * .002, depth, haze, pulse);
+            guardArc(out, center, side, up, lift, direction, radius, depth, age, arm, haze, pulse);
         }
     }
 
-    private static Vec3[] guardSection(Vec3 center, Vec3 side, Vec3 up, double radius, double angle, double t, int arm) {
-        double turn = .86 * t * t - .06 * t;
-        double reach = .52 + .56 * Math.sin(t * 2.15) + .020 * Math.sin(t * 30 + arm) * t;
-        double half = .137 * (1 - t) * (.82 + .18 * Math.sin(t * 23 + arm));
-        Axes axes = axes(side, up, angle + turn);
-        return new Vec3[]{point(center, axes, radius, reach - half, -half * .66),
-                point(center, axes, radius, reach + half, half * .66)};
+    private static void guardCore(SpellSurfaces.Writer out, Vec3 center, Vec3 side, Vec3 up, double radius,
+                                  double spin, double pulse, boolean firstPerson) {
+        int bright = color(SCARLET, pulse * (firstPerson ? .48 : .75));
+        int red = color(GUARD_CRIMSON, pulse * (firstPerson ? .17 : .33));
+        int clear = color(GUARD_CRIMSON, 0);
+        for (int i = 0; i < 20; i++) {
+            double a = spin + i * Math.TAU / 20, b = a + Math.TAU / 20;
+            Axes from = axes(side, up, a), to = axes(side, up, b);
+            Vec3 aInner = point(center, from, radius, .12, 0), bInner = point(center, to, radius, .12, 0);
+            Vec3 aMid = point(center, from, radius, .28, 0), bMid = point(center, to, radius, .28, 0);
+            double outer = firstPerson ? .58 : .92;
+            quad(out, center, center, bInner, aInner, bright, bright);
+            quad(out, aInner, bInner, bMid, aMid, bright, red);
+            quad(out, aMid, bMid, point(center, to, radius, outer, 0), point(center, from, radius, outer, 0), red, clear);
+        }
+    }
+
+    private static void guardArc(SpellSurfaces.Writer out, Vec3 center, Vec3 side, Vec3 up, Vec3 lift,
+                                 double angle, double radius, Vec3 depth, float age, int arm, boolean haze, double pulse) {
+        Axes last = axes(side, up, angle);
+        Vec3 previous = point(center, last, radius, .97, 0);
+        double previousWidth = radius * .013;
+        for (int i = 1; i <= 12; i++) {
+            double t = i / 12.0;
+            Axes axes = axes(side, up, angle + t * Math.PI / 2);
+            double reach = .97 - .12 * Math.sin(Math.PI * t) + .018 * Math.sin(28 * t + arm) * Math.sin(t * Math.PI);
+            Vec3 next = point(center, axes, radius, reach, 0);
+            double width = radius * (.013 + .038 * Math.sin(Math.PI * t));
+            guardRail(out, previous, next, last.radial(), axes.radial(), previousWidth, width, depth, haze, pulse);
+            if (i == 2 || i == 6 || i == 9) {
+                double cycle = (age * .068 + arm * .42 + i * .13) % 1;
+                double liftAmount = Math.sin(cycle * Math.PI);
+                double height = radius * liftAmount * liftAmount * (i == 6 ? .74 : .48);
+                Vec3 root = next.subtract(lift.scale(radius * .018));
+                Vec3 elbow = root.add(lift.scale(height * .56)).add(axes.tangent().scale(height * .16));
+                Vec3 tip = root.add(lift.scale(height)).subtract(axes.tangent().scale(height * .16));
+                Vec3 edge = axes.tangent().scale(radius * (.018 + .057 * liftAmount));
+                Vec3 axis = axes.tangent().cross(lift).normalize().scale(radius * .031);
+                if (haze) {
+                    quad(out, root.subtract(edge), root.add(edge), tip.add(edge), tip.subtract(edge),
+                            color(GUARD_CRIMSON, pulse * .49 * liftAmount), color(GUARD_CRIMSON, 0));
+                } else if (height > radius * .04) {
+                    plate(out, root.subtract(edge), root.add(edge), tip, elbow, axis, color(INK, 1), color(BLACK_BEVEL, 1));
+                }
+            }
+            previous = next;
+            previousWidth = width;
+            last = axes;
+        }
+    }
+
+    private static void guardRail(SpellSurfaces.Writer out, Vec3 start, Vec3 end, Vec3 across0, Vec3 across1,
+                                  double width0, double width1, Vec3 depth, boolean haze, double pulse) {
+        Vec3 a = across0.scale(width0), b = across1.scale(width1);
+        if (!haze) {
+            plate(out, start.subtract(a), start.add(a), end.add(b), end.subtract(b), depth,
+                    color(INK, 1), color(BLACK_BEVEL, 1));
+            return;
+        }
+        for (int sign : new int[]{-1, 1}) {
+            Vec3 front = depth.scale(sign * 1.06);
+            Vec3 innerA = start.add(a.scale(sign)).add(front), innerB = end.add(b.scale(sign)).add(front);
+            Vec3 outerA = innerA.add(across0.scale(sign * depth.length() * 2.4));
+            Vec3 outerB = innerB.add(across1.scale(sign * depth.length() * 2.4));
+            quad(out, innerA, innerB, outerB, outerA, color(GUARD_CRIMSON, pulse * .88), color(SCARLET, 0));
+        }
     }
 
     static void projectile(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, Vec3 side, Vec3 up,
@@ -163,11 +218,6 @@ final class FullbringBadgeVisuals {
             Vec3 width = axes.radial().scale(radius * .105);
             quad(out, from, middle.add(width), tip, middle.subtract(width), color(SCARLET, alpha), color(INK, 0));
         }
-    }
-
-    private static void lineLip(SpellSurfaces.Writer out, Vec3 a, Vec3 b, Vec3 c, Vec3 d, Vec3 face,
-                                int edge, int center, double width) {
-        quad(out, a.add(face), b.add(face), b.lerp(d, width).add(face), a.lerp(c, width).add(face), edge, center);
     }
 
     static void impact(SpellSurfaces.Writer out, Vec3 center, Vec3 forward, Vec3 side, Vec3 up,

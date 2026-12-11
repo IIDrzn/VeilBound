@@ -225,8 +225,6 @@ final class MagicCasting {
         if (spell == Spell.BRINGER_LIGHT && Fullbring.recastStep(player)) return;
         if (spell == Spell.FULLBRING_MANTLE && Fullbring.endMantle(player)) return;
         if(spell==Spell.FULLBRING_CLAD&&FullbringManifest.endClad(player))return;
-        if(spell==Spell.SPIRITUAL_BLADE&&FullbringManifest.dismissBlade(player))return;
-        if(spell==Spell.ENERGY_INFUSION&&FullbringManifest.dismissInfusion(player))return;
         if (spell == Spell.INSTANT_TRANSMISSION && ExpansionMagic.markingTransmission(player)) {
             ExpansionMagic.cast(player, spell);
             return;
@@ -647,8 +645,6 @@ final class MagicCasting {
                 AscendedMagic.end(player);QuincyMagic.endForm(player);BloodMagic.end(player);HollowMagic.end(player);SaiyanMagic.end(player);Fullbring.endMantle(player);
                 if(!FullbringManifest.beginClad(player))return;
             }
-            case SPIRITUAL_BLADE -> {if(!FullbringManifest.draw(player))return;}
-            case ENERGY_INFUSION -> {if(!FullbringManifest.infuse(player))return;}
             case FULLBRING_GETSUGA -> {
                 if(!Fullbring.active(player))return;
                 session.pending=spell;session.startedAt=now;session.releaseAt=now+BindingVow.charge(player,16);

@@ -1081,10 +1081,16 @@ public final class SpellVisuals {
                 float size = wearer.getScale();
                 Vec3 aim = wearer.getViewVector(partial);
                 Vec3 right = Vec3.directionFromRotation(0, wearer.getViewYRot(partial)).cross(Y);
-                Vec3 eyeUp = firstPerson ? right.cross(aim).normalize() : Y;
-                Vec3 at = wearer.getEyePosition(partial).add(right.scale(handedness * (firstPerson ? .56 : .26) * size))
-                        .add(aim.scale((firstPerson ? 1.18 : .77) * size)).subtract(eyeUp.scale((firstPerson ? .46 : .43) * size));
-                Vec3 facing = aim.subtract(right.scale(handedness * (firstPerson ? .29 : .15))).normalize();
+                Vec3 eyeUp = right.cross(aim).normalize();
+                Vec3 handSide = firstPerson ? right : Vec3.directionFromRotation(0,
+                        Mth.rotLerp(partial, wearer.yBodyRotO, wearer.yBodyRot)).cross(Y);
+                float raised = MagicClient.guardBlend(wearer.getId(), partial);
+                double handHeight = wearer.getMainHandItem().isEmpty() ? .33 : .49;
+                Vec3 at = wearer.getEyePosition(partial).add(handSide.scale(handedness * (firstPerson ? .59 : .26) * size))
+                        .add(aim.scale((firstPerson ? 1.20 : .50 + .27 * raised) * size))
+                        .subtract((firstPerson ? eyeUp : Y).scale((firstPerson ? .53 : handHeight + .16 * (1 - raised)) * size));
+                Vec3 facing = aim.add(eyeUp.scale(firstPerson ? .32 : .76))
+                        .subtract(right.scale(handedness * (firstPerson ? .22 : .14))).normalize();
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(facing), visual.source(), firstPerson ? -size : size);
             }
             if(visual.effect()==MagicNetwork.Effect.FULLBRING_BLADE_PROJECTILE||visual.effect()==MagicNetwork.Effect.FULLBRING_GOLD||visual.effect()==MagicNetwork.Effect.FULLBRING_CROSS_FLIGHT){
@@ -1177,6 +1183,8 @@ public final class SpellVisuals {
             if (WindSurfaces.water(effect.effect()) || effect.effect().effect() == MagicNetwork.Effect.STEAM
                     || effect.effect().effect() == MagicNetwork.Effect.WATER_CAGE) continue;
             byMaterial.computeIfAbsent(SpellSurfaces.forEffect(effect.effect()), key -> new ArrayList<>()).add(effect);
+            if (effect.effect().effect() == MagicNetwork.Effect.FULLBRING_GUARD)
+                byMaterial.computeIfAbsent(SpellSurfaces.FULLBRING_INK, key -> new ArrayList<>()).add(effect);
         }
         for (var entry : byMaterial.entrySet()) {
             var material = entry.getKey() == SpellSurfaces.BLOOD && !dev.maxmod.BloodVitality.layeredMaterial()
@@ -1187,6 +1195,13 @@ public final class SpellVisuals {
                     float sinceUpdate = frame.tick() - effect.updatedAt() + frame.partial();
                     var writer = new SpellSurfaces.Writer(pose, vertices,
                             entry.getKey() == SpellSurfaces.STONE ? 0 : (elapsed % 240) * .023f);
+                    if (entry.getKey() == SpellSurfaces.FULLBRING_INK
+                            && effect.effect().effect() == MagicNetwork.Effect.FULLBRING_GUARD) {
+                        var guard = effect.effect();
+                        FullbringBadgeVisuals.guard(writer, guard.start().subtract(frame.camera()),
+                                guard.end().subtract(guard.start()).normalize(), elapsed, guard.source() >= 0 ? guard.scale() : 1, true);
+                        continue;
+                    }
                     draw(pose, writer, effect.effect(), frame.camera(), elapsed,
                             opacity(effect, sinceUpdate), frame.tick() % 24000);
                 }
@@ -1899,8 +1914,8 @@ public final class SpellVisuals {
             case CROSS_FANG -> crossFang(pose, out, start, end, forward, side, up, time, fade);
             case FULLBRING_BLADE_PROJECTILE -> FullbringBadgeVisuals.projectile(out, start, forward, side, up,
                     time, Math.clamp(Math.round(visual.scale()), 2, 6), visual.source());
-            case FULLBRING_GUARD -> FullbringBadgeVisuals.guard(out, start, forward, side, up, time,
-                    visual.source() >= 0 ? visual.scale() : 1);
+            case FULLBRING_GUARD -> FullbringBadgeVisuals.guard(out, start, forward, time,
+                    visual.source() >= 0 ? visual.scale() : 1, false);
             case FULLBRING_CROSS_FLIGHT -> FullbringCrossVisual.flight(out, start, forward, side, up, time, fade);
             case FULLBRING_CROSS_CHARGE -> {
                 if (visual.scale() > 0) FullbringCrossVisual.charge(out, start, forward, side, up, time, visual.scale(), fade);

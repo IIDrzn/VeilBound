@@ -110,6 +110,27 @@ final class BindingVow {
         p.sendSystemMessage(Component.literal("Binding Vow accepted: "+k.label),true);
     }
     private static void clearOffers(ServerPlayer p){var tag=data(p);tag.remove(OFFERS);tag.remove(NONCE);save(p,tag);}
+    static void retireFullbringSwordVows(ServerPlayer player) {
+        var current = favored(player);
+        var kind = kind(player);
+        if (kind != null && kind.targeted && retiredFullbringSword(current)) {
+            var tag = data(player);
+            tag.remove(SPELL_KEY);
+            tag.remove(KIND_KEY);
+            save(player, tag);
+        }
+        int[] pending = offers(player);
+        for (int slot = 1; slot < pending.length; slot += 2) {
+            if (!retiredFullbringSword(Spell.byIndex(pending[slot]))) continue;
+            clearOffers(player);
+            break;
+        }
+    }
+
+    private static boolean retiredFullbringSword(Spell spell) {
+        return spell == Spell.SPIRITUAL_BLADE || spell == Spell.ENERGY_INFUSION;
+    }
+
     static boolean cleanse(ServerPlayer p){
         if(!eligible(p)||!active(p))return false;
         var tag=data(p);tag.remove(SPELL_KEY);tag.remove(KIND_KEY);save(p,tag);

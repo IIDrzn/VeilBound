@@ -280,3 +280,12 @@ Source correction only; local build and rendered verification not performed.
 - [ ] FB-26 Hold Cross Fang facing a dummy. Check the braced-hand charge and the black X with a scarlet halo. Cancel the cast, then land a point-blank hit and check that the full X briefly appears before it breaks apart.
 - [ ] FB-27 Enter Clad-Type, turn and sprint. Check the cloth wraps and torn drape before drawing Spiritual Blade. In Complete Fullbring, activate Energy Infusion and check the moving scarlet blade edge and landed-hit effect.
 - [ ] FB-28 Try Golden Getsuga from Complete Fullbring and check its golden charge, thick crescent, and impact. Use Bringer Kick and compare its contact cue to Bringer Light's ground and aerial wakes.
+
+### Fullbring held sword and guard (0.75.33)
+
+- [ ] FB-29 Load a save with Spiritual Blade or Energy Infusion in a preset or stored loadout. Confirm the old bindings clear and both techniques disappear from the Matrix. Check that a new character can qualify for the completion trial with M3 Clad-Type and Bringer Kick.
+- [ ] FB-30 During both Fullbring forms, equip a wooden sword, then a different sword, and swing in first and third person. Check that the shadow blade follows native swings and the active sword style. Try both hand settings, put the sword in the off hand, and switch to an empty hand or a non-sword. Confirm the original sword remains in the inventory and its original look returns on form exit.
+- [ ] FB-31 View Clad-Type from behind, above and in front on a classic and slim skin. Swing, crouch, and sprint. Check the shoulders stay covered and the pale trim stays inside the front V at rest.
+- [ ] FB-32 Hold Badge Guard and turn while watching the black cross spin, with curved perimeter rails and red energy. Check that the first-person reticle stays clear and the effect disappears when released.
+
+FB-21 and the blade-toggle and infusion portions of FB-27 are superseded by FB-29–FB-31.

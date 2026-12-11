@@ -1,7 +1,6 @@
 package dev.maxmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import dev.maxmod.MaxMod;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -12,15 +11,14 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /** Independent new spiritual clothing and virtual weapon layer. */
 @EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
@@ -30,25 +28,13 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
     private static final int INK = 0xff0b070d;
     private static final int BINDING = 0xffd5c8ae;
     private static final int CLOTH_SIDES = 32;
-    private static final int BLADE_SLICES = 32;
     private static final net.minecraft.util.RandomSource PART_CUBE = net.minecraft.util.RandomSource.create(0);
     private FullbringManifestLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
-    static void update(int id,long now,int bits){if((bits&3)==0)ACTIVE.remove(id);else ACTIVE.compute(id,(k,old)->new Appearance(bits,old==null||old.until<=now||(old.bits&1)!=(bits&1)?now:old.began,now+14));}
+    static void update(int id,long now,int bits){if((bits&1)==0)ACTIVE.remove(id);else ACTIVE.compute(id,(k,old)->new Appearance(bits,old==null||old.until<=now||(old.bits&1)!=(bits&1)?now:old.began,now+14));}
     static void clear(){ACTIVE.clear();}
     private static Appearance appearance(int id){var game=Minecraft.getInstance();if(game.level==null)return null;long now=game.level.getGameTime();ACTIVE.values().removeIf(a->a.until<=now);return ACTIVE.get(id);}
     @SubscribeEvent public static void register(EntityRenderersEvent.AddLayers event){for(var skin:event.getSkins()){var renderer=event.getPlayerRenderer(skin);if(renderer!=null)renderer.addLayer(new FullbringManifestLayer(renderer));}}
-    public static boolean bladeActive(int id){Appearance a=appearance(id);return a!=null&&(a.bits&2)!=0;}
-    public static boolean replacesHeldItem(int id, ItemStack item) {
-        if (!(item.is(ItemTags.SWORDS) || BuiltInRegistries.ITEM.getKey(item.getItem()).equals(MaxMod.id("lost_badge"))))
-            return false;
-        Appearance appearance = appearance(id);
-        if (appearance == null || (appearance.bits & 2) == 0) return false;
-        return bladeGrowth(appearance, Minecraft.getInstance().level.getGameTime() - appearance.began) > .01f;
-    }
-
-    private static float bladeGrowth(Appearance appearance, float age) {
-        return (appearance.bits & 1) == 0 ? 1 : phase(age, 11, 11);
-    }
+    public static boolean cladActive(int id) { return appearance(id) != null; }
     private static float phase(float age,float start,float duration){
         float t = Math.clamp((age - start) / duration, 0, 1);
         return t * t * (3 - 2 * t);
@@ -62,19 +48,18 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
             shroud(stack,collector,main,phase(age,0,10),t,1);
             shroud(stack,collector,model.body,phase(age,4,12),t,0);
             shroud(stack,collector,off,phase(age,10,10),t,2);
+            shoulders(stack, collector, model.body, model.leftArm, model.rightArm, phase(age, 5, 11), t);
             shroud(stack,collector,model.rightLeg,phase(age,13,11),t,3);
             shroud(stack,collector,model.leftLeg,phase(age,15,11),t,4);
             drape(stack,collector,model.body,phase(age,10,13),t,model.rightLeg.xRot,model.leftLeg.xRot);
             cladEntry(stack,collector,model.body,age,t);
         }
-        if((a.bits&2)!=0)weapon(stack,collector,main,(a.bits&4)!=0,(a.bits&8)!=0,t,bladeGrowth(a, age),false);
     }
     public static void firstPerson(PoseStack stack,SubmitNodeCollector collector,ModelPart arm){
         var p=Minecraft.getInstance().player;if(p==null)return;Appearance a=appearance(p.getId());if(a==null)return;boolean main=(arm.x<0)==(p.getMainArm()==HumanoidArm.RIGHT);
         float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float age=p.level().getGameTime()-a.began+partial, time=p.tickCount+partial;
         if((a.bits&1)!=0)shroud(stack,collector,arm,phase(age,main?0:10,10),time,main?1:2);
-        if(main&&(a.bits&2)!=0)weapon(stack,collector,arm,(a.bits&4)!=0,(a.bits&8)!=0,time,bladeGrowth(a, age),true);
     }
     private record Cloth(double halfX, double halfZ, double top, double length, int piece) {
         Vec3 point(double angle, double down, double time) {
@@ -86,9 +71,10 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
             double tear = hem * (.026 * Math.sin(5 * angle + piece * 1.7)
                     + .018 * Math.sin(9 * angle + piece + time * .13));
             double neckline = piece == 0 ? .26 * Math.pow(Math.max(0, -z), 9) * Math.pow(1 - down, 4) : 0;
-            return new Vec3(Math.copySign(Math.pow(Math.abs(x), .42), x) * halfX * flare * pulse,
+            double fabric = piece == 1 || piece == 2 ? .30 : .39;
+            return new Vec3(Math.copySign(Math.pow(Math.abs(x), fabric), x) * halfX * flare * pulse,
                     top + length * down + tear + neckline,
-                    Math.copySign(Math.pow(Math.abs(z), .42), z) * halfZ * flare * pulse);
+                    Math.copySign(Math.pow(Math.abs(z), fabric), z) * halfZ * flare * pulse);
         }
     }
 
@@ -99,10 +85,7 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
         stack.pushPose();
         part.translateAndRotate(stack);
         stack.translate((cube.minX + cube.maxX) / 32d, 0, (cube.minZ + cube.maxZ) / 32d);
-        double top = cube.minY / 16d - .025;
-        double bottom = cube.maxY / 16d + (piece == 0 ? .045 : piece <= 2 ? .024 : .075);
-        Cloth cloth = new Cloth((cube.maxX - cube.minX) / 32d + .044,
-                (cube.maxZ - cube.minZ) / 32d + .041, top, bottom - top, piece);
+        Cloth cloth = clothBounds(cube, piece);
         SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_CLOTH, (pose, vertices) -> {
             var out = new SpellSurfaces.Writer(pose, vertices, 0);
             for (int row = 0; row < 16; row++) {
@@ -112,12 +95,13 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
                 for (int side = 0; side < CLOTH_SIDES; side++) {
                     double a = side * Math.TAU / CLOTH_SIDES;
                     double b = (side + 1) * Math.TAU / CLOTH_SIDES;
-                    int color = piece == 0 && row == 0 && Math.sin((a + b) * .5) < -.60 ? BINDING : INK;
                     clothQuad(out, cloth.point(a, from, time), cloth.point(b, from, time),
-                            cloth.point(b, to, time), cloth.point(a, to, time), color,
+                            cloth.point(b, to, time), cloth.point(a, to, time), INK,
                             side / (float) CLOTH_SIDES, (side + 1f) / CLOTH_SIDES, from, to);
                 }
             }
+            if (piece == 0) collar(out, cloth, time);
+            if (piece == 1 || piece == 2) capSleeve(out, cloth, time);
             if (piece == 0 && growth > .72) {
                 sash(out, cloth, time);
                 shoulderWisp(out, cloth, .18, .13, new Vec3(.38, -.63, .39), .084, time, 0);
@@ -130,6 +114,105 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
             }
         });
         stack.popPose();
+    }
+
+    private static Cloth clothBounds(ModelPart.Cube cube, int piece) {
+        boolean sleeve = piece == 1 || piece == 2;
+        double top = cube.minY / 16d - (sleeve ? .035 : .025);
+        double bottom = cube.maxY / 16d + (piece == 0 ? .045 : piece <= 2 ? .024 : .075);
+        return new Cloth((cube.maxX - cube.minX) / 32d + (sleeve ? .058 : .047),
+                (cube.maxZ - cube.minZ) / 32d + (sleeve ? .054 : .046), top, bottom - top, piece);
+    }
+
+    private static void capSleeve(SpellSurfaces.Writer out, Cloth cloth, float time) {
+        Vec3 cap = new Vec3(0, cloth.top - .020, 0);
+        for (int i = 0; i < CLOTH_SIDES; i++) {
+            double a = i * Math.TAU / CLOTH_SIDES, b = (i + 1) * Math.TAU / CLOTH_SIDES;
+            clothQuad(out, cloth.point(a, 0, time), cloth.point(b, 0, time), cap, cap, INK,
+                    i / (float) CLOTH_SIDES, (i + 1f) / CLOTH_SIDES, 0, 1);
+        }
+    }
+
+    private static void collar(SpellSurfaces.Writer out, Cloth cloth, float time) {
+        for (int i = 0; i < CLOTH_SIDES; i++) {
+            double a = i * Math.TAU / CLOTH_SIDES, b = (i + 1) * Math.TAU / CLOTH_SIDES;
+            double middle = (a + b) * .5;
+            // The two sides reach the base of the neck; only the front drops into the V.
+            Vec3 innerA = collarPoint(cloth, a), innerB = collarPoint(cloth, b);
+            clothQuad(out, cloth.point(a, 0, time), cloth.point(b, 0, time), innerB, innerA,
+                    INK, i / (float) CLOTH_SIDES, (i + 1f) / CLOTH_SIDES, 0, 1);
+            if (Math.sin(middle) < -.54) {
+                Vec3 lipA = innerA.lerp(cloth.point(a, 0, time), .16).add(0, -.004, -.003);
+                Vec3 lipB = innerB.lerp(cloth.point(b, 0, time), .16).add(0, -.004, -.003);
+                clothQuad(out, lipA, lipB, innerB.add(0, -.004, -.002), innerA.add(0, -.004, -.002),
+                        BINDING, i / (float) CLOTH_SIDES, (i + 1f) / CLOTH_SIDES, 0, 1);
+            }
+        }
+    }
+
+    private static Vec3 collarPoint(Cloth cloth, double angle) {
+        double x = Math.cos(angle), z = Math.sin(angle);
+        double fall = Math.pow(Math.max(0, -z), 6);
+        return new Vec3(.106 * x, cloth.top - .018 + fall * .245,
+                z * (.093 + .067 * fall));
+    }
+
+    private static void shoulders(PoseStack stack, SubmitNodeCollector collector, ModelPart body,
+                                  ModelPart leftArm, ModelPart rightArm, float growth, float time) {
+        if (growth <= .01f || body.isEmpty()) return;
+        var bodyCube = body.getRandomCube(PART_CUBE);
+        var torso = clothBounds(bodyCube, 0);
+        Matrix4f relative = partFrame(body).invert();
+        stack.pushPose();
+        body.translateAndRotate(stack);
+        if (!leftArm.isEmpty()) shoulder(stack, collector, torso, leftArm, relative, 1, growth, time);
+        if (!rightArm.isEmpty()) shoulder(stack, collector, torso, rightArm, relative, -1, growth, time);
+        stack.popPose();
+    }
+
+    private static Matrix4f partFrame(ModelPart part) {
+        return new Matrix4f().translation(part.x / 16f, part.y / 16f, part.z / 16f)
+                .rotateZYX(part.zRot, part.yRot, part.xRot)
+                .scale(part.xScale, part.yScale, part.zScale);
+    }
+
+    private static void shoulder(PoseStack stack, SubmitNodeCollector collector, Cloth torso, ModelPart arm,
+                                 Matrix4f inverseBody, int side, float growth, float time) {
+        var cube = arm.getRandomCube(PART_CUBE);
+        Cloth sleeve = clothBounds(cube, 1);
+        Matrix4f sleeveToBody = new Matrix4f(inverseBody).mul(partFrame(arm))
+                .translate((cube.minX + cube.maxX) / 32f, 0, (cube.minZ + cube.maxZ) / 32f);
+        int steps = 16;
+        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_CLOTH, (pose, vertices) -> {
+            var out = new SpellSurfaces.Writer(pose, vertices, 0);
+            for (int arc = 0; arc < steps; arc++) {
+                double a = arc / (double) steps, b = (arc + 1d) / steps;
+                for (int row = 0; row < 5; row++) {
+                    double from = row / 5d, to = Math.min(growth, (row + 1d) / 5);
+                    if (from >= growth) break;
+                    Vec3 p = shoulderPoint(torso, sleeve, sleeveToBody, side, a, from, time);
+                    Vec3 q = shoulderPoint(torso, sleeve, sleeveToBody, side, b, from, time);
+                    Vec3 r = shoulderPoint(torso, sleeve, sleeveToBody, side, b, to, time);
+                    Vec3 s = shoulderPoint(torso, sleeve, sleeveToBody, side, a, to, time);
+                    int shade = row == 3 ? 0xff322c35 : INK;
+                    clothQuad(out, p, q, r, s, shade, (float) a, (float) b, from, to);
+                }
+            }
+        });
+    }
+
+    private static Vec3 shoulderPoint(Cloth torso, Cloth sleeve, Matrix4f sleeveToBody, int side,
+                                      double cross, double along, float time) {
+        double arc = (cross - .5) * Math.PI * .90;
+        double angle = side > 0 ? arc : Math.PI - arc;
+        double fall = Math.pow(Math.abs(2 * cross - 1), 5);
+        Vec3 inside = torso.point(angle, .05 + .13 * fall, time);
+        Vec3 neck = new Vec3(inside.x * .68, inside.y - .026 * (1 - fall), inside.z + .010 * Math.sin(arc));
+        Vec3 rim = sleeve.point(angle, .12 + .13 * fall, time);
+        Vector3f joint = sleeveToBody.transformPosition(new Vector3f((float) rim.x, (float) rim.y, (float) rim.z));
+        double fold = Math.sin(along * Math.PI) * (1 - .80 * fall);
+        return neck.lerp(new Vec3(joint.x(), joint.y(), joint.z()), along)
+                .add(0, -.069 * fold, .030 * fold * Math.sin(arc));
     }
 
     private static void sash(SpellSurfaces.Writer out, Cloth cloth, float time) {
@@ -273,119 +356,4 @@ public final class FullbringManifestLayer extends RenderLayer<AvatarRenderState,
         out.vertex(d, color, fromU, (float) toV);
     }
 
-    private record Blade(boolean complete, double length) {
-        Vec3 point(double t, double width, double height) {
-            double last = Math.clamp((1 - t) / (complete ? .17 : .24), 0, 1);
-            double head = Math.pow(Math.sin(Math.PI * t), 1.3);
-            double taper = Math.pow(last, .93);
-            double center = (complete ? .114 : .49) * t * t;
-            double outward = (complete ? .091 + .047 * head : .095 + .31 * head) * taper;
-            double spine = (complete ? .070 + .037 * head : .080 + .16 * head) * taper;
-            double chip = complete ? 0 : .035 * Math.pow(Math.max(0, Math.sin(t * 25 - 2)), 4) * head;
-            double x = center + (width < 0 ? outward - chip : spine) * width;
-            return new Vec3(x, .055 + length * t, height * .038 * taper);
-        }
-    }
-
-    private static void weapon(PoseStack stack, SubmitNodeCollector collector, ModelPart part,
-                               boolean complete, boolean infused, float time, float growth, boolean firstPerson) {
-        if (growth <= .01f || part.isEmpty()) return;
-        var cube = part.getRandomCube(PART_CUBE);
-        stack.pushPose();
-        part.translateAndRotate(stack);
-        stack.translate((cube.minX + cube.maxX) / 32d, (cube.maxY - 1) / 16d, (cube.minZ + cube.maxZ) / 32d);
-        stack.mulPose(Axis.XP.rotationDegrees(firstPerson ? -36 : complete ? 52 : 48));
-        Blade blade = new Blade(complete, (complete ? 1.40 : 1.86) * growth);
-        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_CLOTH, (pose, vertices) -> {
-            var out = new SpellSurfaces.Writer(pose, vertices, 0);
-            int cuttingSeam = infused ? 0xff6d101e : 0xff3d0a16;
-            for (int i = 0; i < BLADE_SLICES; i++) {
-                double t = i / (double) BLADE_SLICES, u = (i + 1d) / BLADE_SLICES;
-                for (int side = -1; side <= 1; side += 2) {
-                    bladeQuad(out, blade, t, u, -1, -.947, 0, side * .13, cuttingSeam);
-                    bladeQuad(out, blade, t, u, -.947, -.47, side * .13, side, INK);
-                    bladeQuad(out, blade, t, u, -.47, .78, side, side * .78, INK);
-                    bladeQuad(out, blade, t, u, .78, 1, side * .78, 0, INK);
-                }
-            }
-            clothQuad(out, blade.point(0, -1, 0), blade.point(0, -.47, 1),
-                    blade.point(0, 1, 0), blade.point(0, -.47, -1), INK, 0, 1, 0, 1);
-            QuincyBowLayer.segment(out, new Vec3(0, -.21, 0), new Vec3(0, .055, 0), .044, .044, complete ? BINDING : INK);
-            if (complete) {
-                for (int i = 0; i < 6; i++)
-                    QuincyBowLayer.segment(out, new Vec3(0, -.20 + i * .039, 0),
-                            new Vec3(0, -.187 + i * .039, 0), .048, .048, 0xffa49b91);
-                QuincyBowLayer.segment(out, new Vec3(-.16, .045, 0), new Vec3(.16, .045, 0), .046, .046, INK);
-                QuincyBowLayer.segment(out, new Vec3(0, .045, -.095), new Vec3(0, .045, .095), .039, .039, INK);
-            }
-        });
-        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_INK, (pose, vertices) -> {
-            var out = new SpellSurfaces.Writer(pose, vertices, 0);
-            for (int i = 0; i < BLADE_SLICES; i++) {
-                double t = i / (double) BLADE_SLICES, u = (i + 1d) / BLADE_SLICES;
-                for (int side = -1; side <= 1; side += 2) {
-                    energyEdge(out, blade, t, u, side, time, infused);
-                }
-            }
-            if (infused) infusionWrap(out, time);
-        });
-        stack.popPose();
-    }
-
-    private static void bladeQuad(SpellSurfaces.Writer out, Blade blade, double t, double u,
-                                  double from, double to, double low, double high, int color) {
-        out.vertex(blade.point(t, from, low), color, 0, (float) t);
-        out.vertex(blade.point(u, from, low), color, 0, (float) u);
-        out.vertex(blade.point(u, to, high), color, 1, (float) u);
-        out.vertex(blade.point(t, to, high), color, 1, (float) t);
-    }
-
-    private static void energyEdge(SpellSurfaces.Writer out, Blade blade, double t, double u, int side,
-                                    float time, boolean infused) {
-        double a = flare(t, time, side, infused), b = flare(u, time, side, infused);
-        Vec3 root = blade.point(t, -.994, .034 * side).add(0, 0, .005 * side);
-        Vec3 next = blade.point(u, -.994, .034 * side).add(0, 0, .005 * side);
-        int bright = infused ? 0xe8e02035 : 0x8987172b;
-        int haze = infused ? 0x00ad101f : 0x008b122c;
-        out.vertex(root, bright, 0, (float) t);
-        out.vertex(next, bright, 0, (float) u);
-        out.vertex(next.add(-b, 0, .59 * b * side), haze, 1, (float) u);
-        out.vertex(root.add(-a, 0, .59 * a * side), haze, 1, (float) t);
-        if (infused) {
-            double aGlow = edgePulse(t, time), bGlow = edgePulse(u, time);
-            if (aGlow > .03 || bGlow > .03) {
-                Vec3 core = blade.point(t, -.98, .041 * side).add(0, 0, .008 * side);
-                Vec3 tail = blade.point(u, -.98, .041 * side).add(0, 0, .008 * side);
-                int first = (int) (aGlow * 245) << 24 | 0xff5047;
-                int second = (int) (bGlow * 245) << 24 | 0xff5047;
-                out.vertex(core, first, 0, (float) t);
-                out.vertex(tail, second, 0, (float) u);
-                out.vertex(tail.add(-.014, 0, 0), second, 1, (float) u);
-                out.vertex(core.add(-.014, 0, 0), first, 1, (float) t);
-            }
-        }
-    }
-
-    private static double edgePulse(double t, float time) {
-        return Math.pow(Math.max(0, Math.sin(t * 22 - time * .7)), 4)
-                * (.45 + .55 * Math.sin(Math.PI * t));
-    }
-
-    private static double flare(double position, float time, int side, boolean infused) {
-        double wave = .50 + .25 * Math.sin(position * 38 - time * .72 + side)
-                + .25 * Math.sin(position * 77 - time * .91);
-        return (.010 + (infused ? .066 : .024) * wave) * Math.sin(Math.PI * position);
-    }
-
-    private static void infusionWrap(SpellSurfaces.Writer out, float time) {
-        for (int i = 0; i < 25; i++) {
-            double a = i / 25d, b = (i + 1d) / 25;
-            double rotA = a * Math.TAU * 1.6 - time * .31, rotB = b * Math.TAU * 1.6 - time * .31;
-            Vec3 first = new Vec3(.086 * Math.cos(rotA), -.10 + a * .26, .071 * Math.sin(rotA));
-            Vec3 second = new Vec3(.086 * Math.cos(rotB), -.10 + b * .26, .071 * Math.sin(rotB));
-            int glow = (int) (205 * Math.sin(Math.PI * (a + b) * .5)) << 24 | 0xd92935;
-            clothQuad(out, first, second, second.add(0, .014, 0), first.add(0, .014, 0),
-                    glow, 0, 1, a, b);
-        }
-    }
 }

@@ -118,8 +118,8 @@ final class Fullbring {
         if(stage==3&&!player.isCreative()&&!mastered(player,Spell.BRINGER_LIGHT,Spell.BADGE_GUARD,Spell.CRESCENT_FANG)){
             player.sendSystemMessage(Component.literal("Reach mastery 3 in Bringer Light, Badge Guard and Energy Blast before the Clad-Type trial."),true);return false;
         }
-        if(stage==4&&!player.isCreative()&&!Spellbook.knows(player,Spell.FULLBRING_MANTLE)&&!mastered(player,Spell.FULLBRING_CLAD,Spell.SPIRITUAL_BLADE,Spell.BRINGER_KICK)){
-            player.sendSystemMessage(Component.literal("Reach mastery 3 in Clad-Type, Spiritual Blade and Bringer Kick before the completion trial."),true);return false;
+        if(stage==4&&!player.isCreative()&&!Spellbook.knows(player,Spell.FULLBRING_MANTLE)&&!mastered(player,Spell.FULLBRING_CLAD,Spell.BRINGER_KICK)){
+            player.sendSystemMessage(Component.literal("Reach mastery 3 in Clad-Type and Bringer Kick before the completion trial."),true);return false;
         }
         Mob enemy = EntityTypes.HUSK.create(state.level, EntitySpawnReason.TRIGGERED);
         if (enemy == null || !placeTrialMob(player, enemy)) {

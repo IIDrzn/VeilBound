@@ -36,6 +36,7 @@
     "GameRendererMixin",
     "PlayerRendererMixin",
     "ZangetsuHeldHandMixin",
+    "FullbringSwordItemMixin",
     "GuardHandMixin",
     "LockedClientPlayerMixin",
     "LockedCameraMixin",
