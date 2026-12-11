@@ -46,6 +46,7 @@ public final class VeilFxStudioScreen extends Screen {
     }
     @Override protected void init(){
         panel=Math.min(296,width-8);x=4;y=Math.max(4,(height-228)/2);
+        if(panel<252||height<236){button("Close — enlarge window",4,26,Math.max(40,panel-8),()->onClose());return;}
         button("< Graph",8,26,72,()->chooseGraph(-1));
         button("Graph >",84,26,72,()->chooseGraph(1));
         button("Reset",160,26,60,()->{graph=library.get(graphIndex);nodeIndex=0;age=0;rebuildWidgets();});
@@ -124,6 +125,7 @@ public final class VeilFxStudioScreen extends Screen {
         g.fill(x,y,x+panel,y+2,0xff67d9ff);
         g.text(font,title,x+8,y+9,0xffe7f6ff,false);
         g.text(font,font.plainSubstrByWidth(graph.id(),panel-16),x+8,y+49,0xff92cde5,false);
+        if(panel<252||height<236)return;
         Node n=graph.nodes().get(nodeIndex);
         double t=graph.normalizedAge(age);
         var e=VeilFxEvaluator.evaluate(graph,age).get(nodeIndex);
