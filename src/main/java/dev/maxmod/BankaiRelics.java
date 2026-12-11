@@ -357,6 +357,11 @@ public final class BankaiRelics {
             MagicNetwork.effect(player,gold?MagicNetwork.Effect.BANKAI_GOLD_IMPACT:MagicNetwork.Effect.BANKAI_ICE_FIELD,center,center.add(0,3,0),(float)radius);
         }else SHOTS.put(player,new Shot(shot.kind(),shot.level(),rank,end,shot.direction(),shot.remaining()-speed,shot.contact()));
     }
+    static void dimensionTransfer(ServerPlayer player) {
+        if(SENBON_ACTIVE.remove(player)!=null)form(player,Kind.SENBONZAKURA,0);
+        transfer(player);
+    }
+
     static void transfer(ServerPlayer player) {
         Active old = ACTIVE.get(player);
         if (old != null && old.level() != player.level()) {
