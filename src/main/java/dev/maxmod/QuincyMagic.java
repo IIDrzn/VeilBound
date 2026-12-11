@@ -431,7 +431,7 @@ final class QuincyMagic {
         if (!player.isAlive() || player.isSpectator() || Fullbring.sealed(player)
                 || HollowRebirth.active(player) || CurtainVeils.noMagic(player)) {
             if (old.formUntil != 0 || old.formRise != 0) {
-                next.formUntil = now;
+                next.formRise = 1;
                 endForm(player);
             }
             return;
