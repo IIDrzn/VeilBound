@@ -35,6 +35,7 @@ public final class MagicNetwork {
 
     static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("95");
+        VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
