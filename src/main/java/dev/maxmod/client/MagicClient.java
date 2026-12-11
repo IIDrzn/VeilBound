@@ -1028,6 +1028,7 @@ public final class MagicClient {
 
     private static final java.util.Map<Spell, Integer> FORM_COLORS = new java.util.EnumMap<>(Spell.class);
     public static void receive(MagicNetwork.FormColor packet) {
+        updateLevel(Minecraft.getInstance());
         Spell spell = Spell.byIndex(packet.spell());
         if (dev.maxmod.FormColors.supports(spell)) FORM_COLORS.put(spell, packet.color());
     }
@@ -1127,6 +1128,7 @@ public final class MagicClient {
 
     public static void receive(MagicNetwork.CooldownClock status) {
         var game = Minecraft.getInstance();
+        updateLevel(game);
         if (game.level == null) return;
         long now = game.level.getGameTime();
         int[] slots = status.slots();
@@ -1417,10 +1419,14 @@ public final class MagicClient {
         if (cast.phase() == MagicNetwork.CastPhase.START && cast.elapsed() < 0
                 && (spell == Spell.SUPER_SAIYAN || spell == Spell.DIVERGENT_FIST
                     || spell == Spell.LEGENDARY_SUPER_SAIYAN || spell == Spell.ULTRA_INSTINCT
-                    || spell == Spell.HOLLOWFICATION || spell == Spell.FULLBRING_MANTLE)) {
+                    || spell == Spell.HOLLOWFICATION || spell == Spell.FULLBRING_MANTLE
+                    || spell == Spell.VOLLSTANDIG || spell == Spell.CLEAVE || spell == Spell.KI_FLIGHT)) {
             if (spell == Spell.SUPER_SAIYAN) SAIYAN.put(cast.entityId(), now - (long)cast.elapsed());
             if (spell == Spell.FULLBRING_MANTLE) MANTLES.put(cast.entityId(), now - (long)cast.elapsed());
             if (self) {
+                if (spell == Spell.VOLLSTANDIG) vollstandigUntil = now - (long)cast.elapsed();
+                if (spell == Spell.CLEAVE) cleave = true;
+                if (spell == Spell.KI_FLIGHT) flightUntil = now - (long)cast.elapsed();
                 if (spell == Spell.HOLLOWFICATION) hollowUntil = now - (long)cast.elapsed();
                 if (spell == Spell.DIVERGENT_FIST) divergentFist = true;
                 if (spell == Spell.LEGENDARY_SUPER_SAIYAN) legendary = true;
@@ -1975,7 +1981,7 @@ public final class MagicClient {
             } else if (spell == Spell.LEGENDARY_SUPER_SAIYAN && legendary) {
                 graphics.fill(x, y + 18, x + width, y + 20, 0xffc8ff66);
             } else if (spell == Spell.KI_FLIGHT && flightUntil > game.level.getGameTime()) {
-                int progress = (int) (width * (flightUntil - game.level.getGameTime()) / flightDuration());
+                int progress = (int) (width * Math.min(flightDuration(), flightUntil - game.level.getGameTime()) / Math.max(1,flightDuration()));
                 graphics.fill(x, y + 18, x + progress, y + 20, accent);
             } else if (spell == Spell.VOLLSTANDIG && vollstandigUntil > game.level.getGameTime()) {
                 int progress = (int) (width * (vollstandigUntil - game.level.getGameTime()) / duration(spell, Spell.VOLLSTANDIG_DURATION));
