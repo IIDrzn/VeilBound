@@ -240,7 +240,26 @@ final class GravityMagic {
         }
     }
 
+    static void transfer(ServerPlayer player) {
+        State old = STATES.get(player);
+        if (old == null || old.level == player.level()) return;
+        long before = old.level.getGameTime(), now = player.level().getGameTime();
+        old.discardPlanetBundle();
+        releaseRotation(player,old);
+        State next = new State(player.level());
+        if (player.isAlive() && !player.isSpectator() && !Fullbring.sealed(player) && !CurtainVeils.noMagic(player)) {
+            next.heavy = old.heavy;
+            if (old.armed != null && old.armedUntil > before) {
+                next.armed = old.armed;
+                next.armedUntil = now + old.armedUntil - before;
+            }
+            if (old.infinity > before) next.infinity = now + old.infinity - before;
+        }
+        STATES.put(player,next);
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         var state = STATES.get(player);
         if (state == null) return;
         if (!player.isAlive() || player.level() != state.level || Fullbring.sealed(player)) {
