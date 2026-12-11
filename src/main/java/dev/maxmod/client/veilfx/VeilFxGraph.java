@@ -89,13 +89,19 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
     }
 
     public record Material(String id, Blend blend, double emissivity, double bloom,
-                           double bloomRadius, boolean depthTest, boolean depthWrite) {
+                           double bloomRadius, boolean depthTest, boolean depthWrite,
+                           double parallax, double distortion) {
+        public Material(String id,Blend blend,double emissivity,double bloom,double bloomRadius,boolean depthTest,boolean depthWrite){
+            this(id,blend,emissivity,bloom,bloomRadius,depthTest,depthWrite,0,0);
+        }
         public Material {
             resourceId(id);
             Objects.requireNonNull(blend);
             range(emissivity, 0, 32, "emissivity");
             range(bloom, 0, 8, "bloom");
             range(bloomRadius, 0, 32, "bloom radius");
+            range(parallax,0,1,"parallax");
+            range(distortion,0,1,"distortion");
         }
     }
 
