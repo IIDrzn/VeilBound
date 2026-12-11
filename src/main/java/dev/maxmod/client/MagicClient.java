@@ -1416,9 +1416,12 @@ public final class MagicClient {
         // Negative elapsed is a state-only dimension transfer snapshot, not a new cast.
         if (cast.phase() == MagicNetwork.CastPhase.START && cast.elapsed() < 0
                 && (spell == Spell.SUPER_SAIYAN || spell == Spell.DIVERGENT_FIST
-                    || spell == Spell.LEGENDARY_SUPER_SAIYAN || spell == Spell.ULTRA_INSTINCT)) {
+                    || spell == Spell.LEGENDARY_SUPER_SAIYAN || spell == Spell.ULTRA_INSTINCT
+                    || spell == Spell.HOLLOWFICATION || spell == Spell.FULLBRING_MANTLE)) {
             if (spell == Spell.SUPER_SAIYAN) SAIYAN.put(cast.entityId(), now - (long)cast.elapsed());
+            if (spell == Spell.FULLBRING_MANTLE) MANTLES.put(cast.entityId(), now - (long)cast.elapsed());
             if (self) {
+                if (spell == Spell.HOLLOWFICATION) hollowUntil = now - (long)cast.elapsed();
                 if (spell == Spell.DIVERGENT_FIST) divergentFist = true;
                 if (spell == Spell.LEGENDARY_SUPER_SAIYAN) legendary = true;
                 if (spell == Spell.ULTRA_INSTINCT) instinct = true;
