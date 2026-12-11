@@ -161,7 +161,21 @@ final class VampireMagic {
     }
 
     static void prune(ServerPlayer player){if(!vampire(player))clear(player);sync(player);}
+    static void transfer(ServerPlayer player) {
+        Bat old=BATS.get(player);
+        if(old==null||old.level()==player.level())return;
+        if(!vampire(player)||!player.isAlive()||player.isSpectator()||Fullbring.sealed(player)
+                ||blood(player)<=0||CurtainVeils.noMagic(player)||player.level().dimension()==SpacePlanets.LEVEL
+                ||old.level().dimension()==SpacePlanets.LEVEL){
+            if(player.level().dimension()==SpacePlanets.LEVEL)
+                SpacePlanets.correctReturnFlight(player,old.mayFly(),old.flying(),old.speed());
+            land(player);return;
+        }
+        BATS.put(player,new Bat(player.level(),old.mayFly(),old.flying(),old.speed()));
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         if(!vampire(player)){clear(player);return;}
         Bat bat = BATS.get(player);
         if (bat != null && (player.level() != bat.level() || !player.isAlive() || player.isSpectator()
