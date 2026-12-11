@@ -63,17 +63,34 @@ public final class VeilFxFoundationTest {
         check(!runtime.update(new VeilFxRuntime.Update(a, WORLD, new VeilFxRuntime.Position(4, 5, 6), 9)), "stale update");
         check(runtime.update(new VeilFxRuntime.Update(a, WORLD, new VeilFxRuntime.Position(4, 5, 6), 11)), "valid update");
         check(runtime.snapshot(15, .5).getFirst().position().x() == 4, "updated position");
+        check(runtime.snapshot(12, 0).getFirst().position().x() == 2.5, "interpolated midpoint");
         runtime.publish(List.of(graph(true, 0)));
         check(runtime.snapshot(15, 0).getFirst().graph() == first, "active graph retained after reload");
         runtime.tick(30);
         check(runtime.activeCount() == 0 && runtime.reservedParticles() == 0, "expiration releases budget");
+        check(!runtime.start(start(a, 30), 30), "expired instance replay rejected");
         check(runtime.start(start(c, 30), 30), "loop start");
         runtime.tick(100);
         check(runtime.activeCount() == 1, "loop persists");
         check(runtime.stop(new VeilFxRuntime.Stop(c, WORLD)) && runtime.activeCount() == 0, "stop");
-        runtime.start(start(a, 100), 100);
+        check(!runtime.start(start(c, 100), 100), "stopped instance replay rejected");
+        check(runtime.start(start(UUID.randomUUID(), 100), 100), "fresh instance after stop");
         runtime.resetWorld(WORLD);
         check(runtime.activeCount() == 0 && runtime.snapshot(100, 0).isEmpty(), "level reset");
+        String probe = """
+                {"id":"maxmod:probe","schema_version":1,"duration_ticks":20,"looping":false,
+                "nodes":[{"id":"root","renderer":"transform","attachment":"world",
+                "orientation":"fixed","width":1,"height":1,"depth":1,"opacity":1,
+                "emissive_multiplier":0,"frame_count":1,"frames_per_tick":0,"max_particles":0}]}
+                """;
+        VeilFxJson.reload(runtime, List.of(probe));
+        check(runtime.graphs().containsKey("maxmod:probe"), "JSON decoded and published");
+        invalid(() -> VeilFxJson.reload(runtime, List.of(probe, probe)));
+        invalid(() -> VeilFxJson.decode(probe.replace("\"duration_ticks\":20", "\"duration_ticks\":20,\"duration_ticks\":21")));
+        invalid(() -> VeilFxJson.decode(probe.replace("\"duration_ticks\":20", "\"duration_ticks\":20.5")));
+        invalid(() -> VeilFxJson.decode(probe + "{}"));
+        invalid(() -> VeilFxJson.decode("[".repeat(20) + "0" + "]".repeat(20)));
+        check(runtime.graphs().containsKey("maxmod:probe"), "last valid resource retained");
         System.out.println("VeilFX foundation checks passed");
     }
 }
