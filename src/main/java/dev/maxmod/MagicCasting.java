@@ -1378,6 +1378,11 @@ final class MagicCasting {
         BankaiRelics.transfer(player);
         HeianSupreme.transfer(player);
         HollowRebirth.transfer(player);
+        DivineCombat.transfer(player);
+        SoulReaperShikai.transfer(player);
+        BloodResonance.transfer(player);
+        UtilityMagic.transferScans(player);
+        VampireMagic.transfer(player);
         Spellbook.sync(player);
     }
 
