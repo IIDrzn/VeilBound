@@ -1413,6 +1413,18 @@ public final class MagicClient {
         if (game.level == null || spell == null) return;
         long now = game.level.getGameTime();
         boolean self = game.player != null && cast.entityId() == game.player.getId();
+        // Negative elapsed is a state-only dimension transfer snapshot, not a new cast.
+        if (cast.phase() == MagicNetwork.CastPhase.START && cast.elapsed() < 0
+                && (spell == Spell.SUPER_SAIYAN || spell == Spell.DIVERGENT_FIST
+                    || spell == Spell.LEGENDARY_SUPER_SAIYAN || spell == Spell.ULTRA_INSTINCT)) {
+            if (spell == Spell.SUPER_SAIYAN) SAIYAN.put(cast.entityId(), now - (long)cast.elapsed());
+            if (self) {
+                if (spell == Spell.DIVERGENT_FIST) divergentFist = true;
+                if (spell == Spell.LEGENDARY_SUPER_SAIYAN) legendary = true;
+                if (spell == Spell.ULTRA_INSTINCT) instinct = true;
+            }
+            return;
+        }
         if(spell==Spell.DIVINE_ENERGY_SCYTHE&&(cast.phase()==MagicNetwork.CastPhase.START||cast.phase()==MagicNetwork.CastPhase.RELEASE||cast.phase()==MagicNetwork.CastPhase.SLAM)){
             POSES.put(cast.entityId(),new Pose(spell,now,cast.phase()));return;
         }
