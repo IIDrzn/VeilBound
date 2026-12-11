@@ -662,6 +662,10 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(EyeMagic::defend);
         NeoForge.EVENT_BUS.addListener(EyeMagic::track);
         NeoForge.EVENT_BUS.addListener(EyeMagic::logout);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+                (net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) -> {
+                    if (event.getEntity() instanceof ServerPlayer player) MagicCasting.transferSession(player);
+                });
         NeoForge.EVENT_BUS.addListener(EyeMagic::dimensionChanged);
         NeoForge.EVENT_BUS.addListener(EyeMagic::protectEncounter);
         NeoForge.EVENT_BUS.addListener(EyeMagic::lockEncounterTarget);
