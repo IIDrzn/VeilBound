@@ -104,8 +104,9 @@ public final class VeilFxRenderer {
         if(luminous.isEmpty()||!VeilFxBloom.prepare())return;
         for(var p:luminous){
             var k=key(p);
-            submitBatch(event.getSubmitNodeCollector(),event.getPoseStack(),frame.camera(),
-                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true)),List.of(p));
+            dev.maxmod.client.SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),
+                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true)),
+                    (pose,out)->drawPlaced(pose,out,p,frame.camera()));
         }
     }
 
@@ -149,12 +150,15 @@ public final class VeilFxRenderer {
     private static void submitBatch(SubmitNodeCollector collector,PoseStack stack,V camera,RenderType type,List<Placed> batch){
         collector.submitCustomGeometry(stack,type,(pose,out)->{
             for(Placed placed:batch){
-                if(placed.evaluated().node().renderer()==Renderer.MESH)mesh(pose,out,placed,camera);
-                else sprite(pose,out,placed,camera);
+                drawPlaced(pose,out,placed,camera);
             }
         });
     }
 
+    private static void drawPlaced(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera){
+        if(p.evaluated().node().renderer()==Renderer.MESH)mesh(pose,out,p,camera);
+        else sprite(pose,out,p,camera);
+    }
     private static int color(Placed p,double alpha){
         return ((int)Math.round(Math.clamp(p.evaluated().channels().opacity()*alpha,0,1)*255)<<24)
                 |p.evaluated().node().asset().rgb();
