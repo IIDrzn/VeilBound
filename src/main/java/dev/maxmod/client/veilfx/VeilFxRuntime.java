@@ -1,0 +1,147 @@
+package dev.maxmod.client.veilfx;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/** Client-thread-owned simulation state. Render snapshots contain immutable data only.
+ * No automatic Minecraft registration yet; adapters must call these methods explicitly.
+ */
+public final class VeilFxRuntime {
+    public static final int MAX_GRAPHS = 4096;
+    public static final int MAX_INSTANCES = 256;
+    public static final int MAX_TOTAL_PARTICLES = 8192;
+
+    public record Position(double x, double y, double z) {
+        public Position {
+            VeilFxGraph.finite(x, "x");
+            VeilFxGraph.finite(y, "y");
+            VeilFxGraph.finite(z, "z");
+        }
+    }
+
+    public record Start(UUID instanceId, String graphId, String worldId,
+                        UUID owner, UUID target, Position position, long seed, long startTick) {
+        public Start {
+            Objects.requireNonNull(instanceId);
+            VeilFxGraph.resourceId(graphId);
+            VeilFxGraph.resourceId(worldId);
+            Objects.requireNonNull(position);
+            if (startTick < 0) throw new IllegalArgumentException("Negative start tick");
+        }
+    }
+
+    public record Update(UUID instanceId, String worldId, Position position, long tick) {
+        public Update {
+            Objects.requireNonNull(instanceId);
+            VeilFxGraph.resourceId(worldId);
+            Objects.requireNonNull(position);
+            if (tick < 0) throw new IllegalArgumentException("Negative update tick");
+        }
+    }
+
+    public record Stop(UUID instanceId, String worldId) {
+        public Stop {
+            Objects.requireNonNull(instanceId);
+            VeilFxGraph.resourceId(worldId);
+        }
+    }
+
+    public record Frame(Start start, VeilFxGraph graph, Position position, double ageTicks,
+                        double normalizedAge) {}
+
+    private record Instance(Start start, VeilFxGraph graph, Position position, long lastTick, int particleBudget) {}
+    private Map<String, VeilFxGraph> graphs = Map.of();
+    private final Map<UUID, Instance> instances = new LinkedHashMap<>();
+    private String world;
+    private int reservedParticles;
+
+    /** All-or-nothing publication. Active instances retain the graph they started with. */
+    public void publish(Collection<VeilFxGraph> candidates) {
+        Objects.requireNonNull(candidates);
+        if (candidates.size() > MAX_GRAPHS) throw new IllegalArgumentException("Too many effects");
+        Map<String, VeilFxGraph> validated = new LinkedHashMap<>();
+        for (VeilFxGraph graph : candidates) {
+            Objects.requireNonNull(graph);
+            if (validated.putIfAbsent(graph.id(), graph) != null)
+                throw new IllegalArgumentException("Duplicate graph: " + graph.id());
+        }
+        graphs = Map.copyOf(validated);
+    }
+
+    public Map<String, VeilFxGraph> graphs() { return graphs; }
+
+    /** Pass null on disconnect; call on level identity change even if dimension ID is unchanged. */
+    public void resetWorld(String worldId) {
+        if (worldId != null) VeilFxGraph.resourceId(worldId);
+        instances.clear();
+        reservedParticles = 0;
+        world = worldId;
+    }
+
+    public boolean start(Start event, long nowTick) {
+        Objects.requireNonNull(event);
+        if (!Objects.equals(world, event.worldId()) || nowTick < 0 || event.startTick() > nowTick
+                || instances.containsKey(event.instanceId()) || instances.size() >= MAX_INSTANCES) return false;
+        VeilFxGraph graph = graphs.get(event.graphId());
+        if (graph == null || (!graph.looping() && nowTick - event.startTick() >= graph.durationTicks())) return false;
+        int budget = graph.nodes().stream().mapToInt(VeilFxGraph.Node::maxParticles).sum();
+        if (reservedParticles + budget > MAX_TOTAL_PARTICLES) return false;
+        instances.put(event.instanceId(), new Instance(event, graph, event.position(), event.startTick(), budget));
+        reservedParticles += budget;
+        return true;
+    }
+
+    public boolean update(Update event) {
+        Objects.requireNonNull(event);
+        if (!Objects.equals(world, event.worldId())) return false;
+        Instance old = instances.get(event.instanceId());
+        if (old == null || event.tick() <= old.lastTick()) return false;
+        instances.put(event.instanceId(), new Instance(old.start(), old.graph(), event.position(),
+                event.tick(), old.particleBudget()));
+        return true;
+    }
+
+    public boolean stop(Stop event) {
+        Objects.requireNonNull(event);
+        return Objects.equals(world, event.worldId()) && remove(event.instanceId());
+    }
+
+    private boolean remove(UUID id) {
+        Instance old = instances.remove(id);
+        if (old == null) return false;
+        reservedParticles -= old.particleBudget();
+        return true;
+    }
+
+    public void tick(long nowTick) {
+        if (nowTick < 0) throw new IllegalArgumentException("Negative clock");
+        var it = instances.values().iterator();
+        while (it.hasNext()) {
+            Instance value = it.next();
+            if (!value.graph().looping() && nowTick - value.start().startTick() >= value.graph().durationTicks()) {
+                reservedParticles -= value.particleBudget();
+                it.remove();
+            }
+        }
+    }
+
+    public List<Frame> snapshot(long nowTick, double partialTick) {
+        if (nowTick < 0 || !Double.isFinite(partialTick) || partialTick < 0 || partialTick > 1)
+            throw new IllegalArgumentException("Invalid frame clock");
+        List<Frame> frames = new ArrayList<>(instances.size());
+        for (Instance value : instances.values()) {
+            double age = Math.max(0, (double) (nowTick - value.start().startTick()) + partialTick);
+            if (!value.graph().looping() && age >= value.graph().durationTicks()) continue;
+            frames.add(new Frame(value.start(), value.graph(), value.position(), age, value.graph().normalizedAge(age)));
+        }
+        return List.copyOf(frames);
+    }
+
+    public int activeCount() { return instances.size(); }
+    public int reservedParticles() { return reservedParticles; }
+}
