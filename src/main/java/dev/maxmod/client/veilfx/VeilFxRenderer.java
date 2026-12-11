@@ -54,15 +54,24 @@ public final class VeilFxRenderer {
                 var e=placed.evaluated();
                 var n=e.node();
                 if(!e.drawable()||n.asset()==null||n.material()==null)continue;
-                if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE)continue;
+                if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE&&n.renderer()!=Renderer.EMITTER)continue;
                 if(n.renderer()==Renderer.MESH&&e.channels().depth()<=0)continue;
                 // Skip unsupported blend/depth policies rather than silently rendering the wrong material.
                 if(!n.material().depthTest()||n.material().depthWrite())continue;
                 double extent=Math.max(e.channels().width(),Math.max(e.channels().height(),e.channels().depth()));
                 if(placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
-                int cost=n.renderer()==Renderer.MESH?LAT*LON:2;
-                if(visible.size()>=MAX_DRAW_NODES||quads+cost>MAX_QUADS)continue;
-                visible.add(placed);quads+=cost;
+                if(n.renderer()==Renderer.EMITTER){
+                    int limit=Math.min(MAX_DRAW_NODES-visible.size(),(MAX_QUADS-quads)/2);
+                    for(var particle:VeilFxParticles.sample(placed,frame.graph(),frame.ageTicks(),frame.start().seed(),limit)){
+                        if(!particle.evaluated().drawable())continue;
+                        if(particle.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
+                        visible.add(particle);quads+=2;
+                    }
+                }else{
+                    int cost=n.renderer()==Renderer.MESH?LAT*LON:2;
+                    if(visible.size()>=MAX_DRAW_NODES||quads+cost>MAX_QUADS)continue;
+                    visible.add(placed);quads+=cost;
+                }
             }
         }
         visible.sort(Comparator.comparingDouble((Placed p)->p.pose().origin().sub(camera).lengthSquared()).reversed());
