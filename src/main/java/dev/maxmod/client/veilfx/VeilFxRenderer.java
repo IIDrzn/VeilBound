@@ -1,0 +1,161 @@
+package dev.maxmod.client.veilfx;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.maxmod.MaxMod;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+import static dev.maxmod.client.veilfx.VeilFxGraph.*;
+import static dev.maxmod.client.veilfx.VeilFxTransforms.*;
+
+/** Initial depth-tested translucent backend. Native bloom and special material pipelines are separate work. */
+@EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
+public final class VeilFxRenderer {
+    private static final int MAX_DRAW_NODES=512, MAX_QUADS=16384;
+    private static final int LAT=8,LON=16;
+    private static final ContextKey<Frame> FRAME=new ContextKey<>(MaxMod.id("veilfx_frame"));
+    private record Frame(V camera,List<Placed> nodes){}
+    private VeilFxRenderer(){}
+    private static V vector(Vec3 v){return new V(v.x,v.y,v.z);}
+
+    @SubscribeEvent
+    public static void extract(ExtractLevelRenderStateEvent event){
+        Minecraft game=Minecraft.getInstance();
+        if(game.level==null)return;
+        float partial=event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        V camera=vector(event.getCamera().position());
+        List<Placed> visible=new ArrayList<>();
+        int quads=0;
+        for(var frame:VeilFxClient.snapshot(game.level.getGameTime(),partial)){
+            var evaluated=VeilFxEvaluator.evaluate(frame.graph(),frame.ageTicks());
+            var owner=frame.start().owner()==null?null:game.level.players().stream()
+                    .filter(p->p.getUUID().equals(frame.start().owner())&&p.isAlive()&&!p.isInvisible()).findFirst().orElse(null);
+            var world=Pose.at(new V(frame.position().x(),frame.position().y(),frame.position().z()));
+            var entity=owner==null?null:Pose.at(vector(owner.getPosition(partial)));
+            for(var placed:VeilFxTransforms.place(evaluated,attachment->switch(attachment){
+                case WORLD -> world;
+                case ENTITY -> entity;
+                default -> null; // Do not approximate hand or bone positions.
+            })){
+                var e=placed.evaluated();
+                var n=e.node();
+                if(!e.drawable()||n.asset()==null||n.material()==null)continue;
+                if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE)continue;
+                if(n.renderer()==Renderer.MESH&&e.channels().depth()<=0)continue;
+                // Skip unsupported blend/depth policies rather than silently rendering the wrong material.
+                if(n.material().blend()!=Blend.ALPHA||!n.material().depthTest()||n.material().depthWrite())continue;
+                double extent=Math.max(e.channels().width(),Math.max(e.channels().height(),e.channels().depth()));
+                if(placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
+                int cost=n.renderer()==Renderer.MESH?LAT*LON:2;
+                if(visible.size()>=MAX_DRAW_NODES||quads+cost>MAX_QUADS)continue;
+                visible.add(placed);quads+=cost;
+            }
+        }
+        visible.sort(Comparator.comparingDouble((Placed p)->p.pose().origin().sub(camera).lengthSquared()).reversed());
+        event.getRenderState().setRenderData(FRAME,new Frame(camera,List.copyOf(visible)));
+    }
+
+    @SubscribeEvent
+    public static void submit(SubmitCustomGeometryEvent event){
+        Frame frame=event.getLevelRenderState().getRenderData(FRAME);
+        if(frame==null||frame.nodes().isEmpty())return;
+        // Preserve depth order between consecutive texture batches. RenderType provides quad sorting.
+        Map<String,RenderType> materials=new LinkedHashMap<>();
+        List<Placed> batch=new ArrayList<>();
+        String previous=null;
+        for(Placed node:frame.nodes()){
+            String key=node.evaluated().node().asset().texture();
+            if(previous!=null&&!previous.equals(key)){
+                submitBatch(event,frame.camera(),materials.get(previous),List.copyOf(batch));
+                batch.clear();
+            }
+            materials.computeIfAbsent(key,k->RenderTypes.entityTranslucentEmissive(Identifier.tryParse(k),false));
+            batch.add(node);previous=key;
+        }
+        if(previous!=null)submitBatch(event,frame.camera(),materials.get(previous),List.copyOf(batch));
+    }
+
+    private static void submitBatch(SubmitCustomGeometryEvent event,V camera,RenderType type,List<Placed> batch){
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),type,(pose,out)->{
+            for(Placed placed:batch){
+                if(placed.evaluated().node().renderer()==Renderer.MESH)mesh(pose,out,placed,camera);
+                else sprite(pose,out,placed,camera);
+            }
+        });
+    }
+
+    private static int color(Placed p,double alpha){
+        return ((int)Math.round(Math.clamp(p.evaluated().channels().opacity()*alpha,0,1)*255)<<24)
+                |p.evaluated().node().asset().rgb();
+    }
+    private static void sprite(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera){
+        var n=p.evaluated().node();
+        var axes=p.pose();
+        V view=camera.sub(axes.origin()).unit();
+        if(view.lengthSquared()<.5)view=axes.forward();
+        V horizontal=V.Y.cross(view).unit();
+        if(horizontal.lengthSquared()<.5)horizontal=axes.right();
+        V screenUp=view.cross(horizontal).unit();
+        if(screenUp.lengthSquared()<.5)screenUp=axes.up();
+        switch(n.orientation()){
+            case HORIZONTAL -> quad(pose,out,p,camera,axes.right(),axes.forward(),1);
+            case VERTICAL_BILLBOARD -> quad(pose,out,p,camera,horizontal,V.Y,1);
+            case BILLBOARD -> quad(pose,out,p,camera,horizontal,screenUp,1);
+            case ADAPTIVE -> {
+                double weight=billboardWeight(Math.abs(Math.clamp(axes.forward().dot(view),-1,1)),.15,.65);
+                if(weight<.999)quad(pose,out,p,camera,axes.right(),axes.up(),1-weight);
+                if(weight>.001)quad(pose,out,p,camera,horizontal,screenUp,weight);
+            }
+            default -> quad(pose,out,p,camera,axes.right(),axes.up(),1);
+        }
+    }
+
+    private static void quad(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera,V right,V up,double alpha){
+        var e=p.evaluated();var uv=e.node().asset().uv(e.spriteFrame());
+        V center=p.pose().origin().sub(camera),r=right.mul(e.channels().width()*.5),u=up.mul(e.channels().height()*.5);
+        V normal=right.cross(up).unit();
+        int c=color(p,alpha);
+        vertex(pose,out,center.sub(r).sub(u),normal,c,uv.u0(),uv.v1());
+        vertex(pose,out,center.add(r).sub(u),normal,c,uv.u1(),uv.v1());
+        vertex(pose,out,center.add(r).add(u),normal,c,uv.u1(),uv.v0());
+        vertex(pose,out,center.sub(r).add(u),normal,c,uv.u0(),uv.v0());
+    }
+
+    private static void mesh(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera){
+        var e=p.evaluated();var uv=e.node().asset().uv(e.spriteFrame());int c=color(p,1);
+        for(int j=0;j<LAT;j++)for(int i=0;i<LON;i++){
+            meshVertex(pose,out,p,camera,i,j,c,uv);
+            meshVertex(pose,out,p,camera,i+1,j,c,uv);
+            meshVertex(pose,out,p,camera,i+1,j+1,c,uv);
+            meshVertex(pose,out,p,camera,i,j+1,c,uv);
+        }
+    }
+    private static void meshVertex(PoseStack.Pose pose,VertexConsumer out,Placed p,V camera,int i,int j,int c,Uv uv){
+        double s=i/(double)LON,t=j/(double)LAT,theta=s*Math.TAU,phi=t*Math.PI;
+        V sphere=new V(Math.cos(theta)*Math.sin(phi),Math.cos(phi),Math.sin(theta)*Math.sin(phi));
+        var ch=p.evaluated().channels();
+        V local=new V(sphere.x()*ch.width()*.5,sphere.y()*ch.height()*.5,sphere.z()*ch.depth()*.5);
+        V normal=p.pose().direction(new V(sphere.x()/ch.width(),sphere.y()/ch.height(),sphere.z()/ch.depth())).unit();
+        vertex(pose,out,p.pose().point(local).sub(camera),normal,c,uv.u0()+(uv.u1()-uv.u0())*s,uv.v0()+(uv.v1()-uv.v0())*t);
+    }
+    private static void vertex(PoseStack.Pose pose,VertexConsumer out,V p,V n,int color,double u,double v){
+        out.addVertex(pose,(float)p.x(),(float)p.y(),(float)p.z()).setColor(color).setUv((float)u,(float)v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose,(float)n.x(),(float)n.y(),(float)n.z());
+    }
+}
