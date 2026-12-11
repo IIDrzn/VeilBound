@@ -91,7 +91,28 @@ public final class KiMagic {
         player.setDeltaMovement(Vec3.ZERO);player.resetFallDistance();return true;
     }
 
+    static void transfer(ServerPlayer player) {
+        Flight old = FLIGHTS.get(player);
+        if (old == null || old.level == player.level()) return;
+        DESCENTS.remove(player);
+        // The dedicated Space ascent routine owns the intentional flight handoff.
+        if (player.level().dimension() == SpacePlanets.LEVEL) return;
+        long before = old.level.getGameTime(), now = player.level().getGameTime();
+        long age = Math.max(0,before-old.start);
+        if (old.expired(before) || !player.isAlive() || player.isSpectator()
+                || GravityShrine.restricted(player) || player.isPassenger() || player.isInWater()
+                || UtilityMagic.combatTagged(player) || CurtainVeils.noMagic(player)) {
+            endFlight(player);
+            return;
+        }
+        FLIGHTS.put(player,new Flight(player.level(),player.position(),now-age,old.duration,old.overdrive,old.rank));
+        int remaining = old.duration < 0 ? Integer.MAX_VALUE : (int)Math.max(1,old.duration-age);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new MagicNetwork.Cast(player.getId(),Spell.KI_FLIGHT.ordinal(),MagicNetwork.CastPhase.START,-remaining));
+    }
+
     static void tick(ServerPlayer player) {
+        transfer(player);
         Flight flight = FLIGHTS.get(player);
         if (flight == null) {
             tickDescent(player);
