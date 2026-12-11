@@ -172,7 +172,7 @@ public final class MagicClient {
                 case RAIGO -> phase == MagicNetwork.CastPhase.START ? Spell.RAIGO_WINDUP + 2 : 20;
                 case CERO -> 24;
                 case CERO_DOBLE -> 38;
-                case GRAN_REY_CERO -> phase == MagicNetwork.CastPhase.START ? Spell.GRAN_REY_WINDUP + 9 : 34;
+                case GRAN_REY_CERO -> phase == MagicNetwork.CastPhase.CHARGE || phase == MagicNetwork.CastPhase.START ? Spell.GRAN_REY_WINDUP * 3 + 20 : 34;
                 case KAMEHAMEHA, BLACK_KAMEHAMEHA -> 38;
                 case CENTIPEDE -> Spell.CENTIPEDE_ENTRY_TICKS + 5;
                 case DIVINE_ENERGY_SCYTHE -> phase==MagicNetwork.CastPhase.SLAM?14:10;

@@ -174,7 +174,7 @@ final class HuecoMagic {
             if(elapsed%2!=0&&elapsed<windup-1)return;
             float progress=Math.clamp(elapsed/(float)Math.max(1,windup-1),0,1);
             Vec3 center=GranReyPose.chargeCenter(player.position(),player.getEyePosition(),player.getYRot(),player.getXRot(),
-                    player.getScale(),player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,false);
+                    player.getScale(),player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,false,player.onGround());
             double radius=GranReyPose.radius(progress)*player.getScale();
             MagicNetwork.effect(player,MagicNetwork.Effect.GRAN_CHARGE,center,center.add(player.getLookAngle().scale(radius)),progress);
             return;
@@ -221,8 +221,8 @@ final class HuecoMagic {
                     hand * (float) profile.modifier(CERO_WIDTH), time % 5 == 0 ? 2 : 0);
         }
         if (time == 0)
-            player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM,
-                    SoundSource.PLAYERS, .85f, .82f);
+            player.level().playSound(null, player.blockPosition(), MaxMod.CERO_RELEASE_SOUND.get(),
+                    SoundSource.PLAYERS, 1f, 1f);
     }
 
     static void fire(ServerPlayer player, Spell spell, boolean alternate) {
@@ -245,7 +245,7 @@ final class HuecoMagic {
             fireBeam(player, spell, start, aim.yRot(-.21f), .62f, hit);
             fireBeam(player, spell, start, aim.yRot(.21f), .62f, hit);
         } else fireBeam(player, spell, start, aim, 1, new java.util.HashSet<>());
-        if(spell==Spell.CERO)level.playSound(null,player.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),SoundSource.PLAYERS,1f,1f);
+        if(spell==Spell.CERO||spell==Spell.CERO_DOBLE)level.playSound(null,player.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),SoundSource.PLAYERS,1f,1f);
         else level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, .7f, alternate ? 1.15f : .95f);
     }
 

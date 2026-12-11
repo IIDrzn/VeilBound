@@ -131,7 +131,7 @@ abstract class HumanoidModelMixin {
                 case START -> 37;
                 default -> 14;
             };
-            case GRAN_REY_CERO -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.GRAN_REY_WINDUP + 7 : 23;
+            case GRAN_REY_CERO -> charging || pose.phase() == MagicNetwork.CastPhase.START ? Spell.GRAN_REY_WINDUP * 3 + 20 : 23;
             case BLACK_KAMEHAMEHA, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK -> 24;
             case CENTIPEDE -> Spell.CENTIPEDE_ENTRY_TICKS + 4;
             case DRAGON_FIST -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.DRAGON_FIST_WINDUP + 3 : 18;
@@ -358,17 +358,22 @@ abstract class HumanoidModelMixin {
                 float p=release?1:dev.maxmod.client.SpellVisuals.granChargeProgress(avatar.id);
                 float aim=dev.maxmod.GranReyPose.armPitch(p,pitch*Mth.DEG_TO_RAD);
                 float gather=dev.maxmod.GranReyPose.lift(p),thrust=dev.maxmod.GranReyPose.throwForward(p);
-                main.xRot=Mth.lerp(blend,main.xRot,aim);
-                main.zRot=Mth.lerp(blend,main.zRot,sign*dev.maxmod.GranReyPose.armRoll(p));
-                main.yRot=Mth.lerp(blend,main.yRot,-sign*.06f*thrust);
-                off.xRot=Mth.lerp(blend,off.xRot,.17f*gather-.45f*thrust);
-                off.zRot=Mth.lerp(blend,off.zRot,-sign*(.24f+.15f*gather*(1-thrust)));
-                head.xRot=Mth.lerp(blend,head.xRot,-.09f*gather*(1-thrust)+pitch*Mth.DEG_TO_RAD*.20f);
-                body.yRot=Mth.lerp(blend,body.yRot,sign*(-.16f*gather+.29f*thrust));
-                body.xRot=Mth.lerp(blend,body.xRot,-.05f*gather+.15f*thrust);
+                float hold=release?1-Mth.clamp((elapsed-7)/14f,0,1):1;
+                main.xRot=Mth.lerp(hold,main.xRot,aim);
+                main.zRot=Mth.lerp(hold,main.zRot,sign*dev.maxmod.GranReyPose.armRoll(p));
+                main.yRot=Mth.lerp(hold,main.yRot,0);
+                off.xRot=Mth.lerp(hold,off.xRot,.34f*gather-.35f*thrust);
+                off.zRot=Mth.lerp(hold,off.zRot,-sign*(.24f+.16f*gather));
+                head.xRot=Mth.lerp(hold,head.xRot,pitch*Mth.DEG_TO_RAD);
+                body.yRot=Mth.lerp(hold,body.yRot,0);
+                body.xRot=Mth.lerp(hold,body.xRot,.08f*gather);
                 if(player.onGround()){
-                    rightLeg.xRot=Mth.lerp(blend,rightLeg.xRot,sign*.17f*gather);
-                    leftLeg.xRot=Mth.lerp(blend,leftLeg.xRot,-sign*.17f*gather);
+                    float k=hold*dev.maxmod.GranReyPose.kneel(p);
+                    ModelPart front=main==rightArm?leftLeg:rightLeg,rear=main==rightArm?rightLeg:leftLeg;
+                    front.xRot=Mth.lerp(k,front.xRot,-1.30f);
+                    rear.xRot=Mth.lerp(k,rear.xRot,1.04f);
+                    front.zRot=Mth.lerp(k,front.zRot,-sign*.15f);
+                    rear.zRot=Mth.lerp(k,rear.zRot,sign*.16f);
                 }
             }
             case BALA, CERO, CERO_DOBLE, KI_BLAST, SOLAR_FLARE, BLUE, DANKU, WATER_PRISON -> {

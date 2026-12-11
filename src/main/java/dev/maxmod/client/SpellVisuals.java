@@ -812,7 +812,7 @@ public final class SpellVisuals {
                 float progress=Math.clamp(visual.scale(),0,1);
                 float yaw=caster.getViewYRot(partial);
                 Vec3 at=dev.maxmod.GranReyPose.chargeCenter(caster.getPosition(partial),caster.getEyePosition(partial),yaw,caster.getViewXRot(partial),
-                        caster.getScale(),caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,firstPerson);
+                        caster.getScale(),caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,firstPerson,caster.onGround());
                 visual=new MagicNetwork.Visual(visual.effect(),at,at.add(caster.getViewVector(partial).scale(dev.maxmod.GranReyPose.radius(progress)*caster.getScale())),visual.source(),progress);
             }
             if (visual.effect() == MagicNetwork.Effect.FULLBRING_GOLD_CHARGE && visual.source() >= 0) {

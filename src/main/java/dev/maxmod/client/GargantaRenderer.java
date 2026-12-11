@@ -91,7 +91,6 @@ public final class GargantaRenderer {
             int tint = SpellDepth.color(state.getValue(GargantaGateBlock.RETURN_GATE) ? 0x442b43 : 0x223b57, .98f);
             boolean temporary=state.getValue(GargantaGateBlock.TEMPORARY);
             float age=level.getGameTime()-BORN.getOrDefault(pos,level.getGameTime()-30)+event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            if(temporary)center=center.add(0,.40,0);
             nearby.add(new Opening(center.add(front.scale(.053)),across,tint,temporary,age));
         }
         if (!nearby.isEmpty()) event.getRenderState().setRenderData(FRAME, List.copyOf(nearby));
@@ -102,31 +101,13 @@ public final class GargantaRenderer {
         List<Opening> gates = event.getLevelRenderState().getRenderData(FRAME);
         if (gates == null) return;
         SpellGeometry.submit(event.getSubmitNodeCollector(), event.getPoseStack(), PortalMaterials.RIFT, (pose, out) -> {
-            for (Opening gate : gates) if(!gate.temporary())SpellDepth.lens(pose, out, gate.center(), gate.across(), new Vec3(0, 1, 0),
-                    1.37, .365, 1.62, gate.color());
-        });
-        SpellGeometry.submit(event.getSubmitNodeCollector(),event.getPoseStack(),PortalMaterials.GARGANTA_TEAR,(pose,out)->{
-            for(Opening gate:gates)if(gate.temporary())drawTear(new SpellSurfaces.Writer(pose,out,gate.age()*.035f),gate);
+            for(Opening gate:gates){
+                double spread=gate.temporary()?smooth(gate.age()/7):1;
+                double open=gate.temporary()?smooth((gate.age()-5)/13):1;
+                if(spread<.001)continue;
+                SpellDepth.lens(pose,out,gate.center(),gate.across(),new Vec3(0,1,0),1.37*spread,.365*Math.max(.035,open),1.62,gate.color());
+            }
         });
     }
     private static double smooth(double p){p=Math.clamp(p,0,1);return p*p*(3-2*p);}
-    private static void drawTear(SpellSurfaces.Writer out,Opening gate){
-        double spread=smooth(gate.age()/7),open=smooth((gate.age()-5)/13);
-        double width=1.47*spread,height=.024+1.04*open;
-        if(width<.001)return;
-        // A horizontal seam stretches outward, then asymmetric teeth pull apart vertically.
-        int n=32;Vec3 up=new Vec3(0,1,0);
-        for(int i=0;i<n;i++){
-            double a=i/(double)n,b=(i+1d)/n;
-            double ha=height*edge(a,i),hb=height*edge(b,i+1);
-            Vec3 p=gate.center().add(gate.across().scale((2*a-1)*width)),q=gate.center().add(gate.across().scale((2*b-1)*width));
-            out.vertex(p.add(up.scale(-ha)),0xff0a0710,(float)a,0);out.vertex(q.add(up.scale(-hb)),0xff0a0710,(float)b,0);out.vertex(q.add(up.scale(hb)),0xff0a0710,(float)b,1);out.vertex(p.add(up.scale(ha)),0xff0a0710,(float)a,1);
-            if(open>.03){
-                double tooth=(.05+.12*((i*13%9)/8d))*open;
-                for(int sign:new int[]{-1,1}){Vec3 pa=p.add(up.scale(sign*ha)),qa=q.add(up.scale(sign*hb));
-                    out.vertex(pa,0xff08060c,(float)a,0);out.vertex(qa,0xff08060c,(float)b,0);out.vertex(pa.lerp(qa,.70).add(up.scale(sign*tooth)),0xff100b19,(float)b,.15f);out.vertex(pa.lerp(qa,.28).add(up.scale(sign*tooth*.8)),0xff100b19,(float)a,.15f);}
-            }
-        }
-    }
-    private static double edge(double x,int index){double envelope=Math.pow(Math.max(0,Math.sin(Math.PI*x)),.34);return envelope*(.82+.13*((index*17%11)/10d)+.12*Math.sin(index*2.37));}
 }

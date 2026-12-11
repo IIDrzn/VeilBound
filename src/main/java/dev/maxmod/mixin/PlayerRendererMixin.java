@@ -88,6 +88,13 @@ abstract class PlayerRendererMixin {
             return;
         }
         var pose = MagicClient.pose(state.id);
+        if(pose!=null&&pose.spell()==dev.maxmod.Spell.GRAN_REY_CERO){
+            boolean release=pose.phase()==dev.maxmod.MagicNetwork.CastPhase.RELEASE;
+            float p=release?1:dev.maxmod.client.SpellVisuals.granChargeProgress(state.id);
+            float hold=release?1-net.minecraft.util.Mth.clamp((game.level.getGameTime()-pose.start()+state.partialTick-7)/14f,0,1):1;
+            stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yaw-player.getViewYRot(state.partialTick)));
+            if(player.onGround())stack.translate(0,-dev.maxmod.GranReyPose.drop(hold*dev.maxmod.GranReyPose.kneel(p))*player.getScale(),0);
+        }
         if (pose != null && pose.spell() == dev.maxmod.Spell.CERO_DOBLE
                 && pose.phase() == dev.maxmod.MagicNetwork.CastPhase.CHANNEL) {
             float resolvedYaw = dev.maxmod.client.SpellVisuals.dobleYaw(state.id, yaw);

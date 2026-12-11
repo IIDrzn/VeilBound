@@ -90,6 +90,7 @@ final class MeleeTechniques {
         }
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
         MagicNetwork.effect(p,effect,muzzle,at,m.spell==Spell.POINT_BLANK_CERO?-6:1);
+        if(m.spell==Spell.POINT_BLANK_CERO)p.level().playSound(null,p.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1f,1f);
         if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);
         if(hit(p,m.spell,m.target,amount,"air_knockback")){
             FightingStyles.techniqueCombo(p,m.target,false);Spellbook.practice(p,m.spell);
@@ -102,6 +103,7 @@ final class MeleeTechniques {
         if(s!=Spell.RED_COUNTER&&t==null)return false;
         if((s==Spell.POINT_BLANK_CERO||s==Spell.KAGUNE_IMPALE)&&(t.getBbHeight()>3.2||t.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8))return false;
         MOVES.put(p,new Move(p,s,t));MagicCasting.playPose(p,s,MagicNetwork.CastPhase.CHARGE);
+        if(s==Spell.POINT_BLANK_CERO)p.level().playSound(null,p.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1f,18f/32f);
         return true;
     }
     static boolean counter(LivingIncomingDamageEvent e){

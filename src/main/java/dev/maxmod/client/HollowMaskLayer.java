@@ -25,7 +25,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = MaxMod.ID, value = Dist.CLIENT)
 public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final RenderType VAMPIRE_MASK = RenderTypes.entityCutout(MaxMod.id("textures/item/vampire_mask.png"));
-    private static final RenderType SURFACE = RenderTypes.entityCutout(MaxMod.id("textures/entity/hollow_mask_complete.png"));
+    private static final RenderType SURFACE = RenderTypes.entityCutout(MaxMod.id("textures/entity/hollow_mask_pixel.png"));
     private final ModelPart mask;
 
     private HollowMaskLayer(AvatarRenderer<AbstractClientPlayer> renderer) {
@@ -68,11 +68,11 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
             if(age<25)SpellGeometry.submit(collector,stack,PortalMaterials.FULLBRING_INK,(pose,vertices)->{
                 var out=new SpellSurfaces.Writer(pose,vertices,age*.035f);
                 float fade=Math.clamp((25-age)/6f,0,1)*Math.clamp(age/5f,0,1);
-                double front=-.28125+.5625*coverage;
+                double front=-.258+.516*coverage;
                 for(int k=0;k<9;k++){
-                    double y=-.53+k*.062,a=k*2.399963;
+                    double y=-.508+k*.057,a=k*2.399963;
                     double span=.09+.10*Math.sin(a+age*.28)*Math.sin(a+age*.28);
-                    net.minecraft.world.phys.Vec3 from=new net.minecraft.world.phys.Vec3(front-.055,y,-.365);
+                    net.minecraft.world.phys.Vec3 from=new net.minecraft.world.phys.Vec3(front-.035,y,-.291);
                     net.minecraft.world.phys.Vec3 mid=from.add(span*.55,.025*Math.sin(a+age*.35),-.025);
                     net.minecraft.world.phys.Vec3 tip=mid.add(span*.6,.055*Math.cos(a+age*.23),.025);
                     int dark=((int)(fade*255)<<24)|0x09060c,red=((int)(fade*225)<<24)|0xdd183e;
@@ -94,22 +94,19 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
         stack.popPose();
     }
 
-    // Fully opaque face atlas; reveal changes the horizontal UV coverage without scaling it.
-    private static final double[] Y={-.557,-.500,-.38,-.275,-.16,-.07,.018};
-    private static final double[] W={.255,.304,.315,.311,.294,.272,.228};
-    private static final double[] Z={-.319,-.332,-.36,-.372,-.365,-.35,-.318};
+    // Vanilla-sized flat front plate, with one-pixel edge thickness.
+    // The 8x8 face texture maps exactly to a Minecraft head face.
     private static void drawMask(PoseStack.Pose pose,VertexConsumer out,float coverage,int light){
-        double limit=2*coverage-1;
-        for(int row=0;row<Y.length-1;row++)for(int col=0;col<20;col++){
-            double left=-1+2*col/20d,right=Math.min(limit,-1+2*(col+1)/20d);
-            if(right<=left)continue;
-            face(pose,out,row,left,light);face(pose,out,row+1,left,light);face(pose,out,row+1,right,light);face(pose,out,row,right,light);
-        }
+        float x0=-.258f,x1=.258f,y0=-.508f,y1=.008f,z=-.279f,back=-.251f;
+        float x=x0+(x1-x0)*coverage;
+        mv(pose,out,x0,y0,z,0,0,light,0,0,-1);mv(pose,out,x0,y1,z,0,1,light,0,0,-1);mv(pose,out,x,y1,z,coverage,1,light,0,0,-1);mv(pose,out,x,y0,z,coverage,0,light,0,0,-1);
+        mv(pose,out,x0,y0,back,0,0,light,-1,0,0);mv(pose,out,x0,y1,back,0,1,light,-1,0,0);mv(pose,out,x0,y1,z,0,1,light,-1,0,0);mv(pose,out,x0,y0,z,0,0,light,-1,0,0);
+        mv(pose,out,x,y0,z,coverage,0,light,1,0,0);mv(pose,out,x,y1,z,coverage,1,light,1,0,0);mv(pose,out,x,y1,back,coverage,1,light,1,0,0);mv(pose,out,x,y0,back,coverage,0,light,1,0,0);
+        mv(pose,out,x0,y0,back,0,0,light,0,-1,0);mv(pose,out,x0,y0,z,0,0,light,0,-1,0);mv(pose,out,x,y0,z,coverage,0,light,0,-1,0);mv(pose,out,x,y0,back,coverage,0,light,0,-1,0);
+        mv(pose,out,x0,y1,z,0,1,light,0,1,0);mv(pose,out,x0,y1,back,0,1,light,0,1,0);mv(pose,out,x,y1,back,coverage,1,light,0,1,0);mv(pose,out,x,y1,z,coverage,1,light,0,1,0);
     }
-    private static void face(PoseStack.Pose pose,VertexConsumer out,int row,double x,int light){
-        out.addVertex(pose,(float)(W[row]*x),(float)Y[row],(float)(Z[row]+.022*x*x))
-                .setColor(0xffffffff).setUv((float)((x+1)/2),row/(float)(Y.length-1))
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,(float)(x*.18),0,-1);
+    private static void mv(PoseStack.Pose pose,VertexConsumer out,float x,float y,float z,float u,float v,int light,float nx,float ny,float nz){
+        out.addVertex(pose,x,y,z).setColor(0xffffffff).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,nx,ny,nz);
     }
 
     private static void vampireVertex(PoseStack.Pose pose, VertexConsumer out, float u, float v, int light) {

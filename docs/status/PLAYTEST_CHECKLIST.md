@@ -311,3 +311,10 @@ FB-21 and the blade-toggle and infusion portions of FB-27 are superseded by FB-2
 - [ ] HOL-28 Temporary Garganta starts as horizontal black slit and opens vertically, jagged rim, cast pose, expiry and travel unchanged; chunk reload displays open gate; existing permanent gates remain unchanged.
 - [ ] HOL-29 Sudo/full Vasto silhouette, curved horns, mane, shoulder/arm/leg joint fit and new shader in first/third person, armor/skin overlay and slim/normal rigs; Bankai size, one-handed normal/air/finisher clips, ordinary Bankai unchanged, restore model on end/death/swap.
 - [ ] BLOOD-20 Blood school includes Kagune Vault/Impale, Tendrils, Centipede and Blood manipulation; old mastery and bindings remain; progression path, vitality and form exclusivity unchanged.
+
+### User follow-up corrections
+- [ ] HOL-30 Gran Rey grounded kneel stays throughout charge, hand center matches both handednesses and release; test airborne, first-person and modified charge duration.
+- [ ] HOL-31 Point Blank Cero charge/fire and Cero Doble ordinary/sweep sounds; Flash Step plays single cue, no second transient.
+- [ ] GATE-21 Dungeon Break mobs take normal melee, projectile, magic and environmental damage in Overworld, creative and survival; private instance protection and no-reward rules remain.
+- [ ] HOL-32 Hollow Mask 8x8 blocky face art and unscaled M1-M5 coverage; no face clipping.
+- [ ] HOL-33 Summoned Garganta matches placed Garganta model, tint and material when open; inner aperture opens smoothly, expiry and travel unchanged.

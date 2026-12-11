@@ -608,7 +608,7 @@ final class MagicCasting {
                 int baseWindup = spell == Spell.CERO_DOBLE && session.dobleProfile != HollowProgression.Profile.ORDINARY
                         ? HollowBalance.dobleCharge() : HollowProgression.chargeTime(player, spell, HuecoMagic.windup(spell));
                 session.remaining = AccessoryEffects.windup(player, spell, baseWindup);
-                if(spell==Spell.CERO)level.playSound(null,player.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),SoundSource.PLAYERS,1f,Math.clamp(18f/Math.max(1,session.remaining),.5f,2f));
+                if(spell==Spell.CERO||spell==Spell.CERO_DOBLE)level.playSound(null,player.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),SoundSource.PLAYERS,1f,Math.clamp(18f/Math.max(1,session.remaining),.5f,2f));
                 if (spell == Spell.CERO_DOBLE && session.dobleProfile != HollowProgression.Profile.ORDINARY) {
                     session.dobleRotation = HollowBalance.dobleSweep();
                     session.dobleRecovery = HollowBalance.dobleRecovery();
