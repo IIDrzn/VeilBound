@@ -77,6 +77,11 @@ vec4 fistFlame(vec2 projected) {
     glow = mix(glow, glow * 0.65 + 0.21, underside);
     vec3 fire = mix(surfaceColor.rgb * 0.40, mix(surfaceColor.rgb, vec3(1.0), depth * 0.39), glow);
     bool crimson = surfaceColor.r > surfaceColor.b * 1.5;
+#ifdef VEILFX_LEGACY_EMISSION
+    // Select the original shader's luminous filaments, not its ink or body.
+    vec3 emissionTint=crimson?vec3(.93,.19,.32):surfaceColor.rgb;
+    return vec4(emissionTint*smoothstep(.36,.91,glow)*1.5,mask.a*surfaceColor.a);
+#endif
     if (crimson) {
         vec3 core = vec3(.031, .012, .022);
         vec3 dark = vec3(.24, .021, .075);
@@ -1177,6 +1182,16 @@ void main() {
     vec4 color = vec4(tint + angleGlow, min(0.39, 0.025 + 0.42 * surface.a + 0.36 * depth + angleGlow * 0.19));
 #endif
 #endif
+ #ifdef VEILFX_LEGACY_EMISSION
+    float visibility=1.0-smoothstep(FogRenderDistanceStart,max(FogRenderDistanceStart+.001,FogRenderDistanceEnd),sphericalVertexDistance);
+#ifdef ROSE_FLAME
+    float peak=max(color.r,max(color.g,color.b));
+    // Extraction is explicitly restricted to opted-in aura draw calls.
+    color.rgb*=smoothstep(.38,.94,peak)*1.1;
+#endif
+    fragColor=vec4(max(color.rgb,vec3(0))*visibility,color.a)*ColorModulator;
+#else
     fragColor = apply_fog(color * ColorModulator, sphericalVertexDistance, cylindricalVertexDistance,
             FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+#endif
 }
