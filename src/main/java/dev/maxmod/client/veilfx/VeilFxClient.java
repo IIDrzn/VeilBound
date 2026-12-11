@@ -29,6 +29,9 @@ public final class VeilFxClient {
     private static final int MAX_TOTAL_CHARS = 8 * 1024 * 1024;
     private static ClientLevel activeLevel;
     private static final boolean PREVIEW = Boolean.getBoolean("veilfx.preview");
+    private static final boolean PATH_PREVIEW=Boolean.getBoolean("veilfx.pathPreview");
+    private static VeilFxRuntime.Position pathOrigin;
+    private static long pathStart;
     private static boolean previewStarted;
     private static UUID previewOwner;
     private static UUID worldProbe,handProbe;
@@ -112,6 +115,7 @@ public final class VeilFxClient {
             previewOwner = null;
             worldProbe = null;
             handProbe = null;
+            pathOrigin=null;
             RUNTIME.resetWorld(level == null ? null : level.dimension().identifier().toString());
             studioFrame=null;studioInstance=null;studioPosition=null;
         }
@@ -135,7 +139,13 @@ public final class VeilFxClient {
         var level=Minecraft.getInstance().level;
         ensureLevel(level);
         if (level != null) {
-            RUNTIME.tick(level.getGameTime());
+            long nowTick=level.getGameTime();
+            if(PATH_PREVIEW&&pathOrigin!=null&&worldProbe!=null&&nowTick>pathStart){
+                double angle=(nowTick-pathStart)*.075;
+                var position=new VeilFxRuntime.Position(pathOrigin.x()+1.5*(Math.cos(angle)-1),pathOrigin.y()+.45*Math.sin(angle*2),pathOrigin.z()+1.5*Math.sin(angle));
+                RUNTIME.update(new VeilFxRuntime.Update(worldProbe,level.dimension().identifier().toString(),position,nowTick));
+            }
+            RUNTIME.tick(nowTick);
             var player = Minecraft.getInstance().player;
             if(studioInstance!=null){
                 if(!studioAllowed())closeStudio();else return;
@@ -148,8 +158,9 @@ public final class VeilFxClient {
                 String world=level.dimension().identifier().toString();
                 worldProbe=UUID.randomUUID();
                 handProbe=UUID.randomUUID();
-                boolean a=RUNTIME.start(new VeilFxRuntime.Start(worldProbe,"maxmod:veilfx/render_probe",
-                        world,null,null,new VeilFxRuntime.Position(at.x,at.y,at.z),123,now),now);
+                pathOrigin=new VeilFxRuntime.Position(at.x,at.y,at.z);pathStart=now;
+                boolean a=RUNTIME.start(new VeilFxRuntime.Start(worldProbe,PATH_PREVIEW?"maxmod:veilfx/path_probe":"maxmod:veilfx/render_probe",
+                        world,null,null,pathOrigin,123,now),now);
                 boolean b=RUNTIME.start(new VeilFxRuntime.Start(handProbe,"maxmod:veilfx/attachment_probe",
                         world,player.getUUID(),null,new VeilFxRuntime.Position(player.getX(),player.getY(),player.getZ()),321,now),now);
                 previewStarted=a||b;
@@ -163,7 +174,7 @@ public final class VeilFxClient {
             if(worldProbe!=null)RUNTIME.stop(new VeilFxRuntime.Stop(worldProbe,world));
             if(handProbe!=null)RUNTIME.stop(new VeilFxRuntime.Stop(handProbe,world));
         }
-        worldProbe=null;handProbe=null;previewStarted=false;previewOwner=null;
+        worldProbe=null;handProbe=null;pathOrigin=null;previewStarted=false;previewOwner=null;
     }
     public static boolean previewEnabled(){return PREVIEW;}
     static boolean studioAllowed(){
