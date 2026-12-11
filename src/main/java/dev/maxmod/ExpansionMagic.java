@@ -424,6 +424,11 @@ final class ExpansionMagic {
         Active old = ACTIVE.get(player);
         if (old == null || old.level == player.level()) return;
         if (old.blue != null) dismiss(player, old);
+        if (old.divergence != null && old.divergence.entity().level() == old.level) {
+            LivingEntity victim = old.divergence.entity();
+            Vec3 at = center(victim);
+            MagicNetwork.effect(old.level, MagicNetwork.Effect.DIVERGENT_HIT, at, at.add(0,1,0), victim.getId(),0);
+        }
         ACTIVE.remove(player);
         if (!old.divergent || !player.isAlive() || player.isSpectator()
                 || !Spellbook.equipped(player, Spell.DIVERGENT_FIST) || Fullbring.sealed(player)) return;
