@@ -97,6 +97,24 @@ final class DivineCombat {
             // Normal scythe melee must not launch a detached God Split projectile.
         }
     }
-    static void tick(ServerPlayer p){prune(p);if(rose(p)&&p.tickCount%6==0)MagicNetwork.effect(p,MagicNetwork.Effect.ROSE_AURA,p.position(),p.position().add(0,2,0),1.2f);if(scythe(p)&&p.tickCount%4==0){Vec3 a=p.getEyePosition().add(p.getLookAngle().scale(.7));MagicNetwork.effect(p,MagicNetwork.Effect.DIVINE_SCYTHE,a,a.add(0,1.8,0),1);}
+    static void transfer(ServerPlayer p){
+        Rose old=ROSES.get(p);
+        if(old==null||old.level()==p.level())return;
+        long before=old.level().getGameTime(),time=now(p),remaining=old.expires()-before;
+        RIFTS.remove(p);
+        if(remaining<=0||!p.isAlive()||p.isSpectator()||Fullbring.sealed(p)||CurtainVeils.noMagic(p)){endRose(p);return;}
+        ROSES.put(p,new Rose(p.level(),time+remaining));
+        Scythe scythe=SCYTHES.get(p);
+        if(scythe!=null){
+            long left=scythe.expires()-before;
+            if(left<=0||!p.getMainHandItem().isEmpty())endScythe(p);
+            else SCYTHES.put(p,new Scythe(p.level(),time+Math.min(left,remaining)));
+        }
+        SWEEPS.computeIfPresent(p,(key,value)->value+time-before);
+        MELEE.computeIfPresent(p,(key,value)->value+time-before);
+        prune(p);
+        if(rose(p))MagicNetwork.effect(p,MagicNetwork.Effect.ROSE_AURA,p.position(),p.position().add(0,2,0),1.2f);
+    }
+    static void tick(ServerPlayer p){transfer(p);prune(p);if(rose(p)&&p.tickCount%6==0)MagicNetwork.effect(p,MagicNetwork.Effect.ROSE_AURA,p.position(),p.position().add(0,2,0),1.2f);if(scythe(p)&&p.tickCount%4==0){Vec3 a=p.getEyePosition().add(p.getLookAngle().scale(.7));MagicNetwork.effect(p,MagicNetwork.Effect.DIVINE_SCYTHE,a,a.add(0,1.8,0),1);}
         Rift f=RIFTS.get(p);if(f==null)return;long age=now(p)-f.started;if(f.level!=p.level()||!p.isAlive()||age>=240||Fullbring.sealed(p)){RIFTS.remove(p);return;}if(age<80&&age%20==1&&f.budget>0&&scythe(p)){for(var target:line(p,f.start,f.end,new double[]{1,1,1.25,1.25,1.5}[f.rank-1])){float allocation=Math.min(8,f.budget);if(allocation<=0)break;f.budget-=allocation;hit(p,Spell.DIVINE_RIFT,target,allocation,f.start,f.pvpBudget);}}}
 }
