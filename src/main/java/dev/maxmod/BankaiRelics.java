@@ -366,7 +366,13 @@ public final class BankaiRelics {
             // Space owns its own flight grant; do not nest a relic flight grant there.
             if (remaining <= 0 || held(player) != old.kind() || !compatible(player)
                     || (old.flight() != null && (player.level().dimension() == SpacePlanets.LEVEL
-                        || old.level().dimension() == SpacePlanets.LEVEL))) end(player);
+                        || old.level().dimension() == SpacePlanets.LEVEL))) {
+                if(old.flight()!=null && player.level().dimension()==SpacePlanets.LEVEL){
+                    Flight flight=old.flight();
+                    SpacePlanets.correctReturnFlight(player,flight.mayFly(),flight.flying(),flight.speed());
+                }
+                end(player);
+            }
             else {
                 ACTIVE.put(player, new Active(old.kind(), player.level(),
                         player.level().getGameTime() + remaining, old.rank(), old.flight()));
