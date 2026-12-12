@@ -759,7 +759,12 @@ public final class SpellVisuals {
         if(summonWeatherLevel!=null&&(!dark||summonWeatherLevel!=level)){summonWeatherLevel.setRainLevel(priorRain);summonWeatherLevel.setThunderLevel(priorThunder);summonWeatherLevel=null;}
         if(dark){if(summonWeatherLevel==null){summonWeatherLevel=level;priorRain=level.getRainLevel(1);priorThunder=level.getThunderLevel(1);}level.setRainLevel(.40f);level.setThunderLevel(1f);}
     }
+    static MagicNetwork.Visual orbitalEarth(long now){
+        for(var a:EFFECTS)if(a.effect().effect()==MagicNetwork.Effect.SUPER_PLANET&&a.effect().source()==dev.maxmod.SpacePlanets.EARTH_VISUAL&&now-a.updatedAt()<a.lifetime())return a.effect();
+        return null;
+    }
     static void clear() {
+        PlanetSky.captureCamera(null);
         RubberLimbVisuals.clear();
         TendrilLayer.clearGrabs();
         if(summonWeatherLevel!=null){summonWeatherLevel.setRainLevel(priorRain);summonWeatherLevel.setThunderLevel(priorThunder);summonWeatherLevel=null;}
@@ -843,6 +848,7 @@ public final class SpellVisuals {
         dev.maxmod.client.veilfx.VeilFxRenderer.clearMoveAttachments();
         Minecraft game = Minecraft.getInstance();
         if (game.level == null) return;
+        PlanetSky.captureCamera(event.getCamera().position());
         var studioSample=dev.maxmod.client.veilfx.VeilFxMoveProfiles.preview();
         if(EFFECTS.isEmpty()&&studioSample==null)return;
         long tick = game.level.getGameTime();
@@ -852,6 +858,8 @@ public final class SpellVisuals {
         for (Active effect : dev.maxmod.client.veilfx.VeilFxStudioStage.active()?List.<Active>of():EFFECTS) {
             MagicNetwork.Visual visual = effect.effect();
             long startedAt = effect.startedAt();
+            // Earth and fixed planets belong to the distance-independent solar sky pass.
+            if(visual.effect()==MagicNetwork.Effect.SUPER_PLANET&&(visual.source()==dev.maxmod.SpacePlanets.EARTH_VISUAL||dev.maxmod.CelestialBodies.forVisual(visual.source())!=null))continue;
             if (visual.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE && visual.source() >= 0) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
                         || !wearer.isAlive() || !MagicClient.vastoAppearance(visual.source(), tick)) continue;

@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Empty dimension, deterministic sparse regions, one shared planet per eligible region. */
+/** Shared solar system, with independently generated collectible planets. */
 public final class SpacePlanets {
     public static final ResourceKey<Level> LEVEL=ResourceKey.create(Registries.DIMENSION,MaxMod.id("space"));
     static final int REGION=4096, RADIUS=128, VIEW=2048;
@@ -65,7 +65,7 @@ public final class SpacePlanets {
         }
         var dest=level.getServer().getLevel(LEVEL);if(dest==null)return false;var back=new CompoundTag();back.putString("dimension",level.dimension().identifier().toString());back.putDouble("x",p.getX());back.putDouble("y",p.getY());back.putDouble("z",p.getZ());back.putBoolean("mayfly",p.getAbilities().mayfly);back.putBoolean("flying",p.getAbilities().flying);back.putFloat("speed",p.getAbilities().getFlyingSpeed());ex.put("space_return",back);
         back.putDouble("orbit_x",0);back.putDouble("orbit_z",0);ex.put("space_return",back);
-        Vec3 at=new Vec3(0,128,0);if(!p.teleportTo(dest,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){ex.remove("space_return");return false;}flight(p);sendEarth(p,earth(p));say(p,"Space: fly to Earth to return, or approach a planet. Starfinder locates planets.");return true;
+        Vec3 at=CelestialBodies.ARRIVAL;if(!dest.getWorldBorder().isWithinBounds(BlockPos.containing(at))){ex.remove("space_return");return false;}if(!p.teleportTo(dest,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){ex.remove("space_return");return false;}flight(p);sendEarth(p,earth(p));say(p,"Space: fly directly into a planet to land. The Sun is not landable. Sprint to cruise; Starfinder locates planets.");return true;
     }
     // Earth is an owner-relative world-space object; the background never moves it.
     private static Vec3 earth(ServerPlayer p){
@@ -115,7 +115,8 @@ public final class SpacePlanets {
         }
         return null;
     }
-    private static void flight(ServerPlayer p){var a=p.getAbilities();if(!a.mayfly||!a.flying){a.mayfly=true;a.flying=true;p.onUpdateAbilities();}p.resetFallDistance();}
+    private static final float ORBIT_FLIGHT_SPEED=.16f;
+    private static void flight(ServerPlayer p){var a=p.getAbilities();if(!a.mayfly||!a.flying||a.getFlyingSpeed()!=ORBIT_FLIGHT_SPEED){a.mayfly=true;a.flying=true;a.setFlyingSpeed(ORBIT_FLIGHT_SPEED);p.onUpdateAbilities();}p.resetFallDistance();}
     // If a temporary form granted flight before entry, do not restore that expired grant on return.
     static void correctReturnFlight(ServerPlayer p,boolean mayfly,boolean flying,float speed){
         if(p.level().dimension()!=LEVEL)return;
@@ -126,16 +127,23 @@ public final class SpacePlanets {
     }
     private static void restore(ServerPlayer p){var back=ExtrasData.get(p).getCompoundOrEmpty("space_return");if(!back.contains("dimension"))return;var a=p.getAbilities();if(!p.isCreative()&&!p.isSpectator()){a.mayfly=back.getBooleanOr("mayfly",false);a.flying=a.mayfly&&back.getBooleanOr("flying",false);a.setFlyingSpeed(back.getFloatOr("speed",.05f));p.onUpdateAbilities();}p.resetFallDistance();}
     static void tick(PlayerTickEvent.Post e){if(!(e.getEntity() instanceof ServerPlayer p))return;if(p.level().dimension()!=LEVEL){var ex=ExtrasData.get(p);if(visitingPlanet(p)){if(p.isAlive())KiMagic.ascendToSpace(p);return;}if(ex.contains("space_return")){if(!ex.contains("celestial_visit"))restore(p);ex.remove("space_return");}ex.remove("celestial_visit");KiMagic.ascendToSpace(p);return;}if(!p.isAlive()||p.isSpectator())return;
-        flight(p);Vec3 earth=earth(p);if(p.position().distanceToSqr(earth)<=EARTH_RADIUS*EARTH_RADIUS&&p.tickCount%20==0&&travel(p))return;
+        flight(p);
+        // Prevent old trips or fast flight from placing a player inside the non-landable photosphere.
+        Vec3 offset=new Vec3(p.getX(),0,p.getZ());double exclusion=CelestialBodies.SUN_RADIUS+12;
+        if(offset.horizontalDistance()<exclusion){Vec3 outward=offset.lengthSqr()<.01?new Vec3(0,0,1):offset.normalize();Vec3 safe=CelestialBodies.SUN_CENTER.add(outward.scale(exclusion+8));if(p.level().getWorldBorder().isWithinBounds(BlockPos.containing(safe))){p.teleportTo(p.level(),safe.x,Math.clamp(p.getY(),2,254),safe.z,Set.of(),p.getYRot(),p.getXRot(),false);p.setDeltaMovement(Vec3.ZERO);say(p,"The Sun is too hot to approach further.");}}
+        Vec3 earth=earth(p);if(p.position().distanceToSqr(earth)<=EARTH_RADIUS*EARTH_RADIUS&&p.tickCount%5==0&&travel(p))return;
         if(p.getY()<1||p.getY()>255){p.teleportTo(p.level(),p.getX(),Math.clamp(p.getY(),2,254),p.getZ(),Set.of(),p.getYRot(),p.getXRot(),false);p.setDeltaMovement(Vec3.ZERO);}
-        if(p.tickCount%20!=0)return;SpaceAsteroids.tick(p);sendEarth(p,earth);for(var body:CelestialBodies.ALL){if(!p.level().getWorldBorder().isWithinBounds(BlockPos.containing(body.center())))continue;double distance=p.position().distanceToSqr(body.center());if(distance<(VIEW+body.radius())*(VIEW+body.radius()))PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,body.center(),body.center().add(0,1,0),body.visual(),body.radius()));if(distance<=body.radius()*body.radius()&&land(p,body))return;}for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
+        if(p.tickCount%5==0){for(var body:CelestialBodies.ALL){if(!p.level().getWorldBorder().isWithinBounds(BlockPos.containing(body.center())))continue;if(p.position().distanceToSqr(body.center())<=body.radius()*body.radius()&&land(p,body))return;}}
+        if(p.tickCount%20!=0)return;SpaceAsteroids.tick(p);sendEarth(p,earth);for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
     }
     static boolean visitingPlanet(ServerPlayer p){
         var visit=ExtrasData.get(p).getCompoundOrEmpty("celestial_visit");
         return visit.contains("planet")&&p.level().dimension().identifier().toString().equals(visit.getStringOr("planet",""));
     }
+    private static final Map<ServerPlayer,Long> LANDING_ATTEMPTS=new WeakHashMap<>();
     private static boolean land(ServerPlayer p,CelestialBodies.Body body){
         if(!allowed(p)||!StarterQuest.allowed(p))return false;
+        long now=p.level().getGameTime();if(LANDING_ATTEMPTS.getOrDefault(p,Long.MIN_VALUE)>now)return false;LANDING_ATTEMPTS.put(p,now+20);
         if(body.id().equals("namek")&&!p.isCreative()&&!Spellbook.knows(p,Spell.GRAN_REY_CERO)){say(p,"Namek requires the existing Namek travel unlock.");return false;}
         var target=p.level().getServer().getLevel(body.level());if(target==null)return false;
         var ex=ExtrasData.get(p);if(!ex.contains("space_return"))return false;

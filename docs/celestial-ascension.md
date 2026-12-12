@@ -24,3 +24,6 @@ Equipment rolling, equipped-only aggregation, tooltip, red Shrine floor/horizon 
 ## 0.75.19 binding amendment
 
 See `docs/overhaul/SUPREME_EVOLUTION_STANDARD.md` for the current visual, domain pose and weapon rarity requirements. Weapon affixes now count from main hand only; the older armor/accessory-only scope is superseded. Heian is a test preview, not visual acceptance.
+
+## 2026-12-12 Space amendment
+Every planet must be directly reachable by flying through shared Space, with a central visible Sun and stable spatial directions. Starfinder is navigation, not a mandatory teleport. Preserve existing landing/return and collectible rules.

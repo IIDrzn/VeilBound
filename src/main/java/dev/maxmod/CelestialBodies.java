@@ -7,6 +7,11 @@ import net.minecraft.world.phys.Vec3;
 /** Stable shared orbit coordinates; positive visual IDs cannot collide with collectible negative IDs. */
 public final class CelestialBodies {
     private CelestialBodies() {}
+    // Fixed world-space star; not a landable dimension or collectible.
+    public static final Vec3 SUN_CENTER=new Vec3(0,128,0);
+    public static final int SUN_RADIUS=180;
+    public static final Vec3 ARRIVAL=new Vec3(0,128,350);
+    public static Vec3 lightDirection(Vec3 body){return SUN_CENTER.subtract(body).normalize();}
     public record Body(String id,String name,int visual,int x,int z,int radius,int shadow,int surface,int highlight) {
         public Vec3 center(){return new Vec3(x,128,z);}
         public ResourceKey<Level> level(){return ResourceKey.create(Registries.DIMENSION,MaxMod.id(id));}

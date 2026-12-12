@@ -23,7 +23,8 @@ final class CelestialAtlasItem extends Item {
             String distance=level.dimension()==SpacePlanets.LEVEL?" | "+Math.round(body.center().subtract(p.position()).horizontalDistance())+" blocks":"";
             p.sendSystemMessage(Component.literal(body.name()+" | orbit X "+body.x()+" Z "+body.z()+distance+" | "+status+" | "+CelestialEnvironment.description(body.id())),false);
         }
-        p.sendSystemMessage(Component.literal("Use Starfinder to select a destination. Approach its globe in Space to land."),false);
+        p.sendSystemMessage(Component.literal("Sun | orbit X 0 Z 0 | non-landable star"),false);
+        p.sendSystemMessage(Component.literal("Use Starfinder to select a destination. Fly directly into its globe to land; sprint to cruise."),false);
         return InteractionResult.CONSUME;
     }
 }

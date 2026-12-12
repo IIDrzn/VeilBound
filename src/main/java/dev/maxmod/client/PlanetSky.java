@@ -29,6 +29,8 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(MaxMod.id("pipeline/planet_sky")).withCull(false)
             .withDepthStencilState(Optional.empty()).build();
+    private static Vec3 orbitalCamera;
+    static void captureCamera(Vec3 camera){orbitalCamera=camera;}
     private final boolean namek;
     private final boolean space;
 
@@ -124,7 +126,90 @@ public final class PlanetSky implements CustomSkyboxRenderer {
             if(i%97==0)r*=2.4;
             body(mesh,view,a,e,r,c,false);
         }
-        // Earth is rendered in world space by SpacePlanets/SpellVisuals, not in the skybox.
+        // Project fixed world coordinates onto the sky pass; angular size and parallax remain real,
+        // independent of the chunk far plane. Terrain still renders in front of the sky.
+        solarSystem(mesh,view);
+    }
+
+    private record Orbital(Vec3 center,double radius,dev.maxmod.CelestialBodies.Body body,boolean star){}
+    private static void solarSystem(BufferBuilder mesh,Matrix4f view){
+        var game=Minecraft.getInstance();if(game.level==null||game.player==null)return;
+        Vec3 camera=orbitalCamera==null?game.player.getEyePosition():orbitalCamera;
+        double clock=game.level.getGameTime()%24000;
+        var bodies=new java.util.ArrayList<Orbital>();
+        bodies.add(new Orbital(dev.maxmod.CelestialBodies.SUN_CENTER,dev.maxmod.CelestialBodies.SUN_RADIUS,null,true));
+        for(var body:dev.maxmod.CelestialBodies.ALL)bodies.add(new Orbital(body.center(),body.radius(),body,false));
+        var earth=SpellVisuals.orbitalEarth(game.level.getGameTime());
+        if(earth!=null)bodies.add(new Orbital(earth.start(),earth.scale(),null,false));
+        bodies.sort(java.util.Comparator.comparingDouble((Orbital b)->b.center().distanceToSqr(camera)).reversed());
+        for(var body:bodies)orbitalGlobe(mesh,view,camera,body,clock);
+    }
+
+    private static void orbitalGlobe(BufferBuilder mesh,Matrix4f view,Vec3 camera,Orbital body,double clock){
+        Vec3 rel=body.center().subtract(camera);double distance=rel.length(),r=body.radius();
+        if(distance<=r+1||distance>160000)return;
+        double scale=91/(distance+r),radius=r*scale;Vec3 center=rel.scale(scale);
+        Vec3 axis=rel.normalize(),light=dev.maxmod.CelestialBodies.lightDirection(body.center());
+        if(light.lengthSqr()<.001)light=new Vec3(0,1,0);
+        // Near the Sun a layered procedural corona gives an extended bright silhouette.
+        if(body.star())corona(mesh,view,axis,distance,r,clock);
+        int rows=distance<900?40:24,cols=rows*2;
+        for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)for(int corner=0;corner<4;corner++){
+            int xx=x+(corner==1||corner==2?1:0),yy=y+(corner>=2?1:0);
+            Vec3 n=direction(xx*Math.TAU/cols,Math.PI*(yy/(double)rows-.5));
+            // Draw only the front-facing shell in a depthless sky pass.
+            Vec3 point=center.add(n.scale(radius));
+            // The entire quad is culled below by its center normal, not per vertex.
+            double a=(x+.5)*Math.TAU/cols,b=Math.PI*((y+.5)/rows-.5);
+            Vec3 cell=direction(a,b);
+            if(cell.dot(axis)>-r/distance)continue;
+            double mask=Math.sin(n.x*10+n.z*7)+Math.cos(n.y*15-n.z*8)+.35*Math.sin(n.x*31+n.y*23);
+            int color;
+            if(body.star()){
+                double granules=.50+.22*Math.sin(n.x*49+n.y*63+clock*.012)+.16*Math.cos(n.z*61-n.y*35-clock*.008)+.12*Math.sin(mask*7);
+                double limb=.60+.40*Math.max(0,-n.dot(axis));
+                color=rgbMix(Math.clamp(granules*limb,0,1),0xc43b07,0xfff3b4);
+            }else{
+                var p=body.body();
+                if(p==null){
+                    color=mask>.48?rgbMix(Math.clamp((mask-.48)*.55,0,1),0x437b50,0xa4aa72):0x174c99;
+                    if(Math.abs(n.y)>.88)color=0xd8e6ed;
+                    double cloud=Math.sin(n.x*19+n.z*23+clock*.002)+Math.cos(n.y*27-n.z*13)+.36*Math.sin(n.x*48+n.y*31);
+                    color=rgbMix(Math.clamp((cloud-1.08)*.55,0,.72),color,0xe4edf5);
+                }else{
+                    double detail=switch(p.id()){
+                        case "pyron"->1-Math.abs(Math.sin(mask*2.6));
+                        case "cryonis"->Math.max(Math.abs(n.y),Math.abs(Math.sin(mask*1.6))*.8);
+                        case "verdantis","namek"->Math.clamp(.45+mask*.32,0,1);
+                        case "mechanos"->Math.max(Math.pow(Math.abs(Math.sin(n.y*34)),12),Math.pow(Math.abs(Math.sin(Math.atan2(n.z,n.x)*20)),12));
+                        case "aetherion"->.5+.5*Math.sin(mask*2+n.y*14);
+                        default->.5;
+                    };
+                    color=rgbMix(detail,p.shadow(),p.surface());
+                    color=rgbMix(Math.pow(detail,5)*.65,color,p.highlight());
+                }
+                double lit=.12+.88*Math.max(0,n.dot(light));
+                color=rgbMix(lit,0x04050b,color);
+                double limb=Math.pow(1-Math.abs(n.dot(axis)),5)*.20;
+                color=rgbMix(limb,color,p==null?0x79b9ff:p.highlight());
+            }
+            vertex(mesh,view,point,color);
+        }
+    }
+    private static int rgbMix(double t,int a,int b){return net.minecraft.util.ARGB.srgbLerp((float)Math.clamp(t,0,1),a,b)&0xffffff;}
+    private static void corona(BufferBuilder mesh,Matrix4f view,Vec3 axis,double distance,double radius,double clock){
+        Vec3 side=new Vec3(0,1,0).cross(axis);if(side.lengthSqr()<.001)side=new Vec3(1,0,0);side=side.normalize();
+        Vec3 up=axis.cross(side).normalize(),center=axis.scale(85);
+        double disk=85*radius/Math.sqrt(distance*distance-radius*radius);
+        int[] colors={0xffbf51,0xb43d13,0x411a15,0x08060f};
+        double[] rings={.98,1.06,1.17,1.34};
+        for(int band=0;band<3;band++)for(int i=0;i<96;i++)for(int j=0;j<4;j++){
+            double a=(i+(j==1||j==2?1:0))*Math.TAU/96;
+            int ring=band+(j>=2?1:0);
+            double wave=1+.025*Math.sin(13*a+clock*.005)+.018*Math.sin(27*a-clock*.009);
+            double rr=disk*rings[ring]*(ring==0?1:wave);
+            vertex(mesh,view,center.add(side.scale(Math.cos(a)*rr)).add(up.scale(Math.sin(a)*rr)),colors[ring]);
+        }
     }
 
     private static Vec3 direction(double azimuth, double elevation) {
