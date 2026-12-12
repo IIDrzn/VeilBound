@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class SpellMaterials {
     private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final dev.maxmod.client.veilfx.VeilFxGraph.Renderer SHADER=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SHADER;
     private static final net.minecraft.client.renderer.rendertype.RenderType LAYER =
             RenderTypes.entityTranslucentEmissive(MaxMod.id("textures/effect/filaments.png"), false);
     record Surface(MagicNetwork.Visual effect, float age, float opacity) {}
@@ -51,13 +52,26 @@ final class SpellMaterials {
             default -> false;
         }).toList();
         if(!furnace.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.FUGA,(pose,out)->{
-            for(Surface surface:furnace)flamePlumes(pose,out,surface,camera);
+            for(Surface surface:furnace)VeilFxNativeDraw.raw(surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),SHADER,()->flamePlumes(pose,out,surface,camera));
         });
         var supreme=surfaces.stream().filter(surface->HeianVisuals.supports(surface.effect().effect())&&!furnace.contains(surface)).toList();
         if(!supreme.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
             var writer=new SpellSurfaces.Writer(pose,out,0);
-            for(Surface surface:supreme)HeianVisuals.material(writer,surface,camera);
+            for(Surface surface:supreme){writer.pickVisual(surface.effect());VeilFxNativeDraw.pass(writer,surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),SHADER,()->HeianVisuals.material(writer,surface,camera));}
         });
+        if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested()){
+            var boosted=furnace.stream().filter(s->VeilFxNativeDraw.extraBloom(s.effect(),s.age(),SHADER)).toList();
+            var boostedSupreme=supreme.stream().filter(s->VeilFxNativeDraw.extraBloom(s.effect(),s.age(),SHADER)).toList();
+            if((!boosted.isEmpty()||!boostedSupreme.isEmpty())&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy()){
+                if(!boosted.isEmpty())SpellGeometry.submitEmission(collector,stack,PortalMaterials.fugaEmission(),(pose,out)->{
+                    for(Surface surface:boosted)VeilFxNativeDraw.rawEmission(surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),SHADER,()->flamePlumes(pose,out,surface,camera));
+                });
+                if(!boostedSupreme.isEmpty())SpellGeometry.submitEmission(collector,stack,PortalMaterials.heianEmission(),(pose,out)->{
+                    var writer=new SpellSurfaces.Writer(pose,out,0);
+                    for(Surface surface:boostedSupreme)VeilFxNativeDraw.passEmission(writer,surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),SHADER,()->HeianVisuals.material(writer,surface,camera));
+                });
+            }
+        }
         var wind = surfaces.stream().filter(surface -> WindSurfaces.supports(surface.effect().effect()) && !WindSurfaces.steam(surface.effect().effect()) && !WindSurfaces.water(surface.effect())).toList();
         if (!wind.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.WIND, (pose, out) -> {
             for (Surface surface : wind) WindSurfaces.world(pose, out, surface, camera);
@@ -491,6 +505,6 @@ final class SpellMaterials {
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float u, float v, int color) {
         at=VeilFxNativeDraw.rawPoint(at);color=VeilFxNativeDraw.rawColor(color);VeilFxNativeDraw.rawPick(pose,at,color);
         out.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
+                .setOverlay(VeilFxNativeDraw.rawOverlay(OverlayTexture.NO_OVERLAY)).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }
 }
