@@ -25,14 +25,15 @@ public final class VeilFxMoveStudioScreen extends Screen {
     private Phase phase=Phase.SSJ;
     private Style draft=Style.DEFAULT;
     private String query="",status="Select a move and phase to edit its actual VFX.";
-    private boolean editableOnly=true,playing=true,original;
+    private boolean editableOnly=false,playing=true,original;
+    private final java.util.EnumMap<Phase,Style> drafts=new java.util.EnumMap<>(Phase.class);
     private int page,x,y,left,right,bodyH,listCount,inspectorX;
     private float age=0;
     private Button previous,next;
     private Timeline timeline;
     private VeilFxMoveStudioScreen(){
         super(Component.literal("VeilFX Studio"));
-        moves=java.util.Arrays.stream(Spell.values()).sorted(Comparator.comparing(s->s.nameText().getString(),String.CASE_INSENSITIVE_ORDER)).toList();
+        moves=java.util.Arrays.stream(Spell.values()).sorted(Comparator.<Spell,Boolean>comparing(s->phases(s).isEmpty()).thenComparing(s->s.nameText().getString(),String.CASE_INSENSITIVE_ORDER)).toList();
         draft=saved(phase);
     }
     public static void open(){
@@ -70,7 +71,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         search.setMaxLength(80);search.setValue(query);search.setHint(Component.literal("Search moves..."));
         search.setResponder(value->{query=value;page=0;refreshLibrary();});
         addRenderableWidget(search);
-        button(editableOnly?"Editable moves":"All techniques",x+4,y+66,left-8,17,()->{editableOnly=!editableOnly;page=0;rebuildWidgets();});
+        button(editableOnly?"Filter: editable":"Filter: all moves",x+4,y+66,left-8,17,()->{editableOnly=!editableOnly;page=0;rebuildWidgets();});
         listCount=Math.max(3,(bodyH-116)/19);
         for(int i=0;i<listCount;i++){
             final int index=i;
@@ -104,10 +105,10 @@ public final class VeilFxMoveStudioScreen extends Screen {
         slider("Height",controls+21,.5,2,draft.height(),1);
         slider("Opacity",controls+42,0,1,draft.opacity(),2);
         button("Save / Apply",inspectorX+4,controls+65,right-8,18,()->{
-            if(save(phase,draft))status="Saved — applies to this phase in local gameplay.";
+            if(save(phase,draft)){drafts.remove(phase);status="Saved — applies to this phase in local gameplay.";}
             else status="Save failed. Changes are still in the editor.";
         });
-        button("Reset",inspectorX+4,controls+86,(right-12)/2,17,()->{draft=Style.DEFAULT;original=false;status="Defaults restored in draft. Save to apply.";rebuildWidgets();});
+        button("Reset",inspectorX+4,controls+86,(right-12)/2,17,()->{draft=Style.DEFAULT;drafts.put(phase,draft);original=false;status="Defaults restored in draft. Save to apply.";rebuildWidgets();});
         button(original?"Edited":"Original",inspectorX+8+(right-12)/2,controls+86,(right-12)/2,17,()->{original=!original;rebuildWidgets();});
         int midX=x+left+4,midW=inspectorX-midX-4;
         if(midW>=70){
@@ -136,7 +137,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         else selectPhase(list.getFirst());
     }
     private void selectPhase(Phase value){
-        phase=value;selected=value.spell;draft=saved(value);original=false;age=0;playing=true;
+        phase=value;selected=value.spell;draft=drafts.getOrDefault(value,saved(value));original=false;age=0;playing=true;
         status="Edit sliders; Save / Apply persists this phase.";rebuildWidgets();
     }
     private void slider(String label,int yy,double min,double max,double initial,int channel){
@@ -145,7 +146,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
             @Override protected void applyValue(){
                 double v=min+value*(max-min);
                 draft=new Style(channel==0?v:draft.width(),channel==1?v:draft.height(),channel==2?v:draft.opacity());
-                original=false;sample(phase,draft,age);
+                drafts.put(phase,draft);original=false;status="Unsaved changes";sample(phase,draft,age);
             }
         };
         addRenderableWidget(slider);
@@ -162,7 +163,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         g.text(font,"TECHNIQUES",x+5,y+6,ACCENT,false);
         g.text(font,"INSPECTOR",inspectorX+5,y+8,ACCENT,false);
         g.text(font,font.plainSubstrByWidth(selected.nameText().getString(),right-10),inspectorX+5,y+28,selected.color|0xff000000,false);
-        g.text(font,phase==null?"Not connected yet":"Editable phases",inspectorX+5,y+41,MUTED,false);
+        g.text(font,phase==null?"Not connected yet":draft.equals(saved(phase))?"Editable phases":"Unsaved changes",inspectorX+5,y+41,MUTED,false);
         int midX=x+left+4,midW=inspectorX-midX-4;
         if(midW>65){
             g.fill(midX,y,midX+midW,y+27,0xd918222e);
