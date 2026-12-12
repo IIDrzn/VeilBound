@@ -278,7 +278,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(mw>=68){
             int w=(mw-6)/4;
             if(!templateBrowserActive()){btn("Undo",mid,27,w,18,this::undo);btn("Redo",mid+w+2,27,w,18,this::redo);}
-            btn(loop?"Loop":"Once",mid+2*(w+2),27,w,18,()->{loop=!loop;rebuildWidgets();});btn("Home",mid+3*(w+2),27,w,18,VeilFxStudioCamera::reset);
+            btn(loop?"Loop":"Once",mid+2*(w+2),27,w,18,()->{loop=!loop;rebuildWidgets();});btn("Frame selected (F); Home resets",mid+3*(w+2),27,w,18,this::frameSelection);
             btn(VeilFxStudioStage.active()?"World":"Stage",mid,47,w,18,()->{VeilFxStudioStage.set(!VeilFxStudioStage.active());status=VeilFxStudioStage.active()?"Neutral stage (experimental); World restores terrain":"World camera restored";rebuildWidgets();});
             if(!templateBrowserActive())btn(widePreview?"Tracks":"Expand",mid+w+2,47,w,18,()->{widePreview=!widePreview;rebuildWidgets();});
             btn("+",mid+2*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(-.6));btn("−",mid+3*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(.6));
@@ -983,12 +983,26 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         double dx=b.x()-a.x(),dy=b.y()-a.y();int steps=Math.clamp((int)Math.ceil(Math.hypot(dx,dy)),1,128);
         for(int i=0;i<=steps;i++){int x=(int)Math.round(a.x()+dx*i/steps),y=(int)Math.round(a.y()+dy*i/steps);if(x>=mid&&x<mid+mw&&y>=87&&y<viewportBottom())g.fill(x,y,x+1,y+1,color);}
     }
+    private void frameSelection(){
+        if(templateBrowserActive()||original){VeilFxStudioCamera.reset();status="Player view reset";return;}
+        playing=false;
+        if(tab==Tab.PLAYER){
+            var rig=VeilFxRigCapture.at(phase,age);var bone=rig==null?null:rig.bones().get(joint);
+            if(bone!=null){var p=bone.pose().origin();if(VeilFxStudioCamera.focus(new Vec3(p.x(),p.y(),p.z()),.65)){status="Framed "+joint.name();return;}}
+        }else{
+            var bounds=VeilFxPickCapture.bounds(phase,previewProject(),age,selected);
+            if(bounds!=null){var p=bounds.center();if(VeilFxStudioCamera.focus(new Vec3(p.x(),p.y(),p.z()),bounds.radius())){status="Framed "+node().id();return;}}
+            var anchor=anchors.stream().filter(a->a.index()==selected).findFirst().orElse(null);
+            if(anchor!=null){var p=anchor.local().origin();if(VeilFxStudioCamera.focus(new Vec3(p.x(),p.y(),p.z()),1)){status="Framed layer anchor (no visible geometry)";return;}}
+        }
+        VeilFxStudioCamera.reset();status="No visible selection at this time; player view reset";
+    }
     private boolean pickViewport(MouseButtonEvent e){
         if(tab==Tab.PLAYER)return pickJoint(e);
         var handle=axisHandles.stream().filter(h->h.endpoint().distanceSquared(e.x(),e.y())<=64).min(Comparator.comparingDouble(h->h.endpoint().distanceSquared(e.x(),e.y()))).orElse(null);
         if(handle!=null){cancelCapture();playing=false;gesture=new Gesture(project,selected,handle,e.x(),e.y(),viewportTool);return true;}
         var anchor=anchors.stream().filter(a->a.label().distanceSquared(e.x(),e.y())<=81).min(Comparator.comparingDouble(a->a.label().distanceSquared(e.x(),e.y()))).orElse(null);
-        int index=anchor==null?VeilFxPickCapture.pick(phase,project,age,width,height,e.x(),e.y()):anchor.index();
+        int index=anchor==null?VeilFxPickCapture.pick(phase,previewProject(),age,width,height,e.x(),e.y()):anchor.index();
         if(index<0||original)return false;
         selected=index;browser=Browser.LAYERS;tab=viewportTool==Tool.SCALE?Tab.SHAPE:viewportTool==Tool.MOVE||viewportTool==Tool.ROTATE?Tab.TRANSFORM:Tab.SHAPE;offset=Math.max(0,selected-2);choose(selected);return true;
     }
@@ -1150,7 +1164,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             case GLFW.GLFW_KEY_SPACE->{cancelCapture();playing=!playing;rebuildWidgets();return true;}
             case GLFW.GLFW_KEY_LEFT->{step(-1);return true;}
             case GLFW.GLFW_KEY_RIGHT->{step(1);return true;}
-            case GLFW.GLFW_KEY_HOME->{VeilFxStudioCamera.reset();return true;}
+            case GLFW.GLFW_KEY_HOME->{VeilFxStudioCamera.reset();status="Player view reset";return true;}
+            case GLFW.GLFW_KEY_F->{frameSelection();return true;}
             case GLFW.GLFW_KEY_DELETE->{if(tab==Tab.PLAYER)deletePoseKeys();else if(tab==Tab.KEYS)removeGraphKey();else deleteLayer();return true;}
             default->{}
         }
