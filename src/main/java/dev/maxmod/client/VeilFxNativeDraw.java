@@ -18,7 +18,7 @@ final class VeilFxNativeDraw {
         Vec3 f=forward(a,b),s=side(f);
         draw(out,visual,a,s,f.cross(s).normalize(),f,age,new Renderer[]{group},mask->{out.pickPrimitive(group);original.run();});
     }
-    private record Raw(Node node,Pose pose,Vec3 at,Vec3 side,Vec3 up,Vec3 forward,double x,double y,double z,double alpha,int tint,double emission,boolean emissionOnly){}
+    private record Raw(Node node,Pose pose,Vec3 at,Vec3 side,Vec3 up,Vec3 forward,double x,double y,double z,double alpha,int tint,int shaderTint,double emission,boolean emissionOnly){}
     private static final ThreadLocal<Raw> RAW=new ThreadLocal<>();
     private static final ThreadLocal<Boolean> RAW_DEFAULT_PICK=new ThreadLocal<>();
     static boolean extraBloom(MagicNetwork.Visual visual,float time,Renderer group){
@@ -59,14 +59,14 @@ final class VeilFxNativeDraw {
             double alpha=Math.clamp(n.opacity().sample(local)*n.nativeLook().strength(1),0,1);
             double emission=emissionOnly?VeilFxNativeImpactLayers.extraBloomStrength(n,age):1;
             if(x<=0||y<=0||z<=0||alpha<=0||emission<=0)continue;
-            Raw prior=RAW.get();RAW.set(new Raw(n,base.local(n.spatialAt(local),1,1,1),a,s,u,f,x,y,z,alpha,n.nativeLook().tint(0xffffff),emission,emissionOnly));
+            Raw prior=RAW.get();RAW.set(new Raw(n,base.local(n.spatialAt(local),1,1,1),a,s,u,f,x,y,z,alpha,group==Renderer.NATIVE_PASS_SHADER?0xffffff:n.nativeLook().tint(0xffffff),group==Renderer.NATIVE_PASS_SHADER?n.nativeLook().rgb():-1,emission,emissionOnly));
             if(!emissionOnly)dev.maxmod.client.veilfx.VeilFxPickCapture.beginGraph(n);
             try{original.run();}finally{if(!emissionOnly)dev.maxmod.client.veilfx.VeilFxPickCapture.endGraph();if(prior==null)RAW.remove();else RAW.set(prior);}
         }
     }
     static Vec3 rawPoint(Vec3 p){Raw r=RAW.get();if(r==null)return p;Vec3 d=p.subtract(r.at);V v=r.pose.point(new V(d.dot(r.side)*r.x,d.dot(r.up)*r.y,d.dot(r.forward)*r.z));return new Vec3(v.x(),v.y(),v.z());}
     static int rawColor(int color){Raw r=RAW.get();if(r==null)return color;int t=r.tint;return ((int)((color>>>24)*r.alpha)<<24)|(((color>>16&255)*(t>>16&255)/255)<<16)|(((color>>8&255)*(t>>8&255)/255)<<8)|((color&255)*(t&255)/255);}
-    static int rawOverlay(int original){Raw r=RAW.get();return r==null||!r.emissionOnly?original:dev.maxmod.client.veilfx.VeilFxLegacyEmission.overlay(original,r.emission);}
+    static int rawOverlay(int original){Raw r=RAW.get();if(r==null)return original;int value=r.emissionOnly?dev.maxmod.client.veilfx.VeilFxLegacyEmission.overlay(original,r.emission):original;return dev.maxmod.client.veilfx.VeilFxLegacyEmission.shaderTint(value,r.shaderTint);}
     static void rawPick(com.mojang.blaze3d.vertex.PoseStack.Pose pose,Vec3 at,int color){Raw r=RAW.get();if(r!=null?r.emissionOnly==false:Boolean.TRUE.equals(RAW_DEFAULT_PICK.get()))dev.maxmod.client.veilfx.VeilFxPickCapture.vertex(pose,new V(at.x,at.y,at.z),color);}
     static void passEmission(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 a,Vec3 b,float time,Renderer group,Runnable original){
         Vec3 f=forward(a,b),s=side(f);
@@ -93,7 +93,7 @@ final class VeilFxNativeDraw {
             if(sx<=0||sy<=0||sz<=0||opacity<=0||emissionOnly&&(emission<=0||!VeilFxNativeImpactLayers.extraBloom(phase,n.renderer())))continue;
             var transform=base.local(n.spatialAt(local),1,1,1);
             out.pickNative(emissionOnly?null:n);
-            try{out.withLayer(p->{Vec3 delta=p.subtract(at);V v=transform.point(new V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));return new Vec3(v.x(),v.y(),v.z());},opacity,emission,()->out.withTint(n.nativeLook().tint(0xffffff),()->original.accept(selection)));}
+            try{out.withLayer(p->{Vec3 delta=p.subtract(at);V v=transform.point(new V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));return new Vec3(v.x(),v.y(),v.z());},opacity,emission,()->{if(n.renderer()==Renderer.NATIVE_PASS_SHADER)out.withShaderTint(n.nativeLook().rgb(),()->original.accept(selection));else out.withTint(n.nativeLook().tint(0xffffff),()->original.accept(selection));});}
             finally{out.pickNative(null);}
         }
     }
