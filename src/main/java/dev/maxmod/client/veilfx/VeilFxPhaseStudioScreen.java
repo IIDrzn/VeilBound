@@ -64,7 +64,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         return new Node(n.id(),n.parent(),n.renderer(),n.attachment(),orientation,m,w,h,d,alpha,n.emissiveMultiplier(),
                 frames,fps,n.maxParticles(),s,a,emitter,window);
     }
-    private void modify(java.util.function.UnaryOperator<Node> action){try{edit(action.apply(node()));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void modify(java.util.function.UnaryOperator<Node> action){try{var next=action.apply(node());if(!supportsAttachment(phase,next))throw new IllegalArgumentException("Unsupported joint orientation");edit(next);}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void choose(int i){selected=i;keyValue=VeilFxGraphEdits.curve(node(),channel).sample(node().window().local(age/phase.duration));rebuildWidgets();}
     private void addLayer(Template t){try{changed(add(project,t));selected=project.graph().nodes().size()-1;offset=Math.max(0,selected-2);rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void deleteLayer(){try{if(node().id().equals("root")){status="Root is the coordinate anchor";return;}changed(withGraph(project,VeilFxGraphEdits.removeNode(project.graph(),selected)));selected=Math.min(selected,project.graph().nodes().size()-1);rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
@@ -148,6 +148,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         slider("Depth",y+38,0,8,n.depth().sample(0),v->dimensions(2,v));
         slider("Opacity",y+57,0,1,n.opacity().sample(0),v->dimensions(3,v));
         btn("Facing: "+n.orientation().name(),rx+4,y+76,right-8,17,()->{modify(a->copy(a,a.material(),a.asset(),a.spatial(),Orientation.values()[(a.orientation().ordinal()+1)%Orientation.values().length],a.width(),a.height(),a.depth(),a.opacity(),a.frameCount(),a.framesPerTick(),a.emitter(),a.window()));rebuildWidgets();});
+        btn("Anchor: "+n.attachment().name(),rx+4,y+95,right-8,17,this::cycleAttachment);
     }
     private void dimensions(int index,double value){modify(n->copy(n,n.material(),n.asset(),n.spatial(),n.orientation(),
             index==0?Curve.constant(value):n.width(),index==1?Curve.constant(value):n.height(),index==2?Curve.constant(value):n.depth(),index==3?Curve.constant(value):n.opacity(),n.frameCount(),n.framesPerTick(),n.emitter(),n.window()));}
@@ -169,6 +170,16 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         slider("Yaw",y+57,-180,180,s.yaw(),v->spatial(3,v));
         slider("Pitch",y+76,-180,180,s.pitch(),v->spatial(4,v));
         slider("Roll",y+95,-180,180,s.roll(),v->spatial(5,v));
+    }
+    private void cycleAttachment(){
+        if(phase!=Phase.FIST_STARTUP&&phase!=Phase.FIST_COATING){status="This phase uses its actual world impact anchor";return;}
+        var n=node();if(n.parent()!=null||n.id().equals("root")){status="Select an independent visual layer";return;}
+        var attachments=List.of(Attachment.WORLD,Attachment.ENTITY,Attachment.MAIN_HAND,Attachment.OFF_HAND,Attachment.HEAD);
+        var a=attachments.get((attachments.indexOf(n.attachment())+1)%attachments.size());
+        var orientation=a==Attachment.WORLD||a==Attachment.ENTITY?n.orientation():Orientation.FIXED;
+        var changedNode=new Node(n.id(),n.parent(),n.renderer(),a,orientation,n.material(),n.width(),n.height(),n.depth(),n.opacity(),n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window());
+        if(!supportsAttachment(phase,changedNode)){status="This layer type cannot attach to that joint";return;}
+        edit(changedNode);rebuildWidgets();
     }
     private void spatial(int i,double v){modify(n->{var s=n.spatial();return copy(n,n.material(),n.asset(),new Spatial(i==0?v:s.x(),i==1?v:s.y(),i==2?v:s.z(),i==3?v:s.yaw(),i==4?v:s.pitch(),i==5?v:s.roll()),n.orientation(),n.width(),n.height(),n.depth(),n.opacity(),n.frameCount(),n.framesPerTick(),n.emitter(),n.window());});}
     private void texture(int y){
