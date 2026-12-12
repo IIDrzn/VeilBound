@@ -562,3 +562,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 
 - SPACE-16: Generate fresh planetary terrain, /locate each maxmod:<planet>_outpost; inspect building alignment, trade hall, envoy persistence and loot. Test on an old save outside existing chunks.
 - SPACE-17: Sneak-use Atlas in Space to survey orbital sites; fly to station, satellite and ruin; inspect physical collision, accessibility, loot and generation altitudes. Verify no structure intersects the Sun or fixed planets, no overwrite of old chunks, no collectible tracking, and asteroid compatibility.
+
+- SPACE-18: Trigger each boss signature in both phases; verify warning geometry matches hit geometry, safe gaps, one hit per player, shield and block interaction, no terrain damage, distinct pose, recovery, frozen/curtain cancellation and phase transition.

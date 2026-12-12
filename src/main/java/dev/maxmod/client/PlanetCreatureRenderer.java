@@ -74,6 +74,15 @@ public final class PlanetCreatureRenderer extends MobRenderer<PlanetCreature,Pla
                 case 2->{rightArm.xRot=-1.72f+pulse;leftArm.xRot=-.92f;body.xRot=.19f;}
                 case 3->{rightArm.xRot=-1.57f+head.xRot;leftArm.xRot=-1.15f;rightArm.yRot=head.yRot;leftArm.zRot=-.33f;}
                 case 4->{rightArm.xRot=-.68f;leftArm.xRot=-.68f;rightArm.zRot=1.08f+pulse;leftArm.zRot=-1.08f-pulse;}
+                case 5->{
+                    switch(kind.family){
+                        case 0->{body.xRot=.28f;rightArm.xRot=-2.25f;leftArm.xRot=-2.25f;rightArm.zRot=.25f;leftArm.zRot=-.25f;}
+                        case 1->{rightArm.xRot=-1.6f;leftArm.xRot=-1.6f;rightArm.yRot=-.55f;leftArm.yRot=.55f;}
+                        case 2->{body.xRot=.4f;rightArm.xRot=-.3f;leftArm.xRot=-.3f;rightArm.zRot=.8f;leftArm.zRot=-.8f;}
+                        case 3->{rightArm.xRot=-1.57f;leftArm.xRot=-1.57f;rightArm.yRot=-.8f;leftArm.yRot=.8f;}
+                        default->{rightArm.xRot=-2.5f;leftArm.xRot=-2.5f;rightArm.zRot=1.02f+pulse;leftArm.zRot=-1.02f-pulse;}
+                    }
+                }
                 default->{}
             }
         }
