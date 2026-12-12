@@ -38,7 +38,12 @@ public final class VeilFxPickCapture {
     }
     public static Node nativePrimitive(MagicNetwork.Visual visual,Renderer renderer){
         if(!active()||draft.visual()!=visual)return null;
-        return draft.project().graph().nodes().stream().filter(n->n.renderer()==renderer&&n.enabled()).findFirst().orElse(null);
+        var nodes=draft.project().graph().nodes();
+        Node exact=nodes.stream().filter(n->n.renderer()==renderer&&n.enabled()).findFirst().orElse(null);
+        if(exact!=null)return exact;
+        if(VeilFxNativeImpactLayers.splitSpatial(draft.phase())&&(renderer==Renderer.NATIVE_PASS_CORE||renderer==Renderer.NATIVE_PASS_PROCEDURAL_DETAIL||renderer==Renderer.NATIVE_PASS_ACCENT))
+            return nodes.stream().filter(n->n.renderer()==Renderer.NATIVE_PASS_SPATIAL&&n.enabled()).findFirst().orElse(null);
+        return null;
     }
     public static void beginGraph(Node n){if(!active())return;node=index(n);count=0;visible=false;}
     public static void endGraph(){node=-1;count=0;visible=false;}
