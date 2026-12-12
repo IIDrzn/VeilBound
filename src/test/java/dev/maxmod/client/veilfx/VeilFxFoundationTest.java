@@ -219,6 +219,18 @@ public final class VeilFxFoundationTest {
         invalid(()->impact.channel(3,Double.NaN));
         var profile=new VeilFxMoveProfiles.Style(1,1,1,changedImpact);
         check(profile.withImpact(impact).equals(VeilFxMoveProfiles.Style.DEFAULT),"impact reset");
+        var joint=VeilFxPoseClip.Joint.RIGHT_ARM;
+        var axis=VeilFxPoseClip.Axis.PITCH;
+        var poseTrack=VeilFxPoseClip.EMPTY.put(new VeilFxPoseClip.Key(joint,axis,0,0)).put(new VeilFxPoseClip.Key(joint,axis,1,90));
+        check(poseTrack.sample(joint,axis,.5)==45,"pose key interpolation");
+        check(poseTrack.sample(joint,axis,.25)==14.0625,"pose smooth interpolation");
+        check(poseTrack.sample(VeilFxPoseClip.Joint.LEFT_ARM,axis,.5)==0,"independent joint tracks");
+        var newPose=poseTrack.put(new VeilFxPoseClip.Key(joint,axis,.5,-20));
+        check(newPose.sample(joint,axis,.5)==-20&&poseTrack.sample(joint,axis,.5)==45,"immutable player key editing");
+        check(newPose.remove(joint,axis,.5).equals(poseTrack),"remove player key");
+        invalid(()->new VeilFxPoseClip.Key(joint,axis,.5,181));
+        invalid(()->new VeilFxPoseClip.Key(joint,VeilFxPoseClip.Axis.X,.5,9));
+        invalid(()->new VeilFxPoseClip.Key(joint,axis,Double.NaN,0));
         System.out.println("VeilFX foundation checks passed");
     }
 }
