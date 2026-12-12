@@ -136,7 +136,7 @@ public final class VeilFxRenderer {
     public static void submitAttachment(PoseStack stack,SubmitNodeCollector collector,ModelPart part,
                                         int ownerId,Attachment attachment){
         var game=Minecraft.getInstance();
-        if(!VeilFxClient.previewEnabled()||game.level==null||game.player==null)return;
+        if(!VeilFxClient.renderSessionActive()||game.level==null||game.player==null)return;
         var owner=game.level.getEntity(ownerId);
         if(owner==null||!owner.isAlive()||owner.isInvisible())return;
         stack.pushPose();
@@ -154,7 +154,7 @@ public final class VeilFxRenderer {
     /** Exact caller-owned weapon/model transform; do not synthesize a grip pose. */
     public static void submitPosed(PoseStack stack,SubmitNodeCollector collector,int ownerId,Attachment attachment){
         var game=Minecraft.getInstance();
-        if(!VeilFxClient.previewEnabled()||game.level==null)return;
+        if(!VeilFxClient.renderSessionActive()||game.level==null)return;
         var owner=game.level.getEntity(ownerId);
         if(owner==null||!owner.isAlive()||owner.isInvisible())return;
         float partial=game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
