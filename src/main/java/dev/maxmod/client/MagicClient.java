@@ -1899,7 +1899,8 @@ public final class MagicClient {
         if (pose != null && pose.spell() == Spell.CENTIPEDE) drawCentipedeFrame(graphics, pose, game.level.getGameTime());
         if (glareAt != Long.MIN_VALUE && game.level.getGameTime() - glareAt < 10) {
             int opacity = (int) (246 * (1 - Mth.clamp((game.level.getGameTime() - glareAt) / 10f, 0, 1)));
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), opacity << 24 | 0xffffff);
+            var mixed=dev.maxmod.client.veilfx.VeilFxCinematics.mix(java.util.List.of(new dev.maxmod.client.veilfx.VeilFxCinematics.Cue(50,0,0,0xffffff,opacity/255d)),MatrixVfxScreen.controls());
+            if(mixed.argb()!=0)graphics.fill(0,0,graphics.guiWidth(),graphics.guiHeight(),mixed.argb());
         }
         if (pose != null && pose.spell() == Spell.LEGENDARY_SUPER_SAIYAN && pose.phase() == MagicNetwork.CastPhase.CHARGE) {
             int time = (int) (game.level.getGameTime() - pose.start());
