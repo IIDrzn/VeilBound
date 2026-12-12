@@ -1153,7 +1153,8 @@ void main() {
     vec2 ray = rayTravel(uv);
     vec3 baseTint = surfaceColor.rgb;
     float rib = .5 + .5*cos(uv.y*6.2831853);
-    float grain = texture(Sampler0,fract(vec2(uv.x,uv.y*.75))).r;
+    vec3 map = texture(Sampler0,fract(vec2(uv.x,uv.y))).rgb;
+    float grain = map.r;
     float depthField = 0.;
     for (int i=0; i<4; i++) {
         float d=float(i);
@@ -1162,13 +1163,13 @@ void main() {
         depthField += smoothstep(.48,.91,texture(Sampler1,fract(q)).r)*(.40-d*.065);
     }
     float path = abs(sin(az*2.0 + .65*sin(uv.y*2.4-clock*.23) + strain*.3*cos(uv.y*5.0)));
-    float channel = (1.-smoothstep(.07,.28,path))*smoothstep(.16,.62,depthField);
+    float channel = (1.-smoothstep(.07,.28,path))*smoothstep(.16,.62,depthField)*(.55+.45*map.g);
     float facing = .55+.45*cos(az-.7);
     vec3 pigment;
     vec3 luminous = mix(vec3(.68,.018,.073),vec3(1.,.17,.30),strain)*channel*(.32+.75*strain);
 #ifdef KAGUNE_CHITIN
     float crest = smoothstep(.20,.85,rib);
-    pigment = baseTint*(.30+.42*crest+.23*grain)*(.74+.26*facing);
+    pigment = baseTint*(.24+.42*crest+.28*grain)*(.70+.30*facing)*(.80+.20*map.b);
     luminous *= (1.-smoothstep(.18,.48,rib))*.95;
 #elif defined(KAGUNE_MASK)
     pigment = baseTint*(.68+.22*grain+.10*facing);

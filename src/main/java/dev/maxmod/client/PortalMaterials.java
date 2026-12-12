@@ -84,9 +84,9 @@ final class PortalMaterials {
     private static final RenderPipeline KAGUNE_FLESH_PIPELINE = pipeline("kagune_flesh", "KAGUNE_FLESH", true);
     private static final RenderPipeline KAGUNE_CHITIN_PIPELINE = pipeline("kagune_chitin", "KAGUNE_CHITIN", true);
     private static final RenderPipeline KAGUNE_MASK_PIPELINE = pipeline("kagune_mask", "KAGUNE_MASK", true);
-    static final RenderType KAGUNE_FLESH = layer("kagune_flesh", KAGUNE_FLESH_PIPELINE, "entity/kagune", "effect/surfaces/current", true);
-    static final RenderType KAGUNE_CHITIN = layer("kagune_chitin", KAGUNE_CHITIN_PIPELINE, "entity/centipede_kagune", "effect/surfaces/current", true);
-    static final RenderType KAGUNE_MASK = layer("kagune_mask", KAGUNE_MASK_PIPELINE, "entity/centipede_mask", "effect/surfaces/current", true);
+    static final RenderType KAGUNE_FLESH = layer("kagune_flesh", KAGUNE_FLESH_PIPELINE, "entity/kagune/reworked_rinkaku", "entity/kagune/reworked_channels", true);
+    static final RenderType KAGUNE_CHITIN = layer("kagune_chitin", KAGUNE_CHITIN_PIPELINE, "entity/kagune/reworked_chitin", "entity/kagune/reworked_channels", true);
+    static final RenderType KAGUNE_MASK = layer("kagune_mask", KAGUNE_MASK_PIPELINE, "entity/kagune/reworked_mask", "entity/kagune/reworked_channels", true);
     static final RenderType TENDRIL = layer("blood_tendril", BLOOD_PIPELINE, "entity/kagune", "effect/surfaces/current", false);
     static final RenderType WATER = RenderType.create("vanilla_water_spell",
             RenderSetup.builder(WATER_PIPELINE)
@@ -114,8 +114,8 @@ final class PortalMaterials {
         private static final RenderPipeline CRYSTAL_AURA=emissionPipeline("crystal_aura","VEILFX_TINT_EMISSION");
         private static final RenderPipeline KAGUNE_FLESH=emissionPipeline("kagune_flesh","KAGUNE_FLESH");
         private static final RenderPipeline KAGUNE_CHITIN=emissionPipeline("kagune_chitin","KAGUNE_CHITIN");
-        private static final RenderType KAGUNE_FLESH_LAYER=emissionLayer("kagune_flesh",KAGUNE_FLESH,"entity/kagune","effect/surfaces/current");
-        private static final RenderType KAGUNE_CHITIN_LAYER=emissionLayer("kagune_chitin",KAGUNE_CHITIN,"entity/centipede_kagune","effect/surfaces/current");
+        private static final RenderType KAGUNE_FLESH_LAYER=emissionLayer("kagune_flesh",KAGUNE_FLESH,"entity/kagune/reworked_rinkaku","entity/kagune/reworked_channels");
+        private static final RenderType KAGUNE_CHITIN_LAYER=emissionLayer("kagune_chitin",KAGUNE_CHITIN,"entity/kagune/reworked_chitin","entity/kagune/reworked_channels");
         private static final RenderPipeline VASTO_FLOW=emissionPipeline("vasto_awakening_flow","ENERGY_FLOW");
         private static final RenderType AURA_LAYER=emissionLayer("rose_flame",AURA,"effect/surfaces/ember","effect/surfaces/current");
         private static final RenderType FIST_LAYER=emissionLayer("divergent_fist",FIST,"effect/curse_wrap","effect/surfaces/curse");
