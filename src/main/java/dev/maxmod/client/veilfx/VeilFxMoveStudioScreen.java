@@ -42,15 +42,22 @@ public final class VeilFxMoveStudioScreen extends Screen {
         Minecraft.getInstance().setScreenAndShow(new VeilFxMoveStudioScreen());
         VeilFxStudioCamera.begin();
     }
+    public static void openPhase(Phase p,Style style,float age){
+        if(!VeilFxClient.studioAllowed())return;
+        var screen=new VeilFxMoveStudioScreen();screen.phase=p;screen.selected=p.spell;screen.draft=style;screen.drafts.put(p,style);screen.age=age;screen.playing=false;
+        screen.inspectorTab=(p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON)?1:0;
+        Minecraft.getInstance().setScreenAndShow(screen);VeilFxStudioCamera.begin();
+    }
+    private void sampleMove(){VeilFxPhaseProjects.sample(phase,original?VeilFxPhaseProjects.empty(phase):VeilFxPhaseProjects.load(phase),original?Style.DEFAULT:draft,age);}
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void removed(){clear();VeilFxStudioCamera.end();super.removed();}
+    @Override public void removed(){VeilFxPhaseProjects.clear();VeilFxStudioCamera.end();super.removed();}
     @Override public void tick(){
         if(!VeilFxClient.studioAllowed()){onClose();return;}
         if(phase!=null){
             if(playing)age=(age+1)%phase.duration;
-            sample(phase,original?Style.DEFAULT:draft,age);
+            sampleMove();
             if(timeline!=null&&playing)timeline.sync();
-        }else clear();
+        }else VeilFxPhaseProjects.clear();
     }
     private Button button(String label,int xx,int yy,int w,int h,Runnable action){
         var b=Button.builder(Component.literal(label),ignored->action.run()).bounds(xx,yy,w,h).build(spec->new Button(spec){
@@ -102,7 +109,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
             for(int i=0;i<phases.size();i++){
                 Phase target=phases.get(i);
                 String name=switch(target){
-                    case FIST_COATING->"Coating";case FIST_INITIAL->"First hit";case FIST_PENDING->"Pending";
+                    case FIST_STARTUP->"Startup";case FIST_COATING->"Coating";case FIST_INITIAL->"First hit";case FIST_PENDING->"Pending";
                     case FIST_DELAYED->"Second hit";case FIST_CRIMSON->"Crimson";default->target.label;
                 };
                 var b=button((target==phase?"● ":"")+name,inspectorX+4+(i%cols)*(cell+2),base+(i/cols)*17,cell,16,()->selectPhase(target));
@@ -167,12 +174,14 @@ public final class VeilFxMoveStudioScreen extends Screen {
                 button("↑",midX,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(-15));
                 button("↓",midX+orbitW+2,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(15));
             }
+            button("Edit layers",midX,y+69,midW,18,()->VeilFxPhaseStudioScreen.open(phase,draft,age,false));
+            button("Player animation",midX,y+89,midW,18,()->VeilFxPhaseStudioScreen.open(phase,draft,age,true));
             button(playing?"Pause":"Play",midX,height-47,Math.max(32,midW/2-2),18,()->{playing=!playing;rebuildWidgets();});
             button("Restart",midX+midW/2+2,height-47,Math.max(32,midW/2-2),18,()->{age=0;playing=true;rebuildWidgets();});
             timeline=addRenderableWidget(new Timeline(midX,height-26,midW));
             timeline.sync();
         }
-        sample(phase,original?Style.DEFAULT:draft,age);
+        sampleMove();
     }
     private void refreshLibrary(){
         String needle=query.toLowerCase(Locale.ROOT).strip();
@@ -188,7 +197,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
     }
     private void select(Spell spell){
         selected=spell;var list=phases(spell);
-        if(list.isEmpty()){phase=null;status="This technique has not been connected to the editor yet.";clear();rebuildWidgets();}
+        if(list.isEmpty()){phase=null;status="This technique has not been connected to the editor yet.";VeilFxPhaseProjects.clear();rebuildWidgets();}
         else selectPhase(list.getFirst());
     }
     private void selectPhase(Phase value){
@@ -207,7 +216,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         addRenderableWidget(slider);
     }
     private void changed(){
-        drafts.put(phase,draft);original=false;status="Unsaved changes";sample(phase,draft,age);
+        drafts.put(phase,draft);original=false;status="Unsaved changes";sampleMove();
     }
     private void impactSlider(String label,int yy,double min,double max,double initial,int channel,boolean numeric){
         addRenderableWidget(new AbstractSliderButton(inspectorX+4,yy,right-8,17,
@@ -225,7 +234,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         Timeline(int x,int y,int w){super(x,y,w,18,Component.empty(),0);}
         void sync(){value=phase==null?0:age/phase.duration;updateMessage();}
         @Override protected void updateMessage(){setMessage(Component.literal(phase==null?"Timeline":Math.round(value*phase.duration)+" / "+phase.duration+" ticks"));}
-        @Override protected void applyValue(){if(phase==null)return;playing=false;age=(float)Math.min(phase.duration-.01,value*phase.duration);sample(phase,original?Style.DEFAULT:draft,age);}
+        @Override protected void applyValue(){if(phase==null)return;playing=false;age=(float)Math.min(phase.duration-.01,value*phase.duration);sampleMove();}
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         if(width<380||height<244)return;
