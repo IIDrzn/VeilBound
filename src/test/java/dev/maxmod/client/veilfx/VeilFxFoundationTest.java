@@ -170,6 +170,26 @@ public final class VeilFxFoundationTest {
         var afterJump=pathRuntime.snapshot(81,0).getFirst();
         check(afterJump.history().size()==1&&afterJump.position().x()==1000,"teleport does not bridge history");
         check(pathRuntime.stop(new VeilFxRuntime.Stop(pathId,WORLD))&&pathRuntime.snapshot(82,0).isEmpty(),"trail removal");
+        var worldEmitter=new Node("world",null,Renderer.EMITTER,Attachment.WORLD,Orientation.BILLBOARD,
+                MAT,ONE,ONE,ONE,ONE,ONE,4,.2,16,Spatial.IDENTITY,atlas,
+                new Emitter(1,0,10,0,0,Motion.DRIFT,Simulation.WORLD),Window.ALWAYS);
+        var worldGraph=new VeilFxGraph("maxmod:world_particles",1,100,true,List.of(worldEmitter));
+        check(VeilFxJson.decode(VeilFxJson.encode(worldGraph)).equals(worldGraph),"world emitter roundtrip");
+        invalid(()->new Emitter(1,0,64,1,1,Motion.DRIFT,Simulation.WORLD));
+        var worldRuntime=new VeilFxRuntime();worldRuntime.publish(List.of(worldGraph));worldRuntime.resetWorld(WORLD);
+        UUID worldId=UUID.randomUUID();
+        worldRuntime.start(new VeilFxRuntime.Start(worldId,worldGraph.id(),WORLD,null,null,new VeilFxRuntime.Position(0,0,0),1,0),0);
+        for(int i=1;i<=8;i++){
+            worldRuntime.update(new VeilFxRuntime.Update(worldId,WORLD,new VeilFxRuntime.Position(i,0,0),i));worldRuntime.tick(i);
+        }
+        var wf=worldRuntime.snapshot(8,.5).getFirst();
+        var wp=VeilFxTransforms.place(VeilFxEvaluator.evaluate(worldGraph,wf.ageTicks()),a1->VeilFxTransforms.Pose.at(new VeilFxTransforms.V(wf.position().x(),0,0))).getFirst();
+        var births=VeilFxParticles.sample(wp,worldGraph,wf.ageTicks(),1,16,wf);
+        check(births.size()>1&&births.getLast().pose().origin().x()==0,"world particles retain birth location");
+        worldRuntime.update(new VeilFxRuntime.Update(worldId,WORLD,new VeilFxRuntime.Position(1000,0,0),9));worldRuntime.tick(9);
+        var jumped=worldRuntime.snapshot(9,.5).getFirst();
+        var jp=VeilFxTransforms.place(VeilFxEvaluator.evaluate(worldGraph,jumped.ageTicks()),a1->VeilFxTransforms.Pose.at(new VeilFxTransforms.V(1000,0,0))).getFirst();
+        check(VeilFxParticles.sample(jp,worldGraph,jumped.ageTicks(),1,16,jumped).stream().allMatch(p->p.pose().origin().x()==1000),"world particles clear across teleport");
         System.out.println("VeilFX foundation checks passed");
     }
 }
