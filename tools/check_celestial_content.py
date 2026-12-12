@@ -183,6 +183,8 @@ def main():
             for cls in ("SpacePlanets", "CelestialBodies", "PlanetCreature", "CelestialEnvoy", "CelestialEnvironment", "OrbitalStructure", "CelestialContracts"):
                 assert f"dev/maxmod/{cls}.class" in names
             assert "dev/maxmod/client/PlanetSky.class" in names
+            for ext in ("vsh", "fsh"):
+                assert f"assets/maxmod/shaders/core/orbital_material.{ext}" in names
         print(f"Packaged celestial content verified: {jar_path} ({jar_path.stat().st_size} bytes)")
     print("Celestial static checks passed: five dimensions, 15 biomes, 13 NBT templates, 25 creatures, 10 ores, 28 armor pieces and 8 accessories.")
 

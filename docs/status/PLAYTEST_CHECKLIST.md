@@ -582,3 +582,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - SPACE-24: Fly close to every planet and check complete silhouettes, materials, Sun corona, distant visibility and frame pacing. Compare each peaceful envoy's clothing and face to its local hostile mobs.
 
 - SPACE-25: Run `./gradlew celestialPackageCheck` (or `gradlew.bat celestialPackageCheck -PcelestialPython=python`); check archive integrity and presence of generated assets. Install the normal development JAR and test fresh Space generation separately.
+
+- SPACE-26: Inspect the GLSL material shader in a real client with shader compile logging, near/far planet approaches, day/night sides, animation and parallax while moving; confirm all seven worlds and the Sun render with no seams or missing shader pipeline. Check ordinary dimension skies remain unchanged. HDR bloom not yet covered.

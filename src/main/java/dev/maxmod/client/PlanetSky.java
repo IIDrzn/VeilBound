@@ -29,6 +29,11 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(MaxMod.id("pipeline/planet_sky")).withCull(false)
             .withDepthStencilState(Optional.empty()).build();
+    private static final RenderPipeline ORBITAL_MATERIAL=RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(MaxMod.id("pipeline/orbital_material"))
+            .withVertexShader(MaxMod.id("core/orbital_material")).withFragmentShader(MaxMod.id("core/orbital_material"))
+            .withVertexBinding(0,DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withCull(false).withDepthStencilState(Optional.empty()).build();
     private static Vec3 orbitalCamera;
     static void captureCamera(Vec3 camera){orbitalCamera=camera;}
     private final boolean namek;
@@ -45,35 +50,39 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     }
 
     @SubscribeEvent
-    public static void pipeline(RegisterRenderPipelinesEvent event) { event.registerPipeline(PIPELINE); }
+    public static void pipeline(RegisterRenderPipelinesEvent event) { event.registerPipeline(PIPELINE); event.registerPipeline(ORBITAL_MATERIAL); }
 
     @Override
     public boolean renderSky(LevelRenderState level, SkyRenderState sky, Matrix4fc modelView, Runnable setupFog) {
         setupFog.run();
         if (level.cameraRenderState.fogType != FogType.NONE) return true;
-        try (var storage = new ByteBufferBuilder(65536)) {
-            var mesh = new BufferBuilder(storage, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            Matrix4f view = new Matrix4f();
-            build(mesh, view);
-            try (var data = mesh.buildOrThrow();
-                 var vertices = RenderSystem.getDevice().createBuffer(() -> "MaxMod planet sky", 32, data.vertexBuffer())) {
-                int count = data.drawState().indexCount();
-                var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-                var index = indices.getBuffer(count);
-                var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-                var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(modelView));
-                try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "MaxMod planet sky",
-                        target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-                    pass.setPipeline(PIPELINE);
+        drawSky(PIPELINE,DefaultVertexFormat.POSITION_COLOR,modelView,mesh->build(mesh,new Matrix4f()));
+        if(space)solarSystem(modelView);
+        return true;
+    }
+
+    private static void drawSky(RenderPipeline pipeline,com.mojang.blaze3d.vertex.VertexFormat format,Matrix4fc modelView,java.util.function.Consumer<BufferBuilder> build){
+        try(var storage=new ByteBufferBuilder(65536)){
+            var mesh=new BufferBuilder(storage,PrimitiveTopology.QUADS,format);
+            build.accept(mesh);
+            try(var data=mesh.buildOrThrow();
+                var vertices=RenderSystem.getDevice().createBuffer(()->"MaxMod celestial sky",32,data.vertexBuffer())){
+                int count=data.drawState().indexCount();
+                var indices=RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+                var index=indices.getBuffer(count);
+                var target=Minecraft.getInstance().gameRenderer.mainRenderTarget();
+                var transforms=RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(modelView));
+                try(var pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(()->"MaxMod celestial sky",
+                        target.getColorTextureView(),Optional.empty(),target.getDepthTextureView(),OptionalDouble.empty())){
+                    pass.setPipeline(pipeline);
                     RenderSystem.bindDefaultUniforms(pass);
-                    pass.setUniform("DynamicTransforms", transforms);
-                    pass.setVertexBuffer(0, vertices.slice());
-                    pass.setIndexBuffer(index, indices.type());
-                    pass.drawIndexed(count, 1, 0, 0, 0);
+                    pass.setUniform("DynamicTransforms",transforms);
+                    pass.setVertexBuffer(0,vertices.slice());
+                    pass.setIndexBuffer(index,indices.type());
+                    pass.drawIndexed(count,1,0,0,0);
                 }
             }
         }
-        return true;
     }
 
     private void build(BufferBuilder mesh, Matrix4f view) {
@@ -128,11 +137,11 @@ public final class PlanetSky implements CustomSkyboxRenderer {
         }
         // Project fixed world coordinates onto the sky pass; angular size and parallax remain real,
         // independent of the chunk far plane. Terrain still renders in front of the sky.
-        solarSystem(mesh,view);
+        // Orbital bodies are composited in their own material pass after the background.
     }
 
     private record Orbital(Vec3 center,double radius,dev.maxmod.CelestialBodies.Body body,boolean star){}
-    private static void solarSystem(BufferBuilder mesh,Matrix4f view){
+    private static void solarSystem(Matrix4fc modelView){
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return;
         Vec3 camera=orbitalCamera==null?game.player.getEyePosition():orbitalCamera;
         double clock=game.level.getGameTime()%24000;
@@ -142,97 +151,58 @@ public final class PlanetSky implements CustomSkyboxRenderer {
         var earth=SpellVisuals.orbitalEarth(game.level.getGameTime());
         if(earth!=null)bodies.add(new Orbital(earth.start(),earth.scale(),null,false));
         bodies.sort(java.util.Comparator.comparingDouble((Orbital b)->b.center().distanceToSqr(camera)).reversed());
-        for(var body:bodies)orbitalGlobe(mesh,view,camera,body,clock);
+        for(var body:bodies){
+            Vec3 rel=body.center().subtract(camera);double distance=rel.length(),r=body.radius();
+            if(distance<=r+1||distance>160000)continue;
+            if(body.star())drawSky(PIPELINE,DefaultVertexFormat.POSITION_COLOR,modelView,mesh->corona(mesh,new Matrix4f(),rel.normalize(),distance,r,clock));
+            drawSky(ORBITAL_MATERIAL,DefaultVertexFormat.ENTITY,modelView,mesh->orbitalGlobe(mesh,camera,body));
+        }
     }
 
-    private static void orbitalGlobe(BufferBuilder mesh,Matrix4f view,Vec3 camera,Orbital body,double clock){
+    private record SurfaceVertex(Vec3 ray,Vec3 normal){}
+    private static int material(Orbital body){
+        if(body.star())return 0;
+        if(body.body()==null)return 1;
+        return switch(body.body().id()){
+            case "pyron"->2;case "cryonis"->3;case "verdantis"->4;
+            case "mechanos"->5;case "aetherion"->6;default->7;
+        };
+    }
+    private static void orbitalGlobe(BufferBuilder mesh,Vec3 camera,Orbital body){
         Vec3 rel=body.center().subtract(camera);double distance=rel.length(),r=body.radius();
-        if(distance<=r+1||distance>160000)return;
         Vec3 axis=rel.normalize(),light=dev.maxmod.CelestialBodies.lightDirection(body.center());
         if(light.lengthSqr()<.001)light=new Vec3(0,1,0);
         Vec3 right=new Vec3(0,1,0).cross(axis);
         if(right.lengthSqr()<.001)right=new Vec3(1,0,0);
         right=right.normalize();Vec3 up=axis.cross(right).normalize();
         double angular=Math.asin(r/distance);
-        if(body.star())corona(mesh,view,axis,distance,r,clock);
-        // Camera rays intersect the real sphere; the outer tangent ring remains
-        // continuous at every viewing angle, including close planetary approaches.
         int rings=angular>.25?32:angular>.08?22:12,slices=rings*3;
-        Vec3[][] rays=new Vec3[rings+1][slices];
-        int[][] colors=new int[rings+1][slices];
+        var vertices=new SurfaceVertex[rings+1][slices];
         for(int y=0;y<=rings;y++){
             double angle=angular*y/rings,cos=Math.cos(angle),sin=Math.sin(angle);
             double hit=distance*cos-Math.sqrt(Math.max(0,r*r-distance*distance*sin*sin));
             for(int x=0;x<slices;x++){
                 double az=x*Math.TAU/slices;
                 Vec3 ray=axis.scale(cos).add(right.scale(Math.cos(az)*sin)).add(up.scale(Math.sin(az)*sin));
-                Vec3 normal=ray.scale(hit).subtract(rel).normalize();
-                rays[y][x]=ray.scale(86);
-                colors[y][x]=orbitalMaterial(body,normal,ray,light,clock);
+                vertices[y][x]=new SurfaceVertex(ray.scale(86),ray.scale(hit).subtract(rel).normalize());
             }
         }
+        int id=material(body);
+        int red=(int)Math.round((light.x*.5+.5)*255),green=(int)Math.round((light.y*.5+.5)*255),blue=(int)Math.round((light.z*.5+.5)*255);
+        int packed=0xff000000|red<<16|green<<8|blue;
         for(int y=0;y<rings;y++)for(int x=0;x<slices;x++){
             int next=(x+1)%slices;
-            vertex(mesh,view,rays[y][x],colors[y][x]);
-            vertex(mesh,view,rays[y][next],colors[y][next]);
-            vertex(mesh,view,rays[y+1][next],colors[y+1][next]);
-            vertex(mesh,view,rays[y+1][x],colors[y+1][x]);
+            surface(mesh,vertices[y][x],packed,id);
+            surface(mesh,vertices[y][next],packed,id);
+            surface(mesh,vertices[y+1][next],packed,id);
+            surface(mesh,vertices[y+1][x],packed,id);
         }
     }
-    private static int orbitalMaterial(Orbital body,Vec3 n,Vec3 ray,Vec3 light,double clock){
-        double longitude=Math.atan2(n.z,n.x),latitude=n.y;
-        double terrain=Math.sin(n.x*9+n.z*7)+Math.cos(n.y*12-n.z*8)+.35*Math.sin(n.x*29+n.y*21);
-        double fine=Math.sin(n.x*47+n.z*39)*Math.cos(n.y*52-n.z*28);
-        double facing=Math.clamp(-n.dot(ray),0,1);
-        if(body.star()){
-            double granules=.53+.16*Math.sin(n.x*41+n.y*57+clock*.009)+.12*Math.cos(n.z*63-n.y*34-clock*.007)+.13*Math.sin(terrain*9)+.08*fine;
-            double filament=Math.pow(Math.max(0,Math.sin(terrain*3+fine*2-clock*.004)),9);
-            int c=rgbMix(Math.clamp(granules+.14*filament,0,1),0xb92d06,0xfff3b4);
-            return rgbMix(.60+.40*facing,0x8b2608,c);
-        }
-        var p=body.body();double sun=Math.max(0,n.dot(light)),lit=.08+.92*Math.pow(sun,.75),limb=Math.pow(1-facing,5);
-        int color,accent=0;double glow=0;
-        if(p==null){
-            color=terrain>.30?rgbMix(Math.clamp((terrain-.3)*.55,0,1),0x355e38,0x8e9b62):rgbMix(.5+.5*fine,0x102f65,0x2465a5);
-            if(Math.abs(latitude)>.87+.03*fine)color=0xdbe9ee;
-            double clouds=Math.sin(n.x*18+n.z*22+clock*.001)+Math.cos(n.y*28-n.z*13)+.32*fine;
-            color=rgbMix(Math.clamp((clouds-1.05)*.55,0,.75),color,0xe3eaf2);
-        }else{
-            switch(p.id()){
-                case "pyron"->{
-                    double fracture=1-Math.abs(Math.sin(terrain*3.4+fine*.52));
-                    color=rgbMix(.45+.3*fine,0x351e20,0x925039);glow=Math.pow(fracture,12)*.82;
-                    accent=rgbMix(.55+.45*Math.sin(clock*.004+terrain*2),0xe74c0b,0xffcc53);
-                }
-                case "cryonis"->{
-                    double ridge=Math.pow(1-Math.abs(Math.sin(terrain*2.8+fine*.2)),5);
-                    color=rgbMix(Math.clamp(.35+.4*Math.abs(latitude)+ridge*.48,0,1),0x315b87,0xe0f6fa);
-                    color=rgbMix(Math.pow(Math.max(0,fine),4)*.22,color,0x8ad7f1);
-                }
-                case "verdantis"->{
-                    color=terrain>.0?rgbMix(Math.clamp(.4+terrain*.22+fine*.15,0,1),0x1a4830,0x89b857):0x164d55;
-                    double cloud=Math.sin(n.x*21+n.y*13+clock*.001)+Math.cos(n.z*19-n.y*16);
-                    color=rgbMix(Math.clamp((cloud-1.28)*.5,0,.4),color,0xbed7b3);
-                }
-                case "mechanos"->{
-                    double grid=Math.max(Math.pow(Math.abs(Math.sin(latitude*34)),18),Math.pow(Math.abs(Math.sin(longitude*20)),18));
-                    color=rgbMix(.45+fine*.16,0x242c3b,0x728392);color=rgbMix(grid*.6,color,0x121c2a);
-                    glow=grid*Math.pow(Math.max(0,Math.sin(longitude*60+latitude*21-clock*.002)),8)*.65;accent=0xffc16d;
-                }
-                case "aetherion"->{
-                    color=rgbMix(.5+.5*Math.sin(latitude*19+terrain*1.2+clock*.0015),0x61537f,0xd8c7e9);
-                    glow=Math.pow(Math.max(0,fine),11)*.35;accent=0xffe5a2;
-                }
-                default->{
-                    color=terrain>.15?rgbMix(Math.clamp(.35+terrain*.26,0,1),0x2d6c51,0x86c77e):0x1d6263;
-                    double cloud=Math.sin(n.x*20+n.y*23+clock*.001)+Math.cos(n.z*27-n.x*11);
-                    color=rgbMix(Math.clamp((cloud-1.25)*.5,0,.50),color,0xd2ebad);
-                }
-            }
-        }
-        color=rgbMix(lit,0x050713,color);
-        if(glow>0)color=rgbMix(glow,color,accent);
-        return rgbMix(limb*(.06+.22*sun),color,p==null?0x79b9ff:p.highlight());
+    private static void surface(BufferBuilder mesh,SurfaceVertex v,int light,int material){
+        Vec3 p=v.ray(),n=v.normal();
+        mesh.addVertex((float)p.x,(float)p.y,(float)p.z).setColor(light)
+            .setUv(material,0).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+            .setLight(15728880).setNormal((float)n.x,(float)n.y,(float)n.z);
     }
     private static int rgbMix(double t,int a,int b){return net.minecraft.util.ARGB.srgbLerp((float)Math.clamp(t,0,1),a,b)&0xffffff;}
     private static void corona(BufferBuilder mesh,Matrix4f view,Vec3 axis,double distance,double radius,double clock){

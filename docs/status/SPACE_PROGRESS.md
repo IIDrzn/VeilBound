@@ -63,3 +63,6 @@ Camera-ray/sphere intersections replace longitude-cell culling, with a continuou
 
 ## Development packaging check
 Added celestialPackageCheck to build the actual mod JAR and validate ZIP integrity and embedded celestial dimensions, NBT, generated equipment/creature/envoy textures and compiled classes. Existing GitHub CI runs the package check automatically without requiring workflow-file permissions. It does not upload the JAR as a downloadable artifact; local development builds use the repository's normal Gradle build. No version bump was made because other active work shares main. Settlement architecture f7cc87b passed CI. Current packaging/visual build result pending.
+
+## Dedicated orbital GLSL material pass
+Orbital globes now use a separate native shader pipeline and the exact tangent-ray mesh. Per-fragment seamless 3D value noise, animated solar granulation, cloud strata, volcanic fissures, ice crystalline strata, living continents, machine grids and celestial bands; view-dependent tangential sampling adds shallow parallax without UV seams. Day/night lighting and emissive color are computed separately. The existing starfield and corona remain in the base sky pass. This is LDR emissive shading, not genuine HDR bloom; GPU shader loading, appearance and performance require client runtime acceptance. 65f44a3 and 626c279 passed CI before this change.
