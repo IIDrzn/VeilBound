@@ -135,6 +135,36 @@ public final class VeilFxFoundationTest {
             var edited=VeilFxGraphEdits.putKey(graph,1,VeilFxGraphEdits.Channel.OPACITY,.5,0);
             check(!VeilFxNativeImpactLayers.unmodified(edited,phase),"Vasto edited adapter");
         }
+        for(var shaderPhase:Phase.values())if(VeilFxNativeImpactLayers.shaderPass(shaderPhase)){
+            var freshShader=VeilFxPhaseProjects.empty(shaderPhase);
+            var graphShader=freshShader.graph();
+            int shaderIndex=graphShader.nodes().size()-1;
+            var shaderNode=graphShader.nodes().get(shaderIndex);
+            check(shaderNode.renderer()==Renderer.NATIVE_PASS_SHADER,"native shader layer in "+shaderPhase);
+            check(VeilFxNativeImpactLayers.extraBloomStrength(shaderNode,.5)==0,"unmodified shader adds no emission");
+            var boostGraph=VeilFxGraphEdits.setCurveValue(graphShader,shaderIndex,VeilFxGraphEdits.Channel.EMISSIVITY,4);
+            var boostNode=boostGraph.nodes().get(shaderIndex);
+            check(VeilFxNativeImpactLayers.extraBloomStrength(boostNode,.5)==3,"authored glow is additive over inherited baseline");
+            check(VeilFxNativeImpactLayers.extraBloomStrength(boostNode.withEnabled(false),.5)==0,"hidden shader has no extra emission");
+            var beforeShader=VeilFxGraphEdits.removeNode(graphShader,shaderIndex);
+            var oldProject=new VeilFxPhaseProjects.Project(beforeShader,freshShader.animation(),false);
+            var schema7=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(shaderPhase,oldProject)).getAsJsonObject();
+            schema7.addProperty("schema",7);
+            var upgraded=VeilFxPhaseProjects.decode(shaderPhase,schema7.toString());
+            VeilFxPhaseProjects.validateStructure(shaderPhase,upgraded);
+            check(upgraded.graph().equals(graphShader)&&!upgraded.originalVisible(),"implicit material restored in legacy project without changing original visibility "+shaderPhase);
+            check(VeilFxPhaseProjects.decode(shaderPhase,VeilFxPhaseProjects.encode(shaderPhase,oldProject)).equals(oldProject),"schema 8 shader deletion remains deleted");
+            var noSpatial=VeilFxGraphEdits.removeNode(beforeShader,1);
+            var restored=VeilFxNativeImpactLayers.migrateShader(noSpatial,shaderPhase);
+            check(restored.nodes().stream().noneMatch(n->n.renderer()==Renderer.NATIVE_PASS_SPATIAL),"shader migration does not restore deleted spatial nodes");
+        }
+        var depthPhase=Phase.KAME_RELEASE;
+        check(VeilFxNativeImpactLayers.extraBloom(depthPhase,Renderer.NATIVE_PASS_DEPTH)&&!VeilFxNativeImpactLayers.extraBloom(depthPhase,Renderer.NATIVE_PASS_ART),"only implemented native material routes expose extra glow");
+        int overlayProbe=VeilFxLegacyEmission.overlay(0x000a0000,3.25);
+        check(VeilFxLegacyEmission.shaderTint(overlayProbe,-1)==overlayProbe&&VeilFxLegacyEmission.decodedTint(overlayProbe)==-1,"inherited shader tint leaves legacy overlay unchanged");
+        int tintedOverlay=VeilFxLegacyEmission.shaderTint(overlayProbe,0x00ff00);
+        check(VeilFxLegacyEmission.decodedTint(tintedOverlay)==0x00ff00&&VeilFxLegacyEmission.decode(tintedOverlay&0xffff)==3.25,"shader tint and HDR multiplier coexist");
+        check(VeilFxLegacyEmission.decodedTint(VeilFxLegacyEmission.shaderTint(overlayProbe,0))==0,"explicit black not confused with inherited tint");
         check(VeilFxLegacyEmission.encode(1)==0&&VeilFxLegacyEmission.decode(0)==1,"legacy emission sentinel preserves defaults");
         check(VeilFxLegacyEmission.encode(0)==1&&VeilFxLegacyEmission.decode(1)==0,"zero emission disables only emission");
         check(VeilFxLegacyEmission.decode(VeilFxLegacyEmission.encode(3.5))==3.5,"native HDR multiplier roundtrip");
