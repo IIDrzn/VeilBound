@@ -22,6 +22,7 @@ abstract class PlayerJointBendMixin {
     }
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("RETURN"))
     private void veilbound$applyJointMesh(AvatarRenderState state,CallbackInfo ci){
+        dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply((PlayerModel)(Object)this,state);
         CombatJointBends.after((PlayerModel)(Object)this,state);
         dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
         dev.maxmod.client.FormMeleePose.apply((PlayerModel)(Object)this,state);
