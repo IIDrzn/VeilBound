@@ -1,0 +1,145 @@
+package dev.maxmod.client.veilfx;
+
+import com.google.gson.*;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.zip.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
+import dev.maxmod.MagicNetwork;
+import static dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase;
+import static dev.maxmod.client.veilfx.VeilFxGraph.*;
+
+/** The original renderer is retained unless explicitly hidden by a supported phase adapter. */
+public final class VeilFxPhaseProjects {
+    private VeilFxPhaseProjects(){}
+    private static final Gson GSON=new GsonBuilder().setPrettyPrinting().create();
+    private static final EnumMap<Phase,Project> SAVED=new EnumMap<>(Phase.class);
+    private static final Set<Phase> LOADED=EnumSet.noneOf(Phase.class);
+    private static Draft preview;
+    public record Project(VeilFxGraph graph,VeilFxPoseClip animation,boolean originalVisible) {
+        public Project{Objects.requireNonNull(graph);Objects.requireNonNull(animation);}
+    }
+    public record Draft(Phase phase,Project project,float age,MagicNetwork.Visual visual){}
+    public enum Template { ENERGY_RING, SOFT_CORE, ENERGY_SPHERE, SPARKS, BEAM }
+    static Path directory(){return Minecraft.getInstance().gameDirectory.toPath().resolve("veilfx-studio");}
+    static Path projectFile(Phase phase){return directory().resolve("projects").resolve(phase.name().toLowerCase(Locale.ROOT)+".json");}
+    static String id(Phase p){return "maxmod:veilfx/moves/"+p.name().toLowerCase(Locale.ROOT);}
+    public static Project empty(Phase p){
+        var one=Curve.constant(1);
+        return new Project(new VeilFxGraph(id(p),1,p.duration,p.aura,List.of(new Node("root",null,Renderer.TRANSFORM,
+                Attachment.WORLD,Orientation.FIXED,null,one,one,one,one,one,1,0,0))),VeilFxPoseClip.EMPTY,true);
+    }
+    static void validate(Phase p,Project project){
+        if(!project.graph.id().equals(id(p))||project.graph.durationTicks()!=p.duration||project.graph.looping()!=p.aura)
+            throw new IllegalArgumentException("Project phase or duration mismatch");
+        for(var n:project.graph.nodes()){
+            if(n.attachment()!=Attachment.WORLD||n.renderer()==Renderer.TRAIL||n.emitter()!=null&&n.emitter().simulation()!=Simulation.LOCAL)
+                throw new IllegalArgumentException("This phase adapter supports world-root geometry and local emitters");
+            if(n.asset()!=null)VeilFxImportedTextures.validate(n.asset());
+        }
+    }
+    public static Project load(Phase p){
+        if(LOADED.add(p)){
+            try{
+                Path file=projectFile(p);
+                if(Files.isRegularFile(file)&&Files.size(file)<=524288){
+                    var project=decode(p,Files.readString(file));validate(p,project);SAVED.put(p,project);
+                }
+            }catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("VeilFX rejected phase project "+p,ex);}
+        }
+        return SAVED.getOrDefault(p,empty(p));
+    }
+    public static boolean save(Phase p,Project project){
+        if(!VeilFxClient.studioAllowed())return false;
+        try{validate(p,project);write(projectFile(p),encode(p,project));SAVED.put(p,project);LOADED.add(p);return true;}
+        catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("VeilFX phase save failed",ex);return false;}
+    }
+    static void write(Path file,String value)throws IOException{
+        Files.createDirectories(file.getParent());Path temp=Files.createTempFile(file.getParent(),"veilfx-",".tmp");
+        try{Files.writeString(temp,value);Files.move(temp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
+        finally{Files.deleteIfExists(temp);}
+    }
+    public static String encode(Phase p,Project project){
+        var root=new JsonObject();root.addProperty("schema",1);root.addProperty("move",p.spell.name());
+        root.addProperty("phase",p.name());root.addProperty("original_visible",project.originalVisible);
+        root.add("graph",JsonParser.parseString(VeilFxJson.encode(project.graph)));
+        root.add("animation",GSON.toJsonTree(project.animation.keys()));
+        return GSON.toJson(root);
+    }
+    public static Project decode(Phase p,String json){
+        if(json.length()>524288)throw new IllegalArgumentException("Project too large");
+        var root=JsonParser.parseString(json).getAsJsonObject();
+        if(root.get("schema").getAsInt()!=1||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
+        var keys=root.getAsJsonArray("animation");if(keys.size()>512)throw new IllegalArgumentException("Too many animation keys");
+        var list=new ArrayList<VeilFxPoseClip.Key>();
+        for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble()));}
+        return new Project(VeilFxJson.decode(GSON.toJson(root.get("graph"))),new VeilFxPoseClip(list),root.get("original_visible").getAsBoolean());
+    }
+    public static Project add(Project p,Template template){
+        var nodes=new ArrayList<>(p.graph.nodes());int i=1;
+        var ids=nodes.stream().map(Node::id).collect(java.util.stream.Collectors.toSet());
+        while(ids.contains(template.name().toLowerCase(Locale.ROOT)+"_"+i))i++;
+        String id=template.name().toLowerCase(Locale.ROOT)+"_"+i;
+        Renderer kind=switch(template){case ENERGY_SPHERE->Renderer.MESH;case SPARKS->Renderer.EMITTER;case BEAM->Renderer.BEAM;default->Renderer.SPRITE;};
+        Shape shape=switch(kind){case MESH->Shape.ELLIPSOID;case BEAM->Shape.TUBE;default->Shape.QUAD;};
+        boolean ring=template==Template.ENERGY_RING||template==Template.SPARKS;
+        var asset=new Asset(ring?"maxmod:textures/veilfx/probe_ring.png":"maxmod:textures/effect/surfaces/current.png",shape,ring?4:1,1,ring?32:64,ring?32:64,0xffffff);
+        var material=new Material("maxmod:veilfx/template",Blend.ALPHA,1,.5,8,true,false,.25,.15);
+        var one=Curve.constant(1);var size=Curve.constant(kind==Renderer.EMITTER?.16:1);
+        nodes.add(new Node(id,null,kind,Attachment.WORLD,kind==Renderer.SPRITE||kind==Renderer.EMITTER?Orientation.BILLBOARD:Orientation.FIXED,
+                material,size,size,Curve.constant(kind==Renderer.BEAM?2:1),one,one,ring?4:1,ring?.3:0,kind==Renderer.EMITTER?32:0,
+                Spatial.IDENTITY,asset,kind==Renderer.EMITTER?new Emitter(2,4,10,.4,.06,Motion.REPEL):null,Window.ALWAYS));
+        return withGraph(p,new VeilFxGraph(p.graph.id(),1,p.graph.durationTicks(),p.graph.looping(),nodes));
+    }
+    static Project withGraph(Project p,VeilFxGraph g){return new Project(g,p.animation,p.originalVisible);}
+    static Project replace(Project p,int index,Node n){
+        var nodes=new ArrayList<>(p.graph.nodes());nodes.set(index,n);return withGraph(p,new VeilFxGraph(p.graph.id(),1,p.graph.durationTicks(),p.graph.looping(),nodes));
+    }
+    public static Path export(Phase phase,Project project)throws IOException{
+        if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
+        validate(phase,project);var dir=directory().resolve("exports");Files.createDirectories(dir);
+        Path output=dir.resolve(phase.name().toLowerCase(Locale.ROOT)+"-"+UUID.randomUUID()+".zip"),temp=Files.createTempFile(dir,"export-",".tmp");
+        try{
+            try(var zip=new ZipOutputStream(Files.newOutputStream(temp))){
+                entry(zip,"phase.json",encode(phase,project).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                var assets=new TreeSet<String>();for(Node n:project.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
+                var manifest=new JsonObject();
+                for(String texture:assets){
+                    String path="assets/"+texture.replace(':','/');entry(zip,path,VeilFxImportedTextures.bytes(texture));manifest.addProperty(texture,path);
+                }
+                entry(zip,"assets.json",GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,"README.txt",("VeilFX phase bundle v1\nMove: "+phase.spell.name()+"\nPhase: "+phase.name()+"\nOriginal renderer remains part of Veilbound. No gameplay data.\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            Files.move(temp,output,StandardCopyOption.ATOMIC_MOVE);return output;
+        }finally{Files.deleteIfExists(temp);}
+    }
+    private static void entry(ZipOutputStream zip,String path,byte[] data)throws IOException{
+        zip.putNextEntry(new ZipEntry(path));zip.write(data);zip.closeEntry();
+    }
+    public static void sample(Phase phase,Project project,float age){
+        VeilFxMoveProfiles.sample(phase,VeilFxMoveProfiles.saved(phase),age);
+        var visual=VeilFxMoveProfiles.rawPreview();
+        if(visual!=null)preview=new Draft(phase,project,age,visual.visual());
+    }
+    public static void clear(){preview=null;VeilFxMoveProfiles.clear();}
+    public static Draft preview(){return VeilFxClient.studioAllowed()?preview:null;}
+    public static Project forVisual(MagicNetwork.Visual v){
+        var d=preview();if(d!=null&&v==d.visual)return d.project;
+        if(Minecraft.getInstance().getSingleplayerServer()==null)return null;
+        Phase p=VeilFxMoveProfiles.phase(v);return p==null?null:load(p);
+    }
+    public static boolean hideOriginal(MagicNetwork.Visual v){
+        var p=forVisual(v);return p!=null&&!p.originalVisible();
+    }
+    public static VeilFxRuntime.Frame frame(Phase phase,Project project,Vec3 at,double age){
+        if(project==null||project.graph.nodes().size()==1)return null;
+        var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
+        var position=new VeilFxRuntime.Position(at.x,at.y,at.z);
+        var start=new VeilFxRuntime.Start(UUID.nameUUIDFromBytes(phase.name().getBytes(java.nio.charset.StandardCharsets.UTF_8)),project.graph.id(),game.level.dimension().identifier().toString(),game.player.getUUID(),null,position,123,game.level.getGameTime());
+        double t=project.graph.looping()?Math.max(0,age)%phase.duration:Math.clamp(age,0,Math.nextDown((double)phase.duration));
+        return new VeilFxRuntime.Frame(start,project.graph,position,t,project.graph.normalizedAge(t));
+    }
+}
