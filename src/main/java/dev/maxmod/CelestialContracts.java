@@ -18,6 +18,19 @@ final class CelestialContracts {
         new Region("aetherion","starsteel","divine_fragment","Astral Order","Our sanctuaries welcome travelers who respect the celestial balance.")
     };
     private static final long COOLDOWN=24000;
+    // Reputation follows completed contracts; never gates a discipline or planet.
+    static int reputation(ServerPlayer p,Region r){return Math.max(0,all(p).getCompoundOrEmpty(r.id()).getIntOr("completed",0));}
+    static String standing(ServerPlayer p,Region r){int n=reputation(p,r);return n>=9?"Honored":n>=3?"Trusted":n>=1?"Recognized":"Visitor";}
+    static int purchaseCost(ServerPlayer p,Region r){return reputation(p,r)>=9?4:reputation(p,r)>=3?5:6;}
+    static int stock(ServerPlayer p,Region r){
+        var trade=all(p).getCompoundOrEmpty(r.id()).getCompoundOrEmpty("trade");
+        return trade.getLongOr("day",-1)==clock(p)/COOLDOWN?Math.clamp(trade.getIntOr("remaining",0),0,8):8;
+    }
+    static boolean spendStock(ServerPlayer p,Region r){
+        int remaining=stock(p,r);if(remaining<=0)return false;
+        var data=all(p);var s=data.getCompoundOrEmpty(r.id());var trade=new CompoundTag();
+        trade.putLong("day",clock(p)/COOLDOWN);trade.putInt("remaining",remaining-1);s.put("trade",trade);save(p,data,r,s);return true;
+    }
     private CelestialContracts(){}
     static Region local(ServerPlayer p){
         var id=p.level().dimension().identifier();
@@ -36,7 +49,7 @@ final class CelestialContracts {
         String status=state.getBooleanOr("active",false)?objective(st)+" "+state.getIntOr("progress",0)+"/"+goal(st):"Available: "+objective(st);
         long wait=state.getLongOr("next",0)-clock(p);
         if(wait>0)status="Restocking contracts ("+Math.ceil(wait/1200.0)+" min)";
-        msg(p,r.culture()+" | "+status+" | completed "+state.getIntOr("completed",0));
+        msg(p,r.culture()+" | "+standing(p,r)+" | "+status+" | completed "+state.getIntOr("completed",0));
     }
     static void interact(ServerPlayer p,Region r){
         if(p.isSpectator()||p.isCreative()||!StarterQuest.allowed(p)){msg(p,"Contracts require an awakened survival player.");return;}

@@ -51,16 +51,20 @@ public final class CelestialEnvoy extends PathfinderMob {
         if(CelestialContracts.local(p)!=r){p.sendSystemMessage(Component.literal("This envoy is away from their homeworld."),false);return InteractionResult.CONSUME;}
         if(p.isShiftKeyDown()||p.getItemInHand(hand).is(MaxMod.CELESTIAL_ATLAS.get())){CelestialContracts.interact(p,r);return InteractionResult.CONSUME;}
         ItemStack payment=p.getItemInHand(hand);ItemStack result=ItemStack.EMPTY;int cost=0;
-        if(payment.is(Items.EMERALD)){cost=6;result=CelestialContracts.material(r.material(),1);}
+        boolean purchase=payment.is(Items.EMERALD);
+        if(purchase){cost=CelestialContracts.purchaseCost(p,r);result=CelestialContracts.material(r.material(),1);}
         else if(payment.is(CelestialContracts.material(r.material(),1).getItem())){cost=3;result=new ItemStack(Items.EMERALD,2);}
         if(cost>0&&!result.isEmpty()){
             if(payment.getCount()<cost){p.sendSystemMessage(Component.literal("Trade requires "+cost+" held items."),false);return InteractionResult.CONSUME;}
-            if(!p.isCreative())payment.shrink(cost);
+            if(p.isCreative()){p.sendSystemMessage(Component.literal("Trading is available in survival."),false);return InteractionResult.CONSUME;}
+            if(purchase&&!CelestialContracts.spendStock(p,r)){p.sendSystemMessage(Component.literal("Local daily supply exhausted. Return next Minecraft day."),false);return InteractionResult.CONSUME;}
+            payment.shrink(cost);
             if(!p.addItem(result))p.drop(result,false);
             p.sendSystemMessage(Component.literal("Trade completed."),true);return InteractionResult.CONSUME;
         }
         p.sendSystemMessage(Component.literal(r.culture()+": "+r.greeting()),false);
-        p.sendSystemMessage(Component.literal("Trade: hold 6 emeralds for 1 "+r.material()+", or 3 "+r.material()+" for 2 emeralds. Sneak-use or hold a Celestial Atlas for contracts."),false);
+        p.sendSystemMessage(Component.literal("Standing: "+CelestialContracts.standing(p,r)+" | Today's supply: "+CelestialContracts.stock(p,r)+"/8"),false);
+        p.sendSystemMessage(Component.literal("Trade: hold "+CelestialContracts.purchaseCost(p,r)+" emeralds for 1 "+r.material()+", or 3 "+r.material()+" for 2 emeralds. Sneak-use or hold a Celestial Atlas for contracts."),false);
         CelestialContracts.report(p,r);return InteractionResult.CONSUME;
     }
 }

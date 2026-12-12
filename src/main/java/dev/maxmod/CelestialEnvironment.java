@@ -17,8 +17,9 @@ final class CelestialEnvironment {
             case "pyron" -> "1.15g | exposed heat drains food";
             case "cryonis" -> "0.80g | exposed cold reduces movement";
             case "verdantis" -> "0.95g | breathable temperate atmosphere";
-            case "mechanos" -> "1.25g | heavy industrial world";
-            case "aetherion" -> "0.65g | light celestial atmosphere";
+            case "mechanos" -> "1.25g | exposed industrial haze reduces mining speed";
+            case "aetherion" -> "0.65g | thin high-altitude air reduces sprint endurance";
+            case "space" -> "Ki-supported orbital travel | no additional oxygen requirement";
             default -> "Normal gravity";
         };
     }
@@ -37,9 +38,17 @@ final class CelestialEnvironment {
         boolean open=celestial&&p.level().canSeeSky(p.blockPosition());
         boolean hot=planet.equals("pyron")&&open&&!p.isInWater()&&!Accessories.wearing(p,Accessories.SOLAR_WARD)&&!divine&&suit!=CelestialArmor.Set.SOLAR_FORGED;
         boolean cold=planet.equals("cryonis")&&open&&!Accessories.wearing(p,Accessories.CRYO_SEAL)&&!divine&&suit!=CelestialArmor.Set.CRYOGENIC;
+        // Continuous, deterministic local atmosphere; supernatural weather is a separate phase.
+        boolean haze=planet.equals("mechanos")&&open&&!neutron&&!divine;
+        boolean thin=planet.equals("aetherion")&&open&&p.getY()>150&&!divine&&!voidwalker;
         if(hot&&p.tickCount%100==0)p.causeFoodExhaustion(.4f);
+        if(thin&&p.isSprinting()&&p.tickCount%100==0)p.causeFoodExhaustion(.25f);
+        if(p.tickCount%100==0&&(hot||cold||haze||thin)){
+            String warning=hot?"Pyron | exposed heat":cold?"Cryonis | exposed cold":haze?"Mechanos | industrial haze":"Aetherion | thin highland atmosphere";
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal(warning+" — shelter or protective equipment mitigates exposure."),true);
+        }
         double move=cold?-.12:planet.equals("verdantis")&&(Accessories.wearing(p,Accessories.VERDANT_CHARM)||suit==CelestialArmor.Set.BIO_ORGANIC)?.10:0;
-        double mining=planet.equals("space")?(Accessories.wearing(p,Accessories.METEOR_PROSPECTOR)?.20:suit==CelestialArmor.Set.METEORITE?.15:0):0;
+        double mining=haze?-.12:planet.equals("space")?(Accessories.wearing(p,Accessories.METEOR_PROSPECTOR)?.20:suit==CelestialArmor.Set.METEORITE?.15:0):0;
         double knockback=planet.equals("mechanos")&&(Accessories.wearing(p,Accessories.NEUTRON_BRACE)||neutron)?.15:0;
         double luck=planet.equals("aetherion")&&(Accessories.wearing(p,Accessories.ASTRAL_LENS)||divine)?1:0;
         double fall=celestial&&(Accessories.wearing(p,Accessories.VOID_ANCHOR)||voidwalker)?-.30:0;

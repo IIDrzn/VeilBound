@@ -23,7 +23,14 @@ final class CelestialAtlasItem extends Item {
         }
         var region=CelestialContracts.local(p);
         if(p.isShiftKeyDown()&&region!=null){CelestialContracts.interact(p,region);return InteractionResult.CONSUME;}
-        if(region!=null){CelestialContracts.report(p,region);p.sendSystemMessage(Component.literal("Sneak-use Atlas on this world to accept or claim its contract."),false);}
+        if(region!=null&&p.getItemInHand(hand==InteractionHand.MAIN_HAND?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND).is(net.minecraft.world.item.Items.COMPASS)){
+            var tag=net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,MaxMod.id(region.id()+"_settlements"));
+            var found=p.level().findNearestMapStructure(tag,p.blockPosition(),32,false);
+            p.getCooldowns().addCooldown(p.getItemInHand(hand),200);
+            p.sendSystemMessage(Component.literal(found==null?"No local settlement found within survey range.":"Nearest "+region.culture()+" settlement | X "+found.getX()+" Z "+found.getZ()),false);
+            return InteractionResult.CONSUME;
+        }
+        if(region!=null){CelestialContracts.report(p,region);p.sendSystemMessage(Component.literal("Sneak-use Atlas to accept or claim a contract. Hold a compass in the other hand and use Atlas to locate a settlement."),false);}
         var landings=ExtrasData.get(p).getCompoundOrEmpty("celestial_landings");
         int count=0;for(var body:CelestialBodies.ALL)if(landings.contains(body.id()))count++;
         p.sendSystemMessage(Component.literal("Celestial Atlas | "+count+"/"+CelestialBodies.ALL.size()+" planets landed"),false);

@@ -564,3 +564,6 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - SPACE-17: Sneak-use Atlas in Space to survey orbital sites; fly to station, satellite and ruin; inspect physical collision, accessibility, loot and generation altitudes. Verify no structure intersects the Sun or fixed planets, no overwrite of old chunks, no collectible tracking, and asteroid compatibility.
 
 - SPACE-18: Trigger each boss signature in both phases; verify warning geometry matches hit geometry, safe gaps, one hit per player, shield and block interaction, no terrain damage, distinct pose, recovery, frozen/curtain cancellation and phase transition.
+
+- SPACE-19: On Mechanos compare exposed vs sheltered mining and armor protection; on Aetherion compare sprint above/below Y150, shelter and gear. Return to Earth and verify modifiers and messages clear. Existing heat/cold and Ki Flight remain functional.
+- SPACE-20: Use Atlas with compass in other hand to locate settlement; complete contracts to reach Recognized/Trusted/Honored; verify cost and eight-item daily stock are persistent, independent by player and planet, and refresh next Minecraft day. No discounts gate abilities or planetary access.
