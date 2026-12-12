@@ -29,6 +29,8 @@ final class KaguneSelectionScreen extends MatrixScreen {
         choices[0] = addRenderableWidget(themed(Button.builder(Component.literal("Automatic"), b ->
                 ClientPacketDistributor.sendToServer(new MagicNetwork.KaguneChoice(0))).bounds(left+12,top+198,96,18)));
         addRenderableWidget(themed(Button.builder(Component.literal("Back"), b -> onClose()).bounds(left+210,top+198,73,18)));
+        var preview=addRenderableWidget(themed(Button.builder(Component.literal("Preview"),b->KagunePreviewScreen.open(this)).bounds(left+210,top+6,73,17)));
+        preview.active=dev.maxmod.client.veilfx.VeilFxClient.studioAllowed();
         tick();
     }
     @Override public void tick() {

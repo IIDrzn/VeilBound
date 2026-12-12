@@ -301,8 +301,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void moveBrowser(){
         moveRows.clear();field(query,"Search moves",10,48,left-8,80,v->{query=v;movePage=0;refreshMoves();});
         btn(linkedOnly?"Linked moves only":"All moves",10,70,left-8,17,()->{linkedOnly=!linkedOnly;movePage=0;rebuildWidgets();});
-        int count=Math.max(1,(height-181)/18);
-        for(int i=0;i<count;i++){final int row=i;moveRows.add(addRenderableWidget(Button.builder(Component.empty(),ignored->{int index=movePage*count+row;if(index<moves.size()){var phases=VeilFxMoveProfiles.phases(moves.get(index));if(phases.isEmpty()){status="This move is not connected yet";return;}phasePage=0;switchPhase(phases.getFirst());browser=Browser.PHASES;rebuildWidgets();}}).bounds(10,90+i*18,left-8,17).build()));}
+        btn("Kagune anatomy preview",10,90,left-8,17,()->{if(anyDirty()){status="Save All before opening Kagune preview";return;}dev.maxmod.client.KagunePreviewScreen.open(this);});
+        int count=Math.max(1,(height-199)/18);
+        for(int i=0;i<count;i++){final int row=i;moveRows.add(addRenderableWidget(Button.builder(Component.empty(),ignored->{int index=movePage*count+row;if(index<moves.size()){var phases=VeilFxMoveProfiles.phases(moves.get(index));if(phases.isEmpty()){status="This move is not connected yet";return;}phasePage=0;switchPhase(phases.getFirst());browser=Browser.PHASES;rebuildWidgets();}}).bounds(10,108+i*18,left-8,17).build()));}
         btn("Prev",10,height-86,(left-10)/2,17,()->{movePage=Math.max(0,movePage-1);refreshMoves();});
         btn("Next",12+(left-10)/2,height-86,(left-10)/2,17,()->{movePage++;refreshMoves();});
         field(zipName,"Move ZIP in imports",10,height-65,left-8,104,v->zipName=v);

@@ -1794,7 +1794,7 @@ public final class MagicClient {
     }
 
     private static float centipedeKneel(int entity, long now) {
-        TendrilPose form = tendrils(entity);
+        TendrilPose form = TENDRILS.get(entity); // Preview must never affect real movement locking.
         return form == null || !form.evolved || form.anatomy() >= 6 ? 0 : kneel(now - form.formedAt);
     }
 
@@ -1813,8 +1813,7 @@ public final class MagicClient {
         TendrilPose form = tendrils(entity);
         if (level == null || form == null || form.water()) return 0;
         float age = level.getGameTime() - form.formedAt() + partial;
-        float length = form.evolved() ? 30 : 16;
-        return Mth.clamp(age / 4, 0, 1) * (1 - Mth.clamp((age - length * .65f) / (length * .35f), 0, 1));
+        return KaguneMotion.poseWeight(form.anatomy(),age,false);
     }
 
     public static float kaguneRetract(int entity, float partial) {
@@ -1822,12 +1821,13 @@ public final class MagicClient {
         TendrilPose form = retractingTendrils(entity);
         if (level == null || form == null) return 0;
         float age = 12 - (form.until() - level.getGameTime() - partial);
-        return Mth.clamp(age / 3, 0, 1) * (1 - Mth.clamp((age - 7) / 5, 0, 1));
+        return KaguneMotion.poseWeight(form.anatomy(),age,true);
     }
 
     public static float kaguneDrain(int entity, float partial) {
         var level = Minecraft.getInstance().level;
         TendrilPose form = tendrils(entity);
+        if(form==null)form=retractingTendrils(entity);
         return level == null || form == null || form.water() ? 0 : form.drain(level.getGameTime(), partial);
     }
 
@@ -1843,11 +1843,30 @@ public final class MagicClient {
         return SAIYAN.getOrDefault(entity, 0L) > now;
     }
 
+    public static float kaguneAge(int id,float partial,boolean retract){
+        var level=Minecraft.getInstance().level;
+        var f=retract?retractingTendrils(id):tendrils(id);
+        return level==null||f==null?0:retract?12-(f.until()-level.getGameTime()-partial):level.getGameTime()-f.formedAt()+partial;
+    }
+    public static float kaguneGuard(int id,float partial){
+        var level=Minecraft.getInstance().level;var f=tendrils(id);
+        return level==null||f==null||f.water()?0:f.guardBlend(level.getGameTime(),partial);
+    }
+    public static float kaguneStrike(int id,float partial){
+        var level=Minecraft.getInstance().level;var f=tendrils(id);
+        if(level==null||f==null||f.water()||f.motion()==MagicNetwork.TendrilMotion.NONE||f.motion()==MagicNetwork.TendrilMotion.JUMP)return 0;
+        float t=Math.clamp((level.getGameTime()-f.motionAt()+partial)/17f,0,1);
+        return (float)Math.sin(Math.PI*t);
+    }
     static TendrilPose tendrils(int id) {
-        return TENDRILS.get(id);
+        var preview=KagunePreviewScreen.current(id);
+        return preview==null?TENDRILS.get(id):preview.sample(false);
     }
 
-    static TendrilPose retractingTendrils(int id) { return RETRACTING_TENDRILS.get(id); }
+    static TendrilPose retractingTendrils(int id) {
+        var preview=KagunePreviewScreen.current(id);
+        return preview==null?RETRACTING_TENDRILS.get(id):preview.sample(true);
+    }
 
     public static void receive(MagicNetwork.Sensed sensed) {
         var game = Minecraft.getInstance();

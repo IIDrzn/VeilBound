@@ -131,21 +131,19 @@ abstract class HumanoidModelMixin {
             float summon = MagicClient.kaguneSummon(avatar.id, avatar.partialTick);
             float retract = MagicClient.kaguneRetract(avatar.id, avatar.partialTick);
             if (anatomy != 0 && (summon > 0 || retract > 0) && !player.isPassenger()) {
-                float blend = Math.max(summon, retract);
-                float strain = MagicClient.kaguneDrain(avatar.id, avatar.partialTick);
-                float lean = switch (anatomy) { case 1 -> .12f; case 2 -> .22f; case 3 -> .52f; case 4 -> .41f; case 6 -> .04f; case 7 -> .12f; case 8 -> .03f; default -> .36f; };
-                body.xRot = Mth.lerp(blend, body.xRot, (retract > 0 ? .16f : lean + .12f * strain));
-                head.xRot = Mth.lerp(blend, head.xRot, -.12f + .24f * strain);
-                rightArm.xRot = Mth.lerp(blend, rightArm.xRot, anatomy == 3 ? -1.18f : anatomy == 1 ? -.22f : -.63f);
-                leftArm.xRot = Mth.lerp(blend, leftArm.xRot, anatomy == 3 ? -.31f : anatomy == 1 ? -.22f : -.63f);
-                rightArm.zRot = Mth.lerp(blend, rightArm.zRot, .18f + Math.min(5, anatomy) * .07f);
-                leftArm.zRot = Mth.lerp(blend, leftArm.zRot, -.18f - Math.min(5, anatomy) * .07f);
-                if (player.onGround() && anatomy >= 3 && anatomy <= 5 && retract == 0) {
-                    rightLeg.xRot = Mth.lerp(blend, rightLeg.xRot, .78f);
-                    leftLeg.xRot = Mth.lerp(blend, leftLeg.xRot, -.56f);
-                }
+                dev.maxmod.client.KaguneMotion.pose(anatomy,MagicClient.kaguneAge(avatar.id,avatar.partialTick,retract>0),
+                        retract>0,MagicClient.kaguneDrain(avatar.id,avatar.partialTick),player.onGround(),
+                        body,head,rightArm,leftArm,rightLeg,leftLeg);
                 return;
             }
+        }
+        if(studio==null&&(pose==null||pose.spell()==Spell.BLOOD_TENDRILS||pose.spell()==Spell.CENTIPEDE)
+                &&MagicClient.kaguneAnatomy(avatar.id)>0&&!player.isPassenger()){
+            float speed=dev.maxmod.client.KagunePreviewScreen.movement(avatar.id,Math.clamp(avatar.walkAnimationSpeed,0,1));
+            dev.maxmod.client.KaguneMotion.locomotion(MagicClient.kaguneAnatomy(avatar.id),avatar.ageInTicks,speed,
+                    MagicClient.kaguneGuard(avatar.id,avatar.partialTick),MagicClient.kaguneStrike(avatar.id,avatar.partialTick),
+                    player.onGround(),body,head,rightArm,leftArm,rightLeg,leftLeg);
+            return;
         }
         if (pose == null || pose.spell() == Spell.SUDO_VASTO_LORDE) return;
         float age = state.ageInTicks, pitch = studio==null?state.xRot:0;

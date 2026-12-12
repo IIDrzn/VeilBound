@@ -45,3 +45,8 @@ This is an audiovisual overhaul, not only an unlock/stat expansion. All eight st
 ## Third visual source pass
 - Raised, faceted Kakuja torso plates and side wraps replace the initial single-plane back armor. Centipede head shell grows around temples and (Complete, high drain) back of head; eye openings stay clear. The same body material uses the authored chitin map.
 - One-Eyed King guard and Post-Dragon guard/movement unfold actual connected shell surfaces between currently posed appendages. This is a first topology change, not just length scaling. Collision, first-person equivalence, and visual readability need runtime review.
+
+## Animation and inspection pass
+- Dedicated visual motion evaluator for eight stages. Per-limb growth/retraction order, distinct animated body poses and initial locomotion/guard/strike blending share synchronized ages. Complete Centipede extends ordinary limbs before shell limbs. Server readiness/cooldown timings unchanged.
+- Local Creative VeilFX Kagune preview screen: stage selector, summon/idle/retract/guard/move/strike modes, timeline scrubbing, sanity slider and orbit/zoom. Synthetic poses are screen/player scoped; no packets, unlocks or saved form state change. Preview is inspection only, not an anatomy profile/keyframe editor. Existing gameplay kneel input reads real tracking state.
+- Previous two visual source commits passed full workflow. In-game visual verification still pending.

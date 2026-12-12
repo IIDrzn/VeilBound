@@ -1,0 +1,72 @@
+package dev.maxmod.client;
+
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+
+/** Visual-only motion evaluator; time is the authoritative manifestation age or an editor sample. */
+public final class KaguneMotion {
+    private KaguneMotion(){}
+    public static int duration(int stage){return stage<=2?16:30;}
+    public static float ease(float t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
+    public static float reveal(int stage,float age){
+        return ease((age-(stage>=3&&stage<=5?4:0))/(stage<=2?14f:24f));
+    }
+    public static float limb(int stage,int index,float age,float drain,boolean retract){
+        if(retract){
+            float order=stage==5?(index<2?0:1.5f):index*.18f;
+            return 1-ease((age-order)/Math.max(1,12-order));
+        }
+        float delay=switch(stage){
+            case 1 -> index*1.0f; case 2 -> index*1.5f;
+            case 3 -> 7; case 4 -> 5+index*3;
+            case 5 -> index<2?11+index*2:(index-2)*1.7f+2;
+            case 6 -> 2+(index/2)*2; case 7 -> 2+(index/2)*3;
+            case 8 -> 1+(index/2)*3; default -> 0;
+        };
+        float span=Math.max(3,duration(stage)-delay);
+        float t=ease((age-delay)/span);
+        // Controlled expansion still reaches its final shape at the same authoritative deadline.
+        return t+(float)Math.sin(Math.PI*t)*drain*(stage>=6?.025f:.075f)*(1-t);
+    }
+    public static float poseWeight(int stage,float age,boolean retract){
+        float end=retract?12:duration(stage);
+        return ease(age/(retract?3:Math.min(6,end*.25f)))*(1-ease((age-end*.58f)/(end*.42f)));
+    }
+    private static float mix(float a,float b,float t){return Mth.lerp(t,a,b);}
+    public static void pose(int stage,float age,boolean retract,float drain,boolean grounded,
+                            ModelPart body,ModelPart head,ModelPart right,ModelPart left,ModelPart rleg,ModelPart lleg){
+        float w=poseWeight(stage,age,retract);
+        if(w<=0)return;
+        float progress=Math.clamp(age/(retract?12f:duration(stage)),0,1);
+        float opening=ease((progress-.25f)/.48f);
+        float lean=switch(stage){case 1->.12f;case 2->.25f;case 3->.63f;case 4->.46f;case 5->.42f;case 6->.025f;case 7->.10f;default->.035f;};
+        float arm=switch(stage){case 1->-.22f;case 2->-.55f;case 3->-.80f;case 4->-1.05f;case 5->-.76f;case 6->-.16f;case 7->-.44f;default->-.32f;};
+        float spread=switch(stage){case 1->.20f;case 2->.46f;case 3->.30f;case 4->.60f;case 5->.80f;case 6->.14f;case 7->.62f;default->.88f;};
+        float asym=stage==3?.42f:stage==6?.14f:0;
+        if(retract){lean=.13f+lean*.24f;arm=-.36f;spread*=.40f;opening=1-opening;}
+        body.xRot=mix(body.xRot,lean*(1-.34f*opening)+drain*.12f,w);
+        body.zRot=mix(body.zRot,asym*.22f*(1-opening),w);
+        head.xRot=mix(head.xRot,-.14f+drain*.23f+(stage==3?.22f:0)*(1-opening),w);
+        right.xRot=mix(right.xRot,arm-asym-.24f*(1-opening),w);
+        left.xRot=mix(left.xRot,arm+asym-.24f*(1-opening),w);
+        right.zRot=mix(right.zRot,.10f+spread*opening,w);
+        left.zRot=mix(left.zRot,-.10f-spread*opening,w);
+        right.yRot=mix(right.yRot,-.28f*(1-opening),w);left.yRot=mix(left.yRot,.28f*(1-opening),w);
+        if(grounded&&stage>=3&&stage<=5&&!retract){
+            rleg.xRot=mix(rleg.xRot,.78f*(1-.30f*opening),w);
+            lleg.xRot=mix(lleg.xRot,-.58f*(1-.30f*opening),w);
+        }
+    }
+    public static void locomotion(int stage,float age,float speed,float guard,float strike,boolean grounded,
+                                  ModelPart body,ModelPart head,ModelPart right,ModelPart left,ModelPart rleg,ModelPart lleg){
+        float move=Math.clamp(speed,0,1),w=Math.max(move,Math.max(guard,strike));
+        if(w<.01)return;
+        float lean=stage>=6?.10f:stage>=3?.23f:.15f;
+        body.xRot+=lean*move+(grounded?0:.12f*move)+guard*.13f;
+        body.yRot+=strike*(stage==6?.28f:.38f);
+        right.zRot+=guard*.36f+move*.08f;left.zRot-=guard*.36f+move*.08f;
+        right.xRot-=strike*(stage==6?.48f:.75f);
+        left.xRot-=guard*.35f;
+        if(!grounded){rleg.xRot+=.17f*move;lleg.xRot-=.14f*move;}
+    }
+}

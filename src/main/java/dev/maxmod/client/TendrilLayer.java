@@ -90,8 +90,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         float now = ((float) (tick % 24000) + partialTick) * dev.maxmod.BloodVitality.animationSpeed();
         float guard = form.guardBlend(tick, partialTick);
         float motionAge = tick - form.motionAt() + partialTick;
-        float bloom = active == null ? Mth.clamp((form.until() - tick - partialTick) / 12, 0, 1)
-                : form.water() ? 1 : Mth.clamp((tick - form.formedAt() + partialTick - (form.evolved() ? 6 : 0)) / (form.evolved() ? 23 : 14), 0, 1);
+        float age=active==null?12-(form.until()-tick-partialTick):tick-form.formedAt()+partialTick;
+        float bloom = active == null ? 1-KaguneMotion.ease(age/12f)
+                : form.water() ? 1 : KaguneMotion.reveal(form.anatomy(),age);
         float drain = form.water() ? 0 : form.drain(tick, partialTick);
         if (bloom <= .001f) return;
         float lash = switch (form.motion()) {
@@ -103,8 +104,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         var entity = game.level.getEntity(player.id);
         Vec3 feet = entity == null ? null : entity.getPosition(partialTick);
         double horizontal = entity == null ? 0 : Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
-        boolean moving = horizontal > .018 || form.climbing() && entity != null && Math.abs(entity.getY() - entity.yo) > .02;
-        boolean floorAligned = form.alternate();
+        var preview=KagunePreviewScreen.current(player.id);
+        boolean moving = preview!=null?preview.moving():horizontal > .018 || form.climbing() && entity != null && Math.abs(entity.getY() - entity.yo) > .02;
+        boolean floorAligned = form.alternate() && preview==null;
         int count = form.limbCount();
         int centipedes = form.centipedeCount();
         Vec3[][] limbs = new Vec3[count][];
@@ -113,9 +115,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             boolean armor = i < centipedes;
             boolean upper = i - centipedes < 2;
             int side = i % 2 == 0 ? -1 : 1;
-            float growth = active != null && !form.water()
-                    ? Mth.clamp((tick - form.formedAt() + partialTick - (form.evolved() ? 6 : 0) - i * (1.5f + drain)) / (form.evolved() ? 19 : 12), .001f, 1)
-                    : bloom;
+            float growth = form.water()?bloom:KaguneMotion.limb(form.anatomy(),i,age,drain,active==null);
             Vec3[] points = armor ? armoredIdle(side, now + i * 5) : form.alternate()
                     ? longLimbs(side, upper, now, form.striding(), form.climbing(), moving, player.walkAnimationPos) : idle(side, upper, now + i * 5);
             if (form.anatomy() == 5 && !armor && !form.striding() && !form.climbing()) {
@@ -157,6 +157,10 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     double adaptive = form.anatomy() == 8 ? 1 : .65;
                     points[j] = points[j].add(side * t * adaptive * (moving ? .34 : 0) * (1 - guard),
                             -t * adaptive * (moving ? .28 : 0) * (1 - guard), 0);
+                }
+                if (j>0&&!form.water()&&moving&&form.anatomy()<6&&!form.alternate()&&guard<.1f&&lash<.1f){
+                    double t=j/(double)(points.length-1);
+                    points[j]=points[j].add(-side*.13*t,.12*t,.32*t);
                 }
                 if (growth < 1) points[j] = points[0].lerp(points[j], growth * growth);
             }
