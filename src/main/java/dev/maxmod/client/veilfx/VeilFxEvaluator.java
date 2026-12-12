@@ -28,7 +28,7 @@ public final class VeilFxEvaluator {
 
     public record Evaluated(VeilFxGraph.Node node, Channels channels, int spriteFrame) {
         public boolean drawable() {
-            return node.renderer() != VeilFxGraph.Renderer.TRANSFORM
+            return node.renderer() != VeilFxGraph.Renderer.TRANSFORM&&!node.renderer().nativeImpact()
                     && channels.width > 0 && channels.height > 0 && channels.opacity > 0;
         }
         public double emissiveContribution() {

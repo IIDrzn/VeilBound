@@ -36,6 +36,15 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var impactGraph=VeilFxPhaseProjects.empty(Phase.FIST_DELAYED).graph();
+        check(VeilFxNativeImpactLayers.unmodified(impactGraph)&&impactGraph.nodes().size()==5,"native default impact layer graph");
+        var removedImpact=VeilFxGraphEdits.removeNode(impactGraph,2);
+        check(!VeilFxNativeImpactLayers.unmodified(removedImpact),"native layer deletion changes adapter");
+        check(VeilFxNativeImpactLayers.add(removedImpact,Renderer.NATIVE_IMPACT_STREAKS).nodes().size()==5,"native layer re-add");
+        check(VeilFxNativeImpactLayers.isolate(VeilFxMoveProfiles.Impact.DEFAULT,Renderer.NATIVE_IMPACT_STREAKS).core()==0,"native primitives isolated");
+        check(VeilFxJson.decode(VeilFxJson.encode(impactGraph)).equals(impactGraph),"native graph roundtrip");
+        var removedProject=new VeilFxPhaseProjects.Project(removedImpact,VeilFxPoseClip.EMPTY,true);
+        check(VeilFxPhaseProjects.decode(Phase.FIST_DELAYED,VeilFxPhaseProjects.encode(Phase.FIST_DELAYED,removedProject)).equals(removedProject),"v2 preserves deleted native layers");
         var history=new VeilFxEditHistory<>("original");
         check(history.record("edited")&&!history.record("edited"),"history skips no-op");
         check(history.record("second")&&history.undo().equals("edited")&&history.redo().equals("second"),"undo redo");

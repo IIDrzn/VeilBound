@@ -71,6 +71,7 @@ public final class VeilFxClient {
             Map<String,AtlasSize> dimensions = new HashMap<>();
             for (String text : texts) {
                 VeilFxGraph graph = VeilFxJson.decode(text);
+                if(graph.nodes().stream().anyMatch(n->n.renderer().nativeImpact()))throw new IOException("Native impact adapters belong in move phase projects");
                 for (var node : graph.nodes()) {
                     var asset = node.asset();
                     if (asset == null) continue;

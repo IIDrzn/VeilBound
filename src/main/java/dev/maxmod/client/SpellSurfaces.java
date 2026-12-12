@@ -162,6 +162,11 @@ enum SpellSurfaces {
             return this;
         }
         void opacityScale(float value) { opacityScale = Math.clamp(value,0,1); }
+        void withLayer(java.util.function.UnaryOperator<Vec3> mapping,double alpha,Runnable geometry){
+            var previous=deformation;float previousAlpha=opacityScale;
+            deformation=point->mapping.apply(previous==null?point:previous.apply(point));opacityScale=(float)(previousAlpha*Math.clamp(alpha,0,1));
+            try{geometry.run();}finally{deformation=previous;opacityScale=previousAlpha;}
+        }
 
         Writer(PoseStack.Pose pose, VertexConsumer output, float time) {
             this(pose, output, time, 0xf000f0);

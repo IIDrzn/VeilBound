@@ -26,7 +26,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
         if (schemaVersion != SCHEMA_VERSION) throw new IllegalArgumentException("Unsupported graph version");
         if (durationTicks < 1 || durationTicks > MAX_DURATION) throw new IllegalArgumentException("Invalid duration");
         nodes = List.copyOf(nodes);
-        if (nodes.isEmpty() || nodes.size() > MAX_NODES) throw new IllegalArgumentException("Invalid node count");
+        if (nodes.isEmpty() || nodes.size() > MAX_NODES+Math.min(4L,nodes.stream().filter(n->n.renderer().nativeImpact()).count())) throw new IllegalArgumentException("Invalid node count");
         Map<String, Node> index = new HashMap<>();
         long particles = 0;
         for (Node node : nodes) {
@@ -47,7 +47,11 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
         }
     }
 
-    public enum Renderer { TRANSFORM, MESH, SPRITE, EMITTER, BEAM, TRAIL }
+    public enum Renderer {
+        TRANSFORM, MESH, SPRITE, EMITTER, BEAM, TRAIL,
+        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE;
+        public boolean nativeImpact(){return this==NATIVE_IMPACT_CORE||this==NATIVE_IMPACT_STREAKS||this==NATIVE_IMPACT_RING||this==NATIVE_IMPACT_SHOCKWAVE;}
+    }
     public enum Attachment { WORLD, ENTITY, MAIN_HAND, OFF_HAND, HEAD, WEAPON }
     public enum Orientation { FIXED, HORIZONTAL, VERTICAL, BILLBOARD, VERTICAL_BILLBOARD, ADAPTIVE }
     public enum Blend { ALPHA, ADDITIVE, DARK_NON_ADDITIVE }
@@ -189,7 +193,8 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             if(renderer==Renderer.TRAIL&&(asset==null||asset.shape()!=Shape.RIBBON||attachment!=Attachment.WORLD||parent!=null))throw new IllegalArgumentException("Trail requires root world attachment and ribbon asset");
             if(asset!=null && (frameCount>asset.columns()*asset.rows() || (renderer==Renderer.SPRITE && asset.shape()!=Shape.QUAD) || (renderer==Renderer.MESH && asset.shape()!=Shape.ELLIPSOID)))
                 throw new IllegalArgumentException("Incompatible visual asset");
-            if (renderer != Renderer.TRANSFORM) Objects.requireNonNull(material);
+            if (renderer != Renderer.TRANSFORM&&!renderer.nativeImpact()) Objects.requireNonNull(material);
+            if(renderer.nativeImpact()&&(material!=null||asset!=null||parent!=null||attachment!=Attachment.WORLD||orientation!=Orientation.FIXED||maxParticles!=0||frameCount!=1||framesPerTick!=0))throw new IllegalArgumentException("Native impact layers use the original impact material and anchor");
             boundedCurve(width, 0, 128, "width");
             boundedCurve(height, 0, 128, "height");
             boundedCurve(depth, 0, 128, "depth");

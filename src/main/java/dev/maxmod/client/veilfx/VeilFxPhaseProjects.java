@@ -32,8 +32,9 @@ public final class VeilFxPhaseProjects {
     static String id(Phase p){return "maxmod:veilfx/moves/"+p.name().toLowerCase(Locale.ROOT);}
     public static Project empty(Phase p){
         var one=Curve.constant(1);
-        return new Project(new VeilFxGraph(id(p),1,p.duration,p.aura,List.of(new Node("root",null,Renderer.TRANSFORM,
-                Attachment.WORLD,Orientation.FIXED,null,one,one,one,one,one,1,0,0))),VeilFxPoseClip.EMPTY,true);
+        var nodes=new ArrayList<Node>();nodes.add(new Node("root",null,Renderer.TRANSFORM,Attachment.WORLD,Orientation.FIXED,null,one,one,one,one,one,1,0,0));
+        if(VeilFxNativeImpactLayers.supports(p))nodes.addAll(VeilFxNativeImpactLayers.defaults());
+        return new Project(new VeilFxGraph(id(p),1,p.duration,p.aura,nodes),VeilFxPoseClip.EMPTY,true);
     }
     static void validate(Phase p,Project project){
         validateStructure(p,project);
@@ -42,7 +43,9 @@ public final class VeilFxPhaseProjects {
     static void validateStructure(Phase p,Project project){
         if(!project.graph.id().equals(id(p))||project.graph.durationTicks()!=p.duration||project.graph.looping()!=p.aura)
             throw new IllegalArgumentException("Project phase or duration mismatch");
+        if(project.graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count()>VeilFxNativeImpactLayers.MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");
         for(var n:project.graph.nodes()){
+            if(n.renderer().nativeImpact()&&!VeilFxNativeImpactLayers.supports(p))throw new IllegalArgumentException("Native impact layer in unrelated phase");
             if(n.renderer()==Renderer.TRAIL||n.emitter()!=null&&n.emitter().simulation()!=Simulation.LOCAL||!supportsAttachment(p,n))
                 throw new IllegalArgumentException("Unsupported phase attachment or renderer");
         }
@@ -86,7 +89,7 @@ public final class VeilFxPhaseProjects {
         finally{Files.deleteIfExists(temp);}
     }
     public static String encode(Phase p,Project project){
-        var root=new JsonObject();root.addProperty("schema",1);root.addProperty("move",p.spell.name());
+        var root=new JsonObject();root.addProperty("schema",2);root.addProperty("move",p.spell.name());
         root.addProperty("phase",p.name());root.addProperty("original_visible",project.originalVisible);
         root.add("graph",JsonParser.parseString(VeilFxJson.encode(project.graph)));
         root.add("animation",GSON.toJsonTree(project.animation.keys()));
@@ -95,11 +98,14 @@ public final class VeilFxPhaseProjects {
     public static Project decode(Phase p,String json){
         if(json.length()>524288)throw new IllegalArgumentException("Project too large");
         var root=JsonParser.parseString(json).getAsJsonObject();
-        if(root.get("schema").getAsInt()!=1||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
+        int schema=root.get("schema").getAsInt();
+        if((schema!=1&&schema!=2)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
         var keys=root.getAsJsonArray("animation");if(keys.size()>512)throw new IllegalArgumentException("Too many animation keys");
         var list=new ArrayList<VeilFxPoseClip.Key>();
         for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble(),k.has("absolute")&&k.get("absolute").getAsBoolean()));}
-        return new Project(VeilFxJson.decode(GSON.toJson(root.get("graph"))),new VeilFxPoseClip(list),root.get("original_visible").getAsBoolean());
+        var graph=VeilFxJson.decode(GSON.toJson(root.get("graph")));
+        if(schema==1&&VeilFxNativeImpactLayers.supports(p))graph=VeilFxNativeImpactLayers.migrate(graph);
+        return new Project(graph,new VeilFxPoseClip(list),root.get("original_visible").getAsBoolean());
     }
     public static Project add(Project p,Template template){
         var nodes=new ArrayList<>(p.graph.nodes());int i=1;
@@ -281,7 +287,7 @@ public final class VeilFxPhaseProjects {
         return new PoseSample(load(phase).animation,age/phase.duration);
     }
     public static VeilFxRuntime.Frame frame(Phase phase,Project project,Vec3 at,double age){
-        if(project==null||project.graph.nodes().stream().noneMatch(n->n.renderer()!=Renderer.TRANSFORM))return null;
+        if(project==null||project.graph.nodes().stream().noneMatch(n->n.renderer()!=Renderer.TRANSFORM&&!n.renderer().nativeImpact()))return null;
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
         var position=new VeilFxRuntime.Position(at.x,at.y,at.z);
         var start=new VeilFxRuntime.Start(UUID.nameUUIDFromBytes(phase.name().getBytes(java.nio.charset.StandardCharsets.UTF_8)),project.graph.id(),game.level.dimension().identifier().toString(),game.player.getUUID(),null,position,123,game.level.getGameTime());
