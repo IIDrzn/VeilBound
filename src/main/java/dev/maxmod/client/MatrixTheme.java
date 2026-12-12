@@ -36,6 +36,8 @@ final class MatrixTheme {
     int secondary = Palette.BLUE.secondary;
     int background = Palette.BLUE.background;
     int panelOpacity = 94, borderOpacity = 100, glow = 25, dimming = 58, animation = 100;
+    int vfxMotion=100, vfxFlash=100;
+    boolean vfxShake=true;
     boolean shoulderCamera=true;
     boolean leftShoulder;
     boolean blur, collapseSidebar, disciplineAccents = true, progressNotices = true, archiveOpenKnowledge;
