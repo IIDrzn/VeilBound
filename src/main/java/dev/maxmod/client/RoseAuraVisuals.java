@@ -1,6 +1,11 @@
 package dev.maxmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.maxmod.MagicNetwork;
+import dev.maxmod.client.veilfx.VeilFxNativeImpactLayers;
+import dev.maxmod.client.veilfx.VeilFxPhaseProjects;
+import static dev.maxmod.client.veilfx.VeilFxGraph.*;
+import static dev.maxmod.client.veilfx.VeilFxTransforms.*;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -28,11 +33,36 @@ final class RoseAuraVisuals {
         out.vertex(d,color,domain,1);
     }
 
-    static void world(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale) {
-        worldProfile(out,feet,time,fade,scale,1.10,3.18,1.08,0);
+    static void world(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 feet,float time,float fade,double scale) {
+        authoredProfile(out,visual,feet,time,fade,scale,1.10,3.18,1.08,0);
+    }
+    private static void nativeLayers(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 feet,float time,java.util.function.BiConsumer<Node,Integer> draw){
+        var phase=VeilFxPhaseProjects.visualPhase(visual);var project=VeilFxPhaseProjects.forVisual(visual);
+        if(project==null||!VeilFxNativeImpactLayers.aura(phase)||VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){draw.accept(null,7);return;}
+        if(!project.originalVisible())return;
+        double age=project.graph().normalizedAge(time);
+        var base=Pose.at(new V(feet.x,feet.y,feet.z));
+        for(Node n:project.graph().nodes()){
+            if(!n.renderer().nativeAura()||!n.enabled()||!n.window().active(age))continue;
+            double local=n.window().local(age),sx=n.width().sample(local),sy=n.height().sample(local),sz=n.depth().sample(local);
+            double opacity=Math.clamp(n.opacity().sample(local)*n.nativeLook().strength(1),0,1);
+            if(sx<=0||sy<=0||sz<=0||opacity<=0)continue;
+            var transform=base.local(n.spatialAt(local),1,1,1);
+            int mask=switch(n.renderer()){case NATIVE_AURA_SILHOUETTE->1;case NATIVE_AURA_FIELD->2;case NATIVE_AURA_CURRENTS->4;default->0;};
+            out.pickNative(n);
+            try{out.withLayer(p->{Vec3 d=p.subtract(feet);V v=transform.point(new V(d.x*sx,d.y*sy,d.z*sz));return new Vec3(v.x(),v.y(),v.z());},opacity,()->draw.accept(n,mask));}
+            finally{out.pickNative(null);}
+        }
+    }
+    static void authoredProfile(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 feet,float time,float fade,double scale,double width,double tall,double field,float profile){
+        nativeLayers(out,visual,feet,time,(node,mask)->worldProfile(out,feet,time,fade,scale,width,tall,field,profile,mask,node==null?0xffffff:node.nativeLook().tint(0xffffff)));
+    }
+    static void authoredSaiyan(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 feet,float time,float fade,double scale,double strength){
+        nativeLayers(out,visual,feet,time,(node,mask)->saiyanBillboard(out,feet,fade,scale,strength,node==null?0xffffff:node.nativeLook().tint(0xffffff)));
     }
     /** SSJ only: one camera-facing plane, no floor or spatial ribbons. */
-    static void saiyanBillboard(SpellSurfaces.Writer out,Vec3 feet,float fade,double scale,double strength){
+    static void saiyanBillboard(SpellSurfaces.Writer out,Vec3 feet,float fade,double scale,double strength,int tint){
+        out.pickPrimitive(Renderer.NATIVE_AURA_SILHOUETTE);
         double height=(1.65+1.32*strength)*scale,half=(1.08+.46*strength)*scale*.80;
         Vec3 center=feet.add(0,height*.48,0);
         Vec3 toward=center.scale(-1).normalize();
@@ -43,10 +73,13 @@ final class RoseAuraVisuals {
         center=center.subtract(toward.scale(.42*scale));
         Vec3 x=right.scale(half),y=up.scale(height*.5);
         quad(out,center.subtract(x).subtract(y),center.add(x).subtract(y),
-                center.add(x).add(y),center.subtract(x).add(y),alpha(fade),8);
+                center.add(x).add(y),center.subtract(x).add(y),(alpha(fade)&0xff000000)|tint,8);
     }
     static void worldProfile(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale,
                              double width,double tall,double field,float profile){
+        worldProfile(out,feet,time,fade,scale,width,tall,field,profile,7,0xffffff);
+    }
+    private static void worldProfile(SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale,double width,double tall,double field,float profile,int mask,int tint){
         Vec3 center=feet.add(0,1.05*scale,0);
         Vec3 toward=center.scale(-1).normalize();
         if(toward.lengthSqr()<.001)toward=new Vec3(0,0,1);
@@ -64,8 +97,9 @@ final class RoseAuraVisuals {
         Vec3 top=bottom.add(0,height,0);
         double spriteWeight=1-steep;
         boolean ssj=profile==8;
-        if(spriteWeight>.015){
-            int color=alpha(fade*spriteWeight*reveal);
+        if((mask&1)!=0&&spriteWeight>.015){
+            out.pickPrimitive(Renderer.NATIVE_AURA_SILHOUETTE);
+            int color=(alpha(fade*spriteWeight*reveal)&0xff000000)|tint;
             // SSJ uses a complete rectangular UV domain: its own shader cuts
             // the open center, serrated rim and uneven tongues. A second mesh
             // taper would compress the upper flames and hide the silhouette.
@@ -78,12 +112,14 @@ final class RoseAuraVisuals {
         double radius=field*scale*growth;
         Vec3 floor=feet.add(0,.045*scale,0);
         Vec3 x=new Vec3(radius,0,0),z=new Vec3(0,0,radius);
-        quad(out,floor.subtract(x).subtract(z),floor.add(x).subtract(z),
+        if((mask&2)!=0){out.pickPrimitive(Renderer.NATIVE_AURA_FIELD);quad(out,floor.subtract(x).subtract(z),floor.add(x).subtract(z),
                 floor.add(x).add(z),floor.subtract(x).add(z),
-                alpha(fade*reveal*(.13+.72*steep)),profile+2);
+                (alpha(fade*reveal*(.13+.72*steep))&0xff000000)|tint,profile+2);}
 
         // Independent 3D tapered currents provide true depth at high and low
         // viewing angles. No closed cylinder or whole-body transparent shell.
+        if((mask&4)==0)return;
+        out.pickPrimitive(Renderer.NATIVE_AURA_CURRENTS);
         boolean distant=center.lengthSqr()>36*36;
         int count=distant?5:8,rows=distant?12:20;
         for(int i=0;i<count;i++){
@@ -103,7 +139,7 @@ final class RoseAuraVisuals {
                         scale*(.065+.085*steep)*Math.pow(Math.sin(Math.PI*t),.65);
                 Vec3 p=feet.add(radial.scale(r)).add(0,.06*scale+length*t*(ssj?1:growth),0)
                         .add(tangent.scale(positive?w:-w));
-                out.vertex(p,alpha(fade*reveal*(ssj?.10+.69*steep:.22+.62*steep)),profile+(positive?5:4),(float)t);
+                out.vertex(p,(alpha(fade*reveal*(ssj?.10+.69*steep:.22+.62*steep))&0xff000000)|tint,profile+(positive?5:4),(float)t);
             }
         }
     }

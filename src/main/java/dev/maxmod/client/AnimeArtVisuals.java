@@ -182,7 +182,7 @@ final class AnimeArtVisuals {
         });
         if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested()){
             var auras=selected.stream().filter(s->switch(s.effect().effect()){
-                case SAIYAN_AURA,LEGENDARY_AURA,INSTINCT_AURA->true;
+                case SAIYAN_AURA,SAIYAN_CHARGE,LEGENDARY_AURA,INSTINCT_AURA->true;
                 default->false;
             }).toList();
             if(!auras.isEmpty()&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
@@ -285,17 +285,17 @@ final class AnimeArtVisuals {
         switch(v.effect()){
             case SAIYAN_AURA,SAIYAN_CHARGE -> {
                 double strength=v.effect()==MagicNetwork.Effect.SAIYAN_AURA?1:clamp(scale,.1,2);
-                RoseAuraVisuals.saiyanBillboard(out,start,Math.min(1,fade*1.8f),SpellVisuals.auraSize(v),strength);
+                RoseAuraVisuals.authoredSaiyan(out,v,start,age,Math.min(1,fade*1.8f),SpellVisuals.auraSize(v),strength);
             }
             case LEGENDARY_AURA,LEGENDARY_RISE -> {
                 boolean entry=v.effect()==MagicNetwork.Effect.LEGENDARY_RISE;
                 double stage=clamp(entry?.42+Math.min(1,age/75d)*1.08:.76+scale*.086,.3,4);
-                RoseAuraVisuals.worldProfile(out,start,age,entry?(float)Math.min(.78,.13+age*.009):Math.min(1,fade*1.8f),
+                RoseAuraVisuals.authoredProfile(out,v,start,age,entry?(float)Math.min(.78,.13+age*.009):Math.min(1,fade*1.8f),
                     SpellVisuals.auraSize(v),stage*1.23,stage*2.96,stage*1.18,16);
             }
             case INSTINCT_AURA,INSTINCT_RISE -> {
                 boolean entry=v.effect()==MagicNetwork.Effect.INSTINCT_RISE;
-                RoseAuraVisuals.worldProfile(out,start,age,Math.min(.86f,fade*1.5f),entry?.58+.42*Math.min(1,age/46d):1,
+                RoseAuraVisuals.authoredProfile(out,v,start,age,Math.min(.86f,fade*1.5f),entry?.58+.42*Math.min(1,age/46d):1,
                     1.00,2.70,.94,24);
             }
             case WIND_UPDRAFT -> {

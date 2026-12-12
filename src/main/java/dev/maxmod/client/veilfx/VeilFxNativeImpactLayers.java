@@ -8,16 +8,20 @@ public final class VeilFxNativeImpactLayers {
     private VeilFxNativeImpactLayers(){}
     public static final int MAX_LAYERS=16;
     public static boolean hand(Phase p){return p==Phase.FIST_STARTUP||p==Phase.FIST_COATING;}
-    public static boolean supports(Phase p){return hand(p)||p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING||p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
-    public static boolean supports(Phase p,Renderer type){return hand(p)?type.nativeHand():p==Phase.FIST_INITIAL?type==Renderer.NATIVE_INITIAL_STREAKS:p==Phase.FIST_PENDING?type==Renderer.NATIVE_PENDING_STREAKS:supports(p)&&DEFAULTS.stream().anyMatch(n->n.renderer()==type);}
+    public static boolean aura(Phase p){return p==Phase.SSJ||p==Phase.SSJ_CHARGE||p==Phase.LSSJ||p==Phase.INSTINCT||p==Phase.ROSE;}
+    public static boolean saiyan(Phase p){return p==Phase.SSJ||p==Phase.SSJ_CHARGE;}
+    public static boolean supports(Phase p){return aura(p)||hand(p)||p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING||p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
+    public static boolean supports(Phase p,Renderer type){return aura(p)?type.nativeAura()&&(!saiyan(p)||type==Renderer.NATIVE_AURA_SILHOUETTE):hand(p)?type.nativeHand():p==Phase.FIST_INITIAL?type==Renderer.NATIVE_INITIAL_STREAKS:p==Phase.FIST_PENDING?type==Renderer.NATIVE_PENDING_STREAKS:supports(p)&&DEFAULTS.stream().anyMatch(n->n.renderer()==type);}
     private static final List<Node> DEFAULTS=List.of(
         node("core_flash",Renderer.NATIVE_IMPACT_CORE),node("energy_streaks",Renderer.NATIVE_IMPACT_STREAKS),
         node("broken_ring",Renderer.NATIVE_IMPACT_RING),node("shockwave",Renderer.NATIVE_IMPACT_SHOCKWAVE));
     private static final List<Node> INITIAL=List.of(node("contact_streaks",Renderer.NATIVE_INITIAL_STREAKS));
     private static final List<Node> PENDING=List.of(node("pending_energy",Renderer.NATIVE_PENDING_STREAKS));
     private static final List<Node> HAND=List.of(node("main_hand_wrap",Renderer.NATIVE_HAND_WRAP,Attachment.MAIN_HAND),node("main_hand_wisps",Renderer.NATIVE_HAND_WISPS,Attachment.MAIN_HAND),node("off_hand_wrap",Renderer.NATIVE_HAND_WRAP,Attachment.OFF_HAND),node("off_hand_wisps",Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND));
+    private static final List<Node> AURA=List.of(node("upright_silhouette",Renderer.NATIVE_AURA_SILHOUETTE),node("foot_pressure_field",Renderer.NATIVE_AURA_FIELD),node("volumetric_currents",Renderer.NATIVE_AURA_CURRENTS));
+    private static final List<Node> SAIYAN=List.of(AURA.getFirst());
     public static List<Node> defaults(){return DEFAULTS;}
-    public static List<Node> defaults(Phase phase){return hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
+    public static List<Node> defaults(Phase phase){return aura(phase)?saiyan(phase)?SAIYAN:AURA:hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
     private static Node node(String id,Renderer renderer){return node(id,renderer,Attachment.WORLD);}
     private static Node node(String id,Renderer renderer,Attachment attachment){
         if(!renderer.nativeImpact())throw new IllegalArgumentException("Not a native impact primitive");
@@ -36,7 +40,7 @@ public final class VeilFxNativeImpactLayers {
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer){return add(graph,renderer,Attachment.WORLD);}
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer,Attachment attachment){
         if(graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");
-        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
+        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND,AURA).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
         var used=new HashSet<String>();graph.nodes().forEach(n->used.add(n.id()));
         String id=base;int i=1;while(used.contains(id))id=base+"_"+i++;
         var nodes=new ArrayList<>(graph.nodes());nodes.add(node(id,renderer,attachment));

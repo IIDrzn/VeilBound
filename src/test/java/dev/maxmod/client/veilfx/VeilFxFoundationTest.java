@@ -36,6 +36,14 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        for(Phase auraPhase:List.of(Phase.SSJ,Phase.SSJ_CHARGE,Phase.LSSJ,Phase.INSTINCT,Phase.ROSE)){
+            var auraProject=VeilFxPhaseProjects.empty(auraPhase);var auraGraph=auraProject.graph();
+            check(auraGraph.nodes().size()==(VeilFxNativeImpactLayers.saiyan(auraPhase)?2:4),"actual aura defaults "+auraPhase);
+            check(VeilFxNativeImpactLayers.unmodified(auraGraph,auraPhase),"aura defaults use original route");
+            check(VeilFxPhaseProjects.decode(auraPhase,VeilFxPhaseProjects.encode(auraPhase,auraProject)).equals(auraProject),"aura v5 roundtrip");
+            var auraEdited=VeilFxGraphEdits.putKey(auraGraph,1,VeilFxGraphEdits.Channel.WIDTH,.5,2);
+            check(!VeilFxNativeImpactLayers.unmodified(auraEdited,auraPhase),"authored aura route");
+        }
         for(Phase handPhase:List.of(Phase.FIST_STARTUP,Phase.FIST_COATING)){
             var handProject=VeilFxPhaseProjects.empty(handPhase);var handGraph=handProject.graph();
             check(handGraph.nodes().size()==5&&VeilFxNativeImpactLayers.unmodified(handGraph,handPhase),"native hands default graph "+handPhase);

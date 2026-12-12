@@ -315,6 +315,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             int half=(right-10)/2;
             btn("+ Main wrap",rx+4,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.MAIN_HAND));btn("+ Off wrap",rx+6+half,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.OFF_HAND));
             btn("+ Main wisps",rx+4,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.MAIN_HAND));btn("+ Off wisps",rx+6+half,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND));
+        }else if(VeilFxNativeImpactLayers.aura(phase)){
+            btn("+ Aura silhouette",rx+4,y+64,right-8,17,()->addNative(Renderer.NATIVE_AURA_SILHOUETTE));
+            if(!VeilFxNativeImpactLayers.saiyan(phase)){btn("+ Pressure field",rx+4,y+83,right-8,17,()->addNative(Renderer.NATIVE_AURA_FIELD));btn("+ Volumetric currents",rx+4,y+102,right-8,17,()->addNative(Renderer.NATIVE_AURA_CURRENTS));}
         }else if(!impact&&VeilFxNativeImpactLayers.supports(phase)){btn("+ Native contact layer",rx+4,y+64,right-8,17,()->addNative(phase==Phase.FIST_INITIAL?Renderer.NATIVE_INITIAL_STREAKS:Renderer.NATIVE_PENDING_STREAKS));}
         if(!impact||nativePage==0){slider("Width",y,.5,2,s.width(),v->style(new VeilFxMoveProfiles.Style(v,legacy.height(),legacy.opacity(),legacy.impact())));slider("Height",y+19,.5,2,s.height(),v->style(new VeilFxMoveProfiles.Style(legacy.width(),v,legacy.opacity(),legacy.impact())));slider("Opacity",y+38,0,1,s.opacity(),v->style(new VeilFxMoveProfiles.Style(legacy.width(),legacy.height(),v,legacy.impact())));}
         else if(nativePage==1){var i=s.impact();nativeSlider("Core flash",y,0,2,i.core(),0);nativeSlider("Energy streaks",y+19,0,2,i.rays(),1);nativeSlider("Broken ring",y+38,0,2,i.ring(),2);nativeSlider("Shockwave",y+57,0,1,i.shockwave(),7);}
@@ -403,9 +406,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         boolean hand=n.renderer().nativeHand();
         boolean contact=n.renderer()==Renderer.NATIVE_INITIAL_STREAKS||n.renderer()==Renderer.NATIVE_PENDING_STREAKS;
         double fallback=switch(n.renderer()){case NATIVE_IMPACT_CORE->i.core();case NATIVE_IMPACT_STREAKS->i.rays();case NATIVE_IMPACT_RING->i.ring();case NATIVE_IMPACT_SHOCKWAVE->i.shockwave();default->1;};
-        field(look.rgb()<0?"":String.format(Locale.ROOT,"%06X",look.rgb()),"Layer RGB (inherit)",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))nativeLook(0,Integer.parseInt(v,16));});
+        field(look.rgb()<0?"":String.format(Locale.ROOT,"%06X",look.rgb()),n.renderer().nativeAura()?"RGB tint (inherit)":"Layer RGB (inherit)",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))nativeLook(0,Integer.parseInt(v,16));});
         slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
-        if(hand){btn("Inherit original look",rx+4,y+42,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});return;}
+        if(hand||n.renderer().nativeAura()){btn("Inherit original look",rx+4,y+42,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});return;}
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Reach",y+40,.5,2,look.reach(contact?1:i.reach()),v->nativeLook(2,v));
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE&&n.renderer()!=Renderer.NATIVE_IMPACT_SHOCKWAVE){slider("Thickness",y+59,.25,2,look.thickness(contact?1:i.thickness()),v->nativeLook(3,v));slider("Count",y+78,3,32,look.count(contact?5:i.count()),v->nativeLook(4,v));}
         if(!contact&&n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Expansion",y+97,.5,5,look.expansion(i.expansion()),v->nativeLook(5,v));
@@ -631,7 +634,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
                 var handPose=rig==null?null:rig.attachments().get(n.attachment());if(handPose==null)continue;
                 base=new Pose(handPose.point(new V(0,-.14,0)),handPose.right().mul(legacy.width()),handPose.up().mul(legacy.height()),handPose.forward().mul(legacy.width()));
                 local=base.local(n.spatialAt(n.window().local(age/phase.duration)),1,1,1);
-            }else if(n.renderer().nativeImpact()){base=nativeBase;local=base.local(n.spatialAt(n.window().local(age/phase.duration)),1,1,1);}
+            }else if(n.renderer().nativeAura()){base=world;local=base.local(n.spatialAt(n.window().local(age/phase.duration)),1,1,1);}
+            else if(n.renderer().nativeImpact()){base=nativeBase;local=base.local(n.spatialAt(n.window().local(age/phase.duration)),1,1,1);}
             else if(item==null)continue;
             else{
                 local=item.pose();

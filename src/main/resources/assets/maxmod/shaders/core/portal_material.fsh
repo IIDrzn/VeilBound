@@ -301,7 +301,7 @@ vec4 roseSprite() {
     float mode=floor(localX/2.0);
     vec2 uv=vec2(localX-mode*2.0,surfaceUV.y);
     float clock=GameTime*1200.0;
-    if(profile==1.0) return saiyanSprite(uv,mode,clock);
+    if(profile==1.0){vec4 result=saiyanSprite(uv,mode,clock);result.rgb*=surfaceColor.rgb;return result;}
     vec2 p=vec2(uv.x*2.0-1.0,uv.y);
     // Multiscale upward advection; silhouette and core move at different speeds.
     float n=roseTurbulence(vec2(p.x*4.2,p.y*5.4-clock*1.05));
@@ -750,7 +750,7 @@ vec4 roseSprite() {
     float border=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
     alpha*=surfaceColor.a*smoothstep(.004,.024,border);
     if(alpha<.012)discard;
-    return vec4(color,clamp(alpha,0.0,1.0));
+    return vec4(color*(profile<4.0?surfaceColor.rgb:vec3(1.0)),clamp(alpha,0.0,1.0));
 }
 #endif
 

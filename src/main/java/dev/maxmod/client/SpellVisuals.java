@@ -2885,7 +2885,7 @@ public final class SpellVisuals {
                 }
                 if(reach>=1)energyOrb(pose,out,tip,r*.78,time,dark,white,fade*.86f);
             }
-            case ROSE_AURA -> roseAura(pose,out,start,time,fade,Math.max(.75,start.distanceTo(end)/2.8));
+            case ROSE_AURA -> RoseAuraVisuals.world(out,visual,start,time,fade,Math.max(.75,start.distanceTo(end)/2.8));
             case DIVINE_SCYTHE -> { } // Actual hand-mounted geometry is submitted by DivineScytheLayer.
             case DIVINE_RIFT_FIELD -> divineRift(out,start,end,forward,side,up,time,fade,visual.scale());
             case CLASH_CORE -> {
@@ -2914,9 +2914,6 @@ public final class SpellVisuals {
             int c=net.minecraft.util.ARGB.srgbLerp(light,0x481932,rgb)&0xffffff;
             out.vertex(a.lerp(b,t).add(side.scale(Math.cos(angle)*rr)).add(up.scale(Math.sin(angle)*rr)),shade(ripple==0?rgb:c,alpha),(float)(angle/Math.TAU),(float)(t*3));
         }
-    }
-    private static void roseAura(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 feet,float time,float fade,double scale){
-        RoseAuraVisuals.world(out,feet,time,fade,scale);
     }
     private static void divineCrescent(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float scale){
         Vec3 axis=side.scale(.82).add(up.scale(.57)).normalize(),normal=forward.cross(axis).normalize();double reach=a.distanceTo(b),size=Math.min(2.4,reach*.45)*Math.max(.8,scale);
