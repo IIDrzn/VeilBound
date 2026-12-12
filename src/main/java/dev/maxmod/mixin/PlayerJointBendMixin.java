@@ -22,10 +22,12 @@ abstract class PlayerJointBendMixin {
     }
     @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("RETURN"))
     private void veilbound$applyJointMesh(AvatarRenderState state,CallbackInfo ci){
+        if(dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(state.id)==null){
+            CombatJointBends.after((PlayerModel)(Object)this,state);
+            dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
+            dev.maxmod.client.FormMeleePose.apply((PlayerModel)(Object)this,state);
+        }
         dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply((PlayerModel)(Object)this,state);
-        CombatJointBends.after((PlayerModel)(Object)this,state);
-        dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
-        dev.maxmod.client.FormMeleePose.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;
         boolean heian=dev.maxmod.client.MagicClient.heian(state.id)>.35f;
         // Preserve native skin, sleeves, jacket and item anchors during Heian.
