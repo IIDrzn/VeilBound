@@ -160,6 +160,7 @@ public final class VeilFxPhaseProjects {
         Path output=dir.resolve(phase.name().toLowerCase(Locale.ROOT)+"-"+UUID.randomUUID()+".zip"),temp=Files.createTempFile(dir,"export-",".tmp");
         try{
             try(var zip=new ZipOutputStream(Files.newOutputStream(temp))){
+                var budget=new VeilFxMoveBundle.ExportBudget();
                 entry(zip,budget,"phase.json",encode(phase,project).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 entry(zip,budget,"legacy-profile.json",GSON.toJson(style).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var assets=new TreeSet<String>();for(Node n:project.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
