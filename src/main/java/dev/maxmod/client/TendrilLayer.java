@@ -72,19 +72,17 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             submitGrab(stack,collector,light,player,grab,cast,form!=null&&!form.water());return;
         }
         if(form==null&&!vault)return;
-        if (active != null && form.centipedeCount() > 0 && game.level.getGameTime() - form.formedAt() >= 8) {
+        if (form != null && form.centipedeCount() > 0) {
             float maskDrain = form.drain(game.level.getGameTime(), player.partialTick);
-            float maskWidth = form.anatomy() == 3 ? .58f + .42f * maskDrain : 1f;
-            float left = .24f - .51f * maskWidth;
-            stack.pushPose();
-            getParentModel().head.translateAndRotate(stack);
-            collector.submitCustomGeometry(stack, MASK, (pose, out) -> {
-                maskVertex(pose, out, left, .35f, 1 - maskWidth, 1, light);
-                maskVertex(pose, out, .24f, .35f, 1, 1, light);
-                maskVertex(pose, out, .24f, -.42f, 1, 0, light);
-                maskVertex(pose, out, left, -.42f, 1 - maskWidth, 0, light);
-            });
-            stack.popPose();
+            float reveal = active == null ? Mth.clamp((form.until()-game.level.getGameTime()-player.partialTick)/12f,0,1)
+                    : Mth.clamp((game.level.getGameTime()-form.formedAt()+player.partialTick-5)/13f,0,1);
+            if (reveal > .01f) {
+                stack.pushPose();
+                getParentModel().head.translateAndRotate(stack);
+                collector.submitCustomGeometry(stack, PortalMaterials.KAGUNE_MASK, (pose,out) ->
+                        sculptMask(pose,out,form.anatomy(),maskDrain,reveal,light));
+                stack.popPose();
+            }
         }
         if(vault){submitVault(stack,collector,light,dodge,form!=null&&!form.water());return;}
         long tick = game.level.getGameTime();
@@ -177,10 +175,16 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             float coverage = plateBlend * bloom;
             collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> kakujaPlates(pose, vertices, coverage, light));
         }
+        boolean layered = !form.water() && dev.maxmod.BloodVitality.layeredMaterial();
         if (centipedes > 0) {
-            collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> {
-                for (int i = 0; i < centipedes; i++) if (growths[i] > .01f) tube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain), true, light, floorAligned);
-            });
+            SubmitNodeCollector.CustomGeometryRenderer shell = (pose, vertices) -> {
+                for (int i = 0; i < centipedes; i++) if (growths[i] > .01f)
+                    sculptTube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain),
+                            true, light, floorAligned, form.anatomy(), drain, layered);
+            };
+            collector.submitCustomGeometry(stack, layered ? PortalMaterials.KAGUNE_CHITIN : ARMOR, shell);
+            if (layered && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                SpellGeometry.submitEmission(collector, stack, PortalMaterials.kaguneEmission(true), shell);
             SpellGeometry.submit(collector, stack, SEAMS, (pose, vertices) -> {
                 var out = new SpellSurfaces.Writer(pose, vertices, 0);
                 for (int limb = 0; limb < centipedes; limb++) {
@@ -203,11 +207,18 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             });
         }
         if (limbs.length > centipedes) {
-            SpellGeometry.submit(collector, stack, form.water() ? WATER : bloodMaterial(), (pose, vertices) -> {
+            SubmitNodeCollector.CustomGeometryRenderer tissue = (pose, vertices) -> {
                 for (int i = centipedes; i < limbs.length; i++)
-                    if (growths[i] > .01f) tube(pose, vertices, limbs[i], (form.alternate() && !form.evolved() ? 1.32 : 1)
-                            * growths[i] * (1 + .16 * drain) * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1), false, light, floorAligned);
-            });
+                    if (growths[i] > .01f) {
+                        double width = (form.alternate() && !form.evolved() ? 1.32 : 1)
+                                * growths[i] * (1 + .16 * drain) * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1);
+                        if (form.water()) tube(pose, vertices, limbs[i], width, false, light, floorAligned);
+                        else sculptTube(pose, vertices, limbs[i], width, false, light, floorAligned, form.anatomy(), drain, layered);
+                    }
+            };
+            SpellGeometry.submit(collector, stack, form.water() ? WATER : layered ? PortalMaterials.KAGUNE_FLESH : KAGUNE, tissue);
+            if (layered && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                SpellGeometry.submitEmission(collector, stack, PortalMaterials.kaguneEmission(false), tissue);
         }
         stack.popPose();
     }
@@ -454,6 +465,112 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         out.addVertex(pose, x, y, -.286f).setColor(0xffffffff).setUv(u, v)
                 .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
                 .setLight(light).setNormal(pose, 0, 0, -1);
+    }
+
+    // New anatomy renderer: parallel-transported ring frame, stage-specific cross sections,
+    // coherent longitudinal UV and individual articulated shell collars. Water/legacy attacks retain their old mesh.
+    private static void sculptTube(PoseStack.Pose pose, VertexConsumer out, Vec3[] points, double width,
+                                   boolean armor, int light, boolean floorAligned, int stage, float drain, boolean layered) {
+        int detail=dev.maxmod.BloodVitality.segments(armor);
+        int count=(points.length-1)*detail+1, sides=armor?8:stage==6?6:8;
+        Vec3[] spine=new Vec3[count];
+        double[] radii=new double[count];
+        for(int i=0;i<count;i++){
+            int section=Math.min(points.length-2,i/detail);
+            double t=(i-section*detail)/(double)detail;
+            Vec3 p0=points[Math.max(0,section-1)],p1=points[section],p2=points[section+1],p3=points[Math.min(points.length-1,section+2)];
+            Vec3 p=p1.scale(2).add(p2.subtract(p0).scale(t))
+                    .add(p0.scale(2).subtract(p1.scale(5)).add(p2.scale(4)).subtract(p3).scale(t*t))
+                    .add(p0.scale(-1).add(p1.scale(3)).subtract(p2.scale(3)).add(p3).scale(t*t*t)).scale(.5);
+            if(floorAligned)p=p.with(net.minecraft.core.Direction.Axis.Y,Math.clamp(p.y,Math.min(p1.y,p2.y),Math.max(p1.y,p2.y)));
+            spine[i]=p;
+            double profile=armor ? .79+.31*Math.pow(Math.sin(Math.PI*t),.75) : 1+.06*Math.sin(i*.7);
+            radii[i]=Mth.lerp(t,RADII[section],RADII[section+1])*width*profile;
+        }
+        Vec3[][] ring=new Vec3[count][sides]; Vec3 previous=null;
+        for(int i=0;i<count;i++){
+            Vec3 tangent=spine[Math.min(count-1,i+1)].subtract(spine[Math.max(0,i-1)]).normalize();
+            if(tangent.lengthSqr()<.001)tangent=new Vec3(0,0,1);
+            Vec3 a=previous==null?tangent.cross(Math.abs(tangent.y)>.85?new Vec3(1,0,0):new Vec3(0,1,0)):
+                    previous.subtract(tangent.scale(previous.dot(tangent)));
+            if(a.lengthSqr()<.001)a=tangent.cross(Math.abs(tangent.y)>.85?new Vec3(1,0,0):new Vec3(0,1,0));
+            a=a.normalize(); previous=a;
+            Vec3 b=tangent.cross(a).normalize();
+            double aspect=armor?.65:stage==6?.53:stage==8?.70:.86;
+            for(int k=0;k<sides;k++){
+                double angle=k*Math.PI*2/sides;
+                double ridge=1+(armor?.13:.06+drain*.08)*Math.cos(angle*(armor?4:3));
+                ring[i][k]=spine[i].add(a.scale(Math.cos(angle)*radii[i]*ridge)).add(b.scale(Math.sin(angle)*radii[i]*aspect*ridge));
+            }
+        }
+        int color=layered?anatomyColor(stage,armor,drain):0xffffffff;
+        for(int i=1;i<count;i++){
+            float v0=layered?(i-1)/(float)detail:(i-1)%detail/(float)detail;
+            float v1=v0+1f/detail;
+            for(int k=0;k<sides;k++){
+                int n=(k+1)%sides;
+                Vec3 normal=ring[i][k].add(ring[i][n]).scale(.5).subtract(spine[i]).normalize();
+                float u0=k/(float)sides,u1=(k+1)/(float)sides;
+                coloredVertex(pose,out,ring[i-1][k],u0,v0,normal,light,color);
+                coloredVertex(pose,out,ring[i-1][n],u1,v0,normal,light,color);
+                coloredVertex(pose,out,ring[i][n],u1,v1,normal,light,color);
+                coloredVertex(pose,out,ring[i][k],u0,v1,normal,light,color);
+                if(armor && i%detail==Math.max(1,detail/2) && i<count-detail && (k==1||k==sides-2)){
+                    Vec3 tip=ring[i][k].add(ring[i][k].subtract(spine[i]).scale(.75+drain*.65)).lerp(spine[i+1],.14);
+                    coloredVertex(pose,out,ring[i-1][k],u0,v0,normal,light,color);
+                    coloredVertex(pose,out,ring[i][n],u1,v1,normal,light,color);
+                    coloredVertex(pose,out,tip,u1,v1,normal,light,color);
+                    coloredVertex(pose,out,tip,u0,v1,normal,light,color);
+                }
+            }
+        }
+    }
+    private static int anatomyColor(int stage,boolean armor,float drain){
+        int rgb=armor?0x59313b:switch(stage){
+            case 1 -> 0xa92c47; case 2 -> 0xd73c50; case 3,4,5 -> 0xa92242;
+            case 6 -> 0x471a2d; case 7 -> 0xb32a45; case 8 -> 0xe04b5b; default -> 0xa92c47;
+        };
+        return Math.round(Math.clamp(drain,0,1)*255)<<24|rgb;
+    }
+    private static void coloredVertex(PoseStack.Pose pose,VertexConsumer out,Vec3 at,float u,float v,Vec3 normal,int light,int color){
+        out.addVertex(pose,(float)at.x,(float)at.y,(float)at.z).setColor(color).setUv(u,v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                .setNormal(pose,(float)normal.x,(float)normal.y,(float)normal.z);
+    }
+    // Model-space shell follows the head. Individual facets leave the eye openings and skin visible.
+    private static void sculptMask(PoseStack.Pose pose,VertexConsumer out,int stage,float strain,float reveal,int light){
+        int cols=8,rows=8;
+        for(int row=0;row<rows;row++)for(int col=0;col<cols;col++){
+            boolean eye=row==3&&(col==1||col==2||col==5||col==6);
+            if(eye)continue;
+            boolean asymmetric=stage==3 && col<4;
+            float required=asymmetric?.55f+(.45f*(3-col)/4f):stage==3&&row<2?.45f:stage==4&&row==0?.35f:0;
+            if(strain<required)continue;
+            double growth=Math.clamp(reveal*1.4-row*.045-col*.018,0,1);
+            if(growth<.05)continue;
+            double x0=(col-4)*.064,x1=x0+.064,y0=-.50+row*.064,y1=y0+.064;
+            double ridge=(stage==5?.038:.018)*growth;
+            double z0=-.268-ridge-(row==1||row==4?.018:0);
+            int color=(row>=5&&col>=2&&col<=5)?0xffb4a5a0:0xffe1d7cd;
+            Vec3 a=new Vec3(x0,y0,z0),b=new Vec3(x1,y0,z0),c=new Vec3(x1,y1,z0),d=new Vec3(x0,y1,z0);
+            Vec3 mid=a.add(b).add(c).add(d).scale(.25).add(0,0,-.014*growth);
+            Vec3[] v={a,b,c,d};
+            for(int k=0;k<4;k++){
+                Vec3 p=v[k],q=v[(k+1)%4],n=q.subtract(p).cross(mid.subtract(p)).normalize();
+                if(n.z>0)n=n.scale(-1);
+                coloredVertex(pose,out,p,0,0,n,light,color);coloredVertex(pose,out,q,1,0,n,light,color);
+                coloredVertex(pose,out,mid,.5f,1,n,light,color);coloredVertex(pose,out,mid,.5f,1,n,light,color);
+            }
+        }
+        // Angular cheek plates give the higher stages a real side silhouette.
+        if(stage>=4)for(int side:new int[]{-1,1}){
+            double extent=(stage==5?.12:.06)*reveal*(.55+.45*strain);
+            Vec3 a=new Vec3(side*.23,-.30,-.28),b=new Vec3(side*(.25+extent),-.22,-.16),
+                 c=new Vec3(side*.27,-.06,-.19),d=new Vec3(side*.22,-.09,-.28);
+            int color=0xffcfc2b9;Vec3 n=new Vec3(side,0,-.4).normalize();
+            coloredVertex(pose,out,a,0,0,n,light,color);coloredVertex(pose,out,b,1,0,n,light,color);
+            coloredVertex(pose,out,c,1,1,n,light,color);coloredVertex(pose,out,d,0,1,n,light,color);
+        }
     }
 
     private static void tube(PoseStack.Pose pose, VertexConsumer output, Vec3[] points, double width,

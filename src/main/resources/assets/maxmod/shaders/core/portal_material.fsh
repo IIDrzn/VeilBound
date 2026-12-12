@@ -1144,6 +1144,44 @@ void main() {
         rgb = base + current * flow * .64 + rim * seam * .35;
     }
     vec4 color = vec4(rgb, surfaceColor.a);
+#elif defined(KAGUNE_FLESH) || defined(KAGUNE_CHITIN) || defined(KAGUNE_MASK)
+    // Continuous surface coordinates, with wrapped azimuth and independently moving subsurface layers.
+    vec2 uv = surfaceUV;
+    float clock = GameTime * 120.0;
+    float az = uv.x * 6.2831853;
+    float strain = surfaceColor.a;
+    vec2 ray = rayTravel(uv);
+    vec3 baseTint = surfaceColor.rgb;
+    float rib = .5 + .5*cos(uv.y*6.2831853);
+    float grain = texture(Sampler0,fract(vec2(uv.x,uv.y*.75))).r;
+    float depthField = 0.;
+    for (int i=0; i<4; i++) {
+        float d=float(i);
+        vec2 q=vec2(sin(az + d*.52)*.42 + cos(az)*.16,uv.y*.36-d*.19-clock*(.12+d*.035));
+        q += ray*(.018+.025*d);
+        depthField += smoothstep(.48,.91,texture(Sampler1,fract(q)).r)*(.40-d*.065);
+    }
+    float path = abs(sin(az*2.0 + .65*sin(uv.y*2.4-clock*.23) + strain*.3*cos(uv.y*5.0)));
+    float channel = (1.-smoothstep(.07,.28,path))*smoothstep(.16,.62,depthField);
+    float facing = .55+.45*cos(az-.7);
+    vec3 pigment;
+    vec3 luminous = mix(vec3(.68,.018,.073),vec3(1.,.17,.30),strain)*channel*(.32+.75*strain);
+#ifdef KAGUNE_CHITIN
+    float crest = smoothstep(.20,.85,rib);
+    pigment = baseTint*(.30+.42*crest+.23*grain)*(.74+.26*facing);
+    luminous *= (1.-smoothstep(.18,.48,rib))*.95;
+#elif defined(KAGUNE_MASK)
+    pigment = baseTint*(.68+.22*grain+.10*facing);
+    luminous = vec3(0.);
+#else
+    pigment = baseTint*(.43+.20*grain+.30*facing);
+    pigment += baseTint*.15*pow(max(0.,cos(az*3.+uv.y*.55)),6.);
+#endif
+#ifdef VEILFX_LEGACY_EMISSION
+    vec4 color=vec4(luminous,1.);
+#else
+    vec4 color=vec4(clamp(pigment+luminous,0.,1.),1.);
+#endif
 #elif defined(BLOOD_CURRENT)
     vec2 ray = rayTravel(surfaceUV);
     float clock = GameTime * 430.0;
