@@ -174,7 +174,7 @@ final class AdvancedMagic {
         double radius = orbRadius(charge);
         Vec3 center = caster.position().add(0, caster.getBbHeight() + radius + 0.55, 0);
         if (elapsed % 3 == 0) {
-            MagicNetwork.spiritOrb(caster.level(), caster.getId(), center, radius);
+            MagicNetwork.studioSpiritOrb(caster.level(),caster.getId(),center,radius,MagicNetwork.VisualOrigin.SPIRIT_CHARGE,(float)charge);
             orbParticles(caster.level(), center, radius, elapsed, 30);
         }
         if (elapsed % 20 == 0) {
@@ -253,7 +253,7 @@ final class AdvancedMagic {
                 iterator.remove();
             } else {
                 double radius = shot.comet ? .42 + shot.charge * .47 : orbRadius(shot.charge);
-                MagicNetwork.spiritOrb(level, shot.visualId, next, radius);
+                MagicNetwork.studioSpiritOrb(level,shot.visualId,next,radius,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT,-1);
                 SpellReplay.spellEffect(caster, Spell.SPIRIT_BALL, new MagicNetwork.Visual(MagicNetwork.Effect.SPIRIT_ORB,
                         next, next.add(radius, 0, 0), shot.visualId));
                 orbParticles(level, next, radius, level.getGameTime(), 26);
