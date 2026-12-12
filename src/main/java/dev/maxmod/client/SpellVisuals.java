@@ -1520,9 +1520,13 @@ public final class SpellVisuals {
         var phase=dev.maxmod.client.veilfx.VeilFxPhaseProjects.visualPhase(visual);
         var spatial=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL;
         var detail=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL;
-        if(dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.supports(phase,detail)){
+        if(dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.splitSpatial(phase)){
+            var core=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE;
+            var accent=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT;
+            VeilFxNativeDraw.draw(out,visual,start,side,up,forward,time,new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{spatial,core,detail,accent},mask->drawSpatial(pose,out,visual,camera,time,fade,tick,dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.splitMask(mask)));
+        }else if(dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.supports(phase,detail)){
             VeilFxNativeDraw.draw(out,visual,start,side,up,forward,time,new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{spatial,detail},mask->drawSpatial(pose,out,visual,camera,time,fade,tick,mask));
-        }else VeilFxNativeDraw.pass(out,visual,start,end,time,spatial,()->drawSpatial(pose,out,visual,camera,time,fade,tick,3));
+        }else VeilFxNativeDraw.pass(out,visual,start,end,time,spatial,()->drawSpatial(pose,out,visual,camera,time,fade,tick,7));
     }
     private static void drawSpatial(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 camera,float time,float fade,long tick,int mask){
         Vec3 start=visual.start().subtract(camera),end=visual.end().subtract(camera),forward=end.subtract(start).normalize(),side=Y.cross(forward).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);Vec3 up=forward.cross(side).normalize();
@@ -1665,20 +1669,19 @@ public final class SpellVisuals {
             case GRAN_CERO -> granCone(pose, out, start, end, forward, side, up, time, fade, visual.scale());
             case KI_BLAST -> {
                 Vec3 at = start.lerp(end, Math.clamp(time * .23, 0, 1));
-                energyOrb(pose, out, at, .24, time, 0x358efb, 0xe7ffff, .7f);
-                solidOrb(pose, out, at, .117, false, 0xfff8ffff);
+                if((mask&1)!=0){pickCore(out);energyOrb(pose,out,at,.24,time,0x358efb,0xe7ffff,.7f);}
+                if((mask&2)!=0){pickDetail(out);solidOrb(pose,out,at,.117,false,0xfff8ffff);}
             }
             case BALA -> {
                 Vec3 at = start.lerp(end, visual.source() == -1 ? Mth.clamp(time / 4, 0, 1)
                         : Mth.clamp((1 - fade) * 8, 0, 1));
                 double radius = visual.scale() <= 0 ? .23 : visual.scale();
-                solidOrb(pose, out, at, radius * .63, false, 0xffff323e);
-                solidOrb(pose, out, at, radius, true, 0xbae81437);
-                tubeStroke(pose, out, at.subtract(forward.scale(radius * 2.9)), at, radius * .045,
-                        radius * .25, shade(0xff4254, fade));
+                if((mask&1)!=0){pickCore(out);solidOrb(pose,out,at,radius*.63,false,0xffff323e);}
+                if((mask&2)!=0){pickDetail(out);solidOrb(pose,out,at,radius,true,0xbae81437);}
+                if((mask&4)!=0){pickAccent(out);tubeStroke(pose,out,at.subtract(forward.scale(radius*2.9)),at,radius*.045,radius*.25,shade(0xff4254,fade));}
             }
-            case CERO_CHARGE -> ceroCoil(pose,out,start,start.distanceTo(end),time,fade,false,visual.scale());
-            case GRAN_CHARGE -> granGather(pose,out,start,start.distanceTo(end),time,visual.scale());
+            case CERO_CHARGE -> ceroCoil(pose,out,start,start.distanceTo(end),time,fade,false,visual.scale(),mask);
+            case GRAN_CHARGE -> granGather(pose,out,start,start.distanceTo(end),time,visual.scale(),mask);
             case KI_CHARGE -> {
                 double radius=Math.max(.07,start.distanceTo(end));
                 // Small spatial core only. The camera-facing art owns the
@@ -1686,7 +1689,7 @@ public final class SpellVisuals {
                 solidOrb(pose,out,start,radius*.28,false,shade(0xe7faff,fade));
             }
             case DISK_CHARGE, KI_DISK -> disc(pose,out,AnimeArtVisuals.diskCenter(visual.effect(),start,end,fade),
-                    Math.max(.23,visual.scale()),time);
+                    Math.max(.23,visual.scale()),time,mask);
             case BLOOD_BEAM -> blood(pose, out, start, end, forward, side, up, time, fade);
             case LASH -> {
                 if(visual.scale()<0){
@@ -1714,15 +1717,16 @@ public final class SpellVisuals {
             }
             case SPIRIT_ORB -> {
                 double radius = start.distanceTo(end);
-                energyOrb(pose, out, start, radius, time, 0x289dff, 0xb5edff, .76f);
-                solidOrb(pose, out, start, radius * .42, false, 0xffffffff);
+                if((mask&1)!=0){pickCore(out);energyOrb(pose,out,start,radius,time,0x289dff,0xb5edff,.76f);}
+                if((mask&2)!=0){pickDetail(out);solidOrb(pose,out,start,radius*.42,false,0xffffffff);}
             }
             case MUGETSU_CHARGE -> { /* body-anchored Mugetsu shader fire is rendered by ZangetsuWrapLayer */ }
             case HOLLOW_SLASH, HOLLOW_SLASH_LEFT -> hollowSlash(pose, out, start, forward, side, up, time, fade,
                     visual.effect() == MagicNetwork.Effect.HOLLOW_SLASH_LEFT);
             case BLACK_WHIP -> {
-                ring(pose, out, end, side, up, forward, .14, shade(0x53ffc0, fade * .82f));
-                for (int i = 0; i < 5; i++) {
+                if((mask&2)!=0){pickDetail(out);ring(pose,out,end,side,up,forward,.14,shade(0x53ffc0,fade*.82f));}
+                if((mask&1)!=0)pickCore(out);
+                for (int i = 0; (mask&1)!=0&&i < 5; i++) {
                     Vec3 prior = start;
                     for (int j = 1; j <= 18; j++) {
                         double t = j / 18.0;
@@ -4508,14 +4512,21 @@ public final class SpellVisuals {
         }
     }
 
-    private static void granGather(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 core,double r,float time,float progress){
+    private static void pickCore(SpellSurfaces.Writer out){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);}
+    private static void pickDetail(SpellSurfaces.Writer out){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);}
+    private static void pickAccent(SpellSurfaces.Writer out){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);}
+    private static void granGather(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 core,double r,float time,float progress,int mask){
         double radius=Math.max(.075,r);
         float swell=Math.clamp(progress,0,1);
         // Concentrated cyan-white energy rather than a large billboard.
-        solidOrb(pose,out,core,radius*.61,false,shade(0xf3ffff,1));
-        solidOrb(pose,out,core,radius*.89,false,shade(0x35bbff,.64f));
-        solidOrb(pose,out,core,radius*1.12,false,shade(0x0a70e6,.16f));
-        for(int k=0;k<8;k++){
+        if((mask&1)!=0){
+            pickCore(out);
+            solidOrb(pose,out,core,radius*.61,false,shade(0xf3ffff,1));
+            solidOrb(pose,out,core,radius*.89,false,shade(0x35bbff,.64f));
+            solidOrb(pose,out,core,radius*1.12,false,shade(0x0a70e6,.16f));
+        }
+        if((mask&2)!=0)pickDetail(out);
+        for(int k=0;(mask&2)!=0&&k<8;k++){
             double az=k*2.399963+time*.047,lat=Math.sin(k*1.83)*.84;
             Vec3 ray=new Vec3(Math.cos(az)*Math.sqrt(1-lat*lat),lat,Math.sin(az)*Math.sqrt(1-lat*lat));
             Vec3 a=perpendicular(ray),b=ray.cross(a).normalize(),previous=null;
@@ -4534,7 +4545,8 @@ public final class SpellVisuals {
             }
         }
         // Crawling arcs on the surface remain irregular and close to the core.
-        for(int k=0;k<5;k++){
+        if((mask&4)!=0)pickAccent(out);
+        for(int k=0;(mask&4)!=0&&k<5;k++){
             Vec3 axis=new Vec3(Math.sin(k*2.1+time*.11),.70,Math.cos(k*1.7+time*.12)).normalize();
             Vec3 side=perpendicular(axis),up=axis.cross(side).normalize(),previous=null;
             for(int j=0;j<=14;j++){
@@ -4546,17 +4558,21 @@ public final class SpellVisuals {
         }
     }
     private static void ceroCoil(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 core, double scale,
-                                 float time, float fade, boolean gran, float variant) {
+                                 float time, float fade, boolean gran, float variant,int mask) {
         double radius = Math.max(.13, scale) * (gran ? 1.23 : 1.10);
         int rim = gran ? 0x1264a3 : variant == 1 ? 0xb53b10 : 0xb00832;
         int live = gran ? 0x80ddff : variant == 1 ? 0xffa044 : 0xff3f65;
         int shadow = gran ? 0x192341 : variant == 1 ? 0x56160f : 0x470b20;
-        solidOrb(pose, out, core, radius * .69, false, 0xffffffff);
-        solidOrb(pose, out, core, radius * 1.03, false, shade(rim, .48f));
-        solidOrb(pose, out, core, radius * 1.19, false, shade(live, .18f));
+        if((mask&1)!=0){
+            pickCore(out);
+            solidOrb(pose,out,core,radius*.69,false,0xffffffff);
+            solidOrb(pose,out,core,radius*1.03,false,shade(rim,.48f));
+            solidOrb(pose,out,core,radius*1.19,false,shade(live,.18f));
+        }
 
         // Tilt the two bands in opposite directions so the charge has depth from every side.
-        for (int band = 0; band < 3; band++) {
+        if((mask&2)!=0)pickDetail(out);
+        for (int band = 0; (mask&2)!=0&&band < 3; band++) {
             double tilt = band * 1.13 + time * .047;
             Vec3 axis = new Vec3(Math.sin(tilt) * .58, band == 1 ? -.82 : .74, Math.cos(tilt) * .58).normalize();
             Vec3 side = perpendicular(axis), up = axis.cross(side);
@@ -4582,7 +4598,8 @@ public final class SpellVisuals {
 
         Vec3 normal = new Vec3(.24, .91, -.31).normalize();
         Vec3 tangent = perpendicular(normal), bitangent = normal.cross(tangent);
-        for (int ribbon = 0; ribbon < 5; ribbon++) {
+        if((mask&4)!=0)pickAccent(out);
+        for (int ribbon = 0; (mask&4)!=0&&ribbon < 5; ribbon++) {
             boolean longTail = variant == 3 || gran;
             double twist = time * .21 + ribbon * Math.TAU / 5;
             Vec3 prior = null;
@@ -4850,11 +4867,12 @@ public final class SpellVisuals {
         return shoulder * Math.sqrt(Math.max(0, 1 - cap * cap));
     }
 
-    private static void disc(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, double radius, float time) {
+    private static void disc(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, double radius, float time,int mask) {
         double[] bands = {0, .59, .77, 1};
         int[] colors = {0xffffc5, 0xffc736, 0xffef65, 0xff8028};
         double height = Math.max(.022, Math.min(.08, radius * .046));
-        for (int face : new int[]{1, -1}) {
+        if((mask&1)!=0)pickCore(out);
+        if((mask&1)!=0)for (int face : new int[]{1, -1}) {
             for (int i = 0; i < 48; i++) {
                 int current = face > 0 ? i + 1 : i;
                 int next = face > 0 ? i : i + 1;
@@ -4870,7 +4888,8 @@ public final class SpellVisuals {
                 }
             }
         }
-        for (int i = 0; i < 48; i++) {
+        if((mask&2)!=0)pickDetail(out);
+        for (int i = 0; (mask&2)!=0&&i < 48; i++) {
             Vec3 top = discPoint(center, i, 1, radius, height, time);
             Vec3 next = discPoint(center, i + 1, 1, radius, height, time);
             vertex(pose, out, top, shade(0xff9b3e, 1));
