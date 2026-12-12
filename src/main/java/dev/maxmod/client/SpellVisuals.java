@@ -458,6 +458,7 @@ public final class SpellVisuals {
                 Active prior = EFFECTS.get(i);
                 if (prior.effect().source() == visual.source() && prior.effect().effect() == visual.effect()
                         && now - prior.updatedAt() < prior.lifetime()
+                        && prior.effect().origin()==visual.origin()
                         && (visual.effect()!=MagicNetwork.Effect.ZOLTRAAK_BOLT || prior.effect().scale()>=0)
                         && (visual.effect()!=MagicNetwork.Effect.BLOOD_RESONANCE || prior.effect().scale()>0)
                         && (visual.effect()!=MagicNetwork.Effect.BLUE_ORB || (visual.scale()==-.65f)==(prior.effect().scale()==-.65f))
@@ -1215,6 +1216,8 @@ public final class SpellVisuals {
                 double range = 96 + Math.abs(visual.scale()) * 1.16;
                 if (event.getCamera().position().distanceToSqr(visual.start()) > range * range) continue;
             }
+            if(visual!=effect.effect()&&effect.effect().origin()!=MagicNetwork.VisualOrigin.NONE)
+                visual=visual.withStudioOrigin(effect.effect().origin(),effect.effect().studioProgress());
             visible.add(new Active(visual, startedAt, effect.updatedAt(), effect.lifetime()));
         }
         if(studioSample!=null){
