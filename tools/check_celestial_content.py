@@ -126,7 +126,13 @@ def main():
         resource("tags/worldgen/biome", structure["biomes"][1:])
         nbt = template(D / "structure" / (id + ".nbt"))
         if id.endswith("_outpost"):
+            assert nbt["size"] == [41, 21, 41], id
             assert any(e["nbt"]["id"] == "veil:" + id.removesuffix("_outpost") + "_envoy" for e in nbt["entities"]), id
+            blocks = {tuple(b["pos"]): nbt["palette"][b["state"]]["Name"] for b in nbt["blocks"]}
+            for e in nbt["entities"]:
+                x, y, z = e["blockPos"]
+                assert blocks[(x, y, z)] == blocks[(x, y+1, z)] == "minecraft:air", id
+                assert blocks[(x, y-1, z)] != "minecraft:air", id
         assert any("LootTable" in b.get("nbt", {}) for b in nbt["blocks"]), id
     for material, ore in ORES.items():
         assert 'registerCelestialOre("' + material + '","' + ore + '")' in definitions, ore
