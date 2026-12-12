@@ -255,7 +255,7 @@ final class AdvancedMagic {
                 double radius = shot.comet ? .42 + shot.charge * .47 : orbRadius(shot.charge);
                 MagicNetwork.studioSpiritOrb(level,shot.visualId,next,radius,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT,-1);
                 SpellReplay.spellEffect(caster, Spell.SPIRIT_BALL, new MagicNetwork.Visual(MagicNetwork.Effect.SPIRIT_ORB,
-                        next, next.add(radius, 0, 0), shot.visualId));
+                        next,next.add(radius,0,0),shot.visualId,0,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT,-1));
                 orbParticles(level, next, radius, level.getGameTime(), 26);
                 dust(level, shot.position, 0x86d3ff, 1.8f, 9, radius * 0.22);
                 iterator.set(new SpiritShot(shot.owner, shot.visualId, next, shot.velocity, shot.charge, shot.life - 1, shot.comet, shot.contact));
