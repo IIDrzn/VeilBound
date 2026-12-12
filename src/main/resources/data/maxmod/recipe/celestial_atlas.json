@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:compass",
+    "maxmod:spirit_gem"
+  ],
+  "result": {
+    "id": "maxmod:celestial_atlas",
+    "count": 1
+  }
+}

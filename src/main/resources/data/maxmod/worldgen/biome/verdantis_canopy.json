@@ -1,0 +1,49 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.9,
+  "downfall": 0.9,
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:zombie",
+        "weight": 30,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 30,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": [],
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "maxmod:living_alloy_ore"
+    ],
+    [],
+    [],
+    [
+      "maxmod:verdantis_formations",
+      "maxmod:verdantis_canopy_tree"
+    ],
+    []
+  ],
+  "effects": {
+    "water_color": "#559e3e"
+  },
+  "attributes": {
+    "minecraft:visual/fog_color": "#8bc769",
+    "minecraft:visual/sky_color": "#bcd67b",
+    "minecraft:visual/water_fog_color": "#163c29"
+  }
+}

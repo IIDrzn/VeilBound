@@ -7,3 +7,6 @@ Initial terrain uses vanilla materials and fauna; not final production art or cr
 
 ## Celestial resources and asteroid field
 Registered ten celestial ore blocks and ten corresponding materials with 16x16 block/item textures, model and loot definitions, Fortune/Silk Touch and iron-tool tags; biome-bound ore placements on the new planets. Added persistent mineable asteroid/meteor field with two belts, sparse remote rocks, no chunk forcing or existing-block overwrites, and one successful body per level tick. Resource rates and material names are initial tuning, not approved final balance. Added test classpath correction after the first planetary commit compiled Java but failed compileTestJava because Gson was absent. Latest full build/runtime not yet verified.
+
+## Atlas and terrain variety
+Craftable Celestial Atlas lists the six planetary orbital coordinates, distances while in Space and persistent individual landing history; Starfinder remains the navigation tool. Five new worlds now have three biome bands each, distinct surface materials and procedural formations, with tall flowering canopies on Verdantis. Planetary terrain remains a source-first foundation; biome generation, landing and atlas behavior need runtime verification.

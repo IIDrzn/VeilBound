@@ -1,0 +1,29 @@
+package dev.maxmod;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** A persistent personal discovery ledger and fixed orbital chart. No collectible tracking. */
+final class CelestialAtlasItem extends Item {
+    CelestialAtlasItem(Properties p){super(p);}
+    @Override public InteractionResult use(Level level,Player player,InteractionHand hand){
+        if(!(player instanceof ServerPlayer p))return InteractionResult.SUCCESS;
+        p.getCooldowns().addCooldown(p.getItemInHand(hand),40);
+        var landings=ExtrasData.get(p).getCompoundOrEmpty("celestial_landings");
+        int count=0;for(var body:CelestialBodies.ALL)if(landings.contains(body.id()))count++;
+        p.sendSystemMessage(Component.literal("Celestial Atlas | "+count+"/"+CelestialBodies.ALL.size()+" planets landed"),false);
+        for(var body:CelestialBodies.ALL){
+            var record=landings.getCompoundOrEmpty(body.id());
+            String status=landings.contains(body.id())?"Landed | surface X "+Math.round(record.getDoubleOr("x",0))+" Z "+Math.round(record.getDoubleOr("z",0)):"Unvisited";
+            String distance=level.dimension()==SpacePlanets.LEVEL?" | "+Math.round(body.center().subtract(p.position()).horizontalDistance())+" blocks":"";
+            p.sendSystemMessage(Component.literal(body.name()+" | orbit X "+body.x()+" Z "+body.z()+distance+" | "+status),false);
+        }
+        p.sendSystemMessage(Component.literal("Use Starfinder to select a destination. Approach its globe in Space to land."),false);
+        return InteractionResult.CONSUME;
+    }
+}

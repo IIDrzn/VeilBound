@@ -1,0 +1,50 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.4,
+  "downfall": 0.15,
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:skeleton",
+        "weight": 30,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:silverfish",
+        "weight": 30,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": [],
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "maxmod:meteoric_iron_ore",
+      "maxmod:voidstone_ore",
+      "maxmod:neutron_alloy_ore"
+    ],
+    [],
+    [],
+    [
+      "maxmod:mechanos_formations"
+    ],
+    []
+  ],
+  "effects": {
+    "water_color": "#788698"
+  },
+  "attributes": {
+    "minecraft:visual/fog_color": "#677481",
+    "minecraft:visual/sky_color": "#c39c5b",
+    "minecraft:visual/water_fog_color": "#252b37"
+  }
+}

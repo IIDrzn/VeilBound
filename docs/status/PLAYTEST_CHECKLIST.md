@@ -539,3 +539,6 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 
 - SPACE-06: Explore fresh planetary chunks; mine each of ten ores with iron pickaxe, Fortune and Silk Touch; compare block and item sprites.
 - SPACE-07: Fly around orbital belts 700–1250 and 1900–2600 blocks from origin; verify physical asteroid collision, mining, persistent removal after reload, and no overwrite of existing/protected builds. Verify sparse remote meteors.
+
+- SPACE-08: Craft Celestial Atlas (book, compass, spirit gem); confirm unvisited/landed status survives death and relog and that it never exposes SDB locations.
+- SPACE-09: Generate fresh chunks across each planet; verify three biomes, surface variation, formations, ore generation and Verdantis canopies without missing registry errors.

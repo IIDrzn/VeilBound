@@ -32,7 +32,10 @@
     ],
     [],
     [],
-    [],
+    [
+      "maxmod:verdantis_formations",
+      "maxmod:verdantis_canopy_tree"
+    ],
     []
   ],
   "effects": {
