@@ -33,9 +33,35 @@ public final class VeilFxMoveProfiles {
             this.spell=spell;this.label=label;this.effect=effect;this.sampleScale=sampleScale;this.duration=duration;this.aura=aura;
         }
     }
-    public record Style(double width,double height,double opacity){
+    /** Independent second-impact layer controls. Zero layer strength disables that layer.
+     * Default values reconstruct the original geometry and palette exactly. */
+    public record Impact(double core,double rays,double ring,double reach,double thickness,int count,
+                         double expansion,int color,double shockwave){
+        public static final Impact DEFAULT=new Impact(1,1,1,1,1,13,3,-1,0);
+        public Impact{
+            for(double v:new double[]{core,rays,ring,reach,thickness,expansion,shockwave})
+                if(!Double.isFinite(v))throw new IllegalArgumentException("Nonfinite impact parameter");
+            if(core<0||core>2||rays<0||rays>2||ring<0||ring>2||reach<.5||reach>2||
+                thickness<.25||thickness>2||count<3||count>32||expansion<.5||expansion>5||
+                color< -1||color>0xffffff||shockwave<0||shockwave>1)throw new IllegalArgumentException("Invalid impact parameter");
+        }
+        public Impact channel(int channel,double v){
+            return new Impact(channel==0?v:core,channel==1?v:rays,channel==2?v:ring,channel==3?v:reach,
+                    channel==4?v:thickness,channel==5?(int)Math.round(v):count,channel==6?v:expansion,color,channel==7?v:shockwave);
+        }
+        public Impact palette(int rgb){return new Impact(core,rays,ring,reach,thickness,count,expansion,rgb,shockwave);}
+        public int tint(int original,double amount){
+            if(color<0)return original;
+            int r=(int)Math.round(((color>>16)&255)*amount),g=(int)Math.round(((color>>8)&255)*amount),b=(int)Math.round((color&255)*amount);
+            return Math.clamp(r,0,255)<<16|Math.clamp(g,0,255)<<8|Math.clamp(b,0,255);
+        }
+    }
+    public record Style(double width,double height,double opacity,Impact impact){
+        public Style(double width,double height,double opacity){this(width,height,opacity,Impact.DEFAULT);}
+        public Style withImpact(Impact value){return new Style(width,height,opacity,value);}
         public static final Style DEFAULT=new Style(1,1,1);
         public Style {
+            java.util.Objects.requireNonNull(impact);
             if(!Double.isFinite(width)||!Double.isFinite(height)||!Double.isFinite(opacity)||
                 width<.5||width>2||height<.5||height>2||opacity<0||opacity>1)throw new IllegalArgumentException("Invalid visual profile");
         }
@@ -69,8 +95,11 @@ public final class VeilFxMoveProfiles {
             try(var reader=Files.newBufferedReader(file())){props.load(reader);}
             for(Phase p:Phase.values()){
                 String raw=props.getProperty(p.name());if(raw==null)continue;
-                String[] values=raw.split(",",-1);if(values.length!=3)continue;
-                try{next.put(p,new Style(Double.parseDouble(values[0]),Double.parseDouble(values[1]),Double.parseDouble(values[2])));}
+                String[] values=raw.split(",",-1);if(values.length!=3&&values.length!=12)continue;
+                try{
+                    Impact impact=values.length==3?Impact.DEFAULT:new Impact(Double.parseDouble(values[3]),Double.parseDouble(values[4]),Double.parseDouble(values[5]),Double.parseDouble(values[6]),Double.parseDouble(values[7]),Integer.parseInt(values[8]),Double.parseDouble(values[9]),Integer.parseInt(values[10]),Double.parseDouble(values[11]));
+                    next.put(p,new Style(Double.parseDouble(values[0]),Double.parseDouble(values[1]),Double.parseDouble(values[2]),impact));
+                }
                 catch(IllegalArgumentException ignored){}
             }
             saved=java.util.Map.copyOf(next);
@@ -84,7 +113,10 @@ public final class VeilFxMoveProfiles {
         Path temp=null;
         try{
             var file=file();Files.createDirectories(file.getParent());
-            var props=new Properties();next.forEach((key,value)->props.setProperty(key.name(),value.width+","+value.height+","+value.opacity));
+            var props=new Properties();next.forEach((key,value)->{
+                var i=value.impact();
+                props.setProperty(key.name(),value.width+","+value.height+","+value.opacity+","+i.core+","+i.rays+","+i.ring+","+i.reach+","+i.thickness+","+i.count+","+i.expansion+","+i.color+","+i.shockwave);
+            });
             temp=Files.createTempFile(file.getParent(),"veilfx-moves-",".tmp");
             try(var writer=Files.newBufferedWriter(temp)){props.store(writer,"VeilFX local visual profiles — no gameplay settings");}
             Files.move(temp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
