@@ -69,8 +69,19 @@ public final class VeilFxFoundationTest {
             check(VeilFxNativeImpactLayers.add(defaults,Renderer.NATIVE_PASS_PROCEDURAL_DETAIL).nodes().size()==defaults.nodes().size()+1,"duplicate detail supported "+p);
         }
         check(!VeilFxNativeImpactLayers.supports(Phase.DOBLE_RED,Renderer.NATIVE_PASS_SPATIAL)&&!VeilFxNativeImpactLayers.supports(Phase.DOBLE_ORANGE,Renderer.NATIVE_PASS_SPATIAL),"sustained dual beams do not expose absent rings");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.KI_BEAM,1,MagicNetwork.VisualOrigin.CERO)==null,"reject mismatched visual provenance");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.KI_BEAM,1,MagicNetwork.VisualOrigin.KAMEHAMEHA)==Phase.KAME_RELEASE&&VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.KI_BEAM,1,MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK)==Phase.QUICK_KAME_RELEASE,"identical radius does not conflate Ki beam variants");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPIRIT_ORB,0,MagicNetwork.VisualOrigin.SPIRIT_CHARGE)==Phase.SPIRIT_CHARGE&&VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPIRIT_ORB,0,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT)==Phase.SPIRIT_FLIGHT,"Spirit Ball provenance independent of synthetic entity ID");
+        var invalidProgress=new MagicNetwork.Visual(MagicNetwork.Effect.KI_CHARGE,net.minecraft.world.phys.Vec3.ZERO,new net.minecraft.world.phys.Vec3(1,0,0),1,1,MagicNetwork.VisualOrigin.KAMEHAMEHA,Float.NaN);
+        check(invalidProgress.studioProgress()==-1&&VeilFxMoveProfiles.authoredAge(invalidProgress,Phase.KAME_CHARGE,12)==12,"invalid progress falls back to original clock");
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
-            check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==phase,"distinct native pass mapping "+phase);
+            var origin=VeilFxMoveProfiles.origin(phase);
+            var visual=new MagicNetwork.Visual(phase.effect,net.minecraft.world.phys.Vec3.ZERO,new net.minecraft.world.phys.Vec3(1,0,0),-1,phase.sampleScale,origin,.25f);
+            check(VeilFxMoveProfiles.phase(visual)==phase,"distinct native pass mapping "+phase);
+            if(origin!=MagicNetwork.VisualOrigin.NONE){
+                check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==null,"untagged shared effect remains unbound "+phase);
+                check(Math.abs(VeilFxMoveProfiles.authoredAge(visual,phase,0)-phase.duration*.25)<1e-8,"tagged authored clock "+phase);
+            }
             var p=VeilFxPhaseProjects.empty(phase);
             check(VeilFxNativeImpactLayers.unmodified(p.graph(),phase),"pass defaults "+phase);
             check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,p)).equals(p),"pass project roundtrip "+phase);
