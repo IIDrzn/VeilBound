@@ -49,8 +49,8 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
 
     public enum Renderer {
         TRANSFORM, MESH, SPRITE, EMITTER, BEAM, TRAIL,
-        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE;
-        public boolean nativeImpact(){return this==NATIVE_IMPACT_CORE||this==NATIVE_IMPACT_STREAKS||this==NATIVE_IMPACT_RING||this==NATIVE_IMPACT_SHOCKWAVE;}
+        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE, NATIVE_INITIAL_STREAKS, NATIVE_PENDING_STREAKS;
+        public boolean nativeImpact(){return this==NATIVE_IMPACT_CORE||this==NATIVE_IMPACT_STREAKS||this==NATIVE_IMPACT_RING||this==NATIVE_IMPACT_SHOCKWAVE||this==NATIVE_INITIAL_STREAKS||this==NATIVE_PENDING_STREAKS;}
     }
     public enum Attachment { WORLD, ENTITY, MAIN_HAND, OFF_HAND, HEAD, WEAPON }
     public enum Orientation { FIXED, HORIZONTAL, VERTICAL, BILLBOARD, VERTICAL_BILLBOARD, ADAPTIVE }
@@ -162,10 +162,30 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
     }
     public record Uv(double u0,double v0,double u1,double v1) {}
 
+    /** -1 inherits the original phase profile; overrides are independent for each procedural layer. */
+    public record NativeLook(int rgb,double strength,double reach,double thickness,int count,double expansion){
+        public static final NativeLook INHERIT=new NativeLook(-1,-1,-1,-1,-1,-1);
+        public NativeLook{
+            if(rgb< -1||rgb>0xffffff||count!=-1&&(count<3||count>32))throw new IllegalArgumentException("Invalid native palette/count");
+            optional(strength,0,2,"strength");optional(reach,.5,2,"reach");optional(thickness,.25,2,"thickness");optional(expansion,.5,5,"expansion");
+        }
+        private static void optional(double v,double min,double max,String label){if(v!=-1)range(v,min,max,label);}
+        public NativeLook with(int channel,double v){return new NativeLook(channel==0?(int)v:rgb,channel==1?v:strength,channel==2?v:reach,channel==3?v:thickness,channel==4?(int)Math.round(v):count,channel==5?v:expansion);}
+        public double strength(double fallback){return strength<0?fallback:strength;}
+        public double reach(double fallback){return reach<0?fallback:reach;}
+        public double thickness(double fallback){return thickness<0?fallback:thickness;}
+        public int count(int fallback){return count<0?fallback:count;}
+        public double expansion(double fallback){return expansion<0?fallback:expansion;}
+        public int tint(int fallback){return rgb<0?fallback:rgb;}
+    }
     public record Node(String id, String parent, Renderer renderer, Attachment attachment,
                        Orientation orientation, Material material, Curve width, Curve height,
                        Curve depth, Curve opacity, Curve emissiveMultiplier,
-                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset, Emitter emitter, Window window) {
+                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset, Emitter emitter, Window window, NativeLook nativeLook) {
+        public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset,Emitter emitter,Window window){
+            this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,NativeLook.INHERIT);
+        }
+        public Node withNativeLook(NativeLook look){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,look);}
         public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,
                     Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,
                     int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset){
@@ -184,7 +204,8 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             Objects.requireNonNull(renderer);
             Objects.requireNonNull(attachment);
             Objects.requireNonNull(orientation);
-            Objects.requireNonNull(spatial);Objects.requireNonNull(window);
+            Objects.requireNonNull(spatial);Objects.requireNonNull(window);Objects.requireNonNull(nativeLook);
+            if(!renderer.nativeImpact()&&!nativeLook.equals(NativeLook.INHERIT))throw new IllegalArgumentException("Native look on ordinary graph node");
             if(renderer==Renderer.EMITTER&&(emitter==null||asset==null||asset.shape()!=Shape.QUAD||maxParticles<1))
                 throw new IllegalArgumentException("Emitter requires quad asset, schedule and budget");
             if(emitter!=null&&emitter.simulation()==Simulation.WORLD&&(attachment!=Attachment.WORLD||parent!=null))throw new IllegalArgumentException("World emitters require root WORLD attachment");

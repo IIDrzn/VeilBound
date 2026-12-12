@@ -1843,8 +1843,8 @@ public final class SpellVisuals {
             }
             case DIVERGENT_HIT -> {
                 float profile = visual.scale();
-                if (profile >= 10) divergentPending(pose, out, start, forward, side, up, time, fade,
-                        Math.max(1, profile - 10));
+                if (profile >= 10) divergentContactLayers(pose,out,visual,start,forward,side,up,time,fade,Math.max(1,profile-10),true);
+                else if(profile>=0&&profile<1)divergentContactLayers(pose,out,visual,start,forward,side,up,time,fade,profile,false);
                 else divergentImpactLayers(pose,out,visual,start,forward,side,up,time,fade,Math.abs(profile),profile<0);
             }
             case SHADOW_SINK -> {
@@ -4881,11 +4881,70 @@ public final class SpellVisuals {
     }
 
     /** Native graph nodes call the same procedural geometry and emission replay as the original contact. */
+    private static void divergentContactLayers(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 at,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float durationOrStrength,boolean pending){
+        var phase=dev.maxmod.client.veilfx.VeilFxPhaseProjects.visualPhase(visual);
+        var project=dev.maxmod.client.veilfx.VeilFxPhaseProjects.forVisual(visual);
+        if(project==null||!dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.supports(phase)||dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){
+            if(pending)divergentPending(pose,out,at,forward,side,up,time,fade,durationOrStrength);
+            else divergentImpact(pose,out,at,forward,side,up,time,fade,durationOrStrength,false,dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(visual).impact());
+            return;
+        }
+        var base=impactPose(at,forward,side,up);
+        double age=project.graph().normalizedAge(time);
+        for(var n:project.graph().nodes()){
+            if(!n.renderer().nativeImpact()||!n.window().active(age))continue;
+            double local=n.window().local(age);
+            var look=n.nativeLook();
+            withImpactLayer(out,n,base,at,forward,side,up,local,()->{
+                int count=look.count(5);
+                double strength=look.strength(1),thickness=look.thickness(1)*strength;
+                if(strength<=0)return;
+                if(pending){
+                    double progress=Mth.clamp(time/durationOrStrength,0,1);
+                    double radius=(.14+.14*progress)*look.reach(1);
+                    for(int i=0;i<count;i++){
+                        double angle=i*Math.TAU/count+time*.19;
+                        Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+                        Vec3 tangent=side.scale(-Math.sin(angle)).add(up.scale(Math.cos(angle)));
+                        Vec3 a=at.add(radial.scale(radius*1.25)),b=at.add(radial.scale(radius*.70)).add(tangent.scale(.07));
+                        strand(pose,out,a,b,forward,.035*thickness,.018*thickness,shade(0x080b18,.83f));
+                        strand(pose,out,b,at.add(radial.scale(.035)),forward,.017*thickness,0,shade(look.tint(0x5798e5),.72f));
+                    }
+                }else{
+                    double radius=(.12+time*.027)*look.reach(1);
+                    for(int i=0;i<count;i++){
+                        double angle=i*Math.TAU/count;
+                        Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+                        strand(pose,out,at,at.add(radial.scale(radius)),forward,.023*thickness,0,shade(look.tint(0xdedbd5),fade));
+                    }
+                }
+            });
+        }
+    }
+
+    private static dev.maxmod.client.veilfx.VeilFxTransforms.Pose impactPose(Vec3 at,Vec3 forward,Vec3 side,Vec3 up){
+        return new dev.maxmod.client.veilfx.VeilFxTransforms.Pose(
+            new dev.maxmod.client.veilfx.VeilFxTransforms.V(at.x,at.y,at.z),
+            new dev.maxmod.client.veilfx.VeilFxTransforms.V(side.x,side.y,side.z),
+            new dev.maxmod.client.veilfx.VeilFxTransforms.V(up.x,up.y,up.z),
+            new dev.maxmod.client.veilfx.VeilFxTransforms.V(forward.x,forward.y,forward.z));
+    }
+    private static void withImpactLayer(SpellSurfaces.Writer out,dev.maxmod.client.veilfx.VeilFxGraph.Node n,dev.maxmod.client.veilfx.VeilFxTransforms.Pose base,Vec3 at,Vec3 forward,Vec3 side,Vec3 up,double local,Runnable draw){
+        double sx=n.width().sample(local),sy=n.height().sample(local),sz=n.depth().sample(local),alpha=n.opacity().sample(local);
+        if(sx<=0||sy<=0||sz<=0||alpha<=0)return;
+        var localPose=base.local(n.spatial(),1,1,1);
+        out.withLayer(point->{
+            Vec3 delta=point.subtract(at);
+            var mapped=localPose.point(new dev.maxmod.client.veilfx.VeilFxTransforms.V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));
+            return new Vec3(mapped.x(),mapped.y(),mapped.z());
+        },alpha,draw);
+    }
+
     private static void divergentImpactLayers(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 at,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float strength,boolean cursed){
         var style=dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(visual).impact();
         var phase=dev.maxmod.client.veilfx.VeilFxPhaseProjects.visualPhase(visual);
         var project=dev.maxmod.client.veilfx.VeilFxPhaseProjects.forVisual(visual);
-        if(project==null||!dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.supports(phase)||dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.unmodified(project.graph())){
+        if(project==null||!dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.supports(phase)||dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){
             divergentImpact(pose,out,at,forward,side,up,time,fade,strength,cursed,style);return;
         }
         var origin=new dev.maxmod.client.veilfx.VeilFxTransforms.V(at.x,at.y,at.z);
@@ -4899,7 +4958,7 @@ public final class SpellVisuals {
             double local=n.window().local(age),sx=n.width().sample(local),sy=n.height().sample(local),sz=n.depth().sample(local),alpha=n.opacity().sample(local);
             if(sx<=0||sy<=0||sz<=0||alpha<=0)continue;
             var localPose=base.local(n.spatial(),1,1,1);
-            var isolated=dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.isolate(style,n.renderer());
+            var isolated=dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.isolate(style,n);
             out.withLayer(point->{
                 Vec3 delta=point.subtract(at);
                 var mapped=localPose.point(new dev.maxmod.client.veilfx.VeilFxTransforms.V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));

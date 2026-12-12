@@ -21,7 +21,7 @@ public final class VeilFxGraphEdits {
                 channel==Channel.WIDTH?value:n.width(),channel==Channel.HEIGHT?value:n.height(),
                 channel==Channel.DEPTH?value:n.depth(),channel==Channel.OPACITY?value:n.opacity(),
                 channel==Channel.EMISSIVITY?value:n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),
-                n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window());
+                n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook());
     }
     private static VeilFxGraph graph(VeilFxGraph g,List<Node> nodes){
         return new VeilFxGraph(g.id(),g.schemaVersion(),g.durationTicks(),g.looping(),nodes);

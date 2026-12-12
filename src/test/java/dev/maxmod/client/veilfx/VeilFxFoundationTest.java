@@ -36,6 +36,20 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var contactGraph=VeilFxPhaseProjects.empty(Phase.FIST_INITIAL).graph();
+        check(contactGraph.nodes().getLast().renderer()==Renderer.NATIVE_INITIAL_STREAKS,"initial native contact layer");
+        check(VeilFxNativeImpactLayers.unmodified(contactGraph,Phase.FIST_INITIAL),"initial original parity fast path");
+        var pendingGraph=VeilFxPhaseProjects.empty(Phase.FIST_PENDING).graph();
+        check(pendingGraph.nodes().getLast().renderer()==Renderer.NATIVE_PENDING_STREAKS,"pending native contact layer");
+        var nativeGraph=VeilFxPhaseProjects.empty(Phase.FIST_DELAYED).graph();
+        var nativeNodes=new java.util.ArrayList<>(nativeGraph.nodes());
+        var nativeLayer=nativeNodes.get(2).withNativeLook(new NativeLook(0x99aabb,.7,1.2,.8,20,2));
+        nativeNodes.set(2,nativeLayer);
+        var lookGraph=new VeilFxGraph(nativeGraph.id(),1,nativeGraph.durationTicks(),nativeGraph.looping(),nativeNodes);
+        check(!VeilFxNativeImpactLayers.unmodified(lookGraph),"native look invokes actual layer route");
+        check(VeilFxNativeImpactLayers.isolate(VeilFxMoveProfiles.Impact.DEFAULT,nativeLayer).color()==0x99aabb,"per-layer palette");
+        check(VeilFxGraphEdits.duplicate(lookGraph,2).nodes().getLast().nativeLook().equals(nativeLayer.nativeLook()),"duplicate preserves native look");
+        check(VeilFxJson.decode(VeilFxJson.encode(lookGraph)).equals(lookGraph),"native look roundtrip");
         var promoteJoint=VeilFxPoseClip.Joint.RIGHT_ARM;var promoteAxis=VeilFxPoseClip.Axis.PITCH;
         var referenceClip=new VeilFxPoseClip(List.of(new VeilFxPoseClip.Key(promoteJoint,promoteAxis,0,10,true),new VeilFxPoseClip.Key(promoteJoint,promoteAxis,1,30,true),new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.LEFT_ARM,promoteAxis,0,60,true)));
         var promoted=VeilFxPoseClip.EMPTY.promoteAxis(promoteJoint,promoteAxis,referenceClip);

@@ -7,19 +7,24 @@ import static dev.maxmod.client.veilfx.VeilFxMoveProfiles.*;
 public final class VeilFxNativeImpactLayers {
     private VeilFxNativeImpactLayers(){}
     public static final int MAX_LAYERS=16;
-    public static boolean supports(Phase p){return p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
+    public static boolean supports(Phase p){return p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING||p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
+    public static boolean supports(Phase p,Renderer type){return p==Phase.FIST_INITIAL?type==Renderer.NATIVE_INITIAL_STREAKS:p==Phase.FIST_PENDING?type==Renderer.NATIVE_PENDING_STREAKS:supports(p)&&DEFAULTS.stream().anyMatch(n->n.renderer()==type);}
     private static final List<Node> DEFAULTS=List.of(
         node("core_flash",Renderer.NATIVE_IMPACT_CORE),node("energy_streaks",Renderer.NATIVE_IMPACT_STREAKS),
         node("broken_ring",Renderer.NATIVE_IMPACT_RING),node("shockwave",Renderer.NATIVE_IMPACT_SHOCKWAVE));
+    private static final List<Node> INITIAL=List.of(node("contact_streaks",Renderer.NATIVE_INITIAL_STREAKS));
+    private static final List<Node> PENDING=List.of(node("pending_energy",Renderer.NATIVE_PENDING_STREAKS));
     public static List<Node> defaults(){return DEFAULTS;}
+    public static List<Node> defaults(Phase phase){return phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
     private static Node node(String id,Renderer renderer){
         if(!renderer.nativeImpact())throw new IllegalArgumentException("Not a native impact primitive");
         var one=Curve.constant(1);return new Node(id,null,renderer,Attachment.WORLD,Orientation.FIXED,null,one,one,one,one,one,1,0,0);
     }
-    public static VeilFxGraph migrate(VeilFxGraph graph){
+    public static VeilFxGraph migrate(VeilFxGraph graph){return migrate(graph,Phase.FIST_DELAYED);}
+    public static VeilFxGraph migrate(VeilFxGraph graph,Phase phase){
         if(graph.nodes().stream().anyMatch(n->n.renderer().nativeImpact()))return graph;
         var nodes=new ArrayList<>(graph.nodes());var used=new HashSet<String>();nodes.forEach(n->used.add(n.id()));
-        for(Node n:defaults()){
+        for(Node n:defaults(phase)){
             String id=n.id();int i=1;while(!used.add(id))id=n.id()+"_native"+i++;
             nodes.add(node(id,n.renderer()));
         }
@@ -27,21 +32,29 @@ public final class VeilFxNativeImpactLayers {
     }
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer){
         if(graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");
-        String base=defaults().stream().filter(n->n.renderer()==renderer).findFirst().orElseThrow().id();
+        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING).flatMap(List::stream).filter(n->n.renderer()==renderer).findFirst().orElseThrow().id();
         var used=new HashSet<String>();graph.nodes().forEach(n->used.add(n.id()));
         String id=base;int i=1;while(used.contains(id))id=base+"_"+i++;
         var nodes=new ArrayList<>(graph.nodes());nodes.add(node(id,renderer));
         return new VeilFxGraph(graph.id(),graph.schemaVersion(),graph.durationTicks(),graph.looping(),nodes);
     }
-    public static boolean unmodified(VeilFxGraph graph){
+    public static boolean unmodified(VeilFxGraph graph){return unmodified(graph,Phase.FIST_DELAYED);}
+    public static boolean unmodified(VeilFxGraph graph,Phase phase){
         var nativeNodes=graph.nodes().stream().filter(n->n.renderer().nativeImpact()).toList();
-        var defaults=defaults();
+        var defaults=defaults(phase);
         if(nativeNodes.size()!=defaults.size())return false;
         for(int i=0;i<defaults.size();i++){
             Node actual=nativeNodes.get(i);
-            Node d=defaults.get(i);if(actual.renderer()!=d.renderer()||!actual.width().equals(d.width())||!actual.height().equals(d.height())||!actual.depth().equals(d.depth())||!actual.opacity().equals(d.opacity())||!actual.emissiveMultiplier().equals(d.emissiveMultiplier())||!actual.spatial().equals(d.spatial())||!actual.window().equals(d.window()))return false;
+            Node d=defaults.get(i);if(actual.renderer()!=d.renderer()||!actual.width().equals(d.width())||!actual.height().equals(d.height())||!actual.depth().equals(d.depth())||!actual.opacity().equals(d.opacity())||!actual.emissiveMultiplier().equals(d.emissiveMultiplier())||!actual.spatial().equals(d.spatial())||!actual.window().equals(d.window())||!actual.nativeLook().equals(NativeLook.INHERIT))return false;
         }
         return true;
+    }
+    public static Impact isolate(Impact style,Node node){
+        var look=node.nativeLook();var renderer=node.renderer();
+        return new Impact(renderer==Renderer.NATIVE_IMPACT_CORE?look.strength(style.core()):0,
+            renderer==Renderer.NATIVE_IMPACT_STREAKS?look.strength(style.rays()):0,
+            renderer==Renderer.NATIVE_IMPACT_RING?look.strength(style.ring()):0,look.reach(style.reach()),look.thickness(style.thickness()),look.count(style.count()),look.expansion(style.expansion()),look.tint(style.color()),
+            renderer==Renderer.NATIVE_IMPACT_SHOCKWAVE?Math.min(1,look.strength(style.shockwave())):0);
     }
     public static Impact isolate(Impact style,Renderer renderer){
         return new Impact(renderer==Renderer.NATIVE_IMPACT_CORE?style.core():0,

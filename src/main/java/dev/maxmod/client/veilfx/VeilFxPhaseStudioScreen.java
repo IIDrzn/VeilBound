@@ -119,7 +119,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void edit(Node n){changed(replace(project,selected,n));}
     private Node copy(Node n,Material m,Asset a,Spatial s,Orientation orientation,Curve w,Curve h,Curve d,Curve alpha,int frames,double fps,Emitter emitter,Window window){
         return new Node(n.id(),n.parent(),n.renderer(),n.attachment(),orientation,m,w,h,d,alpha,n.emissiveMultiplier(),
-                frames,fps,n.maxParticles(),s,a,emitter,window);
+                frames,fps,n.maxParticles(),s,a,emitter,window,n.nativeLook());
     }
     private void modify(java.util.function.UnaryOperator<Node> action){try{var next=action.apply(node());if(!supportsAttachment(phase,next))throw new IllegalArgumentException("Unsupported joint orientation");edit(next);}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void choose(int i){selected=i;trackOffset=Math.clamp(selected-2,0,Math.max(0,project.graph().nodes().size()-6));particleMode=false;keyValue=VeilFxGraphEdits.curve(node(),channel).sample(node().window().local(age/phase.duration));rebuildWidgets();}
@@ -253,13 +253,14 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void nativeControls(int y){
         var s=legacy;boolean impact=phase==Phase.FIST_DELAYED||phase==Phase.FIST_CRIMSON;
         if(impact){String[] names={"Size","Original layers","Burst shape","Palette","Native templates"};btn(names[nativePage]+" >",rx+4,y,right-8,17,()->{nativePage=(nativePage+1)%names.length;rebuildWidgets();});y+=20;}
+        if(!impact&&VeilFxNativeImpactLayers.supports(phase)){btn("+ Native contact layer",rx+4,y+64,right-8,17,()->addNative(phase==Phase.FIST_INITIAL?Renderer.NATIVE_INITIAL_STREAKS:Renderer.NATIVE_PENDING_STREAKS));}
         if(!impact||nativePage==0){slider("Width",y,.5,2,s.width(),v->style(new VeilFxMoveProfiles.Style(v,legacy.height(),legacy.opacity(),legacy.impact())));slider("Height",y+19,.5,2,s.height(),v->style(new VeilFxMoveProfiles.Style(legacy.width(),v,legacy.opacity(),legacy.impact())));slider("Opacity",y+38,0,1,s.opacity(),v->style(new VeilFxMoveProfiles.Style(legacy.width(),legacy.height(),v,legacy.impact())));}
         else if(nativePage==1){var i=s.impact();nativeSlider("Core flash",y,0,2,i.core(),0);nativeSlider("Energy streaks",y+19,0,2,i.rays(),1);nativeSlider("Broken ring",y+38,0,2,i.ring(),2);nativeSlider("Shockwave",y+57,0,1,i.shockwave(),7);}
         else if(nativePage==2){var i=s.impact();nativeSlider("Burst radius",y,.5,2,i.reach(),3);nativeSlider("Streak thickness",y+19,.25,2,i.thickness(),4);nativeSlider("Streak count",y+38,3,32,i.count(),5);nativeSlider("Expansion",y+57,.5,5,i.expansion(),6);}
         else if(nativePage==3){field(s.impact().color()<0?"":String.format(Locale.ROOT,"%06X",s.impact().color()),"RRGGBB",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))style(legacy.withImpact(legacy.impact().palette(Integer.parseInt(v,16))));});btn("Default palette",rx+4,y+21,right-8,17,()->{style(legacy.withImpact(legacy.impact().palette(-1)));rebuildWidgets();});}
         else{btn("+ Core flash",rx+4,y,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_CORE));btn("+ Energy streaks",rx+4,y+19,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_STREAKS));btn("+ Broken ring",rx+4,y+38,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_RING));btn("+ Shockwave",rx+4,y+57,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_SHOCKWAVE));}
     }
-    private void addNative(Renderer type){try{var graph=VeilFxNativeImpactLayers.add(project.graph(),type);var style=legacy;if(type==Renderer.NATIVE_IMPACT_SHOCKWAVE&&style.impact().shockwave()==0)style=style.withImpact(style.impact().channel(7,1));changeDocument(withGraph(project,graph),style);selected=graph.nodes().size()-1;offset=Math.max(0,selected-2);tab=Tab.SHAPE;browser=Browser.LAYERS;rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void addNative(Renderer type){try{var graph=VeilFxNativeImpactLayers.add(project.graph(),type);var style=legacy;if(type==Renderer.NATIVE_IMPACT_SHOCKWAVE&&style.impact().shockwave()==0){var nodes=new ArrayList<>(graph.nodes());var last=nodes.getLast();nodes.set(nodes.size()-1,last.withNativeLook(last.nativeLook().with(1,1)));graph=new VeilFxGraph(graph.id(),graph.schemaVersion(),graph.durationTicks(),graph.looping(),nodes);}changeDocument(withGraph(project,graph),style);selected=graph.nodes().size()-1;offset=Math.max(0,selected-2);tab=Tab.SHAPE;browser=Browser.LAYERS;rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void nativeSlider(String name,int y,double min,double max,double value,int channel){slider(name,y,min,max,value,v->style(legacy.withImpact(legacy.impact().channel(channel,v))));}
     private void layerControls(int y){
         if(node().id().equals("root"))return;
@@ -310,7 +311,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private void dimensions(int index,double value){try{playing=false;var c=VeilFxGraphEdits.Channel.values()[index];var curve=VeilFxGraphEdits.curve(node(),c);changed(withGraph(project,curve.keys().size()==1?VeilFxGraphEdits.setCurveValue(project.graph(),selected,c,value):VeilFxGraphEdits.putKey(project.graph(),selected,c,keyTime(),value)));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void material(int y){
-        var n=node();if(n.material()==null){if(n.renderer().nativeImpact())btn("Original material retained",rx+4,y,right-8,17,()->{tab=Tab.NATIVE;nativePage=3;rebuildWidgets();});return;}
+        var n=node();if(n.material()==null){if(n.renderer().nativeImpact())nativeLookControls(y);return;}
         var m=n.material();slider("Emissivity",y,0,8,m.emissivity(),v->materialValue(0,v));
         slider("Bloom strength",y+19,0,4,m.bloom(),v->materialValue(1,v));
         slider("Bloom radius",y+38,0,32,m.bloomRadius(),v->materialValue(2,v));
@@ -318,6 +319,19 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         slider("Distortion",y+76,0,1,m.distortion(),v->materialValue(4,v));
         btn("Blend: "+m.blend(),rx+4,y+95,right-8,17,()->{materialValue(5,0);rebuildWidgets();});
     }
+    private void nativeLookControls(int y){
+        var n=node();var look=n.nativeLook();var i=legacy.impact();
+        boolean contact=n.renderer()==Renderer.NATIVE_INITIAL_STREAKS||n.renderer()==Renderer.NATIVE_PENDING_STREAKS;
+        double fallback=switch(n.renderer()){case NATIVE_IMPACT_CORE->i.core();case NATIVE_IMPACT_STREAKS->i.rays();case NATIVE_IMPACT_RING->i.ring();case NATIVE_IMPACT_SHOCKWAVE->i.shockwave();default->1;};
+        field(look.rgb()<0?"":String.format(Locale.ROOT,"%06X",look.rgb()),"Layer RGB (inherit)",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))nativeLook(0,Integer.parseInt(v,16));});
+        slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
+        slider("Reach",y+40,.5,2,look.reach(contact?1:i.reach()),v->nativeLook(2,v));
+        slider("Thickness",y+59,.25,2,look.thickness(contact?1:i.thickness()),v->nativeLook(3,v));
+        slider("Count",y+78,3,32,look.count(contact?5:i.count()),v->nativeLook(4,v));
+        if(!contact)slider("Expansion",y+97,.5,5,look.expansion(i.expansion()),v->nativeLook(5,v));
+        btn("Inherit original look",rx+4,y+116,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
+    }
+    private void nativeLook(int channel,double value){modify(n->n.withNativeLook(n.nativeLook().with(channel,value)));}
     private void materialValue(int i,double v){modify(n->{var m=n.material();var next=new Material(m.id(),i==5?Blend.values()[(m.blend().ordinal()+1)%Blend.values().length]:m.blend(),i==0?v:m.emissivity(),i==1?v:m.bloom(),i==2?v:m.bloomRadius(),m.depthTest(),m.depthWrite(),i==3?v:m.parallax(),i==4?v:m.distortion());
         return copy(n,next,n.asset(),n.spatial(),n.orientation(),n.width(),n.height(),n.depth(),n.opacity(),n.frameCount(),n.framesPerTick(),n.emitter(),n.window());});}
     private void transform(int y){
@@ -334,7 +348,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         var attachments=List.of(Attachment.WORLD,Attachment.ENTITY,Attachment.MAIN_HAND,Attachment.OFF_HAND,Attachment.HEAD);
         var a=attachments.get((attachments.indexOf(n.attachment())+1)%attachments.size());
         var orientation=a==Attachment.WORLD||a==Attachment.ENTITY?n.orientation():Orientation.FIXED;
-        var changedNode=new Node(n.id(),n.parent(),n.renderer(),a,orientation,n.material(),n.width(),n.height(),n.depth(),n.opacity(),n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window());
+        var changedNode=new Node(n.id(),n.parent(),n.renderer(),a,orientation,n.material(),n.width(),n.height(),n.depth(),n.opacity(),n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook());
         if(!supportsAttachment(phase,changedNode)){status="This layer type cannot attach to that joint";return;}
         edit(changedNode);rebuildWidgets();
     }
