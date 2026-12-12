@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:meteorite_leggings",
+    "maxmod:solar_forged_leggings",
+    "maxmod:cryogenic_leggings",
+    "maxmod:voidwalker_leggings",
+    "maxmod:bio_organic_leggings",
+    "maxmod:neutron_leggings",
+    "maxmod:celestial_leggings"
+  ]
+}

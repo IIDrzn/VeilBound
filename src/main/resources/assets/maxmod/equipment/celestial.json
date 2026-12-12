@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "maxmod:celestial"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "maxmod:celestial"
+      }
+    ]
+  }
+}

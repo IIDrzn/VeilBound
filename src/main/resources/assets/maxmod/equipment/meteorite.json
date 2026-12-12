@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "maxmod:meteorite"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "maxmod:meteorite"
+      }
+    ]
+  }
+}

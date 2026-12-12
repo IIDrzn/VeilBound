@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "A A",
+    "B B"
+  ],
+  "key": {
+    "A": "maxmod:voidstone",
+    "B": "maxmod:starsteel"
+  },
+  "result": {
+    "id": "maxmod:voidwalker_boots",
+    "count": 1
+  }
+}

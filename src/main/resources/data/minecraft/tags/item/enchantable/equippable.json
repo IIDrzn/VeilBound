@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:meteorite_helmet",
+    "maxmod:meteorite_chestplate",
+    "maxmod:meteorite_leggings",
+    "maxmod:meteorite_boots",
+    "maxmod:solar_forged_helmet",
+    "maxmod:solar_forged_chestplate",
+    "maxmod:solar_forged_leggings",
+    "maxmod:solar_forged_boots",
+    "maxmod:cryogenic_helmet",
+    "maxmod:cryogenic_chestplate",
+    "maxmod:cryogenic_leggings",
+    "maxmod:cryogenic_boots",
+    "maxmod:voidwalker_helmet",
+    "maxmod:voidwalker_chestplate",
+    "maxmod:voidwalker_leggings",
+    "maxmod:voidwalker_boots",
+    "maxmod:bio_organic_helmet",
+    "maxmod:bio_organic_chestplate",
+    "maxmod:bio_organic_leggings",
+    "maxmod:bio_organic_boots",
+    "maxmod:neutron_helmet",
+    "maxmod:neutron_chestplate",
+    "maxmod:neutron_leggings",
+    "maxmod:neutron_boots",
+    "maxmod:celestial_helmet",
+    "maxmod:celestial_chestplate",
+    "maxmod:celestial_leggings",
+    "maxmod:celestial_boots"
+  ]
+}

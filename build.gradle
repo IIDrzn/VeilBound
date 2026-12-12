@@ -153,3 +153,5 @@ tasks.register('generateVeilFxProbe') {
 }
 sourceSets.main.resources.srcDir(veilFxProbeResources)
 tasks.named('processResources') { dependsOn tasks.named('generateVeilFxProbe') }
+
+apply from: 'gradle/celestial-armor-assets.gradle'

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "A A",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": "maxmod:living_alloy",
+    "B": "maxmod:astral_quartz"
+  },
+  "result": {
+    "id": "maxmod:bio_organic_chestplate",
+    "count": 1
+  }
+}

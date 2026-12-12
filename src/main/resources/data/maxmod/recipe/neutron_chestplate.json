@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "A A",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": "maxmod:neutron_alloy",
+    "B": "maxmod:meteoric_iron"
+  },
+  "result": {
+    "id": "maxmod:neutron_chestplate",
+    "count": 1
+  }
+}

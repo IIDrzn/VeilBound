@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "maxmod:bio_organic"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "maxmod:bio_organic"
+      }
+    ]
+  }
+}

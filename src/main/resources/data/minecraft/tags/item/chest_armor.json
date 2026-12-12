@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:meteorite_chestplate",
+    "maxmod:solar_forged_chestplate",
+    "maxmod:cryogenic_chestplate",
+    "maxmod:voidwalker_chestplate",
+    "maxmod:bio_organic_chestplate",
+    "maxmod:neutron_chestplate",
+    "maxmod:celestial_chestplate"
+  ]
+}

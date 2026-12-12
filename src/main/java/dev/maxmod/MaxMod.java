@@ -214,6 +214,7 @@ public final class MaxMod {
     }
     private static final List<DeferredItem<? extends Item>> MATERIALS = new ArrayList<>();
     static final Map<String,DeferredBlock<Block>> CELESTIAL_ORES=new java.util.LinkedHashMap<>();
+    private static final List<DeferredItem<Item>> CELESTIAL_ARMOR=CelestialArmor.register(ITEMS);
     static final DeferredItem<BloodGemItem> BLOOD_GEM = ITEMS.register("blood_gem", () -> new BloodGemItem(
             new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("blood_gem")))
                     .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(0).saturationModifier(0).alwaysEdible().build())));
@@ -513,6 +514,7 @@ public final class MaxMod {
                     output.accept(DELVERS_COMPASS.get());
                     output.accept(STARFINDER.get());
                     output.accept(CELESTIAL_ATLAS.get());
+                    CELESTIAL_ARMOR.forEach(item->output.accept(item.get()));
                     output.accept(CHALK_ITEM.get());
                     output.accept(GARGANTA_SEAL.get());
                     output.accept(NAMEK_CAPSULE.get());

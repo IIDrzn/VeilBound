@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:meteorite_helmet",
+    "maxmod:solar_forged_helmet",
+    "maxmod:cryogenic_helmet",
+    "maxmod:voidwalker_helmet",
+    "maxmod:bio_organic_helmet",
+    "maxmod:neutron_helmet",
+    "maxmod:celestial_helmet"
+  ]
+}

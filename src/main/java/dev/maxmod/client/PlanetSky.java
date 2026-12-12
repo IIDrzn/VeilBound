@@ -199,8 +199,10 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     private static int rgbMix(double t,int a,int b){return net.minecraft.util.ARGB.srgbLerp((float)Math.clamp(t,0,1),a,b)&0xffffff;}
     private static void corona(BufferBuilder mesh,Matrix4f view,Vec3 axis,double distance,double radius,double clock){
         Vec3 side=new Vec3(0,1,0).cross(axis);if(side.lengthSqr()<.001)side=new Vec3(1,0,0);side=side.normalize();
-        Vec3 up=axis.cross(side).normalize(),center=axis.scale(85);
-        double disk=85*radius/Math.sqrt(distance*distance-radius*radius);
+        Vec3 up=axis.cross(side).normalize();
+        double tangent=radius/Math.sqrt(distance*distance-radius*radius);
+        double depth=85/Math.sqrt(1+Math.pow(tangent*1.40,2));
+        Vec3 center=axis.scale(depth);double disk=depth*tangent;
         int[] colors={0xffbf51,0xb43d13,0x411a15,0x08060f};
         double[] rings={.98,1.06,1.17,1.34};
         for(int band=0;band<3;band++)for(int i=0;i<96;i++)for(int j=0;j<4;j++){

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ABA",
+    "A A"
+  ],
+  "key": {
+    "A": "maxmod:infernal_titanium",
+    "B": "maxmod:solarite"
+  },
+  "result": {
+    "id": "maxmod:solar_forged_helmet",
+    "count": 1
+  }
+}

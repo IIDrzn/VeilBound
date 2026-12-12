@@ -1,0 +1,95 @@
+// Original pixel art; generated deterministically with the JDK, no external asset dependency.
+def armorRoot=layout.buildDirectory.dir('generated/celestialArmorResources')
+def armorArt=[
+    meteorite: [0x65717a,0xc1b4a2,0x383d49,0],
+    solar_forged: [0x773b2b,0xffbd50,0x372324,1],
+    cryogenic: [0x416a89,0x9ae7f7,0x23405b,2],
+    voidwalker: [0x40334f,0xbb95e9,0x201b2c,3],
+    bio_organic: [0x3b6844,0xa1df70,0x293c2b,4],
+    neutron: [0x354d58,0x70dbd6,0x243139,5],
+    celestial: [0xc4c3d6,0xf6d88f,0x675780,6]
+]
+tasks.register('generateCelestialArmorAssets'){
+    inputs.property('artRevision',1)
+    inputs.property('palette',armorArt.toString())
+    outputs.dir(armorRoot)
+    doLast {
+        def root=armorRoot.get().asFile
+        def shade={int rgb,double factor ->
+            int r=(int)Math.clamp(Math.round(((rgb>>16)&255)*factor),0,255)
+            int g=(int)Math.clamp(Math.round(((rgb>>8)&255)*factor),0,255)
+            int b=(int)Math.clamp(Math.round((rgb&255)*factor),0,255)
+            (int)(0xff000000 | (r<<16) | (g<<8) | b)
+        }
+        def save={img,String path ->
+            def file=new File(root,'assets/maxmod/textures/'+path+'.png')
+            file.parentFile.mkdirs()
+            javax.imageio.ImageIO.write(img,'png',file)
+        }
+        def motif={int style,int x,int y,int w,int h ->
+            switch(style){
+                case 0: return (x==1||x==w-2)&&(y==1||y==h-2)
+                case 1: return y==Math.abs(2*x-w+1)/2+2 || (y==h-2&&x>0&&x<w-1)
+                case 2: return (x+y)%5==0 || (x-y+w)%7==0
+                case 3: return x==Math.floorMod(y+2,w) || x==Math.floorMod(y+3,w)
+                case 4: return x==(int)Math.round((w-1)*(.5+.32*Math.sin(y*.82))) || (y%4==0&&x==w/2)
+                case 5: return (x==1&&y>1&&y<h-2)||(y==h/2&&x>0&&x<w-1)||(x==w-2&&y>h/2)
+                default: return x==w/2||y==h/2||(Math.abs(2*x-w+1)+Math.abs(2*y-h+1)==w)
+            }
+        }
+        armorArt.each { id,p ->
+            int base=p[0], accent=p[1], trim=p[2], style=p[3]
+            def face={img,int ox,int oy,int w,int h,String part,int side ->
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                    if(part=='head'&&side==1&&y>=4&&x>=1&&x<w-1&&y<h-1)continue
+                    if(part=='head'&&side==1&&y==h-1&&x>=2&&x<w-2)continue
+                    if(part=='boot'&&y<h-5&&side<4)continue
+                    boolean border=x==0||x==w-1||y==0||y==h-1
+                    boolean line=motif(style,x,y,w,h)
+                    int c=border?trim:line?accent:base
+                    double tone=(side==0?.92:side==1?1.04:side==2?.85:side==3?.73:side==4?1.18:.66)
+                    if(!border&&!line)tone*=1.0+(((x*17+y*31+style*13)%7)-3)*.025
+                    img.setRGB(ox+x,oy+y,shade(c,tone))
+                }
+            }
+            def cube={img,int u,int v,int w,int h,int d,String part ->
+                face(img,u+d,v,w,d,part,4)
+                face(img,u+d+w,v,w,d,part,5)
+                face(img,u,v+d,d,h,part,0)
+                face(img,u+d,v+d,w,h,part,1)
+                face(img,u+d+w,v+d,d,h,part,2)
+                face(img,u+2*d+w,v+d,w,h,part,3)
+            }
+            def outer=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            cube(outer,0,0,8,8,8,'head')
+            cube(outer,16,16,8,12,4,'chest')
+            cube(outer,40,16,4,12,4,'arm')
+            cube(outer,0,16,4,12,4,'boot')
+            save(outer,'entity/equipment/humanoid/'+id)
+            def inner=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            cube(inner,16,16,8,12,4,'waist')
+            cube(inner,0,16,4,12,4,'leg')
+            save(inner,'entity/equipment/humanoid_leggings/'+id)
+            ['helmet','chestplate','leggings','boots'].each{part ->
+                def mask={int x,int y ->
+                    switch(part){
+                        case 'helmet': return y>=2&&y<=12&&x>=2&&x<=13&&!(y>=8&&x>=5&&x<=10)&&!(y==2&&(x==2||x==13))
+                        case 'chestplate': return y>=2&&y<=14&&x>=1&&x<=14&&!(y<=4&&x>=6&&x<=9)&&!(y>=8&&(x<=3||x>=12))
+                        case 'leggings': return y>=2&&y<=14&&x>=3&&x<=12&&!(y>=7&&x>=7&&x<=8)
+                        default: return y>=5&&y<=14&&((x>=2&&x<=6)||(x>=9&&x<=13))&&!(y<=10&&(x==2||x==13))
+                    }
+                }
+                def img=new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                for(int y=0;y<16;y++)for(int x=0;x<16;x++)if(mask(x,y)){
+                    boolean border=!mask(x-1,y)||!mask(x+1,y)||!mask(x,y-1)||!mask(x,y+1)
+                    int c=border?trim:motif(style,x-2,y-2,12,12)?accent:base
+                    double factor=border?.84:1.14-.022*x-.008*y
+                    img.setRGB(x,y,shade(c,factor))
+                }
+                save(img,'item/'+id+'_'+part)
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(armorRoot)
+tasks.named('processResources'){dependsOn tasks.named('generateCelestialArmorAssets')}

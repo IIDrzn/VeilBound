@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:meteorite_boots",
+    "maxmod:solar_forged_boots",
+    "maxmod:cryogenic_boots",
+    "maxmod:voidwalker_boots",
+    "maxmod:bio_organic_boots",
+    "maxmod:neutron_boots",
+    "maxmod:celestial_boots"
+  ]
+}
