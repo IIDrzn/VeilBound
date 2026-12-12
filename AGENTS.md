@@ -108,3 +108,6 @@ Follow [docs/ART_TEXTURE_STANDARD.md](docs/ART_TEXTURE_STANDARD.md) for all new 
 ## Mandatory VeilFX engine rules (user-directed 2026-12-11)
 
 Follow [VEILFX_ENGINE_RULES.md](docs/overhaul/VEILFX_ENGINE_RULES.md) and [VEILFX_SPECIFICATION.md](docs/overhaul/VEILFX_SPECIFICATION.md) for all new or revised VFX. These are binding production rules, including the Divergent Fist floor, 3D-first hybrid coverage, native selective aura/fist bloom, pose tracking, resource validation, bounded rendering and independent accessibility controls. Reuse the shared engine and documented adapters, retain unverified replacements behind explicit gates, preserve existing technique-specific requirements, and continue from the VeilFX progress record. Source, build and manual acceptance are separate. Do not stop independent approved implementation merely because manual testing is pending.
+
+## Move-phase VFX and animation authoring
+Follow [VEILFX_AUTHORING_STANDARD.md](docs/overhaul/VEILFX_AUTHORING_STANDARD.md) as a binding extension of the engine rules. Each actual ability phase requires separately editable VFX layers and a player animation clip, reversible originals, tintable templates, bounded PNG/atlas imports and portable move bundles. Source, build and visual acceptance remain separate.
