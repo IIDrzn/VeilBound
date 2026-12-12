@@ -18,7 +18,7 @@ public final class VeilFxPlayerAnimation {
     public static NativeFrame nativeAt(VeilFxMoveProfiles.Phase phase,float age){
         var frame=nativeFrame;return frame!=null&&frame.phase()==phase&&Math.abs(frame.age()-age)<.001f?frame:null;
     }
-    public static void clearNative(){nativeFrame=null;}
+    public static void clearNative(){nativeFrame=null;VeilFxRigCapture.clear();}
     private static ModelPart part(PlayerModel model,Joint joint){
         return switch(joint){
             case HEAD->model.head;case BODY->model.body;

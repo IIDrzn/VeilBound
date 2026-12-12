@@ -115,6 +115,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
+        dev.maxmod.client.veilfx.VeilFxRigCapture.capture(stack,model,player);
         if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive()){
             boolean right=player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT;
             var main=right?model.rightArm:model.leftArm;

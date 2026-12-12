@@ -53,6 +53,10 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private List<AxisHandle> axisHandles=List.of();
     private record Gesture(Project start,int index,AxisHandle handle,double mouseX,double mouseY,Tool tool){}
     private Gesture gesture;
+    private record JointHandle(VeilFxPoseClip.Joint joint,Point point,Point tip){}
+    private record JointGesture(Project start,VeilFxPoseClip.Joint joint,VeilFxPoseClip.Axis axis,double value,AxisHandle handle,double x,double y){}
+    private List<JointHandle> jointHandles=List.of();
+    private JointGesture jointGesture;
     private double[] poseClipboard;
     private double dragFrom=Double.NaN,dragTo=Double.NaN,dragStartX;
     private int trackOffset;
@@ -109,7 +113,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         browser=Browser.PHASES;status="Editing "+target.label;drawSample();rebuildWidgets();
     }
     private void setTab(Tab t){cancelCapture();tab=t;if(t==Tab.PLAYER||t==Tab.LAYER)browser=Browser.LAYERS;rebuildWidgets();}
-    private void autoReference(){if(tab==Tab.PLAYER&&nativeCastPhase(phase)!=null&&!captureAttempted.contains(phase)){captureAttempted.add(phase);startCapture(true);automaticCapture=true;}}
+    private void autoReference(){if(tab==Tab.PLAYER&&nativeCastPhase(phase)!=null&&!captureAttempted.contains(phase)&&VeilFxPlayerAnimation.nativeAt(phase,age)!=null){captureAttempted.add(phase);startCapture(true);automaticCapture=true;}}
     private VeilFxPoseClip reference(){return nativeReferences.getOrDefault(phase,VeilFxPoseClip.EMPTY);}
     @Override public void removed(){clear();VeilFxStudioCamera.end();super.removed();}
     private void drawSample(){sample(phase,original?empty(phase):project,original?VeilFxMoveProfiles.Style.DEFAULT:legacy,age);}
@@ -582,14 +586,25 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         var world=Pose.at(v(hand?game.player.position():start));var entity=Pose.at(v(game.player.position()));
         var forward=end.subtract(start).normalize();var side=new Vec3(0,1,0).cross(forward).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);var up=forward.cross(side).normalize();
         var nativeBase=new Pose(v(start),v(side),v(up),v(forward));
+        var rig=VeilFxRigCapture.at(phase,age);
+        var evaluated=VeilFxEvaluator.evaluate(project.graph(),age);
+        var placed=new java.util.HashMap<String,VeilFxTransforms.Placed>();
+        for(var item:VeilFxTransforms.place(evaluated,a->a==Attachment.WORLD?world:a==Attachment.ENTITY?entity:rig==null?null:rig.attachments().get(a)))placed.put(item.evaluated().node().id(),item);
         var list=new ArrayList<Anchor>();
         for(int i=0;i<project.graph().nodes().size();i++){
             var n=project.graph().nodes().get(i);
-            // Root anchors only: child and model-bone positions require their actual render-space capture.
-            if(n.parent()!=null||n.renderer()==Renderer.TRANSFORM)continue;
-            Pose base=n.renderer().nativeImpact()?nativeBase:n.attachment()==Attachment.WORLD?world:n.attachment()==Attachment.ENTITY?entity:null;
-            if(base==null)continue;
-            Pose local=base.local(n.spatial(),1,1,1);Point point=projectPoint(local.origin());if(!inViewport(point))continue;
+            if(n.id().equals("root"))continue;
+            var item=placed.get(n.id());
+            Pose base,local;
+            if(n.renderer().nativeImpact()){base=nativeBase;local=base.local(n.spatial(),1,1,1);}
+            else if(item==null)continue;
+            else{
+                local=item.pose();
+                if(n.parent()!=null){var parent=placed.get(n.parent());if(parent==null)continue;var q=parent.pose();var ch=parent.evaluated().channels();base=new Pose(q.origin(),q.right().mul(ch.width()),q.up().mul(ch.height()),q.forward().mul(ch.depth()));}
+                else base=n.attachment()==Attachment.WORLD?world:n.attachment()==Attachment.ENTITY?entity:rig==null?null:rig.attachments().get(n.attachment());
+                if(base==null)continue;
+            }
+            Point point=projectPoint(local.origin());if(!inViewport(point))continue;
             // Co-located procedural layers get separate selectable badges, not invented geometry hit boxes.
             double x=point.x()+8,y=point.y()-8;
             for(int step=0;step<18;step++){boolean overlap=false;for(var other:list)if(other.label().distanceSquared(x,y)<100){overlap=true;break;}if(!overlap)break;y+=11;if(y>=trackTop()-10){y=88;x+=13;}}
@@ -599,8 +614,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         return List.copyOf(list);
     }
     private void drawViewportHandles(GuiGraphicsExtractor g){
-        anchors=collectAnchors();axisHandles=List.of();
-        if(tab==Tab.PLAYER||original)return;
+        anchors=collectAnchors();axisHandles=List.of();jointHandles=List.of();
+        if(tab==Tab.PLAYER){drawJointHandles(g);return;}if(original)return;
         for(var a:anchors){int x=(int)Math.round(a.label().x()),y=(int)Math.round(a.label().y());int color=a.index()==selected?0xffffd166:project.graph().nodes().get(a.index()).enabled()?0xff80d9f8:0xff6b8291;
             line(g,a.point(),a.label(),0x906ea8c0);g.fill(x-4,y-4,x+5,y+5,0xee182838);g.fill(x-3,y-3,x+4,y+4,color);
             g.text(font,Integer.toString(a.index()),x+5,y-3,color,false);
@@ -608,9 +623,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(viewportTool==Tool.PICK)return;
         var selectedAnchor=anchors.stream().filter(a->a.index()==selected).findFirst().orElse(null);if(selectedAnchor==null)return;
         var a=selectedAnchor;var origin=a.point();var axes=viewportTool==Tool.MOVE?List.of(a.parent().right(),a.parent().up(),a.parent().forward()):List.of(a.local().right(),a.local().up(),a.local().forward());
+        drawAxisHandles(g,origin,a.local().origin(),axes);
+    }
+    private void drawAxisHandles(GuiGraphicsExtractor g,Point origin,V anchor,List<V> axes){
         var handles=new ArrayList<AxisHandle>();int[] colors={0xffff6060,0xff62e58c,0xff67a8ff};
         for(int i=0;i<3;i++){
-            Point unit=projectPoint(a.local().origin().add(axes.get(i)));if(unit==null)continue;
+            Point unit=projectPoint(anchor.add(axes.get(i)));if(unit==null)continue;
             double dx=unit.x()-origin.x(),dy=unit.y()-origin.y(),length=Math.hypot(dx,dy);if(length<3)continue;
             double size=Math.clamp(length,14,28);Point endpoint=new Point(origin.x()+dx/length*size,origin.y()+dy/length*size);if(!inViewport(endpoint))continue;
             handles.add(new AxisHandle(i,origin,endpoint,dx,dy));line(g,origin,endpoint,colors[i]);
@@ -618,11 +636,55 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         }
         axisHandles=List.copyOf(handles);
     }
+    private void drawJointHandles(GuiGraphicsExtractor g){
+        var rig=VeilFxRigCapture.at(phase,age);if(rig==null)return;
+        var list=new ArrayList<JointHandle>();
+        for(var entry:rig.bones().entrySet()){
+            var b=entry.getValue();Point a=projectPoint(b.pose().origin()),tip=projectPoint(b.tip());
+            if(!inViewport(a)||tip==null)continue;
+            int color=entry.getKey()==joint?0xffffd166:0xff80d9f8;
+            line(g,a,tip,color);
+            int x=(int)Math.round(a.x()),y=(int)Math.round(a.y());g.fill(x-3,y-3,x+4,y+4,color);
+            if(inViewport(tip)){int tx=(int)Math.round(tip.x()),ty=(int)Math.round(tip.y());g.fill(tx-2,ty-2,tx+3,ty+3,color);}
+            list.add(new JointHandle(entry.getKey(),a,tip));
+        }
+        jointHandles=List.copyOf(list);
+        if(original||viewportTool==Tool.PICK||viewportTool==Tool.SCALE)return;
+        var bone=rig.bones().get(joint);if(bone==null)return;Point anchor=projectPoint(bone.pose().origin());if(!inViewport(anchor))return;
+        var axes=viewportTool==Tool.MOVE?rig.model():bone.pose();
+        drawAxisHandles(g,anchor,bone.pose().origin(),List.of(axes.right(),axes.up(),axes.forward()));
+    }
+    private double jointDistance(JointHandle handle,double x,double y){
+        double ax=handle.point().x(),ay=handle.point().y(),dx=handle.tip().x()-ax,dy=handle.tip().y()-ay;
+        double length=dx*dx+dy*dy,t=length<1?0:Math.clamp(((x-ax)*dx+(y-ay)*dy)/length,0,1);
+        return Math.pow(x-ax-dx*t,2)+Math.pow(y-ay-dy*t,2);
+    }
+    private boolean pickJoint(MouseButtonEvent e){
+        var handle=axisHandles.stream().filter(h->h.endpoint().distanceSquared(e.x(),e.y())<=64).min(Comparator.comparingDouble(h->h.endpoint().distanceSquared(e.x(),e.y()))).orElse(null);
+        if(handle!=null&&!original){
+            cancelCapture();playing=false;
+            var axis=VeilFxPoseClip.Axis.values()[handle.axis()+(viewportTool==Tool.MOVE?3:0)];
+            try{double value=project.animation().resolve(joint,axis,poseTime(),nativeValue(joint,axis));jointGesture=new JointGesture(project,joint,axis,value,handle,e.x(),e.y());}
+            catch(IllegalArgumentException ex){status=ex.getMessage();}
+            return true;
+        }
+        var picked=jointHandles.stream().filter(h->jointDistance(h,e.x(),e.y())<=49).min(Comparator.comparingDouble(h->jointDistance(h,e.x(),e.y()))).orElse(null);
+        if(picked==null)return false;
+        cancelCapture();joint=picked.joint();browser=Browser.LAYERS;translationMode=viewportTool==Tool.MOVE;rebuildWidgets();return true;
+    }
+    private void dragJoint(double x,double y){
+        var drag=jointGesture;if(drag==null)return;
+        double delta=VeilFxViewportMath.constrainedDelta(x-drag.x(),y-drag.y(),drag.handle().dx(),drag.handle().dy());
+        double bound=drag.axis().ordinal()<3?180:32,mult=drag.axis().ordinal()<3?45:16;
+        try{var clip=authorPoseAxis(drag.start().animation(),drag.joint(),drag.axis(),Math.clamp(drag.value()+delta*mult,-bound,bound));project=new Project(drag.start().graph(),clip,drag.start().originalVisible());drawSample();}
+        catch(IllegalArgumentException ex){status=ex.getMessage();}
+    }
     private void line(GuiGraphicsExtractor g,Point a,Point b,int color){
         double dx=b.x()-a.x(),dy=b.y()-a.y();int steps=Math.clamp((int)Math.ceil(Math.hypot(dx,dy)),1,128);
         for(int i=0;i<=steps;i++){int x=(int)Math.round(a.x()+dx*i/steps),y=(int)Math.round(a.y()+dy*i/steps);if(x>=mid&&x<mid+mw&&y>=87&&y<trackTop()-4)g.fill(x,y,x+1,y+1,color);}
     }
     private boolean pickViewport(MouseButtonEvent e){
+        if(tab==Tab.PLAYER)return pickJoint(e);
         var handle=axisHandles.stream().filter(h->h.endpoint().distanceSquared(e.x(),e.y())<=64).min(Comparator.comparingDouble(h->h.endpoint().distanceSquared(e.x(),e.y()))).orElse(null);
         if(handle!=null){cancelCapture();playing=false;gesture=new Gesture(project,selected,handle,e.x(),e.y(),viewportTool);return true;}
         var anchor=anchors.stream().filter(a->a.label().distanceSquared(e.x(),e.y())<=81).min(Comparator.comparingDouble(a->a.label().distanceSquared(e.x(),e.y()))).orElse(null);
@@ -639,7 +701,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             drawSample();
         }catch(IllegalArgumentException ex){status=ex.getMessage();}
     }
-    private void finishGesture(){if(gesture==null)return;var next=project;project=gesture.start();gesture=null;changed(next);}
+    private void finishGesture(){if(jointGesture!=null){var next=project;project=jointGesture.start();jointGesture=null;changed(next);return;}if(gesture==null)return;var next=project;project=gesture.start();gesture=null;changed(next);}
     private int trackTop(){return widePreview?height-63:height-124;}
     private int trackLabel(){return Math.min(62,mw/3);}
     private int trackX(){return mid+trackLabel();}
@@ -665,6 +727,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private double nearestReferenceKey(double time){return reference().keys().stream().filter(k->k.joint()==joint&&Math.abs(k.time()-time)*trackWidth()<=4).min(Comparator.comparingDouble(k->Math.abs(k.time()-time))).map(VeilFxPoseClip.Key::time).orElse(Double.NaN);}
     private double nearestGraphKey(double time){var n=node();return VeilFxGraphEdits.curve(n,channel).keys().stream().filter(k->Math.abs(n.window().start()+(n.window().end()-n.window().start())*k.time()-time)*trackWidth()<=4).min(Comparator.comparingDouble(k->Math.abs(n.window().start()+(n.window().end()-n.window().start())*k.time()-time))).map(Key::time).orElse(Double.NaN);}
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
+        if(jointGesture!=null){dragJoint(e.x(),e.y());return true;}
         if(gesture!=null){dragGizmo(e.x(),e.y());return true;}
         if(panDrag){VeilFxStudioCamera.pan(-dx,dy);return true;}
         if(orbitDrag){VeilFxStudioCamera.orbit((float)(dx*1.5));VeilFxStudioCamera.tilt((float)(dy*1.1));return true;}
@@ -672,7 +735,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         return super.mouseDragged(e,dx,dy);
     }
     @Override public boolean mouseReleased(MouseButtonEvent e){
-        if(gesture!=null){finishGesture();rebuildWidgets();return true;}
+        if(gesture!=null||jointGesture!=null){finishGesture();rebuildWidgets();return true;}
         if(panDrag){panDrag=false;return true;}
         if(orbitDrag){orbitDrag=false;return true;}
         if(trackDrag){trackDrag=false;
