@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:verdantis_grove",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 27,
+    "separation": 10,
+    "salt": 6899148,
+    "spread_type": "linear"
+  }
+}

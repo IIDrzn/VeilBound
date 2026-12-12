@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:pyron_forge",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 27,
+    "separation": 10,
+    "salt": 6892310,
+    "spread_type": "linear"
+  }
+}

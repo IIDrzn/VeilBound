@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:cryonis_vault",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 27,
+    "separation": 10,
+    "salt": 6895729,
+    "spread_type": "linear"
+  }
+}

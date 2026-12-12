@@ -542,3 +542,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 
 - SPACE-08: Craft Celestial Atlas (book, compass, spirit gem); confirm unvisited/landed status survives death and relog and that it never exposes SDB locations.
 - SPACE-09: Generate fresh chunks across each planet; verify three biomes, surface variation, formations, ore generation and Verdantis canopies without missing registry errors.
+
+- SPACE-10: In fresh chunks on each planet, locate its landmark using /locate structure maxmod:<id> (pyron_forge, cryonis_vault, verdantis_grove, mechanos_relay, aetherion_sanctuary); inspect alignment, doors, floors, chest loot, and biome restrictions. Confirm existing trial altars and observatories are unaffected.
