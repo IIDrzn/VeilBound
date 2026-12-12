@@ -196,6 +196,7 @@ public static void describe(
 
     if(AccessoryRolls.armor(stack)||AccessoryRolls.weapon(stack)){
         AccessoryRolls.appendTooltip(stack,event.getToolTip());
+        if(CelestialArmor.kind(stack)!=null)event.getToolTip().add(net.minecraft.network.chat.Component.translatable(stack.getItem().getDescriptionId()+".hint").withStyle(net.minecraft.ChatFormatting.GRAY));
         return;
     }
     if (!accepts(stack)) {

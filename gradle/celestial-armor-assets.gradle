@@ -16,9 +16,9 @@ tasks.register('generateCelestialArmorAssets'){
     doLast {
         def root=armorRoot.get().asFile
         def shade={int rgb,double factor ->
-            int r=(int)Math.clamp(Math.round(((rgb>>16)&255)*factor),0,255)
-            int g=(int)Math.clamp(Math.round(((rgb>>8)&255)*factor),0,255)
-            int b=(int)Math.clamp(Math.round((rgb&255)*factor),0,255)
+            int r=(int)Math.max(0L,Math.min(255L,Math.round(((rgb>>16)&255)*factor)))
+            int g=(int)Math.max(0L,Math.min(255L,Math.round(((rgb>>8)&255)*factor)))
+            int b=(int)Math.max(0L,Math.min(255L,Math.round((rgb&255)*factor)))
             (int)(0xff000000 | (r<<16) | (g<<8) | b)
         }
         def save={img,String path ->
@@ -29,10 +29,10 @@ tasks.register('generateCelestialArmorAssets'){
         def motif={int style,int x,int y,int w,int h ->
             switch(style){
                 case 0: return (x==1||x==w-2)&&(y==1||y==h-2)
-                case 1: return y==Math.abs(2*x-w+1)/2+2 || (y==h-2&&x>0&&x<w-1)
+                case 1: return y==(int)(Math.abs(2*x-w+1)/2)+2 || (y==h-2&&x>0&&x<w-1)
                 case 2: return (x+y)%5==0 || (x-y+w)%7==0
                 case 3: return x==Math.floorMod(y+2,w) || x==Math.floorMod(y+3,w)
-                case 4: return x==(int)Math.round((w-1)*(.5+.32*Math.sin(y*.82))) || (y%4==0&&x==w/2)
+                case 4: return x==(int)Math.round((w-1)*(0.5+0.32*Math.sin(y*0.82))) || (y%4==0&&x==w/2)
                 case 5: return (x==1&&y>1&&y<h-2)||(y==h/2&&x>0&&x<w-1)||(x==w-2&&y>h/2)
                 default: return x==w/2||y==h/2||(Math.abs(2*x-w+1)+Math.abs(2*y-h+1)==w)
             }
@@ -47,8 +47,8 @@ tasks.register('generateCelestialArmorAssets'){
                     boolean border=x==0||x==w-1||y==0||y==h-1
                     boolean line=motif(style,x,y,w,h)
                     int c=border?trim:line?accent:base
-                    double tone=(side==0?.92:side==1?1.04:side==2?.85:side==3?.73:side==4?1.18:.66)
-                    if(!border&&!line)tone*=1.0+(((x*17+y*31+style*13)%7)-3)*.025
+                    double tone=(side==0?0.92:side==1?1.04:side==2?0.85:side==3?0.73:side==4?1.18:0.66)
+                    if(!border&&!line)tone*=1.0+(((x*17+y*31+style*13)%7)-3)*0.025
                     img.setRGB(ox+x,oy+y,shade(c,tone))
                 }
             }
@@ -83,7 +83,7 @@ tasks.register('generateCelestialArmorAssets'){
                 for(int y=0;y<16;y++)for(int x=0;x<16;x++)if(mask(x,y)){
                     boolean border=!mask(x-1,y)||!mask(x+1,y)||!mask(x,y-1)||!mask(x,y+1)
                     int c=border?trim:motif(style,x-2,y-2,12,12)?accent:base
-                    double factor=border?.84:1.14-.022*x-.008*y
+                    double factor=border?0.84:1.14-0.022*x-0.008*y
                     img.setRGB(x,y,shade(c,factor))
                 }
                 save(img,'item/'+id+'_'+part)

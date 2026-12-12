@@ -20,7 +20,7 @@ Added player-local gravity modifiers (+15% Pyron, -20% Cryonis, -5% Verdantis, +
 ## Verification and next implementation action
 - 23c3afa: compileJava succeeded; existing VeilFX test dependency failure corrected in 76940d8.
 - 76940d8, 05d864e, b9c4b4d: GitHub compile and VeilFX test workflows passed.
-- 1fc1bab: environmental/accessory source committed; workflow pending at checkpoint.
+- 1fc1bab: environmental/accessory compile and VeilFX workflow passed.
 - Cumulative manual acceptance: SPACE-01 through SPACE-11 in PLAYTEST_CHECKLIST.md; no in-game acceptance recorded and no release JAR produced.
 - KI_FLIGHT catalog evidence updated in BALANCE_REGISTRY.csv; workbook export/sync remains outstanding (no tracked XLSX found in repository). No tier, cooldown or numerical scale changes.
 - Next: seven armor sets and their recipes, then unique planet entities (four per planet and one boss each), encounter/merchant/civilization and contracts, orbital stations/satellites/ruins, broader survival/atmosphere integration, rendering polish and full runtime regression. Exact tuning remains provisional. Space remains first in queue; weather is not started.
@@ -30,3 +30,6 @@ Fixed central Sun at (0,128,0), radius 180; arrival relocated to (0,128,350) out
 
 ## Seven celestial armor sets
 All seven approved names and 28 native equipment pieces registered, with distinct equipment textures and inventory icons generated at build time from original pixel-art rules, native armor/repair/enchantment tags, recipes using planetary resources, full-set environmental bonuses and no worn rarity tint. Set bonuses share the existing environmental modifier IDs with accessories (no additive duplication). Numerical defense/durability and full-set effects are provisional tuning. Runtime appearance and equipment acceptance pending.
+
+- c0d11aa: Sun/direct-flight compile and VeilFX workflow passed.
+- 72440ae: Gradle failed during armor asset script parsing (leading decimal syntax). Corrected syntax and added full-set tooltips in follow-up; check latest workflow before claiming build acceptance.
