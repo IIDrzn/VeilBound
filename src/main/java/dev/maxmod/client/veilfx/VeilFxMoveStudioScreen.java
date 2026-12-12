@@ -26,6 +26,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
     private Style draft=Style.DEFAULT;
     private String query="",status="Select a move and phase to edit its actual VFX.";
     private boolean editableOnly=false,playing=true,original;
+    private int inspectorTab;
     private final java.util.EnumMap<Phase,Style> drafts=new java.util.EnumMap<>(Phase.class);
     private int page,x,y,left,right,bodyH,listCount,inspectorX;
     private float age=0;
@@ -65,7 +66,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
     }
     @Override protected void init(){
         rows.clear();timeline=null;x=6;y=6;bodyH=height-12;
-        if(width<340||height<218){button("Enlarge window or reduce GUI scale",x,y,width-12,20,this::onClose);return;}
+        if(width<340||height<244){button("Enlarge window or reduce GUI scale",x,y,width-12,20,this::onClose);return;}
         left=Math.clamp(width/4,118,166);right=Math.clamp(width/3,150,188);inspectorX=width-x-right;
         button("Advanced graphs",x+4,y+19,left-8,18,()->VeilFxStudioScreen.open());
         var search=new EditBox(font,x+4,y+44,left-8,18,Component.literal("Search techniques"));
@@ -88,29 +89,72 @@ public final class VeilFxMoveStudioScreen extends Screen {
         if(phase==null)return;
         var phases=phases(selected);
         int base=y+53;
-        for(int i=0;i<phases.size();i++){
-            Phase target=phases.get(i);
-            var b=button((target==phase?"● ":"")+target.label,inspectorX+4,base+i*17,right-8,16,()->selectPhase(target));
-            b.setTooltip(Tooltip.create(Component.literal("Edit "+target.label+" independently")));
+        boolean detailed=phase==Phase.FIST_DELAYED||phase==Phase.FIST_CRIMSON;
+        boolean compact=height<280;
+        int controls;
+        if(compact){
+            button("<",inspectorX+4,base,20,17,()->selectPhase(phases.get(Math.floorMod(phases.indexOf(phase)-1,phases.size()))));
+            button(phase.label,inspectorX+26,base,right-52,17,()->selectPhase(phases.get((phases.indexOf(phase)+1)%phases.size())));
+            button(">",inspectorX+right-24,base,20,17,()->selectPhase(phases.get((phases.indexOf(phase)+1)%phases.size())));
+            controls=base+22;
+        }else{
+            int cols=phases.size()>3?2:1,cell=(right-8-(cols-1)*2)/cols;
+            for(int i=0;i<phases.size();i++){
+                Phase target=phases.get(i);
+                String name=switch(target){
+                    case FIST_COATING->"Coating";case FIST_INITIAL->"First hit";case FIST_PENDING->"Pending";
+                    case FIST_DELAYED->"Second hit";case FIST_CRIMSON->"Crimson";default->target.label;
+                };
+                var b=button((target==phase?"● ":"")+name,inspectorX+4+(i%cols)*(cell+2),base+(i/cols)*17,cell,16,()->selectPhase(target));
+                b.setTooltip(Tooltip.create(Component.literal(target.label)));
+            }
+            controls=base+((phases.size()+cols-1)/cols)*17+4;
         }
-        int controls=base+phases.size()*17+5;
-        // Compact inspectors keep all three sliders reachable; only the phase list changes height.
-        if(controls+104>height-4){
-            controls=y+105;
-            // Small window: phase selection uses one named cycling control instead.
-            // Remove just the redundant phase buttons through visibility.
-            for(var widget:children())if(widget instanceof Button b&&b.getX()==inspectorX+4&&b.getY()>=base&&b.getY()<base+phases.size()*17)b.visible=false;
-            button(phase.label+"  >",inspectorX+4,base,right-8,18,()->selectPhase(phases.get((phases.indexOf(phase)+1)%phases.size())));
+        if(detailed){
+            int w=(right-14)/4;
+            String[] labels={"Size","Layers","Shape","Color"};
+            for(int i=0;i<4;i++){int tab=i;button((inspectorTab==i?"●":"")+labels[i],inspectorX+4+i*(w+2),controls,w,17,()->{inspectorTab=tab;rebuildWidgets();});}
+            controls+=21;
         }
-        slider("Width",controls,.5,2,draft.width(),0);
-        slider("Height",controls+21,.5,2,draft.height(),1);
-        slider("Opacity",controls+42,0,1,draft.opacity(),2);
-        button("Save / Apply",inspectorX+4,controls+65,right-8,18,()->{
+        int n=0;
+        if(!detailed||inspectorTab==0){
+            slider("Width",controls,.5,2,draft.width(),0);
+            slider("Height",controls+19,.5,2,draft.height(),1);
+            slider("Opacity",controls+38,0,1,draft.opacity(),2);
+            n=3;
+        }else if(inspectorTab==1){
+            impactSlider("Core flash",controls,0,2,draft.impact().core(),0,false);
+            impactSlider("Energy streaks",controls+19,0,2,draft.impact().rays(),1,false);
+            impactSlider("Broken ring",controls+38,0,2,draft.impact().ring(),2,false);
+            impactSlider("Add shockwave",controls+57,0,1,draft.impact().shockwave(),7,false);
+            n=4;
+        }else if(inspectorTab==2){
+            impactSlider("Burst radius",controls,.5,2,draft.impact().reach(),3,false);
+            impactSlider("Streak thickness",controls+19,.25,2,draft.impact().thickness(),4,false);
+            impactSlider("Streak count",controls+38,3,32,draft.impact().count(),5,true);
+            impactSlider("Expansion curve",controls+57,.5,5,draft.impact().expansion(),6,true);
+            n=4;
+        }else{
+            var field=new EditBox(font,inspectorX+4,controls,right-8,18,Component.literal("Energy RGB hex"));
+            field.setMaxLength(7);field.setHint(Component.literal("#RRGGBB"));
+            field.setValue(draft.impact().color()<0?"":String.format(Locale.ROOT,"#%06X",draft.impact().color()));
+            field.setResponder(raw->{
+                String hex=raw.startsWith("#")?raw.substring(1):raw;
+                if(hex.matches("[0-9a-fA-F]{6}")){draft=draft.withImpact(draft.impact().palette(Integer.parseInt(hex,16)));changed();}
+            });
+            addRenderableWidget(field);
+            button("Blue",inspectorX+4,controls+21,(right-12)/2,17,()->{draft=draft.withImpact(draft.impact().palette(0x6ca9f2));changed();rebuildWidgets();});
+            button("Crimson",inspectorX+8+(right-12)/2,controls+21,(right-12)/2,17,()->{draft=draft.withImpact(draft.impact().palette(0xcf2047));changed();rebuildWidgets();});
+            button("Default palette",inspectorX+4,controls+42,right-8,17,()->{draft=draft.withImpact(draft.impact().palette(-1));changed();rebuildWidgets();});
+            n=3;
+        }
+        int saveY=controls+n*19+4;
+        button("Save / Apply",inspectorX+4,saveY,right-8,18,()->{
             if(save(phase,draft)){drafts.remove(phase);status="Saved — applies to this phase in local gameplay.";}
             else status="Save failed. Changes are still in the editor.";
         });
-        button("Reset",inspectorX+4,controls+86,(right-12)/2,17,()->{draft=Style.DEFAULT;drafts.put(phase,draft);original=false;status="Defaults restored in draft. Save to apply.";rebuildWidgets();});
-        button(original?"Edited":"Original",inspectorX+8+(right-12)/2,controls+86,(right-12)/2,17,()->{original=!original;rebuildWidgets();});
+        button("Reset phase",inspectorX+4,saveY+21,(right-12)/2,17,()->{draft=Style.DEFAULT;drafts.put(phase,draft);original=false;status="Defaults restored in draft. Save to apply.";rebuildWidgets();});
+        button(original?"Show edited":"Show original",inspectorX+8+(right-12)/2,saveY+21,(right-12)/2,17,()->{original=!original;rebuildWidgets();});
         int midX=x+left+4,midW=inspectorX-midX-4;
         if(midW>=70){
             int orbitW=(midW-8)/5;
@@ -148,7 +192,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         else selectPhase(list.getFirst());
     }
     private void selectPhase(Phase value){
-        phase=value;selected=value.spell;draft=drafts.getOrDefault(value,saved(value));original=false;age=0;playing=true;
+        phase=value;selected=value.spell;inspectorTab=(value==Phase.FIST_DELAYED||value==Phase.FIST_CRIMSON)?1:0;draft=drafts.getOrDefault(value,saved(value));original=false;age=0;playing=true;
         status="Edit sliders; Save / Apply persists this phase.";rebuildWidgets();
     }
     private void slider(String label,int yy,double min,double max,double initial,int channel){
@@ -156,11 +200,26 @@ public final class VeilFxMoveStudioScreen extends Screen {
             @Override protected void updateMessage(){setMessage(Component.literal(label+"  "+Math.round((min+value*(max-min))*100)+"%"));}
             @Override protected void applyValue(){
                 double v=min+value*(max-min);
-                draft=new Style(channel==0?v:draft.width(),channel==1?v:draft.height(),channel==2?v:draft.opacity());
-                drafts.put(phase,draft);original=false;status="Unsaved changes";sample(phase,draft,age);
+                draft=new Style(channel==0?v:draft.width(),channel==1?v:draft.height(),channel==2?v:draft.opacity(),draft.impact());
+                changed();
             }
         };
         addRenderableWidget(slider);
+    }
+    private void changed(){
+        drafts.put(phase,draft);original=false;status="Unsaved changes";sample(phase,draft,age);
+    }
+    private void impactSlider(String label,int yy,double min,double max,double initial,int channel,boolean numeric){
+        addRenderableWidget(new AbstractSliderButton(inspectorX+4,yy,right-8,17,
+                Component.literal(impactLabel(label,initial,channel,numeric)),(initial-min)/(max-min)){
+            @Override protected void updateMessage(){setMessage(Component.literal(impactLabel(label,min+value*(max-min),channel,numeric)));}
+            @Override protected void applyValue(){
+                draft=draft.withImpact(draft.impact().channel(channel,min+value*(max-min)));changed();
+            }
+        });
+    }
+    private static String impactLabel(String label,double value,int channel,boolean numeric){
+        return label+"  "+(channel==5?Integer.toString((int)Math.round(value)):numeric?String.format(Locale.ROOT,"%.1f",value):Math.round(value*100)+"%");
     }
     private final class Timeline extends AbstractSliderButton {
         Timeline(int x,int y,int w){super(x,y,w,18,Component.empty(),0);}
