@@ -19,7 +19,10 @@ void main() {
     else if (Anatomy < 2.5) { pattern = .65 + .35*cos(4.*a + 12.*r); desat = .18; }
     else if (Anatomy < 3.5) { pattern = .5 + .5*cos(7.*a + 20.*r); rim *= .75 + .25*sin(a); desat = .28; }
     else if (Anatomy < 4.5) { pattern = .5 + .5*cos(12.*a + 30.*r); desat = .33; }
-    else { pattern = .5 + .5*cos(16.*a + 36.*r); tint=vec3(.26,.008,.055); desat=.38; }
+    else if (Anatomy < 5.5) { pattern = .5 + .5*cos(16.*a + 36.*r); tint=vec3(.26,.008,.055); desat=.38; }
+    else if (Anatomy < 6.5) { pattern=.75+.25*cos(6.*a); tint=vec3(.13,.016,.035); desat=.40; }
+    else if (Anatomy < 7.5) { pattern=.7+.3*cos(8.*a+10.*r); tint=vec3(.18,.014,.045); desat=.15; }
+    else { pattern=.8+.2*cos(5.*a+8.*r); tint=vec3(.16,.024,.055); desat=.08; }
     float edge = rim*s;
     vec3 result = mix(scene,vec3(gray),s*desat*(.2+.8*rim));
     result *= 1.-edge*.23;

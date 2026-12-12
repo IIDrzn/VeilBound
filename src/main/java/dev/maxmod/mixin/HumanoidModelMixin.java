@@ -133,14 +133,14 @@ abstract class HumanoidModelMixin {
             if (anatomy != 0 && (summon > 0 || retract > 0) && !player.isPassenger()) {
                 float blend = Math.max(summon, retract);
                 float strain = MagicClient.kaguneDrain(avatar.id, avatar.partialTick);
-                float lean = switch (anatomy) { case 1 -> .12f; case 2 -> .22f; case 3 -> .52f; case 4 -> .41f; default -> .36f; };
+                float lean = switch (anatomy) { case 1 -> .12f; case 2 -> .22f; case 3 -> .52f; case 4 -> .41f; case 6 -> .04f; case 7 -> .12f; case 8 -> .03f; default -> .36f; };
                 body.xRot = Mth.lerp(blend, body.xRot, (retract > 0 ? .16f : lean + .12f * strain));
                 head.xRot = Mth.lerp(blend, head.xRot, -.12f + .24f * strain);
                 rightArm.xRot = Mth.lerp(blend, rightArm.xRot, anatomy == 3 ? -1.18f : anatomy == 1 ? -.22f : -.63f);
                 leftArm.xRot = Mth.lerp(blend, leftArm.xRot, anatomy == 3 ? -.31f : anatomy == 1 ? -.22f : -.63f);
-                rightArm.zRot = Mth.lerp(blend, rightArm.zRot, .18f + anatomy * .07f);
-                leftArm.zRot = Mth.lerp(blend, leftArm.zRot, -.18f - anatomy * .07f);
-                if (player.onGround() && anatomy >= 3 && retract == 0) {
+                rightArm.zRot = Mth.lerp(blend, rightArm.zRot, .18f + Math.min(5, anatomy) * .07f);
+                leftArm.zRot = Mth.lerp(blend, leftArm.zRot, -.18f - Math.min(5, anatomy) * .07f);
+                if (player.onGround() && anatomy >= 3 && anatomy <= 5 && retract == 0) {
                     rightLeg.xRot = Mth.lerp(blend, rightLeg.xRot, .78f);
                     leftLeg.xRot = Mth.lerp(blend, leftLeg.xRot, -.56f);
                 }

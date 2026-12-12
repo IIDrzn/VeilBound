@@ -83,7 +83,7 @@ final class BloodMagic {
         }
 
         int limbCount() {
-            return switch (anatomy) { case 1 -> 2; case 3 -> 1; case 4 -> 2; case 5 -> 6; default -> 4; };
+            return KaguneAnatomy.limbs(anatomy);
 
         }
     }
@@ -128,13 +128,13 @@ final class BloodMagic {
         if (spell == Spell.CENTIPEDE) {
             int max = mastery >= 2 ? 4 : 3;
             int choice = ExtrasData.get(player).getIntOr(CENTIPEDE_CHOICE, 0);
-            return alternate ? 5 : choice >= 3 && choice <= max ? choice : max;
+            return alternate ? 5 : choice >= 3 && (choice <= max || choice >= 6 && advancedUnlocked(player, choice, mastery)) ? choice : max;
         }
         return 0;
     }
 
     static boolean selectAnatomy(ServerPlayer player, int stage) {
-        if (stage < 0 || stage > 4 || active(player)) return false;
+        if (stage < 0 || stage > 8 || stage == 5 || active(player)) return false;
         var data = ExtrasData.get(player);
         if (stage == 0) {
             data.remove(TENDRIL_CHOICE);
@@ -145,16 +145,37 @@ final class BloodMagic {
         if (!Spellbook.knows(player, spell)) return false;
         int mastery = spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell));
         int required = switch (stage) { case 2, 4 -> 2; default -> 1; };
-        if (mastery < required) return false;
+        if (mastery < required || stage >= 6 && !advancedUnlocked(player, stage, mastery)) return false;
         data.putInt(stage <= 2 ? TENDRIL_CHOICE : CENTIPEDE_CHOICE, stage);
         return true;
     }
 
-    static String anatomyName(int stage) {
-        return switch (stage) {
-            case 1 -> "Rinkaku"; case 2 -> "Awakened Rinkaku"; case 3 -> "Partial Centipede";
-            case 4 -> "Centipede"; case 5 -> "Complete Centipede"; default -> "Automatic";
-        };
+    static String anatomyName(int stage) { return KaguneAnatomy.name(stage); }
+
+    private static final String CONTROL = "kagune_advanced_control";
+    private static final String CONTROL_TIME = "kagune_control_last";
+    private static boolean advancedUnlocked(ServerPlayer player, int stage, int mastery) {
+        if (mastery < 5) return false;
+        int control = ExtrasData.get(player).getIntOr(CONTROL, 0);
+        return stage == 6 || stage == 7 && control >= 15 || stage == 8 && control >= 40;
+    }
+    static int advancedControl(ServerPlayer player) {
+        return Math.clamp(ExtrasData.get(player).getIntOr(CONTROL, 0), 0, 40);
+    }
+    private static void practiceControl(ServerPlayer player, Form form) {
+        if (form.anatomy < 6 || player.isCreative() || player.isSpectator()
+                || TrainingDummy.practicing(player) || DimensionalGates.simulated(player)) return;
+        var data = ExtrasData.get(player);
+        int old = advancedControl(player);
+        if (old >= 40 || old >= 15 && form.anatomy == 6) return;
+        long now = drainClock(player);
+        if (now - data.getLongOr(CONTROL_TIME, now - 400) < 400) return;
+        int next = old + 1;
+        data.putInt(CONTROL, next);
+        data.putLong(CONTROL_TIME, now);
+        if (next == 15 || next == 40)
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Kagune mastery: "
+                    + KaguneAnatomy.name(next == 15 ? 7 : 8) + " unlocked."), true);
     }
 
     private static final String DRAIN = "kagune_mental_drain";
@@ -181,7 +202,7 @@ final class BloodMagic {
         Form form = new Form(player, spell, combined || alternate && spell == Spell.BLOOD_TENDRILS);
         FORMS.put(player, form);
         if (spell == Spell.CENTIPEDE) AccessoryEffects.transformed(player, spell);
-        sound(player, SoundEvents.WARDEN_HEARTBEAT, 1, switch (form.anatomy) { case 1 -> .95f; case 2 -> .82f; case 3 -> .70f; case 4 -> .58f; case 5 -> .48f; default -> .65f; });
+        sound(player, SoundEvents.WARDEN_HEARTBEAT, 1, switch (form.anatomy) { case 1 -> .95f; case 2 -> .82f; case 3 -> .70f; case 4 -> .58f; case 5 -> .48f; case 6 -> .88f; case 7 -> .74f; case 8 -> .62f; default -> .65f; });
         dust(form.level, player.getBoundingBox().getCenter(), form.water() ? 0x68d9ff : BRIGHT_RED, 1.4f, 32, 0.52);
         boolean evolved = spell == Spell.CENTIPEDE;
         if (form.water()) {
@@ -199,7 +220,8 @@ final class BloodMagic {
             MagicCasting.formEnded(player, ended.spell);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
                     new MagicNetwork.Tendrils(player.getId(), 0, false, MagicNetwork.TendrilMotion.NONE, -1, 0,
-                            ended.spell == Spell.CENTIPEDE, ended.alternate, false, false, ended.water()));
+                            ended.spell == Spell.CENTIPEDE, ended.alternate, false, false, ended.water(),
+                            ended.anatomy, ended.mentalDrain, (int)(ended.level.getGameTime() - ended.formedAt)));
             if (!ended.water()) MagicCasting.playPose(player, ended.spell, MagicNetwork.CastPhase.CANCEL);
         }
     }
@@ -265,8 +287,8 @@ final class BloodMagic {
         if (!form.water() && now - form.drainUpdated >= 20) {
             form.drainUpdated = now;
             int mastery = form.spell.disciplineMasteryRank(Spellbook.masteryCredits(player, form.spell));
-            int rate = switch (form.anatomy) { case 1 -> 1; case 2 -> 2; case 3 -> 5; case 4 -> 4; case 5 -> 6; default -> 0; };
-            form.mentalDrain = Math.min(100, form.mentalDrain + Math.max(1, rate - (mastery - 1)));
+            int rate = KaguneAnatomy.drainRate(form.anatomy, mastery);
+            form.mentalDrain = Math.clamp(form.mentalDrain + rate, 0, 100);
             saveDrain(player, form);
             if (form.mentalDrain >= 100) { end(player); return; }
             publish(player, form, MagicNetwork.TendrilMotion.NONE);
@@ -391,7 +413,7 @@ final class BloodMagic {
 
     private static boolean reserveStrike(Form form) {
         if (form == null || form.guarding || form.level.getGameTime() < Math.max(form.nextStrike, form.readyAt)) return false;
-        form.nextStrike = form.level.getGameTime() + (form.spell == Spell.CENTIPEDE ? (form.alternate ? 9 : 18) : form.waterProfile == PrimordialTide.Profile.VAPOR ? 4 : 7);
+        form.nextStrike = form.level.getGameTime() + (form.spell == Spell.CENTIPEDE ? (form.anatomy >= 6 ? KaguneAnatomy.recovery(form.anatomy) : form.alternate ? 9 : 18) : form.waterProfile == PrimordialTide.Profile.VAPOR ? 4 : 7);
         return true;
     }
 
@@ -439,10 +461,11 @@ final class BloodMagic {
                     || across > (slam ? 1.35 : Math.min(3, .7 + along * .72))
                     || AdvancedMagic.traceAttack(player, origin, center).distanceToSqr(center) > .1
                     || ExpansionMagic.shielded(form.level, player, origin, target)) continue;
-            if (target.hurtServer(form.level, damage, Spell.CENTIPEDE.damage(player, (slam ? 14 : 10) * charge, target))) {
+            if (target.hurtServer(form.level, damage, Spell.CENTIPEDE.damage(player, (slam ? 14 : 10) * charge * KaguneAnatomy.power(form.anatomy), target))) {
                 AccessoryEffects.bloodKill(player, Spell.CENTIPEDE, target);
                 if (!practiced && target instanceof net.minecraft.world.entity.monster.Enemy) {
                     Spellbook.practice(player, Spell.CENTIPEDE);
+                    practiceControl(player, form);
                     practiced = true;
                 }
                 target.push(forward.x * .40, slam ? .24 : .12, forward.z * .40);

@@ -190,8 +190,8 @@ public final class MagicClient {
     record TendrilPose(long until, boolean guarding, long guardChanged, MagicNetwork.TendrilMotion motion,
                       long motionAt, int limb, float reach, boolean evolved, long formedAt, boolean alternate, boolean striding, boolean climbing, boolean water,
                       int anatomy, int mentalDrain, float previousDrain, long drainAt) {
-        int centipedeCount() { return anatomy == 3 ? 1 : evolved ? 2 : 0; }
-        int limbCount() { return switch (anatomy) { case 1 -> 2; case 3 -> 1; case 4 -> 2; case 5 -> 6; default -> 4; }; }
+        int centipedeCount() { return dev.maxmod.KaguneAnatomy.centipedes(anatomy); }
+        int limbCount() { return dev.maxmod.KaguneAnatomy.limbs(anatomy); }
         float drain(long now, float partial) { return Mth.lerp(Mth.clamp((now - drainAt + partial) / 20f, 0, 1), previousDrain, mentalDrain) / 100f; }
         float guardBlend(long now, float partialTick) {
             float f = Mth.clamp((now - guardChanged + partialTick) / 4, 0, 1);
@@ -1783,13 +1783,13 @@ public final class MagicClient {
     public static float centipedeKneel(int entity, float gameTimeOffset) {
         TendrilPose form = tendrils(entity);
         var game = Minecraft.getInstance();
-        if (form == null || !form.evolved || game.level == null) return 0;
+        if (form == null || !form.evolved || form.anatomy() >= 6 || game.level == null) return 0;
         return kneel(game.level.getGameTime() - form.formedAt + gameTimeOffset);
     }
 
     private static float centipedeKneel(int entity, long now) {
         TendrilPose form = tendrils(entity);
-        return form == null || !form.evolved ? 0 : kneel(now - form.formedAt);
+        return form == null || !form.evolved || form.anatomy() >= 6 ? 0 : kneel(now - form.formedAt);
     }
 
     private static float kneel(float age) {
@@ -1829,7 +1829,7 @@ public final class MagicClient {
         TendrilPose form = tendrils(entity);
         if (form == null || form.water()) return 0;
         float severity = form.drain(now, partial);
-        return Mth.clamp((severity - .12f) / .88f, 0, 1) * (form.evolved() ? 1f : .65f)
+        return Mth.clamp((severity - .12f) / .88f, 0, 1) * dev.maxmod.KaguneAnatomy.vision(form.anatomy())
                 * dev.maxmod.BloodVitality.overlayIntensity();
     }
 
@@ -2003,10 +2003,7 @@ public final class MagicClient {
         if (kagune != null && !kagune.water()) {
             int sanity = Math.clamp(100 - Math.round(kagune.drain(game.level.getGameTime(), 0) * 100), 0, 100);
             int x = 8, y = graphics.guiHeight() / 2 + 42, w = 86;
-            String name = switch (kagune.anatomy()) {
-                case 1 -> "Rinkaku"; case 2 -> "Awakened"; case 3 -> "Partial Centipede";
-                case 4 -> "Centipede"; case 5 -> "Complete Centipede"; default -> "Kagune";
-            };
+            String name = dev.maxmod.KaguneAnatomy.name(kagune.anatomy());
             graphics.text(game.font, name, x, y, 0xffe8cbd3, false);
             graphics.text(game.font, "Sanity " + sanity + "%", x, y + 11, 0xffe5a0b0, false);
             graphics.fill(x, y + 22, x + w, y + 25, 0xb52b1920);

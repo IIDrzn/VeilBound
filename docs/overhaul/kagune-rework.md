@@ -19,3 +19,9 @@ This specification supersedes the appendage-count and M5 visual-exemption portio
 - Five stage-specific screen grading profiles, fixed peripheral patterns without flicker; existing accessibility scale applies to both grading and summon vignette.
 - Stage-specific player summon/retraction pose blending, per-appendage growth widths, partial mask coverage driven by drain, summon sound pitch variations and active sanity HUD. Existing textures reused; new full Kakuja anatomy and editable animation timelines remain pending.
 - Later Kaneki forms remain pending, as do VeilFX integration and runtime verification.
+
+## Third source pass
+- Shared stable anatomy table; Black Reaper (4), One-Eyed King (6), Post-Dragon (8) unlock as optional normal Centipede cast selections. M5 unlocks Black Reaper; 15 qualifying advanced-control credits unlock King; 40 unlock Post-Dragon. Credits from successful hostile-mob Centipede strikes in advanced forms, once per 400 ticks, excluding creative/spectator/simulated/training dummy contexts. Black Reaper cannot train past 15. No new spell ordinals; M4 alternate remains Complete Centipede.
+- Commands /veil kagune black_reaper|one_eyed_king|post_dragon|progress; choices persist and are checked at cast. Advanced-control thresholds and recovery/power/drain profiles provisional; later forms do not get a raw damage increase over Complete Centipede. King holds drain, Post-Dragon recovers it during the form.
+- Advanced appendages have distinct procedural fan profiles and movement responses, with stage-specific screen grading and upright summon poses. Correct ordinary upper/lower limb selection, first-person advanced guard coverage, and old centipede mask exclusion from advanced stages. No new textures, genuinely adaptive topology, unique combat animation assets or Matrix/VeilFX stage selection yet.
+- Earlier compile passed; this pass requires compilation and runtime review.
