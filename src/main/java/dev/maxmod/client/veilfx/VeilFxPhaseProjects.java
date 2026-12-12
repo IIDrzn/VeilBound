@@ -74,6 +74,7 @@ public final class VeilFxPhaseProjects {
             ||(dev.maxmod.client.MagicClient.divergentArms(game.player.getId())&&load(Phase.FIST_COATING).graph.nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD));
     }
     public static Project load(Phase p){
+        var applied=VeilFxWorkspaceStore.entry(p);if(applied!=null)return applied.project();
         if(LOADED.add(p)){
             try{
                 Path file=projectFile(p);
@@ -86,8 +87,7 @@ public final class VeilFxPhaseProjects {
     }
     public static boolean save(Phase p,Project project){
         if(!VeilFxClient.studioAllowed())return false;
-        try{validate(p,project);write(projectFile(p),encode(p,project));SAVED.put(p,project);LOADED.add(p);return true;}
-        catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("VeilFX phase save failed",ex);return false;}
+        return VeilFxWorkspaceStore.save(Map.of(p,new VeilFxWorkspaceStore.Entry(project,VeilFxMoveProfiles.saved(p))));
     }
     static void write(Path file,String value)throws IOException{
         Files.createDirectories(file.getParent());Path temp=Files.createTempFile(file.getParent(),"veilfx-",".tmp");

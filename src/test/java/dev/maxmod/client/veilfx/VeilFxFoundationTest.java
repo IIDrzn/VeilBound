@@ -36,6 +36,10 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var storeEntries=java.util.Map.of(Phase.FIST_DELAYED,new VeilFxWorkspaceStore.Entry(VeilFxPhaseProjects.empty(Phase.FIST_DELAYED),new VeilFxMoveProfiles.Style(1.4,1,.5)),
+            Phase.SPECIAL_CHARGE,new VeilFxWorkspaceStore.Entry(VeilFxPhaseProjects.empty(Phase.SPECIAL_CHARGE),VeilFxMoveProfiles.Style.DEFAULT));
+        check(VeilFxWorkspaceStore.decode(VeilFxWorkspaceStore.encode(storeEntries)).equals(storeEntries),"atomic workspace graph and style roundtrip");
+        invalid(()->VeilFxWorkspaceStore.decode("{\"schema\":99,\"phases\":{}}"));
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
             check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==phase,"distinct native pass mapping "+phase);
             var p=VeilFxPhaseProjects.empty(phase);

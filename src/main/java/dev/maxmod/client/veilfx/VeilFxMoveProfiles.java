@@ -136,24 +136,10 @@ public final class VeilFxMoveProfiles {
             saved=java.util.Map.copyOf(next);
         }catch(IOException|RuntimeException ex){LogUtils.getLogger().warn("VeilFX visual profiles could not load",ex);}
     }
-    public static Style saved(Phase phase){load();return saved.getOrDefault(phase,Style.DEFAULT);}
+    public static Style saved(Phase phase){var applied=VeilFxWorkspaceStore.entry(phase);if(applied!=null)return applied.style();load();return saved.getOrDefault(phase,Style.DEFAULT);}
     public static boolean save(Phase phase,Style style){
         if(!VeilFxClient.studioAllowed())return false;
-        load();var next=new EnumMap<Phase,Style>(Phase.class);next.putAll(saved);
-        if(style.equals(Style.DEFAULT))next.remove(phase);else next.put(phase,style);
-        Path temp=null;
-        try{
-            var file=file();Files.createDirectories(file.getParent());
-            var props=new Properties();next.forEach((key,value)->{
-                var i=value.impact();
-                props.setProperty(key.name(),value.width+","+value.height+","+value.opacity+","+i.core+","+i.rays+","+i.ring+","+i.reach+","+i.thickness+","+i.count+","+i.expansion+","+i.color+","+i.shockwave);
-            });
-            temp=Files.createTempFile(file.getParent(),"veilfx-moves-",".tmp");
-            try(var writer=Files.newBufferedWriter(temp)){props.store(writer,"VeilFX local visual profiles — no gameplay settings");}
-            Files.move(temp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-            saved=java.util.Map.copyOf(next);return true;
-        }catch(IOException|RuntimeException ex){LogUtils.getLogger().warn("VeilFX visual profile save failed",ex);return false;}
-        finally{if(temp!=null)try{Files.deleteIfExists(temp);}catch(IOException ignored){}}
+        return VeilFxWorkspaceStore.save(java.util.Map.of(phase,new VeilFxWorkspaceStore.Entry(VeilFxPhaseProjects.load(phase),style)));
     }
     public static Style style(MagicNetwork.Visual v){
         Preview sample=preview;

@@ -110,9 +110,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void undo(){finishGesture();endSlider();cancelCapture();if(history().canUndo()){restore(history().undo());status="Undone";}}
     private void redo(){finishGesture();endSlider();cancelCapture();if(history().canRedo()){restore(history().redo());status="Redone";}}
     private void saveAll(){
-        finishGesture();endSlider();cancelCapture();int failures=0;
-        for(var e:documents.entrySet()){var d=e.getValue().current();if(dirty(e.getKey(),d)&&(!save(e.getKey(),d.project())||!VeilFxMoveProfiles.save(e.getKey(),d.style())))failures++;}
-        closeArmed=false;status=failures==0?"All open drafts saved":"Some phases failed to save: "+failures;
+        finishGesture();endSlider();cancelCapture();
+        var changes=new EnumMap<Phase,VeilFxWorkspaceStore.Entry>(Phase.class);
+        for(var e:documents.entrySet()){var d=e.getValue().current();if(dirty(e.getKey(),d))changes.put(e.getKey(),new VeilFxWorkspaceStore.Entry(d.project(),d.style()));}
+        boolean ok=VeilFxWorkspaceStore.save(changes);
+        closeArmed=false;status=ok?"All open drafts saved atomically":VeilFxWorkspaceStore.failureReason();rebuildWidgets();
     }
     private void switchPhase(Phase target){
         if(target==phase){browser=Browser.LAYERS;rebuildWidgets();return;}
