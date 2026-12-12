@@ -1,0 +1,7 @@
+{
+  "type": "maxmod:orbital_ruin",
+  "biomes": "#maxmod:has_structure/orbital_ruin",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

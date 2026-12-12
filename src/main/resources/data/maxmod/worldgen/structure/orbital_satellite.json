@@ -1,0 +1,7 @@
+{
+  "type": "maxmod:orbital_satellite",
+  "biomes": "#maxmod:has_structure/orbital_satellite",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

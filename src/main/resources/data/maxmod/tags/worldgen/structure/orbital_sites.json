@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "maxmod:orbital_station",
+    "maxmod:orbital_satellite",
+    "maxmod:orbital_ruin"
+  ]
+}

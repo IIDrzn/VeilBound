@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:aetherion_outpost",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 34,
+    "separation": 13,
+    "salt": 8125764,
+    "spread_type": "linear"
+  }
+}

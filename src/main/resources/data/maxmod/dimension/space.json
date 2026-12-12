@@ -12,7 +12,11 @@
           "height": 1
         }
       ],
-      "structure_overrides": []
+      "structure_overrides": [
+        "maxmod:orbital_station",
+        "maxmod:orbital_satellite",
+        "maxmod:orbital_ruin"
+      ]
     }
   }
 }

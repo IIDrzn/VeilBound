@@ -180,6 +180,9 @@ public final class MaxMod {
     static final Map<HollowMob.Kind, DeferredItem<Item>> HOLLOW_DROPS = new EnumMap<>(HollowMob.Kind.class);
     private static final DeferredRegister<StructureType<?>> STRUCTURES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.STRUCTURE_TYPE, ID);
+    static final java.util.function.Supplier<StructureType<OrbitalStructure>> ORBITAL_STATION=STRUCTURES.register("orbital_station",()->()->OrbitalStructure.STATION_CODEC);
+    static final java.util.function.Supplier<StructureType<OrbitalStructure>> ORBITAL_SATELLITE=STRUCTURES.register("orbital_satellite",()->()->OrbitalStructure.SATELLITE_CODEC);
+    static final java.util.function.Supplier<StructureType<OrbitalStructure>> ORBITAL_RUIN=STRUCTURES.register("orbital_ruin",()->()->OrbitalStructure.RUIN_CODEC);
     static final java.util.function.Supplier<StructureType<ObservatoryStructure>> OBSERVATORY_STRUCTURE =
             STRUCTURES.register("shattered_observatory", () -> () -> ObservatoryStructure.CODEC);
     static final java.util.function.Supplier<StructureType<GravityShrineStructure>> GRAVITY_SHRINE_STRUCTURE =

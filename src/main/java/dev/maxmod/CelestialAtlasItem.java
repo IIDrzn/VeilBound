@@ -14,6 +14,13 @@ final class CelestialAtlasItem extends Item {
     @Override public InteractionResult use(Level level,Player player,InteractionHand hand){
         if(!(player instanceof ServerPlayer p))return InteractionResult.SUCCESS;
         p.getCooldowns().addCooldown(p.getItemInHand(hand),40);
+        if(p.isShiftKeyDown()&&level.dimension()==SpacePlanets.LEVEL){
+            var tag=net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,MaxMod.id("orbital_sites"));
+            var found=p.level().findNearestMapStructure(tag,p.blockPosition(),48,false);
+            p.getCooldowns().addCooldown(p.getItemInHand(hand),200);
+            p.sendSystemMessage(Component.literal(found==null?"No orbital site in survey range.":"Nearest orbital site | X "+found.getX()+" Y "+found.getY()+" Z "+found.getZ()+" | Fly there directly."),false);
+            return InteractionResult.CONSUME;
+        }
         var region=CelestialContracts.local(p);
         if(p.isShiftKeyDown()&&region!=null){CelestialContracts.interact(p,region);return InteractionResult.CONSUME;}
         if(region!=null){CelestialContracts.report(p,region);p.sendSystemMessage(Component.literal("Sneak-use Atlas on this world to accept or claim its contract."),false);}
@@ -27,6 +34,7 @@ final class CelestialAtlasItem extends Item {
             p.sendSystemMessage(Component.literal(body.name()+" | orbit X "+body.x()+" Z "+body.z()+distance+" | "+status+" | "+CelestialEnvironment.description(body.id())),false);
         }
         p.sendSystemMessage(Component.literal("Sun | orbit X 0 Z 0 | non-landable star"),false);
+        if(level.dimension()==SpacePlanets.LEVEL)p.sendSystemMessage(Component.literal("Sneak-use Atlas in Space to survey nearby orbital structures."),false);
         p.sendSystemMessage(Component.literal("Use Starfinder to select a destination. Fly directly into its globe to land; sprint to cruise."),false);
         return InteractionResult.CONSUME;
     }

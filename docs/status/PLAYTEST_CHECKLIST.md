@@ -559,3 +559,6 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - SPACE-14: Summon all 25 `veil:<id>` planetary creatures, inspect family/role models, walk and attack poses, telegraphs, loot, damage and boss phase II; verify no invulnerability and check shields and multiplayer.
 
 - SPACE-15: On each planet sneak-use Atlas to accept; defeat correct local enemies, relog/die, claim once, check cooldown and subsequent stages; no credit for other planets or non-player kills. Interact with envoy, check explicit emerald/material trade and insufficient payment; check survival and multiplayer.
+
+- SPACE-16: Generate fresh planetary terrain, /locate each maxmod:<planet>_outpost; inspect building alignment, trade hall, envoy persistence and loot. Test on an old save outside existing chunks.
+- SPACE-17: Sneak-use Atlas in Space to survey orbital sites; fly to station, satellite and ruin; inspect physical collision, accessibility, loot and generation altitudes. Verify no structure intersects the Sun or fixed planets, no overwrite of old chunks, no collectible tracking, and asteroid compatibility.
