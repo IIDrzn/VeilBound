@@ -13,7 +13,7 @@ public final class VeilFxNativeImpactLayers {
     public static boolean vasto(Phase p){return p==Phase.VASTO_RITUAL||p==Phase.VASTO_RISE||p==Phase.SUDO_CHARGE||p==Phase.SUDO_RISE||p==Phase.VASTO_CHARGE||p==Phase.SUDO_CERO_CHARGE||p==Phase.VASTO_RELEASE||p==Phase.SUDO_CERO_RELEASE||p==Phase.VASTO_PRESSURE;}
     public static boolean passes(Phase p){return p!=null&&switch(p){case GRAN_CHARGE,GRAN_RELEASE,SPECIAL_CHARGE,SPECIAL_RELEASE,BALA_FLIGHT,KI_BLAST_FLIGHT,BLUE_STATIONARY,BLUE_ORBIT,RED_RELEASE,RED_MERGE,PURPLE_DIRECT_CHARGE,PURPLE_TRAVEL,PURPLE_DIRECT_IMPACT,PURPLE_COMBO_CHARGE,PURPLE_COMBO_IMPACT,PURPLE_NUKE_CHARGE,PURPLE_NUKE_IMPACT,FINAL_CHARGE,FINAL_WAVE,SPIRIT_IMPACT,FUGA_CHARGE,FUGA_BLACK_CHARGE,FUGA_TRAVEL,FUGA_BLACK_TRAVEL,FUGA_IMPACT,FUGA_BLACK_IMPACT,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT,RAIGO_CHARGE,RAIGO_FALL,RAIGO_WAVE,KIRIN_DESCENT,ZOLTRAAK_CIRCLE,ZOLTRAAK_RELEASE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,CERO_RELEASE,CERO_POINT_BLANK,DOBLE_RELEASE,DOBLE_ORANGE,DOBLE_RED,DRAGON_CHARGE,DRAGON_STRIKE,WHIP_TRAVEL,BLOOD_BEAM,SONIDO_STEP,TRANSMISSION_ECHO,KAME_CHARGE,KAME_RELEASE,KAME_SWEEP,QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL,DISC_CHARGE,DISC_FLIGHT,QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT->true;default->false;};}
     public static boolean supports(Phase p){return passes(p)||vasto(p)||aura(p)||hand(p)||p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING||p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
-    public static boolean supports(Phase p,Renderer type){return (passes(p)||vasto(p))?defaults(p).stream().anyMatch(n->n.renderer()==type):aura(p)?type.nativeAura()&&(!saiyan(p)||type==Renderer.NATIVE_AURA_SILHOUETTE):hand(p)?type.nativeHand():p==Phase.FIST_INITIAL?type==Renderer.NATIVE_INITIAL_STREAKS:p==Phase.FIST_PENDING?type==Renderer.NATIVE_PENDING_STREAKS:supports(p)&&DEFAULTS.stream().anyMatch(n->n.renderer()==type);}
+    public static boolean supports(Phase p,Renderer type){if(type==Renderer.NATIVE_PASS_SPATIAL&&splitSpatial(p))return true;return (passes(p)||vasto(p))?defaults(p).stream().anyMatch(n->n.renderer()==type):aura(p)?type.nativeAura()&&(!saiyan(p)||type==Renderer.NATIVE_AURA_SILHOUETTE):hand(p)?type.nativeHand():p==Phase.FIST_INITIAL?type==Renderer.NATIVE_INITIAL_STREAKS:p==Phase.FIST_PENDING?type==Renderer.NATIVE_PENDING_STREAKS:supports(p)&&DEFAULTS.stream().anyMatch(n->n.renderer()==type);}
     private static final List<Node> DEFAULTS=List.of(
         node("core_flash",Renderer.NATIVE_IMPACT_CORE),node("energy_streaks",Renderer.NATIVE_IMPACT_STREAKS),
         node("broken_ring",Renderer.NATIVE_IMPACT_RING),node("shockwave",Renderer.NATIVE_IMPACT_SHOCKWAVE));
@@ -27,9 +27,65 @@ public final class VeilFxNativeImpactLayers {
     private static final List<Node> RELEASE=List.of(node("beam_core",Renderer.NATIVE_VASTO_BEAM_CORE),node("beam_shell",Renderer.NATIVE_VASTO_BEAM_SHELL),node("beam_rings",Renderer.NATIVE_VASTO_BEAM_RINGS));
     private static final List<Node> PRESSURE=List.of(node("pressure_plume",Renderer.NATIVE_VASTO_PRESSURE));
     private static final Node DETAIL=node("procedural_detail",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);
+    private static final Node CORE=node("procedural_core",Renderer.NATIVE_PASS_CORE);
+    private static final Node ACCENT=node("procedural_accent",Renderer.NATIVE_PASS_ACCENT);
+    /** Existing authored aggregate layers remain valid; new projects expose these actual sub-primitives. */
+    public static boolean splitSpatial(Phase phase){return phase!=null&&switch(phase){
+        case GRAN_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,BALA_FLIGHT,KI_BLAST_FLIGHT,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_CHARGE,DISC_FLIGHT,QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT,WHIP_TRAVEL->true;
+        default->false;
+    };}
+    private static List<Node> splitParts(Phase phase){return switch(phase){
+        case GRAN_CHARGE->List.of(node("charge_sphere",Renderer.NATIVE_PASS_CORE),node("energy_intake",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL),node("surface_arcs",Renderer.NATIVE_PASS_ACCENT));
+        case CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED->List.of(node("charge_sphere",Renderer.NATIVE_PASS_CORE),node("spiral_bands",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL),node("energy_tails",Renderer.NATIVE_PASS_ACCENT));
+        case BALA_FLIGHT->List.of(node("projectile_core",Renderer.NATIVE_PASS_CORE),node("outer_shell",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL),node("travel_streak",Renderer.NATIVE_PASS_ACCENT));
+        case KI_BLAST_FLIGHT,SPIRIT_CHARGE,SPIRIT_FLIGHT->List.of(node("energy_sphere",Renderer.NATIVE_PASS_CORE),node("white_core",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL));
+        case DISC_CHARGE,DISC_FLIGHT,QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT->List.of(node("disc_faces",Renderer.NATIVE_PASS_CORE),node("serrated_rim",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL));
+        case WHIP_TRAVEL->List.of(node("tether_strands",Renderer.NATIVE_PASS_CORE),node("target_ring",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL));
+        default->List.of();
+    };}
+    public static String label(Phase phase,Node n){
+        if(splitSpatial(phase)){
+            if(n.renderer()==Renderer.NATIVE_PASS_SPATIAL)return n.id()+" [combined]";
+            for(Node part:splitParts(phase))if(part.renderer()==n.renderer()){
+                if(n.id().equals(part.id()))return n.id();
+                return n.id()+" ["+part.id()+"]";
+            }
+        }
+        if(n.renderer()==Renderer.NATIVE_PASS_PROCEDURAL_DETAIL)return n.id()+" ["+switch(phase){
+            case DRAGON_CHARGE->"charge ring";case DRAGON_STRIKE->"head and horns";
+            case CERO_RELEASE,CERO_POINT_BLANK,DOBLE_RELEASE,DOBLE_ORANGE,DOBLE_RED,KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->"streamers";
+            default->"detail";
+        }+"]";
+        return n.id();
+    }
+    /** Bit 0 is a legacy aggregate; the other three bits select individual core/detail/accent callbacks. */
+    public static int splitMask(int mask){return (mask&1)!=0?7:(mask>>1)&7;}
+    /** Opt-in conversion: each original subprimitive inherits every authored channel and visibility.
+     * Invalid/budget-exceeding candidates fail atomically; the combined original remains editable. */
+    public static VeilFxGraph splitCombined(VeilFxGraph graph,Phase phase,int index){
+        Node source=graph.nodes().get(index);
+        if(!splitSpatial(phase)||source.renderer()!=Renderer.NATIVE_PASS_SPATIAL)throw new IllegalArgumentException("Select a combined native spatial layer");
+        var parts=splitParts(phase);
+        long nativeCount=graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count();
+        if(nativeCount+parts.size()-1>MAX_LAYERS)throw new IllegalArgumentException("Not enough native layer slots to split");
+        var used=new HashSet<String>();graph.nodes().forEach(n->used.add(n.id()));used.remove(source.id());
+        var nodes=new ArrayList<>(graph.nodes());nodes.remove(index);
+        for(int i=0;i<parts.size();i++){
+            var part=parts.get(i);String id=i==0&&!source.id().equals("spatial_geometry")?source.id():part.id();
+            String base=id;int suffix=1;while(!used.add(id))id=base+"_"+suffix++;
+            nodes.add(index+i,new Node(id,source.parent(),part.renderer(),source.attachment(),source.orientation(),source.material(),
+                source.width(),source.height(),source.depth(),source.opacity(),source.emissiveMultiplier(),source.frameCount(),
+                source.framesPerTick(),source.maxParticles(),source.spatial(),source.asset(),source.emitter(),source.window(),
+                source.nativeLook(),source.enabled(),source.spatialCurves()));
+        }
+        return new VeilFxGraph(graph.id(),graph.schemaVersion(),graph.durationTicks(),graph.looping(),nodes);
+    }
+    private static List<Node> splitDefaults(Phase phase,Node... remainder){
+        var nodes=new ArrayList<>(splitParts(phase));nodes.addAll(List.of(remainder));return List.copyOf(nodes);
+    }
     private static final List<Node> PASS=List.of(node("spatial_geometry",Renderer.NATIVE_PASS_SPATIAL),node("animated_artwork",Renderer.NATIVE_PASS_ART),node("depth_material",Renderer.NATIVE_PASS_DEPTH),node("filament_detail",Renderer.NATIVE_PASS_FILAMENT));
     public static List<Node> defaults(){return DEFAULTS;}
-    public static List<Node> defaults(Phase phase){return passes(phase)?switch(phase){case GRAN_CHARGE,SPIRIT_IMPACT->List.of(PASS.get(0));case DRAGON_CHARGE,DRAGON_STRIKE->List.of(PASS.get(0),DETAIL);case CERO_RELEASE,CERO_POINT_BLANK,DOBLE_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case DOBLE_ORANGE,DOBLE_RED->List.of(DETAIL,PASS.get(1),PASS.get(2));case WHIP_TRAVEL->List.of(PASS.get(0),PASS.get(2));case BLOOD_BEAM,SONIDO_STEP->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case TRANSMISSION_ECHO,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,DISC_FLIGHT,QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED->PASS.subList(0,2);case KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case SPIRIT_CHARGE,SPIRIT_FLIGHT->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case GRAN_RELEASE,BLUE_STATIONARY,BLUE_ORBIT,RED_RELEASE,RED_MERGE->PASS.subList(0,3);case SPECIAL_CHARGE,BALA_FLIGHT,PURPLE_TRAVEL,FINAL_WAVE->PASS.subList(0,2);case FINAL_CHARGE->List.of(PASS.get(1));case SPECIAL_RELEASE,KI_BLAST_FLIGHT,PURPLE_DIRECT_CHARGE,PURPLE_DIRECT_IMPACT,PURPLE_COMBO_CHARGE,PURPLE_COMBO_IMPACT,PURPLE_NUKE_CHARGE,PURPLE_NUKE_IMPACT->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT,ZOLTRAAK_CIRCLE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE->List.of(PASS.get(0));case FUGA_TRAVEL,FUGA_BLACK_TRAVEL,FUGA_IMPACT,FUGA_BLACK_IMPACT,RAIGO_FALL,RAIGO_WAVE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE->List.of(PASS.get(0),PASS.get(1));case RAIGO_CHARGE,ZOLTRAAK_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case KIRIN_DESCENT->List.of(PASS.get(0),PASS.get(3));default->throw new IllegalArgumentException("Unknown pass phase");}:vasto(phase)?switch(phase){case VASTO_CHARGE,SUDO_CERO_CHARGE->CHARGE;case VASTO_RELEASE,SUDO_CERO_RELEASE->RELEASE;case VASTO_PRESSURE->PRESSURE;default->AWAKEN;}:aura(phase)?saiyan(phase)?SAIYAN:AURA:hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
+    public static List<Node> defaults(Phase phase){return passes(phase)?switch(phase){case SPIRIT_IMPACT->List.of(PASS.get(0));case GRAN_CHARGE->splitDefaults(phase);case DRAGON_CHARGE,DRAGON_STRIKE->List.of(PASS.get(0),DETAIL);case CERO_RELEASE,CERO_POINT_BLANK,DOBLE_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case DOBLE_ORANGE,DOBLE_RED->List.of(DETAIL,PASS.get(1),PASS.get(2));case WHIP_TRAVEL->splitDefaults(phase,PASS.get(2));case BLOOD_BEAM,SONIDO_STEP->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case TRANSMISSION_ECHO,KAME_CHARGE,QUICK_KAME_CHARGE->PASS.subList(0,2);case DISC_CHARGE,DISC_FLIGHT,QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,BALA_FLIGHT->splitDefaults(phase,PASS.get(1));case KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case SPIRIT_CHARGE,SPIRIT_FLIGHT,KI_BLAST_FLIGHT->splitDefaults(phase,PASS.get(1),PASS.get(3));case GRAN_RELEASE,BLUE_STATIONARY,BLUE_ORBIT,RED_RELEASE,RED_MERGE->PASS.subList(0,3);case SPECIAL_CHARGE,PURPLE_TRAVEL,FINAL_WAVE->PASS.subList(0,2);case FINAL_CHARGE->List.of(PASS.get(1));case SPECIAL_RELEASE,PURPLE_DIRECT_CHARGE,PURPLE_DIRECT_IMPACT,PURPLE_COMBO_CHARGE,PURPLE_COMBO_IMPACT,PURPLE_NUKE_CHARGE,PURPLE_NUKE_IMPACT->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT,ZOLTRAAK_CIRCLE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE->List.of(PASS.get(0));case FUGA_TRAVEL,FUGA_BLACK_TRAVEL,FUGA_IMPACT,FUGA_BLACK_IMPACT,RAIGO_FALL,RAIGO_WAVE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE->List.of(PASS.get(0),PASS.get(1));case RAIGO_CHARGE,ZOLTRAAK_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case KIRIN_DESCENT->List.of(PASS.get(0),PASS.get(3));default->throw new IllegalArgumentException("Unknown pass phase");}:vasto(phase)?switch(phase){case VASTO_CHARGE,SUDO_CERO_CHARGE->CHARGE;case VASTO_RELEASE,SUDO_CERO_RELEASE->RELEASE;case VASTO_PRESSURE->PRESSURE;default->AWAKEN;}:aura(phase)?saiyan(phase)?SAIYAN:AURA:hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
     private static Node node(String id,Renderer renderer){return node(id,renderer,Attachment.WORLD);}
     private static Node node(String id,Renderer renderer,Attachment attachment){
         if(!renderer.nativeImpact())throw new IllegalArgumentException("Not a native impact primitive");
@@ -48,7 +104,7 @@ public final class VeilFxNativeImpactLayers {
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer){return add(graph,renderer,Attachment.WORLD);}
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer,Attachment attachment){
         if(graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");
-        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND,AURA,AWAKEN,CHARGE,RELEASE,PRESSURE,PASS,List.of(DETAIL)).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
+        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND,AURA,AWAKEN,CHARGE,RELEASE,PRESSURE,PASS,List.of(DETAIL,CORE,ACCENT)).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
         var used=new HashSet<String>();graph.nodes().forEach(n->used.add(n.id()));
         String id=base;int i=1;while(used.contains(id))id=base+"_"+i++;
         var nodes=new ArrayList<>(graph.nodes());nodes.add(node(id,renderer,attachment));
