@@ -186,6 +186,17 @@ public final class VeilFxPhaseProjects {
         if(phase==Phase.FIST_INITIAL||phase==Phase.FIST_DELAYED||phase==Phase.FIST_CRIMSON){contactPhase=phase;contactTick=tick;contactLevel=game.level;}
     }
     public static Draft preview(){return VeilFxClient.studioAllowed()?preview:null;}
+    public static Draft previewForOwner(int owner){
+        var game=Minecraft.getInstance();return game.player!=null&&game.player.getId()==owner?preview():null;
+    }
+    /** Existing native cast evaluator, selected for rendering only. Contacts/coating have no dedicated cast pose. */
+    public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
+        return switch(phase){case FIST_STARTUP->MagicNetwork.CastPhase.START;case SSJ_CHARGE->MagicNetwork.CastPhase.CHARGE;default->null;};
+    }
+    public static dev.maxmod.client.MagicClient.Pose nativePreviewPose(Draft draft,long now){
+        var cast=nativeCastPhase(draft.phase());
+        return cast==null?null:new dev.maxmod.client.MagicClient.Pose(draft.phase().spell,now-(long)draft.age(),cast);
+    }
     public static Project forVisual(MagicNetwork.Visual v){
         var d=preview();if(d!=null&&v==d.visual)return d.project;
         if(Minecraft.getInstance().getSingleplayerServer()==null)return null;
