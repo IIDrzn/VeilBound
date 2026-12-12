@@ -1,5 +1,5 @@
 # Space expansion — source checkpoint
-IN_PROGRESS; planetary foundation, resources, terrain, landmarks and accessories implemented in source; runtime acceptance pending.
+IMPLEMENTATION_COMPLETE — approved Space source scope and production asset implementations are present; focused compile/resource/package checks passed at f03ccf0. Manual gameplay, visual, balance and multiplayer acceptance remain OPEN.
 
 Six fixed orbital destinations, five new terrain dimensions and existing Namek; procedural globe masks, noise terrain and biome palettes; shared orbital entry preserves original Earth return. Server-side proximity landing, safe landing search, persistent per-player landing coordinates, return via Ki Flight, Starfinder or gateway; Namek requires the existing Gran Rey Cero capsule unlock. Starfinder cycles planets and Earth in Space, retains End observatory function and never locates Super Dragon Balls. Existing SDB generation/respawn/collection unchanged.
 
@@ -75,3 +75,25 @@ Separate RGBA16_FLOAT sky emission and quarter/eighth-resolution blur targets; s
 
 ## Dedicated planetary signature effects
 Five append-only visual packet IDs now replace borrowed effects on signature releases. Forge annulus preserves the safe inner ring; glacial corridor uses faceted crystal prisms; root blooms use raised radial foliage ribbons; relay cross uses geometric signal lanes; astral spokes use layered hexagonal rays. Dedicated animated parallax shader variants and fog-aware translucent geometry, dimensions derived from the same server zone/line definitions. No changes to damage or telegraph duration. GPU appearance, material quality and frame pacing remain manual acceptance items.
+
+## Space implementation handoff — 2026-12-12
+
+Implementation completion refers to the approved Space expansion only, not final visual/gameplay acceptance or completion of the Core Philosophy Audit, VeilFX editor, Supreme Evolutions or later expansions.
+
+| Approved requirement group | Source evidence | Acceptance |
+| --- | --- | --- |
+| Ki Flight ascent, direct solar-system flight, Sun, Earth return, six planetary destinations | SpacePlanets, CelestialBodies, PlanetSky, KiMagic; existing Namek unlock preserved | Source implemented; manual travel/regression OPEN |
+| Independent Super Dragon Ball generation | SpacePlanets retains region size 4096, 5% chance and 24-hour randomized in-region respawn; no tracking in Atlas/Starfinder | Preserved in source; manual regression OPEN |
+| Five planet dimensions and 15 biomes | dimension, dimension_type, biome, noise_settings and placed/configured features | Static references checked; actual codec/terrain generation OPEN |
+| Ten ore/material pairs, asteroid belts, eight accessories, seven armor sets | MaxMod, SpaceAsteroids, CelestialArmor, Accessories, CelestialEnvironment, generated equipment assets and recipes | Static resources and packaged assets checked; survival, affixes and rendering OPEN |
+| Planetary creatures and five bosses | PlanetCreature, PlanetCreatureRenderer, native biome spawns, entity loot, CelestialSignatureVisual/Materials | 25 creature registrations and assets checked; AI, hit geometry, shader rendering and tuning OPEN |
+| Civilization contracts, merchants, settlements | CelestialContracts, CelestialEnvoy, CelestialAtlasItem, five independent outpost NBT templates, persistent local reputation/supply | Static templates checked; player transactions and persistence OPEN |
+| Landmarks and orbital structures | 13 NBT templates, pools and sets; OrbitalStructure; existing trial altar and observatory unchanged by Space work | NBT integrity/refs checked; fresh-chunk placement OPEN |
+| Convincing orbital and planetary visuals | PlanetSky, orbital_material shader, OrbitalBloom, surface sky registrations, distinct procedural boss geometry and celestial_signature shader variants | GLSL files and classes packaged; GPU compilation, bloom, parallax, silhouettes, performance and visual quality OPEN |
+
+Latest verified **Space-feature** commit: `f03ccf0826c23a14052a5bc8a2eedc364f20e400`.
+GitHub workflow run 49027218568: success. CI log confirms `celestialContentCheck`, `celestialPackageCheck`, VeilFX tests and Java compilation. Actual package: `build/libs/veil-bound-26.2-0.75.42.jar` (5,310,654 bytes). The CI workflow does not upload this as a downloadable artifact; build it with the existing local Gradle workflow. Concurrent Kagune/VeilFX changes are independent and are not certified by this Space-feature build.
+
+Manual verification is tracked by SPACE-01 through SPACE-29 in PLAYTEST_CHECKLIST.md. In-game testing is the user's acceptance step; do not mark any of these passed from compilation alone. Use fresh chunks for new structures and terrain. The 0.75.42 version is retained because main is shared with concurrent work. No numerical Ki Flight technique budget changes; workbook synchronization remains outstanding because no workbook is tracked in the repository.
+
+Next expansion in the user-directed queue: supernatural weather and regional world events. Preserve deterministic planetary atmosphere modifiers as a separate layer; do not replace them with random weather or implement unapproved event-specific reward/balance details.

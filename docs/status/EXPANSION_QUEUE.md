@@ -4,8 +4,8 @@ User-directed priority order, 2026-12-12. This governs expansion sequencing, not
 
 | Order | Feature | State |
 | --- | --- | --- |
-| 1 | Space / celestial expansion | IN_PROGRESS — solar system, planets, resources, armor, creatures, contracts, outposts and orbital structures; runtime acceptance pending |
-| 2 | Supernatural weather and regional world events | QUEUED |
+| 1 | Space / celestial expansion | IMPLEMENTATION_COMPLETE — source and verified package at f03ccf0; manual acceptance OPEN ([handoff](SPACE_PROGRESS.md)) |
+| 2 | Supernatural weather and regional world events | NEXT — Space source implementation and packaging complete; manual Space acceptance remains open |
 | 3 | Ice discipline | QUEUED |
 | 4 | Heavenly Restriction Binding Covenant | QUEUED |
 | 5 | Spatial discipline | QUEUED — proposed order after explicit first four |
@@ -25,7 +25,7 @@ Implement the remaining approved [Celestial Ascension Space scope](../celestial-
 - Prepare clean integration points for later weather, Ice and Spatial phases; do not implement those entire systems out of order. Cryonis can host advanced Ice discoveries once Ice exists; Space weather and discovered-planet portals follow their own phases.
 - Maintain convincing Space visuals, procedural geometry and production art standards. Verify dimension entry/return, repeatable landing, persistent generation, multiplayer, loot and build; visual acceptance remains separate.
 
-Original source baseline before planetary foundation: SpacePlanets.java implements the empty Space dimension travel, Earth return and collectible Super Dragon Ball spheres. PlanetSky.java has the custom stars/nebula. The five planetary dimensions/surfaces and their content are missing; Namek already has a dimension but no Space link. StarfinderItem.java currently targets End observatories. These are source observations, not runtime acceptance.
+Historical source baseline before planetary foundation: SpacePlanets.java implements the empty Space dimension travel, Earth return and collectible Super Dragon Ball spheres. PlanetSky.java has the custom stars/nebula. The five planetary dimensions/surfaces and their content are missing; Namek already has a dimension but no Space link. StarfinderItem.java currently targets End observatories. These are source observations, not runtime acceptance.
 
 ## 2. Supernatural weather and regional world events
 
