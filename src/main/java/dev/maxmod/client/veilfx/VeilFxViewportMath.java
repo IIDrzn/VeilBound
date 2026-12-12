@@ -7,6 +7,21 @@ public final class VeilFxViewportMath {
     public record Point(double x,double y){
         public double distanceSquared(double xx,double yy){return (x-xx)*(x-xx)+(y-yy)*(y-yy);}
     }
+    /** Aspect-preserving centered crop of the real scene into the dedicated GUI viewport.
+     * Forward and inverse transforms are shared by image blit, gizmos and geometry picking. */
+    public record FrameRect(int x,int y,int width,int height,int sourceWidth,int sourceHeight){
+        public FrameRect{
+            if(width<1||height<1||sourceWidth<1||sourceHeight<1)throw new IllegalArgumentException("Invalid viewport rectangle");
+        }
+        public double scale(){return Math.max(width/(double)sourceWidth,height/(double)sourceHeight);}
+        public Point toPanel(Point p){return p==null?null:new Point(x+width*.5+(p.x()-sourceWidth*.5)*scale(),y+height*.5+(p.y()-sourceHeight*.5)*scale());}
+        public Point toSource(double px,double py){return new Point(sourceWidth*.5+(px-x-width*.5)/scale(),sourceHeight*.5+(py-y-height*.5)/scale());}
+        public double u0(){return toSource(x,y).x()/sourceWidth;}
+        public double u1(){return toSource(x+width,y+height).x()/sourceWidth;}
+        public double v0(){return toSource(x,y).y()/sourceHeight;}
+        public double v1(){return toSource(x+width,y+height).y()/sourceHeight;}
+        public double visibleFraction(){return Math.min(width/(sourceWidth*scale()),height/(sourceHeight*scale()));}
+    }
     public static Point project(V world,V eye,V right,V up,V forward,double verticalFov,int width,int height){
         if(width<1||height<1||!Double.isFinite(verticalFov)||verticalFov<=0||verticalFov>=180)return null;
         V relative=world.sub(eye);double depth=relative.dot(forward);
