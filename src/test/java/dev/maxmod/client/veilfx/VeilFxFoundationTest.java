@@ -210,6 +210,15 @@ public final class VeilFxFoundationTest {
         check(VeilFxGraphEdits.removeNode(duplicated,3).equals(authored),"Studio leaf deletion");
         invalid(()->VeilFxGraphEdits.removeNode(new VeilFxGraph("maxmod:parents",1,20,false,List.of(childSpatial,rootSpatial)),1));
         check(VeilFxJson.decode(VeilFxJson.encode(keyed)).equals(keyed),"Studio edited graph export");
+        var impact=VeilFxMoveProfiles.Impact.DEFAULT;
+        check(impact.count()==13&&impact.expansion()==3&&impact.shockwave()==0,"second impact preserves defaults");
+        var changedImpact=impact.channel(5,24).channel(7,.7).channel(0,0).palette(0x55aaff);
+        check(changedImpact.count()==24&&changedImpact.shockwave()==.7&&changedImpact.core()==0&&impact.core()==1,"independent impact layers");
+        check(impact.tint(0x123456,.66)==0x123456&&changedImpact.tint(0,1)==0x55aaff,"palette default and override");
+        invalid(()->impact.channel(5,33));
+        invalid(()->impact.channel(3,Double.NaN));
+        var profile=new VeilFxMoveProfiles.Style(1,1,1,changedImpact);
+        check(profile.withImpact(impact).equals(VeilFxMoveProfiles.Style.DEFAULT),"impact reset");
         System.out.println("VeilFX foundation checks passed");
     }
 }
