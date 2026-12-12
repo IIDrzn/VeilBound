@@ -54,12 +54,15 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
 
     public enum Interpolation { LINEAR, SMOOTH, STEP }
     public enum Motion { DRIFT, ORBIT, CONVERGE, REPEL, SPIRAL, NOISE }
-    public record Emitter(int rate,int burst,int lifetime,double radius,double speed,Motion motion) {
+    public enum Simulation { LOCAL, WORLD }
+    public record Emitter(int rate,int burst,int lifetime,double radius,double speed,Motion motion,Simulation simulation) {
+        public Emitter(int rate,int burst,int lifetime,double radius,double speed,Motion motion){this(rate,burst,lifetime,radius,speed,motion,Simulation.LOCAL);}
         public Emitter {
             if(rate<0||rate>64||burst<0||burst>256||lifetime<1||lifetime>200)
                 throw new IllegalArgumentException("Invalid emitter schedule");
             range(radius,0,32,"emitter radius");range(speed,0,4,"emitter speed");
-            Objects.requireNonNull(motion);
+            Objects.requireNonNull(motion);Objects.requireNonNull(simulation);
+            if(simulation==Simulation.WORLD&&lifetime>=VeilFxRuntime.MAX_HISTORY)throw new IllegalArgumentException("World emitter lifetime exceeds retained history");
         }
     }
     /** Normalized graph-age interval. Nodes outside the interval do not render. */
@@ -180,6 +183,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             Objects.requireNonNull(spatial);Objects.requireNonNull(window);
             if(renderer==Renderer.EMITTER&&(emitter==null||asset==null||asset.shape()!=Shape.QUAD||maxParticles<1))
                 throw new IllegalArgumentException("Emitter requires quad asset, schedule and budget");
+            if(emitter!=null&&emitter.simulation()==Simulation.WORLD&&(attachment!=Attachment.WORLD||parent!=null))throw new IllegalArgumentException("World emitters require root WORLD attachment");
             if(renderer!=Renderer.EMITTER&&emitter!=null)throw new IllegalArgumentException("Emitter on non-emitter node");
             if(renderer==Renderer.BEAM&&(asset==null||asset.shape()!=Shape.TUBE))throw new IllegalArgumentException("Beam requires tube asset");
             if(renderer==Renderer.TRAIL&&(asset==null||asset.shape()!=Shape.RIBBON||attachment!=Attachment.WORLD||parent!=null))throw new IllegalArgumentException("Trail requires root world attachment and ribbon asset");
