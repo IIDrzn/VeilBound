@@ -120,7 +120,7 @@ public final class VeilFxRuntime {
         int budget = graph.nodes().stream().mapToInt(VeilFxGraph.Node::maxParticles).sum();
         if (reservedParticles + budget > MAX_TOTAL_PARTICLES) return false;
         instances.put(event.instanceId(), new Instance(event, graph, event.position(), event.position(), event.startTick(), budget));
-        if(graph.nodes().stream().anyMatch(n->n.renderer()==VeilFxGraph.Renderer.TRAIL)){
+        if(graph.nodes().stream().anyMatch(n->n.renderer()==VeilFxGraph.Renderer.TRAIL||(n.emitter()!=null&&n.emitter().simulation()==VeilFxGraph.Simulation.WORLD))){
             var history=new java.util.ArrayDeque<Sample>();
             history.add(new Sample(nowTick,event.position()));histories.put(event.instanceId(),history);
         }
