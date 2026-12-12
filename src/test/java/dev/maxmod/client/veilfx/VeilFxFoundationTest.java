@@ -36,6 +36,18 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var history=new VeilFxEditHistory<>("original");
+        check(history.record("edited")&&!history.record("edited"),"history skips no-op");
+        check(history.record("second")&&history.undo().equals("edited")&&history.redo().equals("second"),"undo redo");
+        history.undo();history.record("branch");check(!history.canRedo(),"new edit clears redo");
+        var st2Source=graph(false,0);
+        var st2Animated=VeilFxGraphEdits.putKey(st2Source,0,VeilFxGraphEdits.Channel.WIDTH,.5,2);
+        var st2Adjusted=VeilFxGraphEdits.putKey(st2Animated,0,VeilFxGraphEdits.Channel.WIDTH,.75,3);
+        check(st2Adjusted.nodes().getFirst().width().keys().size()==3,"shape edit preserves other keys");
+        var st2Smooth=VeilFxGraphEdits.interpolation(st2Adjusted,0,VeilFxGraphEdits.Channel.WIDTH,Interpolation.SMOOTH);
+        check(st2Smooth.nodes().getFirst().width().keys().equals(st2Adjusted.nodes().getFirst().width().keys()),"interpolation preserves keys");
+        var st2Renamed=VeilFxGraphEdits.rename(st2Source,0,"renamed");
+        check(st2Renamed.nodes().getFirst().id().equals("renamed")&&st2Source.nodes().getFirst().id().equals("core"),"immutable rename");
         Curve curve = new Curve(List.of(new Key(0, 0), new Key(1, 2)));
         check(curve.sample(-1) == 0 && curve.sample(.25) == .5 && curve.sample(2) == 2, "linear and clamped");
         invalid(() -> new Curve(List.of(new Key(.5, 1), new Key(.5, 2))));

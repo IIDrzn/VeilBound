@@ -139,6 +139,9 @@ public final class VeilFxPhaseProjects {
         }finally{Files.deleteIfExists(temp);}
     }
     public static Path exportMove(Phase selected,Project draft,VeilFxMoveProfiles.Style style)throws IOException{
+        return exportMove(selected,Map.of(selected,draft),Map.of(selected,style));
+    }
+    public static Path exportMove(Phase selected,Map<Phase,Project> drafts,Map<Phase,VeilFxMoveProfiles.Style> styles)throws IOException{
         if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
         var dir=directory().resolve("exports");Files.createDirectories(dir);
         Path output=dir.resolve(selected.spell.name().toLowerCase(Locale.ROOT)+"-"+UUID.randomUUID()+".zip");
@@ -148,10 +151,10 @@ public final class VeilFxPhaseProjects {
                 var manifest=new JsonObject();manifest.addProperty("schema",1);manifest.addProperty("move",selected.spell.name());
                 var phases=new JsonArray();var assets=new TreeSet<String>();
                 for(Phase phase:VeilFxMoveProfiles.phases(selected.spell)){
-                    Project p=phase==selected?draft:load(phase);validate(phase,p);
+                    Project p=drafts.getOrDefault(phase,load(phase));validate(phase,p);
                     String prefix="phases/"+phase.name().toLowerCase(Locale.ROOT)+"/";
                     entry(zip,prefix+"phase.json",encode(phase,p).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    entry(zip,prefix+"legacy-profile.json",GSON.toJson(phase==selected?style:VeilFxMoveProfiles.saved(phase)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    entry(zip,prefix+"legacy-profile.json",GSON.toJson(styles.getOrDefault(phase,VeilFxMoveProfiles.saved(phase))).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     phases.add(phase.name());
                     for(Node n:p.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
                 }

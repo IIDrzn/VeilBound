@@ -43,6 +43,26 @@ public final class VeilFxGraphEdits {
         var nodes=new ArrayList<>(g.nodes());nodes.set(index,copy(n,n.id(),n.parent(),channel,new Curve(keys,old.interpolation())));
         return graph(g,nodes);
     }
+    public static VeilFxGraph setCurveValue(VeilFxGraph g,int index,Channel channel,double value){
+        var old=curve(g.nodes().get(index),channel);
+        var keys=old.keys().stream().map(k->new Key(k.time(),value)).toList();
+        return replaceCurve(g,index,channel,new Curve(keys,old.interpolation()));
+    }
+    public static VeilFxGraph interpolation(VeilFxGraph g,int index,Channel c,Interpolation mode){
+        return replaceCurve(g,index,c,new Curve(curve(g.nodes().get(index),c).keys(),mode));
+    }
+    private static VeilFxGraph replaceCurve(VeilFxGraph g,int index,Channel c,Curve v){
+        var nodes=new ArrayList<>(g.nodes());Node n=nodes.get(index);nodes.set(index,copy(n,n.id(),n.parent(),c,v));return graph(g,nodes);
+    }
+    public static VeilFxGraph rename(VeilFxGraph g,int index,String id){
+        Node old=g.nodes().get(index);if(old.id().equals("root"))throw new IllegalArgumentException("Root cannot be renamed");
+        if(old.id().equals(id))return g;
+        var nodes=new ArrayList<Node>();for(Node n:g.nodes())nodes.add(copy(n,n==old?id:n.id(),old.id().equals(n.parent())?id:n.parent(),null,null));
+        return graph(g,nodes);
+    }
+    public static VeilFxGraph reorder(VeilFxGraph g,int index,int target){
+        var nodes=new ArrayList<>(g.nodes());Node n=nodes.remove(index);nodes.add(target,n);return graph(g,nodes);
+    }
     /** Duplicate one selected layer, not its descendants. New ID is deterministic and unique. */
     public static VeilFxGraph duplicate(VeilFxGraph g,int index){
         Node n=g.nodes().get(index);

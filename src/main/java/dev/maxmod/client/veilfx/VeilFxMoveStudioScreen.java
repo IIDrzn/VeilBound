@@ -39,8 +39,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
     }
     public static void open(){
         if(!VeilFxClient.studioAllowed())return;
-        Minecraft.getInstance().setScreenAndShow(new VeilFxMoveStudioScreen());
-        VeilFxStudioCamera.begin();
+        VeilFxPhaseStudioScreen.openDefault();
     }
     public static void openPhase(Phase p,Style style,float age){
         if(!VeilFxClient.studioAllowed())return;
