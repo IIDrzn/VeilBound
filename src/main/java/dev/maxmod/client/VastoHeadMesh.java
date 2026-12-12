@@ -23,35 +23,43 @@ final class VastoHeadMesh {
     private static final Vec3 RIGHT = new Vec3(1, 0, 0);
     private static final Vec3 TOP = new Vec3(0, -1, 0);
     private static final Vec3 BOTTOM = new Vec3(0, 1, 0);
-    private static final Uv BONE = new Uv(32, 0, 8, 8);
-    private static final Uv SHADE = new Uv(40, 0, 8, 8);
-    private static final Uv COPPER = new Uv(48, 0, 8, 16);
-    private static final Uv OCHRE = new Uv(56, 0, 8, 16);
-    private static final Uv FRACTURE = new Uv(32, 8, 8, 8);
-    private static final Uv CHISELED_BONE = new Uv(40, 8, 8, 8);
+    private static final Uv BONE = new Uv(48, 0, 8, 8);
+    private static final Uv SHADE = new Uv(56, 0, 8, 8);
+    private static final Uv COPPER = new Uv(64, 0, 8, 16);
+    private static final Uv OCHRE = new Uv(72, 0, 8, 16);
+    private static final Uv FRACTURE = new Uv(48, 8, 8, 8);
+    private static final Uv CHISELED_BONE = new Uv(56, 8, 8, 8);
 
-    // One skull design. The incomplete mask cuts away the right side of the same art.
+    // A single 24px skull design; incomplete Sudō removes cells from the same art.
     private static final String[] FACE = {
-            "  sNNBBB",
-            " sNNBBBB",
-            "sNNBBBBB",
-            "sNBBBBBB",
-            "sNBBBBBB",
-            "sNNBBBBB",
-            "sNNNBBBB",
-            "sNNddBBB",
-            "sNdooodB",
-            "sNNdddBB",
-            "sNNBBdBB",
-            "sNBBBBdB",
-            "sNNTTTTB",
-            " sNddddB",
-            " sNTTTTB",
-            "  sTBTBB",
-            "  sBBBBB",
-            "   sSSBB"
+            "  sNNNBBBBBB",
+            " sNNNNBBBBBB",
+            "sNNNNBBBBBBB",
+            "sNNNBBBBNBBB",
+            "sNNNBBBBNBBB",
+            "sNNBBBBNNBBB",
+            "sNNBBBBNNBBB",
+            "sNNBBBNNNBBB",
+            "sNNBBNNNNBBB",
+            "sNNBNNNNNBBB",
+            "sNddddddNBBB",
+            "sNddoodddNBB",
+            "sNddddddNNBB",
+            "sNNNBBNNNBBB",
+            "sNNBBBBBBdBB",
+            " sNNBBBBddBB",
+            " sNNBBBBBBBB",
+            "  sNNTTTTTTT",
+            "  sNNddddddd",
+            "   sNTTTTTTT",
+            "   sNBBBBBBB",
+            "    sNBBBBBB",
+            "     sBBBBBB",
+            "      sSSBBB"
     };
-    private static final int[] BROKEN_EDGE = {13,13,12,13,12,11,12,11,10,11,11,10,11,10,9,9,8,8};
+    private static final int[] BROKEN_EDGE = {19,19,18,19,18,17,17,16,17,16,15,15,14,15,14,14,13,14,12,12,11,11,11,10};
+    private static final int FACE_COLUMNS=24;
+    private static final double HORN_ROOT_X=3.72,HORN_ROOT_Y=-6.85,HORN_ROOT_Z=-3.18;
     private static final List<Face> COMPLETE = mask(false);
     private static final List<Face> BROKEN = mask(true);
     private static final List<Face> LEFT_HORN = horn(-1, false);
@@ -87,14 +95,12 @@ final class VastoHeadMesh {
         float growth = Math.clamp(reveal * 2, 0, 1);
         if (growth <= .08f) return;
         stack.pushPose();
-        float root = side * 3.73f / 16;
-        stack.translate(root, -6.96 / 16, -3.35 / 16);
-        // Mirror a rigid forward yaw around each existing horn root. Preserve
-        // the zigzag, thickness and fracture geometry, rather than stretching the tip.
-        stack.mulPose(Axis.XP.rotationDegrees(-12f));
-        stack.mulPose(Axis.YP.rotationDegrees(side * 30f));
-        stack.scale(growth, growth, growth);
-        stack.translate(-root, 6.96 / 16, 3.35 / 16);
+        double root=side*HORN_ROOT_X/16;
+        // The model already faces along head-local -Z. Only reveal scaling is
+        // applied at the temple, so the elbows never change orientation.
+        stack.translate(root,HORN_ROOT_Y/16,HORN_ROOT_Z/16);
+        stack.scale(growth,growth,growth);
+        stack.translate(-root,-HORN_ROOT_Y/16,-HORN_ROOT_Z/16);
         submitFaces(stack, collector, light, faces);
         stack.popPose();
     }
@@ -108,10 +114,12 @@ final class VastoHeadMesh {
     private static List<Face> mask(boolean broken) {
         var faces = new ArrayList<Face>();
         if (!broken) {
-            box(faces,SHADE,-4.075,-8.12,-4.08,4.075,.10,4.09);
+            box(faces,BONE,-4.075,-8.12,-4.08,4.075,.10,4.09);
             box(faces,BONE,-4.22,-7.85,-4.22,-3.90,-.35,1.8);
             box(faces,BONE,3.90,-7.85,-4.22,4.22,-.35,1.8);
             box(faces,BONE,-3.98,-8.26,-4.1,3.98,-8.03,-.74);
+            box(faces,SHADE,-2.67,-8.30,-4.09,-1.85,-8.26,-.76);
+            box(faces,SHADE,1.85,-8.30,-4.09,2.67,-8.26,-.76);
         } else {
             box(faces,BONE,-4.24,-7.85,-4.2,-3.90,-.35,1.8);
             box(faces,BONE,3.85,-7.6,-3.8,4.15,-6.4,-.5);
@@ -122,77 +130,99 @@ final class VastoHeadMesh {
         box(faces,OCHRE,-4.05,-8.33,-.7,4.05,-7.98,4.32);
         box(faces,COPPER,-4.27,-7.82,-.65,-4.06,-1.9,3.9);
         box(faces,COPPER,4.06,-7.82,-.65,4.27,-1.9,3.9);
-        for (int row=0;row<FACE.length;row++) for(int col=0;col<16;col++) {
+        for(int row=0;row<FACE.length;row++) for(int col=0;col<FACE_COLUMNS;col++) {
             char cell=cell(row,col,broken);
             if(cell==' ')continue;
-            double x=col*.53-4.24,y=row*.46-8.12;
-            double z=depth(cell,row);
-            Uv art=new Uv(col+(broken?16:0)+.5f,row+.5f,0,0);
-            // Continuous narrow tooth row across the center; fracture pixels stay intact.
-            if(cell!='f'&&cell!='e'&&col>=4&&col<=11&&row>=12&&row<=14) {
-                art = row==13 || ((col&1)==0 && row==14)
-                        ? new Uv(41.5f,3.5f,0,0) : new Uv(34.5f,3.5f,0,0);
-            }
-            quad(faces,FRONT,art,cell=='o',x,y,z,x+.53,y,z,x+.53,y+.46,z,x,y+.46,z);
-            // Only the silhouette and fracture receive thickness. Adjacent pixels remain
-            // coplanar within each anatomical region instead of looking like raised mosaic tiles.
-            if(cell(row,col-1,broken)==' ') quad(faces,LEFT,CHISELED_BONE,false,x,y,-4.08,x,y,z,x,y+.46,z,x,y+.46,-4.08);
-            if(cell(row,col+1,broken)==' ') quad(faces,RIGHT,broken?FRACTURE:CHISELED_BONE,false,x+.53,y,z,x+.53,y,-4.08,x+.53,y+.46,-4.08,x+.53,y+.46,z);
-            if(cell(row-1,col,broken)==' ') quad(faces,TOP,BONE,false,x,y,-4.08,x+.53,y,-4.08,x+.53,y,z,x,y,z);
-            if(cell(row+1,col,broken)==' ') quad(faces,BOTTOM,CHISELED_BONE,false,x,y+.46,z,x+.53,y+.46,z,x+.53,y+.46,-4.08,x,y+.46,-4.08);
+            double x=faceX(col),X=faceX(col+1),y=faceY(row),Y=faceY(row+1);
+            double a=depth(col,row),b=depth(col+1,row),c=depth(col+1,row+1),d=depth(col,row+1);
+            Uv art=new Uv(col+(broken?FACE_COLUMNS:0)+.5f,row+.5f,0,0);
+            // Shared grid vertices give cheekbones and brow depth with no seams
+            // between texels; the narrow lower skull projects beyond the cube.
+            quad(faces,FRONT,art,cell=='o',x,y,a,X,y,b,X,Y,c,x,Y,d);
+            if(cell(row,col-1,broken)==' ')quad(faces,LEFT,CHISELED_BONE,false,x,y,-4.08,x,y,a,x,Y,d,x,Y,-4.08);
+            if(cell(row,col+1,broken)==' ')quad(faces,RIGHT,broken?FRACTURE:CHISELED_BONE,false,X,y,b,X,y,-4.08,X,Y,-4.08,X,Y,c);
+            if(cell(row-1,col,broken)==' ')quad(faces,TOP,BONE,false,x,y,-4.08,X,y,-4.08,X,y,b,x,y,a);
+            if(cell(row+1,col,broken)==' ')quad(faces,BOTTOM,CHISELED_BONE,false,x,Y,d,X,Y,c,X,Y,-4.08,x,Y,-4.08);
         }
         return List.copyOf(faces);
     }
 
-    private static char cell(int row, int col, boolean broken) {
-        if (row < 0 || row >= FACE.length || col < 0 || col >= (broken ? BROKEN_EDGE[row] : 16)) return ' ';
-        char cell = FACE[row].charAt(Math.min(col, 15 - col));
-        if (!broken || cell == ' ') return cell;
-        if (col == BROKEN_EDGE[row] - 1) return 'f';
-        if ((row == 2 && col == 8) || (row == 3 && col == 8) || (row == 4 && col == 9)) return 'e';
-        return cell;
+    private static char cell(int row,int col,boolean broken) {
+        if(row<0||row>=FACE.length||col<0||col>=(broken?BROKEN_EDGE[row]:FACE_COLUMNS))return ' ';
+        char c=FACE[row].charAt(Math.min(col,FACE_COLUMNS-1-col));
+        if(!broken||c==' ')return c;
+        return col==BROKEN_EDGE[row]-1?'f':c;
     }
 
-    private static double depth(char cell,int row) {
-        // Single continuous mask plane; the surrounding shell supplies depth.
-        return -4.40;
+    private static double faceX(int column){return column*8.64/FACE_COLUMNS-4.32;}
+    private static double faceY(int row){return row*9.08/FACE.length-8.32;}
+
+    private static double depth(int column,int row) {
+        double across=Math.abs(column-FACE_COLUMNS*.5)/(FACE_COLUMNS*.5);
+        double z=-4.18-.24*(1-across*across);
+        // Pronounced brow, nasal bridge, tapered muzzle and chin, without pixel-height ridges.
+        double brow=Math.max(0,1-Math.abs(row-10)/3d);
+        double nose=Math.max(0,1-Math.abs(row-14)/5d)*Math.max(0,1-across*4);
+        double muzzle=Math.max(0,1-Math.abs(row-18)/4d)*Math.max(0,1-across*1.7);
+        return z-.28*brow-.48*nose-.40*muzzle;
     }
 
-    /** Flat, connected lightning-bolt horn. The final point projects forward and downward,
-     * matching the front and profile reference rather than curling like a ram horn. */
-    private static List<Face> horn(int side, boolean broken) {
-        var faces = new ArrayList<Face>();
-        double[][] spine = broken
-                ? new double[][]{{3.70,-6.96,-3.35,1.12,.88},{5.65,-9.75,-4.65,1.01,.76},
-                    {7.06,-9.14,-5.45,.76,.62},{7.39,-8.90,-5.80,.43,.39}}
-                : new double[][]{{3.70,-6.96,-3.35,1.12,.88},{5.65,-9.75,-4.65,1.01,.76},
-                    {9.05,-8.25,-6.30,1.02,.72},{6.52,-5.85,-7.55,.89,.62},
-                    {8.12,-3.05,-10.65,.53,.41},{9.45,-.05,-14.0,.035,.025}};
-        Vec3[][] rings = new Vec3[spine.length][4];
-        for (int i = 0; i < spine.length; i++) {
-            double[] p = spine[i], a = spine[Math.max(0,i-1)], b = spine[Math.min(spine.length-1,i+1)];
-            double dx = b[0]-a[0], dy = b[1]-a[1], length = Math.hypot(dx,dy);
-            double nx = -dy/length*p[3], ny = dx/length*p[3];
-            rings[i][0] = new Vec3(side*(p[0]+nx),p[1]+ny,p[2]-p[4]);
-            rings[i][1] = new Vec3(side*(p[0]-nx),p[1]-ny,p[2]-p[4]);
-            rings[i][2] = new Vec3(side*(p[0]-nx),p[1]-ny,p[2]+p[4]);
-            rings[i][3] = new Vec3(side*(p[0]+nx),p[1]+ny,p[2]+p[4]);
+    /** Connected angular horn; the terminal taper points exactly along head-local -Z,
+     * independent of the outer elbow. A 3D transported ring frame avoids collapsed
+     * cross sections when a segment points straight forward. */
+    private static List<Face> horn(int side,boolean broken) {
+        var faces=new ArrayList<Face>();
+        double[][] full={
+            {HORN_ROOT_X,HORN_ROOT_Y,HORN_ROOT_Z,1.06,.76},
+            {5.58,-9.30,-3.48,1.02,.74},
+            {8.18,-8.38,-4.24,.92,.66},
+            {6.35,-6.26,-5.30,.85,.59},
+            {6.90,-4.83,-7.05,.65,.46},
+            {6.90,-4.83,-10.65,.38,.28},
+            {6.90,-4.83,-15.05,.025,.025}
+        };
+        double[][] spine=broken?new double[][]{full[0],full[1],
+            {6.83,-8.86,-3.86,.67,.48},{7.08,-8.76,-3.93,.41,.34}}:full;
+        Vec3[][] rings=new Vec3[spine.length][4];
+        Vec3 previousU=null;
+        for(int i=0;i<spine.length;i++) {
+            double[] p=spine[i],a=spine[Math.max(0,i-1)],b=spine[Math.min(spine.length-1,i+1)];
+            Vec3 tangent=new Vec3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+            Vec3 seed=previousU==null?new Vec3(-tangent.y,tangent.x,0).normalize():previousU;
+            Vec3 u=seed.subtract(tangent.scale(seed.dot(tangent))).normalize();
+            if(u.lengthSqr()<.01)u=new Vec3(1,0,0).subtract(tangent.scale(tangent.x)).normalize();
+            if(u.lengthSqr()<.01)u=new Vec3(0,1,0).subtract(tangent.scale(tangent.y)).normalize();
+            Vec3 v=tangent.cross(u).normalize();
+            previousU=u;
+            Vec3 center=new Vec3(p[0],p[1],p[2]);
+            Vec3[] offsets={u.scale(p[3]).add(v.scale(p[4])),
+                u.scale(-p[3]).add(v.scale(p[4])),
+                u.scale(-p[3]).subtract(v.scale(p[4])),
+                u.scale(p[3]).subtract(v.scale(p[4]))};
+            for(int j=0;j<4;j++){
+                Vec3 q=center.add(offsets[j]);
+                rings[i][j]=new Vec3(side*q.x,q.y,q.z);
+            }
         }
-        for (int i=0;i<rings.length-1;i++) {
-            Vec3 middle = new Vec3(side*(spine[i][0]+spine[i+1][0])*.5,
-                    (spine[i][1]+spine[i+1][1])*.5,(spine[i][2]+spine[i+1][2])*.5);
+        for(int i=0;i<rings.length-1;i++) {
+            Vec3 middle=new Vec3(side*(spine[i][0]+spine[i+1][0])*.5,
+                (spine[i][1]+spine[i+1][1])*.5,(spine[i][2]+spine[i+1][2])*.5);
             for(int j=0;j<4;j++) {
                 int k=(j+1)%4;
                 Vec3 a=rings[i][j],b=rings[i][k],c=rings[i+1][k],d=rings[i+1][j];
-                Vec3 normal=a.add(b).add(c).add(d).scale(.25).subtract(middle).normalize();
-                polygon(faces,j==0?BONE:CHISELED_BONE,normal,a,b,c,d);
+                Vec3 outward=a.add(b).add(c).add(d).scale(.25).subtract(middle);
+                Vec3 normal=b.subtract(a).cross(d.subtract(a)).normalize();
+                if(normal.dot(outward)<0)normal=normal.scale(-1);
+                polygon(faces,j==0||j==3?BONE:CHISELED_BONE,normal,a,b,c,d);
             }
         }
-        Vec3[] cap=rings[rings.length-1];
-        Vec3 axis=new Vec3(side*(spine[spine.length-1][0]-spine[spine.length-2][0]),
-                spine[spine.length-1][1]-spine[spine.length-2][1],
-                spine[spine.length-1][2]-spine[spine.length-2][2]).normalize();
-        polygon(faces,broken?FRACTURE:BONE,axis,cap[0],cap[1],cap[2],cap[3]);
+        for(int index:new int[]{0,rings.length-1}){
+            int neighbor=index==0?1:index-1;
+            Vec3 normal=new Vec3(side*(spine[index][0]-spine[neighbor][0]),
+                spine[index][1]-spine[neighbor][1],spine[index][2]-spine[neighbor][2]).normalize();
+            Vec3[] cap=rings[index];
+            polygon(faces,broken&&index!=0?FRACTURE:BONE,normal,cap[0],cap[1],cap[2],cap[3]);
+        }
         return List.copyOf(faces);
     }
 
@@ -238,8 +268,8 @@ final class VastoHeadMesh {
     }
 
     private record Uv(float x, float y, float width, float height) {
-        float u(int corner) { return width == 0 ? x / 64 : (x + .02f + (width - .04f) * corner) / 64; }
-        float v(int corner) { return height == 0 ? y / 32 : (y + .02f + (height - .04f) * corner) / 32; }
+        float u(int corner) { return width == 0 ? x / 96 : (x + .5f + (width - 1f) * corner) / 96; }
+        float v(int corner) { return height == 0 ? y / 32 : (y + .5f + (height - 1f) * corner) / 32; }
     }
 
     private static void box(List<Face> faces, Uv uv, double x, double y, double z, double x1, double y1, double z1) {
