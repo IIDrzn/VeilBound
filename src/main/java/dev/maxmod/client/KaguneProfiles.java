@@ -59,7 +59,7 @@ public final class KaguneProfiles {
         public static final Material DEFAULT=new Material(-1,-1,1,1);
         public Material{if(flesh< -1||flesh>0xffffff||shell< -1||shell>0xffffff)throw new IllegalArgumentException("Invalid tint");check(ridge,0,2);check(aspect,.65f,1.25f);}
         public int tint(boolean armor,int nativeColor){int rgb=armor?shell:flesh;return rgb<0?nativeColor:rgb;}
-        public Material tint(boolean armor,int rgb){return new Material(armor?flesh:rgb,armor?rgb:shell,ridge,aspect);}
+        public Material withTint(boolean armor,int rgb){return new Material(armor?flesh:rgb,armor?rgb:shell,ridge,aspect);}
         public Material shape(int c,float v){return new Material(flesh,shell,c==0?v:ridge,c==1?v:aspect);}
     }
     public record Limb(float length,float width,float spread,float lift,float delay,Curve summon,Curve retract,List<Point> points){

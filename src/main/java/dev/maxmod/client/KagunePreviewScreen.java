@@ -124,7 +124,7 @@ public final class KagunePreviewScreen extends Screen {
             String[] labels={"Red","Green","Blue"};
             for(int i=0;i<3;i++){final int shift=(2-i)*8;slider(labels[i],r,69+i*19,w,0,255,(rgb>>shift)&255,v->{
                 var m=profile(stage).material();int old=m.tint(shellTint,TendrilLayer.nativeTint(stage,shellTint));
-                draft(profile(stage).material(m.tint(shellTint,(old&~(255<<shift))|(Math.round(v)<<shift))));
+                draft(profile(stage).material(m.withTint(shellTint,(old&~(255<<shift))|(Math.round(v)<<shift))));
             });}
             slider("Ridge depth",r,126,w,0,2,profile(stage).material().ridge(),v->draft(profile(stage).material(profile(stage).material().shape(0,v))));
             slider("Cross section",r,145,w,.65f,1.25f,profile(stage).material().aspect(),v->draft(profile(stage).material(profile(stage).material().shape(1,v))));
