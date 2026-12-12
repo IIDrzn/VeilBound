@@ -84,6 +84,44 @@ public final class VeilFxFoundationTest {
             check(VeilFxNativeImpactLayers.unmodified(p.graph(),phase),"pass defaults "+phase);
             check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,p)).equals(p),"pass project roundtrip "+phase);
         }
+        check(VeilFxNativeImpactLayers.splitMask(15)==7&&VeilFxNativeImpactLayers.splitMask(1)==7&&VeilFxNativeImpactLayers.splitMask(2)==1&&VeilFxNativeImpactLayers.splitMask(4)==2&&VeilFxNativeImpactLayers.splitMask(8)==4,"aggregate and isolated primitive masks");
+        for(var splitPhase:Phase.values())if(VeilFxNativeImpactLayers.splitSpatial(splitPhase)){
+            var current=VeilFxPhaseProjects.empty(splitPhase);
+            var graph=current.graph();
+            var parts=graph.nodes().stream().filter(n->n.renderer()==Renderer.NATIVE_PASS_CORE||n.renderer()==Renderer.NATIVE_PASS_PROCEDURAL_DETAIL||n.renderer()==Renderer.NATIVE_PASS_ACCENT).toList();
+            check(parts.size()>=2&&graph.nodes().stream().noneMatch(n->n.renderer()==Renderer.NATIVE_PASS_SPATIAL),"new projects expose actual parts "+splitPhase);
+            var combined=graph;
+            for(int i=combined.nodes().size()-1;i>=0;i--)if(parts.contains(combined.nodes().get(i)))combined=VeilFxGraphEdits.removeNode(combined,i);
+            combined=VeilFxNativeImpactLayers.add(combined,Renderer.NATIVE_PASS_SPATIAL);
+            int at=combined.nodes().size()-1;
+            combined=VeilFxGraphEdits.rename(combined,at,"custom_original");
+            combined=VeilFxGraphEdits.putKey(combined,at,VeilFxGraphEdits.Channel.OPACITY,.4,.35);
+            combined=VeilFxGraphEdits.putKey(combined,at,VeilFxGraphEdits.Channel.YAW,.8,42);
+            var original=combined.nodes().get(at);
+            var combinedProject=new VeilFxPhaseProjects.Project(combined,current.animation(),false);
+            var legacyJson=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(splitPhase,combinedProject)).getAsJsonObject();
+            legacyJson.addProperty("schema",6);
+            var decoded=VeilFxPhaseProjects.decode(splitPhase,legacyJson.toString());
+            VeilFxPhaseProjects.validateStructure(splitPhase,decoded);
+            check(decoded.equals(combinedProject),"schema 6 aggregate remains intact "+splitPhase);
+            var separated=VeilFxNativeImpactLayers.splitCombined(decoded.graph(),splitPhase,at);
+            check(separated.nodes().size()==combined.nodes().size()+parts.size()-1,"split count "+splitPhase);
+            check(separated.nodes().get(at).id().equals("custom_original"),"preserve authored ID");
+            for(int i=0;i<parts.size();i++){
+                var n=separated.nodes().get(at+i);
+                check(n.renderer()==parts.get(i).renderer()&&n.opacity().equals(original.opacity())&&n.spatialCurves().equals(original.spatialCurves())&&n.nativeLook().equals(original.nativeLook())&&n.window().equals(original.window())&&n.enabled()==original.enabled(),"inherit original channels "+splitPhase);
+            }
+            var converted=new VeilFxPhaseProjects.Project(separated,current.animation(),false);
+            VeilFxPhaseProjects.validateStructure(splitPhase,converted);
+            check(VeilFxPhaseProjects.decode(splitPhase,VeilFxPhaseProjects.encode(splitPhase,converted)).equals(converted),"split project roundtrip "+splitPhase);
+            var deleted=new VeilFxPhaseProjects.Project(VeilFxGraphEdits.removeNode(decoded.graph(),at),current.animation(),false);
+            check(VeilFxPhaseProjects.decode(splitPhase,VeilFxPhaseProjects.encode(splitPhase,deleted)).equals(deleted),"deleted original stays deleted "+splitPhase);
+        }
+        var saturated=VeilFxPhaseProjects.empty(Phase.GRAN_CHARGE).graph();
+        saturated=VeilFxNativeImpactLayers.add(saturated,Renderer.NATIVE_PASS_SPATIAL);
+        while(saturated.nodes().stream().filter(n->n.renderer().nativeImpact()).count()<VeilFxNativeImpactLayers.MAX_LAYERS)saturated=VeilFxNativeImpactLayers.add(saturated,Renderer.NATIVE_PASS_CORE);
+        final var fullNative=saturated;
+        invalid(()->VeilFxNativeImpactLayers.splitCombined(fullNative,Phase.GRAN_CHARGE,4));
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.vasto(phase)){
             var project=VeilFxPhaseProjects.empty(phase);var graph=project.graph();
             check(VeilFxNativeImpactLayers.unmodified(graph,phase),"native Vasto defaults "+phase);
