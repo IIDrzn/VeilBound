@@ -71,11 +71,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void duplicateLayer(){try{changed(withGraph(project,VeilFxGraphEdits.duplicate(project.graph(),selected)));selected=project.graph().nodes().size()-1;offset=Math.max(0,selected-2);rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     @Override protected void init(){
         timeline=null;poseSliders.clear();
-        if(width<380||height<244){btn("Reduce GUI scale or enlarge window",8,8,width-16,20,this::onClose);return;}
+        if(width<380||height<265){btn("Reduce GUI scale or enlarge window",8,8,width-16,20,this::onClose);return;}
         left=Math.clamp(width/4,112,164);right=Math.clamp(width/3,150,202);rx=width-right-6;mid=left+12;mw=rx-mid-6;
-        btn("Back to moves",10,25,left-8,18,()->VeilFxMoveStudioScreen.openPhase(phase));
+        btn("Back to moves",10,25,left-8,18,()->VeilFxMoveStudioScreen.openPhase(phase,legacy,age));
         btn(project.originalVisible()?"Original: visible":"Original: hidden",10,48,left-8,18,()->{changed(new Project(project.graph(),project.animation(),!project.originalVisible()));rebuildWidgets();});
-        int count=Math.max(2,Math.min(5,(height-206)/18+2));
+        int count=Math.max(1,Math.min(6,(height-217)/18));
         offset=Math.clamp(offset,0,Math.max(0,project.graph().nodes().size()-count));
         for(int i=0;i<count;i++){
             int index=offset+i;if(index>=project.graph().nodes().size())break;
@@ -107,10 +107,10 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         }
         int bottom=height-48;
         btn("Save / Apply",rx+4,bottom,right-8,18,()->{
-            if(save(phase,project)){status="Saved phase for local gameplay";}else status="Save failed — see latest.log";
+            if(save(phase,project)){status=VeilFxMoveProfiles.save(phase,legacy)?"Saved phase for local gameplay":"Graph saved; legacy profile save failed";}else status="Save failed — see latest.log";
         });
         btn("Export ZIP",rx+4,bottom+20,(right-10)/2,18,()->{
-            try{status="Exported "+export(phase,project).getFileName();}catch(Exception ex){status="Export: "+ex.getMessage();}
+            try{status="Exported "+export(phase,project,legacy).getFileName();}catch(Exception ex){status="Export: "+ex.getMessage();}
         });
         btn("Restore defaults",rx+6+(right-10)/2,bottom+20,(right-10)/2,18,()->{changed(empty(phase));selected=0;offset=0;rebuildWidgets();});
         if(mw>=68){
@@ -218,7 +218,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         @Override protected void applyValue(){playing=false;age=(float)Math.min(phase.duration-.01,value*phase.duration);syncPose();drawSample();}
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
-        if(width<380||height<244)return;
+        if(width<380||height<265)return;
         panel(g,6,6,left,height-12);panel(g,rx,6,right,height-12);
         g.text(font,"PHASE LAYERS",10,10,0xff80d9f8,false);
         g.text(font,"Layer stack",10,72,0xffaac0d3,false);
