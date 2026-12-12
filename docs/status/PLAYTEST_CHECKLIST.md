@@ -544,3 +544,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - SPACE-09: Generate fresh chunks across each planet; verify three biomes, surface variation, formations, ore generation and Verdantis canopies without missing registry errors.
 
 - SPACE-10: In fresh chunks on each planet, locate its landmark using /locate structure maxmod:<id> (pyron_forge, cryonis_vault, verdantis_grove, mechanos_relay, aetherion_sanctuary); inspect alignment, doors, floors, chest loot, and biome restrictions. Confirm existing trial altars and observatories are unaffected.
+
+- SPACE-11: Compare jump/fall and exposed weather on all five planets. Equip/remove each celestial accessory, check its described effect, appearance, rolls, death persistence and cleanup on Earth/creative/relog; verify Gravity discipline and existing accessories still function. Check no unintended modifier stacking or permanent penalty.

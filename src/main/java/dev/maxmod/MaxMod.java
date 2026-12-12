@@ -263,6 +263,14 @@ public final class MaxMod {
     public static final DeferredItem<Item> DIVINE_EARRINGS = ITEMS.registerSimpleItem("divine_earrings", props -> props.stacksTo(1));
     public static final DeferredItem<Item> MONARCH_CREST = ITEMS.registerSimpleItem("monarchs_crest", props -> props.stacksTo(1));
     public static final DeferredItem<Item> SPIRIT_GOURD = ITEMS.registerSimpleItem("spirit_gourd_charm", props -> props.stacksTo(1));
+    public static final DeferredItem<Item> SOLAR_WARD=ITEMS.registerSimpleItem("solar_ward",props->props.stacksTo(1));
+    public static final DeferredItem<Item> CRYO_SEAL=ITEMS.registerSimpleItem("cryo_seal",props->props.stacksTo(1));
+    public static final DeferredItem<Item> VERDANT_CHARM=ITEMS.registerSimpleItem("verdant_charm",props->props.stacksTo(1));
+    public static final DeferredItem<Item> GRAVITY_STABILIZER=ITEMS.registerSimpleItem("gravity_stabilizer",props->props.stacksTo(1));
+    public static final DeferredItem<Item> METEOR_PROSPECTOR=ITEMS.registerSimpleItem("meteor_prospector",props->props.stacksTo(1));
+    public static final DeferredItem<Item> NEUTRON_BRACE=ITEMS.registerSimpleItem("neutron_brace",props->props.stacksTo(1));
+    public static final DeferredItem<Item> ASTRAL_LENS=ITEMS.registerSimpleItem("astral_lens",props->props.stacksTo(1));
+    public static final DeferredItem<Item> VOID_ANCHOR=ITEMS.registerSimpleItem("void_anchor",props->props.stacksTo(1));
     static final DeferredItem<Item> STORM_SHARD = ITEMS.registerSimpleItem("storm_shard");
     static final DeferredBlock<Block> MANA_ORE = BLOCKS.registerSimpleBlock("mana_ore",
             () -> BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
@@ -538,6 +546,14 @@ public final class MaxMod {
                     output.accept(DIVINE_EARRINGS.get());
                     output.accept(MONARCH_CREST.get());
                     output.accept(SPIRIT_GOURD.get());
+                    output.accept(SOLAR_WARD.get());
+                    output.accept(CRYO_SEAL.get());
+                    output.accept(VERDANT_CHARM.get());
+                    output.accept(GRAVITY_STABILIZER.get());
+                    output.accept(METEOR_PROSPECTOR.get());
+                    output.accept(NEUTRON_BRACE.get());
+                    output.accept(ASTRAL_LENS.get());
+                    output.accept(VOID_ANCHOR.get());
                     output.accept(VAMPIRE_MASK.get());
                     output.accept(CURSED_FINGER.get());
                     output.accept(GUM_GUM_FRUIT.get());

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "maxmod:divine_fragment",
+    "maxmod:astral_quartz",
+    "minecraft:glass"
+  ],
+  "result": {
+    "id": "maxmod:astral_lens",
+    "count": 1
+  }
+}

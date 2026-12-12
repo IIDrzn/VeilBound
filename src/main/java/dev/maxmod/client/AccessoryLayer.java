@@ -255,6 +255,54 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             ringXZ(out,x,.765,z,.059,.007,0xff3b9d90);
             line(out,z+.086,x-.040,.774,x+.043,.798,.007,0xff80cfc0);
         });
+        if(worn(player.id,Accessories.SOLAR_WARD))geometry(bends,stack,collector,model.body,light,out->{
+            double x=-.155,y=.26,z=chest-.035;
+            ringXY(out,x,y,z,.052,.012,0xff9e6529,12);
+            bead(out,new Vec3(x,y,z-.013),.036,.038,0xfff8a23e);
+            for(int i=0;i<4;i++){double a=i*Math.PI/2;bead(out,new Vec3(x+.064*Math.cos(a),y+.064*Math.sin(a),z),.011,.016,0xffffcc70);}
+        });
+        if(worn(player.id,Accessories.CRYO_SEAL))geometry(bends,stack,collector,model.body,light,out->{
+            double x=.142,y=.37,z=chest-.027;
+            box(out,x-.037,y-.04,z-.011,x+.037,y+.041,z+.01,0xff406477);
+            bead(out,new Vec3(x,y,z-.018),.034,.050,0xff8ce5f3);
+            box(out,x-.006,y-.063,z-.023,x+.006,y+.063,z-.011,0xffd9f7ff);
+        });
+        if(worn(player.id,Accessories.VERDANT_CHARM))geometry(bends,stack,collector,model.body,light,out->{
+            double x=.01,y=.49,z=chest-.041;
+            tapered(out,new Vec3(x,y-.09,z),new Vec3(x,y+.02,z),.006,.011,0xff835c33);
+            bead(out,new Vec3(x-.025,y-.03,z),.034,.060,0xff467f41);
+            bead(out,new Vec3(x+.025,y-.04,z-.01),.027,.048,0xff80bd59);
+        });
+        if(worn(player.id,Accessories.GRAVITY_STABILIZER))geometry(bends,stack,collector,model.body,light,out->{
+            double z=-chest+.027;
+            box(out,-.065,.57,z-.024,.065,.68,z+.03,0xff4b435e);
+            ringXY(out,0,.626,z+.034,.057,.012,0xffaa91e5,12);
+            bead(out,new Vec3(0,.626,z+.04),.023,.029,0xffdfd0ff);
+        });
+        if(worn(player.id,Accessories.METEOR_PROSPECTOR))geometry(bends,stack,collector,model.head,light,out->{
+            double x=-.153,y=-.29,z=face-.034;
+            ringXY(out,x,y,z,.067,.012,0xffbd995d,12);
+            bead(out,new Vec3(x,y,z+.005),.043,.035,0xff43505d);
+            box(out,x-.092,y-.013,z+.004,x-.057,y+.013,z+.03,0xff6e747d);
+        });
+        if(worn(player.id,Accessories.NEUTRON_BRACE))geometry(bends,stack,collector,model.leftArm,light,out->{
+            band(out,.24,.067,.151,.151,0xff3d5357);
+            band(out,.176,.012,.155,.155,0xff87d7d2);
+            band(out,.304,.012,.155,.155,0xff87d7d2);
+            box(out,-.025,.211,-.172,.025,.268,-.144,0xff79eddf);
+        });
+        if(worn(player.id,Accessories.ASTRAL_LENS))geometry(bends,stack,collector,model.head,light,out->{
+            double x=.148,y=-.29,z=face-.044;
+            ringXY(out,x,y,z,.057,.009,0xffd7adeb,12);
+            bead(out,new Vec3(x,y,z+.005),.042,.031,0xff785eaa);
+            line(out,z-.005,x-.025,y-.017,x+.025,y+.017,.004,0xfff1dfff);
+        });
+        if(worn(player.id,Accessories.VOID_ANCHOR))geometry(bends,stack,collector,model.leftLeg,light,out->{
+            band(out,.44,.025,.153,.153,0xff45315f);
+            band(out,.41,.008,.157,.157,0xffa97ed4);
+            ringXY(out,0,.52,-.17,.048,.009,0xff8158b1,10);
+            box(out,-.009,.47,-.176,.009,.565,-.159,0xffd1b2f1);
+        });
         if (worn(player.id, Accessories.PENDANT)) arm(bends, stack, collector, mainArm, right, mainSleeve, light, Accessories.PENDANT);
         if (worn(player.id, Accessories.SPEEDSTER)) arm(bends, stack, collector, mainArm, right, mainSleeve, light, Accessories.SPEEDSTER);
         if (worn(player.id, Accessories.ANKLET)) geometry(bends, stack, collector, model.leftLeg, light, out -> {

@@ -1045,5 +1045,21 @@
   "biome.maxmod.mechanos_forges": "Forge Highlands",
   "biome.maxmod.aetherion_ivory_basin": "Ivory Basin",
   "biome.maxmod.aetherion_astral_ridge": "Astral Ridge",
-  "item.maxmod.celestial_atlas": "Celestial Atlas"
+  "item.maxmod.celestial_atlas": "Celestial Atlas",
+  "item.maxmod.solar_ward": "Solar Ward",
+  "item.maxmod.solar_ward.hint": "Negates Pyron's open-air heat exhaustion.",
+  "item.maxmod.cryo_seal": "Cryo Seal",
+  "item.maxmod.cryo_seal.hint": "Negates Cryonis's exposed cold movement penalty.",
+  "item.maxmod.verdant_charm": "Verdant Charm",
+  "item.maxmod.verdant_charm.hint": "10% faster movement on Verdantis.",
+  "item.maxmod.gravity_stabilizer": "Gravity Stabilizer",
+  "item.maxmod.gravity_stabilizer.hint": "Normalizes planetary gravity; does not cancel combat gravity techniques.",
+  "item.maxmod.meteor_prospector": "Meteor Prospector",
+  "item.maxmod.meteor_prospector.hint": "20% faster block mining in Space.",
+  "item.maxmod.neutron_brace": "Neutron Brace",
+  "item.maxmod.neutron_brace.hint": "Adds 15% knockback resistance on Mechanos.",
+  "item.maxmod.astral_lens": "Astral Lens",
+  "item.maxmod.astral_lens.hint": "Adds 1 luck on Aetherion.",
+  "item.maxmod.void_anchor": "Void Anchor",
+  "item.maxmod.void_anchor.hint": "Reduces fall damage by 30% on the five celestial planets."
 }

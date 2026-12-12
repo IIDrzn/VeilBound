@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "maxmod:solarite",
+    "maxmod:infernal_titanium",
+    "minecraft:gold_ingot"
+  ],
+  "result": {
+    "id": "maxmod:solar_ward",
+    "count": 1
+  }
+}

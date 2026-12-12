@@ -263,6 +263,14 @@ TECHNIQUE_DAMAGE(
         if (stack.is(MaxMod.DIVINE_EARRINGS.get())) return java.util.Set.of(Stat.TRANSFORMATION_DURATION, Stat.CASTING_SPEED, Stat.TECHNIQUE_DAMAGE);
         if (stack.is(MaxMod.MONARCH_CREST.get())) return java.util.Set.of(Stat.TRANSFORMATION_DURATION, Stat.MAX_HEALTH, Stat.SPIRITUAL_RESISTANCE);
         if (stack.is(MaxMod.SPIRIT_GOURD.get())) return java.util.Set.of(Stat.HEALING_EFFECTIVENESS, Stat.MAX_HEALTH, Stat.SPIRITUAL_RESISTANCE);
+        if(stack.is(MaxMod.SOLAR_WARD.get()))return java.util.Set.of(Stat.ARMOR,Stat.SPIRITUAL_RESISTANCE,Stat.MAX_HEALTH);
+        if(stack.is(MaxMod.CRYO_SEAL.get()))return java.util.Set.of(Stat.MOVEMENT_SPEED,Stat.SPIRITUAL_RESISTANCE,Stat.ARMOR_TOUGHNESS);
+        if(stack.is(MaxMod.VERDANT_CHARM.get()))return java.util.Set.of(Stat.MOVEMENT_SPEED,Stat.HEALING_EFFECTIVENESS,Stat.JUMP_STRENGTH);
+        if(stack.is(MaxMod.GRAVITY_STABILIZER.get()))return java.util.Set.of(Stat.KNOCKBACK_RESISTANCE,Stat.JUMP_STRENGTH,Stat.MOVEMENT_SPEED);
+        if(stack.is(MaxMod.METEOR_PROSPECTOR.get()))return java.util.Set.of(Stat.MINING_SPEED,Stat.LUCK,Stat.BLOCK_REACH);
+        if(stack.is(MaxMod.NEUTRON_BRACE.get()))return java.util.Set.of(Stat.KNOCKBACK_RESISTANCE,Stat.ARMOR,Stat.ARMOR_TOUGHNESS);
+        if(stack.is(MaxMod.ASTRAL_LENS.get()))return java.util.Set.of(Stat.LUCK,Stat.TECHNIQUE_RANGE,Stat.SPIRITUAL_RESISTANCE);
+        if(stack.is(MaxMod.VOID_ANCHOR.get()))return java.util.Set.of(Stat.MAX_HEALTH,Stat.ARMOR_TOUGHNESS,Stat.KNOCKBACK_RESISTANCE);
         return java.util.Set.of();
     }
     private static Stat weightedStat(ServerPlayer player, ItemStack stack, List<Stat> available) {

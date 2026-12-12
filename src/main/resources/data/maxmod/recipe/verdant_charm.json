@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "maxmod:living_alloy",
+    "maxmod:living_alloy",
+    "minecraft:vine"
+  ],
+  "result": {
+    "id": "maxmod:verdant_charm",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "maxmod:voidstone",
+    "maxmod:starsteel",
+    "minecraft:chain"
+  ],
+  "result": {
+    "id": "maxmod:void_anchor",
+    "count": 1
+  }
+}

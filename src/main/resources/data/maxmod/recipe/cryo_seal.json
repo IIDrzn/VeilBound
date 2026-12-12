@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "maxmod:cryosteel",
+    "maxmod:astral_quartz",
+    "minecraft:leather"
+  ],
+  "result": {
+    "id": "maxmod:cryo_seal",
+    "count": 1
+  }
+}

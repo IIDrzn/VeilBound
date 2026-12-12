@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "maxmod:neutron_alloy",
+    "maxmod:voidstone",
+    "minecraft:compass"
+  ],
+  "result": {
+    "id": "maxmod:gravity_stabilizer",
+    "count": 1
+  }
+}

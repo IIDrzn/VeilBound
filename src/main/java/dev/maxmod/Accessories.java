@@ -41,6 +41,14 @@ public final class Accessories {
     public static final int DIVINE_EARRINGS = 1 << 19;
     public static final int MONARCH_CREST = 1 << 20;
     public static final int SPIRIT_GOURD = 1 << 21;
+    public static final int SOLAR_WARD=1 << 22;
+    public static final int CRYO_SEAL=1 << 23;
+    public static final int VERDANT_CHARM=1 << 24;
+    public static final int GRAVITY_STABILIZER=1 << 25;
+    public static final int METEOR_PROSPECTOR=1 << 26;
+    public static final int NEUTRON_BRACE=1 << 27;
+    public static final int ASTRAL_LENS=1 << 28;
+    public static final int VOID_ANCHOR=1 << 29;
     public static final int PENDANT_BOW_SLOT = -2;
     static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MaxMod.ID);
     private static final java.util.function.Supplier<AttachmentType<Pouch>> POUCH =
@@ -117,6 +125,14 @@ public final class Accessories {
         if (stack.is(MaxMod.DIVINE_EARRINGS.get())) return DIVINE_EARRINGS;
         if (stack.is(MaxMod.MONARCH_CREST.get())) return MONARCH_CREST;
         if (stack.is(MaxMod.SPIRIT_GOURD.get())) return SPIRIT_GOURD;
+        if(stack.is(MaxMod.SOLAR_WARD.get()))return SOLAR_WARD;
+        if(stack.is(MaxMod.CRYO_SEAL.get()))return CRYO_SEAL;
+        if(stack.is(MaxMod.VERDANT_CHARM.get()))return VERDANT_CHARM;
+        if(stack.is(MaxMod.GRAVITY_STABILIZER.get()))return GRAVITY_STABILIZER;
+        if(stack.is(MaxMod.METEOR_PROSPECTOR.get()))return METEOR_PROSPECTOR;
+        if(stack.is(MaxMod.NEUTRON_BRACE.get()))return NEUTRON_BRACE;
+        if(stack.is(MaxMod.ASTRAL_LENS.get()))return ASTRAL_LENS;
+        if(stack.is(MaxMod.VOID_ANCHOR.get()))return VOID_ANCHOR;
         return 0;
     }
 

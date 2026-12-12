@@ -21,7 +21,7 @@ final class CelestialAtlasItem extends Item {
             var record=landings.getCompoundOrEmpty(body.id());
             String status=landings.contains(body.id())?"Landed | surface X "+Math.round(record.getDoubleOr("x",0))+" Z "+Math.round(record.getDoubleOr("z",0)):"Unvisited";
             String distance=level.dimension()==SpacePlanets.LEVEL?" | "+Math.round(body.center().subtract(p.position()).horizontalDistance())+" blocks":"";
-            p.sendSystemMessage(Component.literal(body.name()+" | orbit X "+body.x()+" Z "+body.z()+distance+" | "+status),false);
+            p.sendSystemMessage(Component.literal(body.name()+" | orbit X "+body.x()+" Z "+body.z()+distance+" | "+status+" | "+CelestialEnvironment.description(body.id())),false);
         }
         p.sendSystemMessage(Component.literal("Use Starfinder to select a destination. Approach its globe in Space to land."),false);
         return InteractionResult.CONSUME;

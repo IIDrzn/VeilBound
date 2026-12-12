@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "maxmod:meteoric_iron",
+    "maxmod:starsteel",
+    "minecraft:spyglass"
+  ],
+  "result": {
+    "id": "maxmod:meteor_prospector",
+    "count": 1
+  }
+}
