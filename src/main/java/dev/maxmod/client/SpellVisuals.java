@@ -338,6 +338,7 @@ public final class SpellVisuals {
             case VASTO_CERO_CHARGE -> 6;
             case BOSS_WARNING -> 6;
             case BOSS_NOVA -> 25;
+            case CELESTIAL_FORGE_RING, CELESTIAL_GLACIER_CORRIDOR, CELESTIAL_ROOT_BLOOM, CELESTIAL_RELAY_CROSS, CELESTIAL_ASTRAL_SPOKE -> 24;
             case SWEEP_BEAM -> 4;
             case AFTERSTEP_MARK -> 40;
             case TRANSMISSION_ECHO -> 17;
@@ -2113,6 +2114,7 @@ public final class SpellVisuals {
             case VASTO_CERO_CHARGE -> VastoCeroVisual.charge(out, visual, start, forward, side, up, time, visual.scale());
             case BOSS_WARNING -> strand(pose, out, start.add(0, .06, 0), end.add(0, .06, 0), Y,
                     .04, .16, shade(visual.scale() > 0 ? 0xffda89 : 0xd260ff, fade));
+            case CELESTIAL_FORGE_RING, CELESTIAL_GLACIER_CORRIDOR, CELESTIAL_ROOT_BLOOM, CELESTIAL_RELAY_CROSS, CELESTIAL_ASTRAL_SPOKE -> CelestialSignatureVisual.draw(out,visual,start,end,time,fade);
             case BOSS_NOVA -> {
                 double radius = Math.abs(visual.scale());
                 int color = visual.scale() > 0 ? 0xffbb58 : 0xe74eff;

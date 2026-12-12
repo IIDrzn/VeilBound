@@ -228,8 +228,8 @@ public final class PlanetCreature extends Monster {
                 for(int i=0;i<=16;i++){Vec3 p=line.start().lerp(end,i/16.0);server.sendParticles(dust,p.x,p.y,p.z,1,.025,.025,.025,0);}
                 continue;
             }
-            var effect=kind.family==1?MagicNetwork.Effect.ICE_LANCE:kind.family==3?MagicNetwork.Effect.SPECIAL_BEAM:MagicNetwork.Effect.KI_BEAM;
-            MagicNetwork.effect(server,effect,line.start(),end,getId(),1);
+            var effect=kind.family==1?MagicNetwork.Effect.CELESTIAL_GLACIER_CORRIDOR:kind.family==3?MagicNetwork.Effect.CELESTIAL_RELAY_CROSS:MagicNetwork.Effect.CELESTIAL_ASTRAL_SPOKE;
+            MagicNetwork.effect(server,effect,line.start(),end,getId(),(float)line.width());
             for(var p:server.getEntitiesOfClass(ServerPlayer.class,new AABB(line.start(),end).inflate(line.width()+1),this::validTarget)){
                 AABB box=p.getBoundingBox().inflate(line.width());
                 if((!box.contains(line.start())&&box.clip(line.start(),end).isEmpty())||ExpansionMagic.shielded(server,this,line.start(),p)||!hits.add(p.getUUID()))continue;
@@ -243,7 +243,7 @@ public final class PlanetCreature extends Monster {
                 if(zone.inner()>0)signatureRing(server,dust,center,zone.inner());
                 continue;
             }
-            MagicNetwork.effect(server,MagicNetwork.Effect.BOSS_NOVA,center,center.add(0,2,0),getId(),(float)(zone.outer()*(kind.family==0?1:-1)));
+            MagicNetwork.effect(server,kind.family==0?MagicNetwork.Effect.CELESTIAL_FORGE_RING:MagicNetwork.Effect.CELESTIAL_ROOT_BLOOM,center,center.add(0,zone.inner(),0),getId(),(float)zone.outer());
             if(zone.inner()>0)signatureRing(server,dust,center,zone.inner());
             for(var p:server.getEntitiesOfClass(ServerPlayer.class,new AABB(center,center).inflate(zone.outer(),2.5,zone.outer()),this::validTarget)){
                 double distance=p.position().subtract(center).horizontalDistance();

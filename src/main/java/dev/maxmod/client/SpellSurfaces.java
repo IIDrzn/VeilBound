@@ -26,6 +26,8 @@ enum SpellSurfaces {
     EMBER(PortalMaterials.FIRE), MAGMA(PortalMaterials.MAGMA), WATER(PortalMaterials.WATER), BASALT, CURRENT, LIGHTNING, SHADOW,
     MUGETSU_WAVE(PortalMaterials.MUGETSU_WAVE), DIVINE(PortalMaterials.DIVINE), BLACK_KI_BASE(PortalMaterials.BLACK_KI_BASE), ROSE_FLAME(PortalMaterials.ROSE_FLAME), CURSED_AURA(PortalMaterials.CURSED_AURA), DIVINE_RIFT(PortalMaterials.DIVINE_RIFT),
     SUSANOO(PortalMaterials.SUSANOO), HAKAI(PortalMaterials.HAKAI), GATE(PortalMaterials.GATE), CRYSTAL, CURSE, BLOOD(PortalMaterials.BLOOD), TIME, AETHER, STONE, WHITE(true),
+    CELESTIAL_FORGE(CelestialSignatureMaterials.FORGE), CELESTIAL_GLACIER(CelestialSignatureMaterials.GLACIER),
+    CELESTIAL_ROOT(CelestialSignatureMaterials.ROOT), CELESTIAL_RELAY(CelestialSignatureMaterials.RELAY), CELESTIAL_ASTRAL(CelestialSignatureMaterials.ASTRAL),
     GRAN_REY_CHARGE(PortalMaterials.GRAN_REY_CHARGE), FULLBRING_INK(PortalMaterials.FULLBRING_INK), FULLBRING_SOLID(PortalMaterials.FULLBRING_CLOTH);
 
     final RenderType layer;
@@ -77,6 +79,11 @@ enum SpellSurfaces {
 
     static SpellSurfaces forEffect(Visual visual) {
         return switch (visual.effect()) {
+            case CELESTIAL_FORGE_RING -> CELESTIAL_FORGE;
+            case CELESTIAL_GLACIER_CORRIDOR -> CELESTIAL_GLACIER;
+            case CELESTIAL_ROOT_BLOOM -> CELESTIAL_ROOT;
+            case CELESTIAL_RELAY_CROSS -> CELESTIAL_RELAY;
+            case CELESTIAL_ASTRAL_SPOKE -> CELESTIAL_ASTRAL;
             case HEIAN_RISE -> CURSE;
             case HEIAN_STATE -> WHITE;
             case HEIAN_AURA -> CURSED_AURA;

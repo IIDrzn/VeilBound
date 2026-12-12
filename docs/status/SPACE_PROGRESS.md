@@ -72,3 +72,6 @@ Five planet-specific native skybox registrations and dimension attributes: Pyron
 
 ## Isolated orbital HDR bloom
 Separate RGBA16_FLOAT sky emission and quarter/eighth-resolution blur targets; selective Sun and luminous planet radiance with nearer disks masking farther sources. Composite before terrain, independent of ability bloom. Disable via -Dveilfx.orbitalBloom=false. GPU failures fall back to normal sky. Both prior orbital and planet-surface shader commits passed CI. Runtime HDR acceptance pending.
+
+## Dedicated planetary signature effects
+Five append-only visual packet IDs now replace borrowed effects on signature releases. Forge annulus preserves the safe inner ring; glacial corridor uses faceted crystal prisms; root blooms use raised radial foliage ribbons; relay cross uses geometric signal lanes; astral spokes use layered hexagonal rays. Dedicated animated parallax shader variants and fog-aware translucent geometry, dimensions derived from the same server zone/line definitions. No changes to damage or telegraph duration. GPU appearance, material quality and frame pacing remain manual acceptance items.
