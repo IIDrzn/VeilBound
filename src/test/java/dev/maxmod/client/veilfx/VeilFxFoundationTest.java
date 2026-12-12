@@ -124,6 +124,23 @@ public final class VeilFxFoundationTest {
         check(reused.durationTicks()==targetPhase.durationTicks()&&reused.looping()==targetPhase.looping(),"preset uses target phase clock");
         invalid(()->VeilFxGraphEdits.preset(nativeSolo,nativeId));
         invalid(()->VeilFxGraphEdits.preset(nativeSolo,"root"));
+        var pj=VeilFxPoseClip.Joint.RIGHT_ARM;var pa=VeilFxPoseClip.Axis.PITCH;var py=VeilFxPoseClip.Axis.YAW;
+        var poseOps=VeilFxPoseClip.EMPTY.putAll(List.of(new VeilFxPoseClip.Key(pj,pa,0,10,true),new VeilFxPoseClip.Key(pj,pa,1,50,true),new VeilFxPoseClip.Key(pj,py,0,5)));
+        var axisMoved=poseOps.moveAxis(pj,pa,0,.25);
+        check(axisMoved.keys().stream().anyMatch(k->k.axis()==py&&k.time()==0),"axis retiming preserves sibling axis");
+        invalid(()->poseOps.moveAxis(pj,pa,0,1));
+        check(poseOps.removeFrame(0).keys().size()==1&&poseOps.resetAxis(pj,pa).keys().size()==1,"whole pose deletion and axis reset");
+        var poseSampler=poseOps.sampler();
+        for(double t:new double[]{0,.1,.5,.9,1})for(var j:VeilFxPoseClip.Joint.values())for(var axis:VeilFxPoseClip.Axis.values())
+            check(Math.abs(poseSampler.resolve(j,axis,t,12)-poseOps.resolve(j,axis,t,12))<1e-8,"compiled pose sampling parity");
+        var poseMany=new java.util.ArrayList<VeilFxPoseClip.Key>();for(var j:VeilFxPoseClip.Joint.values())for(var axis:VeilFxPoseClip.Axis.values())for(int i=0;i<40;i++)poseMany.add(new VeilFxPoseClip.Key(j,axis,i/39d,0,true));
+        var largePose=new VeilFxPoseClip(poseMany);var poseProject=VeilFxPhaseProjects.empty(Phase.FIST_STARTUP);
+        var largeProject=new VeilFxPhaseProjects.Project(poseProject.graph(),largePose,true);
+        check(VeilFxPhaseProjects.decode(Phase.FIST_STARTUP,VeilFxPhaseProjects.encode(Phase.FIST_STARTUP,largeProject)).equals(largeProject),"large authored clip roundtrip");
+        var zoom=VeilFxTimelineRange.FULL.zoom(.5,.5);
+        check(Math.abs(zoom.start()-.25)<1e-8&&Math.abs(zoom.end()-.75)<1e-8&&Math.abs(zoom.time(zoom.fraction(.6))-.6)<1e-8,"timeline zoom mapping");
+        check(Math.abs(zoom.pan(100).end()-1)<1e-8&&Math.abs(zoom.pan(-100).start())<1e-8,"timeline pan clamped");
+        check(zoom.zoom(.5,100).equals(VeilFxTimelineRange.FULL),"timeline zoom out restores full range");
         var groupHistory=new VeilFxEditHistory<>("start");groupHistory.begin();groupHistory.record("drag1");groupHistory.record("drag2");groupHistory.end();
         check(groupHistory.undo().equals("start")&&groupHistory.redo().equals("drag2"),"one history step for slider gesture");
         groupHistory.undo();groupHistory.begin();groupHistory.record("temporary");groupHistory.record("start");groupHistory.end();
