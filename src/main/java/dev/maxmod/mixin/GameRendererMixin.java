@@ -32,7 +32,7 @@ abstract class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void maxmod$centipedeVision(DeltaTracker time, CallbackInfo callback) {
         dev.maxmod.client.veilfx.VeilFxPickCapture.end();
-        if(dev.maxmod.client.veilfx.VeilFxStudioStage.active())return;
+        if(dev.maxmod.client.veilfx.VeilFxStudioStage.active()){dev.maxmod.client.veilfx.VeilFxStudioViewport.capture();return;}
         CentipedeScreen.render(time.getGameTimeDeltaPartialTick(false), resourcePool);
         dev.maxmod.client.AwakeningScreen.render(time.getGameTimeDeltaPartialTick(false), resourcePool);
     }
