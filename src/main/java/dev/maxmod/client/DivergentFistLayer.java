@@ -111,7 +111,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     @Override public void submit(PoseStack stack, SubmitNodeCollector collector, int light, AvatarRenderState player,
                                  float yaw, float pitch) {
         if (player.isInvisible || player.isSpectator) return;
-        boolean flame = MagicClient.divergentArms(player.id), wind = windActive(player.id);
+        boolean flame = MagicClient.divergentArms(player.id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(player.id), wind = windActive(player.id);
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
@@ -225,15 +225,15 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
         handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain, player.ageInTicks, charge);
         boolean cursed = MagicClient.heian(player.id)>.35f||AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
-        fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind,true);
-        fist(stack, collector, model.leftArm, player.ageInTicks + 3, false, cursed, flame, wind,true);
+        fist(stack, collector, model.rightArm, dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks), true, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id));
+        fist(stack, collector, model.leftArm, dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks)+3, false, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id));
     }
 
     public static void firstPerson(PoseStack stack, SubmitNodeCollector collector, ModelPart arm) {
         var game = Minecraft.getInstance();
         if (game.level == null || game.player == null) return;
         int id = game.player.getId();
-        boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
+        boolean flame = MagicClient.divergentArms(id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
         if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive())
@@ -260,8 +260,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         Jet jet = airflow(id, game.level.getGameTime());
         if (jet != null && !wind) windLimb(stack, collector, arm, time, jet.storm(), false);
         if (!flame && !wind) return;
-        fist(stack, collector, arm, time,
-                arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind,false);
+        fist(stack, collector, arm, dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(id,time),
+                arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind,false,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(id));
     }
 
     /** Flat magical stain ribbons hug animated parts rather than floating around a hitbox. */
@@ -460,7 +460,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     }
 
     private static void fist(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
-                             float tick, boolean right, boolean cursed, boolean flame, boolean wind,boolean worldPass) {
+                             float tick, boolean right, boolean cursed, boolean flame, boolean wind,boolean worldPass,dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style style) {
         stack.pushPose();
         arm.translateAndRotate(stack);
         if (flame) {
@@ -472,7 +472,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             stack.pushPose();
             stack.translate((cube.minX + cube.maxX) / 32d, cube.maxY / 16d - .14,
                     (cube.minZ + cube.maxZ) / 32d);
-            submitFist(stack,collector,tick,cursed,width,depth,slim,worldPass);
+            stack.scale((float)style.width(),(float)style.height(),(float)style.width());
+            submitFist(stack,collector,tick,cursed,width,depth,slim,worldPass,style.opacity());
             stack.popPose();
         }
         if (wind) {
@@ -483,17 +484,17 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         stack.popPose();
     }
 
-    private static void submitFist(PoseStack stack,SubmitNodeCollector collector,float tick,boolean cursed,double width,double depth,boolean slim,boolean worldPass){
+    private static void submitFist(PoseStack stack,SubmitNodeCollector collector,float tick,boolean cursed,double width,double depth,boolean slim,boolean worldPass,double opacity){
         SpellGeometry.submit(collector,stack,PortalMaterials.FIST,(pose,out)->{
             int tint=cursed?0xcf2047:0x4aeaff;
-            wrap(pose,out,tick,0xff000000|tint,width,depth,slim);
-            shed(pose,out,tick,tint,width,depth,slim);
+            wrap(pose,out,tick,((int)Math.round(255*opacity)<<24)|tint,width,depth,slim);
+            shed(pose,out,tick,tint,width,depth,slim,opacity);
         });
         if(worldPass&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
             SpellGeometry.submitEmission(collector,stack,PortalMaterials.fistEmission(),(pose,out)->{
                 int tint=cursed?0xcf2047:0x4aeaff;
-                wrap(pose,out,tick,0xff000000|tint,width,depth,slim);
-                shed(pose,out,tick,tint,width,depth,slim);
+                wrap(pose,out,tick,((int)Math.round(255*opacity)<<24)|tint,width,depth,slim);
+                shed(pose,out,tick,tint,width,depth,slim,opacity);
             });
     }
     static void heianWrist(PoseStack stack,SubmitNodeCollector collector,Vec3 elbow,Vec3 hand,float tick,boolean slim){
@@ -501,7 +502,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         Vec3 at=hand.subtract(d.scale(.14));
         stack.pushPose();stack.translate(at.x,at.y,at.z);
         stack.mulPose(new org.joml.Quaternionf().rotationTo(0,1,0,(float)d.x,(float)d.y,(float)d.z));
-        submitFist(stack,collector,tick,true,(slim?4.8:5.8)/32d,5.7/32d,slim,true);
+        submitFist(stack,collector,tick,true,(slim?4.8:5.8)/32d,5.7/32d,slim,true,1);
         stack.popPose();
     }
     private static void windLimb(PoseStack stack, SubmitNodeCollector collector, ModelPart limb,
@@ -563,6 +564,9 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     }
 
     private static void shed(PoseStack.Pose pose, VertexConsumer out, float tick, int tint, double width, double depth, boolean slim) {
+        shed(pose,out,tick,tint,width,depth,slim,1);
+    }
+    private static void shed(PoseStack.Pose pose, VertexConsumer out, float tick, int tint, double width, double depth, boolean slim,double opacity) {
         int strands = 6, sections = 8, sides = 7;
         for (int index = 0; index < strands; index++) {
             double period = 43 + index * 3;
@@ -580,7 +584,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             double length = ((slim ? .235 : .29) + .055 * Math.sin(seed)) * shrink;
             double thickness = (.025 + .007 * Math.cos(seed)) * shrink;
             double fade = Math.min(1, age * 17) * (1 - Math.pow(age, 2.0));
-            int color = (int) (245 * fade) << 24 | tint;
+            int color = (int) (245 * fade * opacity) << 24 | tint;
             Vec3 root = shell(angle, .40, (float) born, width, depth, slim)
                     .add(radial.scale(.012 + .055 * age)).add(0, -.095 * age, 0)
                     .add(tangent.scale(Math.sin(age * 7 + seed) * .025 * age));
