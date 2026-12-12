@@ -337,7 +337,7 @@ public final class VeilFxPhaseProjects {
     public static VeilFxRuntime.Frame frameForVisual(Phase phase,Project project,MagicNetwork.Visual visual,double age){
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
         var d=preview();var entity=d!=null&&d.visual()==visual?game.player:game.level.getEntity(visual.source());
-        return frame(phase,project,visual.start(),age,entity==null?null:entity.getUUID());
+        return frame(phase,project,visual.start(),VeilFxMoveProfiles.authoredAge(visual,phase,age),entity==null?null:entity.getUUID());
     }
     private static VeilFxRuntime.Frame frame(Phase phase,Project project,Vec3 at,double age,UUID owner){
         if(project==null||project.graph.nodes().stream().noneMatch(n->n.renderer()!=Renderer.TRANSFORM&&!n.renderer().nativeImpact()))return null;
