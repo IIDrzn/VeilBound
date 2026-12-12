@@ -231,6 +231,21 @@ public final class VeilFxFoundationTest {
         invalid(()->new VeilFxPoseClip.Key(joint,axis,.5,181));
         invalid(()->new VeilFxPoseClip.Key(joint,VeilFxPoseClip.Axis.X,.5,9));
         invalid(()->new VeilFxPoseClip.Key(joint,axis,Double.NaN,0));
+        var absoluteMotion=new VeilFxPoseClip(List.of(new VeilFxPoseClip.Key(joint,axis,0,-30,true),new VeilFxPoseClip.Key(joint,axis,1,60,true)));
+        check(absoluteMotion.resolve(joint,axis,.5,70)==15,"captured tracks replace native joint axis");
+        check(absoluteMotion.resolve(VeilFxPoseClip.Joint.LEFT_ARM,axis,.5,70)==70,"unkeyed axes preserve native pose");
+        check(poseTrack.resolve(joint,axis,.5,10)==55,"legacy additive track preserved");
+        invalid(()->absoluteMotion.put(new VeilFxPoseClip.Key(joint,axis,.5,0)));
+        check(absoluteMotion.replaceJoint(joint,List.of()).equals(VeilFxPoseClip.EMPTY),"clear joint restores native track");
+        var nativeKeys=new java.util.ArrayList<VeilFxPoseClip.Key>();
+        for(var j:VeilFxPoseClip.Joint.values())for(var a:VeilFxPoseClip.Axis.values())for(int i=0;i<=12;i++)
+            nativeKeys.add(new VeilFxPoseClip.Key(j,a,Math.rint(i*1000d/12)/1000d,a.ordinal()<3?0:12,true));
+        var capturedMotion=new VeilFxPoseClip(nativeKeys);
+        check(capturedMotion.keys().size()==468,"full original pose capture fits key budget");
+        check(capturedMotion.resolve(VeilFxPoseClip.Joint.RIGHT_LEG,VeilFxPoseClip.Axis.Y,.5,0)==12,"absolute translation retains rig origin");
+        var startupProject=VeilFxPhaseProjects.empty(VeilFxMoveProfiles.Phase.FIST_STARTUP);
+        var capturedProject=new VeilFxPhaseProjects.Project(startupProject.graph(),capturedMotion,true);
+        check(VeilFxPhaseProjects.decode(VeilFxMoveProfiles.Phase.FIST_STARTUP,VeilFxPhaseProjects.encode(VeilFxMoveProfiles.Phase.FIST_STARTUP,capturedProject)).equals(capturedProject),"absolute native animation export roundtrip");
         System.out.println("VeilFX foundation checks passed");
     }
 }
