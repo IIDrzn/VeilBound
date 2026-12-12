@@ -104,6 +104,7 @@ public final class DivineScytheLayer extends RenderLayer<AvatarRenderState,Playe
         var cube=arm.getRandomCube(CUBE);stack.pushPose();arm.translateAndRotate(stack);
         stack.translate((cube.minX+cube.maxX)/32d,(cube.maxY-.5)/16d,(cube.minZ+cube.maxZ)/32d);
         stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(48));stack.scale(scale,scale,scale);
+        dev.maxmod.client.veilfx.VeilFxRenderer.submitPosed(stack,collector,id,dev.maxmod.client.veilfx.VeilFxGraph.Attachment.WEAPON);
         collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->geometry(new SpellSurfaces.Writer(pose,vertices,0,0xf000f0)));
         var game=Minecraft.getInstance();var swing=MagicClient.pose(id);
         if(game.level!=null&&swing!=null&&swing.spell()==Spell.DIVINE_ENERGY_SCYTHE){
