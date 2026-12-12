@@ -21,7 +21,10 @@
     [],
     [],
     [],
-    [],
+    [
+      "maxmod:starsteel_ore",
+      "maxmod:divine_ore"
+    ],
     [],
     [],
     [],

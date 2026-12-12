@@ -536,3 +536,6 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - SPACE-03: Approach each planet, land, return via Ki Flight/Starfinder/gateway; check persistent landing, surface flight cleanup, relog, death and multiple players.
 - SPACE-04: Namek requires Gran Rey Cero for orbital entry; capsule route unchanged; test combat restrictions, alternative teleports and border.
 - SPACE-05: Existing Super Dragon Ball collection, regional rarity and respawn unchanged; check planet visuals and performance.
+
+- SPACE-06: Explore fresh planetary chunks; mine each of ten ores with iron pickaxe, Fortune and Silk Touch; compare block and item sprites.
+- SPACE-07: Fly around orbital belts 700–1250 and 1900–2600 blocks from origin; verify physical asteroid collision, mining, persistent removal after reload, and no overwrite of existing/protected builds. Verify sparse remote meteors.

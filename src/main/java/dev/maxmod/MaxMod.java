@@ -213,6 +213,7 @@ public final class MaxMod {
         MagicEffect(int color) { super(MobEffectCategory.BENEFICIAL, color); }
     }
     private static final List<DeferredItem<? extends Item>> MATERIALS = new ArrayList<>();
+    static final Map<String,DeferredBlock<Block>> CELESTIAL_ORES=new java.util.LinkedHashMap<>();
     static final DeferredItem<BloodGemItem> BLOOD_GEM = ITEMS.register("blood_gem", () -> new BloodGemItem(
             new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("blood_gem")))
                     .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(0).saturationModifier(0).alwaysEdible().build())));
@@ -450,6 +451,16 @@ public final class MaxMod {
             MOB_DROPS.put(kind, item);
             MATERIALS.add(item);
         }
+        registerCelestialOre("meteoric_iron","meteoric_iron_ore");
+        registerCelestialOre("starsteel","starsteel_ore");
+        registerCelestialOre("solarite","solarite_ore");
+        registerCelestialOre("infernal_titanium","infernal_titanium_ore");
+        registerCelestialOre("cryosteel","cryosteel_ore");
+        registerCelestialOre("astral_quartz","astral_quartz_ore");
+        registerCelestialOre("voidstone","voidstone_ore");
+        registerCelestialOre("living_alloy","living_alloy_ore");
+        registerCelestialOre("neutron_alloy","neutron_alloy_ore");
+        registerCelestialOre("divine_fragment","divine_ore");
         registerGem("fire", Blocks.IRON_ORE);
         registerGem("water", Blocks.IRON_ORE);
         registerGem("wind", Blocks.DEEPSLATE_IRON_ORE);
@@ -544,6 +555,11 @@ public final class MaxMod {
                 .build());
     }
 
+    private static void registerCelestialOre(String material,String oreId){
+        var ore=BLOCKS.registerSimpleBlock(oreId,()->BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
+        CELESTIAL_ORES.put(oreId,ore);CREATIVE_BLOCKS.add(ore);ITEMS.registerSimpleBlockItem(ore);
+        MATERIALS.add(ITEMS.registerSimpleItem(material));
+    }
     private static void registerGem(String name, Block base) {
         var ore = BLOCKS.registerSimpleBlock(name + "_gem_ore", () -> BlockBehaviour.Properties.ofFullCopy(base));
         CREATIVE_BLOCKS.add(ore);

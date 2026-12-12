@@ -27,7 +27,11 @@
     [],
     [],
     [],
-    [],
+    [
+      "maxmod:meteoric_iron_ore",
+      "maxmod:voidstone_ore",
+      "maxmod:neutron_alloy_ore"
+    ],
     [],
     [],
     [],

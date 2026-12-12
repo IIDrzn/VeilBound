@@ -128,7 +128,7 @@ public final class SpacePlanets {
     static void tick(PlayerTickEvent.Post e){if(!(e.getEntity() instanceof ServerPlayer p))return;if(p.level().dimension()!=LEVEL){var ex=ExtrasData.get(p);if(visitingPlanet(p)){if(p.isAlive())KiMagic.ascendToSpace(p);return;}if(ex.contains("space_return")){if(!ex.contains("celestial_visit"))restore(p);ex.remove("space_return");}ex.remove("celestial_visit");KiMagic.ascendToSpace(p);return;}if(!p.isAlive()||p.isSpectator())return;
         flight(p);Vec3 earth=earth(p);if(p.position().distanceToSqr(earth)<=EARTH_RADIUS*EARTH_RADIUS&&p.tickCount%20==0&&travel(p))return;
         if(p.getY()<1||p.getY()>255){p.teleportTo(p.level(),p.getX(),Math.clamp(p.getY(),2,254),p.getZ(),Set.of(),p.getYRot(),p.getXRot(),false);p.setDeltaMovement(Vec3.ZERO);}
-        if(p.tickCount%20!=0)return;sendEarth(p,earth);for(var body:CelestialBodies.ALL){if(!p.level().getWorldBorder().isWithinBounds(BlockPos.containing(body.center())))continue;double distance=p.position().distanceToSqr(body.center());if(distance<(VIEW+body.radius())*(VIEW+body.radius()))PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,body.center(),body.center().add(0,1,0),body.visual(),body.radius()));if(distance<=body.radius()*body.radius()&&land(p,body))return;}for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
+        if(p.tickCount%20!=0)return;SpaceAsteroids.tick(p);sendEarth(p,earth);for(var body:CelestialBodies.ALL){if(!p.level().getWorldBorder().isWithinBounds(BlockPos.containing(body.center())))continue;double distance=p.position().distanceToSqr(body.center());if(distance<(VIEW+body.radius())*(VIEW+body.radius()))PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,body.center(),body.center().add(0,1,0),body.visual(),body.radius()));if(distance<=body.radius()*body.radius()&&land(p,body))return;}for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
     }
     static boolean visitingPlanet(ServerPlayer p){
         var visit=ExtrasData.get(p).getCompoundOrEmpty("celestial_visit");
@@ -158,7 +158,9 @@ public final class SpacePlanets {
         if(target==null||!ex.contains("space_return"))return false;
         double x=visit.getDoubleOr("x",0),z=visit.getDoubleOr("z",0);
         if(!target.getWorldBorder().isWithinBounds(BlockPos.containing(x,128,z)))return false;
+        var back=ex.getCompoundOrEmpty("space_return");boolean mayfly=p.getAbilities().mayfly,flying=p.getAbilities().flying;float speed=p.getAbilities().getFlyingSpeed();
         if(!p.teleportTo(target,x,128,z,Set.of(),p.getYRot(),p.getXRot(),false))return false;
+        back.putBoolean("mayfly",mayfly);back.putBoolean("flying",mayfly&&flying);back.putFloat("speed",speed);ex.put("space_return",back);
         ex.remove("celestial_visit");flight(p);p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();sendEarth(p,earth(p));say(p,"Returned to orbit.");return true;
     }
     static boolean navigate(ServerPlayer p){

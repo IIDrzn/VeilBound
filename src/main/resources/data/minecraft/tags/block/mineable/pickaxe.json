@@ -17,6 +17,16 @@
     "maxmod:magic_sensor",
     "maxmod:mana_infused_furnace",
     "maxmod:growth_lantern",
-    "maxmod:magic_relay"
+    "maxmod:magic_relay",
+    "maxmod:meteoric_iron_ore",
+    "maxmod:starsteel_ore",
+    "maxmod:solarite_ore",
+    "maxmod:infernal_titanium_ore",
+    "maxmod:cryosteel_ore",
+    "maxmod:astral_quartz_ore",
+    "maxmod:voidstone_ore",
+    "maxmod:living_alloy_ore",
+    "maxmod:neutron_alloy_ore",
+    "maxmod:divine_ore"
   ]
 }

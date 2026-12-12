@@ -29,7 +29,10 @@
     [],
     [],
     [],
-    [],
+    [
+      "maxmod:cryosteel_ore",
+      "maxmod:astral_quartz_ore"
+    ],
     [],
     [],
     [],

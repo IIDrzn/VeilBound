@@ -27,7 +27,10 @@
     [],
     [],
     [],
-    [],
+    [
+      "maxmod:solarite_ore",
+      "maxmod:infernal_titanium_ore"
+    ],
     [],
     [],
     [],

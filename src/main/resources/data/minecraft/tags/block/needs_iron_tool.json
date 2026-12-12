@@ -2,6 +2,16 @@
   "replace": false,
   "values": [
     "maxmod:lava_gem_ore",
-    "maxmod:thunder_gem_ore"
+    "maxmod:thunder_gem_ore",
+    "maxmod:meteoric_iron_ore",
+    "maxmod:starsteel_ore",
+    "maxmod:solarite_ore",
+    "maxmod:infernal_titanium_ore",
+    "maxmod:cryosteel_ore",
+    "maxmod:astral_quartz_ore",
+    "maxmod:voidstone_ore",
+    "maxmod:living_alloy_ore",
+    "maxmod:neutron_alloy_ore",
+    "maxmod:divine_ore"
   ]
 }
