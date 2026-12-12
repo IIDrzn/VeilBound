@@ -823,7 +823,7 @@ public final class SpellVisuals {
         EFFECTS.removeIf(effect -> tick - effect.updatedAt() >= effect.lifetime());
         float partial = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         List<Active> visible = new ArrayList<>();
-        for (Active effect : EFFECTS) {
+        for (Active effect : dev.maxmod.client.veilfx.VeilFxStudioStage.active()?List.<Active>of():EFFECTS) {
             MagicNetwork.Visual visual = effect.effect();
             long startedAt = effect.startedAt();
             if (visual.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE && visual.source() >= 0) {

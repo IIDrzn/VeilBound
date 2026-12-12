@@ -48,13 +48,15 @@ public final class VeilFxStudioCamera {
         float yaw=player.getViewYRot(partial)+angle;
         Vec3 target=player.getPosition(partial).add(0,player.getBbHeight()*.62,0).add(pan);
         Vec3 desired=target.subtract(Vec3.directionFromRotation(pitch,yaw).scale(distance));
-        var hit=level.clip(new ClipContext(target,desired,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player));
-        if(hit.getType()!=HitResult.Type.MISS)desired=hit.getLocation().lerp(target,.08);
+        if(!VeilFxStudioStage.active()){
+            var hit=level.clip(new ClipContext(target,desired,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player));
+            if(hit.getType()!=HitResult.Type.MISS)desired=hit.getLocation().lerp(target,.08);
+        }
         return rendered=new View(desired,yaw,pitch);
     }
     public static void end(){
         var game=Minecraft.getInstance();var restore=previous;
-        player=null;level=null;previous=null;rendered=null;pan=Vec3.ZERO;
+        player=null;level=null;previous=null;rendered=null;pan=Vec3.ZERO;VeilFxStudioStage.reset();
         if(restore!=null&&game.options.getCameraType()==CameraType.THIRD_PERSON_BACK)game.options.setCameraType(restore);
     }
 }

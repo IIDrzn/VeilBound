@@ -214,7 +214,7 @@ public final class VeilFxClient {
     static List<VeilFxRuntime.Frame> snapshot(long tick,double partial){
         if(studioInstance!=null)return studioAllowed()&&studioFrame!=null?List.of(studioFrame):List.of();
         var out=new ArrayList<VeilFxRuntime.Frame>();
-        if(PREVIEW)out.addAll(RUNTIME.snapshot(tick,partial));
+        if(PREVIEW&&!VeilFxStudioStage.active())out.addAll(RUNTIME.snapshot(tick,partial));
         out.addAll(VeilFxPhaseProjects.avatarFrames(tick,partial));
         return List.copyOf(out);
     }

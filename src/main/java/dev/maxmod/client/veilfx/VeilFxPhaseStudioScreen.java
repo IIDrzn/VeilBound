@@ -221,7 +221,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             int w=(mw-6)/4;
             btn("Undo",mid,27,w,18,this::undo);btn("Redo",mid+w+2,27,w,18,this::redo);
             btn(loop?"Loop":"Once",mid+2*(w+2),27,w,18,()->{loop=!loop;rebuildWidgets();});btn("Home",mid+3*(w+2),27,w,18,VeilFxStudioCamera::reset);
-            btn(widePreview?"Tracks":"Expand view",mid,47,2*w+2,18,()->{widePreview=!widePreview;rebuildWidgets();});
+            btn(VeilFxStudioStage.active()?"World":"Stage",mid,47,w,18,()->{VeilFxStudioStage.set(!VeilFxStudioStage.active());status=VeilFxStudioStage.active()?"Neutral stage (experimental); World restores terrain":"World camera restored";rebuildWidgets();});
+            btn(widePreview?"Tracks":"Expand",mid+w+2,47,w,18,()->{widePreview=!widePreview;rebuildWidgets();});
             btn("+",mid+2*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(-.6));btn("−",mid+3*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(.6));
             btn(viewportTool.name(),mid,67,w*2+2,18,()->{viewportTool=Tool.values()[(viewportTool.ordinal()+1)%Tool.values().length];rebuildWidgets();});
             btn("-1t",mid+2*(w+2),67,w,18,()->step(-1));btn("+1t",mid+3*(w+2),67,w,18,()->step(1));
@@ -567,6 +568,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(tab==Tab.TRANSFORM&&numericTransform){String[] names={"X","Y","Z","Yaw","Pitch","Roll"};for(int i=0;i<6;i++)g.text(font,names[i],rx+4,90+i*19,0xffaac0d3,false);}
         if(mw>=68){
             g.fill(mid,6,mid+mw,24,0xe0182735);g.centeredText(font,font.plainSubstrByWidth(phase.spell.nameText().getString()+" / "+phase.label,mw-4),mid+mw/2,11,0xff80d9f8);
+            if(VeilFxStudioStage.active())g.text(font,font.plainSubstrByWidth(VeilFxStudioStage.status(),mw-4),mid+2,86,0xffb4c7d6,false);
             drawViewportHandles(g);
             if(!widePreview)drawTracks(g);
             g.fill(mid,height-62,mid+mw,height-50,0xe0182735);g.centeredText(font,font.plainSubstrByWidth(status==null?"":status,mw-4),mid+mw/2,height-60,0xffe7f6ff);

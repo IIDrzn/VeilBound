@@ -34,6 +34,8 @@
     "PlayerJointBendMixin",
     "RubberModelPartMixin",
     "GameRendererMixin",
+    "VeilFxStageLevelMixin",
+    "VeilFxStageTerrainMixin",
     "PlayerRendererMixin",
     "ZangetsuHeldHandMixin",
     "FullbringSwordItemMixin",
