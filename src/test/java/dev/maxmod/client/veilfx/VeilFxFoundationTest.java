@@ -94,9 +94,14 @@ public final class VeilFxFoundationTest {
             for(int i=combined.nodes().size()-1;i>=0;i--)if(parts.contains(combined.nodes().get(i)))combined=VeilFxGraphEdits.removeNode(combined,i);
             combined=VeilFxNativeImpactLayers.add(combined,Renderer.NATIVE_PASS_SPATIAL);
             int at=combined.nodes().size()-1;
+            check(VeilFxNativeImpactLayers.unmodified(VeilFxGraphEdits.reorder(combined,at,1),splitPhase),"untouched legacy aggregate retains original draw route "+splitPhase);
             combined=VeilFxGraphEdits.rename(combined,at,"custom_original");
             combined=VeilFxGraphEdits.putKey(combined,at,VeilFxGraphEdits.Channel.OPACITY,.4,.35);
             combined=VeilFxGraphEdits.putKey(combined,at,VeilFxGraphEdits.Channel.YAW,.8,42);
+            var hiddenNodes=new java.util.ArrayList<>(combined.nodes());
+            var before=hiddenNodes.get(at);
+            hiddenNodes.set(at,before.withNativeLook(before.nativeLook().with(0,0x8844ff)).withEnabled(false));
+            combined=new VeilFxGraph(combined.id(),combined.schemaVersion(),combined.durationTicks(),combined.looping(),hiddenNodes);
             var original=combined.nodes().get(at);
             var combinedProject=new VeilFxPhaseProjects.Project(combined,current.animation(),false);
             var legacyJson=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(splitPhase,combinedProject)).getAsJsonObject();
