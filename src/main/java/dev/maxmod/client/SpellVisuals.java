@@ -802,6 +802,11 @@ public final class SpellVisuals {
         return 0;
     }
 
+    public static float sudoCeroChargeProgress(int entity){
+        var level=Minecraft.getInstance().level;if(level==null)return 0;long now=level.getGameTime();
+        for(var entry:EFFECTS)if(entry.effect().source()==entity&&entry.effect().effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE&&entry.effect().scale()<0&&now-entry.updatedAt()<entry.lifetime())return Math.clamp(-entry.effect().scale(),0,1);
+        return 0;
+    }
     public static float vastoChargeProgress(int entity) {
         for (var entry : EFFECTS) {
             var effect = entry.effect();
@@ -810,7 +815,12 @@ public final class SpellVisuals {
         }
         return 0;
     }
-    private record Frame(Vec3 camera, long tick, float partial, List<Active> effects) {}
+    private record Frame(Vec3 camera, long tick, float partial, List<Active> effects,dev.maxmod.client.veilfx.VeilFxMoveProfiles.Preview preview) {
+        boolean studio(Active active){return preview!=null&&preview.visual()==active.effect();}
+        float age(Active active){return studio(active)?preview.age():tick-active.startedAt()+partial;}
+        float fresh(Active active){return studio(active)?preview.aura()?0:preview.age():tick-active.updatedAt()+partial;}
+        long clock(Active active){return studio(active)?0:tick%24000;}
+    }
     private static final ContextKey<Frame> FRAME = new ContextKey<>(MaxMod.id("spell_visuals"));
 
     @SubscribeEvent
@@ -1201,7 +1211,7 @@ public final class SpellVisuals {
         }
         dev.maxmod.client.veilfx.VeilFxRenderer.extractMoveFrames(event,custom);
         visible.removeIf(a->dev.maxmod.client.veilfx.VeilFxPhaseProjects.hideOriginal(a.effect()));
-        event.getRenderState().setRenderData(FRAME, new Frame(event.getCamera().position(), tick, partial, List.copyOf(visible)));
+        event.getRenderState().setRenderData(FRAME, new Frame(event.getCamera().position(), tick, partial, List.copyOf(visible),studioSample));
     }
 
     @SubscribeEvent
@@ -1217,7 +1227,7 @@ public final class SpellVisuals {
                         for (Active active : sealed) {
                             var visual = active.effect();
                             DomainVisuals.shell(pose, vertices, visual.start().subtract(frame.camera()), Math.abs(visual.scale()),
-                                    visual.scale() < 0, 1, frame.tick() - active.startedAt() + frame.partial(), true);
+                                    visual.scale() < 0, 1, frame.age(active), true);
                         }
                     });
         if (!domains.isEmpty()) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),
@@ -1225,8 +1235,8 @@ public final class SpellVisuals {
                 (pose, vertices) -> {
                     for (Active active : domains) {
                         var visual = active.effect();
-                        float age = frame.tick() - active.startedAt() + frame.partial();
-                        float fresh = frame.tick() - active.updatedAt() + frame.partial();
+                        float age = frame.age(active);
+                        float fresh = frame.fresh(active);
                         double stage = visual.end().y - visual.start().y;
                         float fade = opacity(active, fresh);
                         double radius = Math.abs(visual.scale());
@@ -1256,8 +1266,8 @@ public final class SpellVisuals {
                 (pose, vertices) -> {
                     for (Active active : shrines) {
                         var visual = active.effect();
-                        float age = frame.tick() - active.startedAt() + frame.partial();
-                        float fresh = frame.tick() - active.updatedAt() + frame.partial();
+                        float age = frame.age(active);
+                        float fresh = frame.fresh(active);
                         double stage = visual.end().y - visual.start().y;
                         float rise = stage > 2 ? (float) Math.clamp(age / stage, .01, 1) : 1;
                         Vec3 offset = new Vec3(visual.end().x - visual.start().x, 0, visual.end().z - visual.start().z);
@@ -1283,8 +1293,8 @@ public final class SpellVisuals {
                     ? SpellSurfaces.CURSE.layer : entry.getKey().layer;
             SpellGeometry.submit(event.getSubmitNodeCollector(), event.getPoseStack(), material, (pose, vertices) -> {
                 for (Active effect : entry.getValue()) {
-                    float elapsed = frame.tick() - effect.startedAt() + frame.partial();
-                    float sinceUpdate = frame.tick() - effect.updatedAt() + frame.partial();
+                    float elapsed = frame.age(effect);
+                    float sinceUpdate = frame.fresh(effect);
                     var writer = new SpellSurfaces.Writer(pose, vertices,
                             entry.getKey() == SpellSurfaces.STONE ? 0 : (elapsed % 240) * .023f);
                     if (entry.getKey() == SpellSurfaces.FULLBRING_INK
@@ -1295,22 +1305,22 @@ public final class SpellVisuals {
                         continue;
                     }
                     draw(pose, writer, effect.effect(), frame.camera(), elapsed,
-                            opacity(effect, sinceUpdate), frame.tick() % 24000);
+                            opacity(effect, sinceUpdate), frame.clock(effect));
                 }
             });
         }
         var surfaces = frame.effects().stream()
-                .map(effect -> new SpellMaterials.Surface(effect.effect(), (effect.effect().effect() == MagicNetwork.Effect.TIDE_BODY
-                        ? frame.tick() % 24000 : frame.tick() - effect.startedAt()) + frame.partial(),
-                        opacity(effect, frame.tick() - effect.updatedAt() + frame.partial())))
+                .map(effect -> new SpellMaterials.Surface(effect.effect(), (effect.effect().effect() == MagicNetwork.Effect.TIDE_BODY&&!frame.studio(effect)
+                        ? frame.tick() % 24000+frame.partial() : frame.age(effect)),
+                        opacity(effect, frame.fresh(effect))))
                 .toList();
         var prisons = frame.effects().stream().filter(effect -> effect.effect().effect() == MagicNetwork.Effect.WATER_CAGE).toList();
         if (!prisons.isEmpty()) SpellGeometry.submit(event.getSubmitNodeCollector(), event.getPoseStack(), PortalMaterials.WATER,
                 (pose, vertices) -> {
                     for (Active effect : prisons) {
-                        float elapsed = frame.tick() - effect.startedAt() + frame.partial();
+                        float elapsed = frame.age(effect);
                         draw(pose, new SpellSurfaces.Writer(pose, vertices, elapsed * .023f), effect.effect(),
-                                frame.camera(), elapsed, 1, frame.tick() % 24000);
+                                frame.camera(), elapsed, 1, frame.clock(effect));
                     }
                 });
         SpellMaterials.submit(event.getSubmitNodeCollector(), event.getPoseStack(), frame.camera(), surfaces);
@@ -1336,11 +1346,11 @@ public final class SpellVisuals {
                 default->null;
             };
             if(material==null)continue;
-            float elapsed=frame.tick()-active.startedAt()+frame.partial();
-            float fade=opacity(active,frame.tick()-active.updatedAt()+frame.partial());
+            float elapsed=frame.age(active);
+            float fade=opacity(active,frame.fresh(active));
             SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),material,(pose,vertices)->{
                 var writer=new SpellSurfaces.Writer(pose,vertices,(elapsed%240)*.023f);
-                draw(pose,writer,active.effect(),frame.camera(),elapsed,fade,frame.tick()%24000);
+                draw(pose,writer,active.effect(),frame.camera(),elapsed,fade,frame.clock(active));
             });
         }
     }

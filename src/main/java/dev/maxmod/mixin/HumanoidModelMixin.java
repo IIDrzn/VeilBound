@@ -382,7 +382,7 @@ abstract class HumanoidModelMixin {
             }
             case GRAN_REY_CERO -> {
                 boolean release=pose.phase()==MagicNetwork.CastPhase.RELEASE;
-                float p=release?1:dev.maxmod.client.SpellVisuals.granChargeProgress(avatar.id);
+                float p=release?1:studio!=null?Math.clamp(studio.age()/studio.phase().duration,.01f,1):dev.maxmod.client.SpellVisuals.granChargeProgress(avatar.id);
                 float aim=dev.maxmod.GranReyPose.armPitch(p,pitch*Mth.DEG_TO_RAD);
                 float gather=dev.maxmod.GranReyPose.lift(p),thrust=dev.maxmod.GranReyPose.throwForward(p);
                 float hold=release?1-Mth.clamp((elapsed-7)/14f,0,1):1;

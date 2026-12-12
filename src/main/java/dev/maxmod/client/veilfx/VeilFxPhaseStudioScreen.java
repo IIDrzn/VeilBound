@@ -126,7 +126,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());status="Editing "+target.label;drawSample();rebuildWidgets();
     }
     private void setTab(Tab t){finishGesture();endSlider();cancelCapture();tab=t;if(t==Tab.PLAYER||t==Tab.LAYER)browser=Browser.LAYERS;rebuildWidgets();}
-    private void autoReference(){if(tab==Tab.PLAYER&&nativeCastPhase(phase)!=null&&!captureAttempted.contains(phase)&&VeilFxPlayerAnimation.nativeAt(phase,age)!=null){captureAttempted.add(phase);startCapture(true);automaticCapture=true;}}
+    private void autoReference(){if(tab==Tab.PLAYER&&hasNativeMotion(phase)&&!captureAttempted.contains(phase)&&VeilFxPlayerAnimation.nativeAt(phase,age)!=null){captureAttempted.add(phase);startCapture(true);automaticCapture=true;}}
     private VeilFxPoseClip reference(){return nativeReferences.getOrDefault(phase,VeilFxPoseClip.EMPTY);}
     @Override public void removed(){clear();VeilFxStudioCamera.end();super.removed();}
     private void drawSample(){sample(phase,original?empty(phase):project,original?VeilFxMoveProfiles.Style.DEFAULT:legacy,age);}
@@ -605,7 +605,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         panel(g,6,6,left,height-12);panel(g,rx,6,right,height-12);
         g.text(font,browser==Browser.ASSETS?"ASSET INBOX":browser==Browser.MOVES?"ABILITY LIBRARY":browser==Browser.PHASES?"MOVE PHASES":tab==Tab.PLAYER?"ANIMATION TRACKS":"PHASE LAYERS",10,10,0xff80d9f8,false);
         if(browser==Browser.LAYERS&&tab!=Tab.PLAYER){g.text(font,"Layer stack",10,72,0xffaac0d3,false);g.text(font,"TEMPLATE LIBRARY",10,height-94,0xffaac0d3,false);}
-        g.text(font,tab==Tab.PLAYER?(nativeCastPhase(phase)==null?"STANDING RIG":"NATIVE RIG"):"PROPERTIES",rx+4,12,0xff80d9f8,false);
+        g.text(font,tab==Tab.PLAYER?(!hasNativeMotion(phase)?"STANDING RIG":"NATIVE RIG"):"PROPERTIES",rx+4,12,0xff80d9f8,false);
         g.text(font,font.plainSubstrByWidth(tab==Tab.PLAYER?joint.name().replace('_',' '):tab==Tab.NATIVE?"Original renderer":node().id(),right-8),rx+4,30,0xffe7f6ff,false);
         if(tab==Tab.TRANSFORM&&numericTransform){String[] names={"X","Y","Z","Yaw","Pitch","Roll"};for(int i=0;i<6;i++)g.text(font,names[i],rx+4,90+i*19,0xffaac0d3,false);}
         if(mw>=68){

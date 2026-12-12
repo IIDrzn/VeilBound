@@ -237,6 +237,7 @@ public final class VeilFxPhaseProjects {
             default -> null;
         };
     }
+    public static boolean hasNativeMotion(Phase phase){return phase==Phase.VASTO_CHARGE||nativeCastPhase(phase)!=null;}
     public static dev.maxmod.client.MagicClient.Pose nativePreviewPose(Draft draft,long now){
         var cast=nativeCastPhase(draft.phase());
         return cast==null?null:new dev.maxmod.client.MagicClient.Pose(draft.phase().spell,now-(long)draft.age(),cast);
@@ -294,6 +295,10 @@ public final class VeilFxPhaseProjects {
             double t=game.level.getGameTime()-contactTick+partial;
             if(t>=0&&t<contactPhase.duration){var clip=load(contactPhase).animation;if(!clip.keys().isEmpty())return new PoseSample(clip,t/contactPhase.duration);}
         }
+        float horn=dev.maxmod.client.SpellVisuals.vastoChargeProgress(owner);
+        if(horn>0)return new PoseSample(load(Phase.VASTO_CHARGE).animation,Math.clamp(horn,0,1));
+        float sudo=dev.maxmod.client.SpellVisuals.sudoCeroChargeProgress(owner);
+        if(sudo>0)return new PoseSample(load(Phase.SUDO_CERO_CHARGE).animation,sudo);
         var pose=dev.maxmod.client.MagicClient.pose(owner);
         if(pose==null){
             if(dev.maxmod.client.MagicClient.divergentArms(owner))return new PoseSample(load(Phase.FIST_COATING).animation,((game.level.getGameTime()+partial)%Phase.FIST_COATING.duration)/Phase.FIST_COATING.duration);
