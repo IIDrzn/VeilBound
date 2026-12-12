@@ -107,24 +107,18 @@ final class PortalMaterials {
         private static final RenderPipeline FIST=emissionPipeline("divergent_fist","DIVERGENT_FIST");
         private static final RenderPipeline CONTACT=emissionPipeline("divergent_contact","VEILFX_TINT_EMISSION");
         private static final RenderPipeline CURSED=emissionPipeline("cursed_aura","CURSED_AURA");
-        private static final RenderPipeline SHADOW_AURA=emissionPipeline("shadow_aura","VEILFX_TINT_EMISSION");
         private static final RenderPipeline CRYSTAL_AURA=emissionPipeline("crystal_aura","VEILFX_TINT_EMISSION");
-        private static final RenderPipeline LIGHTNING_AURA=emissionPipeline("lightning_aura","VEILFX_TINT_EMISSION");
         private static final RenderType AURA_LAYER=emissionLayer("rose_flame",AURA,"effect/surfaces/ember","effect/surfaces/current");
         private static final RenderType FIST_LAYER=emissionLayer("divergent_fist",FIST,"effect/curse_wrap","effect/surfaces/curse");
         private static final RenderType CONTACT_LAYER=emissionLayer("divergent_contact",CONTACT,"effect/surfaces/white","effect/surfaces/current");
         private static final RenderType CURSED_LAYER=emissionLayer("cursed_aura",CURSED,"effect/surfaces/curse","effect/surfaces/current");
-        private static final RenderType SHADOW_AURA_LAYER=emissionLayer("shadow_aura",SHADOW_AURA,"effect/surfaces/shadow","effect/surfaces/current");
         private static final RenderType CRYSTAL_AURA_LAYER=emissionLayer("crystal_aura",CRYSTAL_AURA,"effect/surfaces/crystal","effect/surfaces/current");
-        private static final RenderType LIGHTNING_AURA_LAYER=emissionLayer("lightning_aura",LIGHTNING_AURA,"effect/surfaces/lightning","effect/surfaces/current");
     }
     static RenderType auraEmission(){return BloomVariants.AURA_LAYER;}
     static RenderType fistEmission(){return BloomVariants.FIST_LAYER;}
     static RenderType contactEmission(){return BloomVariants.CONTACT_LAYER;}
     static RenderType cursedEmission(){return BloomVariants.CURSED_LAYER;}
-    static RenderType shadowAuraEmission(){return BloomVariants.SHADOW_AURA_LAYER;}
     static RenderType crystalAuraEmission(){return BloomVariants.CRYSTAL_AURA_LAYER;}
-    static RenderType lightningAuraEmission(){return BloomVariants.LIGHTNING_AURA_LAYER;}
     private static RenderPipeline emissionPipeline(String name,String mode){
         var shader=MaxMod.id("core/portal_material");
         return RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
@@ -186,9 +180,7 @@ final class PortalMaterials {
             event.registerPipeline(BloomVariants.FIST);
             event.registerPipeline(BloomVariants.CONTACT);
             event.registerPipeline(BloomVariants.CURSED);
-            event.registerPipeline(BloomVariants.SHADOW_AURA);
             event.registerPipeline(BloomVariants.CRYSTAL_AURA);
-            event.registerPipeline(BloomVariants.LIGHTNING_AURA);
         }
         event.registerPipeline(VOID_PIPELINE);
         event.registerPipeline(GLASS_PIPELINE);
