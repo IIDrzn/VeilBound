@@ -190,6 +190,14 @@ public final class VeilFxFoundationTest {
         var jumped=worldRuntime.snapshot(9,.5).getFirst();
         var jp=VeilFxTransforms.place(VeilFxEvaluator.evaluate(worldGraph,jumped.ageTicks()),a1->VeilFxTransforms.Pose.at(new VeilFxTransforms.V(1000,0,0))).getFirst();
         check(VeilFxParticles.sample(jp,worldGraph,jumped.ageTicks(),1,16,jumped).stream().allMatch(p->p.pose().origin().x()==1000),"world particles clear across teleport");
+        var cinematic=List.of(new VeilFxCinematics.Cue(10,2,2,0xff0000,.5),
+                new VeilFxCinematics.Cue(20,2,2,0x00ff00,.5));
+        var mixed=VeilFxCinematics.mix(cinematic,new VeilFxCinematics.Controls(1,1,true));
+        check(mixed.pitch()==3&&mixed.roll()==3&&(mixed.argb()&0xffffff)==0x00ff00,"cinematic priority and motion caps");
+        var reduced=VeilFxCinematics.mix(cinematic,new VeilFxCinematics.Controls(.25,0,true));
+        check(reduced.pitch()==1&&reduced.roll()==1&&reduced.argb()==0,"independent motion and flash controls");
+        var noShake=VeilFxCinematics.mix(cinematic,new VeilFxCinematics.Controls(1,.5,false));
+        check(noShake.pitch()==0&&noShake.roll()==0&&(noShake.argb()>>>24)==64,"shake off preserves scaled overlay");
         System.out.println("VeilFX foundation checks passed");
     }
 }
