@@ -32,7 +32,14 @@ public final class VeilFxStudioCamera {
     }
     public static void orbit(float delta){angle=(angle+delta)%360;}
     public static void tilt(float delta){pitch=Math.clamp(pitch+delta,-65,65);}
-    public static void zoom(double delta){distance=Math.clamp(distance+delta,1.8,9);}
+    public static void zoom(double delta){distance=Math.clamp(distance+delta,1.8,32);}
+    /** Inspection camera only; frame selected geometry without moving the avatar. */
+    public static boolean focus(Vec3 center,double radius){
+        if(!active()||!Double.isFinite(radius)||radius<0||!Double.isFinite(center.x)||!Double.isFinite(center.y)||!Double.isFinite(center.z))return false;
+        var origin=player.position().add(0,player.getBbHeight()*.62,0);
+        var offset=center.subtract(origin);if(offset.lengthSqr()>64*64)return false;
+        pan=offset;distance=Math.clamp(Math.max(2.4,radius*3.2),1.8,32);return true;
+    }
     public static void reset(){angle=180;pitch=12;distance=4.5;pan=Vec3.ZERO;rendered=null;}
     public static View rendered(){return active()?rendered:null;}
     public static void pan(double dx,double dy){
@@ -40,7 +47,7 @@ public final class VeilFxStudioCamera {
         Vec3 forward=Vec3.directionFromRotation(rendered.pitch(),rendered.yaw());
         Vec3 right=Vec3.directionFromRotation(0,rendered.yaw()+90),up=right.cross(forward).normalize();
         pan=pan.add(right.scale(dx*distance*.003)).add(up.scale(dy*distance*.003));
-        if(pan.lengthSqr()>16)pan=pan.normalize().scale(4);
+        if(pan.lengthSqr()>64*64)pan=pan.normalize().scale(64);
     }
     public static View frame(float partial){
         if(!active()){if(player!=null)end();return null;}
