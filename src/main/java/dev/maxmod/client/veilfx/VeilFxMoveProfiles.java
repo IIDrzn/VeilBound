@@ -57,7 +57,30 @@ public final class VeilFxMoveProfiles {
         PURPLE_NUKE_IMPACT(Spell.HOLLOW_PURPLE,"Maximum impact",MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,Spell.HOLLOW_PURPLE_RADIUS*2,77,false),
         FINAL_CHARGE(Spell.FINAL_EXPLOSION,"Charge",MagicNetwork.Effect.FINAL_EXPLOSION_CHARGE,1,Spell.FINAL_EXPLOSION_WINDUP,false),
         FINAL_WAVE(Spell.FINAL_EXPLOSION,"Expanding wave",MagicNetwork.Effect.FINAL_EXPLOSION_WAVE,Spell.FINAL_EXPLOSION_RADIUS,Spell.FINAL_EXPLOSION_RADIUS*Spell.FINAL_EXPLOSION_RING_TICKS+30,false),
-        SPIRIT_IMPACT(Spell.SPIRIT_BALL,"Impact",MagicNetwork.Effect.SPIRIT_IMPACT,1,34,false);
+        SPIRIT_IMPACT(Spell.SPIRIT_BALL,"Impact",MagicNetwork.Effect.SPIRIT_IMPACT,1,34,false),
+        FUGA_CHARGE(Spell.FUGA,"Charge",MagicNetwork.Effect.FUGA_CHARGE,1,Spell.FUGA_WINDUP,false),
+        FUGA_BLACK_CHARGE(Spell.FUGA,"Black flame charge",MagicNetwork.Effect.FUGA_CHARGE,-1,Spell.FUGA_WINDUP,false),
+        FUGA_TRAVEL(Spell.FUGA,"Projectile",MagicNetwork.Effect.FUGA_ARROW,1,3,false),
+        FUGA_BLACK_TRAVEL(Spell.FUGA,"Black flame projectile",MagicNetwork.Effect.FUGA_ARROW,-1,3,false),
+        FUGA_IMPACT(Spell.FUGA,"Impact",MagicNetwork.Effect.FUGA_IMPACT,24,58,false),
+        FUGA_BLACK_IMPACT(Spell.FUGA,"Black flame impact",MagicNetwork.Effect.FUGA_IMPACT,-24,58,false),
+        HEIAN_FUGA_CHARGE(Spell.FUGA,"Heian charge",MagicNetwork.Effect.HEIAN_FURNACE_CHARGE,1,Spell.FUGA_WINDUP,false),
+        HEIAN_FUGA_BLACK_CHARGE(Spell.FUGA,"Heian black charge",MagicNetwork.Effect.HEIAN_FURNACE_CHARGE,-1,Spell.FUGA_WINDUP,false),
+        HEIAN_FUGA_TRAVEL(Spell.FUGA,"Heian projectile",MagicNetwork.Effect.HEIAN_FURNACE_SHOT,3,5,false),
+        HEIAN_FUGA_BLACK_TRAVEL(Spell.FUGA,"Heian black projectile",MagicNetwork.Effect.HEIAN_FURNACE_SHOT,-1,5,false),
+        HEIAN_FUGA_IMPACT(Spell.FUGA,"Heian impact",MagicNetwork.Effect.HEIAN_FURNACE_IMPACT,48,80,false),
+        HEIAN_FUGA_BLACK_IMPACT(Spell.FUGA,"Heian black impact",MagicNetwork.Effect.HEIAN_FURNACE_IMPACT,-48,80,false),
+        RAIGO_CHARGE(Spell.RAIGO,"Thunder sphere charge",MagicNetwork.Effect.RAIGO_ORB,5.8f,Spell.RAIGO_WINDUP,false),
+        RAIGO_FALL(Spell.RAIGO,"Descent",MagicNetwork.Effect.RAIGO_FALL,5.8f,15,false),
+        RAIGO_WAVE(Spell.RAIGO,"Expanding field",MagicNetwork.Effect.RAIGO_WAVE,24,93,false),
+        KIRIN_DESCENT(Spell.KIRIN,"Descent",MagicNetwork.Effect.KIRIN_DESCENT,5,31,false),
+        ZOLTRAAK_CIRCLE(Spell.ZOLTRAAK,"Casting circle",MagicNetwork.Effect.ZOLTRAAK_BOLT,-1,13,false),
+        ZOLTRAAK_RELEASE(Spell.ZOLTRAAK,"Release",MagicNetwork.Effect.ZOLTRAAK_BOLT,0,5,false),
+        HAKAI_IMPACT(Spell.HAKAI,"Destruction effect",MagicNetwork.Effect.HAKAI_IMPACT,1.4f,28,false),
+        GOD_SPLIT_BASE(Spell.GOD_SPLIT_CUT,"Base crescent",MagicNetwork.Effect.GOD_SPLIT,1,14,false),
+        GOD_SPLIT_ROSE(Spell.GOD_SPLIT_CUT,"Rosé crescent",MagicNetwork.Effect.GOD_SPLIT,1.5f,14,false),
+        BLACK_BEAM_BASE(Spell.BLACK_KAMEHAMEHA,"Base beam",MagicNetwork.Effect.BLACK_KI_BEAM,-1,24,false),
+        BLACK_BEAM_ROSE(Spell.BLACK_KAMEHAMEHA,"Rosé beam",MagicNetwork.Effect.BLACK_KI_BEAM,1.4f,24,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -121,6 +144,15 @@ public final class VeilFxMoveProfiles {
                 return scale == 0 ? null : scale < 0 ? Phase.SUDO_CERO_CHARGE : Phase.VASTO_CHARGE;
             }
             case VASTO_CERO -> { return scale < 0 ? Phase.SUDO_CERO_RELEASE : Phase.VASTO_RELEASE; }
+            case FUGA_CHARGE -> {return scale<0?Phase.FUGA_BLACK_CHARGE:Phase.FUGA_CHARGE;}
+            case FUGA_ARROW -> {return scale<0?Phase.FUGA_BLACK_TRAVEL:Phase.FUGA_TRAVEL;}
+            case FUGA_IMPACT -> {return scale<0?Phase.FUGA_BLACK_IMPACT:Phase.FUGA_IMPACT;}
+            case HEIAN_FURNACE_CHARGE -> {return scale<0?Phase.HEIAN_FUGA_BLACK_CHARGE:Phase.HEIAN_FUGA_CHARGE;}
+            case HEIAN_FURNACE_SHOT -> {return scale<0?Phase.HEIAN_FUGA_BLACK_TRAVEL:Phase.HEIAN_FUGA_TRAVEL;}
+            case HEIAN_FURNACE_IMPACT -> {return scale<0?Phase.HEIAN_FUGA_BLACK_IMPACT:Phase.HEIAN_FUGA_IMPACT;}
+            case ZOLTRAAK_BOLT -> {return scale<0?Phase.ZOLTRAAK_CIRCLE:Phase.ZOLTRAAK_RELEASE;}
+            case GOD_SPLIT -> {return scale>1.25f?Phase.GOD_SPLIT_ROSE:Phase.GOD_SPLIT_BASE;}
+            case BLACK_KI_BEAM -> {return scale<0?Phase.BLACK_BEAM_BASE:Phase.BLACK_BEAM_ROSE;}
             case BLUE_ORB -> {float size=Math.abs(scale);return Math.abs(size-.68f)<.01f?Phase.BLUE_STATIONARY:Math.abs(size-4.2f)<.01f?Phase.BLUE_ORBIT:null;}
             case REVERSAL_WAVE -> {return scale==-5?null:scale<0?Phase.RED_MERGE:Phase.RED_RELEASE;}
             case HOLLOW_PURPLE_CHARGE -> {return scale==Spell.DIRECT_PURPLE_RADIUS?Phase.PURPLE_DIRECT_CHARGE:scale>Spell.HOLLOW_PURPLE_RADIUS?Phase.PURPLE_NUKE_CHARGE:Phase.PURPLE_COMBO_CHARGE;}
@@ -197,6 +229,20 @@ public final class VeilFxMoveProfiles {
             case FINAL_CHARGE -> {start=feet;end=feet.add(0,2.8,0);scale=Math.clamp(age/phase.duration,0,1);}
             case FINAL_WAVE -> {start=feet;end=feet.add(facing);}
             case SPIRIT_IMPACT -> {start=feet.add(facing.scale(6));end=start.add(0,6,0);}
+            case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE -> {
+                start=p.getEyePosition().add(0,-.24,0).add(facing.scale(.54));end=start.add(facing);
+                scale=Math.copySign(Math.max(.001f,age/phase.duration),phase.sampleScale);
+            }
+            case FUGA_TRAVEL,FUGA_BLACK_TRAVEL,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL -> end=start.add(facing.scale(5));
+            case FUGA_IMPACT,FUGA_BLACK_IMPACT,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT -> {
+                start=feet.add(facing.scale(12));end=start.add(0,phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_IMPACT?104:44,0);
+            }
+            case RAIGO_CHARGE -> {float progress=Math.clamp(age/phase.duration,0,1);start=feet.add(0,4.4+progress*4.1,0);end=start.add(0,1,0);scale=.6f+progress*5.2f;}
+            case RAIGO_FALL -> {start=feet.add(facing.scale(12)).add(0,10,0);end=start.add(0,-10,0);}
+            case RAIGO_WAVE,KIRIN_DESCENT -> {start=feet.add(facing.scale(12));end=start.add(0,phase==Phase.KIRIN_DESCENT?29:1,0);}
+            case ZOLTRAAK_RELEASE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE -> end=start.add(facing.scale(18));
+            case GOD_SPLIT_BASE,GOD_SPLIT_ROSE -> end=start.add(facing.scale(5));
+            case HAKAI_IMPACT -> {start=feet.add(0,1,0).add(facing.scale(4));end=start.add(0,1,0);}
             case VASTO_PRESSURE -> {
                 start = feet.add(0, .3, 0);
                 end = start.add(facing.scale(17));
@@ -204,7 +250,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE;
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE;
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}

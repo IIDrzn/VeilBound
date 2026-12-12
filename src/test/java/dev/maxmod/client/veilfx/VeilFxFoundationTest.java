@@ -36,6 +36,9 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.FUGA_CHARGE,-.4f)==Phase.FUGA_BLACK_CHARGE,"black charge phase identity");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HEIAN_FURNACE_SHOT,3)==Phase.HEIAN_FUGA_TRAVEL,"Heian projectile identity");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.GOD_SPLIT,1.5f)==Phase.GOD_SPLIT_ROSE,"Rose crescent identity");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.BLUE_ORB,-4.2f)==Phase.BLUE_ORBIT&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.BLUE_ORB,4.2f)==Phase.BLUE_ORBIT,"orbit interpolation keeps phase identity");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REVERSAL_WAVE,-5)==null,"unmapped alternate red effect not conflated");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,-8)==Phase.PURPLE_DIRECT_IMPACT&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,36)==Phase.PURPLE_NUKE_IMPACT,"purple variants retain separate tracks");

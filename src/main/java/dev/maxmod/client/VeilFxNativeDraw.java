@@ -14,7 +14,7 @@ final class VeilFxNativeDraw {
     private static Vec3 forward(Vec3 a,Vec3 b){Vec3 dir=b.subtract(a).normalize();return dir.lengthSqr()<.1?new Vec3(0,0,1):dir;}
     private static Vec3 side(Vec3 f){Vec3 side=new Vec3(0,1,0).cross(f).normalize();return side.lengthSqr()<.1?new Vec3(1,0,0):side;}
     static void pass(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 a,Vec3 b,float age,Renderer group,Runnable original){
-        if(!pass(visual)){original.run();return;}
+        if(!pass(visual)||!VeilFxNativeImpactLayers.supports(VeilFxPhaseProjects.visualPhase(visual),group)){original.run();return;}
         Vec3 f=forward(a,b),s=side(f);
         draw(out,visual,a,s,f.cross(s).normalize(),f,age,new Renderer[]{group},mask->{out.pickPrimitive(group);original.run();});
     }
@@ -22,7 +22,7 @@ final class VeilFxNativeDraw {
     private static final ThreadLocal<Raw> RAW=new ThreadLocal<>();
     static void raw(MagicNetwork.Visual visual,Vec3 a,Vec3 b,float time,Renderer group,Runnable original){
         var phase=VeilFxPhaseProjects.visualPhase(visual);
-        if(!VeilFxNativeImpactLayers.passes(phase)){original.run();return;}
+        if(!VeilFxNativeImpactLayers.passes(phase)||!VeilFxNativeImpactLayers.supports(phase,group)){original.run();return;}
         var project=VeilFxPhaseProjects.forVisual(visual);
         if(project==null||VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){original.run();return;}
         if(!project.originalVisible())return;
