@@ -11,7 +11,7 @@ public final class VeilFxStudioStage {
     private static boolean enabled;
     private static boolean terrain,features,clearColor;
     public static boolean active(){return enabled&&VeilFxStudioCamera.active();}
-    public static void set(boolean value){enabled=value;terrain=features=clearColor=false;}
+    public static void set(boolean value){enabled=value;terrain=features=clearColor=false;VeilFxStudioViewport.invalidate();}
     public static void reset(){set(false);}
     public static void terrainHook(){if(active())terrain=true;}
     public static Vector4f color(Vector4f original){
