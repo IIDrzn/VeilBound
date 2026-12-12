@@ -41,3 +41,7 @@ This is an audiovisual overhaul, not only an unlock/stat expansion. All eight st
 - New deterministic 32x32 pixel-art maps for Rinkaku, chitin, mask and subsurface channels; old assets retained. Dedicated GLSL material and emission modes sample new maps; fallback uses new cutouts.
 - Impale and Vault use sculpted geometry, new materials and selective bloom. Impale preserves four control limbs plus additional manifested anatomy; Vault preserves active form counts and shell limbs. First-person guard uses the new material/mesh without world bloom replay. Water retains legacy mesh.
 - Remove duplicate legacy seam ribbons in layered mode; prevent fractional-power endpoint errors. Runtime shader, clipping, texture palette and attachment verification pending. Full armor, VeilFX editing, dedicated poses and audio remain open.
+
+## Third visual source pass
+- Raised, faceted Kakuja torso plates and side wraps replace the initial single-plane back armor. Centipede head shell grows around temples and (Complete, high drain) back of head; eye openings stay clear. The same body material uses the authored chitin map.
+- One-Eyed King guard and Post-Dragon guard/movement unfold actual connected shell surfaces between currently posed appendages. This is a first topology change, not just length scaling. Collision, first-person equivalence, and visual readability need runtime review.

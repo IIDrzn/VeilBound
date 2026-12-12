@@ -167,15 +167,26 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
         stack.pushPose();
         getParentModel().body.translateAndRotate(stack);
+        boolean layered = !form.water() && dev.maxmod.BloodVitality.layeredMaterial();
         float plateBlend = form.anatomy() == 3 ? Math.max(0, drain - .45f) * 1.6f
                 : form.anatomy() == 4 ? .22f + .55f * drain
                 : form.anatomy() == 5 ? .48f + .48f * drain
                 : form.anatomy() >= 7 ? guard * (form.anatomy() == 8 ? 1f : .72f) : 0f;
         if (plateBlend * bloom > .025f) {
             float coverage = plateBlend * bloom;
-            collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> kakujaPlates(pose, vertices, coverage, light));
+            collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, (pose, vertices) ->
+                    kakujaPlates(pose, vertices, coverage, light, form.anatomy(), drain, layered));
         }
-        boolean layered = !form.water() && dev.maxmod.BloodVitality.layeredMaterial();
+        // Additional surfaces physically unfold between the outer paired appendages.
+        // Unlike scaling a tube, this produces a new defensive or movement silhouette.
+        if (form.anatomy() >= 7) {
+            float morph = form.anatomy() == 8 ? Math.max(guard, moving?.70f:0) : guard*.72f;
+            if (morph*bloom > .025f) {
+                final float shape = morph*bloom;
+                collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, (pose,out) ->
+                        adaptiveShell(pose,out,limbs,shape,guard,drain,form.anatomy(),light,layered));
+            }
+        }
         if (centipedes > 0) {
             SubmitNodeCollector.CustomGeometryRenderer shell = (pose, vertices) -> {
                 for (int i = 0; i < centipedes; i++) if (growths[i] > .01f)
@@ -591,6 +602,26 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 coloredVertex(pose,out,mid,.5f,1,n,light,color);coloredVertex(pose,out,mid,.5f,1,n,light,color);
             }
         }
+        // Complete Centipede closes the shell around the temples and back at high strain.
+        // The original eye apertures remain uncovered.
+        if(stage>=4){
+            float cover=Math.clamp((strain+(stage==5?.50f:.10f))*.85f,0,1)*reveal;
+            int color=0xffc6b5ab;
+            for(int side:new int[]{-1,1})for(int row=0;row<4;row++){
+                double growth=Math.clamp(cover*4-row,0,1);
+                if(growth<.03)continue;
+                double y=-.48+row*.115, x=side*(.265+.022*growth);
+                Vec3 a=new Vec3(x,y,-.20),b=new Vec3(x,y,.12*growth),
+                     c=new Vec3(x,y+.12,.12*growth),d=new Vec3(x,y+.12,-.20);
+                Vec3 ridge=new Vec3(side*(.275+.040*growth),y+.06,-.06);
+                plate(pose,out,a,b,c,d,ridge,color,light);
+                if(stage==5&&strain>.40){
+                    Vec3 p=new Vec3(side*.26,y,.252),q=new Vec3(side*.025,y,.267),
+                         u=new Vec3(side*.025,y+.12,.267),v=new Vec3(side*.26,y+.12,.252);
+                    plate(pose,out,p,q,u,v,new Vec3(side*.14,y+.06,.277+.030*growth),color,light);
+                }
+            }
+        }
         // Angular cheek plates give the higher stages a real side silhouette.
         if(stage>=4)for(int side:new int[]{-1,1}){
             double extent=(stage==5?.12:.06)*reveal*(.55+.45*strain);
@@ -655,24 +686,67 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
     }
 
-    /** Overlapping back plates follow the animated body rather than floating in world space. */
-    private static void kakujaPlates(PoseStack.Pose pose, VertexConsumer out, float coverage, int light) {
-        for (int side : new int[]{-1,1}) {
-            for (int row=0; row<4; row++) {
-                double reveal = Math.clamp(coverage * 4 - row, 0, 1);
-                if (reveal < .01) continue;
-                double y=.09+row*.14, x=side*(.06+row*.012);
-                double outer=side*(.08+(.17-row*.018)*reveal), z=.15+.055*reveal;
-                Vec3 a=new Vec3(x,y,.135), b=new Vec3(outer,y+.025,z),
-                     c=new Vec3(outer,y+.13,z+.018), d=new Vec3(x,y+.15,.14);
-                Vec3 normal=b.subtract(a).cross(d.subtract(a)).normalize();
-                if (normal.z<0) normal=normal.scale(-1);
-                vertex(pose,out,a,0,0,normal,light);vertex(pose,out,b,1,0,normal,light);
-                vertex(pose,out,c,1,1,normal,light);vertex(pose,out,d,0,1,normal,light);
-                // Back-facing copies keep the plate visible on either side of the camera.
-                vertex(pose,out,d,0,1,normal,light);vertex(pose,out,c,1,1,normal,light);
-                vertex(pose,out,b,1,0,normal,light);vertex(pose,out,a,0,0,normal,light);
+    /** Folded shell facets, anchored to the torso, with actual raised ridges and thickness. */
+    private static void kakujaPlates(PoseStack.Pose pose, VertexConsumer out,float coverage,int light,
+                                     int stage,float drain,boolean layered) {
+        int color=layered?anatomyColor(stage,true,drain):0xffffffff;
+        for(int side:new int[]{-1,1}){
+            for(int row=0;row<5;row++){
+                double grow=Math.clamp(coverage*5-row,0,1);
+                if(grow<.02)continue;
+                double y=.03+row*.14;
+                double inner=side*.035,outer=side*(.12+.15*grow);
+                Vec3 a=new Vec3(inner,y,.14),b=new Vec3(outer,y+.035,.16),
+                        c=new Vec3(outer,y+.15,.18),d=new Vec3(inner,y+.16,.14);
+                Vec3 ridge=new Vec3(side*(.08+.08*grow),y+.09,.15+.095*grow);
+                plate(pose,out,a,b,c,d,ridge,color,light);
             }
+            // Shoulder and rib wrap only develop in the more mature shell or at high strain.
+            double wrap=Math.clamp((coverage-.28)*1.55,0,1);
+            if(wrap>.02){
+                for(int row=0;row<3;row++){
+                    double y=.035+row*.16,x=side*(.252+.038*wrap);
+                    Vec3 a=new Vec3(side*.20,y,.12),b=new Vec3(x,y+.025,.015),
+                         c=new Vec3(x,y+.16,-.05*wrap),d=new Vec3(side*.20,y+.17,.12);
+                    Vec3 ridge=new Vec3(side*(.25+.075*wrap),y+.09,.06);
+                    plate(pose,out,a,b,c,d,ridge,color,light);
+                }
+            }
+        }
+    }
+
+    /** New surface between independent limbs; follows current posed control points, not world-space billboards. */
+    private static void adaptiveShell(PoseStack.Pose pose,VertexConsumer out,Vec3[][] limbs,
+                                      float morph,float guard,float strain,int stage,int light,boolean layered){
+        int color=layered?anatomyColor(stage,true,strain):0xffffffff;
+        if(limbs.length<6)return;
+        for(int side=0;side<2;side++){
+            for(int pair=0;pair<(stage==8?3:2);pair++){
+                Vec3[] a=limbs[pair*2+side],b=limbs[(pair+1)*2+side];
+                int end=guard>.4?4:5;
+                for(int j=1;j<end;j++){
+                    Vec3 a0=a[j],a1=a[j+1];
+                    Vec3 b0=a0.lerp(b[j],morph),b1=a1.lerp(b[j+1],morph);
+                    if(a0.distanceToSqr(b0)<.0001||a1.distanceToSqr(b1)<.0001)continue;
+                    Vec3 center=a0.add(a1).add(b0).add(b1).scale(.25);
+                    Vec3 normal=a1.subtract(a0).cross(b0.subtract(a0)).normalize();
+                    if(normal.lengthSqr()<.001)continue;
+                    Vec3 ridge=center.add(normal.scale((.035+.035*strain)*morph));
+                    plate(pose,out,a0,a1,b1,b0,ridge,color,light);
+                }
+            }
+        }
+    }
+    private static void plate(PoseStack.Pose pose,VertexConsumer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,
+                              Vec3 ridge,int color,int light){
+        Vec3[] edges={a,b,c,d};
+        for(int k=0;k<4;k++){
+            Vec3 p=edges[k],q=edges[(k+1)%4],n=q.subtract(p).cross(ridge.subtract(p)).normalize();
+            if(n.lengthSqr()<.001)continue;
+            coloredVertex(pose,out,p,0,0,n,light,color);coloredVertex(pose,out,q,1,0,n,light,color);
+            coloredVertex(pose,out,ridge,.5f,1,n,light,color);coloredVertex(pose,out,ridge,.5f,1,n,light,color);
+            coloredVertex(pose,out,q,1,0,n.scale(-1),light,color);coloredVertex(pose,out,p,0,0,n.scale(-1),light,color);
+            coloredVertex(pose,out,ridge,.5f,1,n.scale(-1),light,color);coloredVertex(pose,out,ridge,.5f,1,n.scale(-1),light,color);
         }
     }
 
