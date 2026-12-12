@@ -37,6 +37,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private final List<VeilFxPoseClip.Key> captured=new ArrayList<>();
     private VeilFxPoseClip.Joint captureJoint;
     private int captureStep,captureWait;
+    private boolean captureAll;
     private float beforeCapture;
     private static final int CAPTURE_STEPS=12;
     private VeilFxPhaseStudioScreen(Phase phase,VeilFxMoveProfiles.Style legacy,float age,boolean animation){
@@ -87,13 +88,14 @@ public final class VeilFxPhaseStudioScreen extends Screen {
                 var j=joints[i];long count=project.animation().keys().stream().filter(k->k.joint()==j).count();
                 btn((j==joint?"● ":"")+j.name().replace('_',' ')+" ("+count+")",10,48+i*17,left-8,16,()->{cancelCapture();joint=j;rebuildWidgets();});
             }
-            btn("Load original joint",10,153,left-8,18,this::startCapture);
-            btn("Clear joint edits",10,173,left-8,18,()->{
+            btn("Load original motion",10,153,left-8,18,()->startCapture(true));
+            btn("Load original joint",10,173,left-8,18,()->startCapture(false));
+            btn("Clear joint edits",10,193,left-8,18,()->{
                 cancelCapture();changed(new Project(project.graph(),project.animation().replaceJoint(joint,List.of()),project.originalVisible()));rebuildWidgets();
             });
             int half=(left-10)/2;
-            btn("Prev key",10,194,half,17,()->seekKey(-1));btn("Next key",12+half,194,half,17,()->seekKey(1));
-            btn("Delete frame keys",10,214,left-8,17,this::deletePoseKeys);
+            btn("Prev key",10,214,half,17,()->seekKey(-1));btn("Next key",12+half,214,half,17,()->seekKey(1));
+            btn("Delete frame keys",10,233,left-8,17,this::deletePoseKeys);
         }else{
         btn(project.originalVisible()?"Original: visible":"Original: hidden",10,48,left-8,18,()->{changed(new Project(project.graph(),project.animation(),!project.originalVisible()));rebuildWidgets();});
         int count=Math.max(1,Math.min(6,(height-217)/18));
@@ -223,7 +225,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         btn("Remove key",rx+4,y+63,right-8,18,()->{try{changed(withGraph(project,VeilFxGraphEdits.removeKey(project.graph(),selected,channel,keyTime())));}catch(IllegalArgumentException ex){status=ex.getMessage();}});
         btn("Sample at playhead",rx+4,y+84,right-8,18,()->{keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());rebuildWidgets();});
     }
-    private double poseTime(){return Math.rint(Math.clamp(age/phase.duration,0,1)*1000)/1000;}
+    private double poseTime(){return age>=phase.duration-.011?1:Math.rint(Math.clamp(age/phase.duration,0,1)*1000)/1000;}
     private void player(int y){
         var axes=VeilFxPoseClip.Axis.values();
         boolean translations=translationMode;
@@ -252,7 +254,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             });
             poseSliders.add(addRenderableWidget(slider));
         }
-        btn("Load original joint",rx+4,y+89,right-8,18,this::startCapture);
+        btn("Load original joint",rx+4,y+89,right-8,18,()->startCapture(false));
     }
     private boolean translationMode;
     private void syncPose(){
@@ -265,10 +267,10 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             poseSliders.get(i).sync(original?base:project.animation().resolve(joint,axis,poseTime(),base));
         }
     }
-    private void startCapture(){
+    private void startCapture(boolean all){
         if(captureJoint!=null){cancelCapture();return;}
-        captureJoint=joint;captureStep=0;captureWait=0;captured.clear();beforeCapture=age;
-        playing=false;age=0;status="Loading original joint motion — 0 / 13";drawSample();
+        captureAll=all;captureJoint=joint;captureStep=0;captureWait=0;captured.clear();beforeCapture=age;
+        playing=false;age=0;status="Loading "+(all?"all original joints":"original joint")+" — 0 / 13";drawSample();
         if(timeline!=null)timeline.sync();
     }
     private void cancelCapture(){
@@ -281,17 +283,18 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         captureWait=0;
         double t=Math.rint(captureStep*1000d/CAPTURE_STEPS)/1000d;
         try{
-            for(var axis:VeilFxPoseClip.Axis.values())
-                captured.add(new VeilFxPoseClip.Key(captureJoint,axis,t,frame.value(captureJoint,axis),true));
+            for(var j:VeilFxPoseClip.Joint.values())if(captureAll||j==captureJoint)
+                for(var axis:VeilFxPoseClip.Axis.values())
+                    captured.add(new VeilFxPoseClip.Key(j,axis,t,frame.value(j,axis),true));
             if(captureStep==CAPTURE_STEPS){
-                var clip=project.animation().replaceJoint(captureJoint,captured);
+                var clip=captureAll?new VeilFxPoseClip(captured):project.animation().replaceJoint(captureJoint,captured);
                 captureJoint=null;captured.clear();age=beforeCapture;
                 changed(new Project(project.graph(),clip,project.originalVisible()));
-                status="Original joint loaded: 13 editable frames";rebuildWidgets();return;
+                status=(captureAll?"Original motion loaded":"Original joint loaded")+": 13 editable frames";rebuildWidgets();return;
             }
             captureStep++;
             age=(float)Math.min(phase.duration-.01,Math.rint(captureStep*1000d/CAPTURE_STEPS)/1000d*phase.duration);
-            status="Loading original joint motion — "+captureStep+" / 13";
+            status="Loading "+(captureAll?"all original joints":"original joint")+" — "+captureStep+" / 13";
             if(timeline!=null)timeline.sync();
         }catch(IllegalArgumentException ex){cancelCapture();status=ex.getMessage();}
     }
@@ -322,10 +325,13 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         g.text(font,"PROPERTIES",rx+4,12,0xff80d9f8,false);
         g.text(font,font.plainSubstrByWidth(tab==Tab.PLAYER?joint.name().replace('_',' '):node().id(),right-8),rx+4,30,0xffe7f6ff,false);
         if(tab==Tab.PLAYER){
-            g.text(font,nativeCastPhase(phase)==null?"No native cast clip":"Native cast replay",rx+4,196,0xffaac0d3,false);
+            g.text(font,nativeCastPhase(phase)==null?"Standing reference":"Native cast replay",rx+4,196,0xffaac0d3,false);
         }
         if(mw>=68){
             g.fill(mid,6,mid+mw,24,0xe0182735);g.centeredText(font,font.plainSubstrByWidth(phase.spell.nameText().getString()+" / "+phase.label,mw-4),mid+mw/2,11,0xff80d9f8);
+            if(tab==Tab.PLAYER)for(var k:project.animation().keys())if(k.joint()==joint){
+                int marker=mid+(int)Math.round((mw-2)*k.time());g.fill(marker,height-29,marker+2,height-27,0xff80d9f8);
+            }
             g.fill(mid,height-62,mid+mw,height-50,0xe0182735);g.centeredText(font,font.plainSubstrByWidth(status==null?"":status,mw-4),mid+mw/2,height-60,0xffe7f6ff);
         }
     }
