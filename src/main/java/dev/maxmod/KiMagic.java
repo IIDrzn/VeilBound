@@ -81,10 +81,10 @@ public final class KiMagic {
     static boolean ascendToSpace(ServerPlayer player) {
         Flight flight=FLIGHTS.get(player);
         if(flight==null||flight.level!=player.level()||!maintainsGlide(player)||GravityShrine.restricted(player)
-                ||flight.expired(player.level().getGameTime())||player.level().dimension()!=net.minecraft.world.level.Level.OVERWORLD
+                ||flight.expired(player.level().getGameTime())||(player.level().dimension()!=net.minecraft.world.level.Level.OVERWORLD&&!SpacePlanets.visitingPlanet(player))
                 ||player.getY()<player.level().getMaxY()-1||player.getLookAngle().y<=.82||player.getDeltaMovement().y<=0)return false;
         boolean practiced=player.position().distanceToSqr(flight.origin)>=32*32;
-        if(!SpacePlanets.ascend(player))return false;
+        if(!(SpacePlanets.visitingPlanet(player)?SpacePlanets.leavePlanet(player):SpacePlanets.ascend(player)))return false;
         FLIGHTS.remove(player);DESCENTS.remove(player);player.stopFallFlying();
         if(practiced)Spellbook.practice(player,Spell.KI_FLIGHT);
         MagicCasting.formEnded(player,Spell.KI_FLIGHT);MagicCasting.playPose(player,Spell.KI_FLIGHT,MagicNetwork.CastPhase.CANCEL);

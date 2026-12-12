@@ -2855,6 +2855,8 @@ public final class SpellVisuals {
             }
             case SUPER_PLANET -> {
                 if (visual.source() == dev.maxmod.SpacePlanets.EARTH_VISUAL) { earthGlobe(pose,out,start,visual.scale(),tick+time%1); break; }
+                var body=dev.maxmod.CelestialBodies.forVisual(visual.source());
+                if(body!=null){celestialGlobe(pose,out,start,visual.scale(),body);break;}
                 // Smooth gold globe; identical material on every collectible planet.
                 int rows=48,columns=64;double radius=visual.scale();
                 for(int y=0;y<rows;y++)for(int x=0;x<columns;x++){
@@ -4300,6 +4302,27 @@ public final class SpellVisuals {
                 int blue=(int)Math.clamp((base&255)*light+limb*180,0,255);
                 vertex(pose,out,point,0xff000000|red<<16|green<<8|blue);
             }
+        }
+    }
+    private static void celestialGlobe(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 center,double radius,dev.maxmod.CelestialBodies.Body body){
+        int rows=36,cols=64;Vec3 sun=new Vec3(-.55,.72,.42).normalize();
+        for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)for(int corner=0;corner<4;corner++){
+            int xx=x+(corner==1||corner==2?1:0),yy=y+(corner>=2?1:0);
+            Vec3 point=spherePoint(center,radius,xx,yy,cols,rows),n=point.subtract(center).normalize();
+            double mask=Math.sin(n.x*10+n.z*7)+Math.cos(n.y*15-n.z*8)+.35*Math.sin(n.x*31+n.y*23);
+            double detail=switch(body.id()){
+                case "pyron" -> 1-Math.abs(Math.sin(mask*2.6));
+                case "cryonis" -> Math.max(Math.abs(n.y),Math.abs(Math.sin(mask*1.6))*.8);
+                case "verdantis","namek" -> Math.clamp(.45+mask*.32,0,1);
+                case "mechanos" -> Math.max(Math.pow(Math.abs(Math.sin(n.y*34)),12),Math.pow(Math.abs(Math.sin(Math.atan2(n.z,n.x)*20)),12));
+                case "aetherion" -> .5+.5*Math.sin(mask*2+n.y*14);
+                default -> .5;
+            };
+            int base=net.minecraft.util.ARGB.srgbLerp((float)detail,body.shadow(),body.surface())&0xffffff;
+            base=net.minecraft.util.ARGB.srgbLerp((float)(Math.pow(detail,5)*.65),base,body.highlight())&0xffffff;
+            double light=.20+.80*Math.max(0,n.dot(sun));
+            int r=(int)(((base>>16)&255)*light),g=(int)(((base>>8)&255)*light),b=(int)((base&255)*light);
+            vertex(pose,out,point,0xff000000|r<<16|g<<8|b);
         }
     }
     private static Vec3 spherePoint(Vec3 center, double radius, int x, int y, int columns, int layers) {

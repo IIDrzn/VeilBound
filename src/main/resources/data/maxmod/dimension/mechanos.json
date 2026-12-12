@@ -1,0 +1,11 @@
+{
+  "type": "maxmod:mechanos",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "maxmod:mechanos",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "maxmod:mechanos"
+    }
+  }
+}

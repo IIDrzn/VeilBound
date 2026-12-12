@@ -56,6 +56,7 @@ public final class SpacePlanets {
     }
     static boolean travel(ServerPlayer p){
         if(!allowed(p)||p.level().dimension()==DimensionalGates.LEVEL)return false;var level=p.level();var ex=ExtrasData.get(p);
+        if(visitingPlanet(p))return leavePlanet(p);
         if(level.dimension()==LEVEL){var back=ex.getCompoundOrEmpty("space_return");var id=Identifier.tryParse(back.getStringOr("dimension","minecraft:overworld"));var target=id==null?null:level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION,id));if(target==null)target=level.getServer().overworld();
             Vec3 at=back.contains("x")?new Vec3(back.getDoubleOr("x",0),back.getDoubleOr("y",100),back.getDoubleOr("z",0)):Vec3.atBottomCenterOf(target.getRespawnData().pos().above());
             Vec3 safe=safeReturn(p,target,at);if(safe==null){say(p,"No safe solid landing found. Remain in Space and try again.");return false;}at=safe;
@@ -63,12 +64,13 @@ public final class SpacePlanets {
             return true;
         }
         var dest=level.getServer().getLevel(LEVEL);if(dest==null)return false;var back=new CompoundTag();back.putString("dimension",level.dimension().identifier().toString());back.putDouble("x",p.getX());back.putDouble("y",p.getY());back.putDouble("z",p.getZ());back.putBoolean("mayfly",p.getAbilities().mayfly);back.putBoolean("flying",p.getAbilities().flying);back.putFloat("speed",p.getAbilities().getFlyingSpeed());ex.put("space_return",back);
-        Vec3 at=new Vec3(p.getX(),128,p.getZ());if(!p.teleportTo(dest,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){ex.remove("space_return");return false;}flight(p);sendEarth(p,earth(p));say(p,"Space: fly to the blue Earth to return safely.");return true;
+        back.putDouble("orbit_x",0);back.putDouble("orbit_z",0);ex.put("space_return",back);
+        Vec3 at=new Vec3(0,128,0);if(!p.teleportTo(dest,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){ex.remove("space_return");return false;}flight(p);sendEarth(p,earth(p));say(p,"Space: fly to Earth to return, or approach a planet. Starfinder locates planets.");return true;
     }
     // Earth is an owner-relative world-space object; the background never moves it.
     private static Vec3 earth(ServerPlayer p){
         var back=ExtrasData.get(p).getCompoundOrEmpty("space_return");
-        double x=back.getDoubleOr("x",0),z=back.getDoubleOr("z",0);
+        double x=back.getDoubleOr("orbit_x",back.getDoubleOr("x",0)),z=back.getDoubleOr("orbit_z",back.getDoubleOr("z",0));
         Vec3 center=new Vec3(x,128,z+EARTH_OFFSET);
         if(!p.level().getWorldBorder().isWithinBounds(BlockPos.containing(center)))center=new Vec3(x,128,z-EARTH_OFFSET);
         return center;
@@ -123,10 +125,50 @@ public final class SpacePlanets {
         ex.put("space_return",back);
     }
     private static void restore(ServerPlayer p){var back=ExtrasData.get(p).getCompoundOrEmpty("space_return");if(!back.contains("dimension"))return;var a=p.getAbilities();if(!p.isCreative()&&!p.isSpectator()){a.mayfly=back.getBooleanOr("mayfly",false);a.flying=a.mayfly&&back.getBooleanOr("flying",false);a.setFlyingSpeed(back.getFloatOr("speed",.05f));p.onUpdateAbilities();}p.resetFallDistance();}
-    static void tick(PlayerTickEvent.Post e){if(!(e.getEntity() instanceof ServerPlayer p))return;if(p.level().dimension()!=LEVEL){if(ExtrasData.get(p).contains("space_return")){restore(p);ExtrasData.get(p).remove("space_return");}KiMagic.ascendToSpace(p);return;}if(!p.isAlive()||p.isSpectator())return;
+    static void tick(PlayerTickEvent.Post e){if(!(e.getEntity() instanceof ServerPlayer p))return;if(p.level().dimension()!=LEVEL){var ex=ExtrasData.get(p);if(visitingPlanet(p)){if(p.isAlive())KiMagic.ascendToSpace(p);return;}if(ex.contains("space_return")){if(!ex.contains("celestial_visit"))restore(p);ex.remove("space_return");}ex.remove("celestial_visit");KiMagic.ascendToSpace(p);return;}if(!p.isAlive()||p.isSpectator())return;
         flight(p);Vec3 earth=earth(p);if(p.position().distanceToSqr(earth)<=EARTH_RADIUS*EARTH_RADIUS&&p.tickCount%20==0&&travel(p))return;
         if(p.getY()<1||p.getY()>255){p.teleportTo(p.level(),p.getX(),Math.clamp(p.getY(),2,254),p.getZ(),Set.of(),p.getYRot(),p.getXRot(),false);p.setDeltaMovement(Vec3.ZERO);}
-        if(p.tickCount%20!=0)return;sendEarth(p,earth);for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
+        if(p.tickCount%20!=0)return;sendEarth(p,earth);for(var body:CelestialBodies.ALL){if(!p.level().getWorldBorder().isWithinBounds(BlockPos.containing(body.center())))continue;double distance=p.position().distanceToSqr(body.center());if(distance<(VIEW+body.radius())*(VIEW+body.radius()))PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,body.center(),body.center().add(0,1,0),body.visual(),body.radius()));if(distance<=body.radius()*body.radius()&&land(p,body))return;}for(var planet:nearby(p))if(p.position().distanceToSqr(planet.center)<(VIEW+RADIUS)*(VIEW+RADIUS))send(p,planet,RADIUS);
+    }
+    static boolean visitingPlanet(ServerPlayer p){
+        var visit=ExtrasData.get(p).getCompoundOrEmpty("celestial_visit");
+        return visit.contains("planet")&&p.level().dimension().identifier().toString().equals(visit.getStringOr("planet",""));
+    }
+    private static boolean land(ServerPlayer p,CelestialBodies.Body body){
+        if(!allowed(p)||!StarterQuest.allowed(p))return false;
+        if(body.id().equals("namek")&&!p.isCreative()&&!Spellbook.knows(p,Spell.GRAN_REY_CERO)){say(p,"Namek requires the existing Namek travel unlock.");return false;}
+        var target=p.level().getServer().getLevel(body.level());if(target==null)return false;
+        var ex=ExtrasData.get(p);if(!ex.contains("space_return"))return false;
+        var landings=ex.getCompoundOrEmpty("celestial_landings");var previous=landings.getCompoundOrEmpty(body.id());
+        Vec3 at=safeReturn(p,target,new Vec3(previous.getDoubleOr("x",.5),80,previous.getDoubleOr("z",.5)));
+        if(at==null){say(p,"No safe landing found on "+body.name()+".");return false;}
+        var visit=new CompoundTag();visit.putString("planet",body.level().identifier().toString());
+        Vec3 outward=new Vec3(body.x(),0,body.z()).normalize().scale(body.radius()+48);
+        visit.putDouble("x",body.x()+outward.x);visit.putDouble("z",body.z()+outward.z);
+        if(!p.teleportTo(target,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false))return false;
+        ex.put("celestial_visit",visit);var saved=new CompoundTag();saved.putDouble("x",at.x);saved.putDouble("z",at.z);
+        landings.put(body.id(),saved);ex.put("celestial_landings",landings);
+        restore(p);if(!p.isCreative()&&!p.isSpectator()){p.getAbilities().flying=false;p.onUpdateAbilities();}
+        p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
+        say(p,"Landed on "+body.name()+". Ki Flight, Starfinder or Space Gateway returns to orbit.");return true;
+    }
+    static boolean leavePlanet(ServerPlayer p){
+        if(!allowed(p)||!visitingPlanet(p)||!StarterQuest.allowed(p))return false;
+        var ex=ExtrasData.get(p);var visit=ex.getCompoundOrEmpty("celestial_visit");var target=p.level().getServer().getLevel(LEVEL);
+        if(target==null||!ex.contains("space_return"))return false;
+        double x=visit.getDoubleOr("x",0),z=visit.getDoubleOr("z",0);
+        if(!target.getWorldBorder().isWithinBounds(BlockPos.containing(x,128,z)))return false;
+        if(!p.teleportTo(target,x,128,z,Set.of(),p.getYRot(),p.getXRot(),false))return false;
+        ex.remove("celestial_visit");flight(p);p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();sendEarth(p,earth(p));say(p,"Returned to orbit.");return true;
+    }
+    static boolean navigate(ServerPlayer p){
+        if(p.level().dimension()!=LEVEL)return false;
+        var ex=ExtrasData.get(p);int index=Math.floorMod(ex.getIntOr("celestial_target",0),CelestialBodies.ALL.size()+1);
+        if(p.isShiftKeyDown()){index=(index+1)%(CelestialBodies.ALL.size()+1);ex.putInt("celestial_target",index);}
+        Vec3 target=index==0?earth(p):CelestialBodies.ALL.get(index-1).center();String name=index==0?"Earth":CelestialBodies.ALL.get(index-1).name();
+        Vec3 delta=target.subtract(p.position());String[] directions={"south","southwest","west","northwest","north","northeast","east","southeast"};
+        int octant=Math.floorMod((int)Math.round(Math.toDegrees(Math.atan2(-delta.x,delta.z))/45),8);
+        say(p,name+" | "+Math.round(delta.horizontalDistance())+" blocks "+directions[octant]+" | X "+Math.round(target.x)+" Z "+Math.round(target.z)+" | Sneak-use to cycle");return true;
     }
     private static void send(ServerPlayer p,Planet a,float scale){PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,a.center,a.center.add(0,1,0),a.visual,scale));}
     static void collect(ServerPlayer p){

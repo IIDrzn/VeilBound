@@ -529,3 +529,10 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - [ ] FX-ST2-28 — Import a valid older one-phase move bundle after adding other phases; confirm only listed drafts change and missing phases persist. Reject duplicate/unrelated entries; ensure oversized exports fail cleanly without publishing partial ZIP. CI/manual pending.
 
 - [ ] FX-ST2-29 — Player tab: load original Fuga/black/Heian charge, Raigo, Hakai and base/Rosé divine release motions, edit one joint and verify correct live cast variant. Unobserved/expired effects do not select another variant; no hit Hakai leaves native pose. Compare original motion and scrub. CI/manual pending.
+
+## Space planetary foundation — unverified
+- SPACE-01: Ki Flight ascent to shared orbit, Earth returns to original safe X/Z; legacy active trip retains old Earth coordinates.
+- SPACE-02: Starfinder sneak-use cycles six planets and Earth; End observatory behavior unchanged; no Dragon Ball tracking.
+- SPACE-03: Approach each planet, land, return via Ki Flight/Starfinder/gateway; check persistent landing, surface flight cleanup, relog, death and multiple players.
+- SPACE-04: Namek requires Gran Rey Cero for orbital entry; capsule route unchanged; test combat restrictions, alternative teleports and border.
+- SPACE-05: Existing Super Dragon Ball collection, regional rarity and respawn unchanged; check planet visuals and performance.

@@ -1,0 +1,11 @@
+{
+  "type": "maxmod:pyron",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "maxmod:pyron",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "maxmod:pyron"
+    }
+  }
+}

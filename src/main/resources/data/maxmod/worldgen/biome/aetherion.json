@@ -1,0 +1,38 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.7,
+  "downfall": 0.35,
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:enderman",
+        "weight": 30,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": [],
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "effects": {
+    "water_color": "#b8a6e8"
+  },
+  "attributes": {
+    "minecraft:visual/fog_color": "#b8a6e8",
+    "minecraft:visual/sky_color": "#ffe9b1",
+    "minecraft:visual/water_fog_color": "#484273"
+  }
+}

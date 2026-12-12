@@ -31,6 +31,10 @@ final class StarfinderItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!(player instanceof ServerPlayer user)) return InteractionResult.SUCCESS;
+        if(level.dimension()==SpacePlanets.LEVEL||SpacePlanets.visitingPlanet(user)){
+            user.getCooldowns().addCooldown(stack,60);
+            return (level.dimension()==SpacePlanets.LEVEL?SpacePlanets.navigate(user):SpacePlanets.leavePlanet(user))?InteractionResult.CONSUME:InteractionResult.FAIL;
+        }
         if (level.dimension() != Level.END) {
             user.sendSystemMessage(Component.translatable("message.maxmod.starfinder.end"), true);
             return InteractionResult.FAIL;

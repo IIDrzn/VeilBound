@@ -1,0 +1,11 @@
+{
+  "type": "maxmod:verdantis",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "maxmod:verdantis",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "maxmod:verdantis"
+    }
+  }
+}
