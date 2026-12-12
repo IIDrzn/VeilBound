@@ -198,6 +198,18 @@ public final class VeilFxFoundationTest {
         check(reduced.pitch()==1&&reduced.roll()==1&&reduced.argb()==0,"independent motion and flash controls");
         var noShake=VeilFxCinematics.mix(cinematic,new VeilFxCinematics.Controls(1,.5,false));
         check(noShake.pitch()==0&&noShake.roll()==0&&(noShake.argb()>>>24)==64,"shake off preserves scaled overlay");
+        var authored=VeilFxGraphEdits.addTransform(pathGraph);
+        check(authored.nodes().size()==3&&authored.nodes().getLast().renderer()==Renderer.TRANSFORM,"Studio adds transform");
+        var duplicated=VeilFxGraphEdits.duplicate(authored,0);
+        check(duplicated.nodes().size()==4&&!duplicated.nodes().getLast().id().equals(tubeNode.id()),"Studio duplicate unique layer");
+        var keyed=VeilFxGraphEdits.putKey(duplicated,0,VeilFxGraphEdits.Channel.WIDTH,.5,2);
+        check(keyed.nodes().getFirst().width().sample(.5)==2&&duplicated.nodes().getFirst().width().sample(.5)==1,"Studio immutable keyframe");
+        check(VeilFxGraphEdits.removeKey(keyed,0,VeilFxGraphEdits.Channel.WIDTH,.5).nodes().getFirst().width().equals(tubeNode.width()),"Studio key removal");
+        invalid(()->VeilFxGraphEdits.putKey(keyed,0,VeilFxGraphEdits.Channel.OPACITY,.5,2));
+        invalid(()->VeilFxGraphEdits.removeKey(keyed,0,VeilFxGraphEdits.Channel.HEIGHT,0));
+        check(VeilFxGraphEdits.removeNode(duplicated,3).equals(authored),"Studio leaf deletion");
+        invalid(()->VeilFxGraphEdits.removeNode(new VeilFxGraph("maxmod:parents",1,20,false,List.of(childSpatial,rootSpatial)),1));
+        check(VeilFxJson.decode(VeilFxJson.encode(keyed)).equals(keyed),"Studio edited graph export");
         System.out.println("VeilFX foundation checks passed");
     }
 }
