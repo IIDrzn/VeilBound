@@ -39,10 +39,27 @@ public final class VeilFxPhaseProjects {
         if(!project.graph.id().equals(id(p))||project.graph.durationTicks()!=p.duration||project.graph.looping()!=p.aura)
             throw new IllegalArgumentException("Project phase or duration mismatch");
         for(var n:project.graph.nodes()){
-            if(n.attachment()!=Attachment.WORLD||n.renderer()==Renderer.TRAIL||n.emitter()!=null&&n.emitter().simulation()!=Simulation.LOCAL)
-                throw new IllegalArgumentException("This phase adapter supports world-root geometry and local emitters");
+            if(n.renderer()==Renderer.TRAIL||n.emitter()!=null&&n.emitter().simulation()!=Simulation.LOCAL||!supportsAttachment(p,n))
+                throw new IllegalArgumentException("Unsupported phase attachment or renderer");
             if(n.asset()!=null)VeilFxImportedTextures.validate(n.asset());
         }
+    }
+    static boolean supportsAttachment(Phase phase,Node node){
+        if(node.attachment()==Attachment.WORLD)return true;
+        if(phase!=Phase.FIST_STARTUP&&phase!=Phase.FIST_COATING)return false;
+        if(node.attachment()==Attachment.ENTITY)return true;
+        return node.attachment()!=Attachment.WEAPON&&node.renderer()!=Renderer.EMITTER&&
+                (node.orientation()==Orientation.FIXED||node.orientation()==Orientation.HORIZONTAL||node.orientation()==Orientation.VERTICAL);
+    }
+    public static boolean avatarAttachmentActive(){
+        var game=Minecraft.getInstance();
+        if(game.level==null||game.player==null||game.getSingleplayerServer()==null)return false;
+        var d=preview();
+        if(d!=null)return d.project.graph.nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD);
+        var pose=dev.maxmod.client.MagicClient.pose(game.player.getId());
+        boolean startup=pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START;
+        return (startup&&load(Phase.FIST_STARTUP).graph.nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD))
+            ||(dev.maxmod.client.MagicClient.divergentArms(game.player.getId())&&load(Phase.FIST_COATING).graph.nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD));
     }
     public static Project load(Phase p){
         if(LOADED.add(p)){
@@ -89,7 +106,7 @@ public final class VeilFxPhaseProjects {
         Renderer kind=switch(template){case ENERGY_SPHERE->Renderer.MESH;case SPARKS->Renderer.EMITTER;case BEAM->Renderer.BEAM;default->Renderer.SPRITE;};
         Shape shape=switch(kind){case MESH->Shape.ELLIPSOID;case BEAM->Shape.TUBE;default->Shape.QUAD;};
         boolean ring=template==Template.ENERGY_RING||template==Template.SPARKS;
-        var asset=new Asset(ring?"maxmod:textures/veilfx/probe_ring.png":"maxmod:textures/effect/surfaces/current.png",shape,ring?4:1,1,ring?32:64,ring?32:64,0xffffff);
+        var asset=new Asset(ring?"maxmod:textures/veilfx/template_ring.png":"maxmod:textures/veilfx/template_core.png",shape,ring?4:1,1,32,32,0xffffff);
         var material=new Material("maxmod:veilfx/template",Blend.ALPHA,1,.5,8,true,false,.25,.15);
         var one=Curve.constant(1);var size=Curve.constant(kind==Renderer.EMITTER?.16:1);
         nodes.add(new Node(id,null,kind,Attachment.WORLD,kind==Renderer.SPRITE||kind==Renderer.EMITTER?Orientation.BILLBOARD:Orientation.FIXED,
