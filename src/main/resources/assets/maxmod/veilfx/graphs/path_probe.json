@@ -71,6 +71,49 @@
         "rgb": 6015743,
         "shape": "ribbon"
       }
+    },
+    {
+      "attachment": "world",
+      "orientation": "billboard",
+      "width": 0.12,
+      "height": 0.12,
+      "depth": 0.12,
+      "opacity": 0.6,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 24,
+      "id": "world_sparks",
+      "renderer": "emitter",
+      "material": {
+        "id": "maxmod:veilfx/path_probe",
+        "blend": "alpha",
+        "emissivity": 1,
+        "bloom": 0.15,
+        "bloom_radius": 5,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.3,
+        "distortion": 0.4
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 9101311
+      },
+      "emitter": {
+        "rate": 1,
+        "burst": 2,
+        "lifetime": 20,
+        "radius": 0.15,
+        "speed": 0.02,
+        "motion": "drift",
+        "simulation": "world"
+      }
     }
   ]
 }
