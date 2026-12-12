@@ -66,8 +66,8 @@ public final class VeilFxMoveStudioScreen extends Screen {
     }
     @Override protected void init(){
         rows.clear();timeline=null;x=6;y=6;bodyH=height-12;
-        if(width<340||height<244){button("Enlarge window or reduce GUI scale",x,y,width-12,20,this::onClose);return;}
-        left=Math.clamp(width/4,118,166);right=Math.clamp(width/3,150,188);inspectorX=width-x-right;
+        if(width<380||height<244){button("Enlarge window or reduce GUI scale",x,y,width-12,20,this::onClose);return;}
+        left=Math.clamp(width/4,104,166);right=Math.clamp(width/3,140,188);inspectorX=width-x-right;
         button("Advanced graphs",x+4,y+19,left-8,18,()->VeilFxStudioScreen.open());
         var search=new EditBox(font,x+4,y+44,left-8,18,Component.literal("Search techniques"));
         search.setMaxLength(80);search.setValue(query);search.setHint(Component.literal("Search moves..."));
@@ -158,14 +158,14 @@ public final class VeilFxMoveStudioScreen extends Screen {
         int midX=x+left+4,midW=inspectorX-midX-4;
         if(midW>=70){
             int orbitW=(midW-8)/5;
-            if(orbitW>=16){
-                button("Left",midX,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(-30));
-                button("Right",midX+orbitW+2,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(30));
-                button("In",midX+2*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(-.6));
-                button("Out",midX+3*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(.6));
-                button("Reset",midX+4*(orbitW+2),y+30,orbitW,17,VeilFxStudioCamera::reset);
-                button("Up",midX,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(-15));
-                button("Down",midX+orbitW+2,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(15));
+            if(orbitW>=12){
+                button("←",midX,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(-30));
+                button("→",midX+orbitW+2,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(30));
+                button("+",midX+2*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(-.6));
+                button("−",midX+3*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(.6));
+                button("Home",midX+4*(orbitW+2),y+30,orbitW,17,VeilFxStudioCamera::reset);
+                button("↑",midX,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(-15));
+                button("↓",midX+orbitW+2,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(15));
             }
             button(playing?"Pause":"Play",midX,height-47,Math.max(32,midW/2-2),18,()->{playing=!playing;rebuildWidgets();});
             button("Restart",midX+midW/2+2,height-47,Math.max(32,midW/2-2),18,()->{age=0;playing=true;rebuildWidgets();});
@@ -192,7 +192,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         else selectPhase(list.getFirst());
     }
     private void selectPhase(Phase value){
-        phase=value;selected=value.spell;inspectorTab=(value==Phase.FIST_DELAYED||value==Phase.FIST_CRIMSON)?1:0;draft=drafts.getOrDefault(value,saved(value));original=false;age=0;playing=true;
+        phase=value;selected=value.spell;inspectorTab=(value==Phase.FIST_DELAYED||value==Phase.FIST_CRIMSON)?1:0;draft=drafts.getOrDefault(value,saved(value));original=false;age=inspectorTab==1?4:0;playing=inspectorTab!=1;
         status="Edit sliders; Save / Apply persists this phase.";rebuildWidgets();
     }
     private void slider(String label,int yy,double min,double max,double initial,int channel){
@@ -228,7 +228,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         @Override protected void applyValue(){if(phase==null)return;playing=false;age=(float)Math.min(phase.duration-.01,value*phase.duration);sample(phase,original?Style.DEFAULT:draft,age);}
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
-        if(width<340||height<218)return;
+        if(width<380||height<244)return;
         panel(g,x,y,left,bodyH);panel(g,inspectorX,y,right,bodyH);
         g.text(font,"TECHNIQUES",x+5,y+6,ACCENT,false);
         g.text(font,"INSPECTOR",inspectorX+5,y+8,ACCENT,false);
@@ -237,7 +237,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         int midX=x+left+4,midW=inspectorX-midX-4;
         if(midW>65){
             g.fill(midX,y,midX+midW,y+27,0xd918222e);
-            g.centeredText(font,"LIVE MOVE",midX+midW/2,y+4,ACCENT);
+            g.centeredText(font,"PLAYER VIEWER",midX+midW/2,y+4,ACCENT);
             g.centeredText(font,original?"Original":"Edited",midX+midW/2,y+16,TEXT);
             g.fill(midX,height-61,midX+midW,height-49,0xd918222e);
             g.centeredText(font,font.plainSubstrByWidth(status,midW-4),midX+midW/2,height-59,MUTED);
