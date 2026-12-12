@@ -57,3 +57,6 @@ Envoys retain a persistent home anchor, perform bounded safe patrols, stop and f
 
 ## Distinct settlement architecture
 Replaced five shared-layout 29×12×29 outpost templates with individually authored 41×21×41 designs under their original stable IDs: fortified Pyron forge court, Cryonis glacier enclave, Verdantis radial living grove, Mechanos industrial relay hub and Aetherion celestial colonnade. Each retains its existing loot table and one persistent envoy with a clear floor and interaction space. Added reproducible Node.js NBT authoring source; existing generated chunks remain untouched. Earlier celestial validation/navigation commits 6344944 and ae534dd passed CI. New structure templates require validation and fresh-chunk playtest.
+
+## Orbital surface polish and envoy identity
+Camera-ray/sphere intersections replace longitude-cell culling, with a continuous tangent silhouette and adaptive geometry. Separate volcanic, glacial, living, mechanical, celestial and Namek materials, animated color accents and solar granulation. This is CPU-generated colored geometry in the existing sky pass, not a new GLSL/HDR bloom implementation. Five envoys have dedicated generated textures and distinct garments rather than reused hostile skins. Runtime rendering acceptance pending.

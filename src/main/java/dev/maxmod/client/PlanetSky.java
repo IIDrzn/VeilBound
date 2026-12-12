@@ -148,53 +148,91 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     private static void orbitalGlobe(BufferBuilder mesh,Matrix4f view,Vec3 camera,Orbital body,double clock){
         Vec3 rel=body.center().subtract(camera);double distance=rel.length(),r=body.radius();
         if(distance<=r+1||distance>160000)return;
-        double scale=91/(distance+r),radius=r*scale;Vec3 center=rel.scale(scale);
         Vec3 axis=rel.normalize(),light=dev.maxmod.CelestialBodies.lightDirection(body.center());
         if(light.lengthSqr()<.001)light=new Vec3(0,1,0);
-        // Near the Sun a layered procedural corona gives an extended bright silhouette.
+        Vec3 right=new Vec3(0,1,0).cross(axis);
+        if(right.lengthSqr()<.001)right=new Vec3(1,0,0);
+        right=right.normalize();Vec3 up=axis.cross(right).normalize();
+        double angular=Math.asin(r/distance);
         if(body.star())corona(mesh,view,axis,distance,r,clock);
-        int rows=distance<900?40:24,cols=rows*2;
-        for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)for(int corner=0;corner<4;corner++){
-            int xx=x+(corner==1||corner==2?1:0),yy=y+(corner>=2?1:0);
-            Vec3 n=direction(xx*Math.TAU/cols,Math.PI*(yy/(double)rows-.5));
-            // Draw only the front-facing shell in a depthless sky pass.
-            Vec3 point=center.add(n.scale(radius));
-            // The entire quad is culled below by its center normal, not per vertex.
-            double a=(x+.5)*Math.TAU/cols,b=Math.PI*((y+.5)/rows-.5);
-            Vec3 cell=direction(a,b);
-            if(cell.dot(axis)>-r/distance)continue;
-            double mask=Math.sin(n.x*10+n.z*7)+Math.cos(n.y*15-n.z*8)+.35*Math.sin(n.x*31+n.y*23);
-            int color;
-            if(body.star()){
-                double granules=.50+.22*Math.sin(n.x*49+n.y*63+clock*.012)+.16*Math.cos(n.z*61-n.y*35-clock*.008)+.12*Math.sin(mask*7);
-                double limb=.60+.40*Math.max(0,-n.dot(axis));
-                color=rgbMix(Math.clamp(granules*limb,0,1),0xc43b07,0xfff3b4);
-            }else{
-                var p=body.body();
-                if(p==null){
-                    color=mask>.48?rgbMix(Math.clamp((mask-.48)*.55,0,1),0x437b50,0xa4aa72):0x174c99;
-                    if(Math.abs(n.y)>.88)color=0xd8e6ed;
-                    double cloud=Math.sin(n.x*19+n.z*23+clock*.002)+Math.cos(n.y*27-n.z*13)+.36*Math.sin(n.x*48+n.y*31);
-                    color=rgbMix(Math.clamp((cloud-1.08)*.55,0,.72),color,0xe4edf5);
-                }else{
-                    double detail=switch(p.id()){
-                        case "pyron"->1-Math.abs(Math.sin(mask*2.6));
-                        case "cryonis"->Math.max(Math.abs(n.y),Math.abs(Math.sin(mask*1.6))*.8);
-                        case "verdantis","namek"->Math.clamp(.45+mask*.32,0,1);
-                        case "mechanos"->Math.max(Math.pow(Math.abs(Math.sin(n.y*34)),12),Math.pow(Math.abs(Math.sin(Math.atan2(n.z,n.x)*20)),12));
-                        case "aetherion"->.5+.5*Math.sin(mask*2+n.y*14);
-                        default->.5;
-                    };
-                    color=rgbMix(detail,p.shadow(),p.surface());
-                    color=rgbMix(Math.pow(detail,5)*.65,color,p.highlight());
-                }
-                double lit=.12+.88*Math.max(0,n.dot(light));
-                color=rgbMix(lit,0x04050b,color);
-                double limb=Math.pow(1-Math.abs(n.dot(axis)),5)*.20;
-                color=rgbMix(limb,color,p==null?0x79b9ff:p.highlight());
+        // Camera rays intersect the real sphere; the outer tangent ring remains
+        // continuous at every viewing angle, including close planetary approaches.
+        int rings=angular>.25?32:angular>.08?22:12,slices=rings*3;
+        Vec3[][] rays=new Vec3[rings+1][slices];
+        int[][] colors=new int[rings+1][slices];
+        for(int y=0;y<=rings;y++){
+            double angle=angular*y/rings,cos=Math.cos(angle),sin=Math.sin(angle);
+            double hit=distance*cos-Math.sqrt(Math.max(0,r*r-distance*distance*sin*sin));
+            for(int x=0;x<slices;x++){
+                double az=x*Math.TAU/slices;
+                Vec3 ray=axis.scale(cos).add(right.scale(Math.cos(az)*sin)).add(up.scale(Math.sin(az)*sin));
+                Vec3 normal=ray.scale(hit).subtract(rel).normalize();
+                rays[y][x]=ray.scale(86);
+                colors[y][x]=orbitalMaterial(body,normal,ray,light,clock);
             }
-            vertex(mesh,view,point,color);
         }
+        for(int y=0;y<rings;y++)for(int x=0;x<slices;x++){
+            int next=(x+1)%slices;
+            vertex(mesh,view,rays[y][x],colors[y][x]);
+            vertex(mesh,view,rays[y][next],colors[y][next]);
+            vertex(mesh,view,rays[y+1][next],colors[y+1][next]);
+            vertex(mesh,view,rays[y+1][x],colors[y+1][x]);
+        }
+    }
+    private static int orbitalMaterial(Orbital body,Vec3 n,Vec3 ray,Vec3 light,double clock){
+        double longitude=Math.atan2(n.z,n.x),latitude=n.y;
+        double terrain=Math.sin(n.x*9+n.z*7)+Math.cos(n.y*12-n.z*8)+.35*Math.sin(n.x*29+n.y*21);
+        double fine=Math.sin(n.x*47+n.z*39)*Math.cos(n.y*52-n.z*28);
+        double facing=Math.clamp(-n.dot(ray),0,1);
+        if(body.star()){
+            double granules=.53+.16*Math.sin(n.x*41+n.y*57+clock*.009)+.12*Math.cos(n.z*63-n.y*34-clock*.007)+.13*Math.sin(terrain*9)+.08*fine;
+            double filament=Math.pow(Math.max(0,Math.sin(terrain*3+fine*2-clock*.004)),9);
+            int c=rgbMix(Math.clamp(granules+.14*filament,0,1),0xb92d06,0xfff3b4);
+            return rgbMix(.60+.40*facing,0x8b2608,c);
+        }
+        var p=body.body();double sun=Math.max(0,n.dot(light)),lit=.08+.92*Math.pow(sun,.75),limb=Math.pow(1-facing,5);
+        int color,accent=0;double glow=0;
+        if(p==null){
+            color=terrain>.30?rgbMix(Math.clamp((terrain-.3)*.55,0,1),0x355e38,0x8e9b62):rgbMix(.5+.5*fine,0x102f65,0x2465a5);
+            if(Math.abs(latitude)>.87+.03*fine)color=0xdbe9ee;
+            double clouds=Math.sin(n.x*18+n.z*22+clock*.001)+Math.cos(n.y*28-n.z*13)+.32*fine;
+            color=rgbMix(Math.clamp((clouds-1.05)*.55,0,.75),color,0xe3eaf2);
+        }else{
+            switch(p.id()){
+                case "pyron"->{
+                    double fracture=1-Math.abs(Math.sin(terrain*3.4+fine*.52));
+                    color=rgbMix(.45+.3*fine,0x351e20,0x925039);glow=Math.pow(fracture,12)*.82;
+                    accent=rgbMix(.55+.45*Math.sin(clock*.004+terrain*2),0xe74c0b,0xffcc53);
+                }
+                case "cryonis"->{
+                    double ridge=Math.pow(1-Math.abs(Math.sin(terrain*2.8+fine*.2)),5);
+                    color=rgbMix(Math.clamp(.35+.4*Math.abs(latitude)+ridge*.48,0,1),0x315b87,0xe0f6fa);
+                    color=rgbMix(Math.pow(Math.max(0,fine),4)*.22,color,0x8ad7f1);
+                }
+                case "verdantis"->{
+                    color=terrain>.0?rgbMix(Math.clamp(.4+terrain*.22+fine*.15,0,1),0x1a4830,0x89b857):0x164d55;
+                    double cloud=Math.sin(n.x*21+n.y*13+clock*.001)+Math.cos(n.z*19-n.y*16);
+                    color=rgbMix(Math.clamp((cloud-1.28)*.5,0,.4),color,0xbed7b3);
+                }
+                case "mechanos"->{
+                    double grid=Math.max(Math.pow(Math.abs(Math.sin(latitude*34)),18),Math.pow(Math.abs(Math.sin(longitude*20)),18));
+                    color=rgbMix(.45+fine*.16,0x242c3b,0x728392);color=rgbMix(grid*.6,color,0x121c2a);
+                    glow=grid*Math.pow(Math.max(0,Math.sin(longitude*60+latitude*21-clock*.002)),8)*.65;accent=0xffc16d;
+                }
+                case "aetherion"->{
+                    color=rgbMix(.5+.5*Math.sin(latitude*19+terrain*1.2+clock*.0015),0x61537f,0xd8c7e9);
+                    glow=Math.pow(Math.max(0,fine),11)*.35;accent=0xffe5a2;
+                }
+                default->{
+                    color=terrain>.15?rgbMix(Math.clamp(.35+terrain*.26,0,1),0x2d6c51,0x86c77e):0x1d6263;
+                    double cloud=Math.sin(n.x*20+n.y*23+clock*.001)+Math.cos(n.z*27-n.x*11);
+                    color=rgbMix(Math.clamp((cloud-1.25)*.5,0,.50),color,0xd2ebad);
+                }
+            }
+        }
+        color=rgbMix(lit,0x050713,color);
+        if(glow>0)color=rgbMix(glow,color,accent);
+        return rgbMix(limb*(.06+.22*sun),color,p==null?0x79b9ff:p.highlight());
     }
     private static int rgbMix(double t,int a,int b){return net.minecraft.util.ARGB.srgbLerp((float)Math.clamp(t,0,1),a,b)&0xffffff;}
     private static void corona(BufferBuilder mesh,Matrix4f view,Vec3 axis,double distance,double radius,double clock){

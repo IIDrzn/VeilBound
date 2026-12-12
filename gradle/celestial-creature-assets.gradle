@@ -24,10 +24,15 @@ def creatureArt=[
     'ivory_knight': [0x504662,0xc7b6d9,0xffe1a0,4,1],
     'radiant_oracle': [0x504662,0xc7b6d9,0xffe1a0,4,2],
     'halo_custodian': [0x504662,0xc7b6d9,0xffe1a0,4,3],
-    'aetherion_astral_regent': [0x504662,0xc7b6d9,0xffe1a0,4,4]
+    'aetherion_astral_regent': [0x504662,0xc7b6d9,0xffe1a0,4,4],
+    'pyron_envoy': [0x382b28,0x91624a,0xffc581,0,5],
+    'cryonis_envoy': [0x344557,0xb0d4df,0xf4f4ee,1,5],
+    'verdantis_envoy': [0x2c4932,0x779851,0xe3c789,2,5],
+    'mechanos_envoy': [0x28303b,0x9ba8a6,0x83d6d2,3,5],
+    'aetherion_envoy': [0x59496b,0xddd3e6,0xeac479,4,5]
 ]
 tasks.register('generateCelestialCreatureAssets'){
-    inputs.property('artRevision',1)
+    inputs.property('artRevision',2)
     inputs.property('palette',creatureArt.toString())
     outputs.dir(creatureRoot)
     doLast{
@@ -63,6 +68,17 @@ tasks.register('generateCelestialCreatureAssets'){
                     }
                     if(part=='body'&&side==1&&role>=2&&Math.abs(2*x-w+1)+Math.abs(2*y-h+1)<5)c=accent
                     if((part=='arm'||part=='leg')&&role>=3&&(y==3||y==8))c=accent
+                    if(role==5){
+                        if(part=='head'&&side==1){
+                            c=base
+                            if(y<2||x==0||x==w-1)c=shadow
+                            if(y==3&&(x==2||x==5))c=family==3?accent:shadow
+                            if(y==6&&(x==3||x==4))c=shadow
+                            if(family==3&&y==3&&x>0&&x<w-1)c=accent
+                        }
+                        if(part=='body')c=(x==1||x==w-2||y==h-2)?accent:base
+                        if(part=='leg')c=(y>=h-3)?shadow:base
+                    }
                     double light=(side==4?1.18:side==1?1.05:side==3?0.78:0.92)
                     if(c==base)light*=0.96+Math.floorMod(x*17+y*31+role*13,5)*0.02
                     img.setRGB(ox+x,oy+y,shade(c,light))

@@ -160,7 +160,7 @@ def main():
             for piece in PIECES:
                 png(base / "item" / (id + "_" + piece + ".png"), 16, 16)
         base = ROOT / "build/generated/celestialCreatureResources/assets/maxmod/textures/entity/celestial"
-        for id in all_mobs:
+        for id in all_mobs + [p + "_envoy" for p in PLANETS]:
             png(base / (id + ".png"), 128, 64)
     print("Celestial static checks passed: five dimensions, 15 biomes, 13 NBT templates, 25 creatures, 10 ores, 28 armor pieces and 8 accessories.")
 
