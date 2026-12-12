@@ -557,7 +557,18 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         double fallback=switch(n.renderer()){case NATIVE_IMPACT_CORE->i.core();case NATIVE_IMPACT_STREAKS->i.rays();case NATIVE_IMPACT_RING->i.ring();case NATIVE_IMPACT_SHOCKWAVE->i.shockwave();default->1;};
         btn(look.rgb()<0?"Tint: original":"Tint: #"+String.format(Locale.ROOT,"%06X",look.rgb()),rx+4,y,right-8,18,this::openColor);
         slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
-        if(hand||n.renderer().nativeAura()||n.renderer().nativeVasto()||n.renderer().nativePass()){if(!n.renderer().nativePass()&&(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW))slider(VeilFxBloom.available()?"Emission multiplier":"Emission (GPU gated)",y+42,0,32,n.emissiveMultiplier().sample(keyTime()),this::nativeEmission);btn("Inherit original look",rx+4,y+63,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});if(n.renderer()==Renderer.NATIVE_PASS_SPATIAL&&VeilFxNativeImpactLayers.splitSpatial(phase))btn("Split original components",rx+4,y+83,right-8,18,this::splitCombinedLayer);return;}
+        if(hand||n.renderer().nativeAura()||n.renderer().nativeVasto()||n.renderer().nativePass()){
+            boolean extra=VeilFxNativeImpactLayers.extraBloom(phase,n.renderer());
+            boolean emission=extra||!n.renderer().nativePass()&&(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW);
+            if(emission)slider(extra?(VeilFxBloom.legacyRequested()&&VeilFxBloom.available()?"Extra glow (1=original)":"Extra glow (GPU gated)"):(VeilFxBloom.available()?"Emission multiplier":"Emission (GPU gated)"),y+42,0,32,n.emissiveMultiplier().sample(keyTime()),this::nativeEmission);
+            btn("Inherit original look",rx+4,y+63,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
+            if(extra)btn("Reset glow curve",rx+4,y+83,right-8,18,()->{
+                changed(withGraph(project,VeilFxGraphEdits.pasteCurve(project.graph(),selected,VeilFxGraphEdits.Channel.EMISSIVITY,Curve.constant(1))));
+                refreshKeyValue();rebuildWidgets();
+            });
+            else if(n.renderer()==Renderer.NATIVE_PASS_SPATIAL&&VeilFxNativeImpactLayers.splitSpatial(phase))btn("Split original components",rx+4,y+83,right-8,18,this::splitCombinedLayer);
+            return;
+        }
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Reach",y+40,.5,2,look.reach(contact?1:i.reach()),v->nativeLook(2,v));
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE&&n.renderer()!=Renderer.NATIVE_IMPACT_SHOCKWAVE){slider("Thickness",y+59,.25,2,look.thickness(contact?1:i.thickness()),v->nativeLook(3,v));slider("Count",y+78,3,32,look.count(contact?5:i.count()),v->nativeLook(4,v));}
         if(!contact&&n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Expansion",y+97,.5,5,look.expansion(i.expansion()),v->nativeLook(5,v));
