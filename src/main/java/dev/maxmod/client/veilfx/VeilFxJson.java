@@ -38,7 +38,7 @@ public final class VeilFxJson {
         JsonObject root = object(parse(json), "root");
         fields(root, "id", "schema_version", "duration_ticks", "looping", "nodes");
         JsonArray nodes = array(required(root, "nodes"), "nodes");
-        if (nodes.size() < 1 || nodes.size() > MAX_NODES) throw new IllegalArgumentException("Invalid node count");
+        if (nodes.size() < 1 || nodes.size() > MAX_NODES+4) throw new IllegalArgumentException("Invalid node count");
         List<Node> decoded = new ArrayList<>(nodes.size());
         for (JsonElement element : nodes) decoded.add(node(object(element, "node")));
         return new VeilFxGraph(string(root, "id"), integer(root, "schema_version"),

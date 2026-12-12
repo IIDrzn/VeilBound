@@ -43,6 +43,15 @@ public final class VeilFxGraphEdits {
         var nodes=new ArrayList<>(g.nodes());nodes.set(index,copy(n,n.id(),n.parent(),channel,new Curve(keys,old.interpolation())));
         return graph(g,nodes);
     }
+    /** Move a real key, retaining the original value and interpolation; never overwrite another key. */
+    public static VeilFxGraph moveKey(VeilFxGraph g,int index,Channel c,double from,double to){
+        var old=curve(g.nodes().get(index),c);
+        if(from==to)return g;
+        Key moved=old.keys().stream().filter(k->Math.abs(k.time()-from)<1e-8).findFirst().orElseThrow(()->new IllegalArgumentException("No key at source time"));
+        if(old.keys().stream().anyMatch(k->Math.abs(k.time()-to)<1e-8))throw new IllegalArgumentException("Another key already occupies that time");
+        var keys=new ArrayList<>(old.keys());keys.remove(moved);keys.add(new Key(to,moved.value()));keys.sort(java.util.Comparator.comparingDouble(Key::time));
+        return replaceCurve(g,index,c,new Curve(keys,old.interpolation()));
+    }
     public static VeilFxGraph setCurveValue(VeilFxGraph g,int index,Channel channel,double value){
         var old=curve(g.nodes().get(index),channel);
         var keys=old.keys().stream().map(k->new Key(k.time(),value)).toList();

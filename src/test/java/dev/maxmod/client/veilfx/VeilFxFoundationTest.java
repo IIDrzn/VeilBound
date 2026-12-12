@@ -36,6 +36,17 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var trackGraph=VeilFxGraphEdits.putKey(graph(false,0),0,VeilFxGraphEdits.Channel.WIDTH,.5,3);
+        var movedTrack=VeilFxGraphEdits.moveKey(trackGraph,0,VeilFxGraphEdits.Channel.WIDTH,.5,.75);
+        check(movedTrack.nodes().getFirst().width().keys().getLast().equals(new Key(.75,3)),"move graph key preserves value");
+        invalid(()->VeilFxGraphEdits.moveKey(trackGraph,0,VeilFxGraphEdits.Channel.WIDTH,.5,0));
+        var st2Joint=VeilFxPoseClip.Joint.RIGHT_ARM;var st2Axis=VeilFxPoseClip.Axis.PITCH;
+        var st2Clip=VeilFxPoseClip.EMPTY.put(new VeilFxPoseClip.Key(st2Joint,st2Axis,.5,20,true));
+        check(st2Clip.moveFrame(st2Joint,.5,.75).keys().getFirst().equals(new VeilFxPoseClip.Key(st2Joint,st2Axis,.75,20,true)),"move joint frame preserves absolute value");
+        var capacityNodes=new java.util.ArrayList<Node>();for(int i=0;i<MAX_NODES;i++)capacityNodes.add(node("old_"+i,null,0));
+        var capacityGraph=new VeilFxGraph("maxmod:capacity",1,15,false,capacityNodes);
+        var migratedCapacity=VeilFxNativeImpactLayers.migrate(capacityGraph);
+        check(migratedCapacity.nodes().size()==MAX_NODES+4&&VeilFxJson.decode(VeilFxJson.encode(migratedCapacity)).equals(migratedCapacity),"reserve old graph migration capacity");
         var impactGraph=VeilFxPhaseProjects.empty(Phase.FIST_DELAYED).graph();
         check(VeilFxNativeImpactLayers.unmodified(impactGraph)&&impactGraph.nodes().size()==5,"native default impact layer graph");
         var removedImpact=VeilFxGraphEdits.removeNode(impactGraph,2);

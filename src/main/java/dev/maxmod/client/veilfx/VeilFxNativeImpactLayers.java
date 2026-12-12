@@ -8,9 +8,10 @@ public final class VeilFxNativeImpactLayers {
     private VeilFxNativeImpactLayers(){}
     public static final int MAX_LAYERS=16;
     public static boolean supports(Phase p){return p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
-    public static List<Node> defaults(){return List.of(
+    private static final List<Node> DEFAULTS=List.of(
         node("core_flash",Renderer.NATIVE_IMPACT_CORE),node("energy_streaks",Renderer.NATIVE_IMPACT_STREAKS),
-        node("broken_ring",Renderer.NATIVE_IMPACT_RING),node("shockwave",Renderer.NATIVE_IMPACT_SHOCKWAVE));}
+        node("broken_ring",Renderer.NATIVE_IMPACT_RING),node("shockwave",Renderer.NATIVE_IMPACT_SHOCKWAVE));
+    public static List<Node> defaults(){return DEFAULTS;}
     private static Node node(String id,Renderer renderer){
         if(!renderer.nativeImpact())throw new IllegalArgumentException("Not a native impact primitive");
         var one=Curve.constant(1);return new Node(id,null,renderer,Attachment.WORLD,Orientation.FIXED,null,one,one,one,one,one,1,0,0);
@@ -38,7 +39,7 @@ public final class VeilFxNativeImpactLayers {
         if(nativeNodes.size()!=defaults.size())return false;
         for(int i=0;i<defaults.size();i++){
             Node actual=nativeNodes.get(i);
-            if(!actual.equals(node(actual.id(),defaults.get(i).renderer())))return false;
+            Node d=defaults.get(i);if(actual.renderer()!=d.renderer()||!actual.width().equals(d.width())||!actual.height().equals(d.height())||!actual.depth().equals(d.depth())||!actual.opacity().equals(d.opacity())||!actual.emissiveMultiplier().equals(d.emissiveMultiplier())||!actual.spatial().equals(d.spatial())||!actual.window().equals(d.window()))return false;
         }
         return true;
     }

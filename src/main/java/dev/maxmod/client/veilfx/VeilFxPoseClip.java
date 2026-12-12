@@ -35,6 +35,18 @@ public record VeilFxPoseClip(List<Key> keys) {
         var out=new ArrayList<>(keys);out.removeIf(k->k.joint()==key.joint()&&k.axis()==key.axis()&&k.time()==key.time());
         out.add(key);return new VeilFxPoseClip(out);
     }
+    public VeilFxPoseClip moveFrame(Joint joint,double from,double to){
+        if(from==to)return this;
+        var frame=keys.stream().filter(k->k.joint()==joint&&Math.abs(k.time()-from)<1e-8).toList();
+        if(frame.isEmpty())throw new IllegalArgumentException("No authored joint key at this frame");
+        var out=new ArrayList<>(keys);out.removeAll(frame);
+        for(Key key:frame){
+            if(out.stream().anyMatch(k->k.joint()==joint&&k.axis()==key.axis()&&Math.abs(k.time()-to)<1e-8))
+                throw new IllegalArgumentException("A key already occupies the destination");
+            out.add(new Key(joint,key.axis(),to,key.value(),key.absolute()));
+        }
+        return new VeilFxPoseClip(out);
+    }
     public VeilFxPoseClip remove(Joint j,Axis a,double t){
         return new VeilFxPoseClip(keys.stream().filter(k->k.joint()!=j||k.axis()!=a||Math.abs(k.time()-t)>1e-8).toList());
     }
