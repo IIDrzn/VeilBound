@@ -1228,6 +1228,10 @@ void main() {
     float peak=max(color.r,max(color.g,color.b));
     // Extraction is explicitly restricted to opted-in aura draw calls.
     color.rgb*=smoothstep(.38,.94,peak)*1.1;
+#elif defined(FUGA_FLAME) || defined(HEIAN_CRIMSON)
+    // Extra authored furnace bloom extracts hot currents, not the dark flame mass.
+    float peak=max(color.r,max(color.g,color.b));
+    color.rgb*=smoothstep(.48,.94,peak);
 #endif
     if(color.a<.004||legacyEmissionMultiplier<=0.0)discard;
     fragColor=vec4(max(color.rgb,vec3(0))*visibility*VEILFX_LEGACY_STRENGTH*legacyEmissionMultiplier,color.a)*ColorModulator;
