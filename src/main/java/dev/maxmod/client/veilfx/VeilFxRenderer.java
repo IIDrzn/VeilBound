@@ -135,8 +135,6 @@ public final class VeilFxRenderer {
         if(!VeilFxClient.previewEnabled()||game.level==null||game.player==null)return;
         var owner=game.level.getEntity(ownerId);
         if(owner==null||!owner.isAlive()||owner.isInvisible())return;
-        float partial=game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        int count=0;
         stack.pushPose();
         try {
             part.translateAndRotate(stack);
@@ -145,6 +143,18 @@ public final class VeilFxRenderer {
                 var cube=part.getRandomCube(ARM_CUBE);
                 stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d,(cube.minZ+cube.maxZ)/32d);
             }
+            submitPosed(stack,collector,ownerId,attachment);
+        }finally{stack.popPose();}
+    }
+
+    /** Exact caller-owned weapon/model transform; do not synthesize a grip pose. */
+    public static void submitPosed(PoseStack stack,SubmitNodeCollector collector,int ownerId,Attachment attachment){
+        var game=Minecraft.getInstance();
+        if(!VeilFxClient.previewEnabled()||game.level==null)return;
+        var owner=game.level.getEntity(ownerId);
+        if(owner==null||!owner.isAlive()||owner.isInvisible())return;
+        float partial=game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        int count=0;
             for(var frame:VeilFxClient.snapshot(game.level.getGameTime(),partial)){
                 if(!owner.getUUID().equals(frame.start().owner()))continue;
                 var evaluated=VeilFxEvaluator.evaluate(frame.graph(),frame.ageTicks());
@@ -158,7 +168,6 @@ public final class VeilFxRenderer {
                     submitBatch(collector,stack,V.ZERO,VeilFxMaterials.layer(key(p)),List.of(p));
                 }
             }
-        }finally{stack.popPose();}
     }
 
     private static void submitBatch(SubmitNodeCollector collector,PoseStack stack,V camera,RenderType type,List<Placed> batch){
