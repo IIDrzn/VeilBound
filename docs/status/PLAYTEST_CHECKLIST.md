@@ -527,3 +527,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - [ ] FX-ST2-27 — Fuga four profiles, Raigo charge/descent/wave, Kirin descent, Zoltraak circle/release, Hakai impact, God Split base/Rosé, Black beam base/Rosé. Inspect original layer routing, edit one pass without suppressing unexposed passes, compare variants, scrub, export/import, test local gameplay. Shared casts remain unlinked. CI/manual pending.
 
 - [ ] FX-ST2-28 — Import a valid older one-phase move bundle after adding other phases; confirm only listed drafts change and missing phases persist. Reject duplicate/unrelated entries; ensure oversized exports fail cleanly without publishing partial ZIP. CI/manual pending.
+
+- [ ] FX-ST2-29 — Player tab: load original Fuga/black/Heian charge, Raigo, Hakai and base/Rosé divine release motions, edit one joint and verify correct live cast variant. Unobserved/expired effects do not select another variant; no hit Hakai leaves native pose. Compare original motion and scrub. CI/manual pending.

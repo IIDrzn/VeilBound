@@ -234,11 +234,18 @@ public final class VeilFxPhaseProjects {
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
         return switch(phase){
             case FIST_STARTUP -> MagicNetwork.CastPhase.START;
-            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE -> MagicNetwork.CastPhase.CHARGE;
-            case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE -> MagicNetwork.CastPhase.RELEASE;
-            case SPECIAL_CHARGE, FINAL_CHARGE -> MagicNetwork.CastPhase.START;
+            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE,FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE,RAIGO_FALL,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE -> MagicNetwork.CastPhase.RELEASE;
+            case SPECIAL_CHARGE, FINAL_CHARGE,RAIGO_CHARGE -> MagicNetwork.CastPhase.START;
             default -> null;
         };
+    }
+    /** Variant motion must be selected from the actual current cast visual, never inferred from enum order. */
+    public static boolean requiresVisualMotion(Phase phase){return switch(phase){case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE->true;default->false;};}
+    public static Phase motionForCast(dev.maxmod.Spell spell,MagicNetwork.CastPhase cast,Phase observed){
+        if(observed!=null&&observed.spell==spell&&nativeCastPhase(observed)==cast)return observed;
+        var candidates=VeilFxMoveProfiles.phases(spell).stream().filter(p->nativeCastPhase(p)==cast&&!requiresVisualMotion(p)).toList();
+        return candidates.size()==1?candidates.getFirst():null;
     }
     public static boolean hasNativeMotion(Phase phase){return phase==Phase.VASTO_CHARGE||nativeCastPhase(phase)!=null;}
     public static dev.maxmod.client.MagicClient.Pose nativePreviewPose(Draft draft,long now){
@@ -314,7 +321,7 @@ public final class VeilFxPhaseProjects {
             if (pose.phase() == MagicNetwork.CastPhase.CHARGE) phase = Phase.SUDO_CHARGE;
             if (pose.phase() == MagicNetwork.CastPhase.RELEASE) phase = Phase.SUDO_RISE;
         }
-        if(phase==null){for(Phase candidate:Phase.values())if(VeilFxNativeImpactLayers.passes(candidate)&&candidate.spell==pose.spell()&&nativeCastPhase(candidate)==pose.phase()){phase=candidate;break;}}
+        if(phase==null){phase=motionForCast(pose.spell(),pose.phase(),dev.maxmod.client.SpellVisuals.activeStudioCastPhase(owner,pose));}
         if(phase==null)return null;
         double age = phase == Phase.SUDO_RISE
                 ? dev.maxmod.client.MagicClient.sudoRevealAge(owner, game.level.getGameTime(), partial)

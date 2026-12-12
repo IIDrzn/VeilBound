@@ -36,6 +36,10 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        check(VeilFxPhaseProjects.motionForCast(Spell.FUGA,MagicNetwork.CastPhase.CHARGE,Phase.FUGA_BLACK_CHARGE)==Phase.FUGA_BLACK_CHARGE,"black variant cast motion");
+        check(VeilFxPhaseProjects.motionForCast(Spell.FUGA,MagicNetwork.CastPhase.CHARGE,null)==null,"no guessed variant motion");
+        check(VeilFxPhaseProjects.motionForCast(Spell.FUGA,MagicNetwork.CastPhase.CHARGE,Phase.HAKAI_IMPACT)==null,"unrelated impact cannot select cast motion");
+        check(VeilFxPhaseProjects.motionForCast(Spell.RAIGO,MagicNetwork.CastPhase.START,null)==Phase.RAIGO_CHARGE,"unique native charge motion");
         var oldBundle=new com.google.gson.JsonArray();oldBundle.add("FIST_DELAYED");
         check(VeilFxMoveBundle.listedPhases(Spell.DIVERGENT_FIST,oldBundle).equals(List.of(Phase.FIST_DELAYED)),"old partial move bundle preserves newer phases");
         invalid(()->VeilFxMoveBundle.listedPhases(Spell.BALA,oldBundle));

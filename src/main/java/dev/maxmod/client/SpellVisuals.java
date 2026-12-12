@@ -793,6 +793,21 @@ public final class SpellVisuals {
                 && active.effect().effect() == MagicNetwork.Effect.FULLBRING_SUMMON);
     }
 
+    /** Find the current cast's actual visual profile for Studio pose playback.
+     * An older lingering impact or another caster cannot select a variant. */
+    public static dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase activeStudioCastPhase(int entity,MagicClient.Pose pose){
+        var game=Minecraft.getInstance();if(game.level==null||pose==null)return null;
+        long tick=game.level.getGameTime(),latest=Long.MIN_VALUE;
+        dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase found=null;
+        for(Active active:EFFECTS){
+            if(active.effect().source()!=entity||active.updatedAt()<pose.start()-2||tick-active.updatedAt()>=active.lifetime())continue;
+            var p=dev.maxmod.client.veilfx.VeilFxMoveProfiles.phase(active.effect());
+            if(p==null||p.spell!=pose.spell()||dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativeCastPhase(p)!=pose.phase())continue;
+            if(active.updatedAt()>=latest){latest=active.updatedAt();found=p;}
+        }
+        return found;
+    }
+
     public static float granChargeProgress(int entity){
         var level=Minecraft.getInstance().level;
         if(level==null)return 0;
