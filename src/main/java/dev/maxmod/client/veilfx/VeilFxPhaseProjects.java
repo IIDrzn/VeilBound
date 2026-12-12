@@ -58,7 +58,7 @@ public final class VeilFxPhaseProjects {
     }
     static boolean supportsAttachment(Phase phase,Node node){
         if(node.attachment()==Attachment.WORLD)return true;
-        if(phase!=Phase.FIST_STARTUP&&phase!=Phase.FIST_COATING)return false;
+        if(node.renderer().nativeImpact())return node.renderer().nativeHand()&&VeilFxNativeImpactLayers.hand(phase)&&(node.attachment()==Attachment.MAIN_HAND||node.attachment()==Attachment.OFF_HAND);
         if(node.attachment()==Attachment.ENTITY)return true;
         return node.attachment()!=Attachment.WEAPON&&node.renderer()!=Renderer.EMITTER&&
                 (node.orientation()==Orientation.FIXED||node.orientation()==Orientation.HORIZONTAL||node.orientation()==Orientation.VERTICAL);
@@ -216,7 +216,7 @@ public final class VeilFxPhaseProjects {
         if(visual!=null)preview=new Draft(phase,project,age,visual.visual());
     }
     public static void clear(){preview=null;VeilFxPlayerAnimation.clearNative();VeilFxMoveProfiles.clear();}
-    public static void resetWorld(){clear();contactPhase=null;contactLevel=null;}
+    public static void resetWorld(){clear();contactPhase=null;contactLevel=null;VeilFxRenderer.clearMoveAttachments();}
     public static void observe(MagicNetwork.Visual v,long tick){
         var game=Minecraft.getInstance();
         if(game.level==null||game.player==null||game.getSingleplayerServer()==null||v.source()!=game.player.getId())return;
@@ -315,10 +315,19 @@ public final class VeilFxPhaseProjects {
         return new PoseSample(load(phase).animation,age/phase.duration);
     }
     public static VeilFxRuntime.Frame frame(Phase phase,Project project,Vec3 at,double age){
+        var game=Minecraft.getInstance();return frame(phase,project,at,age,game.player==null?null:game.player.getUUID());
+    }
+    public static VeilFxRuntime.Frame frameForVisual(Phase phase,Project project,MagicNetwork.Visual visual,double age){
+        var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
+        var d=preview();var entity=d!=null&&d.visual()==visual?game.player:game.level.getEntity(visual.source());
+        return frame(phase,project,visual.start(),age,entity==null?null:entity.getUUID());
+    }
+    private static VeilFxRuntime.Frame frame(Phase phase,Project project,Vec3 at,double age,UUID owner){
         if(project==null||project.graph.nodes().stream().noneMatch(n->n.renderer()!=Renderer.TRANSFORM&&!n.renderer().nativeImpact()))return null;
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
         var position=new VeilFxRuntime.Position(at.x,at.y,at.z);
-        var start=new VeilFxRuntime.Start(UUID.nameUUIDFromBytes(phase.name().getBytes(java.nio.charset.StandardCharsets.UTF_8)),project.graph.id(),game.level.dimension().identifier().toString(),game.player.getUUID(),null,position,123,game.level.getGameTime());
+        var id=UUID.nameUUIDFromBytes((phase.name()+":"+owner).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var start=new VeilFxRuntime.Start(id,project.graph.id(),game.level.dimension().identifier().toString(),owner,null,position,123,game.level.getGameTime());
         double t=project.graph.looping()?Math.max(0,age)%phase.duration:Math.clamp(age,0,Math.nextDown((double)phase.duration));
         return new VeilFxRuntime.Frame(start,project.graph,position,t,project.graph.normalizedAge(t));
     }

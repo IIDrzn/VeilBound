@@ -815,6 +815,7 @@ public final class SpellVisuals {
 
     @SubscribeEvent
     public static void extract(ExtractLevelRenderStateEvent event) {
+        dev.maxmod.client.veilfx.VeilFxRenderer.clearMoveAttachments();
         Minecraft game = Minecraft.getInstance();
         if (game.level == null) return;
         var studioSample=dev.maxmod.client.veilfx.VeilFxMoveProfiles.preview();
@@ -1195,7 +1196,7 @@ public final class SpellVisuals {
             var project=dev.maxmod.client.veilfx.VeilFxPhaseProjects.forVisual(v);
             double age=tick-active.startedAt()+partial;
             if(studioSample!=null&&v==studioSample.visual())age=studioSample.age();
-            var authored=dev.maxmod.client.veilfx.VeilFxPhaseProjects.frame(phase,project,v.start(),age);
+            var authored=dev.maxmod.client.veilfx.VeilFxPhaseProjects.frameForVisual(phase,project,v,age);
             if(authored!=null&&custom.size()<64)custom.add(authored);
         }
         dev.maxmod.client.veilfx.VeilFxRenderer.extractMoveFrames(event,custom);

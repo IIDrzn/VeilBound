@@ -30,6 +30,11 @@ public final class VeilFxRenderer {
     private static final ContextKey<Frame> FRAME=new ContextKey<>(MaxMod.id("veilfx_frame"));
     private static final ContextKey<Frame> MOVE_FRAME=new ContextKey<>(MaxMod.id("veilfx_move_frame"));
     private record Frame(V camera,List<Placed> nodes){}
+    private record AttachmentFrame(net.minecraft.client.multiplayer.ClientLevel level,long tick,List<VeilFxRuntime.Frame> frames){}
+    private static volatile AttachmentFrame moveAttachments;
+    public static void clearMoveAttachments(){moveAttachments=null;}
+    private static List<VeilFxRuntime.Frame> attachmentFrames(){var a=moveAttachments;var game=Minecraft.getInstance();return a!=null&&game.level==a.level()&&game.level.getGameTime()-a.tick()<=1?a.frames():List.of();}
+    public static boolean hasMoveAttachments(){return !attachmentFrames().isEmpty();}
     private VeilFxRenderer(){}
     private static V vector(Vec3 v){return new V(v.x,v.y,v.z);}
 
@@ -42,6 +47,8 @@ public final class VeilFxRenderer {
     }
 
     public static void extractMoveFrames(ExtractLevelRenderStateEvent event,List<VeilFxRuntime.Frame> frames){
+        var game=Minecraft.getInstance();
+        if(game.level!=null){var attached=frames.stream().filter(f->f.start().owner()!=null&&f.graph().nodes().stream().anyMatch(n->n.enabled()&&!n.renderer().nativeImpact()&&(n.attachment()==Attachment.MAIN_HAND||n.attachment()==Attachment.OFF_HAND||n.attachment()==Attachment.HEAD))).toList();moveAttachments=new AttachmentFrame(game.level,game.level.getGameTime(),attached);}
         collect(event,frames,MOVE_FRAME);
     }
     private static void collect(ExtractLevelRenderStateEvent event,List<VeilFxRuntime.Frame> frames,ContextKey<Frame> key){
@@ -176,7 +183,8 @@ public final class VeilFxRenderer {
         if(owner==null||!owner.isAlive()||owner.isInvisible())return;
         float partial=game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         int count=0;
-            for(var frame:VeilFxClient.snapshot(game.level.getGameTime(),partial)){
+            var frames=new ArrayList<>(VeilFxClient.snapshot(game.level.getGameTime(),partial));frames.addAll(attachmentFrames());
+            for(var frame:frames){
                 if(!owner.getUUID().equals(frame.start().owner()))continue;
                 var evaluated=VeilFxEvaluator.evaluate(frame.graph(),frame.ageTicks());
                 for(var p:VeilFxTransforms.place(evaluated,a->a==attachment?Pose.at(V.ZERO):null)){

@@ -433,14 +433,16 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         btn(numericTransform?"Sliders":"Exact values",rx+4,y+114,right-8,17,()->{numericTransform=!numericTransform;rebuildWidgets();});
     }
     private void cycleAttachment(){
-        if(phase!=Phase.FIST_STARTUP&&phase!=Phase.FIST_COATING){status="This phase uses its actual world impact anchor";return;}
         var n=node();if(n.parent()!=null||n.id().equals("root")){status="Select an independent visual layer";return;}
         var attachments=List.of(Attachment.WORLD,Attachment.ENTITY,Attachment.MAIN_HAND,Attachment.OFF_HAND,Attachment.HEAD);
-        var a=attachments.get((attachments.indexOf(n.attachment())+1)%attachments.size());
-        var orientation=a==Attachment.WORLD||a==Attachment.ENTITY?n.orientation():Orientation.FIXED;
-        var changedNode=new Node(n.id(),n.parent(),n.renderer(),a,orientation,n.material(),n.width(),n.height(),n.depth(),n.opacity(),n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook(),n.enabled(),n.spatialCurves());
-        if(!supportsAttachment(phase,changedNode)){status="This layer type cannot attach to that joint";return;}
-        edit(changedNode);rebuildWidgets();
+        for(int step=1;step<=attachments.size();step++){
+            var a=attachments.get((Math.max(0,attachments.indexOf(n.attachment()))+step)%attachments.size());
+            var orientation=a==Attachment.WORLD||a==Attachment.ENTITY?n.orientation():Orientation.FIXED;
+            var changedNode=new Node(n.id(),n.parent(),n.renderer(),a,orientation,n.material(),n.width(),n.height(),n.depth(),n.opacity(),n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook(),n.enabled(),n.spatialCurves());
+            if(!supportsAttachment(phase,changedNode))continue;
+            edit(changedNode);rebuildWidgets();return;
+        }
+        status="No other supported attachment for this layer";
     }
     private void spatial(int i,double v){try{playing=false;changed(withGraph(project,VeilFxGraphEdits.editAt(project.graph(),selected,VeilFxGraphEdits.Channel.values()[5+i],keyTime(),v)));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void texture(int y){
