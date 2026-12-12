@@ -18,10 +18,11 @@ public record VeilFxPoseClip(List<Key> keys) {
                 throw new IllegalArgumentException("Invalid animation key");
         }
     }
+    public static final int MAX_KEYS=2048;
     public static final VeilFxPoseClip EMPTY=new VeilFxPoseClip(List.of());
     public VeilFxPoseClip {
         keys=List.copyOf(keys);
-        if(keys.size()>512)throw new IllegalArgumentException("Too many animation keys");
+        if(keys.size()>MAX_KEYS)throw new IllegalArgumentException("Too many animation keys");
         var used=new java.util.HashSet<String>();
         var modes=new java.util.HashMap<String,Boolean>();
         for(Key k:keys){
@@ -86,6 +87,31 @@ public record VeilFxPoseClip(List<Key> keys) {
     }
     public double resolve(Joint j,Axis a,double t,double nativeValue){
         double value=sample(j,a,t);return absolute(j,a)?value:nativeValue+value;
+    }
+    /** Compile sorted tracks once for repeated live rendering; no per-frame map allocations. */
+    public Sampler sampler(){return new Sampler(keys);}
+    public static final class Sampler{
+        private final List<List<Key>> tracks;
+        private static int index(Joint j,Axis a){return j.ordinal()*Axis.values().length+a.ordinal();}
+        private Sampler(List<Key> keys){
+            var lists=new ArrayList<List<Key>>();
+            for(int i=0;i<Joint.values().length*Axis.values().length;i++)lists.add(new ArrayList<>());
+            for(Key k:keys)lists.get(index(k.joint(),k.axis())).add(k);
+            for(var track:lists)track.sort(java.util.Comparator.comparingDouble(Key::time));
+            tracks=lists.stream().map(List::copyOf).toList();
+        }
+        public boolean has(Joint j,Axis a){return !tracks.get(index(j,a)).isEmpty();}
+        public double resolve(Joint j,Axis a,double t,double base){
+            var track=tracks.get(index(j,a));if(track.isEmpty())return base;
+            int lo=0,hi=track.size()-1;double value;
+            if(t<=track.getFirst().time())value=track.getFirst().value();
+            else if(t>=track.getLast().time())value=track.getLast().value();
+            else{
+                while(hi-lo>1){int mid=(lo+hi)/2;if(track.get(mid).time()<=t)lo=mid;else hi=mid;}
+                var left=track.get(lo);var right=track.get(hi);double u=(t-left.time())/(right.time()-left.time());u=u*u*(3-2*u);value=left.value()+(right.value()-left.value())*u;
+            }
+            return track.getFirst().absolute()?value:base+value;
+        }
     }
     public double sample(Joint j,Axis a,double t){
         var track=new TreeMap<Double,Double>();
