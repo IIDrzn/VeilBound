@@ -357,7 +357,7 @@ public final class MagicClient {
         DebugFreeCamera.validate(game);
         if(consumePress(FREE_CAMERA)&&game.gui.screen()==null&&game.isWindowActive())DebugFreeCamera.toggle(game);
         if(consumePress(VEILFX_STUDIO)
-                &&game.gui.screen()==null&&game.isWindowActive())dev.maxmod.client.veilfx.VeilFxStudioScreen.open();
+                &&game.gui.screen()==null&&game.isWindowActive())dev.maxmod.client.veilfx.VeilFxMoveStudioScreen.open();
         updateClashCamera(game);
         SpellVisuals.summonWeather(game);
         if (game.player == null || game.level == null) {specialAttackHeld=false;return;}
