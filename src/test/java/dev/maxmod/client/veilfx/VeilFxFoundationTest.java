@@ -36,6 +36,9 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.BLUE_ORB,-4.2f)==Phase.BLUE_ORBIT&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.BLUE_ORB,4.2f)==Phase.BLUE_ORBIT,"orbit interpolation keeps phase identity");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REVERSAL_WAVE,-5)==null,"unmapped alternate red effect not conflated");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,-8)==Phase.PURPLE_DIRECT_IMPACT&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,36)==Phase.PURPLE_NUKE_IMPACT,"purple variants retain separate tracks");
         var storeEntries=java.util.Map.of(Phase.FIST_DELAYED,new VeilFxWorkspaceStore.Entry(VeilFxPhaseProjects.empty(Phase.FIST_DELAYED),new VeilFxMoveProfiles.Style(1.4,1,.5)),
             Phase.SPECIAL_CHARGE,new VeilFxWorkspaceStore.Entry(VeilFxPhaseProjects.empty(Phase.SPECIAL_CHARGE),VeilFxMoveProfiles.Style.DEFAULT));
         check(VeilFxWorkspaceStore.decode(VeilFxWorkspaceStore.encode(storeEntries)).equals(storeEntries),"atomic workspace graph and style roundtrip");

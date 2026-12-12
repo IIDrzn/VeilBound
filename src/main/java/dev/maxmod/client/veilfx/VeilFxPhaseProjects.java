@@ -231,9 +231,9 @@ public final class VeilFxPhaseProjects {
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
         return switch(phase){
             case FIST_STARTUP -> MagicNetwork.CastPhase.START;
-            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE -> MagicNetwork.CastPhase.CHARGE;
-            case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE -> MagicNetwork.CastPhase.RELEASE;
-            case SPECIAL_CHARGE -> MagicNetwork.CastPhase.START;
+            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE -> MagicNetwork.CastPhase.RELEASE;
+            case SPECIAL_CHARGE, FINAL_CHARGE -> MagicNetwork.CastPhase.START;
             default -> null;
         };
     }

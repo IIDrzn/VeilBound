@@ -43,7 +43,21 @@ public final class VeilFxMoveProfiles {
         SPECIAL_CHARGE(Spell.SPECIAL_BEAM_CANNON,"Charge",MagicNetwork.Effect.SPECIAL_CHARGE,1,Spell.SPECIAL_BEAM_WINDUP,false),
         SPECIAL_RELEASE(Spell.SPECIAL_BEAM_CANNON,"Release",MagicNetwork.Effect.SPECIAL_BEAM,1,26,false),
         BALA_FLIGHT(Spell.BALA,"Projectile",MagicNetwork.Effect.BALA,1,8,false),
-        KI_BLAST_FLIGHT(Spell.KI_BLAST,"Projectile",MagicNetwork.Effect.KI_BLAST,1,8,false);
+        KI_BLAST_FLIGHT(Spell.KI_BLAST,"Projectile",MagicNetwork.Effect.KI_BLAST,1,8,false),
+        BLUE_STATIONARY(Spell.BLUE,"Stationary attraction",MagicNetwork.Effect.BLUE_ORB,.68f,40,true),
+        BLUE_ORBIT(Spell.BLUE,"Orbiting attraction",MagicNetwork.Effect.BLUE_ORB,4.2f,40,true),
+        RED_RELEASE(Spell.REVERSAL_RED,"Projectile / pressure",MagicNetwork.Effect.REVERSAL_WAVE,1,21,false),
+        RED_MERGE(Spell.REVERSAL_RED,"Blue collision",MagicNetwork.Effect.REVERSAL_WAVE,-.1f,21,false),
+        PURPLE_DIRECT_CHARGE(Spell.HOLLOW_PURPLE,"Direct charge",MagicNetwork.Effect.HOLLOW_PURPLE_CHARGE,Spell.DIRECT_PURPLE_RADIUS,Spell.DIRECT_PURPLE_WINDUP,false),
+        PURPLE_TRAVEL(Spell.HOLLOW_PURPLE,"Direct projectile",MagicNetwork.Effect.PURPLE_FLIGHT,1,5,false),
+        PURPLE_DIRECT_IMPACT(Spell.HOLLOW_PURPLE,"Direct impact",MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,-Spell.DIRECT_PURPLE_RADIUS,28,false),
+        PURPLE_COMBO_CHARGE(Spell.HOLLOW_PURPLE,"Blue + Red merge",MagicNetwork.Effect.HOLLOW_PURPLE_CHARGE,Spell.HOLLOW_PURPLE_RADIUS,Spell.HOLLOW_PURPLE_WINDUP,false),
+        PURPLE_COMBO_IMPACT(Spell.HOLLOW_PURPLE,"Merged impact",MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,Spell.HOLLOW_PURPLE_RADIUS,77,false),
+        PURPLE_NUKE_CHARGE(Spell.HOLLOW_PURPLE,"Maximum merge",MagicNetwork.Effect.HOLLOW_PURPLE_CHARGE,Spell.HOLLOW_PURPLE_RADIUS*2,Spell.HOLLOW_NUKE_WINDUP,false),
+        PURPLE_NUKE_IMPACT(Spell.HOLLOW_PURPLE,"Maximum impact",MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT,Spell.HOLLOW_PURPLE_RADIUS*2,77,false),
+        FINAL_CHARGE(Spell.FINAL_EXPLOSION,"Charge",MagicNetwork.Effect.FINAL_EXPLOSION_CHARGE,1,Spell.FINAL_EXPLOSION_WINDUP,false),
+        FINAL_WAVE(Spell.FINAL_EXPLOSION,"Expanding wave",MagicNetwork.Effect.FINAL_EXPLOSION_WAVE,Spell.FINAL_EXPLOSION_RADIUS,Spell.FINAL_EXPLOSION_RADIUS*Spell.FINAL_EXPLOSION_RING_TICKS+30,false),
+        SPIRIT_IMPACT(Spell.SPIRIT_BALL,"Impact",MagicNetwork.Effect.SPIRIT_IMPACT,1,34,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -107,6 +121,10 @@ public final class VeilFxMoveProfiles {
                 return scale == 0 ? null : scale < 0 ? Phase.SUDO_CERO_CHARGE : Phase.VASTO_CHARGE;
             }
             case VASTO_CERO -> { return scale < 0 ? Phase.SUDO_CERO_RELEASE : Phase.VASTO_RELEASE; }
+            case BLUE_ORB -> {float size=Math.abs(scale);return Math.abs(size-.68f)<.01f?Phase.BLUE_STATIONARY:Math.abs(size-4.2f)<.01f?Phase.BLUE_ORBIT:null;}
+            case REVERSAL_WAVE -> {return scale==-5?null:scale<0?Phase.RED_MERGE:Phase.RED_RELEASE;}
+            case HOLLOW_PURPLE_CHARGE -> {return scale==Spell.DIRECT_PURPLE_RADIUS?Phase.PURPLE_DIRECT_CHARGE:scale>Spell.HOLLOW_PURPLE_RADIUS?Phase.PURPLE_NUKE_CHARGE:Phase.PURPLE_COMBO_CHARGE;}
+            case HOLLOW_PURPLE_IMPACT -> {return scale<0?Phase.PURPLE_DIRECT_IMPACT:scale>Spell.HOLLOW_PURPLE_RADIUS?Phase.PURPLE_NUKE_IMPACT:Phase.PURPLE_COMBO_IMPACT;}
             default -> {}
         }
         for(Phase p:Phase.values()){
@@ -171,6 +189,14 @@ public final class VeilFxMoveProfiles {
             }
             case SPECIAL_CHARGE -> {scale=Math.clamp(age/phase.duration,.01f,1);start=p.getEyePosition().add(facing.scale(.65));end=start.add(facing);}
             case BALA_FLIGHT, KI_BLAST_FLIGHT -> end=start.add(facing.scale(6));
+            case BLUE_STATIONARY,BLUE_ORBIT -> {start=feet.add(0,1,0).add(facing.scale(phase==Phase.BLUE_ORBIT?5:3));end=start.add(0,1,0);}
+            case RED_RELEASE,RED_MERGE -> end=start.add(facing.scale(8));
+            case PURPLE_DIRECT_CHARGE -> {start=p.getEyePosition().add(0,-.24,0).add(facing.scale(1.45));end=start.add(facing);}
+            case PURPLE_TRAVEL -> end=start.add(facing.scale(.85));
+            case PURPLE_DIRECT_IMPACT,PURPLE_COMBO_CHARGE,PURPLE_COMBO_IMPACT,PURPLE_NUKE_CHARGE,PURPLE_NUKE_IMPACT -> {start=feet.add(0,1,0).add(facing.scale(8));end=start.add(facing);}
+            case FINAL_CHARGE -> {start=feet;end=feet.add(0,2.8,0);scale=Math.clamp(age/phase.duration,0,1);}
+            case FINAL_WAVE -> {start=feet;end=feet.add(facing);}
+            case SPIRIT_IMPACT -> {start=feet.add(facing.scale(6));end=start.add(0,6,0);}
             case VASTO_PRESSURE -> {
                 start = feet.add(0, .3, 0);
                 end = start.add(facing.scale(17));
@@ -178,7 +204,8 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale);
-        preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,phase.aura);
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE;
+        preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
     public static Preview preview(){
