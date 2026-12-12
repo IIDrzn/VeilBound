@@ -65,8 +65,8 @@ final class VeilFxMaterials {
         return builder.build();
     }
     @SubscribeEvent public static void register(RegisterRenderPipelinesEvent event){
-        // Do not load experimental GPU pipelines during ordinary launches until visual verification.
-        if(VeilFxClient.previewEnabled())for(var pipeline:PIPELINES.values())event.registerPipeline(pipeline);
+        // Studio is available in ordinary launches; only HDR emission remains experimental.
+        for(var pipeline:PIPELINES.values())event.registerPipeline(pipeline);
         if(VeilFxBloom.requested()){
             for(var pipeline:EMISSION_PIPELINES.values())event.registerPipeline(pipeline);
             for(var pipeline:WIDE_PIPELINES.values())event.registerPipeline(pipeline);
