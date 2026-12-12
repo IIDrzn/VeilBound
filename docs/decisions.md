@@ -57,3 +57,6 @@ User directed the engine rules be implemented in the files alongside continued d
 
 ### 2026-12-11 — VeilFX Studio ordinary client access
 User requested Studio no longer require preview launch mode. Register F9 in ordinary clients and expose Studio via Veil Matrix > Settings > VFX. Keep local Creative single-player editing/export permission, explicit isolated session lifetime and no automatic diagnostic effects in normal gameplay. Register shared scene-material pipelines for Studio; experimental native HDR bloom and network/automatic probe flags remain independent until GPU/production verification. This changes Studio availability, not approval of unfinished production replacements.
+
+### 2026-12-11 — Phase-complete VeilFX authoring
+User directed that each ability's actual phases be independently editable with add/remove/custom layers, tintable templates, imported PNGs and animation frames, portable move exports, and an in-game player animation editor. [VEILFX_AUTHORING_STANDARD.md](overhaul/VEILFX_AUTHORING_STANDARD.md) defines the mandatory requirements. Begin with the existing move adapters and explicitly include Divergent Fist startup; continue catalog migration without changing authoritative mechanics. Original visuals/animations remain recoverable and source/runtime verification remain separate.
