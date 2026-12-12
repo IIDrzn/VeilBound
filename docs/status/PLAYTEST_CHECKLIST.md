@@ -525,3 +525,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - [ ] FX-ST2-26 — Pause at fractional tick, orbit and compare exact procedural geometry, art/material, authored graph and native pose across frames; fresh repeated charge sample stays visible. Gran charge actual kneel/arm motion follows scrub and root height; Vasto horn Player tab auto-reference and live authored charge pose; Sudō Cero clip does not affect ordinary Cero. Global shader GameTime remains animated. CI/manual pending.
 
 - [ ] FX-ST2-27 — Fuga four profiles, Raigo charge/descent/wave, Kirin descent, Zoltraak circle/release, Hakai impact, God Split base/Rosé, Black beam base/Rosé. Inspect original layer routing, edit one pass without suppressing unexposed passes, compare variants, scrub, export/import, test local gameplay. Shared casts remain unlinked. CI/manual pending.
+
+- [ ] FX-ST2-28 — Import a valid older one-phase move bundle after adding other phases; confirm only listed drafts change and missing phases persist. Reject duplicate/unrelated entries; ensure oversized exports fail cleanly without publishing partial ZIP. CI/manual pending.

@@ -36,6 +36,12 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var oldBundle=new com.google.gson.JsonArray();oldBundle.add("FIST_DELAYED");
+        check(VeilFxMoveBundle.listedPhases(Spell.DIVERGENT_FIST,oldBundle).equals(List.of(Phase.FIST_DELAYED)),"old partial move bundle preserves newer phases");
+        invalid(()->VeilFxMoveBundle.listedPhases(Spell.BALA,oldBundle));
+        oldBundle.add("FIST_DELAYED");invalid(()->VeilFxMoveBundle.listedPhases(Spell.DIVERGENT_FIST,oldBundle));
+        try{var budget=new VeilFxMoveBundle.ExportBudget();for(int i=0;i<20;i++)budget.accept(2*1024*1024);try{budget.accept(1);throw new AssertionError("Expected total export budget rejection");}catch(java.io.IOException expected){}}
+        catch(java.io.IOException ex){throw new AssertionError(ex);}
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.FUGA_CHARGE,-.4f)==Phase.FUGA_BLACK_CHARGE,"black charge phase identity");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HEIAN_FURNACE_SHOT,3)==Phase.HEIAN_FUGA_TRAVEL,"Heian projectile identity");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.GOD_SPLIT,1.5f)==Phase.GOD_SPLIT_ROSE,"Rose crescent identity");

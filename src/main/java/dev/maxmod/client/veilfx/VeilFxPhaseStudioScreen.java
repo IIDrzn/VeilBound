@@ -285,16 +285,16 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         for(int i=0;i<count;i++){int at=assetPage*count+i;Button row=assetRows.get(i);row.visible=at<filteredAssets.size();if(row.visible){String name=filteredAssets.get(at);row.setMessage(Component.literal(font.plainSubstrByWidth(name,left-14)));row.setTooltip(Tooltip.create(Component.literal(name)));}}
     }
     private void importMove(){
-        cancelCapture();
+        finishGesture();endSlider();cancelCapture();
         try{
             var imported=VeilFxMoveBundle.read(zipName);
             for(var e:imported.projects().entrySet()){
                 var p=e.getKey();var h=documents.computeIfAbsent(p,t->new VeilFxEditHistory<>(new Document(load(t),VeilFxMoveProfiles.saved(t))));
                 h.record(new Document(e.getValue(),imported.styles().get(p)));
             }
-            var first=VeilFxMoveProfiles.phases(imported.spell()).getFirst();
+            var first=VeilFxMoveProfiles.phases(imported.spell()).stream().filter(imported.projects()::containsKey).findFirst().orElseThrow();
             if(first==phase)restore(history().current());else switchPhase(first);
-            browser=Browser.PHASES;closeArmed=false;status="Imported move drafts; Save All to apply";rebuildWidgets();
+            browser=Browser.PHASES;closeArmed=false;status="Imported "+imported.projects().size()+" phase drafts; other phases unchanged; Save All to apply";rebuildWidgets();
         }catch(Exception ex){status="Import failed: "+ex.getMessage();}
     }
     private void refreshMoves(){

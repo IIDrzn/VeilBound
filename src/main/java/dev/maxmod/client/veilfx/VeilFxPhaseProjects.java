@@ -160,16 +160,17 @@ public final class VeilFxPhaseProjects {
         Path output=dir.resolve(phase.name().toLowerCase(Locale.ROOT)+"-"+UUID.randomUUID()+".zip"),temp=Files.createTempFile(dir,"export-",".tmp");
         try{
             try(var zip=new ZipOutputStream(Files.newOutputStream(temp))){
-                entry(zip,"phase.json",encode(phase,project).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                entry(zip,"legacy-profile.json",GSON.toJson(style).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,budget,"phase.json",encode(phase,project).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,budget,"legacy-profile.json",GSON.toJson(style).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var assets=new TreeSet<String>();for(Node n:project.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
                 var manifest=new JsonObject();
                 for(String texture:assets){
-                    String path="assets/"+texture.replace(':','/');entry(zip,path,VeilFxImportedTextures.bytes(texture));manifest.addProperty(texture,path);
+                    String path="assets/"+texture.replace(':','/');entry(zip,budget,path,VeilFxImportedTextures.bytes(texture));manifest.addProperty(texture,path);
                 }
-                entry(zip,"assets.json",GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                entry(zip,"README.txt",("VeilFX phase bundle v1\nMove: "+phase.spell.name()+"\nPhase: "+phase.name()+"\nOriginal renderer remains part of Veilbound. No gameplay data.\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,budget,"assets.json",GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,budget,"README.txt",("VeilFX phase bundle v1\nMove: "+phase.spell.name()+"\nPhase: "+phase.name()+"\nOriginal renderer remains part of Veilbound. No gameplay data.\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
+            if(Files.size(temp)>VeilFxMoveBundle.MAX_TOTAL)throw new IOException("Compressed move bundle exceeds import budget");
             Files.move(temp,output,StandardCopyOption.ATOMIC_MOVE);return output;
         }finally{Files.deleteIfExists(temp);}
     }
@@ -183,13 +184,14 @@ public final class VeilFxPhaseProjects {
         Path temp=Files.createTempFile(dir,"move-",".tmp");
         try{
             try(var zip=new ZipOutputStream(Files.newOutputStream(temp))){
+                var budget=new VeilFxMoveBundle.ExportBudget();
                 var manifest=new JsonObject();manifest.addProperty("schema",1);manifest.addProperty("move",selected.spell.name());
                 var phases=new JsonArray();var assets=new TreeSet<String>();
                 for(Phase phase:VeilFxMoveProfiles.phases(selected.spell)){
                     Project p=drafts.getOrDefault(phase,load(phase));validate(phase,p);
                     String prefix="phases/"+phase.name().toLowerCase(Locale.ROOT)+"/";
-                    entry(zip,prefix+"phase.json",encode(phase,p).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    entry(zip,prefix+"legacy-profile.json",GSON.toJson(styles.getOrDefault(phase,VeilFxMoveProfiles.saved(phase))).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    entry(zip,budget,prefix+"phase.json",encode(phase,p).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    entry(zip,budget,prefix+"legacy-profile.json",GSON.toJson(styles.getOrDefault(phase,VeilFxMoveProfiles.saved(phase))).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     phases.add(phase.name());
                     for(Node n:p.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
                 }
@@ -198,15 +200,16 @@ public final class VeilFxPhaseProjects {
                 for(String texture:assets){
                     byte[] data=VeilFxImportedTextures.bytes(texture);total+=data.length;
                     if(total>32L*1024*1024)throw new IOException("Move bundle exceeds asset budget");
-                    String path="assets/"+texture.replace(':','/');entry(zip,path,data);textures.addProperty(texture,path);
+                    String path="assets/"+texture.replace(':','/');entry(zip,budget,path,data);textures.addProperty(texture,path);
                 }
-                manifest.add("textures",textures);entry(zip,"manifest.json",GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                entry(zip,"README.txt","VeilFX move bundle v1. All connected phases, authored animation keys, settings and referenced PNGs. Original procedural geometry resides in Veilbound source. No gameplay data.\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                manifest.add("textures",textures);entry(zip,budget,"manifest.json",GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,budget,"README.txt","VeilFX move bundle v1. All connected phases, authored animation keys, settings and referenced PNGs. Original procedural geometry resides in Veilbound source. No gameplay data.\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             Files.move(temp,output,StandardCopyOption.ATOMIC_MOVE);return output;
         }finally{Files.deleteIfExists(temp);}
     }
-    private static void entry(ZipOutputStream zip,String path,byte[] data)throws IOException{
+    private static void entry(ZipOutputStream zip,VeilFxMoveBundle.ExportBudget budget,String path,byte[] data)throws IOException{
+        budget.accept(data.length);
         zip.putNextEntry(new ZipEntry(path));zip.write(data);zip.closeEntry();
     }
     public static void sample(Phase phase,Project project,float age){sample(phase,project,VeilFxMoveProfiles.saved(phase),age);}

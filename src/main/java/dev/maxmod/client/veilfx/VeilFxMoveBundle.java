@@ -13,7 +13,7 @@ import static dev.maxmod.client.veilfx.VeilFxPhaseProjects.Project;
 /** Local, bounded ZIP roundtrip. Read and validate all phases before exposing any draft. */
 final class VeilFxMoveBundle {
     private VeilFxMoveBundle(){}
-    private static final int MAX_TOTAL=40*1024*1024,MAX_ENTRY=2*1024*1024,MAX_ENTRIES=256;
+    static final int MAX_TOTAL=40*1024*1024,MAX_ENTRY=2*1024*1024,MAX_ENTRIES=256;
     private static final Gson GSON=new Gson();
     record Imported(Spell spell,Map<Phase,Project> projects,Map<Phase,VeilFxMoveProfiles.Style> styles){
         Imported{projects=Map.copyOf(projects);styles=Map.copyOf(styles);}
@@ -39,11 +39,7 @@ final class VeilFxMoveBundle {
             JsonObject manifest=json(entries,"manifest.json");
             if(manifest.get("schema").getAsInt()!=1)throw new IOException("Unsupported bundle version");
             Spell spell=Spell.valueOf(manifest.get("move").getAsString());
-            var expected=VeilFxMoveProfiles.phases(spell);
-            if(expected.isEmpty())throw new IOException("Move is not connected to this version");
-            Set<Phase> listed=EnumSet.noneOf(Phase.class);
-            for(var id:manifest.getAsJsonArray("phases"))if(!listed.add(Phase.valueOf(id.getAsString())))throw new IOException("Duplicate phase");
-            if(!listed.equals(EnumSet.copyOf(expected)))throw new IOException("Bundle phases differ from this installed version");
+            List<Phase> expected=listedPhases(spell,manifest.getAsJsonArray("phases"));
             var projects=new EnumMap<Phase,Project>(Phase.class);
             var styles=new EnumMap<Phase,VeilFxMoveProfiles.Style>(Phase.class);
             var assets=new LinkedHashMap<String,VeilFxGraph.Asset>();
@@ -70,6 +66,24 @@ final class VeilFxMoveBundle {
             for(var e:projects.entrySet())VeilFxPhaseProjects.validate(e.getKey(),e.getValue());
             return new Imported(spell,projects,styles);
         }catch(RuntimeException ex){throw new IOException("Invalid move bundle: "+ex.getMessage(),ex);}
+    }
+    /** Older bundles may cover a strict subset; omitted phases are never replaced. */
+    static List<Phase> listedPhases(Spell spell,JsonArray phaseIds){
+        var expected=VeilFxMoveProfiles.phases(spell);
+        if(expected.isEmpty()||phaseIds==null||phaseIds.isEmpty())throw new IllegalArgumentException("No connected phases in bundle");
+        Set<Phase> listed=EnumSet.noneOf(Phase.class);
+        for(var id:phaseIds){
+            Phase phase=Phase.valueOf(id.getAsString());
+            if(!expected.contains(phase)||!listed.add(phase))throw new IllegalArgumentException("Unknown, unrelated or duplicate phase");
+        }
+        return expected.stream().filter(listed::contains).toList();
+    }
+    static final class ExportBudget {
+        private long bytes;private int entries;
+        void accept(int length)throws IOException{
+            if(length<0||length>MAX_ENTRY||entries+1>MAX_ENTRIES||bytes+length>MAX_TOTAL)throw new IOException("Move bundle exceeds entry or total size budget");
+            entries++;bytes+=length;
+        }
     }
     private static Map<String,byte[]> readEntries(Path path)throws IOException{
         Map<String,byte[]> result=new LinkedHashMap<>();long total=0;
