@@ -449,6 +449,7 @@ public final class MaxMod {
             BANKAI_MEDALLIONS.put(kind, ITEMS.registerItem(kind.itemId(),
                     props -> new BankaiMedallionItem(props, kind), props -> props.stacksTo(1)));
         }
+        PlanetCreature.register(ENTITIES);
         for (HollowMob.Kind kind : HollowMob.Kind.values()) {
             HOLLOWS.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<HollowMob>of(HollowMob::new, MobCategory.MONSTER)
                     .sized(kind.width, kind.height).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, entityId(kind.id)))));
@@ -881,6 +882,7 @@ public final class MaxMod {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
+        for(var kind:PlanetCreature.Kind.values())event.put(PlanetCreature.type(kind),PlanetCreature.attributes(kind).build());
         event.put(VEIL_ECHO.get(), VeilEcho.attributes().build());
         event.put(SHADOW_CLONE.get(), ShadowClone.attributes().build());
         event.put(FLAME_AVATAR.get(), FlameAvatarMob.attributes().build());
@@ -907,6 +909,7 @@ public final class MaxMod {
     }
 
     private static void placements(RegisterSpawnPlacementsEvent event) {
+        for(var kind:PlanetCreature.Kind.values())event.register(PlanetCreature.type(kind),SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,PlanetCreature::naturalSpawn,RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(hollowType(HollowMob.Kind.MASKED), SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, HollowMob::naturalSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(hollowType(HollowMob.Kind.SCOUT), SpawnPlacementTypes.ON_GROUND,

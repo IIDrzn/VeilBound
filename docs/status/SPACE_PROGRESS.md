@@ -33,3 +33,6 @@ All seven approved names and 28 native equipment pieces registered, with distinc
 
 - c0d11aa: Sun/direct-flight compile and VeilFX workflow passed.
 - 72440ae: Gradle failed during armor asset script parsing (leading decimal syntax). Corrected syntax and added full-set tooltips in follow-up; check latest workflow before claiming build acceptance.
+
+## Planetary creature registry and combat
+25 new native entity types (four creatures and one boss per planet), family and role model attachments, original generated textures, attack windups, four shared combat patterns with family-specific effects, boss bars and second phase, and resource loot. Habitat data wired separately. Names, stats, rates and shared attack archetypes are initial tuning; unique bespoke boss choreography and runtime visual acceptance are not complete. Armor correction c90f9da passed automated compilation and VeilFX tests.
