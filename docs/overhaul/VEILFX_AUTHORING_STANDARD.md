@@ -1,0 +1,11 @@
+# VeilFX Studio — phase-complete authoring standard
+
+User-directed 2026-12-11 (local time). This extends VEILFX_ENGINE_RULES.md. Every ability must ultimately be editable by its actual lifecycle phase: startup, charge, release, travel, contact, delayed impact, sustained loop, recovery and interruption where applicable. Do not invent phases that the gameplay does not have. Divergent Fist activation/startup, sustained hand coating, initial contact, pending energy, second impact and crimson variant are distinct authoring targets.
+
+Each phase owns an editable layer stack and animation clip. Authors can add, delete, hide, duplicate, reorder and configure layers; use original tintable templates (mesh, sprite, emitter, beam, trail), import PNG/atlas frames under the 64px individual-frame standard, edit materials, transforms, attachments, curves and animation timing. Original renderer stays recoverable; explicit replacement must preserve phase-specific default art until the author chooses otherwise. Cosmetic time does not alter authoritative hit timing.
+
+Player animation authoring must use the real player rig, timeline, selectable joints, rotation and translation keys, interpolation, playback and scrubbing, original comparison, and independent phase clips. VFX and animation preview share one clock. Exact bone tracking, first/third-person consistency and existing bend rig support are required for final acceptance.
+
+Portable export is a versioned move bundle with stable ability/phase identifiers, graph JSON, animation tracks, visual settings, asset manifest and referenced original/imported PNGs. Export is explicit; importing validates bounded data, textures, phase IDs and paths before activation, never loads executable code or modifies gameplay. Support reversible local edits and eventual source migration. A UI listing or generic graph is not proof of actual move integration.
+
+Implement by dependency order, first a production-connected phase workspace for Divergent Fist, then other existing adapters and the rest of the catalog. Track partial support honestly. Default player viewer uses real world until an isolated viewport is implemented. No automatic replacement of unverified renderers, network or GPU changes.
