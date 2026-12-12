@@ -1,0 +1,70 @@
+package dev.maxmod.client.veilfx;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeMap;
+import static dev.maxmod.client.veilfx.VeilFxGraph.*;
+
+/** Pure authoring operations. Invalid candidates never replace the working graph. */
+public final class VeilFxGraphEdits {
+    private VeilFxGraphEdits(){}
+    public enum Channel { WIDTH, HEIGHT, DEPTH, OPACITY, EMISSIVITY }
+    public static Curve curve(Node n,Channel c){
+        return switch(c){
+            case WIDTH->n.width();case HEIGHT->n.height();case DEPTH->n.depth();
+            case OPACITY->n.opacity();case EMISSIVITY->n.emissiveMultiplier();
+        };
+    }
+    public static double max(Channel c){return switch(c){case OPACITY->1;case EMISSIVITY->32;default->128;};}
+    private static Node copy(Node n,String id,String parent,Channel channel,Curve value){
+        return new Node(id,parent,n.renderer(),n.attachment(),n.orientation(),n.material(),
+                channel==Channel.WIDTH?value:n.width(),channel==Channel.HEIGHT?value:n.height(),
+                channel==Channel.DEPTH?value:n.depth(),channel==Channel.OPACITY?value:n.opacity(),
+                channel==Channel.EMISSIVITY?value:n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),
+                n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window());
+    }
+    private static VeilFxGraph graph(VeilFxGraph g,List<Node> nodes){
+        return new VeilFxGraph(g.id(),g.schemaVersion(),g.durationTicks(),g.looping(),nodes);
+    }
+    public static VeilFxGraph putKey(VeilFxGraph g,int index,Channel channel,double time,double value){
+        Node n=g.nodes().get(index);Curve old=curve(n,channel);
+        if(!Double.isFinite(time)||time<0||time>1||!Double.isFinite(value)||value<0||value>max(channel))
+            throw new IllegalArgumentException("Invalid keyframe");
+        var keys=new TreeMap<Double,Key>();
+        for(Key k:old.keys())keys.put(k.time(),k);
+        keys.put(time,new Key(time,value));
+        var nodes=new ArrayList<>(g.nodes());nodes.set(index,copy(n,n.id(),n.parent(),channel,new Curve(List.copyOf(keys.values()),old.interpolation())));
+        return graph(g,nodes);
+    }
+    public static VeilFxGraph removeKey(VeilFxGraph g,int index,Channel channel,double time){
+        Node n=g.nodes().get(index);Curve old=curve(n,channel);
+        var keys=old.keys().stream().filter(k->Math.abs(k.time()-time)>1e-8).toList();
+        if(keys.isEmpty())throw new IllegalArgumentException("Keep at least one key");
+        var nodes=new ArrayList<>(g.nodes());nodes.set(index,copy(n,n.id(),n.parent(),channel,new Curve(keys,old.interpolation())));
+        return graph(g,nodes);
+    }
+    /** Duplicate one selected layer, not its descendants. New ID is deterministic and unique. */
+    public static VeilFxGraph duplicate(VeilFxGraph g,int index){
+        Node n=g.nodes().get(index);
+        String base=n.id().substring(0,Math.min(52,n.id().length()));
+        var used=g.nodes().stream().map(Node::id).collect(java.util.stream.Collectors.toSet());
+        String id;
+        int suffix=1;do{id=base+"_copy"+suffix++;}while(used.contains(id));
+        var nodes=new ArrayList<>(g.nodes());nodes.add(copy(n,id,n.parent(),null,null));return graph(g,nodes);
+    }
+    /** Refuse deleting a parent rather than silently reparenting or deleting children. */
+    public static VeilFxGraph removeNode(VeilFxGraph g,int index){
+        Node n=g.nodes().get(index);
+        if(g.nodes().stream().anyMatch(child->n.id().equals(child.parent())))
+            throw new IllegalArgumentException("Remove child layers first");
+        var nodes=new ArrayList<>(g.nodes());nodes.remove(index);return graph(g,nodes);
+    }
+    public static VeilFxGraph addTransform(VeilFxGraph g){
+        var used=g.nodes().stream().map(Node::id).collect(java.util.stream.Collectors.toSet());
+        int i=1;while(used.contains("transform_"+i))i++;
+        var one=Curve.constant(1);var nodes=new ArrayList<>(g.nodes());
+        nodes.add(new Node("transform_"+i,null,Renderer.TRANSFORM,Attachment.WORLD,Orientation.FIXED,
+                null,one,one,one,one,one,1,0,0));
+        return graph(g,nodes);
+    }
+}
