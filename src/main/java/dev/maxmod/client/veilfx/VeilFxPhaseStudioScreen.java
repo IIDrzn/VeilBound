@@ -109,8 +109,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         btn("Save / Apply",rx+4,bottom,right-8,18,()->{
             if(save(phase,project)){status=VeilFxMoveProfiles.save(phase,legacy)?"Saved phase for local gameplay":"Graph saved; legacy profile save failed";}else status="Save failed — see latest.log";
         });
-        btn("Export ZIP",rx+4,bottom+20,(right-10)/2,18,()->{
-            try{status="Exported "+export(phase,project,legacy).getFileName();}catch(Exception ex){status="Export: "+ex.getMessage();}
+        btn("Export move ZIP",rx+4,bottom+20,(right-10)/2,18,()->{
+            try{status="Exported "+exportMove(phase,project,legacy).getFileName();}catch(Exception ex){status="Export: "+ex.getMessage();}
         });
         btn("Restore defaults",rx+6+(right-10)/2,bottom+20,(right-10)/2,18,()->{changed(empty(phase));selected=0;offset=0;rebuildWidgets();});
         if(mw>=68){
@@ -119,6 +119,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             btn("+",mid+2*(w+2),27,w,18,()->VeilFxStudioCamera.zoom(-.6));btn("−",mid+3*(w+2),27,w,18,()->VeilFxStudioCamera.zoom(.6));
             btn("↑",mid,47,w,18,()->VeilFxStudioCamera.tilt(-15));btn("↓",mid+w+2,47,w,18,()->VeilFxStudioCamera.tilt(15));
             btn("Home",mid+2*(w+2),47,2*w+2,18,VeilFxStudioCamera::reset);
+            if(tab==Tab.PLAYER)btn("Remove pose keys here",mid,68,mw,18,()->{
+                var clip=project.animation();var axes=VeilFxPoseClip.Axis.values();
+                for(int i=0;i<3;i++)clip=clip.remove(joint,axes[(translationMode?3:0)+i],poseTime());
+                changed(new Project(project.graph(),clip,project.originalVisible()));syncPose();
+            });
             btn(playing?"Pause":"Play",mid,height-48,mw/2-1,18,()->{playing=!playing;rebuildWidgets();});
             btn(original?"Edited":"Original",mid+mw/2+1,height-48,mw/2-1,18,()->{original=!original;drawSample();rebuildWidgets();});
             timeline=addRenderableWidget(new Timeline(mid,height-26,mw));
