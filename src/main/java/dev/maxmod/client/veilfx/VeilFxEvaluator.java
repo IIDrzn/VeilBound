@@ -26,7 +26,8 @@ public final class VeilFxEvaluator {
         }
     }
 
-    public record Evaluated(VeilFxGraph.Node node, Channels channels, int spriteFrame) {
+    public record Evaluated(VeilFxGraph.Node node, Channels channels, int spriteFrame,VeilFxGraph.Spatial spatial) {
+        public Evaluated(VeilFxGraph.Node node,Channels channels,int spriteFrame){this(node,channels,spriteFrame,node.spatial());}
         public boolean drawable() {
             return node.renderer() != VeilFxGraph.Renderer.TRANSFORM&&!node.renderer().nativeImpact()
                     && channels.width > 0 && channels.height > 0 && channels.opacity > 0;
@@ -46,7 +47,7 @@ public final class VeilFxEvaluator {
         List<Evaluated> result = new ArrayList<>(graph.nodes().size());
         for (var node : graph.nodes()) {
             Channels channels = resolve(node,nodes,sampled,normalized);
-            result.add(new Evaluated(node,channels,node.frame(ageTicks)));
+            result.add(new Evaluated(node,channels,node.frame(ageTicks),node.spatialAt(node.window().local(normalized))));
         }
         return List.copyOf(result);
     }

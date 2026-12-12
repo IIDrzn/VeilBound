@@ -36,6 +36,18 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var spatialBase=graph(false,0);
+        var spatialGraph=VeilFxGraphEdits.putKey(spatialBase,0,VeilFxGraphEdits.Channel.X,1,-2);
+        spatialGraph=VeilFxGraphEdits.putKey(spatialGraph,0,VeilFxGraphEdits.Channel.YAW,1,90);
+        var spatialHalf=spatialGraph.nodes().getFirst().spatialAt(.5);
+        check(spatialHalf.x()==-1&&spatialHalf.yaw()==45,"signed position and rotation curves");
+        check(VeilFxJson.decode(VeilFxJson.encode(spatialGraph)).equals(spatialGraph),"spatial curves roundtrip");
+        check(VeilFxGraphEdits.duplicate(spatialGraph,0).nodes().getLast().spatialCurves().equals(spatialGraph.nodes().getFirst().spatialCurves()),"duplicate preserves spatial tracks");
+        var spatialEval=VeilFxEvaluator.evaluate(spatialGraph,spatialGraph.durationTicks()*.5);
+        var spatialPlaced=VeilFxTransforms.place(spatialEval,attachment->VeilFxTransforms.Pose.at(VeilFxTransforms.V.ZERO));
+        check(Math.abs(spatialPlaced.getFirst().pose().origin().x()+1)<1e-8,"production transform uses sampled spatial track");
+        var spatialNative=VeilFxGraphEdits.putKey(VeilFxPhaseProjects.empty(Phase.FIST_DELAYED).graph(),1,VeilFxGraphEdits.Channel.ROLL,1,90);
+        check(!VeilFxNativeImpactLayers.unmodified(spatialNative),"native transform animation invokes layer adapter");
         var pickRay=VeilFxViewportMath.ray(VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600,400,300);
         check(pickRay.equals(VeilFxTransforms.V.Z),"center picking ray");
         var hitA=new VeilFxTransforms.V(-1,-1,4);var hitB=new VeilFxTransforms.V(1,-1,4);var hitC=new VeilFxTransforms.V(0,1,4);

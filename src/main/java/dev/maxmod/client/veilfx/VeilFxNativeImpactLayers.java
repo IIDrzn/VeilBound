@@ -45,7 +45,7 @@ public final class VeilFxNativeImpactLayers {
         if(nativeNodes.size()!=defaults.size())return false;
         for(int i=0;i<defaults.size();i++){
             Node actual=nativeNodes.get(i);
-            Node d=defaults.get(i);if(actual.renderer()!=d.renderer()||!actual.width().equals(d.width())||!actual.height().equals(d.height())||!actual.depth().equals(d.depth())||!actual.opacity().equals(d.opacity())||!actual.emissiveMultiplier().equals(d.emissiveMultiplier())||!actual.spatial().equals(d.spatial())||!actual.window().equals(d.window())||!actual.nativeLook().equals(NativeLook.INHERIT)||!actual.enabled())return false;
+            Node d=defaults.get(i);if(actual.renderer()!=d.renderer()||!actual.width().equals(d.width())||!actual.height().equals(d.height())||!actual.depth().equals(d.depth())||!actual.opacity().equals(d.opacity())||!actual.emissiveMultiplier().equals(d.emissiveMultiplier())||!actual.spatial().equals(d.spatial())||!actual.window().equals(d.window())||!actual.nativeLook().equals(NativeLook.INHERIT)||!actual.enabled()||!actual.spatialCurves().isEmpty())return false;
         }
         return true;
     }

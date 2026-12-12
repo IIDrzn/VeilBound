@@ -128,13 +128,13 @@ public final class VeilFxStudioScreen extends Screen {
         replace(new Node(n.id(),n.parent(),n.renderer(),n.attachment(),n.orientation(),m,
                 channel==0?scale(n.width(),factor,128):n.width(),channel==1?scale(n.height(),factor,128):n.height(),
                 n.depth(),channel==2?scale(n.opacity(),factor,1):n.opacity(),n.emissiveMultiplier(),
-                n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window()));
+                n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook(),n.enabled(),n.spatialCurves()));
     }
     private void cycleCurve(){
         Node n=graph.nodes().get(nodeIndex);var modes=Interpolation.values();
         var curve=new Curve(n.opacity().keys(),modes[(n.opacity().interpolation().ordinal()+1)%modes.length]);
         replace(new Node(n.id(),n.parent(),n.renderer(),n.attachment(),n.orientation(),n.material(),n.width(),n.height(),n.depth(),
-                curve,n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window()));
+                curve,n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook(),n.enabled(),n.spatialCurves()));
     }
     private void replace(Node node){
         var nodes=new ArrayList<>(graph.nodes());nodes.set(nodeIndex,node);

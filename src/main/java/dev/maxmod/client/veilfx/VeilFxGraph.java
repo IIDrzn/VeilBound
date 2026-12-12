@@ -180,18 +180,25 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
         public double expansion(double fallback){return expansion<0?fallback:expansion;}
         public int tint(int fallback){return rgb<0?fallback:rgb;}
     }
+    public enum SpatialAxis { X,Y,Z,YAW,PITCH,ROLL;
+        public double bound(){return ordinal()<3?128:360;}
+        public double value(Spatial s){return switch(this){case X->s.x();case Y->s.y();case Z->s.z();case YAW->s.yaw();case PITCH->s.pitch();case ROLL->s.roll();};}
+    }
     public record Node(String id, String parent, Renderer renderer, Attachment attachment,
                        Orientation orientation, Material material, Curve width, Curve height,
                        Curve depth, Curve opacity, Curve emissiveMultiplier,
-                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset, Emitter emitter, Window window, NativeLook nativeLook, boolean enabled) {
+                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset, Emitter emitter, Window window, NativeLook nativeLook, boolean enabled, Map<SpatialAxis,Curve> spatialCurves) {
+        public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset,Emitter emitter,Window window,NativeLook nativeLook,boolean enabled){
+            this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,nativeLook,enabled,Map.of());
+        }
         public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset,Emitter emitter,Window window,NativeLook nativeLook){
             this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,nativeLook,true);
         }
         public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset,Emitter emitter,Window window){
             this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,NativeLook.INHERIT);
         }
-        public Node withNativeLook(NativeLook look){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,look,enabled);}
-        public Node withEnabled(boolean value){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,nativeLook,value);}
+        public Node withNativeLook(NativeLook look){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,look,enabled,spatialCurves);}
+        public Node withEnabled(boolean value){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,nativeLook,value,spatialCurves);}
         public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,
                     Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,
                     int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset){
@@ -211,6 +218,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             Objects.requireNonNull(attachment);
             Objects.requireNonNull(orientation);
             Objects.requireNonNull(spatial);Objects.requireNonNull(window);Objects.requireNonNull(nativeLook);
+            spatialCurves=Map.copyOf(spatialCurves);spatialCurves.forEach((axis,curve)->boundedCurve(curve,-axis.bound(),axis.bound(),"spatial "+axis));
             if(!renderer.nativeImpact()&&!nativeLook.equals(NativeLook.INHERIT))throw new IllegalArgumentException("Native look on ordinary graph node");
             if(renderer==Renderer.EMITTER&&(emitter==null||asset==null||asset.shape()!=Shape.QUAD||maxParticles<1))
                 throw new IllegalArgumentException("Emitter requires quad asset, schedule and budget");
@@ -232,6 +240,12 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             if (maxParticles < 0 || maxParticles > MAX_PARTICLES) throw new IllegalArgumentException("Invalid emitter budget");
         }
 
+        public Curve spatialCurve(SpatialAxis axis){var curve=spatialCurves.get(axis);return curve==null?Curve.constant(axis.value(spatial)):curve;}
+        public Spatial spatialAt(double normalizedLocal){
+            if(spatialCurves.isEmpty())return spatial;
+            double[] values=new double[6];for(var axis:SpatialAxis.values()){var curve=spatialCurves.get(axis);values[axis.ordinal()]=curve==null?axis.value(spatial):curve.sample(normalizedLocal);}
+            return new Spatial(values[0],values[1],values[2],values[3],values[4],values[5]);
+        }
         public int frame(double ageTicks) {
             finite(ageTicks, "sprite age");
             double frame = Math.floor(Math.max(0, ageTicks) * framesPerTick);

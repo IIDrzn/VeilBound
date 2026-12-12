@@ -4935,7 +4935,7 @@ public final class SpellVisuals {
     private static void withImpactLayer(SpellSurfaces.Writer out,dev.maxmod.client.veilfx.VeilFxGraph.Node n,dev.maxmod.client.veilfx.VeilFxTransforms.Pose base,Vec3 at,Vec3 forward,Vec3 side,Vec3 up,double local,Runnable draw){
         double sx=n.width().sample(local),sy=n.height().sample(local),sz=n.depth().sample(local),alpha=n.opacity().sample(local);
         if(sx<=0||sy<=0||sz<=0||alpha<=0)return;
-        var localPose=base.local(n.spatial(),1,1,1);
+        var localPose=base.local(n.spatialAt(local),1,1,1);
         out.withLayer(point->{
             Vec3 delta=point.subtract(at);
             var mapped=localPose.point(new dev.maxmod.client.veilfx.VeilFxTransforms.V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));
@@ -4960,7 +4960,7 @@ public final class SpellVisuals {
             if(!n.renderer().nativeImpact()||!n.enabled()||!n.window().active(age))continue;
             double local=n.window().local(age),sx=n.width().sample(local),sy=n.height().sample(local),sz=n.depth().sample(local),alpha=n.opacity().sample(local);
             if(sx<=0||sy<=0||sz<=0||alpha<=0)continue;
-            var localPose=base.local(n.spatial(),1,1,1);
+            var localPose=base.local(n.spatialAt(local),1,1,1);
             var isolated=dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.isolate(style,n);
             out.pickNative(n);
             out.withLayer(point->{

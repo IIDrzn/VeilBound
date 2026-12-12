@@ -8,27 +8,33 @@ import static dev.maxmod.client.veilfx.VeilFxGraph.*;
 /** Pure authoring operations. Invalid candidates never replace the working graph. */
 public final class VeilFxGraphEdits {
     private VeilFxGraphEdits(){}
-    public enum Channel { WIDTH, HEIGHT, DEPTH, OPACITY, EMISSIVITY }
+    public enum Channel { WIDTH, HEIGHT, DEPTH, OPACITY, EMISSIVITY, X, Y, Z, YAW, PITCH, ROLL;
+        public SpatialAxis spatialAxis(){return ordinal()<5?null:SpatialAxis.values()[ordinal()-5];}
+    }
     public static Curve curve(Node n,Channel c){
         return switch(c){
             case WIDTH->n.width();case HEIGHT->n.height();case DEPTH->n.depth();
-            case OPACITY->n.opacity();case EMISSIVITY->n.emissiveMultiplier();
+            case OPACITY->n.opacity();case EMISSIVITY->n.emissiveMultiplier();default->n.spatialCurve(c.spatialAxis());
         };
     }
-    public static double max(Channel c){return switch(c){case OPACITY->1;case EMISSIVITY->32;default->128;};}
+    public static double max(Channel c){return c.spatialAxis()!=null?c.spatialAxis().bound():switch(c){case OPACITY->1;case EMISSIVITY->32;default->128;};}
+    public static double min(Channel c){return c.spatialAxis()==null?0:-max(c);}
+    public static boolean explicit(Node n,Channel c){return c.spatialAxis()==null||n.spatialCurves().containsKey(c.spatialAxis());}
     private static Node copy(Node n,String id,String parent,Channel channel,Curve value){
+        var spatial=new java.util.EnumMap<SpatialAxis,Curve>(SpatialAxis.class);spatial.putAll(n.spatialCurves());
+        if(channel!=null&&channel.spatialAxis()!=null)spatial.put(channel.spatialAxis(),value);
         return new Node(id,parent,n.renderer(),n.attachment(),n.orientation(),n.material(),
                 channel==Channel.WIDTH?value:n.width(),channel==Channel.HEIGHT?value:n.height(),
                 channel==Channel.DEPTH?value:n.depth(),channel==Channel.OPACITY?value:n.opacity(),
                 channel==Channel.EMISSIVITY?value:n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),
-                n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook(),n.enabled());
+                n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook(),n.enabled(),spatial);
     }
     private static VeilFxGraph graph(VeilFxGraph g,List<Node> nodes){
         return new VeilFxGraph(g.id(),g.schemaVersion(),g.durationTicks(),g.looping(),nodes);
     }
     public static VeilFxGraph putKey(VeilFxGraph g,int index,Channel channel,double time,double value){
         Node n=g.nodes().get(index);Curve old=curve(n,channel);
-        if(!Double.isFinite(time)||time<0||time>1||!Double.isFinite(value)||value<0||value>max(channel))
+        if(!Double.isFinite(time)||time<0||time>1||!Double.isFinite(value)||value<min(channel)||value>max(channel))
             throw new IllegalArgumentException("Invalid keyframe");
         var keys=new TreeMap<Double,Key>();
         for(Key k:old.keys())keys.put(k.time(),k);
@@ -51,6 +57,9 @@ public final class VeilFxGraphEdits {
         if(old.keys().stream().anyMatch(k->Math.abs(k.time()-to)<1e-8))throw new IllegalArgumentException("Another key already occupies that time");
         var keys=new ArrayList<>(old.keys());keys.remove(moved);keys.add(new Key(to,moved.value()));keys.sort(java.util.Comparator.comparingDouble(Key::time));
         return replaceCurve(g,index,c,new Curve(keys,old.interpolation()));
+    }
+    public static VeilFxGraph editAt(VeilFxGraph g,int index,Channel channel,double time,double value){
+        var old=curve(g.nodes().get(index),channel);return old.keys().size()==1?setCurveValue(g,index,channel,value):putKey(g,index,channel,time,value);
     }
     public static VeilFxGraph setCurveValue(VeilFxGraph g,int index,Channel channel,double value){
         var old=curve(g.nodes().get(index),channel);

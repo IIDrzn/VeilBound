@@ -66,7 +66,7 @@ public final class VeilFxTransforms {
             base=resolve(parent,nodes,cache,attachments);
             x=parent.channels().width();y=parent.channels().height();z=parent.channels().depth();
         }
-        Pose pose=base==null?null:base.local(e.node().spatial(),x,y,z);
+        Pose pose=base==null?null:base.local(e.spatial(),x,y,z);
         cache.put(id,pose);return pose;
     }
 }
