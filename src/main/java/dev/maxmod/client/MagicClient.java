@@ -1617,6 +1617,7 @@ public final class MagicClient {
         updateLevel(client);
         if (client.level == null) return;
         long clock = client.level.getGameTime();
+        dev.maxmod.client.veilfx.VeilFxPhaseProjects.observe(visual,clock);
         if (visual.effect() == MagicNetwork.Effect.DIVERGENT_HANDS) {
             DIVERGENT_ARMS.put(visual.source(), clock + 12);
             return;
