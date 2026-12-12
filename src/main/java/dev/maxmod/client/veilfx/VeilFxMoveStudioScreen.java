@@ -39,9 +39,10 @@ public final class VeilFxMoveStudioScreen extends Screen {
     public static void open(){
         if(!VeilFxClient.studioAllowed())return;
         Minecraft.getInstance().setScreenAndShow(new VeilFxMoveStudioScreen());
+        VeilFxStudioCamera.begin();
     }
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void removed(){clear();super.removed();}
+    @Override public void removed(){clear();VeilFxStudioCamera.end();super.removed();}
     @Override public void tick(){
         if(!VeilFxClient.studioAllowed()){onClose();return;}
         if(phase!=null){
@@ -112,6 +113,16 @@ public final class VeilFxMoveStudioScreen extends Screen {
         button(original?"Edited":"Original",inspectorX+8+(right-12)/2,controls+86,(right-12)/2,17,()->{original=!original;rebuildWidgets();});
         int midX=x+left+4,midW=inspectorX-midX-4;
         if(midW>=70){
+            int orbitW=(midW-8)/5;
+            if(orbitW>=16){
+                button("Left",midX,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(-30));
+                button("Right",midX+orbitW+2,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(30));
+                button("In",midX+2*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(-.6));
+                button("Out",midX+3*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(.6));
+                button("Reset",midX+4*(orbitW+2),y+30,orbitW,17,VeilFxStudioCamera::reset);
+                button("Up",midX,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(-15));
+                button("Down",midX+orbitW+2,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(15));
+            }
             button(playing?"Pause":"Play",midX,height-47,Math.max(32,midW/2-2),18,()->{playing=!playing;rebuildWidgets();});
             button("Restart",midX+midW/2+2,height-47,Math.max(32,midW/2-2),18,()->{age=0;playing=true;rebuildWidgets();});
             timeline=addRenderableWidget(new Timeline(midX,height-26,midW));
@@ -141,7 +152,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         status="Edit sliders; Save / Apply persists this phase.";rebuildWidgets();
     }
     private void slider(String label,int yy,double min,double max,double initial,int channel){
-        var slider=new AbstractSliderButton(inspectorX+4,yy,right-8,18,Component.empty(),(initial-min)/(max-min)){
+        var slider=new AbstractSliderButton(inspectorX+4,yy,right-8,18,Component.literal(label+"  "+Math.round(initial*100)+"%"),(initial-min)/(max-min)){
             @Override protected void updateMessage(){setMessage(Component.literal(label+"  "+Math.round((min+value*(max-min))*100)+"%"));}
             @Override protected void applyValue(){
                 double v=min+value*(max-min);
