@@ -87,6 +87,15 @@ final class HeavyKi {
         return player.position().add(-front.z * separation, .92, front.x * separation).add(front.scale(.35));
     }
 
+    private static MagicNetwork.VisualOrigin visualOrigin(Spell spell){
+        return switch(spell){
+            case KAMEHAMEHA->MagicNetwork.VisualOrigin.KAMEHAMEHA;
+            case KAMEHAMEHA_QUICK->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
+            case DESTRUCTO_DISC->MagicNetwork.VisualOrigin.DESTRUCTO_DISC;
+            case DESTRUCTO_DISC_QUICK->MagicNetwork.VisualOrigin.DESTRUCTO_DISC_QUICK;
+            default->MagicNetwork.VisualOrigin.NONE;
+        };
+    }
     static void charge(ServerPlayer player, Spell spell, int elapsed) {
         if (elapsed % 3 != 0) return;
         float progress = progress(player, spell, elapsed);
@@ -97,7 +106,7 @@ final class HeavyKi {
         radius *= KiProfiles.size(player);
         Vec3 center = disc ? player.position().add(0, player.getBbHeight() + .78, 0) : hip(player, radius);
         var effect = disc ? MagicNetwork.Effect.DISK_CHARGE : MagicNetwork.Effect.KI_CHARGE;
-        MagicNetwork.effect(player, effect, center, center.add(radius, 0, 0), (float) radius);
+        MagicNetwork.studioEffect(player,effect,center,center.add(radius,0,0),(float)radius,visualOrigin(spell),progress);
         // The Kamehameha charge is a concentrated energy ball, not a star field.
         // The disk keeps its existing separate electrical accent.
         if (disc) player.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 9,
@@ -131,7 +140,7 @@ final class HeavyKi {
                 Vec3 end=FracturedTerrain.beam(player,start,desired,fullPower?14+(int)(progress*21):4).end();
                 if(fullPower)carveKamehameha(player,start,end,width,(int)(75+progress*170));
                 hitArea(player,spell,start,end,at->width,false,power,new HashSet<>());
-                MagicNetwork.effect(player,MagicNetwork.Effect.KI_BEAM,start,end,(float)width);
+                MagicNetwork.studioEffect(player,MagicNetwork.Effect.KI_BEAM,start,end,(float)width,visualOrigin(spell),-1);
             });
         }
         level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.3f,
@@ -150,7 +159,7 @@ final class HeavyKi {
         CombatClashes.beam(player,spell,start,tip,radius,power,true,()->{
             Vec3 end=sustained?AdvancedMagic.traceAttack(player,start,tip):FracturedTerrain.beam(player,start,tip,4).end();
             hitArea(player,spell,start,end,distance->radius,false,power,hit);
-            MagicNetwork.effect(player,sustained?MagicNetwork.Effect.SWEEP_BEAM:MagicNetwork.Effect.KI_BEAM,start,end,(float)radius);
+            MagicNetwork.studioEffect(player,sustained?MagicNetwork.Effect.SWEEP_BEAM:MagicNetwork.Effect.KI_BEAM,start,end,(float)radius,visualOrigin(spell),-1);
         });
     }
 
@@ -178,7 +187,7 @@ final class HeavyKi {
         CombatClashes.beam(player,Spell.KAMEHAMEHA,start,tip,width,power,true,()->{
             Vec3 end=FracturedTerrain.beam(player,start,tip,reserved).end();
             hitArea(player,Spell.KAMEHAMEHA,start,end,distance->width,false,power,hit);
-            MagicNetwork.effect(player,MagicNetwork.Effect.SWEEP_BEAM,start,end,(float)width);
+            MagicNetwork.studioEffect(player,MagicNetwork.Effect.SWEEP_BEAM,start,end,(float)width,MagicNetwork.VisualOrigin.KAMEHAMEHA,-1);
         });return reserved;
     }
 
@@ -304,8 +313,9 @@ final class HeavyKi {
             if (end.distanceToSqr(next) > .01) return false;
         }
         var effect = disc ? MagicNetwork.Effect.KI_DISK : MagicNetwork.Effect.BALA;
-        MagicNetwork.effect(level, effect, shot.pos, next, shot.id, (float) shot.radius);
-        SpellReplay.spellEffect(player, shot.spell, new MagicNetwork.Visual(effect, shot.pos, next, shot.id, (float) shot.radius));
+        var origin=visualOrigin(shot.spell);
+        MagicNetwork.studioEffect(level,effect,shot.pos,next,shot.id,(float)shot.radius,origin,-1);
+        SpellReplay.spellEffect(player,shot.spell,new MagicNetwork.Visual(effect,shot.pos,next,shot.id,(float)shot.radius,origin,-1));
         shot.pos = next;
         return true;
     }
