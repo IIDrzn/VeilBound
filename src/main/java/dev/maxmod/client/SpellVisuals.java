@@ -2058,9 +2058,9 @@ public final class SpellVisuals {
                     visual.scale() > .75f);
             case FULLBRING_ARMOR -> { }
             case FULLBRING_SUMMON -> FullbringSummonVisual.draw(out, start, end, time, visual.scale());
-            case VASTO_SHOCK -> VastoCeroVisual.pressure(out, start, end, forward, side, time, fade, visual.scale());
-            case VASTO_CERO -> VastoCeroVisual.beam(out, start, end, forward, side, up, time, visual.scale());
-            case VASTO_CERO_CHARGE -> VastoCeroVisual.charge(out, start, forward, side, up, time, visual.scale());
+            case VASTO_SHOCK -> VastoCeroVisual.pressure(out, visual, start, end, forward, side, time, fade, visual.scale());
+            case VASTO_CERO -> VastoCeroVisual.beam(out, visual, start, end, forward, side, up, time, visual.scale());
+            case VASTO_CERO_CHARGE -> VastoCeroVisual.charge(out, visual, start, forward, side, up, time, visual.scale());
             case BOSS_WARNING -> strand(pose, out, start.add(0, .06, 0), end.add(0, .06, 0), Y,
                     .04, .16, shade(visual.scale() > 0 ? 0xffda89 : 0xd260ff, fade));
             case BOSS_NOVA -> {

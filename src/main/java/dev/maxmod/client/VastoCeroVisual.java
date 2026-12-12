@@ -1,6 +1,9 @@
 package dev.maxmod.client;
 
 import net.minecraft.world.phys.Vec3;
+import dev.maxmod.MagicNetwork;
+import static dev.maxmod.client.veilfx.VeilFxGraph.Renderer;
+import static dev.maxmod.client.veilfx.VeilFxGraph.Renderer.*;
 
 final class VastoCeroVisual {
     private static final Vec3 Y = new Vec3(0, 1, 0);
@@ -13,14 +16,18 @@ final class VastoCeroVisual {
 
     private VastoCeroVisual() {}
 
-    static void charge(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
-                       float time, float signedCharge) {
+    static void charge(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 center,Vec3 axis,Vec3 side,Vec3 up,float time,float signedCharge){
+        VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->charge(out,center,axis,side,up,time,signedCharge,mask));
+    }
+    private static void charge(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
+                       float time, float signedCharge,int mask) {
         boolean partial = signedCharge < 0;
         double progress = Math.clamp(Math.abs(signedCharge) + (time % 2) * .006, 0, 1);
         double volume = .16 + (partial ? .32 : .58) * smooth(progress);
-        orb(out, center, axis, side, up, volume);
+        if((mask&1)!=0){out.pickPrimitive(NATIVE_VASTO_ORB);orb(out, center, axis, side, up, volume);}
+        out.pickPrimitive(NATIVE_VASTO_INTAKE);
         int strands = partial ? 5 : 9;
-        for (int i = 0; i < strands; i++) {
+        for (int i = 0; (mask&2)!=0&&i < strands; i++) {
             double offset = i * Math.TAU / strands - time * (.26 + (i % 3) * .041);
             double length = volume * (2.06 + .83 * progress + .44 * (i % 3));
             for (int j = 0; j < 20; j++) {
@@ -31,8 +38,9 @@ final class VastoCeroVisual {
                         inkFade(a, progress), inkFade(b, progress));
             }
         }
+        out.pickPrimitive(NATIVE_VASTO_SPARKS);
         int sparking = partial ? 2 : 4;
-        for (int i = 0; i < sparking; i++) {
+        for (int i = 0; (mask&4)!=0&&i < sparking; i++) {
             double rotation = time * .38 + i * Math.TAU / sparking;
             double phase = (time + i * 1.81) % 5.5 / 5.5;
             Vec3 a = center.add(radial(side, up, rotation).scale(volume * .81));
@@ -104,8 +112,11 @@ final class VastoCeroVisual {
         return center.add(axis.scale(radius * Math.cos(angle))).add(radial.scale(radius * Math.sin(angle)));
     }
 
-    static void beam(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side, Vec3 up,
-                     float time, float signedWidth) {
+    static void beam(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,Vec3 forward,Vec3 side,Vec3 up,float time,float signedWidth){
+        VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->beam(out,from,to,forward,side,up,time,signedWidth,mask));
+    }
+    private static void beam(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side, Vec3 up,
+                     float time, float signedWidth,int mask) {
         boolean partial = signedWidth < 0;
         double reach = smooth((time + 1.5) / (partial ? 3.4 : 5.3));
         double rear = smooth((time - (partial ? 5 : 9)) / (partial ? 13 : 21));
@@ -118,22 +129,23 @@ final class VastoCeroVisual {
         Vec3 start = from.lerp(to, rear), end = from.lerp(to, reach);
         double tube = Math.min(power * collapse, Math.max(.065, span * .46));
         int sections = partial ? 16 : 28;
-        for (int j = 0; j < sections; j++) {
+        for (int j = 0; (mask&3)!=0&&j < sections; j++) {
             double a = j / (double) sections, b = (j + 1d) / sections;
             Vec3 p = start.lerp(end, a), q = start.lerp(end, b);
             double ra = envelope(a) * tube, rb = envelope(b) * tube;
             for (int k = 0; k < RING; k++) {
                 double theta = k * Math.TAU / RING, next = (k + 1) * Math.TAU / RING;
                 Vec3 d = radial(side, up, theta), e = radial(side, up, next);
-                shell(out, p, q, d, e, ra * .71, rb * .71, color(WHITE, alpha));
+                if((mask&1)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_CORE);shell(out, p, q, d, e, ra * .71, rb * .71, color(WHITE, alpha));}
                 double surge = .98 + .10 * Math.sin(time * .88 - a * 19 + theta * 3) + .06 * Math.sin(theta * 7);
-                shell(out, p, q, d, e, ra * surge, rb * surge, color(RED, alpha * .30));
-                if ((k + (int) (time * .29 - a * 11)) % 6 == 0) {
+                if((mask&2)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_SHELL);shell(out, p, q, d, e, ra * surge, rb * surge, color(RED, alpha * .30));}
+                if ((mask&2)!=0&&(k + (int) (time * .29 - a * 11)) % 6 == 0) {
                     shell(out, p, q, d, e, ra * (surge + .033), rb * (surge + .029), color(HOT, alpha * .36));
                 }
             }
         }
-        for (int i = 0; i < (partial ? 2 : 4); i++) {
+        out.pickPrimitive(NATIVE_VASTO_BEAM_RINGS);
+        for (int i = 0; (mask&4)!=0&&i < (partial ? 2 : 4); i++) {
             double phase = (i * .29 + time * .12) % 1;
             if (phase > reach || phase < rear) continue;
             Vec3 at = from.lerp(to, phase);
@@ -152,7 +164,10 @@ final class VastoCeroVisual {
         return Math.min(1, .42 + t * 1.75) * Math.sqrt(Math.clamp((1 - t) / .13, 0, 1));
     }
 
-    static void pressure(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side,
+    static void pressure(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,Vec3 forward,Vec3 side,float time,float fade,float scale){
+        VeilFxNativeDraw.draw(out,visual,from,side,forward.cross(side).normalize(),forward,time,new Renderer[]{NATIVE_VASTO_PRESSURE},mask->{out.pickPrimitive(NATIVE_VASTO_PRESSURE);pressure(out,from,to,forward,side,time,fade,scale);});
+    }
+    private static void pressure(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side,
                          float time, float fade, float scale) {
         double front = smooth((time + 1) / 12);
         double back = smooth((time - 6) / 18);

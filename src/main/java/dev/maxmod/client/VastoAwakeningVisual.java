@@ -28,10 +28,11 @@ final class VastoAwakeningVisual {
         double size = effect.scale() == 0 ? 1 : Math.abs(effect.scale());
         Vec3 chest = effect.source() >= 0 ? effect.end().subtract(camera) : feet.add(0, 1.24 * size, 0);
         var out = new SpellSurfaces.Writer(pose, vertices, 0);
-        var style = dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(effect);
-        out.deform(point -> style.point(point, feet));
-        out.opacityScale((float) style.opacity());
+        out.moveStyle(effect,feet);
         float age = surface.age();
+        var group=current?dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_FLOW:dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_INK;
+        VeilFxNativeDraw.draw(out,effect,feet,new Vec3(1,0,0),UP,new Vec3(0,0,1),age,new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{group},mask->{
+        out.pickPrimitive(group);
         if (effect.scale() < 0) {
             if (effect.effect() == Effect.REBIRTH_RITUAL) concentrate(out, feet, chest, size, age, current);
             else controlledReveal(out, feet, chest, size, age, current);
@@ -40,6 +41,7 @@ final class VastoAwakeningVisual {
         } else {
             rise(out, feet, chest, size, age, current);
         }
+        });
     }
 
     private static void concentrate(SpellSurfaces.Writer out, Vec3 feet, Vec3 chest, double size, float age,

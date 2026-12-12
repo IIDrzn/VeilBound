@@ -152,6 +152,9 @@ enum SpellSurfaces {
         private int count, face;
         private float opacityScale = 1;
         private double emissionMultiplier=1;
+        private int layerTint=0xffffff;
+        void withTint(int tint,Runnable geometry){int previous=layerTint;layerTint=multiplyTint(previous,tint);try{geometry.run();}finally{layerTint=previous;}}
+        private static int multiplyTint(int a,int b){return (((a>>16&255)*(b>>16&255)/255)<<16)|(((a>>8&255)*(b>>8&255)/255)<<8)|((a&255)*(b&255)/255);}
         private dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style moveStyle=dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style.DEFAULT;
         private Vec3 moveOrigin=Vec3.ZERO;
         private dev.maxmod.MagicNetwork.Visual pickVisual;
@@ -195,7 +198,7 @@ enum SpellSurfaces {
         private void vertex(Vec3 point, int color, float texU, float texV, boolean mapped) {
             us[count]=texU;vs[count]=texV;explicit[count]=mapped;
             quad[count] = moveStyle.point(deformation==null?point:deformation.apply(point),moveOrigin);
-            colors[count++] = (color & 0xffffff) | ((int)((color >>> 24)*opacityScale*moveStyle.opacity()) << 24);
+            colors[count++] = multiplyTint(color,layerTint) | ((int)((color >>> 24)*opacityScale*moveStyle.opacity()) << 24);
             if (count < 4) return;
             count = 0;
             if(pickNode!=null)dev.maxmod.client.veilfx.VeilFxPickCapture.nativeQuad(pickVisual,pickNode,pose,quad,colors);

@@ -36,6 +36,14 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.vasto(phase)){
+            var project=VeilFxPhaseProjects.empty(phase);var graph=project.graph();
+            check(VeilFxNativeImpactLayers.unmodified(graph,phase),"native Vasto defaults "+phase);
+            check(graph.nodes().size()==1+VeilFxNativeImpactLayers.defaults(phase).size(),"Vasto native layer count");
+            check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,project)).equals(project),"Vasto v6 roundtrip");
+            var edited=VeilFxGraphEdits.putKey(graph,1,VeilFxGraphEdits.Channel.OPACITY,.5,0);
+            check(!VeilFxNativeImpactLayers.unmodified(edited,phase),"Vasto edited adapter");
+        }
         check(VeilFxLegacyEmission.encode(1)==0&&VeilFxLegacyEmission.decode(0)==1,"legacy emission sentinel preserves defaults");
         check(VeilFxLegacyEmission.encode(0)==1&&VeilFxLegacyEmission.decode(1)==0,"zero emission disables only emission");
         check(VeilFxLegacyEmission.decode(VeilFxLegacyEmission.encode(3.5))==3.5,"native HDR multiplier roundtrip");
