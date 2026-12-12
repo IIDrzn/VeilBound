@@ -1167,5 +1167,15 @@
   "entity.veil.halo_custodian": "Halo Custodian",
   "entity.maxmod.halo_custodian": "Halo Custodian",
   "entity.veil.aetherion_astral_regent": "Aetherion Astral Regent",
-  "entity.maxmod.aetherion_astral_regent": "Aetherion Astral Regent"
+  "entity.maxmod.aetherion_astral_regent": "Aetherion Astral Regent",
+  "entity.veil.pyron_envoy": "Pyron Envoy",
+  "entity.maxmod.pyron_envoy": "Pyron Envoy",
+  "entity.veil.cryonis_envoy": "Cryonis Envoy",
+  "entity.maxmod.cryonis_envoy": "Cryonis Envoy",
+  "entity.veil.verdantis_envoy": "Verdantis Envoy",
+  "entity.maxmod.verdantis_envoy": "Verdantis Envoy",
+  "entity.veil.mechanos_envoy": "Mechanos Envoy",
+  "entity.maxmod.mechanos_envoy": "Mechanos Envoy",
+  "entity.veil.aetherion_envoy": "Aetherion Envoy",
+  "entity.maxmod.aetherion_envoy": "Aetherion Envoy"
 }

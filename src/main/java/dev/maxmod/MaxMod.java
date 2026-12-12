@@ -450,6 +450,7 @@ public final class MaxMod {
                     props -> new BankaiMedallionItem(props, kind), props -> props.stacksTo(1)));
         }
         PlanetCreature.register(ENTITIES);
+        CelestialEnvoy.register(ENTITIES);
         for (HollowMob.Kind kind : HollowMob.Kind.values()) {
             HOLLOWS.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<HollowMob>of(HollowMob::new, MobCategory.MONSTER)
                     .sized(kind.width, kind.height).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, entityId(kind.id)))));
@@ -843,6 +844,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(MagicMobs::drops);
         NeoForge.EVENT_BUS.addListener(TrialAltar::protect);
         NeoForge.EVENT_BUS.addListener(TrialAltar::death);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,CelestialContracts::death);
         NeoForge.EVENT_BUS.addListener(TrialAltar::contributionDamage);
         NeoForge.EVENT_BUS.addListener(TrialAltar::discardOrphan);
         NeoForge.EVENT_BUS.addListener(HuecoTravel::protectReturn);
@@ -882,6 +884,7 @@ public final class MaxMod {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
+        for(var kind:CelestialEnvoy.Kind.values())event.put(CelestialEnvoy.type(kind),CelestialEnvoy.attributes().build());
         for(var kind:PlanetCreature.Kind.values())event.put(PlanetCreature.type(kind),PlanetCreature.attributes(kind).build());
         event.put(VEIL_ECHO.get(), VeilEcho.attributes().build());
         event.put(SHADOW_CLONE.get(), ShadowClone.attributes().build());

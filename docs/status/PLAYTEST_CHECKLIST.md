@@ -557,3 +557,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - [ ] FX-ST2-33 — Browse all templates from Layers; search ring, lightning, smoke, beam and mesh variants, click one and play/scrub/orbit the actual effect preview. Cancel and compare draft/undo history; no template should be saved or added. Add one explicitly and confirm exactly one real editable layer, one undo, and correct appearance. Verify gallery cannot edit existing tracks and Escape returns to layers. (be48fed; CI/manual pending.)
 
 - SPACE-14: Summon all 25 `veil:<id>` planetary creatures, inspect family/role models, walk and attack poses, telegraphs, loot, damage and boss phase II; verify no invulnerability and check shields and multiplayer.
+
+- SPACE-15: On each planet sneak-use Atlas to accept; defeat correct local enemies, relog/die, claim once, check cooldown and subsequent stages; no credit for other planets or non-player kills. Interact with envoy, check explicit emerald/material trade and insufficient payment; check survival and multiplayer.

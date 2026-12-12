@@ -36,3 +36,6 @@ All seven approved names and 28 native equipment pieces registered, with distinc
 
 ## Planetary creature registry and combat
 25 new native entity types (four creatures and one boss per planet), family and role model attachments, original generated textures, attack windups, four shared combat patterns with family-specific effects, boss bars and second phase, and resource loot. Habitat data wired separately. Names, stats, rates and shared attack archetypes are initial tuning; unique bespoke boss choreography and runtime visual acceptance are not complete. Armor correction c90f9da passed automated compilation and VeilFX tests.
+
+## Contracts and civilization foundation
+Creature registry and spawn commits 23ba14b/b1b03fd passed automated compile/VeilFX checks. Five local cultures with repeatable per-player three-stage contracts (scout/bruiser, channeler/guardian, boss), saved progress, dimension and killer checks, explicit reward claiming via Atlas or envoy, 24000 game-tick restock and local material/XP rewards. Five peaceful persistent envoy entity types with dialogue and explicit held-item trade exchanges; settlement structure placement follows separately. No full city simulation or trading GUI claimed. Reward values, culture names and prices provisional.

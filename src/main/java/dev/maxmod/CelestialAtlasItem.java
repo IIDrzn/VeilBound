@@ -14,6 +14,9 @@ final class CelestialAtlasItem extends Item {
     @Override public InteractionResult use(Level level,Player player,InteractionHand hand){
         if(!(player instanceof ServerPlayer p))return InteractionResult.SUCCESS;
         p.getCooldowns().addCooldown(p.getItemInHand(hand),40);
+        var region=CelestialContracts.local(p);
+        if(p.isShiftKeyDown()&&region!=null){CelestialContracts.interact(p,region);return InteractionResult.CONSUME;}
+        if(region!=null){CelestialContracts.report(p,region);p.sendSystemMessage(Component.literal("Sneak-use Atlas on this world to accept or claim its contract."),false);}
         var landings=ExtrasData.get(p).getCompoundOrEmpty("celestial_landings");
         int count=0;for(var body:CelestialBodies.ALL)if(landings.contains(body.id()))count++;
         p.sendSystemMessage(Component.literal("Celestial Atlas | "+count+"/"+CelestialBodies.ALL.size()+" planets landed"),false);
