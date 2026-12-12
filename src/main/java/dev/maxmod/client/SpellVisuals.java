@@ -1240,6 +1240,34 @@ public final class SpellVisuals {
                 });
         SpellMaterials.submit(event.getSubmitNodeCollector(), event.getPoseStack(), frame.camera(), surfaces);
         SpellDepth.submit(event.getSubmitNodeCollector(), event.getPoseStack(), frame.camera(), surfaces);
+        submitVeilFxEmission(event,frame);
+    }
+
+    /** Replay only named luminous portions of existing scene effects. Never emit the entire material batch. */
+    private static void submitVeilFxEmission(SubmitCustomGeometryEvent event,Frame frame){
+        if(!dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested())return;
+        var selected=frame.effects().stream().filter(a->switch(a.effect().effect()){
+            case ROSE_AURA,HEIAN_AURA,QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS->true;
+            case DIVERGENT_HIT->a.effect().scale()!=0;
+            default->false;
+        }).toList();
+        if(selected.isEmpty()||!dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())return;
+        for(Active active:selected){
+            var material=switch(active.effect().effect()){
+                case ROSE_AURA->PortalMaterials.auraEmission();
+                case HEIAN_AURA->PortalMaterials.cursedEmission();
+                case QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS->PortalMaterials.crystalAuraEmission();
+                case DIVERGENT_HIT->PortalMaterials.contactEmission();
+                default->null;
+            };
+            if(material==null)continue;
+            float elapsed=frame.tick()-active.startedAt()+frame.partial();
+            float fade=opacity(active,frame.tick()-active.updatedAt()+frame.partial());
+            SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),material,(pose,vertices)->{
+                var writer=new SpellSurfaces.Writer(pose,vertices,(elapsed%240)*.023f);
+                draw(pose,writer,active.effect(),frame.camera(),elapsed,fade,frame.tick()%24000);
+            });
+        }
     }
 
     private static float opacity(Active effect, float elapsed) {
