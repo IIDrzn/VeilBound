@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("98");
+        var registrar = event.registrar("99");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -290,8 +290,17 @@ public final class MagicNetwork {
         sendEffect(level, new Visual(effect, start, end, source, scale));
     }
 
+    static void studioEffect(ServerPlayer player, Effect effect, Vec3 start, Vec3 end, float scale, VisualOrigin origin, float progress) {
+        studioEffect(player.level(),effect,start,end,player.getId(),scale,origin,progress);
+    }
+    static void studioEffect(ServerLevel level, Effect effect, Vec3 start, Vec3 end, int source, float scale, VisualOrigin origin, float progress) {
+        sendEffect(level,new Visual(effect,start,end,source,scale,origin,progress));
+    }
     static void spiritOrb(ServerLevel level, int visualId, Vec3 center, double radius) {
         sendEffect(level, new Visual(Effect.SPIRIT_ORB, center, center.add(radius, 0, 0), visualId));
+    }
+    static void studioSpiritOrb(ServerLevel level,int visualId,Vec3 center,double radius,VisualOrigin origin,float progress){
+        studioEffect(level,Effect.SPIRIT_ORB,center,center.add(radius,0,0),visualId,0,origin,progress);
     }
 
     static void domainVisual(ServerLevel level, Vec3 center, Vec3 stage, int castId, float radius, int age) {
@@ -826,9 +835,21 @@ public final class MagicNetwork {
         @Override public Type<VampireStatus> type() { return TYPE; }
     }
 
-    public record Visual(Effect effect, Vec3 start, Vec3 end, int source, float scale) implements CustomPacketPayload {
+    /** Cosmetic provenance supplied by the actual emitting cast, never inferred from radius or entity ID. Append only. */
+    public enum VisualOrigin { NONE, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, CERO, CERO_DOBLE, SPIRIT_CHARGE, SPIRIT_FLIGHT }
+    public record Visual(Effect effect, Vec3 start, Vec3 end, int source, float scale, VisualOrigin origin, float studioProgress) implements CustomPacketPayload {
+        public Visual{
+            java.util.Objects.requireNonNull(origin);
+            if(!Float.isFinite(studioProgress)||studioProgress<0||studioProgress>1)studioProgress=-1;
+        }
+        public Visual(Effect effect, Vec3 start, Vec3 end, int source,float scale){
+            this(effect,start,end,source,scale,VisualOrigin.NONE,-1);
+        }
         public Visual(Effect effect, Vec3 start, Vec3 end, int source) {
             this(effect, start, end, source, 0);
+        }
+        public Visual withStudioOrigin(VisualOrigin tag,float progress){
+            return new Visual(effect,start,end,source,scale,tag,progress);
         }
         static final Type<Visual> TYPE = MagicNetwork.type("visual");
         static final StreamCodec<FriendlyByteBuf, Visual> CODEC = StreamCodec.of((buffer, visual) -> {
@@ -837,7 +858,9 @@ public final class MagicNetwork {
             Vec3.STREAM_CODEC.encode(buffer, visual.end);
             buffer.writeVarInt(visual.source);
             buffer.writeFloat(visual.scale);
-        }, buffer -> new Visual(buffer.readEnum(Effect.class), Vec3.STREAM_CODEC.decode(buffer), Vec3.STREAM_CODEC.decode(buffer), buffer.readVarInt(), buffer.readFloat()));
+            buffer.writeEnum(visual.origin);
+            buffer.writeFloat(visual.studioProgress);
+        }, buffer -> new Visual(buffer.readEnum(Effect.class), Vec3.STREAM_CODEC.decode(buffer), Vec3.STREAM_CODEC.decode(buffer), buffer.readVarInt(), buffer.readFloat(),buffer.readEnum(VisualOrigin.class),buffer.readFloat()));
 
         @Override public Type<Visual> type() { return TYPE; }
     }
