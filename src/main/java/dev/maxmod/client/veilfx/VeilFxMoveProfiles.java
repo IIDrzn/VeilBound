@@ -22,6 +22,7 @@ public final class VeilFxMoveProfiles {
         LSSJ(Spell.LEGENDARY_SUPER_SAIYAN,"Aura",MagicNetwork.Effect.LEGENDARY_AURA,2,40,true),
         INSTINCT(Spell.ULTRA_INSTINCT,"Aura",MagicNetwork.Effect.INSTINCT_AURA,1,40,true),
         ROSE(Spell.SUPER_SAIYAN_ROSE,"World aura",MagicNetwork.Effect.ROSE_AURA,1,40,true),
+        FIST_COATING(Spell.DIVERGENT_FIST,"Hand coating",MagicNetwork.Effect.DIVERGENT_HANDS,1,60,false),
         FIST_INITIAL(Spell.DIVERGENT_FIST,"Initial contact",MagicNetwork.Effect.DIVERGENT_HIT,.7f,5,false),
         FIST_PENDING(Spell.DIVERGENT_FIST,"Pending energy",MagicNetwork.Effect.DIVERGENT_HIT,25,15,false),
         FIST_DELAYED(Spell.DIVERGENT_FIST,"Delayed impact",MagicNetwork.Effect.DIVERGENT_HIT,1.4f,15,false),
@@ -108,6 +109,18 @@ public final class VeilFxMoveProfiles {
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,phase.sampleScale);
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,phase.aura);
     }
-    public static Preview preview(){return VeilFxClient.studioAllowed()?preview:null;}
+    public static Preview preview(){
+        Preview sample=preview;
+        return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS?sample:null;
+    }
+    public static boolean handPreview(int owner){
+        var game=Minecraft.getInstance();var sample=preview;
+        return VeilFxClient.studioAllowed()&&game.player.getId()==owner&&sample!=null&&sample.visual.effect()==MagicNetwork.Effect.DIVERGENT_HANDS;
+    }
+    public static Style handStyle(int owner){
+        if(handPreview(owner)){var sample=preview;if(sample!=null)return sample.style;}
+        return Minecraft.getInstance().getSingleplayerServer()!=null?saved(Phase.FIST_COATING):Style.DEFAULT;
+    }
+    public static float handAge(int owner,float fallback){var sample=preview;return handPreview(owner)&&sample!=null?sample.age:fallback;}
     public static void clear(){preview=null;}
 }
