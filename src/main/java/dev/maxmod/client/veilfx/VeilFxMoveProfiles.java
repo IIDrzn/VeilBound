@@ -23,10 +23,10 @@ public final class VeilFxMoveProfiles {
         INSTINCT(Spell.ULTRA_INSTINCT,"Aura",MagicNetwork.Effect.INSTINCT_AURA,1,40,true),
         ROSE(Spell.SUPER_SAIYAN_ROSE,"World aura",MagicNetwork.Effect.ROSE_AURA,1,40,true),
         FIST_COATING(Spell.DIVERGENT_FIST,"Hand coating",MagicNetwork.Effect.DIVERGENT_HANDS,1,60,false),
-        FIST_INITIAL(Spell.DIVERGENT_FIST,"Initial contact",MagicNetwork.Effect.DIVERGENT_HIT,.7f,5,false),
-        FIST_PENDING(Spell.DIVERGENT_FIST,"Pending energy",MagicNetwork.Effect.DIVERGENT_HIT,25,15,false),
-        FIST_DELAYED(Spell.DIVERGENT_FIST,"Second impact",MagicNetwork.Effect.DIVERGENT_HIT,1.4f,15,false),
-        FIST_CRIMSON(Spell.DIVERGENT_FIST,"Crimson impact",MagicNetwork.Effect.DIVERGENT_HIT,-1.4f,16,false);
+        FIST_INITIAL(Spell.DIVERGENT_FIST,"Initial contact",MagicNetwork.Effect.DIVERGENT_HIT,.60f,5,false),
+        FIST_PENDING(Spell.DIVERGENT_FIST,"Pending energy",MagicNetwork.Effect.DIVERGENT_HIT,24,14,false),
+        FIST_DELAYED(Spell.DIVERGENT_FIST,"Second impact",MagicNetwork.Effect.DIVERGENT_HIT,1.35f,15,false),
+        FIST_CRIMSON(Spell.DIVERGENT_FIST,"Crimson impact",MagicNetwork.Effect.DIVERGENT_HIT,-1.35f,16,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -134,7 +134,6 @@ public final class VeilFxMoveProfiles {
     public static void sample(Phase phase,Style draft,float age){
         if(!VeilFxClient.studioAllowed()||phase==null){clear();return;}
         var p=Minecraft.getInstance().player;
-        Vec3 aim=p.getLookAngle();
         Vec3 facing=Vec3.directionFromRotation(0,p.getYRot());
         Vec3 feet=p.position();
         Vec3 start=phase.aura?feet:feet.add(0,p.getBbHeight()*.67,0).add(facing.scale(.72));
