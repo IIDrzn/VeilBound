@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("96");
+        var registrar = event.registrar("97");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -725,20 +725,27 @@ public final class MagicNetwork {
 
     public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM }
 
-    public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb, float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing, boolean water)
+    public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb, float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing, boolean water, int anatomy, int mentalDrain, int age)
             implements CustomPacketPayload {
         public Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
                         float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing) {
             this(entityId, ticksLeft, guarding, motion, limb, reach, evolved, alternate, striding, climbing, false);
         }
+        public Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
+                        float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing, boolean water) {
+            this(entityId, ticksLeft, guarding, motion, limb, reach, evolved, alternate, striding, climbing, water,
+                    water ? 0 : evolved ? (alternate ? 5 : 4) : 2, 0, 0);
+        }
         static final Type<Tendrils> TYPE = MagicNetwork.type("tendrils");
         static final StreamCodec<FriendlyByteBuf, Tendrils> CODEC = StreamCodec.of(
                 (buffer, state) -> buffer.writeVarInt(state.entityId).writeVarInt(state.ticksLeft)
                         .writeBoolean(state.guarding).writeEnum(state.motion).writeByte(state.limb).writeFloat(state.reach)
-                        .writeBoolean(state.evolved).writeBoolean(state.alternate).writeBoolean(state.striding).writeBoolean(state.climbing).writeBoolean(state.water),
+                        .writeBoolean(state.evolved).writeBoolean(state.alternate).writeBoolean(state.striding).writeBoolean(state.climbing).writeBoolean(state.water)
+                        .writeByte(state.anatomy).writeByte(state.mentalDrain).writeVarInt(state.age),
                 buffer -> new Tendrils(buffer.readVarInt(), buffer.readVarInt(),
                         buffer.readBoolean(), buffer.readEnum(TendrilMotion.class), buffer.readByte(), buffer.readFloat(),
-                        buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()));
+                        buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
+                        buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readVarInt()));
 
         @Override public Type<Tendrils> type() { return TYPE; }
     }

@@ -51,6 +51,10 @@ final class BloodMagic {
         long readyAt;
         final Spell spell;
         final boolean alternate;
+        final int anatomy;
+        long formedAt;
+        long drainUpdated;
+        int mentalDrain;
         final PrimordialTide.Profile waterProfile;
         boolean water() { return spell == Spell.WATER_TENTACLES; }
 
@@ -68,7 +72,20 @@ final class BloodMagic {
             this.spell = spell;
             this.waterProfile = spell == Spell.WATER_TENTACLES ? PrimordialTide.profile(player) : PrimordialTide.Profile.ORDINARY;
             until = level.getGameTime() + Spellbook.duration(player, spell, Spell.TENDRIL_DURATION);
-            readyAt = level.getGameTime() + (spell == Spell.CENTIPEDE ? Spell.CENTIPEDE_ENTRY_TICKS : 0);
+            formedAt = level.getGameTime();
+            readyAt = formedAt + (spell == Spell.CENTIPEDE ? Spell.CENTIPEDE_ENTRY_TICKS : 0);
+            int mastery = spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell));
+            anatomy = spell == Spell.CENTIPEDE ? (alternate ? 5 : mastery >= 2 ? 4 : 3)
+                    : spell == Spell.BLOOD_TENDRILS ? (alternate || mastery >= 2 ? 2 : 1) : 0;
+            if (!water()) {
+                mentalDrain = recoveredDrain(player);
+                drainUpdated = formedAt;
+            }
+        }
+
+        int limbCount() {
+            return switch (anatomy) { case 1 -> 2; case 3 -> 1; case 4 -> 2; case 5 -> 6; default -> 4; };
+
         }
     }
 
@@ -99,10 +116,29 @@ final class BloodMagic {
 
     static void begin(ServerPlayer player, Spell spell) { begin(player, spell, false); }
 
+    // Existing ability IDs and mastery credits remain the source of truth.
+    // Store drain across casts; changing forms cannot reset it.
+    private static final String DRAIN = "kagune_mental_drain";
+    private static final String DRAIN_TIME = "kagune_mental_drain_time";
+    private static long drainClock(ServerPlayer player) {
+        return player.level().getServer().overworld().getGameTime();
+    }
+    private static int recoveredDrain(ServerPlayer player) {
+        var data = ExtrasData.get(player);
+        long elapsed = Math.max(0, drainClock(player) - data.getLongOr(DRAIN_TIME, drainClock(player)));
+        return Math.clamp(data.getIntOr(DRAIN, 0) - (int)Math.min(100, elapsed / 20 * 3), 0, 100);
+    }
+    private static void saveDrain(ServerPlayer player, Form form) {
+        if (form.water()) return;
+        var data = ExtrasData.get(player);
+        data.putInt(DRAIN, form.mentalDrain);
+        data.putLong(DRAIN_TIME, drainClock(player));
+    }
+
     static void begin(ServerPlayer player, Spell spell, boolean alternate) {
         end(player);
         boolean combined = spell == Spell.CENTIPEDE && alternate
-                && spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell)) == 5;
+                && spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell)) >= 4;
         Form form = new Form(player, spell, combined || alternate && spell == Spell.BLOOD_TENDRILS);
         FORMS.put(player, form);
         if (spell == Spell.CENTIPEDE) AccessoryEffects.transformed(player, spell);
@@ -120,6 +156,7 @@ final class BloodMagic {
     static void end(ServerPlayer player) {
         Form ended = FORMS.remove(player);
         if (ended != null) {
+            saveDrain(player, ended);
             MagicCasting.formEnded(player, ended.spell);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
                     new MagicNetwork.Tendrils(player.getId(), 0, false, MagicNetwork.TendrilMotion.NONE, -1, 0,
@@ -149,6 +186,8 @@ final class BloodMagic {
         long delta = now - oldNow;
         form.until += delta;
         form.readyAt += delta;
+        form.formedAt += delta;
+        form.drainUpdated += delta;
         if (form.nextStrike != 0) form.nextStrike += delta;
         if (form.jumpedAt != 0) form.jumpedAt += delta;
         form.level = player.level();
@@ -180,6 +219,15 @@ final class BloodMagic {
         if (form.spell == Spell.CENTIPEDE && now == form.readyAt) {
             sound(player, SoundEvents.RAVAGER_ROAR, .84f, .52f);
             dust(form.level, player.position().add(0, 1, 0), BRIGHT_RED, 1.7f, 52, .86);
+        }
+        if (!form.water() && now - form.drainUpdated >= 20) {
+            form.drainUpdated = now;
+            int mastery = form.spell.disciplineMasteryRank(Spellbook.masteryCredits(player, form.spell));
+            int rate = switch (form.anatomy) { case 1 -> 1; case 2 -> 2; case 3 -> 5; case 4 -> 4; case 5 -> 6; default -> 0; };
+            form.mentalDrain = Math.min(100, form.mentalDrain + Math.max(1, rate - (mastery - 1)));
+            saveDrain(player, form);
+            if (form.mentalDrain >= 100) { end(player); return; }
+            publish(player, form, MagicNetwork.TendrilMotion.NONE);
         }
         if (form.airUsed && player.onGround() && now - form.jumpedAt >= 6) form.airUsed = false;
         if (form.guarding && (now >= form.guardUntil || player.isSleeping())) guard(player, false);
@@ -306,10 +354,11 @@ final class BloodMagic {
     }
 
     private static void strikeMotion(ServerPlayer player, Form form, Vec3 start, Vec3 end) {
-        int limb = form.level.getRandom().nextInt(4);
+        int limb = form.level.getRandom().nextInt(form.limbCount());
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new MagicNetwork.Tendrils(player.getId(),
                 (int) (form.until - form.level.getGameTime()), form.guarding, MagicNetwork.TendrilMotion.STRIKE,
-                limb, (float) start.distanceTo(end), false, form.alternate, form.striding, form.climbing, form.water()));
+                limb, (float) start.distanceTo(end), false, form.alternate, form.striding, form.climbing, form.water(),
+                form.anatomy, form.mentalDrain, (int)(form.level.getGameTime() - form.formedAt)));
         if(form.water())MagicNetwork.effect(player,MagicNetwork.Effect.LASH,start,end,1);
         else {
             Vec3 forward=Vec3.directionFromRotation(0,player.getYRot());
@@ -363,8 +412,9 @@ final class BloodMagic {
         var motion = slam ? MagicNetwork.TendrilMotion.SLAM : MagicNetwork.TendrilMotion.SWIPE;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new MagicNetwork.Tendrils(player.getId(),
                 (int) (form.until - form.level.getGameTime()), form.guarding, motion,
-                form.alternate ? form.level.getRandom().nextInt(6) : slam ? 0 : form.level.getRandom().nextInt(2),
-                (float) reach, true, form.alternate, form.striding, form.climbing));
+                slam ? 0 : form.level.getRandom().nextInt(form.limbCount()),
+                (float) reach, true, form.alternate, form.striding, form.climbing, false,
+                form.anatomy, form.mentalDrain, (int)(form.level.getGameTime() - form.formedAt)));
         if (slam) MagicNetwork.effect(player, MagicNetwork.Effect.CENTIPEDE_SLAM, origin, tip);
         sound(player, slam ? SoundEvents.RAVAGER_ATTACK : SoundEvents.PLAYER_ATTACK_SWEEP, .85f, slam ? .68f : .80f);
     }
@@ -437,7 +487,8 @@ final class BloodMagic {
 
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            FORMS.remove(player);
+            Form form = FORMS.remove(player);
+            if (form != null) saveDrain(player, form);
             LANDINGS.remove(player);
         }
     }
@@ -453,7 +504,8 @@ final class BloodMagic {
 
     private static MagicNetwork.Tendrils payload(ServerPlayer player, Form form, MagicNetwork.TendrilMotion motion) {
         return new MagicNetwork.Tendrils(player.getId(), (int) (form.until - form.level.getGameTime()),
-                form.guarding, motion, -1, 0, form.spell == Spell.CENTIPEDE, form.alternate, form.striding, form.climbing, form.water());
+                form.guarding, motion, -1, 0, form.spell == Spell.CENTIPEDE, form.alternate, form.striding, form.climbing, form.water(),
+                form.anatomy, form.mentalDrain, (int)(form.level.getGameTime() - form.formedAt));
     }
 
     static void gatherBeam(ServerPlayer caster) {

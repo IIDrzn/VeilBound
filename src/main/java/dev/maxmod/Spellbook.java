@@ -690,7 +690,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     static boolean canBind(ServerPlayer player, Spell spell, boolean alternate) {
         if(alternate&&spell==Spell.FLOWING_RED_SCALES&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         if(alternate&&spell==Spell.REVERSAL_RED&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
-        if (spell == Spell.CENTIPEDE && alternate && spell.disciplineMasteryRank(masteryCredits(player, spell)) < 5)
+        if (spell == Spell.CENTIPEDE && alternate && spell.disciplineMasteryRank(masteryCredits(player, spell)) < 4)
             return false;
         return spell != null && !spell.passive() && knows(player, spell)
                 && (!spell.creativeOnly() || player.isCreative())

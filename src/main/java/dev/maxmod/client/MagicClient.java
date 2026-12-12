@@ -188,7 +188,11 @@ public final class MagicClient {
     }
 
     record TendrilPose(long until, boolean guarding, long guardChanged, MagicNetwork.TendrilMotion motion,
-                      long motionAt, int limb, float reach, boolean evolved, long formedAt, boolean alternate, boolean striding, boolean climbing, boolean water) {
+                      long motionAt, int limb, float reach, boolean evolved, long formedAt, boolean alternate, boolean striding, boolean climbing, boolean water,
+                      int anatomy, int mentalDrain, float previousDrain, long drainAt) {
+        int centipedeCount() { return anatomy == 3 ? 1 : evolved ? 2 : 0; }
+        int limbCount() { return switch (anatomy) { case 1 -> 2; case 3 -> 1; case 4 -> 2; case 5 -> 6; default -> 4; }; }
+        float drain(long now, float partial) { return Mth.lerp(Mth.clamp((now - drainAt + partial) / 20f, 0, 1), previousDrain, mentalDrain) / 100f; }
         float guardBlend(long now, float partialTick) {
             float f = Mth.clamp((now - guardChanged + partialTick) / 4, 0, 1);
             return guarding ? f : 1 - f;
@@ -1635,7 +1639,8 @@ public final class MagicClient {
             TendrilPose old = TENDRILS.remove(form.entityId());
             if (old != null && !old.water()) RETRACTING_TENDRILS.put(form.entityId(),
                     new TendrilPose(now + 12, false, now - 4, MagicNetwork.TendrilMotion.NONE, now,
-                            -1, 0, old.evolved(), old.formedAt(), old.alternate(), false, false, false));
+                            -1, 0, old.evolved(), old.formedAt(), old.alternate(), false, false, false,
+                            old.anatomy(), old.mentalDrain(), old.mentalDrain(), now));
             if (game.player != null && game.player.getId() == form.entityId()) {
                 Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
                 READY_AT[spell.ordinal()] = now + cooldown(spell);
@@ -1648,12 +1653,14 @@ public final class MagicClient {
         boolean sameMotion = form.motion() == MagicNetwork.TendrilMotion.NONE && old != null && old.evolved == form.evolved();
         boolean local = game.player != null && game.player.getId() == form.entityId();
         Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
-        long start = old == null ? now - Math.max(0, (local ? duration(spell, Spell.TENDRIL_DURATION) : Spell.TENDRIL_DURATION)
-                - form.ticksLeft()) : old.formedAt();
+        long start = form.water() ? (old == null ? now - Math.max(0, (local ? duration(spell, Spell.TENDRIL_DURATION) : Spell.TENDRIL_DURATION) - form.ticksLeft()) : old.formedAt()) : now - Math.max(0, form.age());
+        boolean sameDrain = old != null && old.mentalDrain() == form.mentalDrain();
         TENDRILS.put(form.entityId(), new TendrilPose(now + form.ticksLeft(), form.guarding(), guardChanged,
                 sameMotion ? old.motion() : form.motion(), sameMotion ? old.motionAt() : now,
                 sameMotion ? old.limb() : form.limb(), sameMotion ? old.reach() : form.reach(), form.evolved(),
-                start, form.alternate(), form.striding(), form.climbing(), form.water()));
+                start, form.alternate(), form.striding(), form.climbing(), form.water(), form.anatomy(), form.mentalDrain(),
+                sameDrain ? old.previousDrain() : old == null ? form.mentalDrain() : old.drain(now, 0) * 100,
+                sameDrain ? old.drainAt() : now));
     }
 
     public static void receive(MagicNetwork.DomainFrame frame) {
@@ -1791,8 +1798,10 @@ public final class MagicClient {
 
     static float centipedeVision(int entity, long now, float partial) {
         TendrilPose form = tendrils(entity);
-        if (form == null || !form.evolved || Spell.CENTIPEDE.disciplineMasteryRank(masteryUses(Spell.CENTIPEDE)) >= 5) return 0;
-        return Mth.clamp((now - form.formedAt + partial - 4) / 15, 0, 1) * dev.maxmod.BloodVitality.overlayIntensity();
+        if (form == null || form.water()) return 0;
+        float severity = form.drain(now, partial);
+        return Mth.clamp((severity - .12f) / .88f, 0, 1) * (form.evolved() ? 1f : .65f)
+                * dev.maxmod.BloodVitality.overlayIntensity();
     }
 
     private static boolean saiyanActive(int entity, long now) {

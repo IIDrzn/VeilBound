@@ -72,7 +72,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             submitGrab(stack,collector,light,player,grab,cast,form!=null&&!form.water());return;
         }
         if(form==null&&!vault)return;
-        if (active != null && form.evolved()) {
+        if (active != null && form.evolved() && game.level.getGameTime() - form.formedAt() >= 8) {
             stack.pushPose();
             getParentModel().head.translateAndRotate(stack);
             collector.submitCustomGeometry(stack, MASK, (pose, out) -> {
@@ -90,7 +90,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         float guard = form.guardBlend(tick, partialTick);
         float motionAge = tick - form.motionAt() + partialTick;
         float bloom = active == null ? Mth.clamp((form.until() - tick - partialTick) / 12, 0, 1)
-                : form.evolved() ? Mth.clamp((tick - form.formedAt() + partialTick - 6) / 23, .08f, 1) : 1;
+                : form.water() ? 1 : Mth.clamp((tick - form.formedAt() + partialTick - (form.evolved() ? 6 : 0)) / (form.evolved() ? 23 : 14), 0, 1);
+        float drain = form.water() ? 0 : form.drain(tick, partialTick);
+        if (bloom <= .001f) return;
         float lash = switch (form.motion()) {
             case STRIKE -> pulse(motionAge, 12);
             case SWIPE, SLAM -> pulse(motionAge, 17);
@@ -102,14 +104,15 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         double horizontal = entity == null ? 0 : Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
         boolean moving = horizontal > .018 || form.climbing() && entity != null && Math.abs(entity.getY() - entity.yo) > .02;
         boolean floorAligned = form.alternate();
-        int count = form.evolved() ? (form.alternate() ? 6 : 2) : 4;
+        int count = form.limbCount();
+        int centipedes = form.centipedeCount();
         Vec3[][] limbs = new Vec3[count][];
         for (int i = 0; i < count; i++) {
-            boolean armor = form.evolved() && i < 2;
-            boolean upper = i < (form.evolved() ? 4 : 2);
+            boolean armor = i < centipedes;
+            boolean upper = i < centipedes + 2;
             int side = i % 2 == 0 ? -1 : 1;
-            float growth = active != null && form.evolved() && form.alternate() && !armor
-                    ? Mth.clamp((tick - form.formedAt() + partialTick - 13 - (i - 2) * 2) / 18, .03f, 1)
+            float growth = active != null && !form.water()
+                    ? Mth.clamp((tick - form.formedAt() + partialTick - (form.evolved() ? 6 : 0) - i * (1.5f + drain)) / (form.evolved() ? 19 : 12), .001f, 1)
                     : bloom;
             Vec3[] points = armor ? armoredIdle(side, now + i * 5) : form.alternate()
                     ? longLimbs(side, upper, now, form.striding(), form.climbing(), moving, player.walkAnimationPos) : idle(side, upper, now + i * 5);
@@ -136,6 +139,13 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     float recoil = pulse(motionAge - (i % 3) * 1.5f, 17) * lash * j / 5;
                     points[j] = points[j].add(side * .21 * recoil, -.27 * recoil, .28 * recoil);
                 }
+                if (j > 0 && drain > 0) {
+                    double weight = j / (double)(points.length - 1);
+                    double irregular = Math.sin(now * .24 + i * 2.1 + j * 1.8);
+                    points[j] = points[0].lerp(points[j], 1 + drain * weight * (armor ? .28 : .17))
+                            .add(side * drain * weight * .17 * irregular,
+                                 drain * weight * .12 * Math.cos(now * .21 + j * 2.2 + i), 0);
+                }
                 if (growth < 1) points[j] = points[0].lerp(points[j], growth * growth);
             }
             if (floorAligned && feet != null)
@@ -146,11 +156,11 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         getParentModel().body.translateAndRotate(stack);
         if (form.evolved()) {
             collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> {
-                for (int i = 0; i < 2; i++) tube(pose, vertices, limbs[i], 2.55 * bloom, true, light, floorAligned);
+                for (int i = 0; i < centipedes; i++) tube(pose, vertices, limbs[i], 2.55 * bloom * (1 + .22 * drain), true, light, floorAligned);
             });
             SpellGeometry.submit(collector, stack, SEAMS, (pose, vertices) -> {
                 var out = new SpellSurfaces.Writer(pose, vertices, 0);
-                for (int limb = 0; limb < 2; limb++) {
+                for (int limb = 0; limb < centipedes; limb++) {
                     Vec3[] points = limbs[limb];
                     for (int segment = 1; segment < points.length; segment++) {
                         Vec3 from = points[segment - 1], to = points[segment];
@@ -158,7 +168,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                         Vec3 offset = normal.scale(.15 * (1 - segment / 6d) * bloom);
                         Vec3 a = from.add(offset), b = to.add(offset);
                         Vec3 edge = normal.cross(to.subtract(from)).normalize().scale(.018 * bloom);
-                        int alpha = (int) ((120 + 90 * Math.sin(now * .52 - segment * 1.8 + limb)) * bloom);
+                        int alpha = (int) (Math.min(255, 105 + 75 * drain + 55 * Math.sin(now * .28 - segment * 1.8 + limb)) * bloom);
                         int tint = alpha << 24 | 0xf03254;
                         out.vertex(a.subtract(edge), tint);
                         out.vertex(a.add(edge), tint);
@@ -168,11 +178,11 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 }
             });
         }
-        if (limbs.length > (form.evolved() ? 2 : 0)) {
+        if (limbs.length > centipedes) {
             SpellGeometry.submit(collector, stack, form.water() ? WATER : bloodMaterial(), (pose, vertices) -> {
-                for (int i = form.evolved() ? 2 : 0; i < limbs.length; i++)
+                for (int i = centipedes; i < limbs.length; i++)
                     tube(pose, vertices, limbs[i], (form.alternate() && !form.evolved() ? 1.32 : 1)
-                            * (active == null ? bloom : 1), false, light, floorAligned);
+                            * bloom * (1 + .16 * drain), false, light, floorAligned);
             });
         }
         stack.popPose();
@@ -187,9 +197,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         float amount = form.guardBlend(player.level().getGameTime(), event.getPartialTick());
         if (amount <= 0.02) return;
         if (form.evolved()) {
-            submitGuard(event, ARMOR, 2, true, form.alternate(), amount);
+            submitGuard(event, ARMOR, form.centipedeCount(), true, form.alternate(), amount);
             if (form.alternate()) submitGuard(event, bloodMaterial(), 4, false, true, amount);
-        } else submitGuard(event, form.water() ? WATER : bloodMaterial(), 4, false, form.alternate(), amount);
+        } else submitGuard(event, form.water() ? WATER : bloodMaterial(), form.limbCount(), false, form.alternate(), amount);
     }
 
     private static void submitGuard(RenderHandEvent event, RenderType material, int count, boolean segmented,
