@@ -116,6 +116,22 @@ public final class VeilFxGraphEdits {
         int depth=0;String parent=n.parent();while(parent!=null){String id=parent;Node p=g.nodes().stream().filter(a->a.id().equals(id)).findFirst().orElseThrow();depth++;parent=p.parent();}
         return depth;
     }
+    /** Transient preview only: keep the chosen subtree, its ancestors and existing child visibility.
+     * The source graph and its authored visibility remain immutable. */
+    public static VeilFxGraph isolate(VeilFxGraph g,String selected){
+        var byId=new java.util.HashMap<String,Node>();for(Node n:g.nodes())byId.put(n.id(),n);
+        if(!byId.containsKey(selected)||selected.equals("root"))throw new IllegalArgumentException("Choose a visual layer or group");
+        var ancestors=new java.util.HashSet<String>();String parent=selected;
+        while(parent!=null){ancestors.add(parent);parent=byId.get(parent).parent();}
+        var nodes=new ArrayList<Node>();
+        for(Node n:g.nodes()){
+            if(ancestors.contains(n.id())){nodes.add(n.withEnabled(true));continue;}
+            boolean descendant=false;String at=n.parent();
+            while(at!=null){if(at.equals(selected)){descendant=true;break;}at=byId.get(at).parent();}
+            nodes.add(descendant?n:n.withEnabled(false));
+        }
+        return graph(g,nodes);
+    }
     /** Duplicate one selected layer, not its descendants. New ID is deterministic and unique. */
     public static VeilFxGraph duplicate(VeilFxGraph g,int index){
         Node n=g.nodes().get(index);
