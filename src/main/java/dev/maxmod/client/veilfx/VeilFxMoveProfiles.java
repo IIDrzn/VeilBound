@@ -191,8 +191,12 @@ public final class VeilFxMoveProfiles {
     }
     /** Authored layer time follows explicit normalized progress when supplied; original renderer time is unchanged. */
     public static double authoredAge(MagicNetwork.Visual visual,Phase phase,double originalAge){
-        if(visual.origin()!=MagicNetwork.VisualOrigin.NONE&&visual.studioProgress()>=0&&phase(visual)==phase)
-            return Math.min(Math.nextDown((double)phase.duration),visual.studioProgress()*(double)phase.duration);
+        return authoredAge(visual.effect(),visual.scale(),visual.origin(),visual.studioProgress(),phase,originalAge);
+    }
+    static double authoredAge(MagicNetwork.Effect effect,float scale,MagicNetwork.VisualOrigin origin,float progress,Phase phase,double originalAge){
+        float normalized=MagicNetwork.VisualOrigin.sanitizeProgress(progress);
+        if(phase!=null&&origin!=MagicNetwork.VisualOrigin.NONE&&normalized>=0&&taggedPhase(effect,scale,origin)==phase)
+            return Math.min(Math.nextDown((double)phase.duration),normalized*(double)phase.duration);
         return originalAge;
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
