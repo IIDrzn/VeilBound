@@ -58,6 +58,29 @@ final class VeilFxImportedTextures {
             REGISTERED.add(id);
         }catch(RuntimeException ex){if(texture!=null)texture.close();else image.close();throw new IOException("Texture registration failed",ex);}
     }
+    /** Validate before importing a move bundle; no arbitrary path extraction. */
+    static void verifyBundleAsset(Asset asset,byte[] data)throws IOException{
+        if(data.length>MAX_BYTES)throw new IOException("Texture too large");
+        int[] d=dimensions(data);
+        if(d[0]!=asset.columns()*asset.frameWidth()||d[1]!=asset.rows()*asset.frameHeight())throw new IOException("Atlas dimensions do not match frames");
+        String id=asset.texture();
+        if(id.startsWith(PREFIX)){
+            if(!filename(id).equals(hash(data)+".png"))throw new IOException("Imported texture content hash mismatch");
+            try(NativeImage image=NativeImage.read(new ByteArrayInputStream(data))){if(image.getWidth()!=d[0]||image.getHeight()!=d[1])throw new IOException("PNG decode mismatch");}
+        }else if(!Arrays.equals(bytes(id),data))throw new IOException("Bundled texture differs from installed resource: "+id);
+    }
+    static void installBundleAsset(Asset asset,byte[] data)throws IOException{
+        String id=asset.texture();if(!id.startsWith(PREFIX))return;
+        verifyBundleAsset(asset,data);Files.createDirectories(library());
+        Path dest=library().resolve(filename(id));
+        if(Files.exists(dest,LinkOption.NOFOLLOW_LINKS)){
+            if(!Arrays.equals(bytes(id),data))throw new IOException("Existing texture content differs");
+        }else Files.write(dest,data,StandardOpenOption.CREATE_NEW);
+        register(id,data);
+    }
+    private static String hash(byte[] data)throws IOException{
+        try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}catch(java.security.NoSuchAlgorithmException ex){throw new IOException(ex);}
+    }
     static Asset importPng(String name,int columns,int rows,Shape shape,int rgb)throws IOException{
         if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
         if(!name.matches("[A-Za-z0-9_. -]{1,100}\\.png")||name.contains(".."))throw new IOException("Use a PNG filename in the imports folder");

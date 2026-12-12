@@ -36,12 +36,15 @@ public final class VeilFxPhaseProjects {
                 Attachment.WORLD,Orientation.FIXED,null,one,one,one,one,one,1,0,0))),VeilFxPoseClip.EMPTY,true);
     }
     static void validate(Phase p,Project project){
+        validateStructure(p,project);
+        for(var n:project.graph.nodes())if(n.asset()!=null)VeilFxImportedTextures.validate(n.asset());
+    }
+    static void validateStructure(Phase p,Project project){
         if(!project.graph.id().equals(id(p))||project.graph.durationTicks()!=p.duration||project.graph.looping()!=p.aura)
             throw new IllegalArgumentException("Project phase or duration mismatch");
         for(var n:project.graph.nodes()){
             if(n.renderer()==Renderer.TRAIL||n.emitter()!=null&&n.emitter().simulation()!=Simulation.LOCAL||!supportsAttachment(p,n))
                 throw new IllegalArgumentException("Unsupported phase attachment or renderer");
-            if(n.asset()!=null)VeilFxImportedTextures.validate(n.asset());
         }
     }
     static boolean supportsAttachment(Phase phase,Node node){

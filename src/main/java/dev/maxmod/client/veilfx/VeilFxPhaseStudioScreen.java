@@ -34,7 +34,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private record Document(Project project,VeilFxMoveProfiles.Style style){}
     private Browser browser=Browser.PHASES;
     private int movePage,phasePage,nativePage;
-    private String query="";
+    private String query="",zipName="";
     private boolean loop=true,automaticCapture,closeArmed;
     private List<Spell> moves=List.of();
     private final List<Button> moveRows=new ArrayList<>();
@@ -207,10 +207,30 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void step(int delta){cancelCapture();playing=false;age=Math.clamp(age+delta,0,phase.duration-.01f);drawSample();if(timeline!=null)timeline.sync();}
     private void moveBrowser(){
         moveRows.clear();field(query,"Search moves",10,48,left-8,80,v->{query=v;movePage=0;refreshMoves();});
-        int count=Math.max(1,(height-99)/18);
+        int count=Math.max(1,(height-161)/18);
         for(int i=0;i<count;i++){final int row=i;moveRows.add(addRenderableWidget(Button.builder(Component.empty(),ignored->{int index=movePage*count+row;if(index<moves.size()){var phases=VeilFxMoveProfiles.phases(moves.get(index));if(phases.isEmpty()){status="This move is not connected yet";return;}phasePage=0;switchPhase(phases.getFirst());browser=Browser.PHASES;rebuildWidgets();}}).bounds(10,70+i*18,left-8,17).build()));}
-        btn("Prev",10,height-24,(left-10)/2,17,()->{movePage=Math.max(0,movePage-1);refreshMoves();});
-        btn("Next",12+(left-10)/2,height-24,(left-10)/2,17,()->{movePage++;refreshMoves();});refreshMoves();
+        btn("Prev",10,height-86,(left-10)/2,17,()->{movePage=Math.max(0,movePage-1);refreshMoves();});
+        btn("Next",12+(left-10)/2,height-86,(left-10)/2,17,()->{movePage++;refreshMoves();});
+        field(zipName,"Move ZIP in imports",10,height-65,left-8,104,v->zipName=v);
+        btn("Browse ZIPs",10,height-44,left-8,17,()->{zipName=nextFile(zipName,"zip");rebuildWidgets();});
+        btn("Import as draft",10,height-24,left-8,17,this::importMove);refreshMoves();
+    }
+    private String nextFile(String current,String extension){
+        try{var names=VeilFxMoveBundle.inbox(extension);if(names.isEmpty()){status="Put a "+extension.toUpperCase(Locale.ROOT)+" in veilfx-studio/imports";return current;}return names.get((names.indexOf(current)+1)%names.size());}
+        catch(Exception ex){status=ex.getMessage();return current;}
+    }
+    private void importMove(){
+        cancelCapture();
+        try{
+            var imported=VeilFxMoveBundle.read(zipName);
+            for(var e:imported.projects().entrySet()){
+                var p=e.getKey();var h=documents.computeIfAbsent(p,t->new VeilFxEditHistory<>(new Document(load(t),VeilFxMoveProfiles.saved(t))));
+                h.record(new Document(e.getValue(),imported.styles().get(p)));
+            }
+            var first=VeilFxMoveProfiles.phases(imported.spell()).getFirst();
+            if(first==phase)restore(history().current());else switchPhase(first);
+            browser=Browser.PHASES;closeArmed=false;status="Imported move drafts; Save All to apply";rebuildWidgets();
+        }catch(Exception ex){status="Import failed: "+ex.getMessage();}
     }
     private void refreshMoves(){
         String q=query.toLowerCase(Locale.ROOT).strip();
@@ -297,7 +317,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void spatial(int i,double v){modify(n->{var s=n.spatial();return copy(n,n.material(),n.asset(),new Spatial(i==0?v:s.x(),i==1?v:s.y(),i==2?v:s.z(),i==3?v:s.yaw(),i==4?v:s.pitch(),i==5?v:s.roll()),n.orientation(),n.width(),n.height(),n.depth(),n.opacity(),n.frameCount(),n.framesPerTick(),n.emitter(),n.window());});}
     private void texture(int y){
         Node n=node();if(n.asset()==null)return;
-        field(png,"PNG filename in imports",rx+4,y,right-8,104,v->png=v);
+        field(png,"PNG filename",rx+4,y,right-48,104,v->png=v);
+        btn("Browse",rx+right-42,y,38,18,()->{png=nextFile(png,"png");rebuildWidgets();});
         field(cols,"Columns",rx+4,y+21,(right-10)/2,2,v->cols=v);field(rows,"Rows",rx+6+(right-10)/2,y+21,(right-10)/2,2,v->rows=v);
         btn("Import PNG / atlas",rx+4,y+42,right-8,18,()->{
             try{var old=node();var asset=VeilFxImportedTextures.importPng(png,Integer.parseInt(cols),Integer.parseInt(rows),old.asset().shape(),old.asset().rgb());
