@@ -188,6 +188,10 @@ def main():
             for cls in ("CelestialSignatureVisual", "CelestialSignatureMaterials"):
                 assert f"dev/maxmod/client/{cls}.class" in names
             assert "assets/maxmod/shaders/core/celestial_signature.fsh" in names
+            for cls in ("WeatherCycle", "SupernaturalWeather"):
+                assert f"dev/maxmod/{cls}.class" in names
+            assert "dev/maxmod/client/RegionalWeatherVisual.class" in names
+            assert "assets/maxmod/shaders/core/regional_weather.fsh" in names
             for ext in ("vsh", "fsh"):
                 assert f"assets/maxmod/shaders/core/orbital_material.{ext}" in names
         print(f"Packaged celestial content verified: {jar_path} ({jar_path.stat().st_size} bytes)")

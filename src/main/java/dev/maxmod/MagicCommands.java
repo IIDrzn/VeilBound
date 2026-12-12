@@ -172,19 +172,20 @@ final class MagicCommands {
         var weather=Commands.literal("weather")
             .executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.report(p)),false);return 1;})
             .then(Commands.literal("forecast").executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.forecast(p)),false);return 1;}));
+        weather.then(Commands.literal("survey").executes(ctx->{var p=ctx.getSource().getPlayerOrException();for(String line:SupernaturalWeather.survey(p))ctx.getSource().sendSuccess(()->Component.literal(line),false);return 1;}));
         var visuals=Commands.literal("visuals");
         for(int mode=0;mode<3;mode++){
             final int value=mode;String name=new String[]{"off","reduced","full"}[mode];
             visuals.then(Commands.literal(name).executes(ctx->{var p=ctx.getSource().getPlayerOrException();SupernaturalWeather.visualMode(p,value);ctx.getSource().sendSuccess(()->Component.literal("Weather visuals: "+name),false);return 1;}));
         }
         weather.then(visuals);
-        var preview=Commands.literal("preview").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
-        for(var kind:WeatherCycle.Kind.values())preview.then(Commands.literal(kind.id()).executes(ctx->{
+        var weatherPreview=Commands.literal("preview").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
+        for(var kind:WeatherCycle.Kind.values())weatherPreview.then(Commands.literal(kind.id()).executes(ctx->{
             var p=ctx.getSource().getPlayerOrException();
             if(!kind.supports(SupernaturalWeather.dimension(p.level()))){ctx.getSource().sendFailure(Component.literal("This event is not available in the current dimension."));return 0;}
             SupernaturalWeather.preview(p,kind);ctx.getSource().sendSuccess(()->Component.literal("Local cosmetic preview: "+kind.label),false);return 1;
         }));
-        weather.then(preview).then(Commands.literal("clearpreview").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions())).executes(ctx->{SupernaturalWeather.clear(ctx.getSource().getPlayerOrException());return 1;}));
+        weather.then(weatherPreview).then(Commands.literal("clearpreview").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions())).executes(ctx->{SupernaturalWeather.clear(ctx.getSource().getPlayerOrException());return 1;}));
         var enableWeather=Commands.literal("enabled").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
         for(boolean enabled:new boolean[]{true,false})enableWeather.then(Commands.literal(Boolean.toString(enabled)).executes(ctx->{SupernaturalWeather.setEnabled(ctx.getSource().getLevel(),enabled);ctx.getSource().sendSuccess(()->Component.literal("Supernatural weather enabled: "+enabled),true);return 1;}));
         root.then(weather.then(enableWeather));

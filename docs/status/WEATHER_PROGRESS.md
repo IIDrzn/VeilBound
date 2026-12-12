@@ -6,3 +6,6 @@ WeatherCycleTest is pure schedule regression coverage, wired into existing CI. B
 
 ## Atmospheric rendering
 Added per-player weather state synchronization, expiry and dimension guards, smooth client transitions and a single depth-tested upper atmospheric shell. Sixteen shader patterns (clouds, rifts, spectral ribbons, glacial sheets, auroras, ash strata and meteor streaks), animated without fullscreen flashes or camera shake. Off/reduced/full settings control opacity and local particles. This overlays existing skies and does not replace vanilla weather. Shader is LDR procedural atmospheric geometry, not HDR bloom or in-game verified. No event-specific destructive mechanics or new reward gates.
+
+## Compile correction and regional survey
+First foundation CI failed because MagicCommands already used a local variable named preview. Renamed only the new weather command variable, preserving existing commands. Added a bounded nine-region natural weather survey with coordinates and phase/formation estimates, and Verdantis eligibility for spiritual storms and divine auroras. Survey uses the deterministic schedule without loading chunks and never reveals collectibles. Package check now includes the weather classes and shader. Latest CI pending.

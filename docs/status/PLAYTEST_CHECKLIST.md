@@ -601,3 +601,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - WEATHER-01: Compare nearby and distant players, negative region coordinates, dimension travel, formation/peak/dissipation and edge fade; verify natural schedule persists after reload, no forced chunks or vanilla rain changes, preview is local and cosmetic, visual settings persist, global enable/disable works, Atlas/envoy forecast status and existing natural magic mob loot remains obtainable. Check no events in private realms.
 
 - WEATHER-02: Preview each weather identity in a permitted dimension; inspect unique patterns, shelter occlusion, slow transitions and edge fade, compare reduced/full/off modes, dimension change, disconnect and stale packet expiry. Confirm ordinary planet skies, vanilla rain and VeilFX editor previews remain intact. GLSL compile and appearance require a client.
+
+- WEATHER-03: Run `/veil weather survey` on Earth, Verdantis and in Space; compare region-center coordinates and estimated formation to local status on arrival. Check border filtering and no chunk loads or collectible locations. Preview events do not appear in natural surveys.

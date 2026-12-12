@@ -69,6 +69,26 @@ final class SupernaturalWeather {
         if(soon==null)return "No supernatural event forecast in this region over the next three schedule windows.";
         return soon.kind().label+" | "+(soon.start()<=now?"active now":"formation in "+((soon.start()-now+1199)/1200)+" min")+" | region X "+region.centerX()+" Z "+region.centerZ();
     }
+    static java.util.List<String> survey(ServerPlayer p){
+        if(!enabled(p.level()))return java.util.List.of("Supernatural weather is disabled.");
+        var l=p.level();long now=time(l);var origin=WeatherCycle.Region.at(p.blockPosition().getX(),p.blockPosition().getZ());
+        var found=new java.util.ArrayList<WeatherCycle.Event>();
+        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+            var r=new WeatherCycle.Region(origin.x()+dx,origin.z()+dz);
+            if(!l.getWorldBorder().isWithinBounds(new net.minecraft.core.BlockPos(r.centerX(),128,r.centerZ())))continue;
+            var e=WeatherCycle.scheduled(l.getSeed(),dimension(l),r,now);
+            if(e!=null&&e.end()>now)found.add(e);
+        }
+        found.sort(java.util.Comparator.comparingLong(e->Math.max(now,e.start())));
+        var result=new java.util.ArrayList<String>();
+        result.add("Regional survey | current and neighboring regions (3 × 3)");
+        for(var e:found){
+            var r=e.region();String when=e.start()<=now?e.phase(now).name().toLowerCase(java.util.Locale.ROOT):"forms in "+((e.start()-now+1199)/1200)+" min";
+            result.add(e.kind().label+" | "+when+" | X "+r.centerX()+" Z "+r.centerZ());
+        }
+        if(found.isEmpty())result.add("No upcoming or active natural events in survey range during this window.");
+        return java.util.List.copyOf(result);
+    }
     @SubscribeEvent static void tick(PlayerTickEvent.Post e){
         if(!(e.getEntity() instanceof ServerPlayer p)||p.tickCount%20!=0)return;
         var l=p.level();var event=p.isAlive()&&!p.isSpectator()?current(l,p.blockPosition().getX(),p.blockPosition().getZ()):null;

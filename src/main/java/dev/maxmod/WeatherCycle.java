@@ -12,7 +12,7 @@ public final class WeatherCycle {
     public enum Phase { CLEAR, FORMATION, PEAK, DISSIPATION }
     public enum Kind {
         BLOOD_MOON("Blood Moon",0x982b43,0xd67883,"overworld"),
-        SPIRITUAL_STORM("Spiritual Storm",0x78b5d9,0xc6efff,"overworld","namek"),
+        SPIRITUAL_STORM("Spiritual Storm",0x78b5d9,0xc6efff,"overworld","namek","verdantis"),
         CURSED_ECLIPSE("Cursed Eclipse",0x694080,0xb49bd4,"overworld"),
         SPATIAL_STORM("Spatial Storm",0x5369a5,0xaaa5ef,"overworld","space"),
         GLACIAL_FRONT("Glacial Front",0x7bbddd,0xebfaff,"overworld","cryonis"),
@@ -21,7 +21,7 @@ public final class WeatherCycle {
         GRAVITY_STORM("Gravity Storm",0x665a89,0xc8aaf4,"space","mechanos","overworld"),
         TEMPORAL_ANOMALY("Temporal Anomaly",0x709e99,0xb6ddd0,"overworld","aetherion"),
         HOLLOW_NIGHT("Hollow Night",0x6c718c,0xe0d9cc,"overworld","hueco_mundo"),
-        DIVINE_AURORA("Divine Aurora",0x9886bc,0xffe8bb,"aetherion","overworld"),
+        DIVINE_AURORA("Divine Aurora",0x9886bc,0xffe8bb,"aetherion","overworld","verdantis"),
         ASHFALL("Ashfall",0x87665b,0xe0aa83,"pyron","overworld"),
         METEOR_SHOWER("Meteor Shower",0x647587,0xf7bb89,"space","overworld"),
         VEIL_COLLAPSE("Veil Collapse",0x634974,0xe0b0e3,"overworld"),

@@ -12,7 +12,7 @@ public final class WeatherCycleTest {
         require(e.phase(e.end()-1)==WeatherCycle.Phase.DISSIPATION&&e.strength(e.end()-1)<.01,"dissipation");
         require(e.phase(e.end())==WeatherCycle.Phase.CLEAR,"end");
         int active=0;
-        for(String dim:new String[]{"overworld","space","cryonis","pyron","aetherion","mechanos","namek","hueco_mundo","kamui"}){
+        for(String dim:new String[]{"overworld","space","cryonis","pyron","aetherion","mechanos","verdantis","namek","hueco_mundo","kamui"}){
             for(int i=0;i<300;i++){
                 long now=i*WeatherCycle.WINDOW;var a=WeatherCycle.scheduled(112L,dim,r,now);
                 require(java.util.Objects.equals(a,WeatherCycle.scheduled(112L,dim,r,now+1)),"stable window");
