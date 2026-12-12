@@ -836,11 +836,13 @@ public final class MagicNetwork {
     }
 
     /** Cosmetic provenance supplied by the actual emitting cast, never inferred from radius or entity ID. Append only. */
-    public enum VisualOrigin { NONE, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, CERO, CERO_DOBLE, SPIRIT_CHARGE, SPIRIT_FLIGHT }
+    public enum VisualOrigin { NONE, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, CERO, CERO_DOBLE, SPIRIT_CHARGE, SPIRIT_FLIGHT;
+        public static float sanitizeProgress(float value){return Float.isFinite(value)&&value>=0&&value<=1?value:-1;}
+    }
     public record Visual(Effect effect, Vec3 start, Vec3 end, int source, float scale, VisualOrigin origin, float studioProgress) implements CustomPacketPayload {
         public Visual{
             java.util.Objects.requireNonNull(origin);
-            if(!Float.isFinite(studioProgress)||studioProgress<0||studioProgress>1)studioProgress=-1;
+            studioProgress=VisualOrigin.sanitizeProgress(studioProgress);
         }
         public Visual(Effect effect, Vec3 start, Vec3 end, int source,float scale){
             this(effect,start,end,source,scale,VisualOrigin.NONE,-1);
