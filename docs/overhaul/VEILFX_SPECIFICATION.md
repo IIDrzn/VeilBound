@@ -18,7 +18,7 @@ Status: IN_PROGRESS. Baseline observed on main: build.gradle 0.75.34, NeoForge 2
 | FX-10 | Ability timeline: activation/charge/release/travel/impact/recovery, explicit event markers synchronized to existing authoritative animation/gameplay; interruptions cancel relevant layers | No change to hit timing or state; no duplicate effect |
 | FX-11 | Rendering backend aligned with NeoForge extraction/submission, immutable frame snapshots, bounded instance/particle budgets, conservative frustum bounds, LOD, atlas/material batching, correct depth and transparent sorting; no unbounded per-frame allocations | Stress profile and compare frame time; no performance claim without measurements |
 | FX-12 | Cinematic compositor with compatible effect layering, priority and interruption; independent reduced flash, reduced motion and shake-off controls | Settings effective; no mandatory flicker |
-| FX-13 | Developer-only Studio: layer tree, timeline scrubbing, curves, pose/camera preview, material/bloom controls, diagnostics, save/reload original assets; safe path and validation | Iterate visuals without recompilation; no survival progression bypass |
+| FX-13 | Developer-only Studio 2.0: unified move/phase workspace, isolated interactive avatar/VFX viewport, complete native-layer and animation authoring, multitrack timeline, undo/redo, template/asset library, portable roundtrip projects and safe validated persistence; see Studio 2.0 concept | Iterate visuals without recompilation; no survival progression bypass |
 | FX-14 | Production migration: original art (16/32/64 px frames), per-discipline shape/material language, Divergent Fist visual floor; existing renderer retained until verified replacement, mutually exclusive routing | No visual regression, duplicate drawing or silent missing effect |
 
 ## Runtime separation
@@ -33,7 +33,7 @@ Use a distinct emissive contribution, preserving original non-emissive contour. 
 1. Integrated foundation: immutable curves, graph schema/validation, lifecycle, attachment contract, render adapters and budgets; original renderers remain unchanged initially.
 2. Native material/bloom and hybrid sprite renderer: first prove SSJ and Divergent Fist without replacing their existing silhouettes, then other auras. Preserve dark material contrast and color rules.
 3. Representative effects: LSSJ charge, Kamehameha, Purple/Blue/Red, Spirit Bomb (reduce particle clutter), Black Flash, Dragon Fist, Garganta, Final Explosion, Ki Burst Step, Divine Scythe/Ki Blade.
-4. Studio and diagnostics; use same graph runtime, no separate preview-only renderer.
+4. Integrated Studio 2.0 authoring overhaul before further broad ability migration; use the same production graph/pose/render runtime in an isolated preview scene, not a separate effect implementation. Prove the complete Divergent Fist workflow first, including native layer migration and animation editing.
 5. Migrate remaining disciplines in groups, preserve accepted visuals, update balance catalog when skills affected and cumulative playtest checklist. Retain fallback until source/build/manual evidence; no duplicate active render path.
 
 ## Acceptance / progress
@@ -41,3 +41,6 @@ Build/source/manual acceptance are separate. Record actual commit and build outp
 
 ## Binding development rules
 [VEILFX_ENGINE_RULES.md](VEILFX_ENGINE_RULES.md) codifies the engine-wide production requirements and workflow pursuant to the user's 2026-12-11 direction. All future work follows these rules; outstanding capabilities remain tracked separately in the progress record.
+
+## Studio 2.0 concept — 2026-12-12
+The user reported that the current Studio remains unusable and directed the proposed replacement to be added to the existing concept. [VEILFX_STUDIO_2_CONCEPT.md](VEILFX_STUDIO_2_CONCEPT.md) is the latest editor direction and supersedes conflicting earlier UI/workflow choices. It extends FX-13, FX-14 and the phase-complete authoring standard, without replacing the shared rendering architecture or authorizing gameplay changes. Concept recorded; source implementation and build/manual acceptance are separate and outstanding.
