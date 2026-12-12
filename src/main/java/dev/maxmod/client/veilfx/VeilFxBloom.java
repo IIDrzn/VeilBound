@@ -41,8 +41,8 @@ public final class VeilFxBloom {
     private static final RenderPipeline HORIZONTAL=filter("horizontal","VEILFX_HORIZONTAL");
     private static final RenderPipeline VERTICAL=filter("vertical","VEILFX_VERTICAL");
     private static final RenderPipeline COMPOSITE=screen("composite",true).build();
-    private static TextureTarget emission,halfA,halfB,quarterA,quarterB;
-    private static boolean disabled,queued,depthReady;
+    private static TextureTarget emission,wideEmission,halfA,halfB,quarterA,quarterB;
+    private static boolean disabled,queued,depthReady,wideQueued;
     private static int width,height;
     private static Object level;
     private static final Vector4f BLACK=new Vector4f(0,0,0,0);
@@ -50,6 +50,10 @@ public final class VeilFxBloom {
         // Do not ever return the main target for an emission-only draw.
         if(emission==null)throw new IllegalStateException("VeilFX emission target not allocated");
         return emission;
+    });
+    static final OutputTarget WIDE_OUTPUT=new OutputTarget("veilfx_emission_wide",()->{
+        if(wideEmission==null)throw new IllegalStateException("VeilFX wide emission target not allocated");
+        return wideEmission;
     });
     private VeilFxBloom(){}
 
@@ -68,6 +72,17 @@ public final class VeilFxBloom {
                 |((int)Math.round(m.bloomRadius()*256)<<16);
     }
     static boolean available(){return requested()&&!disabled;}
+    /** Two bounded diffusion scales, with continuous energy weighting between them. */
+    static boolean prepareWide(){
+        if(!prepare())return false;
+        if(wideQueued)return wideEmission!=null;
+        try{
+            var main=OutputTarget.MAIN_TARGET.getRenderTarget();
+            if(wideEmission==null)wideEmission=new TextureTarget("veilfx_emission_wide",width,height,true,main.useStencil,HDR);
+            RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(wideEmission.getColorTexture(),BLACK,wideEmission.getDepthTexture(),RenderSystem.DEFAULT_DEPTH_CLEAR_VALUE);
+            wideQueued=true;return true;
+        }catch(RuntimeException ex){fail(ex);return false;}
+    }
 
     private static RenderPipeline.Builder screen(String name,boolean composite){
         return RenderPipeline.builder()
@@ -98,7 +113,7 @@ public final class VeilFxBloom {
         try {
             var main=OutputTarget.MAIN_TARGET.getRenderTarget();
             int w=main.width,h=main.height;
-            if(w<1||h<1||w>8192||h>8192||!main.useDepth)return false;
+            if(w<1||h<1||w>8192||h>8192||(long)w*h>8_400_000||!main.useDepth)return false;
             if(emission==null||w!=width||h!=height){
                 release();
                 emission=new TextureTarget("veilfx_emission",w,h,true,main.useStencil,HDR);
@@ -110,7 +125,7 @@ public final class VeilFxBloom {
             }
             var encoder=RenderSystem.getDevice().createCommandEncoder();
             encoder.clearColorAndDepthTextures(emission.getColorTexture(),BLACK,emission.getDepthTexture(),RenderSystem.DEFAULT_DEPTH_CLEAR_VALUE);
-            queued=true;depthReady=false;
+            queued=true;depthReady=false;wideQueued=false;
             return true;
         }catch(RuntimeException ex){
             fail(ex);release();return false;
@@ -121,6 +136,7 @@ public final class VeilFxBloom {
         if(!queued||emission==null)return;
         try {
             emission.copyDepthFrom(OutputTarget.MAIN_TARGET.getRenderTarget());
+            if(wideQueued&&wideEmission!=null)wideEmission.copyDepthFrom(OutputTarget.MAIN_TARGET.getRenderTarget());
             depthReady=true;
         }catch(RuntimeException ex){
             // The draw may already be queued. Keep its isolated target alive until after level.
@@ -137,6 +153,11 @@ public final class VeilFxBloom {
             pass(DOWN,emission,null,halfA);
             pass(HORIZONTAL,halfA,null,halfB);
             pass(VERTICAL,halfB,null,halfA);
+            pass(COMPOSITE,halfA,halfA,main);
+            if(!wideQueued||wideEmission==null)return;
+            pass(DOWN,wideEmission,null,halfA);
+            pass(HORIZONTAL,halfA,null,halfB);
+            pass(VERTICAL,halfB,null,halfA);
             if(QUALITY.equals("low")){pass(COMPOSITE,halfA,halfA,main);return;}
             pass(DOWN,halfA,null,quarterA);
             pass(HORIZONTAL,quarterA,null,quarterB);
@@ -147,7 +168,7 @@ public final class VeilFxBloom {
             }
             pass(COMPOSITE,halfA,quarterA,main);
         }catch(RuntimeException ex){fail(ex);}
-        finally{depthReady=false;if(disabled)release();}
+        finally{depthReady=false;wideQueued=false;if(disabled)release();}
     }
     private static void pass(RenderPipeline pipeline,RenderTarget source,RenderTarget second,RenderTarget target){
         var encoder=RenderSystem.getDevice().createCommandEncoder();
@@ -163,16 +184,16 @@ public final class VeilFxBloom {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(!requested())return;
         var current=Minecraft.getInstance().level;
-        if(current!=level){level=current;queued=false;depthReady=false;release();}
+        if(current!=level){level=current;queued=false;depthReady=false;wideQueued=false;release();}
     }
     private static void fail(RuntimeException ex){
         if(!disabled)LOGGER.warn("VeilFX bloom preview disabled after GPU target/pass failure",ex);
         disabled=true;
     }
     private static void release(){
-        for(var t:new TextureTarget[]{emission,halfA,halfB,quarterA,quarterB})
+        for(var t:new TextureTarget[]{emission,wideEmission,halfA,halfB,quarterA,quarterB})
             if(t!=null)t.destroyBuffers();
-        emission=halfA=halfB=quarterA=quarterB=null;
+        emission=wideEmission=halfA=halfB=quarterA=quarterB=null;
         width=height=0;
     }
 }
