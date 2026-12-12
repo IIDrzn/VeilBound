@@ -11,6 +11,8 @@ public final class CentipedeScreen {
     public static void render(float partial, GraphicsResourceAllocator frameResources) {
         var game = Minecraft.getInstance();
         if (game.player == null || game.level == null) return;
+        var preview=KagunePreviewScreen.current(game.player.getId());
+        if(preview!=null&&!preview.showVision())return;
         float amount = MagicClient.centipedeVision(game.player.getId(), game.level.getGameTime(), partial)
                 * game.options.screenEffectScale().get().floatValue();
         int step = Math.clamp(Math.round(amount * 16), 0, 16);

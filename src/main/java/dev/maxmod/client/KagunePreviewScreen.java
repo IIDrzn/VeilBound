@@ -18,7 +18,7 @@ public final class KagunePreviewScreen extends Screen {
     private int stage=5,sanity=100,age=0;
     private Mode mode=Mode.SUMMON;
     private boolean playing=true,vision=true;
-    private AbstractSliderButton timeSlider;
+    private Timeline timeSlider;
     private KagunePreviewScreen(Screen parent){super(Component.literal("VeilFX | Kagune anatomy"));this.parent=parent;}
     public static void open(Screen parent){
         if(!VeilFxClient.studioAllowed())return;
@@ -70,17 +70,18 @@ public final class KagunePreviewScreen extends Screen {
         btn("Reset time",r,151,w,()->{age=0;rebuildWidgets();});
         btn("Back",r,181,w,this::onClose);
         int tx=panel+8,tw=Math.max(50,width-2*tx);
-        timeSlider=addRenderableWidget(new AbstractSliderButton(tx,height-27,tw,18,Component.literal("Timeline "+age+"t"),age/(double)duration()){
-            @Override protected void updateMessage(){setMessage(Component.literal("Timeline "+Math.round(value*duration())+"t"));}
-            @Override protected void applyValue(){age=(int)Math.round(value*duration());playing=false;}
-        });
+        timeSlider=addRenderableWidget(new Timeline(tx,height-27,tw));
+    }
+    private final class Timeline extends AbstractSliderButton {
+        Timeline(int x,int y,int w){super(x,y,w,18,Component.literal("Timeline "+age+"t"),age/(double)duration());}
+        void sync(){value=age/(double)duration();updateMessage();}
+        @Override protected void updateMessage(){setMessage(Component.literal("Timeline "+Math.round(value*duration())+"t"));}
+        @Override protected void applyValue(){age=(int)Math.round(value*duration());playing=false;}
     }
     @Override public void tick(){
         if(!VeilFxClient.studioAllowed()){onClose();return;}
         if(playing&&++age>duration())age=0;
-        if(playing&&timeSlider!=null){ // Rebuild only on loop boundary; text readout below is live.
-            if(age==0)rebuildWidgets();
-        }
+        if(playing&&timeSlider!=null)timeSlider.sync();
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         int p=Math.min(138,width/3);

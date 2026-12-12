@@ -212,7 +212,7 @@ public final class MagicClient {
         int id=game.player.getId();
         if(BankaiRelicLayer.active(id)&&dev.maxmod.BankaiMedallionItem.sustained(game.player.getMainHandItem()))return MagicNetwork.Control.BANKAI_SWING;
         if(susanoo)return MagicNetwork.Control.SUSANOO_SWING;
-        if(tendrils(id)!=null)return MagicNetwork.Control.LASH;
+        if(TENDRILS.get(id)!=null)return MagicNetwork.Control.LASH;
         if(game.player.getMainHandItem().isEmpty()&&DivineScytheLayer.active(id))return MagicNetwork.Control.SCYTHE_SWING;
         return null;
     }
