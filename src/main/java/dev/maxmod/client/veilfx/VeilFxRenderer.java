@@ -195,7 +195,8 @@ public final class VeilFxRenderer {
     private static void submitBatch(SubmitNodeCollector collector,PoseStack stack,V camera,RenderType type,List<Placed> batch){
         collector.submitCustomGeometry(stack,type,(pose,out)->{
             for(Placed placed:batch){
-                drawPlaced(pose,out,placed,camera);
+                VeilFxPickCapture.beginGraph(placed.evaluated().node());
+                try{drawPlaced(pose,out,placed,camera);}finally{VeilFxPickCapture.endGraph();}
             }
         });
     }
@@ -282,6 +283,7 @@ public final class VeilFxRenderer {
         vertex(pose,out,p.pose().point(local).sub(camera),normal,c,params,bloom,uv.u0()+(uv.u1()-uv.u0())*s,uv.v0()+(uv.v1()-uv.v0())*t);
     }
     private static void vertex(PoseStack.Pose pose,VertexConsumer out,V p,V n,int color,int parameters,int bloom,double u,double v){
+        VeilFxPickCapture.vertex(pose,p,color);
         out.addVertex(pose,(float)p.x(),(float)p.y(),(float)p.z()).setColor(color).setUv((float)u,(float)v)
                 .setOverlay(parameters).setLight(bloom).setNormal(pose,(float)n.x(),(float)n.y(),(float)n.z());
     }

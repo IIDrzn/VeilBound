@@ -688,8 +688,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         var handle=axisHandles.stream().filter(h->h.endpoint().distanceSquared(e.x(),e.y())<=64).min(Comparator.comparingDouble(h->h.endpoint().distanceSquared(e.x(),e.y()))).orElse(null);
         if(handle!=null){cancelCapture();playing=false;gesture=new Gesture(project,selected,handle,e.x(),e.y(),viewportTool);return true;}
         var anchor=anchors.stream().filter(a->a.label().distanceSquared(e.x(),e.y())<=81).min(Comparator.comparingDouble(a->a.label().distanceSquared(e.x(),e.y()))).orElse(null);
-        if(anchor==null)return false;
-        selected=anchor.index();browser=Browser.LAYERS;tab=viewportTool==Tool.SCALE?Tab.SHAPE:viewportTool==Tool.MOVE||viewportTool==Tool.ROTATE?Tab.TRANSFORM:Tab.SHAPE;offset=Math.max(0,selected-2);choose(selected);return true;
+        int index=anchor==null?VeilFxPickCapture.pick(phase,project,age,width,height,e.x(),e.y()):anchor.index();
+        if(index<0||original)return false;
+        selected=index;browser=Browser.LAYERS;tab=viewportTool==Tool.SCALE?Tab.SHAPE:viewportTool==Tool.MOVE||viewportTool==Tool.ROTATE?Tab.TRANSFORM:Tab.SHAPE;offset=Math.max(0,selected-2);choose(selected);return true;
     }
     private void dragGizmo(double x,double y){
         var drag=gesture;if(drag==null)return;var h=drag.handle();var start=drag.start();Node n=start.graph().nodes().get(drag.index());

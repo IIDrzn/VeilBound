@@ -26,8 +26,12 @@ abstract class GameRendererMixin {
                 &&game.options.getCameraType()==net.minecraft.client.CameraType.FIRST_PERSON)callback.cancel();
     }
 
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void veilBound$beginStudioPick(DeltaTracker time,CallbackInfo callback){dev.maxmod.client.veilfx.VeilFxPickCapture.begin();}
+
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void maxmod$centipedeVision(DeltaTracker time, CallbackInfo callback) {
+        dev.maxmod.client.veilfx.VeilFxPickCapture.end();
         CentipedeScreen.render(time.getGameTimeDeltaPartialTick(false), resourcePool);
         dev.maxmod.client.AwakeningScreen.render(time.getGameTimeDeltaPartialTick(false), resourcePool);
     }

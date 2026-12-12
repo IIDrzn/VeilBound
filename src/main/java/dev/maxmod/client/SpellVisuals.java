@@ -4867,6 +4867,7 @@ public final class SpellVisuals {
 
     private static void divergentPending(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 at, Vec3 forward,
                                         Vec3 side, Vec3 up, float time, float fade, float duration) {
+        out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PENDING_STREAKS);
         double progress = Mth.clamp(time / duration, 0, 1);
         double radius = .14 + .14 * progress;
         for (int i = 0; i < 5; i++) {
@@ -4895,6 +4896,7 @@ public final class SpellVisuals {
             if(!n.renderer().nativeImpact()||!n.enabled()||!n.window().active(age))continue;
             double local=n.window().local(age);
             var look=n.nativeLook();
+            out.pickNative(n);
             withImpactLayer(out,n,base,at,forward,side,up,local,()->{
                 int count=look.count(5);
                 double strength=look.strength(1),thickness=look.thickness(1)*strength;
@@ -4920,6 +4922,7 @@ public final class SpellVisuals {
                 }
             });
         }
+        out.pickNative(null);
     }
 
     private static dev.maxmod.client.veilfx.VeilFxTransforms.Pose impactPose(Vec3 at,Vec3 forward,Vec3 side,Vec3 up){
@@ -4959,18 +4962,21 @@ public final class SpellVisuals {
             if(sx<=0||sy<=0||sz<=0||alpha<=0)continue;
             var localPose=base.local(n.spatial(),1,1,1);
             var isolated=dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.isolate(style,n);
+            out.pickNative(n);
             out.withLayer(point->{
                 Vec3 delta=point.subtract(at);
                 var mapped=localPose.point(new dev.maxmod.client.veilfx.VeilFxTransforms.V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));
                 return new Vec3(mapped.x(),mapped.y(),mapped.z());
             },alpha,()->divergentImpact(pose,out,at,forward,side,up,time,fade,strength,cursed,isolated));
         }
+        out.pickNative(null);
     }
 
     private static void divergentImpact(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 at, Vec3 forward,
                                          Vec3 side, Vec3 up, float time, float fade, float strength, boolean cursed,dev.maxmod.client.veilfx.VeilFxMoveProfiles.Impact style) {
         // The ordinary first hit is deliberately small and neutral, not a second supernatural burst.
         if (!cursed && strength < 1) {
+            out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_INITIAL_STREAKS);
             double r = .12 + time * .027;
             for (int i = 0; i < 5; i++) {
                 double a = i * Math.TAU / 5;
@@ -4989,6 +4995,7 @@ public final class SpellVisuals {
         double radius = strength * (.19 + .67 * burst)*style.reach();
         float flash = (float) Math.max(0, 1 - time / 4.0);
         if (flash > 0&&style.core()>0) {
+            out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_IMPACT_CORE);
             solidOrb(pose, out, at, strength * (.18 + .05 * flash)*style.core(), false, shade(core, fade));
             solidOrb(pose, out, at.subtract(forward.scale(.04)), strength * .075*style.core(), false, shade(highlight, flash));
         }
@@ -5004,12 +5011,14 @@ public final class SpellVisuals {
                     .add(forward.scale(radius * (.12 + .17 * Math.sin(i))));
             double w = (.06 + .08 * (1 - progress)) * strength*style.thickness()*style.rays();
             if(style.rays()>0){
+            out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_IMPACT_STREAKS);
             strand(pose, out, from, mid, forward, w, w * .65, shade(core, fade));
             strand(pose, out, mid, tip, forward, w * .65, 0, shade(core, fade));
             strand(pose, out, from, mid, forward, w * .31, w * .20, shade(edge, fade));
             strand(pose, out, mid, tip, forward, w * .20, 0, shade(i % 4 == 0 ? highlight : current, fade));
             }
             if (style.ring()>0&&time > 2 && i % 2 == 0) {
+                out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_IMPACT_RING);
                 double ringRadius = radius * 1.23*style.ring();
                 Vec3 a = at.add(radial.scale(ringRadius));
                 double next = angle + .33*13/style.count();
@@ -5018,9 +5027,11 @@ public final class SpellVisuals {
             }
         }
         if(style.shockwave()>0&&progress>0){
+            out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_IMPACT_SHOCKWAVE);
             double r=radius*(1.1+.65*progress);
             ring(pose,out,at,side,up,forward,r,shade(highlight,fade*(float)(style.shockwave()*(1-progress))));
         }
+        out.pickNative(null);
     }
 
     private static void swapRock(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 at, float time, boolean landed) {

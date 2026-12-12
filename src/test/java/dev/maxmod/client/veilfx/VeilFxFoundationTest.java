@@ -36,6 +36,11 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var pickRay=VeilFxViewportMath.ray(VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600,400,300);
+        check(pickRay.equals(VeilFxTransforms.V.Z),"center picking ray");
+        var hitA=new VeilFxTransforms.V(-1,-1,4);var hitB=new VeilFxTransforms.V(1,-1,4);var hitC=new VeilFxTransforms.V(0,1,4);
+        check(Math.abs(VeilFxViewportMath.hit(pickRay,hitA,hitB,hitC)-4)<1e-8,"triangle pick depth");
+        check(Double.isInfinite(VeilFxViewportMath.hit(VeilFxTransforms.V.X,hitA,hitB,hitC)),"triangle pick miss");
         var originalGroupGraph=graph(false,0);var groupedGraph=VeilFxGraphEdits.group(originalGroupGraph,0);
         check(groupedGraph.nodes().size()==2&&groupedGraph.nodes().get(1).parent().equals(groupedGraph.nodes().getFirst().id()),"group preserves original layer");
         var groupPlaced=VeilFxTransforms.place(VeilFxEvaluator.evaluate(groupedGraph,0),attachment->VeilFxTransforms.Pose.at(VeilFxTransforms.V.ZERO));
