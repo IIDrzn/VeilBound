@@ -111,7 +111,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(anyDirty()&&!closeArmed&&VeilFxClient.studioAllowed()){playing=false;closeArmed=true;status="Unsaved drafts: Save All or close again to discard";return;}
         super.onClose();
     }
-    private void restore(Document d){colorMode=false;channelMenu=false;String id=node().id();project=d.project();legacy=d.style();selected=Math.clamp(selected,0,project.graph().nodes().size()-1);for(int i=0;i<project.graph().nodes().size();i++)if(project.graph().nodes().get(i).id().equals(id)){selected=i;break;}keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());original=false;closeArmed=false;drawSample();rebuildWidgets();}
+    private void restore(Document d){colorMode=false;channelMenu=false;String id=node().id();project=d.project();legacy=d.style();selected=Math.clamp(selected,0,project.graph().nodes().size()-1);for(int i=0;i<project.graph().nodes().size();i++)if(project.graph().nodes().get(i).id().equals(id)){selected=i;break;}keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());original=false;closeArmed=false;revealSelectedLayer();drawSample();rebuildWidgets();}
     private void undo(){finishGesture();endSlider();cancelCapture();if(history().canUndo()){restore(history().undo());status="Undone";}}
     private void redo(){finishGesture();endSlider();cancelCapture();if(history().canRedo()){restore(history().redo());status="Redone";}}
     private void saveAll(){
@@ -136,7 +136,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     @Override public void removed(){clear();VeilFxStudioCamera.end();super.removed();}
     private Project previewProject(){
         if(original)return empty(phase);
-        if(!solo||node().id().equals("root"))return project;
+        if(!solo||selected<0||selected>=project.graph().nodes().size()||node().id().equals("root"))return project;
         String id=node().id();
         if(soloSource!=project||!id.equals(soloId)){
             soloSource=project;soloId=id;
@@ -173,12 +173,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private void modify(java.util.function.UnaryOperator<Node> action){try{var next=action.apply(node());if(!supportsAttachment(phase,next))throw new IllegalArgumentException("Unsupported joint orientation");edit(next);}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private int layerRows(){return Math.max(1,Math.min(6,(height-217)/18));}
-    private void revealSelectedLayer(){int count=layerRows();if(selected<offset)offset=selected;else if(selected>=offset+count)offset=selected-count+1;}
+    private void revealSelectedLayer(){if(node().id().equals("root"))solo=false;int count=layerRows();if(selected<offset)offset=selected;else if(selected>=offset+count)offset=selected-count+1;}
     private void refreshKeyValue(){keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());}
     private void choose(int i){colorMode=false;channelMenu=false;selected=i;trackOffset=Math.clamp(selected-2,0,Math.max(0,project.graph().nodes().size()-6));particleMode=false;revealSelectedLayer();refreshKeyValue();rebuildWidgets();}
     private void addLayer(Template t){try{browser=Browser.LAYERS;tab=Tab.SHAPE;changed(add(project,t));selected=project.graph().nodes().size()-1;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
-    private void deleteLayer(){try{if(node().id().equals("root")){status="Root is the coordinate anchor";return;}changed(withGraph(project,VeilFxGraphEdits.removeNode(project.graph(),selected)));selected=Math.min(selected,project.graph().nodes().size()-1);revealSelectedLayer();refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
-    private void duplicateLayer(){try{if(node().renderer().nativeImpact()&&project.graph().nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=VeilFxNativeImpactLayers.MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");changed(withGraph(project,VeilFxGraphEdits.duplicate(project.graph(),selected)));selected=project.graph().nodes().size()-1;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void deleteLayer(){try{colorMode=false;channelMenu=false;if(node().id().equals("root")){status="Root is the coordinate anchor";return;}changed(withGraph(project,VeilFxGraphEdits.removeNode(project.graph(),selected)));selected=Math.min(selected,project.graph().nodes().size()-1);revealSelectedLayer();refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void duplicateLayer(){try{colorMode=false;channelMenu=false;if(node().renderer().nativeImpact()&&project.graph().nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=VeilFxNativeImpactLayers.MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");changed(withGraph(project,VeilFxGraphEdits.duplicate(project.graph(),selected)));selected=project.graph().nodes().size()-1;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     @Override protected void init(){
         timeline=null;poseSliders.clear();
         if(width<380||height<265){btn("Reduce GUI scale or enlarge window",8,8,width-16,20,this::onClose);return;}
@@ -207,7 +207,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         }else{
         int visibilityWidth=(left-10)/2;
         btn(project.originalVisible()?"Original on":"Original off",10,48,visibilityWidth,18,()->{changed(new Project(project.graph(),project.animation(),!project.originalVisible()));rebuildWidgets();});
-        btn(solo?"Exit solo":"Solo layer",12+visibilityWidth,48,visibilityWidth,18,()->{if(node().id().equals("root")){status="Choose a visual layer or group";return;}solo=!solo;original=false;status=solo?"Solo preview only; unmapped native passes may remain":"All layers restored";drawSample();rebuildWidgets();});
+        btn(solo?"Exit solo":"Solo layer",12+visibilityWidth,48,visibilityWidth,18,()->{if(!solo&&node().id().equals("root")){status="Choose a visual layer or group";return;}solo=!solo;original=false;status=solo?"Solo preview only; unmapped native passes may remain":"All layers restored";drawSample();rebuildWidgets();});
         int count=layerRows();
         offset=Math.clamp(offset,0,Math.max(0,project.graph().nodes().size()-count));
         for(int i=0;i<count;i++){
@@ -255,7 +255,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             finishGesture();endSlider();cancelCapture();
             try{var graphs=new EnumMap<Phase,Project>(Phase.class);var styles=new EnumMap<Phase,VeilFxMoveProfiles.Style>(Phase.class);documents.forEach((k,v)->{graphs.put(k,v.current().project());styles.put(k,v.current().style());});status="Exported "+exportMove(phase,graphs,styles).getFileName();}catch(Exception ex){status="Export: "+ex.getMessage();}
         });
-        btn("Restore phase defaults",rx+6+(right-10)/2,bottom+20,(right-10)/2,18,()->{finishGesture();endSlider();cancelCapture();changeDocument(empty(phase),VeilFxMoveProfiles.Style.DEFAULT);selected=firstVisualLayer();offset=0;revealSelectedLayer();refreshKeyValue();rebuildWidgets();});
+        btn("Restore phase defaults",rx+6+(right-10)/2,bottom+20,(right-10)/2,18,()->{finishGesture();endSlider();cancelCapture();solo=false;colorMode=false;channelMenu=false;changeDocument(empty(phase),VeilFxMoveProfiles.Style.DEFAULT);selected=firstVisualLayer();offset=0;revealSelectedLayer();refreshKeyValue();rebuildWidgets();});
         if(mw>=68){
             int w=(mw-6)/4;
             btn("Undo",mid,27,w,18,this::undo);btn("Redo",mid+w+2,27,w,18,this::redo);
@@ -504,9 +504,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void colorControls(int y){
         btn("Back to properties",rx+4,y,right-8,17,()->{colorMode=false;rebuildWidgets();});
         int half=(right-10)/2;
-        field(colorHex,"RRGGBB",rx+4,y+98,half,6,v->colorHex=v);
-        btn("Apply hex",rx+6+half,y+98,half,18,()->{if(colorHex.matches("[0-9a-fA-F]{6}")){int rgb=Integer.parseInt(colorHex,16);setTint(rgb);readColor(rgb);rebuildWidgets();}else status="Enter six hexadecimal digits";});
-        btn(node().renderer().nativeImpact()?"Inherit original tint":"Reset to white",rx+4,y+118,right-8,17,()->{setTint(node().renderer().nativeImpact()?-1:0xffffff);readColor(tint());rebuildWidgets();});
+        field(colorHex,"RRGGBB",rx+4,y+96,half,6,v->colorHex=v);
+        btn("Apply hex",rx+6+half,y+96,half,18,()->{if(colorHex.matches("[0-9a-fA-F]{6}")){int rgb=Integer.parseInt(colorHex,16);setTint(rgb);readColor(rgb);rebuildWidgets();}else status="Enter six hexadecimal digits";});
+        btn(node().renderer().nativeImpact()?"Inherit original tint":"Reset to white",rx+4,y+115,right-8,17,()->{setTint(node().renderer().nativeImpact()?-1:0xffffff);readColor(tint());rebuildWidgets();});
     }
     private void drawColor(GuiGraphicsExtractor g){
         int x=colorX(),y=colorY(),w=colorW(),h=colorHgt();
