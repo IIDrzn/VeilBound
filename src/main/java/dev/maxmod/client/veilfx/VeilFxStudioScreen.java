@@ -53,6 +53,7 @@ public final class VeilFxStudioScreen extends Screen {
         button("Graph >",84,26,72,()->chooseGraph(1));
         button("Reset",160,26,60,()->{graph=library.get(graphIndex);nodeIndex=0;age=0;rebuildWidgets();});
         button("Close",224,26,panel-232,()->onClose());
+        button("Move",panel-62,45,54,()->{VeilFxClient.repositionStudio();VeilFxClient.studioSample(graph,age);});
         button("< Layer",8,63,72,()->chooseNode(-1));
         button("Layer >",84,63,72,()->chooseNode(1));
         button(playing?"Pause":"Play",160,63,60,()->{playing=!playing;rebuildWidgets();});
@@ -161,7 +162,7 @@ public final class VeilFxStudioScreen extends Screen {
         g.fill(x,y,x+panel,y+226,0xed101822);
         g.fill(x,y,x+panel,y+2,0xff67d9ff);
         g.text(font,title,x+8,y+9,0xffe7f6ff,false);
-        g.text(font,font.plainSubstrByWidth(graph.id(),panel-16),x+8,y+49,0xff92cde5,false);
+        g.text(font,font.plainSubstrByWidth(graph.id(),panel-76),x+8,y+49,0xff92cde5,false);
         if(panel<252||height<236)return;
         Node n=graph.nodes().get(nodeIndex);
         double t=graph.normalizedAge(age);
