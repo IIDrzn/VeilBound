@@ -1834,8 +1834,9 @@ public final class MagicClient {
     static float centipedeVision(int entity, long now, float partial) {
         TendrilPose form = tendrils(entity);
         if (form == null || form.water()) return 0;
-        float severity = form.drain(now, partial);
-        return Mth.clamp((severity - .12f) / .88f, 0, 1) * dev.maxmod.KaguneAnatomy.vision(form.anatomy())
+        var profile=KaguneProfiles.render(entity,form.anatomy());
+        float severity = profile.strain(form.drain(now, partial));
+        return Mth.clamp((severity - .12f) / .88f, 0, 1) * profile.vision() * dev.maxmod.KaguneAnatomy.vision(form.anatomy())
                 * dev.maxmod.BloodVitality.overlayIntensity();
     }
 

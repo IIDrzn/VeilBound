@@ -93,7 +93,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         float age=active==null?12-(form.until()-tick-partialTick):tick-form.formedAt()+partialTick;
         float bloom = active == null ? 1-KaguneMotion.ease(age/12f)
                 : form.water() ? 1 : KaguneMotion.reveal(form.anatomy(),age);
-        float drain = form.water() ? 0 : form.drain(tick, partialTick);
+        var profile=KaguneProfiles.render(player.id,form.anatomy());
+        float drain = form.water() ? 0 : profile.strain(form.drain(tick, partialTick));
         if (bloom <= .001f) return;
         float lash = switch (form.motion()) {
             case STRIKE -> pulse(motionAge, 12);
@@ -115,7 +116,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             boolean armor = i < centipedes;
             boolean upper = i - centipedes < 2;
             int side = i % 2 == 0 ? -1 : 1;
-            float growth = form.water()?bloom:KaguneMotion.limb(form.anatomy(),i,age,drain,active==null);
+            var limb=profile.at(i);
+            float visualAge=active==null?age:Math.clamp(age-limb.delay()*(1-Math.clamp(age/KaguneMotion.duration(form.anatomy()),0,1)),0,KaguneMotion.duration(form.anatomy()));
+            float growth = form.water()?bloom:KaguneMotion.limb(form.anatomy(),i,visualAge,drain,active==null);
             Vec3[] points = armor ? armoredIdle(side, now + i * 5) : form.alternate()
                     ? longLimbs(side, upper, now, form.striding(), form.climbing(), moving, player.walkAnimationPos) : idle(side, upper, now + i * 5);
             if (form.anatomy() == 5 && !armor && !form.striding() && !form.climbing()) {
@@ -147,9 +150,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 if (j > 0 && drain > 0) {
                     double weight = j / (double)(points.length - 1);
                     double irregular = Math.sin(now * .24 + i * 2.1 + j * 1.8);
-                    points[j] = points[0].lerp(points[j], 1 + drain * weight * (armor ? .28 : .17))
-                            .add(side * drain * weight * .17 * irregular,
-                                 drain * weight * .12 * Math.cos(now * .21 + j * 2.2 + i), 0);
+                    points[j] = points[0].lerp(points[j], 1 + drain * profile.strainShape() * weight * (armor ? .28 : .17))
+                            .add(side * drain * profile.strainShape() * weight * .17 * irregular,
+                                 drain * profile.strainShape() * weight * .12 * Math.cos(now * .21 + j * 2.2 + i), 0);
                 }
                 if (form.anatomy() >= 7 && j > 0) {
                     double t = j / (double)(points.length - 1);
@@ -161,6 +164,11 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 if (j>0&&!form.water()&&moving&&form.anatomy()<6&&!form.alternate()&&guard<.1f&&lash<.1f){
                     double t=j/(double)(points.length-1);
                     points[j]=points[j].add(-side*.13*t,.12*t,.32*t);
+                }
+                if(j>0&&!form.water()){
+                    Vec3 delta=points[j].subtract(points[0]);
+                    double t=j/(double)(points.length-1);
+                    points[j]=points[0].add(delta.x*limb.length()*limb.spread(),delta.y*limb.length()+limb.lift()*t,delta.z*limb.length());
                 }
                 if (growth < 1) points[j] = points[0].lerp(points[j], growth * growth);
             }
@@ -177,7 +185,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 : form.anatomy() == 5 ? .48f + .48f * drain
                 : form.anatomy() >= 7 ? guard * (form.anatomy() == 8 ? 1f : .72f) : 0f;
         if (plateBlend * bloom > .025f) {
-            float coverage = plateBlend * bloom;
+            float coverage = Math.clamp(plateBlend * bloom * profile.armor(),0,1);
             collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, (pose, vertices) ->
                     kakujaPlates(pose, vertices, coverage, light, form.anatomy(), drain, layered));
         }
@@ -194,7 +202,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (centipedes > 0) {
             SubmitNodeCollector.CustomGeometryRenderer shell = (pose, vertices) -> {
                 for (int i = 0; i < centipedes; i++) if (growths[i] > .01f)
-                    sculptTube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain),
+                    sculptTube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain) * profile.at(i).width(),
                             true, light, floorAligned, form.anatomy(), drain, layered);
             };
             collector.submitCustomGeometry(stack, layered ? PortalMaterials.KAGUNE_CHITIN : ARMOR, shell);
@@ -226,7 +234,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 for (int i = centipedes; i < limbs.length; i++)
                     if (growths[i] > .01f) {
                         double width = (form.alternate() && !form.evolved() ? 1.32 : 1)
-                                * growths[i] * (1 + .16 * drain) * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1);
+                                * growths[i] * (1 + .16 * drain) * profile.at(i).width() * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1);
                         if (form.water()) tube(pose, vertices, limbs[i], width, false, light, floorAligned);
                         else sculptTube(pose, vertices, limbs[i], width, false, light, floorAligned, form.anatomy(), drain, layered);
                     }

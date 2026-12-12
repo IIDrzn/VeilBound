@@ -19,6 +19,13 @@ public final class KagunePreviewScreen extends Screen {
     private Mode mode=Mode.SUMMON;
     private boolean playing=true,vision=true;
     private Timeline timeSlider;
+    private final java.util.Map<Integer,KaguneProfiles.Profile> drafts=new java.util.HashMap<>();
+    private int limb=0,tab=0;
+    private String status="Edits are local until Save All";
+    private boolean closeArmed;
+    KaguneProfiles.Profile profile(int id){return drafts.getOrDefault(id,KaguneProfiles.get(id));}
+    private boolean dirty(){return drafts.entrySet().stream().anyMatch(e->!e.getValue().equals(KaguneProfiles.get(e.getKey())));}
+    private void draft(KaguneProfiles.Profile value){drafts.put(stage,value);closeArmed=false;}
     private KagunePreviewScreen(Screen parent){super(Component.literal("VeilFX | Kagune anatomy"));this.parent=parent;}
     public static void open(Screen parent){
         if(!VeilFxClient.studioAllowed())return;
@@ -51,26 +58,48 @@ public final class KagunePreviewScreen extends Screen {
     }
     @Override protected void init(){
         int panel=Math.min(138,width/3),x=6,r=width-panel-6,w=panel-8;
-        btn("‹ Form",x,27,w/2-1,()->{stage=stage==1?8:stage-1;age=0;rebuildWidgets();});
-        btn("Form ›",x+w/2+1,27,w/2-1,()->{stage=stage==8?1:stage+1;age=0;rebuildWidgets();});
+        btn("‹ Form",x,27,w/2-1,()->{stage=stage==1?8:stage-1;age=0;limb=0;rebuildWidgets();});
+        btn("Form ›",x+w/2+1,27,w/2-1,()->{stage=stage==8?1:stage+1;age=0;limb=0;rebuildWidgets();});
         int y=70;
         for(var m:Mode.values()){
             int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=true;rebuildWidgets();});y+=20;
         }
-        btn("Orbit left",r,27,w/2-1,()->VeilFxStudioCamera.orbit(-30));
-        btn("Orbit right",r+w/2+1,27,w/2-1,()->VeilFxStudioCamera.orbit(30));
-        btn("Zoom +",r,48,w/2-1,()->VeilFxStudioCamera.zoom(-.7));
-        btn("Zoom -",r+w/2+1,48,w/2-1,()->VeilFxStudioCamera.zoom(.7));
-        addRenderableWidget(new AbstractSliderButton(r,78,w,18,Component.literal("Sanity "+sanity+"%"),sanity/100d){
-            @Override protected void updateMessage(){setMessage(Component.literal("Sanity "+Math.round(value*100)+"%"));}
-            @Override protected void applyValue(){sanity=(int)Math.round(value*100);}
-        });
-        btn(vision?"Screen FX on":"Screen FX off",r,100,w,()->{vision=!vision;rebuildWidgets();});
-        btn(playing?"Pause":"Play",r,130,w,()->{playing=!playing;rebuildWidgets();});
-        btn("Reset time",r,151,w,()->{age=0;rebuildWidgets();});
-        btn("Back",r,181,w,this::onClose);
+        btn(tab==0?"View":"View",r,27,w/3-1,()->{tab=0;rebuildWidgets();});
+        btn("Limb",r+w/3,27,w/3-1,()->{tab=1;rebuildWidgets();});
+        btn("Form",r+2*(w/3),27,w-2*(w/3),()->{tab=2;rebuildWidgets();});
+        if(tab==0){
+            btn("Orbit left",r,49,w/2-1,()->VeilFxStudioCamera.orbit(-30));
+            btn("Orbit right",r+w/2+1,49,w/2-1,()->VeilFxStudioCamera.orbit(30));
+            btn("Zoom +",r,69,w/2-1,()->VeilFxStudioCamera.zoom(-.7));
+            btn("Zoom -",r+w/2+1,69,w/2-1,()->VeilFxStudioCamera.zoom(.7));
+            slider("Sanity",r,90,w,0,100,sanity,v->sanity=Math.round(v));
+            btn(vision?"Screen FX on":"Screen FX off",r,110,w,()->{vision=!vision;rebuildWidgets();});
+            btn(playing?"Pause":"Play",r,130,w,()->{playing=!playing;rebuildWidgets();});
+            btn("Reset time",r,150,w,()->{age=0;rebuildWidgets();});
+        }else if(tab==1){
+            btn("‹ "+(limb+1),r,49,w/2-1,()->{limb=Math.floorMod(limb-1,KaguneAnatomy.limbs(stage));rebuildWidgets();});
+            btn((limb+1)+" / "+KaguneAnatomy.limbs(stage)+" ›",r+w/2+1,49,w/2-1,()->{limb=(limb+1)%KaguneAnatomy.limbs(stage);rebuildWidgets();});
+            String[] labels={"Length","Thickness","Spread","Lift","Summon delay"};
+            float[] lo={.5f,.45f,.5f,-.35f,-5},hi={1.8f,1.8f,1.8f,.35f,5};
+            for(int i=0;i<5;i++){final int c=i;slider(labels[i],r,70+i*20,w,lo[i],hi[i],profile(stage).at(limb).value(i),
+                v->draft(profile(stage).limb(limb,profile(stage).at(limb).change(c,v))));}
+        }else{
+            String[] labels={"Strain curve","Deformation","Armor coverage","Screen intensity"};
+            float[] lo={.5f,0,0,0},hi={2,1.5f,1.5f,1};
+            for(int i=0;i<4;i++){final int c=i;slider(labels[i],r,49+i*20,w,lo[i],hi[i],profile(stage).value(i),v->draft(profile(stage).change(c,v)));}
+            btn("Reset this form",r,130,w,()->{draft(KaguneProfiles.defaults(stage));rebuildWidgets();});
+        }
+        btn("Save all",r,174,w/2-1,()->{boolean ok=KaguneProfiles.save(drafts);status=ok?"Saved all visual profiles":"Save failed; drafts preserved";if(ok)drafts.clear();});
+        btn("Export",r+w/2+1,174,w/2-1,()->status=KaguneProfiles.export(drafts)?"Exported kagune-visual-profiles.json":"Export failed");
+        btn("Back",r,194,w,this::onClose);
         int tx=panel+8,tw=Math.max(50,width-2*tx);
         timeSlider=addRenderableWidget(new Timeline(tx,height-27,tw));
+    }
+    private void slider(String name,int x,int y,int w,float lo,float hi,float initial,java.util.function.Consumer<Float> action){
+        addRenderableWidget(new AbstractSliderButton(x,y,w,18,Component.literal(name+" "+String.format(java.util.Locale.ROOT,"%.2f",initial)),(initial-lo)/(hi-lo)){
+            @Override protected void updateMessage(){setMessage(Component.literal(name+" "+String.format(java.util.Locale.ROOT,"%.2f",lo+(hi-lo)*value)));}
+            @Override protected void applyValue(){action.accept((float)(lo+(hi-lo)*value));}
+        });
     }
     private final class Timeline extends AbstractSliderButton {
         Timeline(int x,int y,int w){super(x,y,w,18,Component.literal("Timeline "+age+"t"),age/(double)duration());}
@@ -88,12 +117,14 @@ public final class KagunePreviewScreen extends Screen {
         g.fill(3,3,p+2,height-3,0xe01a1724);g.fill(width-p-8,3,width-3,height-3,0xe01a1724);
         g.text(font,"KAGUNE PREVIEW",6,10,0xfff7b3c5,false);
         g.text(font,font.plainSubstrByWidth(KaguneAnatomy.name(stage),p-8),6,50,0xfff0dae2,false);
-        g.text(font,"Visual inspection only",width-p-6,10,0xfff7b3c5,false);
+        g.text(font,dirty()?"UNSAVED DRAFT":"VISUAL PROFILE",width-p-6,10,0xfff7b3c5,false);
+        g.centeredText(font,font.plainSubstrByWidth(status,Math.max(30,width-2*p-18)),width/2,height-42,0xfff0dae2);
         g.centeredText(font,KaguneAnatomy.name(stage)+" · "+mode.name()+" · "+age+"/"+duration()+"t",width/2,8,0xfff0dae2);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public void removed(){VeilFxStudioCamera.end();super.removed();}
     @Override public void onClose(){
+        if(dirty()&&!closeArmed&&VeilFxClient.studioAllowed()){closeArmed=true;status="Unsaved edits: save or Back again to discard";return;}
         if(parent!=null&&VeilFxClient.studioAllowed()){
             minecraft.setScreenAndShow(parent);
             if(parent.getClass().getName().endsWith("VeilFxPhaseStudioScreen"))VeilFxStudioCamera.begin();
