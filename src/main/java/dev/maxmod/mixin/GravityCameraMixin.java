@@ -26,6 +26,8 @@ abstract class GravityCameraMixin {
         var game=Minecraft.getInstance();
         double core=entity!=null&&entity==game.player&&!game.options.getCameraType().isFirstPerson()
                 ?dev.maxmod.client.SpellVisuals.susanooCoreOffset(entity.getId(),partial):0;
+        var studio=dev.maxmod.client.veilfx.VeilFxStudioCamera.frame(partial);
+        if(studio!=null){setPosition(studio.position());setRotation(studio.yaw(),studio.pitch());MagicClient.clearRenderedLock();return;}
         // Freecam initializes near the projected avatar, then moves independently.
         var debug=dev.maxmod.client.DebugFreeCamera.frame(position().add(0,core,0),yRot(),xRot());
         if(debug!=null){
