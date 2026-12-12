@@ -4,7 +4,7 @@
   "ingredients": [
     "maxmod:voidstone",
     "maxmod:starsteel",
-    "minecraft:chain"
+    "minecraft:iron_ingot"
   ],
   "result": {
     "id": "maxmod:void_anchor",

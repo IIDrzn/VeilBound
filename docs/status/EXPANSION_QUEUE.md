@@ -4,7 +4,7 @@ User-directed priority order, 2026-12-12. This governs expansion sequencing, not
 
 | Order | Feature | State |
 | --- | --- | --- |
-| 1 | Space / celestial expansion | IN_PROGRESS — planetary travel and terrain foundation |
+| 1 | Space / celestial expansion | IN_PROGRESS — travel, 15 biomes, ores, asteroids, landmarks, atlas and accessories; [checkpoint](SPACE_PROGRESS.md) |
 | 2 | Supernatural weather and regional world events | QUEUED |
 | 3 | Ice discipline | QUEUED |
 | 4 | Heavenly Restriction Binding Covenant | QUEUED |

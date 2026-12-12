@@ -1,12 +1,12 @@
 # Space expansion — source checkpoint
-IN_PROGRESS; compile and runtime acceptance pending.
+IN_PROGRESS; planetary foundation, resources, terrain, landmarks and accessories implemented in source; runtime acceptance pending.
 
 Six fixed orbital destinations, five new terrain dimensions and existing Namek; procedural globe masks, noise terrain and biome palettes; shared orbital entry preserves original Earth return. Server-side proximity landing, safe landing search, persistent per-player landing coordinates, return via Ki Flight, Starfinder or gateway; Namek requires the existing Gran Rey Cero capsule unlock. Starfinder cycles planets and Earth in Space, retains End observatory function and never locates Super Dragon Balls. Existing SDB generation/respawn/collection unchanged.
 
-Initial terrain uses vanilla materials and fauna; not final production art or creature roster. Remaining: custom ores/gear/accessories, asteroid mining, celestial atlas/contracts, multiple biomes and terrain features, unique mobs/bosses, NBT structures, orbital ruins, gravity/atmosphere, travel regression testing and visual acceptance. No phase advancement.
+Initial terrain uses vanilla materials and fauna; not final production art or creature roster. Initial remaining scope is superseded by the implementation checkpoints below. No phase advancement.
 
 ## Celestial resources and asteroid field
-Registered ten celestial ore blocks and ten corresponding materials with 16x16 block/item textures, model and loot definitions, Fortune/Silk Touch and iron-tool tags; biome-bound ore placements on the new planets. Added persistent mineable asteroid/meteor field with two belts, sparse remote rocks, no chunk forcing or existing-block overwrites, and one successful body per level tick. Resource rates and material names are initial tuning, not approved final balance. Added test classpath correction after the first planetary commit compiled Java but failed compileTestJava because Gson was absent. Latest full build/runtime not yet verified.
+Registered ten celestial ore blocks and ten corresponding materials with 16x16 block/item textures, model and loot definitions, Fortune/Silk Touch and iron-tool tags; biome-bound ore placements on the new planets. Added persistent mineable asteroid/meteor field with two belts, sparse remote rocks, no chunk forcing or existing-block overwrites, and one successful body per level tick. Resource rates and material names are initial tuning, not approved final balance. Added test classpath correction after the first planetary commit compiled Java but failed compileTestJava because Gson was absent. Resource/asteroid commit passed automated compile and VeilFX tests; runtime not yet verified.
 
 ## Atlas and terrain variety
 Craftable Celestial Atlas lists the six planetary orbital coordinates, distances while in Space and persistent individual landing history; Starfinder remains the navigation tool. Five new worlds now have three biome bands each, distinct surface materials and procedural formations, with tall flowering canopies on Verdantis. Planetary terrain remains a source-first foundation; biome generation, landing and atlas behavior need runtime verification.
@@ -16,3 +16,11 @@ Five new independent NBT structures, each 25×19×25 template bounds, with dedic
 
 ## Planetary gravity, atmosphere and accessories
 Added player-local gravity modifiers (+15% Pyron, -20% Cryonis, -5% Verdantis, +25% Mechanos, -35% Aetherion), exposed Pyron heat exhaustion and Cryonis cold movement penalty; transient, namespaced modifiers clean up on dimension change/creative/death and do not overwrite combat modifiers. Space retains the original safe flight behavior. Eight craftable accessories with separate flags, unique environmental effects, native accessory rarity/affix participation and dedicated 16×16 icons/attached geometry: Solar Ward, Cryo Seal, Verdant Charm, Gravity Stabilizer, Meteor Prospector, Neutron Brace, Astral Lens, Void Anchor. Values/names are provisional implementation choices; full armor sets and broader atmosphere system remain outstanding. The atlas now lists environmental conditions.
+
+## Verification and next implementation action
+- 23c3afa: compileJava succeeded; existing VeilFX test dependency failure corrected in 76940d8.
+- 76940d8, 05d864e, b9c4b4d: GitHub compile and VeilFX test workflows passed.
+- 1fc1bab: environmental/accessory source committed; workflow pending at checkpoint.
+- Cumulative manual acceptance: SPACE-01 through SPACE-11 in PLAYTEST_CHECKLIST.md; no in-game acceptance recorded and no release JAR produced.
+- KI_FLIGHT catalog evidence updated in BALANCE_REGISTRY.csv; workbook export/sync remains outstanding (no tracked XLSX found in repository). No tier, cooldown or numerical scale changes.
+- Next: seven armor sets and their recipes, then unique planet entities (four per planet and one boss each), encounter/merchant/civilization and contracts, orbital stations/satellites/ruins, broader survival/atmosphere integration, rendering polish and full runtime regression. Exact tuning remains provisional. Space remains first in queue; weather is not started.
