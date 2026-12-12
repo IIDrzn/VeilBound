@@ -1509,9 +1509,14 @@ public final class SpellVisuals {
         if(support<=.002f)return;
         out.opacityScale(support);
         out.moveStyle(visual,start);
-        VeilFxNativeDraw.pass(out,visual,start,end,time,dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL,()->drawSpatial(pose,out,visual,camera,time,fade,tick));
+        var phase=dev.maxmod.client.veilfx.VeilFxPhaseProjects.visualPhase(visual);
+        var spatial=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL;
+        var detail=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL;
+        if(dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.supports(phase,detail)){
+            VeilFxNativeDraw.draw(out,visual,start,side,up,forward,time,new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{spatial,detail},mask->drawSpatial(pose,out,visual,camera,time,fade,tick,mask));
+        }else VeilFxNativeDraw.pass(out,visual,start,end,time,spatial,()->drawSpatial(pose,out,visual,camera,time,fade,tick,3));
     }
-    private static void drawSpatial(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 camera,float time,float fade,long tick){
+    private static void drawSpatial(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 camera,float time,float fade,long tick,int mask){
         Vec3 start=visual.start().subtract(camera),end=visual.end().subtract(camera),forward=end.subtract(start).normalize(),side=Y.cross(forward).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);Vec3 up=forward.cross(side).normalize();
         switch (visual.effect()) {
             case WIND_UPDRAFT, JET_STREAM_END, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION -> { }
@@ -1647,7 +1652,7 @@ public final class SpellVisuals {
                 }
             }
             case CERO, CERO_DOBLE, KI_BEAM, SWEEP_BEAM -> {
-                cero(pose,out,start,end,forward,side,up,time,fade,visual.effect(),visual.scale());
+                cero(pose,out,start,end,forward,side,up,time,fade,visual.effect(),visual.scale(),mask);
             }
             case GRAN_CERO -> granCone(pose, out, start, end, forward, side, up, time, fade, visual.scale());
             case KI_BLAST -> {
@@ -1731,10 +1736,10 @@ public final class SpellVisuals {
             case BLUE_ORB -> gravityOrb(pose, out, start, time, visual.scale());
             case DANKU_WALL -> barrier(pose, out, start, side, up, time);
             case DRAGON_CHARGE -> {
-                solidOrb(pose, out, start, visual.scale() * .36, true);
-                ring(pose, out, start, side, up, forward, visual.scale(), 0xffffcb57);
+                if((mask&1)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL);solidOrb(pose, out, start, visual.scale() * .36, true);}
+                if((mask&2)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);ring(pose, out, start, side, up, forward, visual.scale(), 0xffffcb57);}
             }
-            case DRAGON_STRIKE -> dragon(pose, out, start, end, forward, side, up, time, fade);
+            case DRAGON_STRIKE -> dragon(pose, out, start, end, forward, side, up, time, fade,mask);
             case FIST_PULSE -> {
                 double radius = visual.scale() * (.35 + time * .11);
                 ring(pose, out, start, side, up, forward, radius, shade(0x9cdfff, fade));
@@ -4400,11 +4405,12 @@ public final class SpellVisuals {
     }
 
     private static void dragon(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start, Vec3 end, Vec3 forward,
-                               Vec3 side, Vec3 up, float time, float fade) {
+                               Vec3 side, Vec3 up, float time, float fade,int mask) {
         float progress = Math.min(1, (time + 1) / Spell.DRAGON_FIST_DASH);
         Vec3 head = start.lerp(end, progress);
         Vec3 prior = start;
-        for (int i = 1; i <= 18; i++) {
+        if((mask&1)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL);
+        for (int i = 1; (mask&1)!=0&&i <= 18; i++) {
             double t = i / 18.0;
             double angle = t * Math.TAU * 1.35 - time * .23;
             Vec3 point = start.lerp(head, t).add(up.scale(Math.sin(angle) * .65 * Math.sin(t * Math.PI)))
@@ -4414,6 +4420,8 @@ public final class SpellVisuals {
             strand(pose, out, prior, point, up, t * .08, t * .09, shade(0xfff7c1, fade));
             prior = point;
         }
+        if((mask&2)==0)return;
+        out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);
         Vec3 snout = head.add(forward.scale(.78));
         strand(pose, out, head, snout, side, .58, .24, shade(0xffd67c, fade));
         for (int sign : new int[]{-1, 1}) {
@@ -5117,7 +5125,7 @@ public final class SpellVisuals {
     }
 
     private static void cero(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start, Vec3 end, Vec3 forward,
-                             Vec3 side, Vec3 up, float time, float fade, MagicNetwork.Effect effect, float scale) {
+                             Vec3 side, Vec3 up, float time, float fade, MagicNetwork.Effect effect, float scale,int mask) {
         boolean ki = effect == MagicNetwork.Effect.KI_BEAM || effect == MagicNetwork.Effect.SWEEP_BEAM;
         boolean dual = effect == MagicNetwork.Effect.CERO_DOBLE;
         boolean sustained = dual && scale != 0;
@@ -5127,14 +5135,15 @@ public final class SpellVisuals {
         int bright = ki ? 0x81afff : dual && scale >= 0 ? 0xffa02d : 0xff364f;
         int core = 0xffffff;
         Vec3 tip = start.lerp(end,AnimeArtVisuals.beamReach(effect,scale,time));
-        if (!ki && !sustained) {
+        if((mask&1)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL);
+        if ((mask&1)!=0&&!ki && !sustained) {
             float ignition = Mth.clamp(1 - time / 5, 0, 1);
             solidOrb(pose, out, start.add(forward.scale(.22)), width * (.46 + ignition * .30),
                     false, shade(0xffffff, fade));
             ring(pose, out, start.add(forward.scale(.35)), side, up, forward, width * (1 + time * .14),
                     shade(bright, ignition * .84f));
         }
-        if (ki) {
+        if ((mask&1)!=0&&ki) {
             for (int pulse = 0; pulse < 5; pulse++) {
                 double reach = (time * .075 + pulse * .2) % 1;
                 Vec3 point = start.lerp(tip, reach);
@@ -5144,13 +5153,14 @@ public final class SpellVisuals {
             }
             solidOrb(pose, out, start.add(forward.scale(.17)), width * .53, false, shade(0xfffeff, fade));
         }
-        for (int i = 0; i < (sustained ? 0 : 3); i++) {
+        for (int i = 0; (mask&1)!=0&&i < (sustained ? 0 : 3); i++) {
             double travel = Mth.clamp(.045 + time * .032 + i * .115, 0, .95);
             Vec3 center = start.lerp(tip, travel);
             double radius = width * (1.2 + i * .12) + time * .049*sizeFactor;
             ring(pose, out, center, side, up, forward, radius, shade(bright, fade * .85f));
         }
-        for (int i = 0; i < 16; i++) {
+        if((mask&2)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);
+        for (int i = 0; (mask&2)!=0&&i < 16; i++) {
             double angle = i * 2.39996 + time * (i % 2 == 0 ? .065 : -.055);
             Vec3 radial = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
             Vec3 center = start.lerp(tip, .12 + (i * 11 % 29) / 35.0);
@@ -5160,7 +5170,8 @@ public final class SpellVisuals {
             strand(pose, out, from, bend, radial, width * .065, width * .09, shade(bright, fade));
             strand(pose, out, bend, to, radial, width * .09, .005, shade(core, fade));
         }
-        if (!sustained && time > 1.5) {
+        if ((mask&1)!=0&&!sustained && time > 1.5) {
+            out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL);
             double front = width * 1.17 + time * .105*sizeFactor;
             ring(pose, out, tip, side, up, forward, front, shade(bright, fade));
             ring(pose, out, tip, side, up, forward, front * .78, shade(core, fade * .9f));
