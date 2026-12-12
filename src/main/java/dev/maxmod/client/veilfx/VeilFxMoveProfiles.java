@@ -25,7 +25,7 @@ public final class VeilFxMoveProfiles {
         FIST_COATING(Spell.DIVERGENT_FIST,"Hand coating",MagicNetwork.Effect.DIVERGENT_HANDS,1,60,false),
         FIST_INITIAL(Spell.DIVERGENT_FIST,"Initial contact",MagicNetwork.Effect.DIVERGENT_HIT,.7f,5,false),
         FIST_PENDING(Spell.DIVERGENT_FIST,"Pending energy",MagicNetwork.Effect.DIVERGENT_HIT,25,15,false),
-        FIST_DELAYED(Spell.DIVERGENT_FIST,"Delayed impact",MagicNetwork.Effect.DIVERGENT_HIT,1.4f,15,false),
+        FIST_DELAYED(Spell.DIVERGENT_FIST,"Second impact",MagicNetwork.Effect.DIVERGENT_HIT,1.4f,15,false),
         FIST_CRIMSON(Spell.DIVERGENT_FIST,"Crimson impact",MagicNetwork.Effect.DIVERGENT_HIT,-1.4f,16,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
@@ -103,9 +103,10 @@ public final class VeilFxMoveProfiles {
         if(!VeilFxClient.studioAllowed()||phase==null){clear();return;}
         var p=Minecraft.getInstance().player;
         Vec3 aim=p.getLookAngle();
-        Vec3 center=p.getEyePosition().add(aim.scale(4.5));
-        Vec3 start=phase.aura?center.add(0,-1.4,0):center;
-        Vec3 end=phase.aura?start.add(0,2.8,0):start.add(aim);
+        Vec3 facing=Vec3.directionFromRotation(0,p.getYRot());
+        Vec3 feet=p.position();
+        Vec3 start=phase.aura?feet:feet.add(0,p.getBbHeight()*.67,0).add(facing.scale(.72));
+        Vec3 end=phase.aura?start.add(0,2.8,0):start.add(facing);
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,phase.sampleScale);
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,phase.aura);
     }
