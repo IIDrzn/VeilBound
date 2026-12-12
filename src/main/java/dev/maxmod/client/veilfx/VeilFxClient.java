@@ -118,7 +118,7 @@ public final class VeilFxClient {
             pathOrigin=null;
             RUNTIME.resetWorld(level == null ? null : level.dimension().identifier().toString());
             studioFrame=null;studioInstance=null;studioPosition=null;
-            VeilFxPhaseProjects.clear();
+            VeilFxPhaseProjects.resetWorld();
         }
     }
     public static void receive(dev.maxmod.VeilFxNetwork.Event event){
