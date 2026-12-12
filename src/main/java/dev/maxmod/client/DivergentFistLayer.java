@@ -111,7 +111,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     @Override public void submit(PoseStack stack, SubmitNodeCollector collector, int light, AvatarRenderState player,
                                  float yaw, float pitch) {
         if (player.isInvisible || player.isSpectator) return;
-        boolean flame = MagicClient.divergentArms(player.id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(player.id), wind = windActive(player.id);
+        boolean flame = (MagicClient.divergentArms(player.id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(player.id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(player.id), wind = windActive(player.id);
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
@@ -233,7 +233,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var game = Minecraft.getInstance();
         if (game.level == null || game.player == null) return;
         int id = game.player.getId();
-        boolean flame = MagicClient.divergentArms(id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(id), wind = windActive(id);
+        boolean flame = (MagicClient.divergentArms(id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
         if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive())
