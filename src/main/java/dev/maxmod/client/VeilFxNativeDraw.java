@@ -35,7 +35,7 @@ final class VeilFxNativeDraw {
             return;
         }
         if(!project.originalVisible())return;
-        double age=project.graph().normalizedAge(time);
+        double age=project.graph().normalizedAge(dev.maxmod.client.veilfx.VeilFxMoveProfiles.authoredAge(visual,phase,time));
         Vec3 f=forward(a,b),s=side(f),u=f.cross(s).normalize();
         Pose base=new Pose(new V(a.x,a.y,a.z),new V(s.x,s.y,s.z),new V(u.x,u.y,u.z),new V(f.x,f.y,f.z));
         for(Node n:project.graph().nodes()){
@@ -56,7 +56,7 @@ final class VeilFxNativeDraw {
         var phase=VeilFxPhaseProjects.visualPhase(visual);var project=VeilFxPhaseProjects.forVisual(visual);
         if(project==null||!(VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase))||VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){original.accept((1<<groups.length)-1);return;}
         if(!project.originalVisible())return;
-        double age=project.graph().normalizedAge(time);
+        double age=project.graph().normalizedAge(dev.maxmod.client.veilfx.VeilFxMoveProfiles.authoredAge(visual,phase,time));
         var base=new Pose(new V(at.x,at.y,at.z),new V(side.x,side.y,side.z),new V(up.x,up.y,up.z),new V(forward.x,forward.y,forward.z));
         for(Node n:project.graph().nodes()){
             if(!(n.renderer().nativeVasto()||n.renderer().nativePass())||!n.enabled()||!n.window().active(age))continue;
