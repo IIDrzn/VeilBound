@@ -118,6 +118,7 @@ public final class VeilFxClient {
             pathOrigin=null;
             RUNTIME.resetWorld(level == null ? null : level.dimension().identifier().toString());
             studioFrame=null;studioInstance=null;studioPosition=null;
+            VeilFxPhaseProjects.clear();
         }
     }
     public static void receive(dev.maxmod.VeilFxNetwork.Event event){
@@ -211,6 +212,9 @@ public final class VeilFxClient {
     static void closeStudio(){studioFrame=null;studioInstance=null;studioPosition=null;}
     static List<VeilFxRuntime.Frame> snapshot(long tick,double partial){
         if(studioInstance!=null)return studioAllowed()&&studioFrame!=null?List.of(studioFrame):List.of();
-        return PREVIEW?RUNTIME.snapshot(tick,partial):List.of();
+        var out=new ArrayList<VeilFxRuntime.Frame>();
+        if(PREVIEW)out.addAll(RUNTIME.snapshot(tick,partial));
+        out.addAll(VeilFxPhaseProjects.avatarFrames(tick,partial));
+        return List.copyOf(out);
     }
 }
