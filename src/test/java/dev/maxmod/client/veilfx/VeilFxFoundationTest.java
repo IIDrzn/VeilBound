@@ -36,6 +36,9 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var depthKey=new VeilFxMaterials.Key("maxmod:test",Blend.ALPHA,false,false,false,true);
+        var emissionKey=depthKey.emissionKey(true);
+        check(emissionKey.emission()&&emissionKey.wide()&&!emissionKey.depthTest()&&!emissionKey.depthWrite(),"emission preserves depth test but not scene depth write");
         for(Phase auraPhase:List.of(Phase.SSJ,Phase.SSJ_CHARGE,Phase.LSSJ,Phase.INSTINCT,Phase.ROSE)){
             var auraProject=VeilFxPhaseProjects.empty(auraPhase);var auraGraph=auraProject.graph();
             check(auraGraph.nodes().size()==(VeilFxNativeImpactLayers.saiyan(auraPhase)?2:4),"actual aura defaults "+auraPhase);

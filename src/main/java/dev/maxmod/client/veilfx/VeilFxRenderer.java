@@ -67,8 +67,6 @@ public final class VeilFxRenderer {
                 if(!e.drawable()||n.asset()==null||n.material()==null)continue;
                 if(n.renderer()==Renderer.TRANSFORM)continue;
                 if((n.renderer()==Renderer.MESH||n.renderer()==Renderer.BEAM)&&e.channels().depth()<=0)continue;
-                // Skip unsupported blend/depth policies rather than silently rendering the wrong material.
-                if(!n.material().depthTest()||n.material().depthWrite())continue;
                 double extent=Math.max(e.channels().width(),Math.max(e.channels().height(),e.channels().depth()));
                 if(n.emitter()!=null)extent+=n.emitter().radius()+n.emitter().speed()*n.emitter().lifetime()*1.4;
                 if(n.renderer()!=Renderer.TRAIL&&(n.emitter()==null||n.emitter().simulation()!=Simulation.WORLD)&&placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
@@ -136,17 +134,17 @@ public final class VeilFxRenderer {
             var k=key(p);
             double radius=p.evaluated().node().material().bloomRadius();
             if(radius<24)dev.maxmod.client.SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),
-                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true,false)),
+                    VeilFxMaterials.layer(k.emissionKey(false)),
                     (pose,out)->drawPlaced(pose,out,p,frame.camera()));
             if(radius>4&&VeilFxBloom.prepareWide())dev.maxmod.client.SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),
-                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true,true)),
+                    VeilFxMaterials.layer(k.emissionKey(true)),
                     (pose,out)->drawPlaced(pose,out,p,frame.camera()));
         }
     }
 
     private static VeilFxMaterials.Key key(Placed p){
         var node=p.evaluated().node();
-        return new VeilFxMaterials.Key(node.asset().texture(),node.material().blend());
+        return new VeilFxMaterials.Key(node.asset().texture(),node.material().blend(),false,false,node.material().depthTest(),node.material().depthWrite());
     }
 
     /** Called from the actual animated avatar/first-person render layer, not world extraction.
@@ -165,12 +163,13 @@ public final class VeilFxRenderer {
                 var cube=part.getRandomCube(ARM_CUBE);
                 stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d,(cube.minZ+cube.maxZ)/32d);
             }
-            submitPosed(stack,collector,ownerId,attachment);
+            submitPosed(stack,collector,ownerId,attachment,true);
         }finally{stack.popPose();}
     }
 
     /** Exact caller-owned weapon/model transform; do not synthesize a grip pose. */
-    public static void submitPosed(PoseStack stack,SubmitNodeCollector collector,int ownerId,Attachment attachment){
+    public static void submitPosed(PoseStack stack,SubmitNodeCollector collector,int ownerId,Attachment attachment){submitPosed(stack,collector,ownerId,attachment,false);}
+    private static void submitPosed(PoseStack stack,SubmitNodeCollector collector,int ownerId,Attachment attachment,boolean worldPass){
         var game=Minecraft.getInstance();
         if(!VeilFxClient.renderSessionActive()||game.level==null)return;
         var owner=game.level.getEntity(ownerId);
@@ -182,12 +181,18 @@ public final class VeilFxRenderer {
                 var evaluated=VeilFxEvaluator.evaluate(frame.graph(),frame.ageTicks());
                 for(var p:VeilFxTransforms.place(evaluated,a->a==attachment?Pose.at(V.ZERO):null)){
                     var e=p.evaluated();var n=e.node();
-                    if(!e.drawable()||n.asset()==null||n.material()==null||!n.material().depthTest()||n.material().depthWrite())continue;
+                    if(!e.drawable()||n.asset()==null||n.material()==null)continue;
                     if(n.renderer()!=Renderer.MESH&&n.renderer()!=Renderer.SPRITE&&n.renderer()!=Renderer.BEAM)continue;
                     if(n.renderer()==Renderer.MESH&&e.channels().depth()<=0)continue;
                     if(n.orientation()!=Orientation.FIXED&&n.orientation()!=Orientation.HORIZONTAL&&n.orientation()!=Orientation.VERTICAL)continue;
                     if(++count>32)return;
-                    submitBatch(collector,stack,V.ZERO,VeilFxMaterials.layer(key(p)),List.of(p));
+                    var key=key(p);
+                    submitBatch(collector,stack,V.ZERO,VeilFxMaterials.layer(key),List.of(p));
+                    if(worldPass&&n.material().bloom()>0&&e.emissiveContribution()>0&&VeilFxBloom.prepare()){
+                        double radius=n.material().bloomRadius();
+                        if(radius<24)dev.maxmod.client.SpellGeometry.submitEmission(collector,stack,VeilFxMaterials.layer(key.emissionKey(false)),(pose,out)->drawPlaced(pose,out,p,V.ZERO));
+                        if(radius>4&&VeilFxBloom.prepareWide())dev.maxmod.client.SpellGeometry.submitEmission(collector,stack,VeilFxMaterials.layer(key.emissionKey(true)),(pose,out)->drawPlaced(pose,out,p,V.ZERO));
+                    }
                 }
             }
     }

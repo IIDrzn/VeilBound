@@ -394,12 +394,14 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void dimensions(int index,double value){try{playing=false;var c=VeilFxGraphEdits.Channel.values()[index];var curve=VeilFxGraphEdits.curve(node(),c);changed(withGraph(project,curve.keys().size()==1?VeilFxGraphEdits.setCurveValue(project.graph(),selected,c,value):VeilFxGraphEdits.putKey(project.graph(),selected,c,keyTime(),value)));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void material(int y){
         var n=node();if(n.material()==null){if(n.renderer().nativeImpact())nativeLookControls(y);return;}
-        var m=n.material();slider("Emissivity",y,0,8,m.emissivity(),v->materialValue(0,v));
-        slider("Bloom strength",y+19,0,4,m.bloom(),v->materialValue(1,v));
+        var m=n.material();slider("Emissivity",y,0,32,m.emissivity(),v->materialValue(0,v));
+        slider(VeilFxBloom.available()?"Bloom strength":"Bloom (GPU gated)",y+19,0,8,m.bloom(),v->materialValue(1,v));
         slider("Bloom radius",y+38,0,32,m.bloomRadius(),v->materialValue(2,v));
         slider("Parallax",y+57,0,1,m.parallax(),v->materialValue(3,v));
         slider("Distortion",y+76,0,1,m.distortion(),v->materialValue(4,v));
         btn("Blend: "+m.blend(),rx+4,y+95,right-8,17,()->{materialValue(5,0);rebuildWidgets();});
+        String depth=m.depthTest()?(m.depthWrite()?"Test + write":"Test only"):(m.depthWrite()?"Always + write":"No test/write");
+        btn("Depth: "+depth,rx+4,y+114,right-8,17,()->{materialValue(6,0);rebuildWidgets();});
     }
     private void nativeLookControls(int y){
         var n=node();var look=n.nativeLook();var i=legacy.impact();
@@ -415,7 +417,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         btn("Inherit original look",rx+4,y+116,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
     }
     private void nativeLook(int channel,double value){modify(n->n.withNativeLook(n.nativeLook().with(channel,value)));}
-    private void materialValue(int i,double v){modify(n->{var m=n.material();var next=new Material(m.id(),i==5?Blend.values()[(m.blend().ordinal()+1)%Blend.values().length]:m.blend(),i==0?v:m.emissivity(),i==1?v:m.bloom(),i==2?v:m.bloomRadius(),m.depthTest(),m.depthWrite(),i==3?v:m.parallax(),i==4?v:m.distortion());
+    private void materialValue(int i,double v){modify(n->{var m=n.material();var next=new Material(m.id(),i==5?Blend.values()[(m.blend().ordinal()+1)%Blend.values().length]:m.blend(),i==0?v:m.emissivity(),i==1?v:m.bloom(),i==2?v:m.bloomRadius(),i==6?(m.depthWrite()?!m.depthTest():m.depthTest()):m.depthTest(),i==6?!m.depthWrite():m.depthWrite(),i==3?v:m.parallax(),i==4?v:m.distortion());
         return copy(n,next,n.asset(),n.spatial(),n.orientation(),n.width(),n.height(),n.depth(),n.opacity(),n.frameCount(),n.framesPerTick(),n.emitter(),n.window());});}
     private void transform(int y){
         var s=node().spatialAt(keyTime());String[] names={"X","Y","Z","Yaw","Pitch","Roll"};double[] values={s.x(),s.y(),s.z(),s.yaw(),s.pitch(),s.roll()};
