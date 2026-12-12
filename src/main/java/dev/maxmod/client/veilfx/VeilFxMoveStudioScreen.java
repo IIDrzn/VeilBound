@@ -159,10 +159,10 @@ public final class VeilFxMoveStudioScreen extends Screen {
         if(midW>=70){
             int orbitW=(midW-8)/5;
             if(orbitW>=12){
-                button("←",midX,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(-30));
-                button("→",midX+orbitW+2,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(30));
-                button("+",midX+2*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(-.6));
-                button("−",midX+3*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(.6));
+                button("←",midX,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(-30)).setTooltip(Tooltip.create(Component.literal("Orbit left")));
+                button("→",midX+orbitW+2,y+30,orbitW,17,()->VeilFxStudioCamera.orbit(30)).setTooltip(Tooltip.create(Component.literal("Orbit right")));
+                button("+",midX+2*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(-.6)).setTooltip(Tooltip.create(Component.literal("Zoom in")));
+                button("−",midX+3*(orbitW+2),y+30,orbitW,17,()->VeilFxStudioCamera.zoom(.6)).setTooltip(Tooltip.create(Component.literal("Zoom out")));
                 button("Home",midX+4*(orbitW+2),y+30,orbitW,17,VeilFxStudioCamera::reset);
                 button("↑",midX,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(-15));
                 button("↓",midX+orbitW+2,y+49,orbitW,17,()->VeilFxStudioCamera.tilt(15));
@@ -192,7 +192,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         else selectPhase(list.getFirst());
     }
     private void selectPhase(Phase value){
-        phase=value;selected=value.spell;inspectorTab=(value==Phase.FIST_DELAYED||value==Phase.FIST_CRIMSON)?1:0;draft=drafts.getOrDefault(value,saved(value));original=false;age=inspectorTab==1?4:0;playing=inspectorTab!=1;
+        phase=value;selected=value.spell;inspectorTab=(value==Phase.FIST_DELAYED||value==Phase.FIST_CRIMSON)?1:0;draft=drafts.getOrDefault(value,saved(value));original=false;age=inspectorTab==1?3:0;playing=inspectorTab!=1;
         status="Edit sliders; Save / Apply persists this phase.";rebuildWidgets();
     }
     private void slider(String label,int yy,double min,double max,double initial,int channel){
