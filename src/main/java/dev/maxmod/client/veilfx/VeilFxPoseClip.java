@@ -42,6 +42,27 @@ public record VeilFxPoseClip(List<Key> keys) {
         if(source.isEmpty())return this;
         var out=new ArrayList<>(keys);out.addAll(source);return new VeilFxPoseClip(out);
     }
+    /** Atomic multi-axis frame authoring: validate the final clip once, never publish half a pose. */
+    public VeilFxPoseClip putAll(List<Key> frame){
+        var out=new ArrayList<>(keys);
+        for(Key key:frame){
+            out.removeIf(k->k.joint()==key.joint()&&k.axis()==key.axis()&&Math.abs(k.time()-key.time())<1e-8);
+            out.add(key);
+        }
+        return new VeilFxPoseClip(out);
+    }
+    public VeilFxPoseClip removeFrame(double time){
+        return new VeilFxPoseClip(keys.stream().filter(k->Math.abs(k.time()-time)>1e-8).toList());
+    }
+    public VeilFxPoseClip resetAxis(Joint joint,Axis axis){
+        return new VeilFxPoseClip(keys.stream().filter(k->k.joint()!=joint||k.axis()!=axis).toList());
+    }
+    public VeilFxPoseClip moveAxis(Joint joint,Axis axis,double from,double to){
+        if(from==to)return this;
+        Key source=keys.stream().filter(k->k.joint()==joint&&k.axis()==axis&&Math.abs(k.time()-from)<1e-8).findFirst().orElseThrow(()->new IllegalArgumentException("No authored axis key at this frame"));
+        if(keys.stream().anyMatch(k->k.joint()==joint&&k.axis()==axis&&Math.abs(k.time()-to)<1e-8))throw new IllegalArgumentException("A key already occupies the destination");
+        var out=new ArrayList<>(keys);out.remove(source);out.add(new Key(joint,axis,to,source.value(),source.absolute()));return new VeilFxPoseClip(out);
+    }
     public VeilFxPoseClip moveFrame(Joint joint,double from,double to){
         if(from==to)return this;
         var frame=keys.stream().filter(k->k.joint()==joint&&Math.abs(k.time()-from)<1e-8).toList();
