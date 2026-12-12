@@ -56,6 +56,13 @@ void main(){
     vec4 color=vec4(rgb,alpha)*ColorModulator;
 #ifdef VEILFX_EMISSION
     float strength=float(bloomParams.x)/256.0;
+    float radius=float(bloomParams.y)/256.0;
+    float wide=smoothstep(4.0,24.0,radius);
+#ifdef VEILFX_WIDE_EMISSION
+    strength*=wide;
+#else
+    strength*=1.0-wide;
+#endif
     float filament=mix(1.0,smoothstep(.22,.8,interior),max(parallax,distortion));
 #ifdef VEILFX_DARK_NON_ADDITIVE
     filament*=smoothstep(.35,.85,interior);
