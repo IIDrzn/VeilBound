@@ -98,14 +98,15 @@ public final class VeilFxPhaseProjects {
     static Project replace(Project p,int index,Node n){
         var nodes=new ArrayList<>(p.graph.nodes());nodes.set(index,n);return withGraph(p,new VeilFxGraph(p.graph.id(),1,p.graph.durationTicks(),p.graph.looping(),nodes));
     }
-    public static Path export(Phase phase,Project project)throws IOException{
+    public static Path export(Phase phase,Project project)throws IOException{return export(phase,project,VeilFxMoveProfiles.saved(phase));}
+    public static Path export(Phase phase,Project project,VeilFxMoveProfiles.Style style)throws IOException{
         if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
         validate(phase,project);var dir=directory().resolve("exports");Files.createDirectories(dir);
         Path output=dir.resolve(phase.name().toLowerCase(Locale.ROOT)+"-"+UUID.randomUUID()+".zip"),temp=Files.createTempFile(dir,"export-",".tmp");
         try{
             try(var zip=new ZipOutputStream(Files.newOutputStream(temp))){
                 entry(zip,"phase.json",encode(phase,project).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                entry(zip,"legacy-profile.json",GSON.toJson(VeilFxMoveProfiles.saved(phase)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,"legacy-profile.json",GSON.toJson(style).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var assets=new TreeSet<String>();for(Node n:project.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
                 var manifest=new JsonObject();
                 for(String texture:assets){
