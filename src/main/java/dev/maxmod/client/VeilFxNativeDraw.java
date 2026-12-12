@@ -20,11 +20,20 @@ final class VeilFxNativeDraw {
     }
     private record Raw(Node node,Pose pose,Vec3 at,Vec3 side,Vec3 up,Vec3 forward,double x,double y,double z,double alpha,int tint){}
     private static final ThreadLocal<Raw> RAW=new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> RAW_DEFAULT_PICK=new ThreadLocal<>();
     static void raw(MagicNetwork.Visual visual,Vec3 a,Vec3 b,float time,Renderer group,Runnable original){
         var phase=VeilFxPhaseProjects.visualPhase(visual);
         if(!VeilFxNativeImpactLayers.passes(phase)||!VeilFxNativeImpactLayers.supports(phase,group)){original.run();return;}
         var project=VeilFxPhaseProjects.forVisual(visual);
-        if(project==null||VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){original.run();return;}
+        if(project==null){original.run();return;}
+        if(VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){
+            var node=dev.maxmod.client.veilfx.VeilFxPickCapture.nativePrimitive(visual,group);
+            if(node==null){original.run();return;}
+            var prior=RAW_DEFAULT_PICK.get();RAW_DEFAULT_PICK.set(true);
+            dev.maxmod.client.veilfx.VeilFxPickCapture.beginGraph(node);
+            try{original.run();}finally{dev.maxmod.client.veilfx.VeilFxPickCapture.endGraph();if(prior==null)RAW_DEFAULT_PICK.remove();else RAW_DEFAULT_PICK.set(prior);}
+            return;
+        }
         if(!project.originalVisible())return;
         double age=project.graph().normalizedAge(time);
         Vec3 f=forward(a,b),s=side(f),u=f.cross(s).normalize();
@@ -41,7 +50,7 @@ final class VeilFxNativeDraw {
     }
     static Vec3 rawPoint(Vec3 p){Raw r=RAW.get();if(r==null)return p;Vec3 d=p.subtract(r.at);V v=r.pose.point(new V(d.dot(r.side)*r.x,d.dot(r.up)*r.y,d.dot(r.forward)*r.z));return new Vec3(v.x(),v.y(),v.z());}
     static int rawColor(int color){Raw r=RAW.get();if(r==null)return color;int t=r.tint;return ((int)((color>>>24)*r.alpha)<<24)|(((color>>16&255)*(t>>16&255)/255)<<16)|(((color>>8&255)*(t>>8&255)/255)<<8)|((color&255)*(t&255)/255);}
-    static void rawPick(com.mojang.blaze3d.vertex.PoseStack.Pose pose,Vec3 at,int color){if(RAW.get()!=null)dev.maxmod.client.veilfx.VeilFxPickCapture.vertex(pose,new V(at.x,at.y,at.z),color);}
+    static void rawPick(com.mojang.blaze3d.vertex.PoseStack.Pose pose,Vec3 at,int color){if(RAW.get()!=null||Boolean.TRUE.equals(RAW_DEFAULT_PICK.get()))dev.maxmod.client.veilfx.VeilFxPickCapture.vertex(pose,new V(at.x,at.y,at.z),color);}
 
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 at,Vec3 side,Vec3 up,Vec3 forward,float time,Renderer[] groups,IntConsumer original){
         var phase=VeilFxPhaseProjects.visualPhase(visual);var project=VeilFxPhaseProjects.forVisual(visual);
