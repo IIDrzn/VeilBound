@@ -61,7 +61,7 @@ final class VeilFxMaterials {
                 .withVertexBinding(0,DefaultVertexFormat.ENTITY)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withCull(false)
-                .withDepthStencilState(new DepthStencilState(key.depthTest()?CompareOp.GREATER_THAN_OR_EQUAL:CompareOp.ALWAYS,key.depthWrite()))
+                .withDepthStencilState(new DepthStencilState(key.depthTest()?CompareOp.GREATER_THAN_OR_EQUAL:CompareOp.ALWAYS_PASS,key.depthWrite()))
                 .withColorTargetState(emission
                         ?new ColorTargetState(java.util.Optional.of(BlendFunction.ADDITIVE),com.mojang.blaze3d.GpuFormat.RGBA16_FLOAT,ColorTargetState.WRITE_ALL)
                         :new ColorTargetState(blend==Blend.ADDITIVE?BlendFunction.ADDITIVE:BlendFunction.TRANSLUCENT));
