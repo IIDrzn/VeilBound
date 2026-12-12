@@ -91,7 +91,23 @@ public final class VeilFxMoveProfiles {
         WHIP_TRAVEL(Spell.BLACK_WHIP,"Tether",MagicNetwork.Effect.BLACK_WHIP,1,7,false),
         BLOOD_BEAM(Spell.BLOOD_BEAM,"Channel",MagicNetwork.Effect.BLOOD_BEAM,1,6,false),
         SONIDO_STEP(Spell.SONIDO,"Step",MagicNetwork.Effect.SONIDO,1,11,false),
-        TRANSMISSION_ECHO(Spell.INSTANT_TRANSMISSION,"Transmission echo",MagicNetwork.Effect.TRANSMISSION_ECHO,1,17,false);
+        TRANSMISSION_ECHO(Spell.INSTANT_TRANSMISSION,"Transmission echo",MagicNetwork.Effect.TRANSMISSION_ECHO,1,17,false),
+        KAME_CHARGE(Spell.KAMEHAMEHA,"Charge",MagicNetwork.Effect.KI_CHARGE,1,160,false),
+        KAME_RELEASE(Spell.KAMEHAMEHA,"Release",MagicNetwork.Effect.KI_BEAM,2.5f,21,false),
+        KAME_SWEEP(Spell.KAMEHAMEHA,"Sweeping beam",MagicNetwork.Effect.SWEEP_BEAM,3.5f,40,false),
+        QUICK_KAME_CHARGE(Spell.KAMEHAMEHA_QUICK,"Charge",MagicNetwork.Effect.KI_CHARGE,1,24,false),
+        QUICK_KAME_RELEASE(Spell.KAMEHAMEHA_QUICK,"Release",MagicNetwork.Effect.KI_BEAM,.39f,21,false),
+        QUICK_KAME_CHANNEL(Spell.KAMEHAMEHA_QUICK,"Channeled beam",MagicNetwork.Effect.SWEEP_BEAM,.39f,24,false),
+        DISC_CHARGE(Spell.DESTRUCTO_DISC,"Charge",MagicNetwork.Effect.DISK_CHARGE,1,240,false),
+        DISC_FLIGHT(Spell.DESTRUCTO_DISC,"Disc projectile",MagicNetwork.Effect.KI_DISK,2,24,false),
+        QUICK_DISC_CHARGE(Spell.DESTRUCTO_DISC_QUICK,"Charge",MagicNetwork.Effect.DISK_CHARGE,1,18,false),
+        QUICK_DISC_FLIGHT(Spell.DESTRUCTO_DISC_QUICK,"Disc projectile",MagicNetwork.Effect.KI_DISK,.92f,14,false),
+        CERO_CHARGE(Spell.CERO,"Charge",MagicNetwork.Effect.CERO_CHARGE,0,18,false),
+        DOBLE_CHARGE(Spell.CERO_DOBLE,"Ordinary charge",MagicNetwork.Effect.CERO_CHARGE,0,22,false),
+        DOBLE_CHARGE_ORANGE(Spell.CERO_DOBLE,"Orange hand charge",MagicNetwork.Effect.CERO_CHARGE,1,22,false),
+        DOBLE_CHARGE_RED(Spell.CERO_DOBLE,"Red hand charge",MagicNetwork.Effect.CERO_CHARGE,-1,22,false),
+        SPIRIT_CHARGE(Spell.SPIRIT_BALL,"Overhead charge",MagicNetwork.Effect.SPIRIT_ORB,0,Spell.SPIRIT_CHARGE_TICKS,false),
+        SPIRIT_FLIGHT(Spell.SPIRIT_BALL,"Traveling sphere",MagicNetwork.Effect.SPIRIT_ORB,0,65,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -145,10 +161,30 @@ public final class VeilFxMoveProfiles {
         return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();
     }
     public static Phase phase(MagicNetwork.Visual v){
-        return phase(v.effect(), v.scale());
+        return v.origin()==MagicNetwork.VisualOrigin.NONE?phase(v.effect(),v.scale()):taggedPhase(v.effect(),v.scale(),v.origin());
+    }
+    static Phase taggedPhase(MagicNetwork.Effect effect,float scale,MagicNetwork.VisualOrigin origin){
+        return switch(origin){
+            case KAMEHAMEHA->switch(effect){case KI_CHARGE->Phase.KAME_CHARGE;case KI_BEAM->Phase.KAME_RELEASE;case SWEEP_BEAM->Phase.KAME_SWEEP;default->null;};
+            case KAMEHAMEHA_QUICK->switch(effect){case KI_CHARGE->Phase.QUICK_KAME_CHARGE;case KI_BEAM->Phase.QUICK_KAME_RELEASE;case SWEEP_BEAM->Phase.QUICK_KAME_CHANNEL;default->null;};
+            case DESTRUCTO_DISC->switch(effect){case DISK_CHARGE->Phase.DISC_CHARGE;case KI_DISK->Phase.DISC_FLIGHT;default->null;};
+            case DESTRUCTO_DISC_QUICK->switch(effect){case DISK_CHARGE->Phase.QUICK_DISC_CHARGE;case KI_DISK->Phase.QUICK_DISC_FLIGHT;default->null;};
+            case CERO->effect==MagicNetwork.Effect.CERO_CHARGE&&scale==0?Phase.CERO_CHARGE:null;
+            case CERO_DOBLE->effect!=MagicNetwork.Effect.CERO_CHARGE?null:scale>0?Phase.DOBLE_CHARGE_ORANGE:scale<0?Phase.DOBLE_CHARGE_RED:Phase.DOBLE_CHARGE;
+            case SPIRIT_CHARGE->effect==MagicNetwork.Effect.SPIRIT_ORB?Phase.SPIRIT_CHARGE:null;
+            case SPIRIT_FLIGHT->effect==MagicNetwork.Effect.SPIRIT_ORB?Phase.SPIRIT_FLIGHT:null;
+            case NONE->null;
+        };
+    }
+    /** Authored layer time follows explicit normalized progress when supplied; original renderer time is unchanged. */
+    public static double authoredAge(MagicNetwork.Visual visual,Phase phase,double originalAge){
+        if(visual.origin()!=MagicNetwork.VisualOrigin.NONE&&visual.studioProgress()>=0&&phase(visual)==phase)
+            return Math.min(Math.nextDown((double)phase.duration),visual.studioProgress()*(double)phase.duration);
+        return originalAge;
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
+            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB -> {return null;}
             case CERO -> {return scale==-6?Phase.CERO_POINT_BLANK:Phase.CERO_RELEASE;}
             case CERO_DOBLE -> {return scale==0?Phase.DOBLE_RELEASE:scale<0?Phase.DOBLE_RED:Phase.DOBLE_ORANGE;}
             case REBIRTH_RITUAL -> { return scale < 0 ? Phase.SUDO_CHARGE : Phase.VASTO_RITUAL; }
@@ -228,6 +264,29 @@ public final class VeilFxMoveProfiles {
             }
             case VASTO_RELEASE, SUDO_CERO_RELEASE, GRAN_RELEASE, SPECIAL_RELEASE,CERO_RELEASE,DOBLE_RELEASE,DOBLE_ORANGE,DOBLE_RED,BLOOD_BEAM -> end = start.add(facing.scale(18));
             case CERO_POINT_BLANK -> end=start.add(facing.scale(2.5));
+            case KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL -> end=start.add(facing.scale(24));
+            case KAME_CHARGE,QUICK_KAME_CHARGE -> {
+                double progress=Math.clamp(age/phase.duration,0,1),radius=phase==Phase.KAME_CHARGE?.16+progress*.5:.13+progress*.15;
+                Vec3 front=Vec3.directionFromRotation(0,p.yBodyRot);
+                start=feet.add(-front.z*(.55+radius),.92,front.x*(.55+radius)).add(front.scale(.35));end=start.add(radius,0,0);scale=(float)radius;
+            }
+            case DISC_CHARGE,QUICK_DISC_CHARGE -> {
+                double progress=Math.clamp(age/phase.duration,0,1),radius=phase==Phase.DISC_CHARGE?.36+progress*1.64:.36+progress*.55;
+                start=feet.add(0,p.getBbHeight()+.78,0);end=start.add(radius,0,0);scale=(float)radius;
+            }
+            case DISC_FLIGHT,QUICK_DISC_FLIGHT -> end=start.add(facing.scale(1.9));
+            case CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED -> {
+                double progress=Math.clamp(age/phase.duration,0,1),radius=.16+progress*.39;
+                if(phase==Phase.DOBLE_CHARGE_ORANGE||phase==Phase.DOBLE_CHARGE_RED){
+                    Vec3 side=new Vec3(facing.z,0,-facing.x);start=feet.add(0,p.getBbHeight()*.68,0).add(facing.scale(.38)).add(side.scale(scale*.4));radius=.1+progress*.35;
+                }else start=p.getEyePosition().add(0,-.24,0).add(facing);
+                end=start.add(radius,0,0);
+            }
+            case SPIRIT_CHARGE,SPIRIT_FLIGHT -> {
+                double radius=phase==Phase.SPIRIT_CHARGE?.35+Math.clamp(age/phase.duration,0,1)*3:2;
+                start=phase==Phase.SPIRIT_CHARGE?feet.add(0,p.getBbHeight()+radius+.55,0):feet.add(0,2,0).add(facing.scale(6));
+                end=start.add(radius,0,0);
+            }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
             case SONIDO_STEP -> {start=feet;end=feet.add(facing.scale(6));}
@@ -268,7 +327,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE;
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
