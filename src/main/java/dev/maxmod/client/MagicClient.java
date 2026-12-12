@@ -1706,7 +1706,7 @@ public final class MagicClient {
         }
     }
 
-    static boolean divergentArms(int entity) {
+    public static boolean divergentArms(int entity) {
         var level = Minecraft.getInstance().level;
         return level != null && DIVERGENT_ARMS.getOrDefault(entity, 0L) > level.getGameTime();
     }
