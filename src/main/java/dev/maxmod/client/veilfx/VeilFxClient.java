@@ -180,7 +180,7 @@ public final class VeilFxClient {
     /** Launch flag controls automatic diagnostics and experimental network routing only. */
     public static boolean previewEnabled(){return PREVIEW;}
     /** The normal client may render an explicitly opened, permitted Studio session. */
-    public static boolean renderSessionActive(){return PREVIEW||(studioInstance!=null&&studioAllowed());}
+    public static boolean renderSessionActive(){return PREVIEW||(studioInstance!=null&&studioAllowed())||VeilFxPhaseProjects.avatarAttachmentActive();}
     public static boolean studioAllowed(){
         var game=Minecraft.getInstance();
         return game.level!=null&&game.player!=null&&game.player.isAlive()
