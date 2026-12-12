@@ -169,3 +169,17 @@ tasks.register('celestialContentCheck', Exec) {
 if (System.getenv('GITHUB_ACTIONS') == 'true') {
     tasks.named('veilFxTest') { dependsOn tasks.named('celestialContentCheck') }
 }
+
+// Build and verify the packaged mod, including generated resources rather than only source trees.
+tasks.register('celestialPackageCheck', Exec) {
+    group = 'verification'
+    description = 'Builds the development JAR and checks celestial content is present in it.'
+    dependsOn tasks.named('jar'), tasks.named('celestialContentCheck')
+    def archive = tasks.named('jar').flatMap { it.archiveFile }
+    doFirst {
+        commandLine providers.gradleProperty('celestialPython').getOrElse('python3'), 'tools/check_celestial_content.py', '--generated', '--jar', archive.get().asFile.absolutePath
+    }
+}
+if (System.getenv('GITHUB_ACTIONS') == 'true') {
+    tasks.named('veilFxTest') { dependsOn tasks.named('celestialPackageCheck') }
+}

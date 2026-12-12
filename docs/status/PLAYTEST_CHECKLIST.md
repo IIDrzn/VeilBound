@@ -580,3 +580,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - [ ] FX-ST2-39 — Black Whip, Blood Beam, Sonido and Instant Transmission echo: verify native passes listed in Studio match live effects. Pick default depth/filament geometry directly in viewport, then solo/frame/edit it. Check ordinary world rendering, existing animation behavior, no extra geometry or gameplay changes, and shared charge packets remain unlinked. (a828285 / e31a2bd.)
 
 - SPACE-24: Fly close to every planet and check complete silhouettes, materials, Sun corona, distant visibility and frame pacing. Compare each peaceful envoy's clothing and face to its local hostile mobs.
+
+- SPACE-25: Run `./gradlew celestialPackageCheck` (or `gradlew.bat celestialPackageCheck -PcelestialPython=python`); check archive integrity and presence of generated assets. Install the normal development JAR and test fresh Space generation separately.

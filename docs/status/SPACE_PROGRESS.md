@@ -60,3 +60,6 @@ Replaced five shared-layout 29×12×29 outpost templates with individually autho
 
 ## Orbital surface polish and envoy identity
 Camera-ray/sphere intersections replace longitude-cell culling, with a continuous tangent silhouette and adaptive geometry. Separate volcanic, glacial, living, mechanical, celestial and Namek materials, animated color accents and solar granulation. This is CPU-generated colored geometry in the existing sky pass, not a new GLSL/HDR bloom implementation. Five envoys have dedicated generated textures and distinct garments rather than reused hostile skins. Runtime rendering acceptance pending.
+
+## Development packaging check
+Added celestialPackageCheck to build the actual mod JAR and validate ZIP integrity and embedded celestial dimensions, NBT, generated equipment/creature/envoy textures and compiled classes. Existing GitHub CI runs the package check automatically without requiring workflow-file permissions. It does not upload the JAR as a downloadable artifact; local development builds use the repository's normal Gradle build. No version bump was made because other active work shares main. Settlement architecture f7cc87b passed CI. Current packaging/visual build result pending.

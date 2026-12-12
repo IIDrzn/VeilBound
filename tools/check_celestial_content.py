@@ -5,6 +5,7 @@ import io
 import json
 import struct
 import sys
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "src/main/resources/data/maxmod"
@@ -162,6 +163,27 @@ def main():
         base = ROOT / "build/generated/celestialCreatureResources/assets/maxmod/textures/entity/celestial"
         for id in all_mobs + [p + "_envoy" for p in PLANETS]:
             png(base / (id + ".png"), 128, 64)
+    if "--jar" in sys.argv:
+        jar_path = Path(sys.argv[sys.argv.index("--jar") + 1])
+        with zipfile.ZipFile(jar_path) as jar:
+            assert jar.testzip() is None, jar_path
+            names = set(jar.namelist())
+            for id in PLANETS:
+                assert f"data/maxmod/dimension/{id}.json" in names
+                assert f"assets/maxmod/textures/entity/celestial/{id}_envoy.png" in names
+            for id in structure_ids:
+                assert f"data/maxmod/structure/{id}.nbt" in names
+            for id in SETS:
+                assert f"assets/maxmod/textures/entity/equipment/humanoid/{id}.png" in names
+                assert f"assets/maxmod/textures/entity/equipment/humanoid_leggings/{id}.png" in names
+                for piece in PIECES:
+                    assert f"assets/maxmod/textures/item/{id}_{piece}.png" in names
+            for id in all_mobs:
+                assert f"assets/maxmod/textures/entity/celestial/{id}.png" in names
+            for cls in ("SpacePlanets", "CelestialBodies", "PlanetCreature", "CelestialEnvoy", "CelestialEnvironment", "OrbitalStructure", "CelestialContracts"):
+                assert f"dev/maxmod/{cls}.class" in names
+            assert "dev/maxmod/client/PlanetSky.class" in names
+        print(f"Packaged celestial content verified: {jar_path} ({jar_path.stat().st_size} bytes)")
     print("Celestial static checks passed: five dimensions, 15 biomes, 13 NBT templates, 25 creatures, 10 ores, 28 armor pieces and 8 accessories.")
 
 
