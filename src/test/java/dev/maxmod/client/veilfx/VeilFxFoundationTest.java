@@ -56,6 +56,19 @@ public final class VeilFxFoundationTest {
             Phase.SPECIAL_CHARGE,new VeilFxWorkspaceStore.Entry(VeilFxPhaseProjects.empty(Phase.SPECIAL_CHARGE),VeilFxMoveProfiles.Style.DEFAULT));
         check(VeilFxWorkspaceStore.decode(VeilFxWorkspaceStore.encode(storeEntries)).equals(storeEntries),"atomic workspace graph and style roundtrip");
         invalid(()->VeilFxWorkspaceStore.decode("{\"schema\":99,\"phases\":{}}"));
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.CERO,-6)==Phase.CERO_POINT_BLANK&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.CERO,1)==Phase.CERO_RELEASE,"separate Cero beam and point-blank visual");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.CERO_DOBLE,0)==Phase.DOBLE_RELEASE&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.CERO_DOBLE,-.5f)==Phase.DOBLE_RED&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.CERO_DOBLE,.5f)==Phase.DOBLE_ORANGE,"signed dual Cero visual profiles");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.CERO_CHARGE,1)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.KI_CHARGE,1)==null,"shared charge visuals not attributed without cast evidence");
+        for(var p:List.of(Phase.CERO_RELEASE,Phase.CERO_POINT_BLANK,Phase.DOBLE_RELEASE,Phase.DOBLE_RED,Phase.DOBLE_ORANGE,Phase.DRAGON_CHARGE,Phase.DRAGON_STRIKE)){
+            var defaults=VeilFxPhaseProjects.empty(p).graph();
+            check(VeilFxNativeImpactLayers.supports(p,Renderer.NATIVE_PASS_PROCEDURAL_DETAIL),"procedural detail exists "+p);
+            var detail=defaults.nodes().stream().filter(n->n.renderer()==Renderer.NATIVE_PASS_PROCEDURAL_DETAIL).findFirst().orElseThrow();
+            var solo=VeilFxGraphEdits.isolate(defaults,detail.id());
+            check(solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1,"isolated procedural detail "+p);
+            check(!VeilFxNativeImpactLayers.unmodified(solo,p),"detail solo routes to native adapter "+p);
+            check(VeilFxNativeImpactLayers.add(defaults,Renderer.NATIVE_PASS_PROCEDURAL_DETAIL).nodes().size()==defaults.nodes().size()+1,"duplicate detail supported "+p);
+        }
+        check(!VeilFxNativeImpactLayers.supports(Phase.DOBLE_RED,Renderer.NATIVE_PASS_SPATIAL)&&!VeilFxNativeImpactLayers.supports(Phase.DOBLE_ORANGE,Renderer.NATIVE_PASS_SPATIAL),"sustained dual beams do not expose absent rings");
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
             check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==phase,"distinct native pass mapping "+phase);
             var p=VeilFxPhaseProjects.empty(phase);
