@@ -348,8 +348,8 @@ public final class SpellVisuals {
             case BORROWED_SECONDS -> 60;
             case WORLD_STOP -> 28;
             case WORLD_RESUME -> 16;
-            case REBIRTH_RITUAL -> dev.maxmod.HollowRebirth.ENTRY_TICKS;
-            case REBIRTH_RISE -> VastoAwakeningVisual.RISE_TICKS;
+            case REBIRTH_RITUAL -> visual.scale() < 0 ? Spell.SUDO_VASTO_WINDUP : dev.maxmod.HollowRebirth.ENTRY_TICKS;
+            case REBIRTH_RISE -> visual.scale() < 0 ? MagicClient.SUDO_REVEAL_TICKS : VastoAwakeningVisual.RISE_TICKS;
             case REBIRTH_AURA -> 15;
             case FINAL_EXPLOSION_CHARGE -> 8;
             case FINAL_EXPLOSION_WAVE -> Spell.FINAL_EXPLOSION_RADIUS * Spell.FINAL_EXPLOSION_RING_TICKS + 30;
@@ -781,6 +781,7 @@ public final class SpellVisuals {
             case HOLLOW_PURPLE_CHARGE -> spell == Spell.HOLLOW_PURPLE && active.effect().scale() == Spell.DIRECT_PURPLE_RADIUS;
             case CERO_CHARGE -> spell == Spell.CERO || spell == Spell.CERO_DOBLE;
             case VASTO_CERO_CHARGE -> spell == Spell.CERO && active.effect().scale() < 0;
+            case REBIRTH_RITUAL -> spell == Spell.SUDO_VASTO_LORDE && active.effect().scale() < 0;
             case GRAN_CHARGE -> spell == Spell.GRAN_REY_CERO;
             case CERO_DOBLE -> spell == Spell.CERO_DOBLE && active.effect().scale() != 0;
             default -> false;
@@ -824,6 +825,7 @@ public final class SpellVisuals {
         List<Active> visible = new ArrayList<>();
         for (Active effect : EFFECTS) {
             MagicNetwork.Visual visual = effect.effect();
+            long startedAt = effect.startedAt();
             if (visual.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE && visual.source() >= 0) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
                         || !wearer.isAlive() || !MagicClient.vastoAppearance(visual.source(), tick)) continue;
@@ -1015,14 +1017,27 @@ public final class SpellVisuals {
             }
             if (VastoAwakeningVisual.supports(visual.effect())) {
                 boolean ritual = visual.effect() == MagicNetwork.Effect.REBIRTH_RITUAL;
+                boolean sudo = visual.scale() < 0;
                 if (game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer) {
                     if (!wearer.isAlive()) continue;
-                    if (ritual ? MagicClient.rebirthRemaining(wearer.getId(), tick) <= 0
-                            : !MagicClient.vastoAppearance(wearer.getId(), tick)) continue;
+                    if (sudo && ritual) {
+                        var cast = MagicClient.pose(wearer.getId());
+                        if (cast == null || cast.spell() != Spell.SUDO_VASTO_LORDE
+                                || cast.phase() != MagicNetwork.CastPhase.CHARGE
+                                || tick - cast.start() >= Spell.SUDO_VASTO_WINDUP) continue;
+                        startedAt = cast.start();
+                    } else if (sudo) {
+                        float age = MagicClient.sudoRevealAge(wearer.getId(), tick, 0);
+                        if (age < 0) continue;
+                        startedAt = tick - (long) age;
+                    } else if (ritual ? MagicClient.rebirthRemaining(wearer.getId(), tick) <= 0
+                            : !MagicClient.vastoAppearance(wearer.getId(), tick)) {
+                        continue;
+                    }
                     double size = wearer.getScale();
-                    Vec3 feet = ritual ? wearer.getPosition(partial) : visual.start();
+                    Vec3 feet = ritual || sudo ? wearer.getPosition(partial) : visual.start();
                     double chestHeight = wearer.getBbHeight() * .70;
-                    double lean = ritual ? Mth.lerp(partial, MagicClient.rebirthLean(wearer.getId(), tick),
+                    double lean = ritual && !sudo ? Mth.lerp(partial, MagicClient.rebirthLean(wearer.getId(), tick),
                             MagicClient.rebirthLean(wearer.getId(), tick + 1)) : 0;
                     double pitch = Math.toRadians(89 * lean);
                     float yaw = Mth.rotLerp(partial, wearer.yBodyRotO, wearer.yBodyRot);
@@ -1166,7 +1181,7 @@ public final class SpellVisuals {
                 double range = 96 + Math.abs(visual.scale()) * 1.16;
                 if (event.getCamera().position().distanceToSqr(visual.start()) > range * range) continue;
             }
-            visible.add(new Active(visual, effect.startedAt(), effect.updatedAt(), effect.lifetime()));
+            visible.add(new Active(visual, startedAt, effect.updatedAt(), effect.lifetime()));
         }
         if(studioSample!=null){
             long age=(long)studioSample.age();

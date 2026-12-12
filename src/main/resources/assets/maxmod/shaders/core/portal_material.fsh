@@ -830,13 +830,6 @@ void main() {
     for(int i=0;i<5;i++){float d=float(i);vec2 q=uv*(2.+d*.6)+ray*(.025+.035*d*d)+projected*.18+vec2(clock*.025,-clock*.04);depth+=texture(Sampler1,fract(q)).r*(.32-.04*d);}
     vec3 ink=vec3(.003,.002,.006)+vec3(.028,.018,.038)*smoothstep(.3,.94,depth);
     vec4 color=vec4(ink,surfaceColor.a);
-#elif defined(VASTO_BODY)
-    vec2 uv=surfaceUV,ray=rayTravel(uv);
-    float grain=texture(Sampler0,fract(uv*2.8+ray*.025)).r;
-    float fold=texture(Sampler1,fract(uv*vec2(2.,.8)+ray*.04)).r;
-    vec3 pigment=surfaceColor.rgb;
-    vec3 tone=pigment*(.80+.13*grain+.07*fold);
-    vec4 color=vec4(clamp(tone,0.,1.),surfaceColor.a);
 #elif defined(GRAN_REY_CHARGE)
     vec2 uv=surfaceUV,ray=rayTravel(uv);
     float clock=GameTime*160.0;

@@ -316,6 +316,7 @@ public enum Spell {
     public static final int HOLLOW_DURATION = 1200;
     public static final int SAIYAN_DURATION = 1100;
     public static final int SAIYAN_WINDUP = 32;
+    public static final int SUDO_VASTO_WINDUP = 60;
     public static final int DRAGON_FIST_WINDUP = 64;
     public static final int DRAGON_FIST_DASH = 7;
     public static final int REPEL_ALL_RADIUS = 10;

@@ -44,8 +44,6 @@ final class PortalMaterials {
     private static final RenderPipeline CURSED_AURA_PIPELINE = pipeline("cursed_aura", "CURSED_AURA", false);
     private static final RenderPipeline GARGANTA_TEAR_PIPELINE=pipeline("garganta_tear","GARGANTA_TEAR",true);
     static final RenderType GARGANTA_TEAR=layer("garganta_tear",GARGANTA_TEAR_PIPELINE,"effect/veil_depth","effect/surfaces/current",true);
-    private static final RenderPipeline VASTO_BODY_PIPELINE=pipeline("vasto_body","VASTO_BODY",true);
-    static final RenderType VASTO_BODY=layer("vasto_body",VASTO_BODY_PIPELINE,"effect/surfaces/aether","effect/surfaces/current",true);
     private static final RenderPipeline GRAN_REY_PIPELINE=pipeline("gran_rey_charge","GRAN_REY_CHARGE",false);
     static final RenderType GRAN_REY_CHARGE=layer("gran_rey_charge",GRAN_REY_PIPELINE,"effect/surfaces/lightning","effect/surfaces/current",false);
     private static final RenderPipeline FULLBRING_INK_PIPELINE = pipeline("fullbring_ink", "FULLBRING_INK", false);
@@ -207,7 +205,6 @@ final class PortalMaterials {
         event.registerPipeline(FULLBRING_INK_PIPELINE);
         event.registerPipeline(GRAN_REY_PIPELINE);
         event.registerPipeline(GARGANTA_TEAR_PIPELINE);
-        event.registerPipeline(VASTO_BODY_PIPELINE);
         event.registerPipeline(FULLBRING_CLOTH_PIPELINE);
         event.registerPipeline(FULLBRING_ROBE_PIPELINE);
         event.registerPipeline(DIVINE_PIPELINE);

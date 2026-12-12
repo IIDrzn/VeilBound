@@ -192,8 +192,9 @@ public final class VeilFxPhaseProjects {
     /** Existing native cast evaluator, selected for rendering only. Contacts/coating have no dedicated cast pose. */
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
         return switch(phase){
-            case FIST_STARTUP, SUDO_RISE -> MagicNetwork.CastPhase.START;
-            case SSJ_CHARGE, SUDO_CERO_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            case FIST_STARTUP -> MagicNetwork.CastPhase.START;
+            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            case SUDO_RISE -> MagicNetwork.CastPhase.RELEASE;
             default -> null;
         };
     }
@@ -262,8 +263,14 @@ public final class VeilFxPhaseProjects {
         Phase phase=null;
         if(pose.phase()==MagicNetwork.CastPhase.START&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST)phase=Phase.FIST_STARTUP;
         if(pose.phase()==MagicNetwork.CastPhase.CHARGE&&pose.spell()==dev.maxmod.Spell.SUPER_SAIYAN)phase=Phase.SSJ_CHARGE;
+        if (pose.spell() == dev.maxmod.Spell.SUDO_VASTO_LORDE) {
+            if (pose.phase() == MagicNetwork.CastPhase.CHARGE) phase = Phase.SUDO_CHARGE;
+            if (pose.phase() == MagicNetwork.CastPhase.RELEASE) phase = Phase.SUDO_RISE;
+        }
         if(phase==null)return null;
-        double age=game.level.getGameTime()-pose.start()+partial;
+        double age = phase == Phase.SUDO_RISE
+                ? dev.maxmod.client.MagicClient.sudoRevealAge(owner, game.level.getGameTime(), partial)
+                : game.level.getGameTime() - pose.start() + partial;
         if(age<0||age>=phase.duration)return null;
         return new PoseSample(load(phase).animation,age/phase.duration);
     }

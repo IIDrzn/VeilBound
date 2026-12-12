@@ -1,5 +1,8 @@
 package dev.maxmod.client.veilfx;
 
+import dev.maxmod.MagicNetwork;
+import dev.maxmod.Spell;
+import dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +35,7 @@ public final class VeilFxFoundationTest {
     }
 
     public static void main(String[] args) {
+        checkVastoPhases();
         Curve curve = new Curve(List.of(new Key(0, 0), new Key(1, 2)));
         check(curve.sample(-1) == 0 && curve.sample(.25) == .5 && curve.sample(2) == 2, "linear and clamped");
         invalid(() -> new Curve(List.of(new Key(.5, 1), new Key(.5, 2))));
@@ -247,5 +251,19 @@ public final class VeilFxFoundationTest {
         var capturedProject=new VeilFxPhaseProjects.Project(startupProject.graph(),capturedMotion,true);
         check(VeilFxPhaseProjects.decode(VeilFxMoveProfiles.Phase.FIST_STARTUP,VeilFxPhaseProjects.encode(VeilFxMoveProfiles.Phase.FIST_STARTUP,capturedProject)).equals(capturedProject),"absolute native animation export roundtrip");
         System.out.println("VeilFX foundation checks passed");
+    }
+
+    private static void checkVastoPhases() {
+        check(VeilFxMoveProfiles.phases(Spell.SUDO_VASTO_LORDE).equals(List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE)),
+                "Sudō Studio presents charge before reveal");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REBIRTH_RITUAL, 1)
+                == Phase.VASTO_RITUAL, "True ritual keeps its own phase");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REBIRTH_RITUAL, -1)
+                == Phase.SUDO_CHARGE, "Sudō concentration has its own phase");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REBIRTH_RISE, -1)
+                == Phase.SUDO_RISE, "Sudō reveal has its own phase");
+        check(VeilFxPhaseProjects.nativeCastPhase(Phase.SUDO_CHARGE) == MagicNetwork.CastPhase.CHARGE
+                && VeilFxPhaseProjects.nativeCastPhase(Phase.SUDO_RISE) == MagicNetwork.CastPhase.RELEASE,
+                "Sudō Studio follows the live charge and reveal clocks");
     }
 }

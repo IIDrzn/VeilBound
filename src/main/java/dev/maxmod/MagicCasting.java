@@ -1614,7 +1614,7 @@ final class MagicCasting {
             case SUDO_VASTO_LORDE -> {
                 if (!player.onGround() || player.isPassenger()) {
                     interruptCast(player);
-                } else if (elapsed >= 60) {
+                } else if (elapsed >= Spell.SUDO_VASTO_WINDUP) {
                     session.pending = null;
                     AscendedMagic.end(player);
                     QuincyMagic.endForm(player);

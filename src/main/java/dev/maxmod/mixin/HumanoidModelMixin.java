@@ -3,8 +3,12 @@ package dev.maxmod.mixin;
 import dev.maxmod.MagicNetwork;
 import dev.maxmod.Spell;
 import dev.maxmod.client.MagicClient;
+import dev.maxmod.client.SudoVastoPose;
+import dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase;
+import dev.maxmod.client.veilfx.VeilFxPhaseProjects;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,7 +59,7 @@ abstract class HumanoidModelMixin {
                 || state.isFallFlying || state.isVisuallySwimming) return;
         var game = net.minecraft.client.Minecraft.getInstance();
         if (game.level == null || !(game.level.getEntity(avatar.id) instanceof Player player)) return;
-        var studio=dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(avatar.id);
+        var studio = VeilFxPhaseProjects.previewForOwner(avatar.id);
         if(studio!=null){
             // A stable standing base lets the actual cast evaluator be scrubbed independent of world time.
             head.resetPose();body.resetPose();rightArm.resetPose();leftArm.resetPose();rightLeg.resetPose();leftLeg.resetPose();
@@ -106,8 +110,9 @@ abstract class HumanoidModelMixin {
             return;
         }
         }
+        if (maxmod$sudoVastoPose(avatar, player, studio, game.level.getGameTime())) return;
         float vastoCharge = studio == null ? dev.maxmod.client.SpellVisuals.vastoChargeProgress(avatar.id)
-                : studio.phase() == dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.VASTO_CHARGE
+                : studio.phase() == Phase.VASTO_CHARGE
                 ? Math.clamp(studio.age() / studio.phase().duration, .02f, 1) : 0;
         if (vastoCharge > 0) {
             float weight = Mth.clamp(vastoCharge * 4, 0, 1);
@@ -121,7 +126,7 @@ abstract class HumanoidModelMixin {
         }
         MagicClient.Pose pose = studio==null?MagicClient.pose(avatar.id):
                 dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(studio,game.level.getGameTime());
-        if (pose == null) return;
+        if (pose == null || pose.spell() == Spell.SUDO_VASTO_LORDE) return;
         float age = state.ageInTicks, pitch = studio==null?state.xRot:0;
         float elapsed = studio==null?game.level.getGameTime() - pose.start() + Mth.frac(age):studio.age();
         boolean charging = pose.phase() == MagicNetwork.CastPhase.CHARGE;
@@ -646,15 +651,6 @@ abstract class HumanoidModelMixin {
                 off.zRot=Mth.lerp(weight,off.zRot,-sign*.22f);
                 head.xRot+=.14f*weight;body.yRot-=sign*.09f*weight;
             }
-            case SUDO_VASTO_LORDE -> {
-                float gather = Mth.clamp(elapsed / 40, 0, 1);
-                float lift = charging ? gather : 1 - Mth.clamp(elapsed / 12, 0, 1);
-                main.xRot = Mth.lerp(blend, main.xRot, -.25f - .86f * lift);
-                off.xRot = Mth.lerp(blend, off.xRot, -.25f - .86f * lift);
-                main.zRot = Mth.lerp(blend, main.zRot, sign * (.18f + .33f * lift));
-                off.zRot = Mth.lerp(blend, off.zRot, -sign * (.18f + .33f * lift));
-                head.xRot = Mth.lerp(blend, head.xRot, -.15f * lift);
-            }
             case INFINITE_VOID, SHRINE_DOMAIN -> {
                 boolean shrine=pose.spell()==Spell.SHRINE_DOMAIN;
                 boolean incomplete=shrine&&MagicClient.heian(avatar.id)>=2;
@@ -734,5 +730,26 @@ abstract class HumanoidModelMixin {
             }
         }
         if (studio==null&&MagicClient.flameShield(avatar.id) != 0) off.xRot = Math.min(-.95f, off.xRot);
+    }
+
+    private boolean maxmod$sudoVastoPose(AvatarRenderState avatar, Player player,
+                                       VeilFxPhaseProjects.Draft studio, long now) {
+        float tick;
+        boolean charge;
+        if (studio != null) {
+            charge = studio.phase() == Phase.SUDO_CHARGE;
+            if (!charge && studio.phase() != Phase.SUDO_RISE) return false;
+            tick = studio.age();
+        } else {
+            var pose = MagicClient.pose(avatar.id);
+            if (player.isPassenger() || pose != null && pose.spell() != Spell.SUDO_VASTO_LORDE) return false;
+            charge = pose != null && pose.phase() == MagicNetwork.CastPhase.CHARGE;
+            tick = charge ? now - pose.start() + avatar.partialTick
+                    : MagicClient.sudoRevealAge(avatar.id, now, avatar.partialTick);
+            if (tick < 0) return false;
+        }
+        SudoVastoPose.apply(tick, charge, player.getMainArm() == HumanoidArm.RIGHT, studio != null || player.onGround(),
+                studio == null ? avatar.walkAnimationSpeed : 0, body, head, rightArm, leftArm, rightLeg, leftLeg);
+        return true;
     }
 }

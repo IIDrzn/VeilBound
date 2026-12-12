@@ -1,286 +1,246 @@
 package dev.maxmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.util.function.Consumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import dev.maxmod.MaxMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
-/** Socketed bone plates and fabric, attached to the live avatar pose. */
+/** Pixel-textured plates and cloth fitted to the live vanilla player joints. */
 public final class VastoBodyVisuals {
+    private static final float TORSO_START = .12f;
+    private static final float COAT_START = .52f;
     private static final RandomSource CUBE = RandomSource.create(0);
-    private static final int INK = 0xff15131b;
-    private static final int BONE = 0xffeee4ce;
-    private static final int EDGE = 0xff8c746e;
-    private static final int SCAR = 0xff853344;
-    private static final int SHADOW = 0xff07060b;
-    private static final int SIDES = 28;
+    private static final RenderType SURFACE =
+            RenderTypes.entityCutout(MaxMod.id("textures/entity/vasto_body.png"));
+
+    // Each material occupies an independent 16x16 atlas cell. Subregions keep
+    // the torso, arms and clothing close to the player's native pixel density.
+    private static final Tile CHEST = new Tile(0, 0, 8, 12);
+    private static final Tile BACK = new Tile(1, 0, 8, 12);
+    private static final Tile TORSO_SIDE = new Tile(2, 0, 4, 12);
+    private static final Tile PALE_ARM = new Tile(3, 0, 4, 12);
+    private static final Tile DARK_ARM = new Tile(0, 1, 4, 12);
+    private static final Tile PALE_ARM_SIDE = new Tile(1, 1, 4, 12);
+    private static final Tile BLACK_CLOTH = new Tile(2, 1, 4, 12);
+    private static final Tile SHOULDER = new Tile(3, 1, 4, 4);
+    private static final Tile FOOT = new Tile(0, 2, 4, 5);
+    private static final Tile SASH = new Tile(1, 2, 8, 2);
+    private static final Tile RUST = new Tile(2, 2, 4, 3);
+    private static final Tile WRAP = RUST.slice(0, 1, 4, 1);
+    private static final Tile COAT = new Tile(3, 2, 4, 10);
+    private static final Tile RIM = new Tile(0, 3, 4, 4);
+    private static final Tile VOID = new Tile(1, 3, 2, 2);
+    private static final Tile BONE_EDGE = new Tile(2, 3, 4, 4);
+    private static final Tile COAT_EDGE = new Tile(3, 3, 4, 10);
 
     private VastoBodyVisuals() {}
 
     static void draw(PoseStack stack, SubmitNodeCollector collector, PlayerModel model,
-                     int light, float time, boolean broken) {
-        section(stack, collector, model.body, light, (out, fit) -> torso(out, fit, broken));
-        section(stack, collector, model.leftArm, light, (out, fit) -> arm(out, fit, false, broken, time));
-        section(stack, collector, model.rightArm, light, (out, fit) -> arm(out, fit, true, broken, time));
-        section(stack, collector, model.leftLeg, light, (out, fit) -> leg(out, fit, 1, broken, time));
-        section(stack, collector, model.rightLeg, light, (out, fit) -> leg(out, fit, -1, broken, time));
-        float leftStride = model.leftLeg.xRot;
-        float rightStride = model.rightLeg.xRot;
-        section(stack, collector, model.body, light, (out, fit) -> skirt(out, time, leftStride, rightStride));
+                     int light, float time, float reveal) {
+        if (reveal >= TORSO_START) section(stack, collector, model.body, light, VastoBodyVisuals::torso);
+        if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, fit) -> arm(mesh, fit, true));
+        if (showArm(reveal, false)) section(stack, collector, model.leftArm, light, (mesh, fit) -> arm(mesh, fit, false));
+        if (reveal >= COAT_START) {
+            drawLeg(stack, collector, model.rightLeg, light, time, -1);
+            drawLeg(stack, collector, model.leftLeg, light, time, 1);
+        }
     }
 
     public static void firstPerson(PoseStack stack, SubmitNodeCollector collector, ModelPart part, int light) {
         var game = Minecraft.getInstance();
         var player = game.player;
-        if (game.level == null || player == null || player.isInvisible() || player.isSpectator()
-                || !MagicClient.vastoAppearance(player.getId(), game.level.getGameTime())) return;
-        float age = player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (game.level == null || player == null || player.isInvisible() || player.isSpectator()) return;
+        long tick = game.level.getGameTime();
+        if (!MagicClient.vastoAppearance(player.getId(), tick)) return;
+        float partialTick = game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean dark = part.x < 0;
-        boolean broken = MagicClient.brokenVastoMask(player.getId());
-        section(stack, collector, part, light, (out, fit) -> arm(out, fit, dark, broken, age));
+        if (!showArm(MagicClient.vastoBodyReveal(player.getId(), tick, partialTick), dark)) return;
+        section(stack, collector, part, light, (mesh, fit) -> arm(mesh, fit, dark));
     }
 
-    private record Fit(double x, double z, double top, double bottom) {}
+    private static boolean showArm(float reveal, boolean dark) {
+        return reveal >= (dark ? .29f : .42f);
+    }
+
+    static void fitAvatarState(AvatarRenderState state, float reveal) {
+        if (reveal >= TORSO_START) {
+            state.showJacket = false;
+            if (!state.chestEquipment.is(Items.ELYTRA)) state.chestEquipment = ItemStack.EMPTY;
+        }
+        if (showArm(reveal, true)) state.showRightSleeve = false;
+        if (showArm(reveal, false)) state.showLeftSleeve = false;
+        if (reveal >= COAT_START) {
+            state.showRightPants = false;
+            state.showLeftPants = false;
+            state.legsEquipment = ItemStack.EMPTY;
+            state.feetEquipment = ItemStack.EMPTY;
+        }
+    }
+
+    private static void drawLeg(PoseStack stack, SubmitNodeCollector collector, ModelPart part, int light,
+                                float time, int side) {
+        section(stack, collector, part, light, VastoBodyVisuals::leg);
+        if (part.isEmpty()) return;
+        // Keep the coat anchored at the hip. A small rearward bend softens
+        // stride reversal without swinging a skirt across the opposite leg.
+        float flutter = .035f + .035f * (float) Math.sin(time * .18 + side * .9)
+                + .07f * Math.min(1, Math.abs(part.xRot));
+        stack.pushPose();
+        part.translateAndRotate(stack);
+        stack.mulPose(Axis.XP.rotation(flutter));
+        collector.submitCustomGeometry(stack, SURFACE, (pose, out) -> hem(new Mesh(pose, out, light), side));
+        stack.popPose();
+    }
 
     @FunctionalInterface
-    private interface PartDraw { void render(SpellSurfaces.Writer out, Fit fit); }
+    private interface PartDraw {
+        void render(Mesh mesh, Box fit);
+    }
 
     private static void section(PoseStack stack, SubmitNodeCollector collector, ModelPart part,
                                 int light, PartDraw draw) {
         if (part.isEmpty()) return;
         ModelPart.Cube cube = part.getRandomCube(CUBE);
-        Fit fit = new Fit((cube.maxX - cube.minX) / 32d + .042,
-                (cube.maxZ - cube.minZ) / 32d + .048, cube.minY / 16d - .035, cube.maxY / 16d + .035);
+        Box fit = new Box(cube.minX, cube.minY, cube.minZ, cube.maxX, cube.maxY, cube.maxZ);
         stack.pushPose();
         part.translateAndRotate(stack);
-        stack.translate((cube.minX + cube.maxX) / 32d, 0, (cube.minZ + cube.maxZ) / 32d);
-        SpellGeometry.submit(collector, stack, PortalMaterials.VASTO_BODY, (pose, vertices) ->
-                draw.render(new SpellSurfaces.Writer(pose, vertices, 0, light), fit));
+        collector.submitCustomGeometry(stack, SURFACE, (pose, out) -> draw.render(new Mesh(pose, out, light), fit));
         stack.popPose();
     }
 
-    private static void torso(SpellSurfaces.Writer out, Fit fit, boolean broken) {
-        bodyShell(out, fit, 0x121019, 0x25202b);
-        hollowSocket(out, fit.z);
-        for (int side = -1; side <= 1; side += 2) {
-            boolean fractured = broken && side == -1;
-            plate(out, fit.z, side, .026, .019, new double[]{
-                    .018,.035, .090,.012, .239,.018, .271,.053, .203,.093, .151,.111, .063,.083});
-            if (!fractured) {
-                plate(out, fit.z, side, .033, .034, new double[]{
-                        .148,.136, .223,.079, .274,.084, .277,.165, .246,.264, .164,.285, .129,.266, .151,.222});
-            } else {
-                plate(out, fit.z, side, .023, .024, new double[]{
-                        .194,.112, .256,.089, .273,.103, .243,.153, .212,.169, .219,.205, .180,.168});
-            }
-            for (int rib = 0; rib < 4; rib++) {
-                if (fractured && rib == 1) continue;
-                double y = .322 + rib * .083;
-                double width = .291 - rib * .013;
-                double crack = fractured ? .025 : 0;
-                plate(out, fit.z, side, .023, .030 - rib * .003, new double[]{
-                        .021 + crack,y + .014, .079 + crack,y - .009, .167,y - .018, width,y - .031,
-                        width - .015,y + .027, .188,y + .051, .081 + crack,y + .056, .033 + crack,y + .040});
-            }
-            plate(out, fit.z, side, .028, .022, new double[]{
-                    .026,.648, .083,.629, .209,.610, .257,.647, .207,.694, .102,.714, .038,.733});
-            plate(out, -fit.z, side, .025, .034, new double[]{
-                    .030,.067, .116,.046, .247,.054, .279,.112, .236,.208, .136,.267, .069,.238});
-            plate(out, -fit.z, side, .020, .028, new double[]{
-                    .027,.305, .092,.277, .151,.271, .250,.299, .200,.390, .123,.434, .061,.407});
-            plate(out, -fit.z, side, .028, .012, new double[]{
-                    .022,.459, .141,.420, .222,.429, .178,.504, .137,.525, .037,.552});
+    private static void torso(Mesh mesh, Box fit) {
+        Box shell = fit.inflate(.31f);
+        mesh.box(shell, CHEST, BACK, TORSO_SIDE, BONE_EDGE);
+        float z = shell.minZ;
+        // Frame and well are offset from the vanilla torso. The black center
+        // is physically behind the four rails while still covering the skin.
+        mesh.box(new Box(-1.38f, 3.20f, z - .10f, 1.38f, 5.90f, z + .10f), VOID);
+        rail(mesh, z, -1.42f, 2.70f, 1.42f, 3.30f);
+        rail(mesh, z, -1.42f, 5.75f, 1.42f, 6.25f);
+        rail(mesh, z, -1.88f, 3.30f, -1.24f, 5.75f);
+        rail(mesh, z, 1.24f, 3.30f, 1.88f, 5.75f);
+
+        // Collar tabs remain below the neck pivot. The sash covers the hip
+        // seam with a small stitched knot above the split coat.
+        mesh.box(new Box(-3.52f, -.38f, z - .37f, -2.03f, 1.34f, z + .17f), RUST);
+        mesh.box(new Box(2.03f, -.38f, z - .37f, 3.52f, 1.34f, z + .17f), RUST);
+        mesh.box(new Box(-4.38f, 10.08f, -2.41f, 4.38f, 11.74f, 2.41f), SASH, SASH, RIM, RIM);
+        mesh.box(new Box(-.88f, 10.25f, -2.80f, 1.07f, 11.57f, -2.28f), BONE_EDGE);
+    }
+
+    private static void rail(Mesh mesh, float front, float left, float top, float right, float bottom) {
+        mesh.box(new Box(left, top, front - .67f, right, bottom, front + .15f), RIM);
+    }
+
+    private static void arm(Mesh mesh, Box fit, boolean dark) {
+        Box shell = fit.inflate(.31f);
+        Tile arm = dark ? DARK_ARM : PALE_ARM;
+        Tile side = dark ? DARK_ARM : PALE_ARM_SIDE;
+        // Slim fronts crop a single column. No 4-pixel texture is squeezed
+        // onto a 3-pixel arm, and both styles use the same 4-pixel depth.
+        if (fit.maxX - fit.minX < 3.5f) arm = arm.slice(0, 0, 3, 12);
+        mesh.box(shell, arm, arm, side, dark ? RIM : BONE_EDGE);
+        float outer = dark ? shell.minX - .27f : shell.minX;
+        float far = dark ? shell.maxX : shell.maxX + .27f;
+        Tile cap = dark ? SHOULDER : BONE_EDGE;
+        mesh.box(new Box(outer, shell.minY - .20f, shell.minZ - .17f,
+                far, shell.minY + 2.23f, shell.maxZ + .17f), cap);
+        float wrist = fit.maxY - 3.25f;
+        mesh.box(new Box(shell.minX - .08f, wrist, shell.minZ - .08f,
+                shell.maxX + .08f, wrist + 1.05f, shell.maxZ + .08f), WRAP);
+        Tile glove = dark ? COAT_EDGE.slice(0, 7, 4, 3) : BONE_EDGE.slice(0, 0, 4, 3);
+        mesh.box(new Box(shell.minX - .04f, wrist + 1.03f, shell.minZ - .04f,
+                shell.maxX + .04f, shell.maxY + .16f, shell.maxZ + .04f), glove);
+    }
+
+    private static void leg(Mesh mesh, Box fit) {
+        Box shell = new Box(fit.minX - .28f, fit.minY - .10f, fit.minZ - .30f,
+                fit.maxX + .28f, fit.maxY + .16f, fit.maxZ + .30f);
+        mesh.box(shell, BLACK_CLOTH);
+        mesh.box(new Box(shell.minX - .09f, fit.maxY - 4.35f, shell.minZ - .19f,
+                shell.maxX + .09f, shell.maxY + .12f, shell.maxZ + .08f), FOOT, FOOT, FOOT, BONE_EDGE);
+        mesh.box(new Box(shell.minX - .11f, fit.maxY - 4.27f, shell.minZ - .22f,
+                shell.maxX + .11f, fit.maxY - 3.35f, shell.maxZ + .11f), WRAP);
+    }
+
+    private static void hem(Mesh mesh, int side) {
+        // One broad back panel and a narrower outer lapel per hip. Staggered
+        // heights finish in cut pixel steps and keep the feet visible.
+        coat(mesh, side, -.93f, 2.38f, -.48f, 5.50f, 2.22f, 2.78f, COAT.slice(0, 0, 4, 6));
+        coat(mesh, side, -.35f, 2.38f, 5.50f, 7.65f, 2.22f, 2.78f, COAT.slice(1, 6, 3, 2));
+        coat(mesh, side, .45f, 2.38f, 7.65f, 9.17f, 2.22f, 2.78f, COAT.slice(2, 8, 2, 2));
+        coat(mesh, side, 1.66f, 2.65f, -.35f, 5.70f, -2.66f, 2.31f, COAT_EDGE.slice(0, 0, 4, 6));
+        coat(mesh, side, 1.66f, 2.65f, 5.70f, 7.51f, -.66f, 2.31f, COAT_EDGE.slice(0, 6, 3, 2));
+        coat(mesh, side, 1.66f, 2.65f, 7.51f, 8.57f, .44f, 2.31f, COAT_EDGE.slice(1, 8, 2, 2));
+    }
+
+    private static void coat(Mesh mesh, int side, float low, float high, float top, float bottom,
+                             float front, float back, Tile tile) {
+        float x0 = side < 0 ? -high : low;
+        float x1 = side < 0 ? -low : high;
+        mesh.box(new Box(x0, top, front, x1, bottom, back), tile, tile, tile, RIM);
+    }
+
+    private record Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
+        Box inflate(float amount) {
+            return new Box(minX - amount, minY - amount, minZ - amount,
+                    maxX + amount, maxY + amount, maxZ + amount);
         }
     }
 
-    /** The near-black chest opening sits in front of the shell to cover the player skin. */
-    private static void hollowSocket(SpellSurfaces.Writer out, double shellDepth) {
-        double[] radius = {.112, .089, .073, 0};
-        double[] depth = {shellDepth + .022, shellDepth + .042, shellDepth + .024, shellDepth + .009};
-        int[] color = {0xff53505a, 0xff25212e, 0xff07060a, 0xff030206};
-        for (int ring = 0; ring < radius.length - 1; ring++) {
-            for (int i = 0; i < 32; i++) {
-                double a = Math.TAU * i / 32, b = Math.TAU * (i + 1) / 32;
-                out.vertex(socketPoint(a, radius[ring], -depth[ring]), color[ring], 0, 0);
-                out.vertex(socketPoint(b, radius[ring], -depth[ring]), color[ring], 1, 0);
-                out.vertex(socketPoint(b, radius[ring + 1], -depth[ring + 1]), color[ring + 1], 1, 1);
-                out.vertex(socketPoint(a, radius[ring + 1], -depth[ring + 1]), color[ring + 1], 0, 1);
-            }
+    private record Tile(float u, float v, float width, float height) {
+        Tile(int column, int row, int width, int height) {
+            this(column * 16f, row * 16f, (float) width, (float) height);
+        }
+
+        Tile slice(int x, int y, int width, int height) {
+            return new Tile(u + x, v + y, width, height);
         }
     }
 
-    private static Vec3 socketPoint(double angle, double radius, double depth) {
-        return new Vec3(radius * Math.cos(angle), .218 + radius * Math.sin(angle), depth);
-    }
-
-    /** Beveled relief; sign of surfaceDepth selects the side of the body, independent of view. */
-    private static void plate(SpellSurfaces.Writer out, double surfaceDepth, int side, double bevel,
-                              double height, double[] outline) {
-        int points = outline.length / 2;
-        double x = 0, y = 0;
-        for (int i = 0; i < points; i++) {
-            x += outline[2 * i];
-            y += outline[2 * i + 1];
+    private record Mesh(PoseStack.Pose pose, VertexConsumer out, int light) {
+        void box(Box b, Tile all) {
+            box(b, all, all, all, all);
         }
-        double z = Math.copySign(Math.abs(surfaceDepth) + .005, -surfaceDepth);
-        double sign = Math.signum(z);
-        Vec3 center = new Vec3(side * x / points, y / points, z + sign * (bevel + height));
-        for (int i = 0; i < points; i++) {
-            int next = (i + 1) % points;
-            Vec3 a = new Vec3(side * outline[2 * i], outline[2 * i + 1], z);
-            Vec3 b = new Vec3(side * outline[2 * next], outline[2 * next + 1], z);
-            Vec3 c = b.lerp(center, .24).add(0, 0, sign * bevel * .68);
-            Vec3 d = a.lerp(center, .24).add(0, 0, sign * bevel * .68);
-            int rim = i > points / 2 ? 0xff917875 : 0xffbfa895;
-            int top = i > points / 2 ? 0xffcdc0a9 : BONE;
-            quad(out, a, b, c, d, rim, top, i / (float) points, (i + 1f) / points);
-            quad(out, d, c, center, center, top, BONE, i / (float) points, (i + 1f) / points);
+
+        void box(Box b, Tile front, Tile rear, Tile side, Tile caps) {
+            float x = b.minX, y = b.minY, z = b.minZ;
+            float X = b.maxX, Y = b.maxY, Z = b.maxZ;
+            quad(front, Direction.NORTH, x,y,z, x,Y,z, X,Y,z, X,y,z);
+            quad(rear, Direction.SOUTH, X,y,Z, X,Y,Z, x,Y,Z, x,y,Z);
+            quad(side, Direction.WEST, x,y,Z, x,Y,Z, x,Y,z, x,y,z);
+            quad(side, Direction.EAST, X,y,z, X,Y,z, X,Y,Z, X,y,Z);
+            quad(caps, Direction.DOWN, x,y,Z, x,y,z, X,y,z, X,y,Z);
+            quad(caps, Direction.UP, x,Y,z, x,Y,Z, X,Y,Z, X,Y,z);
         }
-    }
 
-    private static void arm(SpellSurfaces.Writer out, Fit fit, boolean dark, boolean broken, float time) {
-        bodyShell(out, fit, dark ? 0x101019 : 0x1a171e, dark ? 0x2b2430 : 0x544652);
-        double width = fit.x;
-        double y = fit.top;
-        if (!dark) {
-            double elbow = broken ? .211 : .37;
-            for (int face = -1; face <= 1; face += 2) {
-                plate(out, face * fit.z, 1, .022, .020, new double[]{
-                        -width*.72,y+.047, width*.37,y+.028, width*.79,y+.104, width*.54,y+elbow,
-                        -width*.15,y+elbow+.026, -width*.68,y+.192});
-                if (!broken) plate(out, face * fit.z, -1, .014, .015, new double[]{
-                        -width*.64,y+.375, width*.51,y+.356, width*.68,y+.518, width*.47,y+.572,
-                        -width*.52,y+.574, -width*.70,y+.474});
-            }
-        } else {
-            plate(out, fit.z, -1, .008, .014, new double[]{
-                    -width*.68,y+.22, width*.54,y+.17, width*.20,y+.251, width*.39,y+.352,
-                    -width*.15,y+.301, -width*.41,y+.409, -width*.61,y+.382});
+        private void quad(Tile tile, Direction normal, float x0, float y0, float z0,
+                          float x1, float y1, float z1, float x2, float y2, float z2,
+                          float x3, float y3, float z3) {
+            float u0 = (tile.u + .015f) / 64, u1 = (tile.u + tile.width - .015f) / 64;
+            float v0 = (tile.v + .015f) / 64, v1 = (tile.v + tile.height - .015f) / 64;
+            vertex(normal, x0, y0, z0, u0, v0);
+            vertex(normal, x1, y1, z1, u0, v1);
+            vertex(normal, x2, y2, z2, u1, v1);
+            vertex(normal, x3, y3, z3, u1, v0);
         }
-        fringe(out, fit, y + .070, .215, time, dark ? 3 : 6, true);
-        fringe(out, fit, fit.bottom - .198, .14, time, dark ? 6 : 4, false);
-        claws(out, fit, dark);
-    }
 
-    private static void claws(SpellSurfaces.Writer out, Fit fit, boolean dark) {
-        for (int i = 0; i < 4; i++) {
-            double x = (i - 1.5) * fit.x * .37;
-            double span = fit.x * .14;
-            double y = fit.bottom - .12 + .012 * Math.abs(i - 1.5);
-            double reach = .135 + .029 * (1.5 - Math.abs(i - 1.5));
-            Vec3 a = new Vec3(x - span, y, -fit.z - .012);
-            Vec3 b = new Vec3(x + span, y - .020, -fit.z - .015);
-            Vec3 knuckle = new Vec3(x, y + .073, -fit.z - .038);
-            Vec3 point = new Vec3(x * 1.10, y + reach, -fit.z + .041);
-            quad(out, a, b, knuckle.add(span * .52, 0, 0), knuckle.add(-span * .52, 0, 0),
-                    dark ? EDGE : BONE, dark ? 0xff3a303c : EDGE, 0, 1);
-            quad(out, knuckle.add(-span * .52, 0, 0), knuckle.add(span * .52, 0, 0), point, point,
-                    0xff211725, SHADOW, 0, 1);
+        private void vertex(Direction normal, float x, float y, float z, float u, float v) {
+            out.addVertex(pose, x / 16, y / 16, z / 16).setColor(0xffffffff).setUv(u, v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                    .setNormal(pose, normal.getStepX(), normal.getStepY(), normal.getStepZ());
         }
-    }
-
-    private static void leg(SpellSurfaces.Writer out, Fit fit, int side, boolean broken, float time) {
-        bodyShell(out, fit, 0x111018, 0x2d252f);
-        double width = fit.x, end = fit.bottom, start = broken && side < 0 ? end - .240 : end - .335;
-        plate(out, fit.z, side, .016, .017, new double[]{
-                -width*.73,start+.044, -width*.39,start, width*.49,start+.031, width*.76,end-.086,
-                width*.30,end-.018, -width*.60,end-.054, -width*.84,end-.104});
-        fringe(out, fit, end - .173, .087, time, 4, false);
-    }
-
-    private static void bodyShell(SpellSurfaces.Writer out, Fit fit, int dark, int light) {
-        for (int col = 0; col < SIDES; col++) {
-            double a = Math.TAU * col / SIDES, b = Math.TAU * (col + 1) / SIDES;
-            for (int row = 0; row < 8; row++) {
-                double t = row / 8d, u = (row + 1) / 8d;
-                int hue = mix(dark, light, .14 + .52 * Math.pow(Math.abs(Math.sin((a + b) * .5)), 2)
-                        * (1 - Math.abs(.8 - 2 * t) * .55));
-                quad(out, skinPoint(fit, a, t), skinPoint(fit, b, t), skinPoint(fit, b, u), skinPoint(fit, a, u),
-                        hue, hue, col / (float) SIDES, (col + 1f) / SIDES);
-            }
-            Vec3 top = new Vec3(0, fit.top - .014, 0), foot = new Vec3(0, fit.bottom, 0);
-            quad(out, skinPoint(fit, a, 0), skinPoint(fit, b, 0), top, top,
-                    0xff302632, 0xff231d28, 0, 1);
-            quad(out, skinPoint(fit, a, 1), skinPoint(fit, b, 1), foot, foot, INK, INK, 0, 1);
-        }
-    }
-
-    private static Vec3 skinPoint(Fit fit, double angle, double t) {
-        double x = Math.cos(angle), z = Math.sin(angle);
-        double shape = 1 + .037 * Math.sin(t * Math.PI);
-        return new Vec3(Math.copySign(Math.pow(Math.abs(x), .29), x) * fit.x * shape,
-                fit.top + t * (fit.bottom - fit.top),
-                Math.copySign(Math.pow(Math.abs(z), .29), z) * fit.z * shape);
-    }
-
-    private static void fringe(SpellSurfaces.Writer out, Fit fit, double y, double sweep, float time,
-                               int count, boolean shoulder) {
-        double t = Math.clamp((y - fit.top) / (fit.bottom - fit.top), 0, 1);
-        for (int i = 0; i < count; i++) {
-            double angle = i * Math.TAU / count + (shoulder ? .24 : -.21);
-            Vec3 root = skinPoint(fit, angle, t);
-            Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
-            Vec3 side = new Vec3(-radial.z, 0, radial.x);
-            Vec3 a = root.add(side.scale(-.051)), b = root.add(side.scale(.051));
-            for (int j = 1; j <= 7; j++) {
-                double step = j / 7d, curl = Math.sin(time * .24 - 5 * step + i) * step;
-                Vec3 ridge = root.add(radial.scale(sweep * step * (.7 + .18 * curl)))
-                        .add(side.scale(.053 * curl))
-                        .add(0, sweep * step * (shoulder ? -.92 : -.68) + .028 * curl, 0);
-                double width = .051 * Math.pow(1 - step, .75);
-                Vec3 nextA = ridge.add(side.scale(-width)), nextB = ridge.add(side.scale(width));
-                double highlight = Math.sin((j - .5) * Math.PI / 7);
-                quad(out, a, b, nextB, nextA, SCAR, mix(0x6b1c32, 0xd85159, .68 * highlight), 0, 1);
-                a = nextA;
-                b = nextB;
-            }
-        }
-    }
-
-    private static void skirt(SpellSurfaces.Writer out, float time, float leftStride, float rightStride) {
-        double stride = Math.min(1, Math.max(Math.abs(leftStride), Math.abs(rightStride)));
-        for (int panel = 0; panel < 5; panel++) {
-            double first = -.96 + panel * .89, last = first + .935;
-            for (int i = 0; i < 12; i++) {
-                double u = i / 12d, v = (i + 1) / 12d;
-                double a = first + (last - first) * u, b = first + (last - first) * v;
-                for (int j = 0; j < 9; j++) {
-                    double t = j / 9d, s = (j + 1) / 9d;
-                    int drape = mix(0x100e18, 0x37303a, .24 + .32 * Math.sin(i * Math.PI / 12));
-                    quad(out, skirtPoint(a, t, u, panel, time, stride), skirtPoint(b, t, v, panel, time, stride),
-                            skirtPoint(b, s, v, panel, time, stride), skirtPoint(a, s, u, panel, time, stride),
-                            drape, drape, (float) u, (float) v);
-                }
-            }
-        }
-    }
-
-    private static Vec3 skirtPoint(double angle, double t, double edge, int panel, float time, double stride) {
-        double rear = Math.max(0, Math.sin(angle));
-        double torn = .051 * Math.sin(angle * 14 + panel) + .103 * Math.sin(Math.PI * edge);
-        double wind = Math.sin(time * .21 - t * 7 + angle * 3) * t * t;
-        double y = .705 + Math.min(.649, .425 + .208 * rear + torn - .135 * stride) * t + .024 * wind;
-        double radiusX = .272 + (.064 + .035 * stride) * t + .047 * rear * t * t + .018 * wind;
-        double radiusZ = .172 + .062 * t + (.118 + .12 * stride) * t * t * rear + .033 * wind;
-        return new Vec3(Math.cos(angle) * radiusX, y, Math.sin(angle) * radiusZ);
-    }
-
-    private static void quad(SpellSurfaces.Writer out, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
-                             int start, int end, float u, float v) {
-        out.vertex(a, start, u, 0);
-        out.vertex(b, start, v, 0);
-        out.vertex(c, end, v, 1);
-        out.vertex(d, end, u, 1);
-    }
-
-    private static int mix(int from, int to, double blend) {
-        int r = (int) (((from >> 16) & 255) * (1 - blend) + ((to >> 16) & 255) * blend);
-        int g = (int) (((from >> 8) & 255) * (1 - blend) + ((to >> 8) & 255) * blend);
-        int b = (int) ((from & 255) * (1 - blend) + (to & 255) * blend);
-        return 0xff000000 | r << 16 | g << 8 | b;
     }
 }

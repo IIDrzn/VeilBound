@@ -2,6 +2,7 @@ package dev.maxmod.client.veilfx;
 
 import dev.maxmod.MagicNetwork;
 import dev.maxmod.Spell;
+import dev.maxmod.client.MagicClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.logging.LogUtils;
@@ -33,9 +34,10 @@ public final class VeilFxMoveProfiles {
         VASTO_CHARGE(Spell.HOLLOW_REBIRTH, "Horn Cero charge", MagicNetwork.Effect.VASTO_CERO_CHARGE, 1, 80, false),
         VASTO_RELEASE(Spell.HOLLOW_REBIRTH, "Horn Cero release", MagicNetwork.Effect.VASTO_CERO, 3.8f, 33, false),
         VASTO_PRESSURE(Spell.HOLLOW_REBIRTH, "Third-swing pressure", MagicNetwork.Effect.VASTO_SHOCK, 1.4f, 22, false),
-        SUDO_RISE(Spell.SUDO_VASTO_LORDE, "Controlled reveal", MagicNetwork.Effect.REBIRTH_RISE, -1, 23, true),
+        SUDO_RISE(Spell.SUDO_VASTO_LORDE, "Controlled reveal", MagicNetwork.Effect.REBIRTH_RISE, -1, MagicClient.SUDO_REVEAL_TICKS, true),
         SUDO_CERO_CHARGE(Spell.CERO, "Sudō Cero charge", MagicNetwork.Effect.VASTO_CERO_CHARGE, -1, 18, false),
-        SUDO_CERO_RELEASE(Spell.CERO, "Sudō Cero release", MagicNetwork.Effect.VASTO_CERO, -1.2f, 20, false);
+        SUDO_CERO_RELEASE(Spell.CERO, "Sudō Cero release", MagicNetwork.Effect.VASTO_CERO, -1.2f, 20, false),
+        SUDO_CHARGE(Spell.SUDO_VASTO_LORDE, "Standing concentration", MagicNetwork.Effect.REBIRTH_RITUAL, -1, Spell.SUDO_VASTO_WINDUP, true);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -84,21 +86,27 @@ public final class VeilFxMoveProfiles {
     private static volatile java.util.Map<Phase,Style> saved=java.util.Map.of();
     private static volatile Preview preview;
     private static boolean loaded;
-    public static List<Phase> phases(Spell spell){return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();}
+    public static List<Phase> phases(Spell spell){
+        if (spell == Spell.SUDO_VASTO_LORDE) return List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE);
+        return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();
+    }
     public static Phase phase(MagicNetwork.Visual v){
-        switch (v.effect()) {
-            case REBIRTH_RISE -> { return v.scale() < 0 ? Phase.SUDO_RISE : Phase.VASTO_RISE; }
+        return phase(v.effect(), v.scale());
+    }
+    static Phase phase(MagicNetwork.Effect effect, float scale) {
+        switch (effect) {
+            case REBIRTH_RITUAL -> { return scale < 0 ? Phase.SUDO_CHARGE : Phase.VASTO_RITUAL; }
+            case REBIRTH_RISE -> { return scale < 0 ? Phase.SUDO_RISE : Phase.VASTO_RISE; }
             case VASTO_CERO_CHARGE -> {
-                return v.scale() == 0 ? null : v.scale() < 0 ? Phase.SUDO_CERO_CHARGE : Phase.VASTO_CHARGE;
+                return scale == 0 ? null : scale < 0 ? Phase.SUDO_CERO_CHARGE : Phase.VASTO_CHARGE;
             }
-            case VASTO_CERO -> { return v.scale() < 0 ? Phase.SUDO_CERO_RELEASE : Phase.VASTO_RELEASE; }
+            case VASTO_CERO -> { return scale < 0 ? Phase.SUDO_CERO_RELEASE : Phase.VASTO_RELEASE; }
             default -> {}
         }
         for(Phase p:Phase.values()){
-            if(p==Phase.FIST_STARTUP||v.effect()!=p.effect)continue;
-            if(v.effect()!=MagicNetwork.Effect.DIVERGENT_HIT)return p;
-            float s=v.scale();
-            return s==0?null:s<0?Phase.FIST_CRIMSON:s>=10?Phase.FIST_PENDING:s<1?Phase.FIST_INITIAL:Phase.FIST_DELAYED;
+            if(p==Phase.FIST_STARTUP||effect!=p.effect)continue;
+            if(effect!=MagicNetwork.Effect.DIVERGENT_HIT)return p;
+            return scale==0?null:scale<0?Phase.FIST_CRIMSON:scale>=10?Phase.FIST_PENDING:scale<1?Phase.FIST_INITIAL:Phase.FIST_DELAYED;
         }
         return null;
     }

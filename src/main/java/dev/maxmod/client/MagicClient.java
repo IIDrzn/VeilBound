@@ -159,6 +159,7 @@ public final class MagicClient {
                 case BLOOD_BEAM -> Spell.BLOOD_BEAM_WINDUP + 8;
                 case GARGANTA_ECHO -> 24;
                 case HOLLOWFICATION -> 28;
+                case SUDO_VASTO_LORDE -> SUDO_REVEAL_TICKS;
                 case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
                 case FULLBRING_CLAD -> 30;
                 case CROSS_FANG, ENERGY_BARRAGE -> 16;
@@ -854,8 +855,9 @@ public final class MagicClient {
                 else event.getRenderState().rightHandItemState.clear();
             }
         }
-        if (vastoAppearance(id, now)) {
-            var state = event.getRenderState();
+        var state = event.getRenderState();
+        VastoBodyVisuals.fitAvatarState(state, vastoBodyReveal(id, now, state.partialTick));
+        if (vastoHeadReveal(id, now, state.partialTick) > 0) {
             state.showHat = false;
             state.headEquipment = ItemStack.EMPTY;
             state.headItem.clear();
@@ -1224,7 +1226,41 @@ public final class MagicClient {
         return form != null && now >= form.riseAt() - 14 && now < form.expires();
     }
 
+    public static final int SUDO_REVEAL_TICKS = 23;
+    public static final int SUDO_MASK_REVEAL_TICK = 9;
+
+    public static float sudoRevealAge(int entityId, long now, float partialTick) {
+        var form = REBIRTHS.get(entityId);
+        if (form == null || !form.sudo() || now >= form.expires()) return -1;
+        float age = now - form.riseAt() + partialTick;
+        return age >= 0 && age < SUDO_REVEAL_TICKS ? age : -1;
+    }
+
+    private static dev.maxmod.client.veilfx.VeilFxPhaseProjects.Draft sudoRevealPreview(int entityId) {
+        var preview = dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(entityId);
+        return preview != null && preview.phase() == dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.SUDO_RISE
+                ? preview : null;
+    }
+
+    private static float vastoReveal(int entityId, long now, float partialTick, int from, int to) {
+        var preview = sudoRevealPreview(entityId);
+        if (preview != null) return Mth.clamp((preview.age() - from) / (to - from), 0, 1);
+        if (!vastoAppearance(entityId, now)) return 0;
+        var form = REBIRTHS.get(entityId);
+        return form.sudo() ? Mth.clamp((now - form.riseAt() + partialTick - from) / (to - from), 0, 1) : 1;
+    }
+
+    static float vastoBodyReveal(int entityId, long now, float partialTick) {
+        return vastoReveal(entityId, now, partialTick, 0, 15);
+    }
+
+    static float vastoHeadReveal(int entityId, long now, float partialTick) {
+        return vastoReveal(entityId, now, partialTick, SUDO_MASK_REVEAL_TICK, 16);
+    }
+
     static boolean brokenVastoMask(int entityId) {
+        if (sudoRevealPreview(entityId) != null)
+            return Spell.SUDO_VASTO_LORDE.disciplineMasteryRank(masteryUses(Spell.SUDO_VASTO_LORDE)) < 5;
         var form = REBIRTHS.get(entityId);
         return form != null && form.brokenMask();
     }
@@ -1449,7 +1485,7 @@ public final class MagicClient {
             POSES.put(cast.entityId(),new Pose(spell,now,cast.phase()));return;
         }
         if (spell != Spell.DISMANTLE && spell != Spell.SHADOW_SNEAK && spell != Spell.CLEAVE
-                && spell != Spell.FULLBRING_MANTLE
+                && spell != Spell.FULLBRING_MANTLE && spell != Spell.SUDO_VASTO_LORDE
                 && (cast.phase() == MagicNetwork.CastPhase.START || cast.phase() == MagicNetwork.CastPhase.CHARGE)
                 && game.level.getEntity(cast.entityId()) instanceof net.minecraft.world.entity.LivingEntity caster) {
             Vec3 point = caster.position().add(0, .055, 0);
@@ -1565,6 +1601,13 @@ public final class MagicClient {
             return;
         }
         POSES.put(cast.entityId(), new Pose(spell, now - Math.clamp(cast.elapsed(), 0, Spell.MUGETSU_TRANSFORM_TICKS), cast.phase()));
+        if (spell == Spell.SUDO_VASTO_LORDE && cast.phase() == MagicNetwork.CastPhase.CHARGE
+                && game.level.getEntity(cast.entityId()) instanceof LivingEntity wearer) {
+            var feet = wearer.position();
+            SpellVisuals.stopNewCharge(cast.entityId(), spell);
+            SpellVisuals.add(new MagicNetwork.Visual(MagicNetwork.Effect.REBIRTH_RITUAL,
+                    feet, feet.add(0, wearer.getBbHeight() * .70, 0), cast.entityId(), -1), now);
+        }
         if ((cast.phase() == MagicNetwork.CastPhase.START && spell != Spell.BLOOD_BEAM
                 || cast.phase() == MagicNetwork.CastPhase.CHARGE && (spell == Spell.SUPER_NOVA || spell == Spell.ROCK_THROW
                         || spell == Spell.LAVA_THROW || spell == Spell.FUGA)

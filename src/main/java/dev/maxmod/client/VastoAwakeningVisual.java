@@ -31,8 +31,64 @@ final class VastoAwakeningVisual {
         var style = dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(effect);
         out.deform(point -> style.point(point, feet));
         out.opacityScale((float) style.opacity());
-        if (effect.effect() == Effect.REBIRTH_RITUAL) ritual(out, feet, chest, size, surface.age(), current);
-        else rise(out, feet, chest, size, surface.age(), effect.scale() < 0, current);
+        float age = surface.age();
+        if (effect.scale() < 0) {
+            if (effect.effect() == Effect.REBIRTH_RITUAL) concentrate(out, feet, chest, size, age, current);
+            else controlledReveal(out, feet, chest, size, age, current);
+        } else if (effect.effect() == Effect.REBIRTH_RITUAL) {
+            ritual(out, feet, chest, size, age, current);
+        } else {
+            rise(out, feet, chest, size, age, current);
+        }
+    }
+
+    private static void concentrate(SpellSurfaces.Writer out, Vec3 feet, Vec3 chest, double size, float age,
+                                    boolean current) {
+        double life = age / dev.maxmod.Spell.SUDO_VASTO_WINDUP;
+        double strength = ease(life / .28) * (1 - ease((life - .93) / .07));
+        double gather = ease(life);
+        for (int i = 0; i < 3; i++) {
+            double turn = i * Math.TAU / 3 - age * .11;
+            tendril(out, feet, chest, turn, size * (.32 + gather * 1.23),
+                    size * (.74 - gather * .21), size * (.09 + gather * .04),
+                    i, age, strength * .64, current);
+        }
+        if (current) {
+            gather(out, feet, chest, size * .59, age, strength * (.42 + .46 * gather));
+            pressureRing(out, feet, size * (.68 - .23 * gather), size * .065, age,
+                    strength * .55, WINE, SCARLET, true);
+            focus(out, chest, size * (.04 + .09 * gather), age, strength * .56, true);
+        }
+    }
+
+    private static void controlledReveal(SpellSurfaces.Writer out, Vec3 feet, Vec3 chest, double size,
+                                         float age, boolean current) {
+        double impactTick = MagicClient.SUDO_MASK_REVEAL_TICK;
+        double opening = ease((age - impactTick + 2) / 9);
+        double fade = 1 - ease((age - impactTick) / (MagicClient.SUDO_REVEAL_TICKS - impactTick));
+        double lift = ease(age / impactTick);
+        double strength = (.46 + opening * .54) * fade;
+        for (int i = 0; i < 4; i++) {
+            double turn = i * Math.TAU / 4 - age * .13;
+            double height = size * (.66 + lift * (.94 + i % 3 * .18));
+            double radius = size * (.53 + opening * (1.1 + i % 2 * .20));
+            Vec3 base = feet.add(radial(turn).scale(size * opening * .31));
+            tendril(out, base, chest, turn, height, radius, size * (.15 - opening * .065), i, age,
+                    strength, current);
+        }
+        if (current) {
+            pressureRing(out, feet, size * (.34 + opening * 2.1), size * (.055 + opening * .05), age,
+                    strength * .91, WINE, SCARLET, true);
+            focus(out, chest, size * (.09 + lift * .06), age,
+                    Math.max(.28 * fade, beat(age, MagicClient.SUDO_MASK_REVEAL_TICK, 4) * .79), true);
+            double flying = ease((age - impactTick) / 12);
+            if (flying > 0) {
+                Vec3 normal = new Vec3(chest.x - feet.x, 0, chest.z - feet.z).normalize();
+                Vec3 face = chest.add(normal.scale(.11 * size)).add(0, size * .26, 0);
+                fragments(out, face.add(0, -.18 * size, 0), size * .49, (float) (age - impactTick), flying,
+                        fade * .86, 8);
+            }
+        }
     }
 
     private static void ritual(SpellSurfaces.Writer out, Vec3 feet, Vec3 chest, double size, float age,
@@ -58,32 +114,31 @@ final class VastoAwakeningVisual {
         }
     }
 
-    private static void rise(SpellSurfaces.Writer out, Vec3 feet, Vec3 chest, double size, float age,
-                             boolean controlled, boolean current) {
-        double life = age / (controlled ? 23 : RISE_TICKS);
+    private static void rise(SpellSurfaces.Writer out, Vec3 feet, Vec3 chest, double scale, float age,
+                             boolean current) {
+        double life = age / RISE_TICKS;
         if (life >= 1) return;
-        double scale = size * (controlled ? .71 : 1);
         double opening = ease((life + .015) / .70);
         double fade = 1 - ease((life - .16) / .84);
-        int count = controlled ? 4 : 8;
+        int count = 8;
         for (int i = 0; i < count; i++) {
             double phase = life - .02 * (i % 3);
             double turn = i * Math.TAU / count + .19 * i - age * .09;
             double height = scale * (1.35 + .30 * (i % 3)) * (1 + .38 * opening);
-            double reach = scale * (.66 + opening * (controlled ? 1.38 : 2.68));
+            double reach = scale * (.66 + opening * 2.68);
             Vec3 base = feet.add(radial(turn).scale(scale * opening * .58));
             tendril(out, base, chest, turn, height, reach, scale * (.22 - opening * .13), i, age,
                     fade * (1 - ease((phase - .38) / .53)), current);
         }
         if (current) {
-            pressureRing(out, feet, scale * (.51 + opening * (controlled ? 2.27 : 4.46)),
+            pressureRing(out, feet, scale * (.51 + opening * 4.46),
                     scale * (.13 + .19 * opening), age, fade * .87, WINE, HOT, false);
-            if (!controlled && life > .12) {
+            if (life > .12) {
                 pressureRing(out, feet, scale * (.24 + ease((life - .12) / .70) * 3.55), scale * .16,
                         age + 7, fade * .43, WINE, SCARLET, true);
             }
             focus(out, chest, scale * (.19 + .24 * opening), age, Math.pow(fade, 3) * .73, false);
-            fragments(out, feet, scale, age, opening, fade, controlled ? 10 : 19);
+            fragments(out, feet, scale, age, opening, fade, 19);
         }
     }
 
