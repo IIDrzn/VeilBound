@@ -41,12 +41,35 @@ public final class CelestialEnvoy extends PathfinderMob {
     public static EntityType<CelestialEnvoy> type(Kind k){return TYPES.get(k).get();}
     static AttributeSupplier.Builder attributes(){return createMobAttributes().add(Attributes.MAX_HEALTH,40).add(Attributes.MOVEMENT_SPEED,.23).add(Attributes.KNOCKBACK_RESISTANCE,.6);}
     private final Kind kind;
+    private long nextPatrol;
+    private long lastInteraction;
     public CelestialEnvoy(EntityType<? extends PathfinderMob> type,Level level,Kind k){super(type,level);kind=k;setPersistenceRequired();}
     public Kind kind(){return kind;}
     @Override protected void registerGoals(){goalSelector.addGoal(0,new LookAtPlayerGoal(this,Player.class,8));goalSelector.addGoal(1,new RandomLookAroundGoal(this));}
+    @Override public void aiStep(){
+        super.aiStep();
+        if(!(level() instanceof net.minecraft.server.level.ServerLevel server)||!isAlive()||isNoAi())return;
+        var data=getPersistentData();
+        if(!data.contains("celestial_home"))data.putLong("celestial_home",blockPosition().asLong());
+        var home=net.minecraft.core.BlockPos.of(data.getLongOr("celestial_home",blockPosition().asLong()));
+        long now=server.getGameTime();
+        // Remain within the settlement and available while a player is interacting.
+        if(now-lastInteraction<100){getNavigation().stop();return;}
+        if(now<nextPatrol)return;
+        nextPatrol=now+120+getRandom().nextInt(100);
+        if(blockPosition().distSqr(home)>64){getNavigation().moveTo(home.getX()+.5,home.getY(),home.getZ()+.5,.75);return;}
+        if(!getNavigation().isDone())return;
+        for(int i=0;i<6;i++){
+            var at=home.offset(getRandom().nextInt(9)-4,0,getRandom().nextInt(9)-4);
+            if(!server.hasChunkAt(at)||!server.getBlockState(at).isAir()||!server.getBlockState(at.above()).isAir()||
+                !server.getFluidState(at).isEmpty()||!server.getBlockState(at.below()).isFaceSturdy(server,at.below(),net.minecraft.core.Direction.UP))continue;
+            if(getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,.65))break;
+        }
+    }
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand){
         if(!(player instanceof ServerPlayer p))return InteractionResult.SUCCESS;
         if(hand!=InteractionHand.MAIN_HAND||p.isSpectator())return InteractionResult.FAIL;
+        lastInteraction=p.level().getGameTime();getNavigation().stop();getLookControl().setLookAt(p,30,30);
         var r=CelestialContracts.REGIONS[kind.ordinal()];
         if(CelestialContracts.local(p)!=r){p.sendSystemMessage(Component.literal("This envoy is away from their homeworld."),false);return InteractionResult.CONSUME;}
         if(p.isShiftKeyDown()||p.getItemInHand(hand).is(MaxMod.CELESTIAL_ATLAS.get())){CelestialContracts.interact(p,r);return InteractionResult.CONSUME;}

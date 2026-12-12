@@ -51,3 +51,6 @@ Both orbital structures and signature boss commits passed compile/VeilFX checks.
 
 ## Focused data checks
 Added Gradle celestialContentCheck, invoked by the existing veilFxTest CI task. Validates cross-references in dimension, biome, feature and structure JSON; decodes 13 NBT templates and checks positions, palette, loot and envoy references; verifies equipment/resource PNG headers and generated texture dimensions. Explicit air block predicates replace unverified air tags in formations. Static checks do not validate Minecraft codecs or in-game appearance. New workflow outcome pending.
+
+## Settlement NPC availability and direct flight navigation
+Envoys retain a persistent home anchor, perform bounded safe patrols, stop and face the player during interaction, and navigate back if displaced. Starfinder in Space reports actual 3D distance and destination Y, with a short player-local guide pointing toward selected Earth/planet; no teleport or collectible tracking. Celestial data validation is explicit locally and automatic in GitHub Actions; configurable Python executable avoids forcing Python on ordinary local VeilFX tests. Atmosphere/reputation commit 9129755 passed compile/VeilFX tests. New checks and navigation remain unverified in-game.

@@ -163,7 +163,9 @@ tasks.register('celestialContentCheck', Exec) {
     group = 'verification'
     description = 'Checks celestial JSON references, NBT templates and generated textures.'
     dependsOn tasks.named('processResources')
-    commandLine 'python3', 'tools/check_celestial_content.py', '--generated'
+    commandLine providers.gradleProperty('celestialPython').getOrElse('python3'), 'tools/check_celestial_content.py', '--generated'
 }
 // Existing CI runs veilFxTest; validate Space assets there without changing the workflow.
-tasks.named('veilFxTest') { dependsOn tasks.named('celestialContentCheck') }
+if (System.getenv('GITHUB_ACTIONS') == 'true') {
+    tasks.named('veilFxTest') { dependsOn tasks.named('celestialContentCheck') }
+}

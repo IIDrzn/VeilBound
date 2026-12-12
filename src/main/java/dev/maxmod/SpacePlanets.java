@@ -178,7 +178,11 @@ public final class SpacePlanets {
         Vec3 target=index==0?earth(p):CelestialBodies.ALL.get(index-1).center();String name=index==0?"Earth":CelestialBodies.ALL.get(index-1).name();
         Vec3 delta=target.subtract(p.position());String[] directions={"south","southwest","west","northwest","north","northeast","east","southeast"};
         int octant=Math.floorMod((int)Math.round(Math.toDegrees(Math.atan2(-delta.x,delta.z))/45),8);
-        say(p,name+" | "+Math.round(delta.horizontalDistance())+" blocks "+directions[octant]+" | X "+Math.round(target.x)+" Z "+Math.round(target.z)+" | Sneak-use to cycle");return true;
+        say(p,name+" | "+Math.round(delta.length())+" blocks "+directions[octant]+" | X "+Math.round(target.x)+" Y "+Math.round(target.y)+" Z "+Math.round(target.z)+" | Sneak-use to cycle");
+        // A short local guide points toward the selected fixed destination, never a collectible.
+        Vec3 direction=delta.normalize(),eye=p.getEyePosition();
+        for(int i=1;i<=16;i++){Vec3 mark=eye.add(direction.scale(i*.65));p.level().sendParticles(p,net.minecraft.core.particles.ParticleTypes.END_ROD,false,false,mark.x,mark.y,mark.z,1,.025,.025,.025,0);}
+        return true;
     }
     private static void send(ServerPlayer p,Planet a,float scale){PacketDistributor.sendToPlayer(p,new MagicNetwork.Visual(MagicNetwork.Effect.SUPER_PLANET,a.center,a.center.add(0,1,0),a.visual,scale));}
     static void collect(ServerPlayer p){
