@@ -42,6 +42,7 @@ final class HeavyKi {
         final Set<Integer> hit = new HashSet<>();
         Vec3 pos;
         int life;
+        final int initialLife;
         int cuts = DISK_CARVE_BUDGET;
 
         Shot(ServerPlayer caster, Spell spell, Vec3 pos, Vec3 velocity, double radius, float power, int life) {
@@ -54,6 +55,7 @@ final class HeavyKi {
             this.contact = CombatInteractions.budget(caster, spell, power);
             this.pvpBudget = new PvPBalance.Cast(spell);
             this.life = AccessoryRolls.projectileLife(caster, life);
+            this.initialLife=Math.max(1,this.life);
         }
     }
 
@@ -314,8 +316,9 @@ final class HeavyKi {
         }
         var effect = disc ? MagicNetwork.Effect.KI_DISK : MagicNetwork.Effect.BALA;
         var origin=visualOrigin(shot.spell);
-        MagicNetwork.studioEffect(level,effect,shot.pos,next,shot.id,(float)shot.radius,origin,-1);
-        SpellReplay.spellEffect(player,shot.spell,new MagicNetwork.Visual(effect,shot.pos,next,shot.id,(float)shot.radius,origin,-1));
+        float flightProgress=disc?Math.clamp(1-shot.life/(float)shot.initialLife,0,1):-1;
+        MagicNetwork.studioEffect(level,effect,shot.pos,next,shot.id,(float)shot.radius,origin,flightProgress);
+        SpellReplay.spellEffect(player,shot.spell,new MagicNetwork.Visual(effect,shot.pos,next,shot.id,(float)shot.radius,origin,flightProgress));
         shot.pos = next;
         return true;
     }
