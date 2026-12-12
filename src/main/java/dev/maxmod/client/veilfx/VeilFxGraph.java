@@ -26,7 +26,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
         if (schemaVersion != SCHEMA_VERSION) throw new IllegalArgumentException("Unsupported graph version");
         if (durationTicks < 1 || durationTicks > MAX_DURATION) throw new IllegalArgumentException("Invalid duration");
         nodes = List.copyOf(nodes);
-        if (nodes.isEmpty() || nodes.size() > MAX_NODES+Math.min(4L,nodes.stream().filter(n->n.renderer().nativeImpact()).count())) throw new IllegalArgumentException("Invalid node count");
+        if (nodes.isEmpty() || nodes.size() > MAX_NODES+Math.min(5L,nodes.stream().filter(n->n.renderer().nativeImpact()).count())) throw new IllegalArgumentException("Invalid node count");
         Map<String, Node> index = new HashMap<>();
         long particles = 0;
         for (Node node : nodes) {
@@ -49,7 +49,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
 
     public enum Renderer {
         TRANSFORM, MESH, SPRITE, EMITTER, BEAM, TRAIL,
-        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE, NATIVE_INITIAL_STREAKS, NATIVE_PENDING_STREAKS, NATIVE_HAND_WRAP, NATIVE_HAND_WISPS, NATIVE_AURA_SILHOUETTE, NATIVE_AURA_FIELD, NATIVE_AURA_CURRENTS, NATIVE_VASTO_INK, NATIVE_VASTO_FLOW, NATIVE_VASTO_ORB, NATIVE_VASTO_INTAKE, NATIVE_VASTO_SPARKS, NATIVE_VASTO_BEAM_CORE, NATIVE_VASTO_BEAM_SHELL, NATIVE_VASTO_BEAM_RINGS, NATIVE_VASTO_PRESSURE, NATIVE_PASS_SPATIAL, NATIVE_PASS_ART, NATIVE_PASS_DEPTH, NATIVE_PASS_FILAMENT, NATIVE_PASS_PROCEDURAL_DETAIL, NATIVE_PASS_CORE, NATIVE_PASS_ACCENT;
+        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE, NATIVE_INITIAL_STREAKS, NATIVE_PENDING_STREAKS, NATIVE_HAND_WRAP, NATIVE_HAND_WISPS, NATIVE_AURA_SILHOUETTE, NATIVE_AURA_FIELD, NATIVE_AURA_CURRENTS, NATIVE_VASTO_INK, NATIVE_VASTO_FLOW, NATIVE_VASTO_ORB, NATIVE_VASTO_INTAKE, NATIVE_VASTO_SPARKS, NATIVE_VASTO_BEAM_CORE, NATIVE_VASTO_BEAM_SHELL, NATIVE_VASTO_BEAM_RINGS, NATIVE_VASTO_PRESSURE, NATIVE_PASS_SPATIAL, NATIVE_PASS_ART, NATIVE_PASS_DEPTH, NATIVE_PASS_FILAMENT, NATIVE_PASS_PROCEDURAL_DETAIL, NATIVE_PASS_CORE, NATIVE_PASS_ACCENT, NATIVE_PASS_SHADER;
         public boolean nativePass(){return name().startsWith("NATIVE_PASS_");}
         public boolean nativeVasto(){return name().startsWith("NATIVE_VASTO_");}
         public boolean nativeAura(){return this==NATIVE_AURA_SILHOUETTE||this==NATIVE_AURA_FIELD||this==NATIVE_AURA_CURRENTS;}
