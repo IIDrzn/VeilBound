@@ -123,7 +123,15 @@ public final class VeilFxNativeImpactLayers {
     public static boolean unmodified(VeilFxGraph graph){return unmodified(graph,Phase.FIST_DELAYED);}
     public static boolean unmodified(VeilFxGraph graph,Phase phase){
         var nativeNodes=graph.nodes().stream().filter(n->n.renderer().nativeImpact()).toList();
-        var defaults=defaults(phase);
+        if(matchesDefaults(nativeNodes,defaults(phase)))return true;
+        return splitSpatial(phase)&&matchesDefaults(nativeNodes,legacySpatialDefaults(phase));
+    }
+    private static List<Node> legacySpatialDefaults(Phase phase){
+        var nodes=new ArrayList<Node>();nodes.add(PASS.getFirst());
+        for(var node:defaults(phase))if(node.renderer()!=Renderer.NATIVE_PASS_CORE&&node.renderer()!=Renderer.NATIVE_PASS_PROCEDURAL_DETAIL&&node.renderer()!=Renderer.NATIVE_PASS_ACCENT)nodes.add(node);
+        return nodes;
+    }
+    private static boolean matchesDefaults(List<Node> nativeNodes,List<Node> defaults){
         if(nativeNodes.size()!=defaults.size())return false;
         for(int i=0;i<defaults.size();i++){
             Node actual=nativeNodes.get(i);
