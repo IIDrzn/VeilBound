@@ -90,7 +90,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private static final int CAPTURE_STEPS=12;
     private VeilFxPhaseStudioScreen(Phase phase,VeilFxMoveProfiles.Style legacy,float age,boolean animation){
         super(Component.literal("VeilFX Studio 2.0"));this.phase=phase;this.legacy=legacy;this.age=Math.clamp(age,0,phase.duration-.01f);
-        project=load(phase);documents.put(phase,new VeilFxEditHistory<>(new Document(project,legacy)));selected=Math.max(0,project.graph().nodes().size()-1);if(animation){tab=Tab.PLAYER;browser=Browser.LAYERS;}else if(phase==Phase.FIST_DELAYED||phase==Phase.FIST_CRIMSON){tab=Tab.NATIVE;nativePage=1;browser=Browser.LAYERS;}
+        project=load(phase);documents.put(phase,new VeilFxEditHistory<>(new Document(project,legacy)));selected=firstVisualLayer();browser=Browser.LAYERS;if(animation)tab=Tab.PLAYER;else if(node().renderer().nativeImpact())tab=Tab.MATERIAL;
     }
     public static void open(Phase p,VeilFxMoveProfiles.Style style,float age,boolean animation){
         if(!VeilFxClient.studioAllowed())return;
@@ -119,8 +119,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void switchPhase(Phase target){
         if(target==phase){browser=Browser.LAYERS;revealSelectedLayer();rebuildWidgets();return;}
         finishGesture();endSlider();cancelCapture();navigation.put(phase,new Navigation(node().id(),tab,browser,age,offset,trackOffset,joint,channel));phase=target;var d=documents.computeIfAbsent(target,t->new VeilFxEditHistory<>(new Document(load(t),VeilFxMoveProfiles.saved(t)))).current();
-        project=d.project();legacy=d.style();selected=Math.max(0,project.graph().nodes().size()-1);offset=0;trackOffset=0;particleMode=false;age=target==Phase.FIST_DELAYED||target==Phase.FIST_CRIMSON?3:0;playing=false;original=false;closeArmed=false;nativePage=1;
-        if(tab!=Tab.PLAYER)tab=target==Phase.FIST_DELAYED||target==Phase.FIST_CRIMSON?Tab.NATIVE:Tab.SHAPE;
+        project=d.project();legacy=d.style();selected=firstVisualLayer();offset=0;trackOffset=0;particleMode=false;age=target==Phase.FIST_DELAYED||target==Phase.FIST_CRIMSON?3:0;playing=false;original=false;closeArmed=false;nativePage=1;
+        if(tab!=Tab.PLAYER)tab=node().renderer().nativeImpact()?Tab.MATERIAL:Tab.SHAPE;
         browser=Browser.LAYERS;
         var nav=navigation.get(target);if(nav!=null){for(int i=0;i<project.graph().nodes().size();i++)if(project.graph().nodes().get(i).id().equals(nav.layer())){selected=i;break;}tab=nav.tab();browser=nav.browser()==Browser.ASSETS?Browser.LAYERS:nav.browser();age=Math.clamp(nav.age(),0,target.duration-.01f);offset=nav.offset();trackOffset=nav.trackOffset();joint=nav.joint();channel=nav.channel();}
         revealSelectedLayer();refreshKeyValue();status="Editing "+target.label;drawSample();rebuildWidgets();
@@ -146,6 +146,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         box.setValue(value);box.setResponder(update);addRenderableWidget(box);return box;
     }
     private Node node(){return project.graph().nodes().get(selected);}
+    private int firstVisualLayer(){var nodes=project.graph().nodes();for(int i=0;i<nodes.size();i++)if(nodes.get(i).renderer().nativeImpact())return i;for(int i=0;i<nodes.size();i++)if(nodes.get(i).renderer()!=Renderer.TRANSFORM)return i;return 0;}
     private void changed(Project next){changeDocument(next,legacy);}
     private void changeDocument(Project next,VeilFxMoveProfiles.Style style){if(!history().record(new Document(next,style)))return;project=next;legacy=style;original=false;closeArmed=false;status="Unsaved phase changes";drawSample();}
     private void style(VeilFxMoveProfiles.Style next){changeDocument(project,next);}
@@ -200,7 +201,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         btn("↑",10,ly,24,17,()->{offset=Math.max(0,offset-count);rebuildWidgets();});
         btn("↓",36,ly,24,17,()->{offset+=count;rebuildWidgets();});
         btn("Copy",62,ly,left-60,17,this::duplicateLayer);
-        btn("Delete selected",10,ly+19,left-8,17,this::deleteLayer);
+        int actionWidth=(left-10)/2;
+        btn(node().enabled()?"Hide layer":"Show layer",10,ly+19,actionWidth,17,()->{if(node().id().equals("root")){status="Choose a visual layer or group first";return;}modify(n->n.withEnabled(!n.enabled()));rebuildWidgets();});
+        btn("Delete layer",12+actionWidth,ly+19,actionWidth,17,this::deleteLayer);
         int ty=height-81;
         Template[] templates=Template.values();int pages=(templates.length+3)/4;
         templatePage=Math.clamp(templatePage,0,pages-1);
@@ -233,7 +236,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             finishGesture();endSlider();cancelCapture();
             try{var graphs=new EnumMap<Phase,Project>(Phase.class);var styles=new EnumMap<Phase,VeilFxMoveProfiles.Style>(Phase.class);documents.forEach((k,v)->{graphs.put(k,v.current().project());styles.put(k,v.current().style());});status="Exported "+exportMove(phase,graphs,styles).getFileName();}catch(Exception ex){status="Export: "+ex.getMessage();}
         });
-        btn("Restore defaults",rx+6+(right-10)/2,bottom+20,(right-10)/2,18,()->{cancelCapture();changeDocument(empty(phase),VeilFxMoveProfiles.Style.DEFAULT);selected=0;offset=0;rebuildWidgets();});
+        btn("Restore phase defaults",rx+6+(right-10)/2,bottom+20,(right-10)/2,18,()->{finishGesture();endSlider();cancelCapture();changeDocument(empty(phase),VeilFxMoveProfiles.Style.DEFAULT);selected=firstVisualLayer();offset=0;revealSelectedLayer();refreshKeyValue();rebuildWidgets();});
         if(mw>=68){
             int w=(mw-6)/4;
             btn("Undo",mid,27,w,18,this::undo);btn("Redo",mid+w+2,27,w,18,this::redo);
@@ -548,7 +551,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private boolean translationMode;
     private void syncPose(){
         if(tab!=Tab.PLAYER||sliderGesture||jointGesture!=null)return;
-        var frame=VeilFxPlayerAnimation.nativeAt(phase,age);if(frame==null&&reference().keys().isEmpty())return;
+        var frame=VeilFxPlayerAnimation.nativeAt(phase,age);if(hasNativeMotion(phase)&&frame==null&&reference().keys().isEmpty())return;
         var axes=VeilFxPoseClip.Axis.values();
         for(int i=0;i<poseSliders.size();i++){
             var axis=axes[(translationMode?3:0)+i];
@@ -610,7 +613,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(width<380||height<265)return;
         panel(g,6,6,left,height-12);panel(g,rx,6,right,height-12);
         g.text(font,browser==Browser.ASSETS?"ASSET INBOX":browser==Browser.MOVES?"ABILITY LIBRARY":browser==Browser.PHASES?"MOVE PHASES":tab==Tab.PLAYER?"ANIMATION TRACKS":"PHASE LAYERS",10,10,0xff80d9f8,false);
-        if(browser==Browser.LAYERS&&tab!=Tab.PLAYER){g.text(font,"Layer stack",10,72,0xffaac0d3,false);g.text(font,"TEMPLATE LIBRARY",10,height-94,0xffaac0d3,false);}
+        if(browser==Browser.LAYERS&&tab!=Tab.PLAYER){g.text(font,"Layers ("+Math.max(0,project.graph().nodes().size()-1)+")",10,72,0xffaac0d3,false);g.text(font,"TEMPLATE LIBRARY",10,height-94,0xffaac0d3,false);}
         g.text(font,tab==Tab.PLAYER?(!hasNativeMotion(phase)?"STANDING RIG":"NATIVE RIG"):"PROPERTIES",rx+4,12,0xff80d9f8,false);
         g.text(font,font.plainSubstrByWidth(tab==Tab.PLAYER?joint.name().replace('_',' '):tab==Tab.NATIVE?"Original renderer":node().id(),right-8),rx+4,30,0xffe7f6ff,false);
         if(tab==Tab.TRANSFORM&&numericTransform){String[] names={"X","Y","Z","Yaw","Pitch","Roll"};for(int i=0;i<6;i++)g.text(font,names[i],rx+4,90+i*19,0xffaac0d3,false);}
