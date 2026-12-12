@@ -176,6 +176,19 @@ public final class VeilFxMoveProfiles {
             case NONE->null;
         };
     }
+    static MagicNetwork.VisualOrigin origin(Phase phase){
+        return switch(phase){
+            case KAME_CHARGE,KAME_RELEASE,KAME_SWEEP->MagicNetwork.VisualOrigin.KAMEHAMEHA;
+            case QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
+            case DISC_CHARGE,DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC;
+            case QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC_QUICK;
+            case CERO_CHARGE->MagicNetwork.VisualOrigin.CERO;
+            case DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED->MagicNetwork.VisualOrigin.CERO_DOBLE;
+            case SPIRIT_CHARGE->MagicNetwork.VisualOrigin.SPIRIT_CHARGE;
+            case SPIRIT_FLIGHT->MagicNetwork.VisualOrigin.SPIRIT_FLIGHT;
+            default->MagicNetwork.VisualOrigin.NONE;
+        };
+    }
     /** Authored layer time follows explicit normalized progress when supplied; original renderer time is unchanged. */
     public static double authoredAge(MagicNetwork.Visual visual,Phase phase,double originalAge){
         if(visual.origin()!=MagicNetwork.VisualOrigin.NONE&&visual.studioProgress()>=0&&phase(visual)==phase)
@@ -326,7 +339,7 @@ public final class VeilFxMoveProfiles {
             }
             default -> {}
         }
-        var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale);
+        var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
         boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
