@@ -22,6 +22,8 @@ final class MatrixSettingsScreen extends MatrixScreen {
         addRenderableWidget(themed(Button.builder(Component.literal("Combat HUD"), ignored ->
                 minecraft.setScreenAndShow(new MatrixHudScreen(navigation)))
                 .bounds(left + 182, top + 5, 101, 17)));
+        addRenderableWidget(themed(Button.builder(Component.literal("VFX"), ignored ->
+                minecraft.setScreenAndShow(new MatrixVfxScreen(navigation))).bounds(left+122,top+5,56,17)));
         var theme = MatrixTheme.get();
         var palettes = MatrixTheme.Palette.values();
         for (int index = 0; index < palettes.length; index++) {
