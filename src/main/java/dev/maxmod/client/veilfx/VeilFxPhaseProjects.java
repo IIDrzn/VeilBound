@@ -235,15 +235,16 @@ public final class VeilFxPhaseProjects {
     /** Existing native cast evaluator, selected for rendering only. Contacts/coating have no dedicated cast pose. */
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
         return switch(phase){
-            case FIST_STARTUP -> MagicNetwork.CastPhase.START;
-            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE,FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE -> MagicNetwork.CastPhase.CHARGE;
-            case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE,RAIGO_FALL,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE -> MagicNetwork.CastPhase.RELEASE;
+            case FIST_STARTUP,CERO_CHARGE,DOBLE_CHARGE -> MagicNetwork.CastPhase.START;
+            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE,FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,SPIRIT_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE,RAIGO_FALL,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,KAME_RELEASE,QUICK_KAME_RELEASE -> MagicNetwork.CastPhase.RELEASE;
+            case KAME_SWEEP,QUICK_KAME_CHANNEL -> MagicNetwork.CastPhase.CHANNEL;
             case SPECIAL_CHARGE, FINAL_CHARGE,RAIGO_CHARGE -> MagicNetwork.CastPhase.START;
             default -> null;
         };
     }
     /** Variant motion must be selected from the actual current cast visual, never inferred from enum order. */
-    public static boolean requiresVisualMotion(Phase phase){return switch(phase){case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE->true;default->false;};}
+    public static boolean requiresVisualMotion(Phase phase){return switch(phase){case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,CERO_CHARGE,DOBLE_CHARGE,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,SPIRIT_CHARGE,KAME_RELEASE,QUICK_KAME_RELEASE,KAME_SWEEP,QUICK_KAME_CHANNEL->true;default->false;};}
     public static Phase motionForCast(dev.maxmod.Spell spell,MagicNetwork.CastPhase cast,Phase observed){
         if(observed!=null&&observed.spell==spell&&nativeCastPhase(observed)==cast)return observed;
         var candidates=VeilFxMoveProfiles.phases(spell).stream().filter(p->nativeCastPhase(p)==cast&&!requiresVisualMotion(p)).toList();
@@ -323,8 +324,11 @@ public final class VeilFxPhaseProjects {
             if (pose.phase() == MagicNetwork.CastPhase.CHARGE) phase = Phase.SUDO_CHARGE;
             if (pose.phase() == MagicNetwork.CastPhase.RELEASE) phase = Phase.SUDO_RISE;
         }
-        if(phase==null){phase=motionForCast(pose.spell(),pose.phase(),dev.maxmod.client.SpellVisuals.activeStudioCastPhase(owner,pose));}
+        var castVisual=dev.maxmod.client.SpellVisuals.activeStudioCastVisual(owner,pose);
+        if(phase==null){phase=motionForCast(pose.spell(),pose.phase(),castVisual==null?null:VeilFxMoveProfiles.phase(castVisual));}
         if(phase==null)return null;
+        if(castVisual!=null&&castVisual.origin()!=MagicNetwork.VisualOrigin.NONE&&castVisual.studioProgress()>=0&&VeilFxMoveProfiles.phase(castVisual)==phase)
+            return new PoseSample(load(phase).animation,castVisual.studioProgress());
         double age = phase == Phase.SUDO_RISE
                 ? dev.maxmod.client.MagicClient.sudoRevealAge(owner, game.level.getGameTime(), partial)
                 : game.level.getGameTime() - pose.start() + partial;
