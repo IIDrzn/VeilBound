@@ -50,7 +50,7 @@ public final class VeilFxPhaseProjects {
                 }
             }catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("VeilFX rejected phase project "+p,ex);}
         }
-        return SAVED.getOrDefault(p,empty(p));
+        return SAVED.computeIfAbsent(p,VeilFxPhaseProjects::empty);
     }
     public static boolean save(Phase p,Project project){
         if(!VeilFxClient.studioAllowed())return false;
@@ -105,6 +105,7 @@ public final class VeilFxPhaseProjects {
         try{
             try(var zip=new ZipOutputStream(Files.newOutputStream(temp))){
                 entry(zip,"phase.json",encode(phase,project).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,"legacy-profile.json",GSON.toJson(VeilFxMoveProfiles.saved(phase)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var assets=new TreeSet<String>();for(Node n:project.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
                 var manifest=new JsonObject();
                 for(String texture:assets){
@@ -119,8 +120,9 @@ public final class VeilFxPhaseProjects {
     private static void entry(ZipOutputStream zip,String path,byte[] data)throws IOException{
         zip.putNextEntry(new ZipEntry(path));zip.write(data);zip.closeEntry();
     }
-    public static void sample(Phase phase,Project project,float age){
-        VeilFxMoveProfiles.sample(phase,VeilFxMoveProfiles.saved(phase),age);
+    public static void sample(Phase phase,Project project,float age){sample(phase,project,VeilFxMoveProfiles.saved(phase),age);}
+    public static void sample(Phase phase,Project project,VeilFxMoveProfiles.Style style,float age){
+        VeilFxMoveProfiles.sample(phase,style,age);
         var visual=VeilFxMoveProfiles.rawPreview();
         if(visual!=null)preview=new Draft(phase,project,age,visual.visual());
     }
@@ -131,11 +133,62 @@ public final class VeilFxPhaseProjects {
         if(Minecraft.getInstance().getSingleplayerServer()==null)return null;
         Phase p=VeilFxMoveProfiles.phase(v);return p==null?null:load(p);
     }
+    public static Phase visualPhase(MagicNetwork.Visual v){var d=preview();return d!=null&&d.visual==v?d.phase:VeilFxMoveProfiles.phase(v);}
     public static boolean hideOriginal(MagicNetwork.Visual v){
         var p=forVisual(v);return p!=null&&!p.originalVisible();
     }
+    /** Startup has its own authoritative Cast START clock, not the repeated hand visual packet. */
+    public static List<VeilFxRuntime.Frame> avatarFrames(long tick,double partial){
+        var game=Minecraft.getInstance();
+        if(game.level==null||game.player==null||game.getSingleplayerServer()==null)return List.of();
+        var p=game.player;var draft=preview();var out=new ArrayList<VeilFxRuntime.Frame>();
+        if(draft!=null){
+            if(draft.phase==Phase.FIST_STARTUP||draft.phase==Phase.FIST_COATING){
+                var f=frame(draft.phase,draft.project,p.getPosition((float)partial),draft.age);
+                if(f!=null)out.add(f);
+            }
+            return List.copyOf(out);
+        }
+        var pose=dev.maxmod.client.MagicClient.pose(p.getId());
+        if(pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START){
+            double age=tick-pose.start()+partial;
+            if(age>=0&&age<Phase.FIST_STARTUP.duration){
+                var f=frame(Phase.FIST_STARTUP,load(Phase.FIST_STARTUP),p.getPosition((float)partial),age);
+                if(f!=null)out.add(f);
+            }
+        }
+        if(dev.maxmod.client.MagicClient.divergentArms(p.getId())){
+            var f=frame(Phase.FIST_COATING,load(Phase.FIST_COATING),p.getPosition((float)partial),(tick+partial)%Phase.FIST_COATING.duration);
+            if(f!=null)out.add(f);
+        }
+        return List.copyOf(out);
+    }
+    public static boolean handOriginalVisible(int owner){
+        var game=Minecraft.getInstance();if(game.player==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return true;
+        var d=preview();
+        if(d!=null&&(d.phase==Phase.FIST_STARTUP||d.phase==Phase.FIST_COATING))return d.project.originalVisible;
+        var pose=dev.maxmod.client.MagicClient.pose(owner);
+        if(pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START&&game.level!=null
+                &&game.level.getGameTime()-pose.start()<Phase.FIST_STARTUP.duration&&!load(Phase.FIST_STARTUP).originalVisible)return false;
+        return load(Phase.FIST_COATING).originalVisible;
+    }
+    public record PoseSample(VeilFxPoseClip clip,double normalized){}
+    public static PoseSample poseSample(int owner,float partial){
+        var game=Minecraft.getInstance();
+        if(game.level==null||game.player==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return null;
+        var d=preview();if(d!=null)return new PoseSample(d.project.animation,Math.clamp(d.age/d.phase.duration,0,1));
+        var pose=dev.maxmod.client.MagicClient.pose(owner);
+        if(pose==null)return null;
+        Phase phase=null;
+        if(pose.phase()==MagicNetwork.CastPhase.START&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST)phase=Phase.FIST_STARTUP;
+        if(pose.phase()==MagicNetwork.CastPhase.CHARGE&&pose.spell()==dev.maxmod.Spell.SUPER_SAIYAN)phase=Phase.SSJ_CHARGE;
+        if(phase==null)return null;
+        double age=game.level.getGameTime()-pose.start()+partial;
+        if(age<0||age>=phase.duration)return null;
+        return new PoseSample(load(phase).animation,age/phase.duration);
+    }
     public static VeilFxRuntime.Frame frame(Phase phase,Project project,Vec3 at,double age){
-        if(project==null||project.graph.nodes().size()==1)return null;
+        if(project==null||project.graph.nodes().stream().noneMatch(n->n.renderer()!=Renderer.TRANSFORM))return null;
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
         var position=new VeilFxRuntime.Position(at.x,at.y,at.z);
         var start=new VeilFxRuntime.Start(UUID.nameUUIDFromBytes(phase.name().getBytes(java.nio.charset.StandardCharsets.UTF_8)),project.graph.id(),game.level.dimension().identifier().toString(),game.player.getUUID(),null,position,123,game.level.getGameTime());
