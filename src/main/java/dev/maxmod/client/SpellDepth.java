@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class SpellDepth {
     private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final dev.maxmod.client.veilfx.VeilFxGraph.Renderer DEPTH=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_DEPTH;
 
     private SpellDepth() {}
 
@@ -35,6 +36,21 @@ final class SpellDepth {
             }
         });
 
+        if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested()){
+            var boosted=flows.stream().filter(s->VeilFxNativeDraw.extraBloom(s.effect(),s.age(),DEPTH)).toList();
+            if(!boosted.isEmpty()&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())SpellGeometry.submitEmission(collector,stack,PortalMaterials.depthEmission(),(pose,out)->{
+                for(var surface:boosted){
+                    Vec3 start=surface.effect().start().subtract(camera),end=surface.effect().end().subtract(camera);
+                    VeilFxNativeDraw.rawEmission(surface.effect(),start,end,surface.age(),DEPTH,()->{
+                        switch(surface.effect().effect()){
+                            case BLUE_ORB,REVERSAL_WAVE->gravityGem(pose,out,surface,start,end);
+                            case CERO,CERO_DOBLE,GRAN_CERO,KI_BEAM,SWEEP_BEAM,BLACK_WHIP->beam(pose,out,surface,start,end);
+                            default->{}
+                        }
+                    });
+                }
+            });
+        }
         var rebirths = effects.stream().filter(surface -> VastoAwakeningVisual.supports(surface.effect().effect())).toList();
         if (!rebirths.isEmpty()) {
             SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, out) -> {
@@ -284,6 +300,6 @@ final class SpellDepth {
     static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float u, float v, int color) {
         at=VeilFxNativeDraw.rawPoint(at);color=VeilFxNativeDraw.rawColor(color);VeilFxNativeDraw.rawPick(pose,at,color);
         out.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
+                .setOverlay(VeilFxNativeDraw.rawOverlay(OverlayTexture.NO_OVERLAY)).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }
 }
