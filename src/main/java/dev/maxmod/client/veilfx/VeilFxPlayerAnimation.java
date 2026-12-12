@@ -15,10 +15,12 @@ public final class VeilFxPlayerAnimation {
         public double value(Joint joint,Axis axis){return values.get(joint.ordinal()*Axis.values().length+axis.ordinal());}
     }
     private static volatile NativeFrame nativeFrame;
+    private static VeilFxPoseClip cachedClip;
+    private static VeilFxPoseClip.Sampler cachedSampler;
     public static NativeFrame nativeAt(VeilFxMoveProfiles.Phase phase,float age){
         var frame=nativeFrame;return frame!=null&&frame.phase()==phase&&Math.abs(frame.age()-age)<.001f?frame:null;
     }
-    public static void clearNative(){nativeFrame=null;VeilFxRigCapture.clear();}
+    public static void clearNative(){nativeFrame=null;cachedClip=null;cachedSampler=null;VeilFxRigCapture.clear();}
     private static ModelPart part(PlayerModel model,Joint joint){
         return switch(joint){
             case HEAD->model.head;case BODY->model.body;
@@ -48,10 +50,11 @@ public final class VeilFxPlayerAnimation {
         var sample=VeilFxPhaseProjects.poseSample(state.id,state.partialTick);
         if(sample==null||sample.clip().keys().isEmpty())return;
         var clip=sample.clip();
+        if(cachedClip!=clip){cachedClip=clip;cachedSampler=clip.sampler();}
         for(Joint joint:Joint.values()){
             var p=part(model,joint);
-            for(Axis axis:Axis.values())if(clip.keys().stream().anyMatch(k->k.joint()==joint&&k.axis()==axis))
-                write(p,axis,clip.resolve(joint,axis,sample.normalized(),read(p,axis)));
+            for(Axis axis:Axis.values())if(cachedSampler.has(joint,axis))
+                write(p,axis,cachedSampler.resolve(joint,axis,sample.normalized(),read(p,axis)));
         }
     }
 }
