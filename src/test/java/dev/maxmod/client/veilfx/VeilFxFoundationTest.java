@@ -93,6 +93,22 @@ public final class VeilFxFoundationTest {
             var newHand=VeilFxNativeImpactLayers.add(handGraph,Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND);
             check(newHand.nodes().getLast().attachment()==Attachment.OFF_HAND&&!VeilFxNativeImpactLayers.unmodified(newHand,handPhase),"native hand addition");
         }
+        var isolationBase=new VeilFxGraph("maxmod:test",1,20,false,List.of(
+            new Node("group",null,Renderer.TRANSFORM,Attachment.ENTITY,Orientation.FIXED,null,ONE,ONE,ONE,ONE,ONE,1,0,0).withEnabled(false),
+            node("wanted","group",0),node("hidden_child","group",0).withEnabled(false),node("other",null,0)));
+        var isolated=VeilFxGraphEdits.isolate(isolationBase,"wanted");
+        check(isolated.nodes().get(0).enabled()&&isolated.nodes().get(1).enabled(),"solo reveals selected layer and its ancestors");
+        check(!isolated.nodes().get(2).enabled()&&!isolated.nodes().get(3).enabled(),"solo hides sibling and unrelated layer");
+        check(!isolationBase.nodes().get(0).enabled()&&isolationBase.nodes().get(3).enabled(),"solo preserves source graph");
+        var isolatedGroup=VeilFxGraphEdits.isolate(isolationBase,"group");
+        check(isolatedGroup.nodes().get(0).enabled()&&isolatedGroup.nodes().get(1).enabled()&&!isolatedGroup.nodes().get(2).enabled(),"group solo respects child visibility");
+        invalid(()->VeilFxGraphEdits.isolate(isolationBase,"missing"));
+        var nativeSolo=VeilFxPhaseProjects.empty(Phase.FIST_DELAYED).graph();
+        var nativeId=nativeSolo.nodes().get(1).id();
+        var isolatedNative=VeilFxGraphEdits.isolate(nativeSolo,nativeId);
+        check(isolatedNative.nodes().stream().filter(n->n.renderer().nativeImpact()&&n.enabled()).count()==1,"one native primitive in solo graph");
+        check(!VeilFxNativeImpactLayers.unmodified(isolatedNative,Phase.FIST_DELAYED),"native solo uses editable renderer path");
+        invalid(()->VeilFxGraphEdits.isolate(nativeSolo,"root"));
         var groupHistory=new VeilFxEditHistory<>("start");groupHistory.begin();groupHistory.record("drag1");groupHistory.record("drag2");groupHistory.end();
         check(groupHistory.undo().equals("start")&&groupHistory.redo().equals("drag2"),"one history step for slider gesture");
         groupHistory.undo();groupHistory.begin();groupHistory.record("temporary");groupHistory.record("start");groupHistory.end();
