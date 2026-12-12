@@ -45,6 +45,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private final List<Button> templateRows=new ArrayList<>();
     private Template auditioned;
     private Project auditionProject;
+    private boolean customTemplates;
+    private List<String> presetNames=List.of(),filteredPresets=List.of();
+    private String presetName="",auditionedPreset;
+    private VeilFxGraph presetGraph;
+    private float beforeGallery;
+    private boolean beforeGalleryOriginal;
     private String query="",zipName="",assetQuery="",assetExtension="png";
     private Browser returnBrowser=Browser.LAYERS;
     private int assetPage;
@@ -190,9 +196,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(width<380||height<265){btn("Reduce GUI scale or enlarge window",8,8,width-16,20,this::onClose);return;}
         left=Math.clamp(width/4,112,164);right=Math.clamp(width/3,150,202);rx=width-right-6;mid=left+12;mw=rx-mid-6;
         int third=(left-12)/3;
-        btn("Moves",10,25,third,18,()->{browser=Browser.MOVES;rebuildWidgets();});
-        btn("Phases",12+third,25,third,18,()->{browser=Browser.PHASES;rebuildWidgets();});
-        btn("Layers",14+2*third,25,third,18,()->{browser=Browser.LAYERS;rebuildWidgets();});
+        btn("Moves",10,25,third,18,()->{leaveGallery();browser=Browser.MOVES;rebuildWidgets();});
+        btn("Phases",12+third,25,third,18,()->{leaveGallery();browser=Browser.PHASES;rebuildWidgets();});
+        btn("Layers",14+2*third,25,third,18,()->{leaveGallery();browser=Browser.LAYERS;rebuildWidgets();});
         if(browser==Browser.MOVES)moveBrowser();
         else if(browser==Browser.PHASES)phaseBrowser();
         else if(browser==Browser.ASSETS)assetBrowser();
@@ -233,7 +239,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         Template[] quick={Template.ENERGY_RING,Template.ENERGY_SPHERE,Template.SPARKS,Template.BEAM};
         int tw=(left-10)/2;
         for(int i=0;i<quick.length;i++){Template t=quick[i];btn("+ "+t.label,10+i%2*(tw+2),ty+i/2*19,tw,17,()->addLayer(t));}
-        btn("Browse all "+Template.values().length+" templates",10,ty+38,left-8,17,this::openTemplates);
+        btn("Templates / my presets",10,ty+38,left-8,17,this::openTemplates);
         }
         btn("Close",rx+right-47,8,43,17,this::onClose);
         int tabW=(right-14)/4;
@@ -294,28 +300,65 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private boolean templateBrowserActive(){return browser==Browser.TEMPLATES;}
     private void openTemplates(){
-        finishGesture();endSlider();cancelCapture();playing=false;templateQuery="";templatePage=0;auditioned=null;auditionProject=null;
+        finishGesture();endSlider();cancelCapture();playing=false;beforeGallery=age;beforeGalleryOriginal=original;
+        templateQuery="";templatePage=0;customTemplates=false;clearAudition();
         browser=Browser.TEMPLATES;status="Select a template to preview its real effect";rebuildWidgets();
     }
-    private void closeTemplates(){auditioned=null;auditionProject=null;browser=Browser.LAYERS;playing=false;status="Template preview closed; no draft changes";rebuildWidgets();}
+    private void clearAudition(){auditioned=null;auditionedPreset=null;presetGraph=null;auditionProject=null;}
+    private void leaveGallery(){if(!templateBrowserActive())return;clearAudition();age=beforeGallery;original=beforeGalleryOriginal;playing=false;}
+    private void closeTemplates(){leaveGallery();browser=Browser.LAYERS;status="Template preview closed; no draft changes";rebuildWidgets();}
+    private void togglePresetGallery(){
+        clearAudition();customTemplates=!customTemplates;templatePage=0;templateQuery="";
+        if(customTemplates){try{presetNames=VeilFxPresets.names();status=presetNames.isEmpty()?"Save a selected layer as your first preset":"Select a saved preset";}catch(Exception ex){presetNames=List.of();status=ex.getMessage();}}
+        rebuildWidgets();
+    }
+    private void savePreset(){
+        try{
+            var captured=VeilFxGraphEdits.preset(project.graph(),node().id());
+            VeilFxPresets.save(presetName,captured);presetNames=VeilFxPresets.names();templatePage=0;
+            status="Saved reusable preset: "+presetName.strip();presetName="";rebuildWidgets();
+        }catch(Exception ex){status="Preset: "+ex.getMessage();}
+    }
+    private void previewPreset(String name){
+        try{
+            var captured=VeilFxPresets.load(name);
+            var graph=new VeilFxGraph(VeilFxPhaseProjects.id(phase),1,phase.duration,phase.aura,captured.nodes());
+            var candidate=new Project(graph,project.animation(),false);validate(phase,candidate);
+            clearAudition();presetGraph=captured;auditionedPreset=name;auditionProject=candidate;playing=false;original=false;
+            age=Math.min(phase.duration-.01f,phase.duration*.2f);status="Preview only: "+name;rebuildWidgets();
+        }catch(Exception ex){clearAudition();status="Preset: "+ex.getMessage();rebuildWidgets();}
+    }
+    private void commitPreset(){
+        if(presetGraph==null)return;
+        try{
+            var merged=VeilFxGraphEdits.appendPreset(project.graph(),presetGraph);
+            var candidate=withGraph(project,merged);validate(phase,candidate);
+            int first=project.graph().nodes().size();
+            for(int i=first;i<merged.nodes().size();i++)if(merged.nodes().get(i).parent()==null){first=i;break;}
+            String name=auditionedPreset;leaveGallery();browser=Browser.LAYERS;
+            solo=false;colorMode=false;tab=Tab.SHAPE;changed(candidate);selected=first;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();
+            status="Added preset: "+name;rebuildWidgets();
+        }catch(Exception ex){status="Preset: "+ex.getMessage();}
+    }
     private void previewTemplate(Template template){
         try{
             var candidate=add(empty(phase),template);
             var id=candidate.graph().nodes().getLast().id();
             auditionProject=new Project(VeilFxGraphEdits.isolate(candidate.graph(),id),project.animation(),false);
-            auditioned=template;playing=false;original=false;
+            auditioned=template;auditionedPreset=null;presetGraph=null;playing=false;original=false;
             age=Math.min(phase.duration-.01f,Math.max(0,phase.duration*.2f));
             status="Preview only: "+template.label;rebuildWidgets();
         }catch(IllegalArgumentException ex){status=ex.getMessage();}
     }
     private void commitTemplate(){
         if(auditioned==null){status="Choose a template first";return;}
-        var t=auditioned;auditioned=null;auditionProject=null;browser=Browser.LAYERS;playing=false;addLayer(t);rebuildWidgets();
+        var t=auditioned;leaveGallery();browser=Browser.LAYERS;playing=false;addLayer(t);rebuildWidgets();
     }
     private void templateBrowser(){
-        templateRows.clear();field(templateQuery,"Search templates",10,48,left-8,80,v->{templateQuery=v;templatePage=0;refreshTemplates();});
-        int count=Math.max(1,(height-125)/18);
-        for(int i=0;i<count;i++){final int row=i;templateRows.add(addRenderableWidget(Button.builder(Component.empty(),ignored->{int at=templatePage*count+row;if(at<filteredTemplates.size())previewTemplate(filteredTemplates.get(at));}).bounds(10,70+i*18,left-8,17).build()));}
+        templateRows.clear();field(templateQuery,customTemplates?"Search presets":"Search templates",10,48,left-8,80,v->{templateQuery=v;templatePage=0;refreshTemplates();});
+        btn(customTemplates?"My presets / Built-in":"Built-in / My presets",10,70,left-8,17,this::togglePresetGallery);
+        int count=Math.max(1,(height-145)/18);
+        for(int i=0;i<count;i++){final int row=i;templateRows.add(addRenderableWidget(Button.builder(Component.empty(),ignored->{int at=templatePage*count+row;if(customTemplates){if(at<filteredPresets.size())previewPreset(filteredPresets.get(at));}else if(at<filteredTemplates.size())previewTemplate(filteredTemplates.get(at));}).bounds(10,90+i*18,left-8,17).build()));}
         int half=(left-10)/2;
         btn("Prev",10,height-48,half,17,()->{templatePage=Math.max(0,templatePage-1);refreshTemplates();});
         btn("Next",12+half,height-48,half,17,()->{templatePage++;refreshTemplates();});
@@ -324,10 +367,23 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void refreshTemplates(){
         String q=templateQuery.toLowerCase(Locale.ROOT).strip();
         filteredTemplates=java.util.Arrays.stream(Template.values()).filter(t->(t.label+" "+t.name().replace('_',' ')).toLowerCase(Locale.ROOT).contains(q)).toList();
-        int count=templateRows.size();if(count==0)return;templatePage=Math.clamp(templatePage,0,Math.max(0,(filteredTemplates.size()-1)/count));
-        for(int i=0;i<count;i++){int at=templatePage*count+i;Button row=templateRows.get(i);row.visible=at<filteredTemplates.size();if(row.visible){var t=filteredTemplates.get(at);row.setMessage(Component.literal(font.plainSubstrByWidth((t==auditioned?"● ":"")+t.label,left-14)));row.setTooltip(Tooltip.create(Component.literal(t.label+" — preview before adding")));}}
+        filteredPresets=presetNames.stream().filter(n->n.toLowerCase(Locale.ROOT).contains(q)).toList();
+        int count=templateRows.size();if(count==0)return;int total=customTemplates?filteredPresets.size():filteredTemplates.size();templatePage=Math.clamp(templatePage,0,Math.max(0,(total-1)/count));
+        for(int i=0;i<count;i++){int at=templatePage*count+i;Button row=templateRows.get(i);row.visible=at<total;if(row.visible){
+            String name;boolean active;
+            if(customTemplates){name=filteredPresets.get(at);active=name.equals(auditionedPreset);}
+            else{var t=filteredTemplates.get(at);name=t.label;active=t==auditioned;}
+            row.setMessage(Component.literal(font.plainSubstrByWidth((active?"● ":"")+name,left-14)));row.setTooltip(Tooltip.create(Component.literal(name+" — preview before adding")));
+        }}
     }
     private void templateInspector(int y){
+        if(customTemplates){
+            if(auditionedPreset!=null)btn("Add "+auditionedPreset,rx+4,y,right-8,20,this::commitPreset);
+            btn("Cancel preview",rx+4,y+23,right-8,18,this::closeTemplates);
+            field(presetName,"New preset name",rx+4,y+82,right-8,48,v->presetName=v);
+            btn("Save selected draft layer",rx+4,y+102,right-8,18,this::savePreset);
+            return;
+        }
         if(auditioned==null)return;
         btn("Add "+auditioned.label,rx+4,y,right-8,20,this::commitTemplate);
         btn("Cancel preview",rx+4,y+23,right-8,18,this::closeTemplates);
@@ -734,9 +790,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         g.text(font,templateBrowserActive()?"TEMPLATE GALLERY":browser==Browser.ASSETS?"ASSET INBOX":browser==Browser.MOVES?"ABILITY LIBRARY":browser==Browser.PHASES?"MOVE PHASES":tab==Tab.PLAYER?"ANIMATION TRACKS":"PHASE LAYERS",10,10,0xff80d9f8,false);
         if(browser==Browser.LAYERS&&tab!=Tab.PLAYER){g.text(font,"Layers ("+Math.max(0,project.graph().nodes().size()-1)+")",10,72,0xffaac0d3,false);g.text(font,"TEMPLATE LIBRARY",10,height-94,0xffaac0d3,false);}
         g.text(font,templateBrowserActive()?"LIVE TEMPLATE PREVIEW":tab==Tab.PLAYER?(!hasNativeMotion(phase)?"STANDING RIG":"NATIVE RIG"):"PROPERTIES",rx+4,12,0xff80d9f8,false);
-        g.text(font,font.plainSubstrByWidth(templateBrowserActive()?(auditioned==null?"Choose a template":auditioned.label):tab==Tab.PLAYER?joint.name().replace('_',' '):tab==Tab.NATIVE?"Original renderer":node().id(),right-8),rx+4,30,0xffe7f6ff,false);
+        g.text(font,font.plainSubstrByWidth(templateBrowserActive()?(auditionedPreset!=null?auditionedPreset:auditioned==null?"Choose a template":auditioned.label):tab==Tab.PLAYER?joint.name().replace('_',' '):tab==Tab.NATIVE?"Original renderer":node().id(),right-8),rx+4,30,0xffe7f6ff,false);
         if(colorOpen())drawColor(g);
-        if(templateBrowserActive()){g.text(font,"Preview only",rx+4,138,0xff80d9f8,false);g.text(font,"Add to edit or save",rx+4,151,0xffaac0d3,false);}
+        if(templateBrowserActive()){g.text(font,"Preview only",rx+4,132,0xff80d9f8,false);g.text(font,customTemplates?font.plainSubstrByWidth("Save: "+node().id(),right-8):"Add to edit or save",rx+4,145,0xffaac0d3,false);}
         if(!templateBrowserActive()&&tab==Tab.TRANSFORM&&numericTransform){String[] names={"X","Y","Z","Yaw","Pitch","Roll"};for(int i=0;i<6;i++)g.text(font,names[i],rx+4,90+i*19,0xffaac0d3,false);}
         if(mw>=68){
             g.fill(mid,6,mid+mw,24,0xe0182735);g.centeredText(font,font.plainSubstrByWidth((solo&&!original?"[SOLO] ":"")+phase.spell.nameText().getString()+" / "+phase.label+(dirty(phase,history().current())?" *":""),mw-4),mid+mw/2,11,0xff80d9f8);
