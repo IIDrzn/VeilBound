@@ -83,7 +83,7 @@ final class SpellReplay {
         long offset = now - clip.start();
         if (offset < 0 || offset >= LENGTH || clip.frames().size() >= FRAME_LIMIT) return;
         clip.frames().add(new Frame((int) offset, new MagicNetwork.Visual(visual.effect(),
-                visual.start().subtract(clip.origin()), visual.end().subtract(clip.origin()), -1, visual.scale())));
+                visual.start().subtract(clip.origin()),visual.end().subtract(clip.origin()),-1,visual.scale(),visual.origin(),visual.studioProgress())));
     }
 
     static void basicShot(ServerPlayer player, Spell spell, Vec3 start, Vec3 end) {
@@ -129,7 +129,7 @@ final class SpellReplay {
             var visual = play.frames.get(play.index++).visual();
             PacketDistributor.sendToPlayer(player, new MagicNetwork.ReplayVisual(new MagicNetwork.Visual(visual.effect(),
                     play.origin.add(visual.start()), play.origin.add(visual.end()),
-                    play.channel, visual.scale())));
+                    play.channel,visual.scale(),visual.origin(),visual.studioProgress())));
         }
         if (play.index == play.frames.size()) state.playback = null;
     }
