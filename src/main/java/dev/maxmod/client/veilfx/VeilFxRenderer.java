@@ -60,10 +60,10 @@ public final class VeilFxRenderer {
                 if(!n.material().depthTest()||n.material().depthWrite())continue;
                 double extent=Math.max(e.channels().width(),Math.max(e.channels().height(),e.channels().depth()));
                 if(n.emitter()!=null)extent+=n.emitter().radius()+n.emitter().speed()*n.emitter().lifetime()*1.4;
-                if(n.renderer()!=Renderer.TRAIL&&placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
+                if(n.renderer()!=Renderer.TRAIL&&(n.emitter()==null||n.emitter().simulation()!=Simulation.WORLD)&&placed.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
                 if(n.renderer()==Renderer.EMITTER){
                     int limit=Math.min(MAX_DRAW_NODES-visible.size(),(MAX_QUADS-quads)/2);
-                    for(var particle:VeilFxParticles.sample(placed,frame.graph(),frame.ageTicks(),frame.start().seed(),limit)){
+                    for(var particle:VeilFxParticles.sample(placed,frame.graph(),frame.ageTicks(),frame.start().seed(),limit,frame)){
                         if(!particle.evaluated().drawable())continue;
                         if(particle.pose().origin().sub(camera).lengthSquared()>Math.pow(96+extent,2))continue;
                         visible.add(particle);quads+=2;
