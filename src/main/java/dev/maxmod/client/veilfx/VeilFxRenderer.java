@@ -116,8 +116,12 @@ public final class VeilFxRenderer {
         if(luminous.isEmpty()||!VeilFxBloom.prepare())return;
         for(var p:luminous){
             var k=key(p);
-            dev.maxmod.client.SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),
-                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true)),
+            double radius=p.evaluated().node().material().bloomRadius();
+            if(radius<24)dev.maxmod.client.SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),
+                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true,false)),
+                    (pose,out)->drawPlaced(pose,out,p,frame.camera()));
+            if(radius>4&&VeilFxBloom.prepareWide())dev.maxmod.client.SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),
+                    VeilFxMaterials.layer(new VeilFxMaterials.Key(k.texture(),k.blend(),true,true)),
                     (pose,out)->drawPlaced(pose,out,p,frame.camera()));
         }
     }
