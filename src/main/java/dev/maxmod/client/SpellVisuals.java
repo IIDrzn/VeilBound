@@ -1336,13 +1336,13 @@ public final class SpellVisuals {
         if (game.level == null || game.gui.screen() != null) return;
         double scale = game.options.screenEffectScale().get();
         if (scale <= 0) return;
-        float shake = 0;
+        var cues=new java.util.ArrayList<dev.maxmod.client.veilfx.VeilFxCinematics.Cue>();
         if (game.player != null) {
             long left = MagicClient.rebirthRemaining(game.player.getId(), game.level.getGameTime());
             if (left > 0) {
                 double age = dev.maxmod.HollowRebirth.ENTRY_TICKS - left + event.getPartialTick();
-                shake += (float) (Math.sin(age * 2.2) * (.5 + 2.6 * age / dev.maxmod.HollowRebirth.ENTRY_TICKS) * scale);
-                event.setPitch(event.getPitch() + (float) (Math.sin(age * 1.5) * 1.75 * scale));
+                cues.add(new dev.maxmod.client.veilfx.VeilFxCinematics.Cue(10,Math.sin(age*1.5)*1.75*scale,
+                        Math.sin(age*2.2)*(.5+2.6*age/dev.maxmod.HollowRebirth.ENTRY_TICKS)*scale,0,0));
             }
         }
         for (Active active : EFFECTS) {
@@ -1353,10 +1353,12 @@ public final class SpellVisuals {
             if (age < 0 || age >= duration) continue;
             double distance = event.getCamera().position().distanceTo(active.effect().start());
             double falloff = Math.max(0, 1 - distance / (gold ? 38 : 26));
-            shake += (float) (Math.sin(age * 1.45) * (1 - age / duration) * falloff
-                    * (gold ? 3.5 : (active.effect().scale()<0?1.1:2.9) * dev.maxmod.CurseBalance.cameraMotion()) * scale);
+            if(cues.size()<dev.maxmod.client.veilfx.VeilFxCinematics.MAX_CUES)cues.add(new dev.maxmod.client.veilfx.VeilFxCinematics.Cue(10,0,
+                    Math.sin(age*1.45)*(1-age/duration)*falloff*(gold?3.5:(active.effect().scale()<0?1.1:2.9)*dev.maxmod.CurseBalance.cameraMotion())*scale,0,0));
         }
-        event.setRoll(event.getRoll() + Mth.clamp(shake, -3, 3));
+        var mixed=dev.maxmod.client.veilfx.VeilFxCinematics.mix(cues,MatrixVfxScreen.controls());
+        event.setPitch(event.getPitch()+(float)mixed.pitch());
+        event.setRoll(event.getRoll()+(float)mixed.roll());
     }
 
     private static void draw(PoseStack.Pose pose, SpellSurfaces.Writer out, MagicNetwork.Visual visual,
