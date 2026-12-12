@@ -159,7 +159,8 @@ enum SpellSurfaces {
         private int count, face;
         private float opacityScale = 1;
         private double emissionMultiplier=1;
-        private int layerTint=0xffffff;
+        private int layerTint=0xffffff,shaderTint=-1;
+        void withShaderTint(int rgb,Runnable geometry){int prior=shaderTint;shaderTint=rgb;try{geometry.run();}finally{shaderTint=prior;}}
         void withTint(int tint,Runnable geometry){int previous=layerTint;layerTint=multiplyTint(previous,tint);try{geometry.run();}finally{layerTint=previous;}}
         private static int multiplyTint(int a,int b){return (((a>>16&255)*(b>>16&255)/255)<<16)|(((a>>8&255)*(b>>8&255)/255)<<8)|((a&255)*(b&255)/255);}
         private dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style moveStyle=dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style.DEFAULT;
@@ -221,7 +222,7 @@ enum SpellSurfaces {
                 output.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(colors[i])
                         .setUv(explicit[i] ? us[i] : shear + (i == 1 || i == 2 ? u : 0),
                                 explicit[i] ? vs[i] : time + (i >= 2 ? v : 0))
-                        .setOverlay(dev.maxmod.client.veilfx.VeilFxLegacyEmission.overlay(OverlayTexture.NO_OVERLAY,emissionMultiplier)).setLight(light)
+                        .setOverlay(dev.maxmod.client.veilfx.VeilFxLegacyEmission.shaderTint(dev.maxmod.client.veilfx.VeilFxLegacyEmission.overlay(OverlayTexture.NO_OVERLAY,emissionMultiplier),shaderTint)).setLight(light)
                         .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
             }
         }
