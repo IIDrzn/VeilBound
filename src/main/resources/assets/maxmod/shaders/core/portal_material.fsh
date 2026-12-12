@@ -817,7 +817,11 @@ vec4 cursedAuraSprite(){
 
 void main() {
     vec2 projected = portalProjection.xy / max(portalProjection.w, 0.001) - vec2(0.5);
-#ifdef CURSED_AURA
+#ifdef VEILFX_TINT_EMISSION
+    // Opted-in unlit surfaces: preserve the original texture alpha and tint.
+    vec4 texel=texture(Sampler0,surfaceUV);
+    vec4 color=texel*surfaceColor;
+#elif defined(CURSED_AURA)
     vec4 color = cursedAuraSprite();
 #elif defined(GARGANTA_TEAR)
     vec2 uv=surfaceUV,ray=rayTravel(uv);
@@ -1184,11 +1188,12 @@ void main() {
 #endif
  #ifdef VEILFX_LEGACY_EMISSION
     float visibility=1.0-smoothstep(FogRenderDistanceStart,max(FogRenderDistanceStart+.001,FogRenderDistanceEnd),sphericalVertexDistance);
-#ifdef ROSE_FLAME
+#if defined(ROSE_FLAME) || defined(CURSED_AURA) || defined(VEILFX_TINT_EMISSION)
     float peak=max(color.r,max(color.g,color.b));
     // Extraction is explicitly restricted to opted-in aura draw calls.
     color.rgb*=smoothstep(.38,.94,peak)*1.1;
 #endif
+    if(color.a<.004)discard;
     fragColor=vec4(max(color.rgb,vec3(0))*visibility*VEILFX_LEGACY_STRENGTH,color.a)*ColorModulator;
 #else
     fragColor = apply_fog(color * ColorModulator, sphericalVertexDistance, cylindricalVertexDistance,
