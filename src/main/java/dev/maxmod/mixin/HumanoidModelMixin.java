@@ -27,6 +27,8 @@ abstract class HumanoidModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void maxmod$castPose(net.minecraft.client.renderer.entity.state.HumanoidRenderState state, CallbackInfo callback) {
         maxmod$abilityPose(state);
+        if(state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState studioAvatar
+                &&dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(studioAvatar.id)!=null)return;
         if(!(state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar)
                 ||state.isFallFlying||state.isVisuallySwimming)return;
         var game=net.minecraft.client.Minecraft.getInstance();
@@ -53,6 +55,11 @@ abstract class HumanoidModelMixin {
                 || state.isFallFlying || state.isVisuallySwimming) return;
         var game = net.minecraft.client.Minecraft.getInstance();
         if (game.level == null || !(game.level.getEntity(avatar.id) instanceof Player player)) return;
+        var studio=dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(avatar.id);
+        if(studio!=null){
+            // A stable standing base lets the actual cast evaluator be scrubbed independent of world time.
+            head.resetPose();body.resetPose();rightArm.resetPose();leftArm.resetPose();rightLeg.resetPose();leftLeg.resetPose();
+        }else{
         var clash = MagicClient.clashPose(avatar.id);
         if (clash != null && !player.isPassenger()) {
             dev.maxmod.client.ClashPresentation.pose(clash, player, game.level.getGameTime(),
@@ -98,10 +105,12 @@ abstract class HumanoidModelMixin {
             leftArm.yRot = Mth.lerp(spiritualFocus, leftArm.yRot, .28f);
             return;
         }
-        MagicClient.Pose pose = MagicClient.pose(avatar.id);
+        }
+        MagicClient.Pose pose = studio==null?MagicClient.pose(avatar.id):
+                dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(studio,game.level.getGameTime());
         if (pose == null) return;
-        float age = state.ageInTicks, pitch = state.xRot;
-        float elapsed = game.level.getGameTime() - pose.start() + Mth.frac(age);
+        float age = state.ageInTicks, pitch = studio==null?state.xRot:0;
+        float elapsed = studio==null?game.level.getGameTime() - pose.start() + Mth.frac(age):studio.age();
         boolean charging = pose.phase() == MagicNetwork.CastPhase.CHARGE;
         int fadeAt = switch (pose.spell()) {
             case STEAM_SPLIT -> dev.maxmod.SteamTechniques.rotationTicks() + 3;
@@ -711,6 +720,6 @@ abstract class HumanoidModelMixin {
                 }
             }
         }
-        if (MagicClient.flameShield(avatar.id) != 0) off.xRot = Math.min(-.95f, off.xRot);
+        if (studio==null&&MagicClient.flameShield(avatar.id) != 0) off.xRot = Math.min(-.95f, off.xRot);
     }
 }
