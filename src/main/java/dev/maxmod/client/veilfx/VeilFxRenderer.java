@@ -28,6 +28,7 @@ public final class VeilFxRenderer {
     private static final int LAT=8,LON=16;
     private static final net.minecraft.util.RandomSource ARM_CUBE=net.minecraft.util.RandomSource.create(0);
     private static final ContextKey<Frame> FRAME=new ContextKey<>(MaxMod.id("veilfx_frame"));
+    private static final ContextKey<Frame> MOVE_FRAME=new ContextKey<>(MaxMod.id("veilfx_move_frame"));
     private record Frame(V camera,List<Placed> nodes){}
     private VeilFxRenderer(){}
     private static V vector(Vec3 v){return new V(v.x,v.y,v.z);}
@@ -37,10 +38,20 @@ public final class VeilFxRenderer {
         Minecraft game=Minecraft.getInstance();
         if(game.level==null)return;
         float partial=event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        collect(event,VeilFxClient.snapshot(game.level.getGameTime(),partial),FRAME);
+    }
+
+    public static void extractMoveFrames(ExtractLevelRenderStateEvent event,List<VeilFxRuntime.Frame> frames){
+        collect(event,frames,MOVE_FRAME);
+    }
+    private static void collect(ExtractLevelRenderStateEvent event,List<VeilFxRuntime.Frame> frames,ContextKey<Frame> key){
+        var game=Minecraft.getInstance();
+        if(game.level==null)return;
+        float partial=event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         V camera=vector(event.getCamera().position());
         List<Placed> visible=new ArrayList<>();
         int quads=0;
-        for(var frame:VeilFxClient.snapshot(game.level.getGameTime(),partial)){
+        for(var frame:frames){
             var evaluated=VeilFxEvaluator.evaluate(frame.graph(),frame.ageTicks());
             var owner=frame.start().owner()==null?null:game.level.players().stream()
                     .filter(p->p.getUUID().equals(frame.start().owner())&&p.isAlive()&&!p.isInvisible()).findFirst().orElse(null);
@@ -87,12 +98,19 @@ public final class VeilFxRenderer {
             }
         }
         visible.sort(Comparator.comparingDouble((Placed p)->p.pose().origin().sub(camera).lengthSquared()).reversed());
-        event.getRenderState().setRenderData(FRAME,new Frame(camera,List.copyOf(visible)));
+        event.getRenderState().setRenderData(key,new Frame(camera,List.copyOf(visible)));
     }
 
     @SubscribeEvent
     public static void submit(SubmitCustomGeometryEvent event){
         Frame frame=event.getLevelRenderState().getRenderData(FRAME);
+        Frame moves=event.getLevelRenderState().getRenderData(MOVE_FRAME);
+        if(frame==null)frame=moves;
+        else if(moves!=null){
+            var combined=new ArrayList<>(frame.nodes());combined.addAll(moves.nodes());
+            combined.sort(Comparator.comparingDouble((Placed p)->p.pose().origin().sub(moves.camera()).lengthSquared()).reversed());
+            frame=new Frame(frame.camera(),List.copyOf(combined));
+        }
         if(frame==null||frame.nodes().isEmpty())return;
         // Preserve depth order between consecutive texture batches. RenderType provides quad sorting.
         List<Placed> batch=new ArrayList<>();
