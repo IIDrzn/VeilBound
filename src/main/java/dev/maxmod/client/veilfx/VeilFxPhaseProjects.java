@@ -206,6 +206,7 @@ public final class VeilFxPhaseProjects {
                 manifest.add("textures",textures);entry(zip,budget,"manifest.json",GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 entry(zip,budget,"README.txt","VeilFX move bundle v1. All connected phases, authored animation keys, settings and referenced PNGs. Original procedural geometry resides in Veilbound source. No gameplay data.\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
+            if(Files.size(temp)>VeilFxMoveBundle.MAX_TOTAL)throw new IOException("Compressed move bundle exceeds import budget");
             Files.move(temp,output,StandardCopyOption.ATOMIC_MOVE);return output;
         }finally{Files.deleteIfExists(temp);}
     }
