@@ -95,7 +95,7 @@ public final class VeilFxPhaseProjects {
         if(root.get("schema").getAsInt()!=1||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
         var keys=root.getAsJsonArray("animation");if(keys.size()>512)throw new IllegalArgumentException("Too many animation keys");
         var list=new ArrayList<VeilFxPoseClip.Key>();
-        for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble()));}
+        for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble(),k.has("absolute")&&k.get("absolute").getAsBoolean()));}
         return new Project(VeilFxJson.decode(GSON.toJson(root.get("graph"))),new VeilFxPoseClip(list),root.get("original_visible").getAsBoolean());
     }
     public static Project add(Project p,Template template){
@@ -177,7 +177,7 @@ public final class VeilFxPhaseProjects {
         var visual=VeilFxMoveProfiles.rawPreview();
         if(visual!=null)preview=new Draft(phase,project,age,visual.visual());
     }
-    public static void clear(){preview=null;VeilFxMoveProfiles.clear();}
+    public static void clear(){preview=null;VeilFxPlayerAnimation.clearNative();VeilFxMoveProfiles.clear();}
     public static void resetWorld(){clear();contactPhase=null;contactLevel=null;}
     public static void observe(MagicNetwork.Visual v,long tick){
         var game=Minecraft.getInstance();
