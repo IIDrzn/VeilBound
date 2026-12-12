@@ -36,6 +36,16 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var originalGroupGraph=graph(false,0);var groupedGraph=VeilFxGraphEdits.group(originalGroupGraph,0);
+        check(groupedGraph.nodes().size()==2&&groupedGraph.nodes().get(1).parent().equals(groupedGraph.nodes().getFirst().id()),"group preserves original layer");
+        var groupPlaced=VeilFxTransforms.place(VeilFxEvaluator.evaluate(groupedGraph,0),attachment->VeilFxTransforms.Pose.at(VeilFxTransforms.V.ZERO));
+        check(groupPlaced.getLast().pose().origin().equals(VeilFxTransforms.V.ZERO),"identity group preserves anchor");
+        var groupNodes=new java.util.ArrayList<>(groupedGraph.nodes());groupNodes.set(0,groupNodes.get(0).withEnabled(false));
+        var hiddenGroup=new VeilFxGraph(groupedGraph.id(),1,20,false,groupNodes);
+        check(!VeilFxEvaluator.evaluate(hiddenGroup,0).getLast().drawable()&&hiddenGroup.nodes().getLast().opacity().equals(ONE),"hidden group preserves child opacity curve");
+        check(VeilFxJson.decode(VeilFxJson.encode(hiddenGroup)).equals(hiddenGroup),"visibility persists roundtrip");
+        check(VeilFxGraphEdits.reparent(groupedGraph,1,null).nodes().getLast().parent()==null,"detach group");
+        invalid(()->VeilFxGraphEdits.group(VeilFxPhaseProjects.empty(Phase.FIST_DELAYED).graph(),1));
         for(Shape meshShape:List.of(Shape.CYLINDER,Shape.CONE,Shape.TORUS,Shape.ARC,Shape.CRESCENT)){
             for(int u=0;u<=16;u++)for(int v=0;v<=8;v++){
                 var vertex=VeilFxMeshGeometry.sample(meshShape,u/16d,v/8d);

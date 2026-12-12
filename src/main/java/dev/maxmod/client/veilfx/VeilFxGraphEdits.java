@@ -21,7 +21,7 @@ public final class VeilFxGraphEdits {
                 channel==Channel.WIDTH?value:n.width(),channel==Channel.HEIGHT?value:n.height(),
                 channel==Channel.DEPTH?value:n.depth(),channel==Channel.OPACITY?value:n.opacity(),
                 channel==Channel.EMISSIVITY?value:n.emissiveMultiplier(),n.frameCount(),n.framesPerTick(),
-                n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook());
+                n.maxParticles(),n.spatial(),n.asset(),n.emitter(),n.window(),n.nativeLook(),n.enabled());
     }
     private static VeilFxGraph graph(VeilFxGraph g,List<Node> nodes){
         return new VeilFxGraph(g.id(),g.schemaVersion(),g.durationTicks(),g.looping(),nodes);
@@ -71,6 +71,28 @@ public final class VeilFxGraphEdits {
     }
     public static VeilFxGraph reorder(VeilFxGraph g,int index,int target){
         var nodes=new ArrayList<>(g.nodes());Node n=nodes.remove(index);nodes.add(target,n);return graph(g,nodes);
+    }
+    /** Group a regular layer/subtree under an identity transform, retaining its original attachment and local pose. */
+    public static VeilFxGraph group(VeilFxGraph g,int index){
+        Node n=g.nodes().get(index);if(n.id().equals("root")||n.renderer().nativeImpact())throw new IllegalArgumentException("Native layers and the root anchor cannot be grouped");
+        var used=g.nodes().stream().map(Node::id).collect(java.util.stream.Collectors.toSet());
+        int i=1;while(used.contains("group_"+i))i++;
+        String id="group_"+i;var one=Curve.constant(1);var nodes=new ArrayList<>(g.nodes());
+        nodes.set(index,copy(n,n.id(),id,null,null));
+        nodes.add(index,new Node(id,n.parent(),Renderer.TRANSFORM,n.attachment(),Orientation.FIXED,null,one,one,one,one,one,1,0,0));
+        return graph(g,nodes);
+    }
+    /** Local coordinates are retained; selecting a different parent deliberately changes the world pose. */
+    public static VeilFxGraph reparent(VeilFxGraph g,int index,String parent){
+        Node n=g.nodes().get(index);if(n.id().equals("root")||n.renderer().nativeImpact())throw new IllegalArgumentException("Root/native layer cannot be reparented");
+        if(parent!=null){Node target=g.nodes().stream().filter(a->a.id().equals(parent)).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown group"));
+            if(target.renderer()!=Renderer.TRANSFORM||target.id().equals(n.id()))throw new IllegalArgumentException("Select a transform group");
+        }
+        var nodes=new ArrayList<>(g.nodes());nodes.set(index,copy(n,n.id(),parent,null,null));return graph(g,nodes);
+    }
+    public static int depth(VeilFxGraph g,Node n){
+        int depth=0;String parent=n.parent();while(parent!=null){String id=parent;Node p=g.nodes().stream().filter(a->a.id().equals(id)).findFirst().orElseThrow();depth++;parent=p.parent();}
+        return depth;
     }
     /** Duplicate one selected layer, not its descendants. New ID is deterministic and unique. */
     public static VeilFxGraph duplicate(VeilFxGraph g,int index){

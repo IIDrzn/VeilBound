@@ -81,6 +81,7 @@ public final class VeilFxJson {
                 v.addProperty("motion",lower(e.motion()));v.addProperty("simulation",lower(e.simulation()));o.add("emitter",v);
             }
             if(!n.nativeLook().equals(NativeLook.INHERIT)){var a=n.nativeLook();var v=new JsonObject();v.addProperty("rgb",a.rgb());v.addProperty("strength",a.strength());v.addProperty("reach",a.reach());v.addProperty("thickness",a.thickness());v.addProperty("count",a.count());v.addProperty("expansion",a.expansion());o.add("native_look",v);}
+            if(!n.enabled())o.addProperty("enabled",false);
             nodes.add(o);
         }
         root.add("nodes",nodes);
@@ -140,7 +141,7 @@ public final class VeilFxJson {
     private static Node node(JsonObject value) {
         fields(value, "id", "parent", "renderer", "attachment", "orientation", "material",
                 "width", "height", "depth", "opacity", "emissive_multiplier", "frame_count",
-                "frames_per_tick", "max_particles", "spatial", "asset", "emitter", "window","native_look");
+                "frames_per_tick", "max_particles", "spatial", "asset", "emitter", "window","native_look","enabled");
         String parent = value.has("parent") && !value.get("parent").isJsonNull() ? string(value, "parent") : null;
         Material material = value.has("material") && !value.get("material").isJsonNull()
                 ? material(object(value.get("material"), "material")) : null;
@@ -153,7 +154,8 @@ public final class VeilFxJson {
                 value.has("asset") ? asset(object(required(value,"asset"),"asset")) : null,
                 value.has("emitter")?emitter(object(required(value,"emitter"),"emitter")):null,
                 value.has("window")?window(object(required(value,"window"),"window")):Window.ALWAYS,
-                value.has("native_look")?nativeLook(object(required(value,"native_look"),"native_look")):NativeLook.INHERIT);
+                value.has("native_look")?nativeLook(object(required(value,"native_look"),"native_look")):NativeLook.INHERIT,
+                !value.has("enabled")||bool(value,"enabled"));
     }
 
     private static NativeLook nativeLook(JsonObject v){fields(v,"rgb","strength","reach","thickness","count","expansion");return new NativeLook(integer(v,"rgb"),number(v,"strength"),number(v,"reach"),number(v,"thickness"),integer(v,"count"),number(v,"expansion"));}

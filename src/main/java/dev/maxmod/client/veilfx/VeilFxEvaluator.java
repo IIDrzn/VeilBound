@@ -57,7 +57,7 @@ public final class VeilFxEvaluator {
         if(found!=null)return found;
         double localAge=node.window().local(normalized);
         Channels local=new Channels(node.width().sample(localAge),node.height().sample(localAge),
-                node.depth().sample(localAge),node.window().active(normalized)?node.opacity().sample(localAge):0,node.emissiveMultiplier().sample(localAge));
+                node.depth().sample(localAge),node.enabled()&&node.window().active(normalized)?node.opacity().sample(localAge):0,node.emissiveMultiplier().sample(localAge));
         Channels resolved=node.parent()==null?local:resolve(nodes.get(node.parent()),nodes,sampled,normalized).times(local);
         sampled.put(node.id(),resolved);
         return resolved;

@@ -183,11 +183,15 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
     public record Node(String id, String parent, Renderer renderer, Attachment attachment,
                        Orientation orientation, Material material, Curve width, Curve height,
                        Curve depth, Curve opacity, Curve emissiveMultiplier,
-                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset, Emitter emitter, Window window, NativeLook nativeLook) {
+                       int frameCount, double framesPerTick, int maxParticles, Spatial spatial, Asset asset, Emitter emitter, Window window, NativeLook nativeLook, boolean enabled) {
+        public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset,Emitter emitter,Window window,NativeLook nativeLook){
+            this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,nativeLook,true);
+        }
         public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset,Emitter emitter,Window window){
             this(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,NativeLook.INHERIT);
         }
-        public Node withNativeLook(NativeLook look){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,look);}
+        public Node withNativeLook(NativeLook look){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,look,enabled);}
+        public Node withEnabled(boolean value){return new Node(id,parent,renderer,attachment,orientation,material,width,height,depth,opacity,emissiveMultiplier,frameCount,framesPerTick,maxParticles,spatial,asset,emitter,window,nativeLook,value);}
         public Node(String id,String parent,Renderer renderer,Attachment attachment,Orientation orientation,
                     Material material,Curve width,Curve height,Curve depth,Curve opacity,Curve emissiveMultiplier,
                     int frameCount,double framesPerTick,int maxParticles,Spatial spatial,Asset asset){

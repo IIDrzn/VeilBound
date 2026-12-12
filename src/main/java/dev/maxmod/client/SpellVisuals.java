@@ -4892,7 +4892,7 @@ public final class SpellVisuals {
         var base=impactPose(at,forward,side,up);
         double age=project.graph().normalizedAge(time);
         for(var n:project.graph().nodes()){
-            if(!n.renderer().nativeImpact()||!n.window().active(age))continue;
+            if(!n.renderer().nativeImpact()||!n.enabled()||!n.window().active(age))continue;
             double local=n.window().local(age);
             var look=n.nativeLook();
             withImpactLayer(out,n,base,at,forward,side,up,local,()->{
@@ -4954,7 +4954,7 @@ public final class SpellVisuals {
             new dev.maxmod.client.veilfx.VeilFxTransforms.V(forward.x,forward.y,forward.z));
         double age=project.graph().normalizedAge(time);
         for(var n:project.graph().nodes()){
-            if(!n.renderer().nativeImpact()||!n.window().active(age))continue;
+            if(!n.renderer().nativeImpact()||!n.enabled()||!n.window().active(age))continue;
             double local=n.window().local(age),sx=n.width().sample(local),sy=n.height().sample(local),sz=n.depth().sample(local),alpha=n.opacity().sample(local);
             if(sx<=0||sy<=0||sz<=0||alpha<=0)continue;
             var localPose=base.local(n.spatial(),1,1,1);
