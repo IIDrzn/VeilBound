@@ -1,0 +1,38 @@
+package dev.maxmod.client;
+
+import dev.maxmod.client.veilfx.VeilFxCinematics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+
+final class MatrixVfxScreen extends MatrixScreen {
+    private int left,top;
+    MatrixVfxScreen(MatrixNavigation navigation){
+        super(navigation,MatrixNavigation.Section.SETTINGS,Component.literal("Visual effects"));
+    }
+    static VeilFxCinematics.Controls controls(){
+        var t=MatrixTheme.get();
+        return new VeilFxCinematics.Controls(t.vfxMotion/100d,t.vfxFlash/100d,t.vfxShake);
+    }
+    @Override protected void init(){
+        super.init();left=contentLeft();top=topFor(156);
+        var t=MatrixTheme.get();
+        t.vfxMotion=Math.clamp(t.vfxMotion,0,100);t.vfxFlash=Math.clamp(t.vfxFlash,0,100);
+        percentage("Camera motion",left+12,top+44,272,()->t.vfxMotion,v->t.vfxMotion=v);
+        percentage("Flash strength",left+12,top+66,272,()->t.vfxFlash,v->t.vfxFlash=v);
+        addRenderableWidget(themed(Button.builder(Component.literal(t.vfxShake?"Camera shake on":"Camera shake off"),b->{
+            t.vfxShake=!t.vfxShake;t.save();rebuildWidgets();
+        }).bounds(left+12,top+88,132,18)));
+        addRenderableWidget(themed(Button.builder(Component.literal("Back"),b->{
+            t.save();minecraft.setScreenAndShow(new MatrixSettingsScreen(navigation));
+        }).bounds(left+152,top+88,132,18)));
+    }
+    @Override public void removed(){MatrixTheme.get().save();}
+    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
+        matrixBackground(g,left,top,296,156);
+        g.text(font,title,left+12,top+11,TEXT,false);
+        g.text(font,"Independent cosmetic controls",left+12,top+27,MUTED,false);
+        g.text(font,"Camera and Solar Flare overlay controls.",left+12,top+118,MUTED,false);
+        g.text(font,"Gameplay and ability timings are unchanged.",left+12,top+132,MUTED,false);
+    }
+}
