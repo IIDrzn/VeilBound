@@ -176,10 +176,13 @@ public final class VeilFxClient {
         }
         worldProbe=null;handProbe=null;pathOrigin=null;previewStarted=false;previewOwner=null;
     }
+    /** Launch flag controls automatic diagnostics and experimental network routing only. */
     public static boolean previewEnabled(){return PREVIEW;}
-    static boolean studioAllowed(){
+    /** The normal client may render an explicitly opened, permitted Studio session. */
+    public static boolean renderSessionActive(){return PREVIEW||(studioInstance!=null&&studioAllowed());}
+    public static boolean studioAllowed(){
         var game=Minecraft.getInstance();
-        return PREVIEW&&game.level!=null&&game.player!=null&&game.player.isAlive()
+        return game.level!=null&&game.player!=null&&game.player.isAlive()
                 &&game.player.isCreative()&&game.getSingleplayerServer()!=null;
     }
     static List<VeilFxGraph> studioGraphs(){
@@ -207,7 +210,7 @@ public final class VeilFxClient {
     }
     static void closeStudio(){studioFrame=null;studioInstance=null;studioPosition=null;}
     static List<VeilFxRuntime.Frame> snapshot(long tick,double partial){
-        if(studioInstance!=null)return studioFrame==null?List.of():List.of(studioFrame);
-        return RUNTIME.snapshot(tick,partial);
+        if(studioInstance!=null)return studioAllowed()&&studioFrame!=null?List.of(studioFrame):List.of();
+        return PREVIEW?RUNTIME.snapshot(tick,partial):List.of();
     }
 }
