@@ -80,7 +80,18 @@ public final class VeilFxMoveProfiles {
         GOD_SPLIT_BASE(Spell.GOD_SPLIT_CUT,"Base crescent",MagicNetwork.Effect.GOD_SPLIT,1,14,false),
         GOD_SPLIT_ROSE(Spell.GOD_SPLIT_CUT,"Rosé crescent",MagicNetwork.Effect.GOD_SPLIT,1.5f,14,false),
         BLACK_BEAM_BASE(Spell.BLACK_KAMEHAMEHA,"Base beam",MagicNetwork.Effect.BLACK_KI_BEAM,-1,24,false),
-        BLACK_BEAM_ROSE(Spell.BLACK_KAMEHAMEHA,"Rosé beam",MagicNetwork.Effect.BLACK_KI_BEAM,1.4f,24,false);
+        BLACK_BEAM_ROSE(Spell.BLACK_KAMEHAMEHA,"Rosé beam",MagicNetwork.Effect.BLACK_KI_BEAM,1.4f,24,false),
+        CERO_RELEASE(Spell.CERO,"Standard beam",MagicNetwork.Effect.CERO,1,21,false),
+        CERO_POINT_BLANK(Spell.CERO,"Point-blank beam",MagicNetwork.Effect.CERO,-6,14,false),
+        DOBLE_RELEASE(Spell.CERO_DOBLE,"Release burst",MagicNetwork.Effect.CERO_DOBLE,0,21,false),
+        DOBLE_ORANGE(Spell.CERO_DOBLE,"Orange sustained beam",MagicNetwork.Effect.CERO_DOBLE,1,4,false),
+        DOBLE_RED(Spell.CERO_DOBLE,"Red sustained beam",MagicNetwork.Effect.CERO_DOBLE,-1,4,false),
+        DRAGON_CHARGE(Spell.DRAGON_FIST,"Charge geometry",MagicNetwork.Effect.DRAGON_CHARGE,1,Spell.DRAGON_FIST_WINDUP,false),
+        DRAGON_STRIKE(Spell.DRAGON_FIST,"Dragon strike",MagicNetwork.Effect.DRAGON_STRIKE,1,24,false),
+        WHIP_TRAVEL(Spell.BLACK_WHIP,"Tether",MagicNetwork.Effect.BLACK_WHIP,1,7,false),
+        BLOOD_BEAM(Spell.BLOOD_BEAM,"Channel",MagicNetwork.Effect.BLOOD_BEAM,1,6,false),
+        SONIDO_STEP(Spell.SONIDO,"Step",MagicNetwork.Effect.SONIDO,1,11,false),
+        TRANSMISSION_ECHO(Spell.INSTANT_TRANSMISSION,"Transmission echo",MagicNetwork.Effect.TRANSMISSION_ECHO,1,17,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -138,6 +149,8 @@ public final class VeilFxMoveProfiles {
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
+            case CERO -> {return scale==-6?Phase.CERO_POINT_BLANK:Phase.CERO_RELEASE;}
+            case CERO_DOBLE -> {return scale==0?Phase.DOBLE_RELEASE:scale<0?Phase.DOBLE_RED:Phase.DOBLE_ORANGE;}
             case REBIRTH_RITUAL -> { return scale < 0 ? Phase.SUDO_CHARGE : Phase.VASTO_RITUAL; }
             case REBIRTH_RISE -> { return scale < 0 ? Phase.SUDO_RISE : Phase.VASTO_RISE; }
             case VASTO_CERO_CHARGE -> {
@@ -213,7 +226,12 @@ public final class VeilFxMoveProfiles {
                 end = start.add(facing);
                 scale *= Math.clamp(age / phase.duration, .02f, 1);
             }
-            case VASTO_RELEASE, SUDO_CERO_RELEASE, GRAN_RELEASE, SPECIAL_RELEASE -> end = start.add(facing.scale(18));
+            case VASTO_RELEASE, SUDO_CERO_RELEASE, GRAN_RELEASE, SPECIAL_RELEASE,CERO_RELEASE,DOBLE_RELEASE,DOBLE_ORANGE,DOBLE_RED,BLOOD_BEAM -> end = start.add(facing.scale(18));
+            case CERO_POINT_BLANK -> end=start.add(facing.scale(2.5));
+            case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
+            case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
+            case SONIDO_STEP -> {start=feet;end=feet.add(facing.scale(6));}
+            case TRANSMISSION_ECHO -> {start=feet;end=feet.add(facing.scale(1));}
             case GRAN_CHARGE -> {
                 float progress=Math.clamp(age/phase.duration,.01f,1);
                 start=dev.maxmod.GranReyPose.chargeCenter(feet,p.getEyePosition(),p.getYRot(),p.getXRot(),p.getScale(),p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,false,p.onGround());
@@ -250,7 +268,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE;
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE;
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
