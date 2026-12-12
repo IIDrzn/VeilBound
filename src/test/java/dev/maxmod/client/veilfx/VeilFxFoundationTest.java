@@ -36,6 +36,10 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var viewportCenter=VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,5),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600);
+        check(viewportCenter!=null&&viewportCenter.x()==400&&viewportCenter.y()==300,"viewport projection center");
+        check(VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,-1),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600)==null,"behind camera rejected");
+        check(VeilFxViewportMath.constrainedDelta(20,8,10,0)==2,"axis drag projected world units");
         var contactGraph=VeilFxPhaseProjects.empty(Phase.FIST_INITIAL).graph();
         check(contactGraph.nodes().getLast().renderer()==Renderer.NATIVE_INITIAL_STREAKS,"initial native contact layer");
         check(VeilFxNativeImpactLayers.unmodified(contactGraph,Phase.FIST_INITIAL),"initial original parity fast path");
