@@ -103,6 +103,132 @@
         "frame_height": 32,
         "rgb": 7526399
       }
+    },
+    {
+      "attachment": "off_hand",
+      "orientation": "fixed",
+      "width": 0.28,
+      "height": 0.28,
+      "depth": 0.28,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 0,
+      "id": "off_probe",
+      "renderer": "sprite",
+      "material": {
+        "id": "maxmod:veilfx/attachment_probe",
+        "blend": "alpha",
+        "emissivity": 2,
+        "bloom": 0,
+        "bloom_radius": 0,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.5,
+        "distortion": 0.65
+      },
+      "spatial": {
+        "x": 0,
+        "y": 0.15,
+        "z": 0,
+        "yaw": 0,
+        "pitch": 0,
+        "roll": 0
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 16759144
+      }
+    },
+    {
+      "attachment": "head",
+      "orientation": "fixed",
+      "width": 0.28,
+      "height": 0.28,
+      "depth": 0.28,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 0,
+      "id": "head_probe",
+      "renderer": "sprite",
+      "material": {
+        "id": "maxmod:veilfx/attachment_probe",
+        "blend": "alpha",
+        "emissivity": 2,
+        "bloom": 0,
+        "bloom_radius": 0,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.5,
+        "distortion": 0.65
+      },
+      "spatial": {
+        "x": 0,
+        "y": -0.62,
+        "z": 0,
+        "yaw": 0,
+        "pitch": 0,
+        "roll": 0
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 11378175
+      }
+    },
+    {
+      "attachment": "weapon",
+      "orientation": "fixed",
+      "width": 0.28,
+      "height": 0.28,
+      "depth": 0.28,
+      "opacity": 1,
+      "emissive_multiplier": 1,
+      "frame_count": 4,
+      "frames_per_tick": 0.2,
+      "max_particles": 0,
+      "id": "weapon_probe",
+      "renderer": "sprite",
+      "material": {
+        "id": "maxmod:veilfx/attachment_probe",
+        "blend": "alpha",
+        "emissivity": 2,
+        "bloom": 0,
+        "bloom_radius": 0,
+        "depth_test": true,
+        "depth_write": false,
+        "parallax": 0.5,
+        "distortion": 0.65
+      },
+      "spatial": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "yaw": 0,
+        "pitch": 0,
+        "roll": 0
+      },
+      "asset": {
+        "texture": "maxmod:textures/veilfx/probe_ring.png",
+        "shape": "quad",
+        "columns": 4,
+        "rows": 1,
+        "frame_width": 32,
+        "frame_height": 32,
+        "rgb": 8191938
+      }
     }
   ]
 }
