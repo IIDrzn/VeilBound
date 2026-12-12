@@ -284,6 +284,21 @@ public final class VeilFxFoundationTest {
         }
         var viewportCenter=VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,5),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600);
         check(viewportCenter!=null&&viewportCenter.x()==400&&viewportCenter.y()==300,"viewport projection center");
+        for(var rect:List.of(new VeilFxViewportMath.FrameRect(160,90,240,200,800,600),new VeilFxViewportMath.FrameRect(20,40,700,120,800,600),new VeilFxViewportMath.FrameRect(0,0,800,600,800,600))){
+            var panelCenter=rect.toPanel(viewportCenter);
+            check(Math.abs(panelCenter.x()-rect.x()-rect.width()*.5)<1e-8&&Math.abs(panelCenter.y()-rect.y()-rect.height()*.5)<1e-8,"source center maps to panel center");
+            var sourcePoint=new VeilFxViewportMath.Point(360,290);
+            var panelPoint=rect.toPanel(sourcePoint);
+            var roundtrip=rect.toSource(panelPoint.x(),panelPoint.y());
+            check(roundtrip.distanceSquared(sourcePoint.x(),sourcePoint.y())<1e-12,"viewport projection inverse");
+            check(rect.u0()>=-1e-8&&rect.u1()<=1+1e-8&&rect.v0()>=-1e-8&&rect.v1()<=1+1e-8,"bounded viewport UV crop");
+            check(Math.abs((rect.u1()-rect.u0())*rect.sourceWidth()*rect.scale()-rect.width())<1e-8,"uniform horizontal scale");
+            check(Math.abs((rect.v1()-rect.v0())*rect.sourceHeight()*rect.scale()-rect.height())<1e-8,"uniform vertical scale");
+            var click=rect.toSource(panelCenter.x(),panelCenter.y());
+            var mappedRay=VeilFxViewportMath.ray(VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600,click.x(),click.y());
+            check(Math.abs(VeilFxViewportMath.hit(mappedRay,hitA,hitB,hitC)-4)<1e-8,"mapped viewport click hits original geometry");
+        }
+        invalid(()->new VeilFxViewportMath.FrameRect(0,0,0,200,800,600));
         check(VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,-1),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600)==null,"behind camera rejected");
         check(VeilFxViewportMath.constrainedDelta(20,8,10,0)==2,"axis drag projected world units");
         var contactGraph=VeilFxPhaseProjects.empty(Phase.FIST_INITIAL).graph();
