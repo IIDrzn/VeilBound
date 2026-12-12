@@ -15,15 +15,51 @@ public final class KaguneProfiles {
     private static final int MAX=131072;
     private static Map<Integer,Profile> applied=Map.of();
     private static boolean loaded,blocked;
-    public record Limb(float length,float width,float spread,float lift,float delay){
-        public static final Limb DEFAULT=new Limb(1,1,1,0,0);
+    public record Key(float time,float value){
+        public Key{check(time,0,1);check(value,0,1);}
+    }
+    /** Normalized growth remap with fixed endpoints. Legacy profiles lacking curves retain native motion. */
+    public record Curve(List<Key> keys){
+        public static final Curve DEFAULT=new Curve(List.of(new Key(0,0),new Key(1,1)));
+        public Curve{
+            keys=List.copyOf(keys);
+            if(keys.size()<2||keys.size()>32||!keys.getFirst().equals(new Key(0,0))||!keys.getLast().equals(new Key(1,1)))
+                throw new IllegalArgumentException("Invalid curve endpoints or size");
+            float prev=-1;
+            for(Key k:keys){if(k.time()<=prev)throw new IllegalArgumentException("Unsorted keyframes");prev=k.time();}
+        }
+        public float sample(float t){
+            t=Math.clamp(t,0,1);
+            for(int i=1;i<keys.size();i++){
+                Key b=keys.get(i),a=keys.get(i-1);
+                if(t<=b.time()){float f=(t-a.time())/(b.time()-a.time());return a.value()+(b.value()-a.value())*f;}
+            }
+            return 1;
+        }
+        public Curve put(float t,float v){
+            if(t<=0||t>=1)return this;
+            var copy=new TreeMap<Float,Key>();
+            for(Key k:keys)copy.put(k.time(),k);
+            copy.put(t,new Key(t,v));return new Curve(List.copyOf(copy.values()));
+        }
+        public Curve remove(float t){
+            if(t<=0||t>=1)return this;
+            return new Curve(keys.stream().filter(k->k.time()!=t).toList());
+        }
+    }
+    public record Limb(float length,float width,float spread,float lift,float delay,Curve summon,Curve retract){
+        public static final Limb DEFAULT=new Limb(1,1,1,0,0,Curve.DEFAULT,Curve.DEFAULT);
+        public Limb(float length,float width,float spread,float lift,float delay){this(length,width,spread,lift,delay,Curve.DEFAULT,Curve.DEFAULT);}
         public Limb{
             check(length,.5f,1.8f);check(width,.45f,1.8f);check(spread,.5f,1.8f);
             check(lift,-.35f,.35f);check(delay,-5,5);
+            summon=summon==null?Curve.DEFAULT:summon;retract=retract==null?Curve.DEFAULT:retract;
         }
         public Limb change(int channel,float v){
-            return new Limb(channel==0?v:length,channel==1?v:width,channel==2?v:spread,channel==3?v:lift,channel==4?v:delay);
+            return new Limb(channel==0?v:length,channel==1?v:width,channel==2?v:spread,channel==3?v:lift,channel==4?v:delay,summon,retract);
         }
+        public Limb curve(boolean ending,Curve c){return new Limb(length,width,spread,lift,delay,ending?summon:c,ending?c:retract);}
+        public Curve curve(boolean ending){return ending?retract:summon;}
         public float value(int c){return switch(c){case 0->length;case 1->width;case 2->spread;case 3->lift;default->delay;};}
     }
     public record Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision){
@@ -53,21 +89,33 @@ public final class KaguneProfiles {
         try{
             if(!Files.exists(file()))return;
             if(!Files.isRegularFile(file(),LinkOption.NOFOLLOW_LINKS)||Files.size(file())>MAX)throw new IllegalArgumentException("Invalid profile file");
-            var root=JsonParser.parseString(Files.readString(file())).getAsJsonObject();
-            if(root.get("schema").getAsInt()!=1)throw new IllegalArgumentException("Unsupported schema");
-            var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
-            for(var row:forms.entrySet()){
-                int stage=Integer.parseInt(row.getKey());
-                if(stage<1||stage>8)throw new IllegalArgumentException("Invalid form");
-                Profile p=GSON.fromJson(row.getValue(),Profile.class);
-                if(p.limbs().size()!=KaguneAnatomy.limbs(stage))throw new IllegalArgumentException("Invalid count");
-                next.put(stage,p);
-            }
-            applied=Map.copyOf(next);
+            applied=decode(Files.readString(file()));
         }catch(Exception ex){blocked=true;com.mojang.logging.LogUtils.getLogger().warn("Kagune profiles rejected; preserving original",ex);}
     }
+    public static Map<Integer,Profile> decode(String json){
+        if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");
+        var root=JsonParser.parseString(json).getAsJsonObject();
+        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2)throw new IllegalArgumentException("Unsupported schema");
+        var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
+        if(forms.size()>8)throw new IllegalArgumentException("Too many forms");
+        for(var row:forms.entrySet()){
+            int stage=Integer.parseInt(row.getKey());
+            if(stage<1||stage>8||!Integer.toString(stage).equals(row.getKey()))throw new IllegalArgumentException("Invalid form");
+            Profile p=GSON.fromJson(row.getValue(),Profile.class);
+            if(p.limbs().size()!=KaguneAnatomy.limbs(stage))throw new IllegalArgumentException("Invalid count");
+            next.put(stage,p);
+        }
+        if(next.isEmpty())throw new IllegalArgumentException("Empty profile");
+        return Map.copyOf(next);
+    }
+    public static Map<Integer,Profile> importDraft()throws java.io.IOException{
+        if(!VeilFxClient.studioAllowed())throw new java.io.IOException("Studio unavailable");
+        Path path=folder().resolve("imports/kagune-visual-profiles.json");
+        if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.size(path)>MAX)throw new java.io.IOException("Missing or oversized import");
+        return decode(Files.readString(path));
+    }
     private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{
-        var root=new com.google.gson.JsonObject();root.addProperty("schema",1);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
+        var root=new com.google.gson.JsonObject();root.addProperty("schema",2);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
         String json=GSON.toJson(root);if(json.length()>MAX)throw new java.io.IOException("Profile exceeds limit");
         Files.createDirectories(path.getParent());Path temp=Files.createTempFile(path.getParent(),"kagune-",".tmp");
         try{Files.writeString(temp,json);Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
