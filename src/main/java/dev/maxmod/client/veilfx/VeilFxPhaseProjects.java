@@ -19,6 +19,9 @@ public final class VeilFxPhaseProjects {
     private static final EnumMap<Phase,Project> SAVED=new EnumMap<>(Phase.class);
     private static final Set<Phase> LOADED=EnumSet.noneOf(Phase.class);
     private static Draft preview;
+    private static Phase contactPhase;
+    private static long contactTick;
+    private static Object contactLevel;
     public record Project(VeilFxGraph graph,VeilFxPoseClip animation,boolean originalVisible) {
         public Project{Objects.requireNonNull(graph);Objects.requireNonNull(animation);}
     }
@@ -118,6 +121,36 @@ public final class VeilFxPhaseProjects {
             Files.move(temp,output,StandardCopyOption.ATOMIC_MOVE);return output;
         }finally{Files.deleteIfExists(temp);}
     }
+    public static Path exportMove(Phase selected,Project draft,VeilFxMoveProfiles.Style style)throws IOException{
+        if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
+        var dir=directory().resolve("exports");Files.createDirectories(dir);
+        Path output=dir.resolve(selected.spell.name().toLowerCase(Locale.ROOT)+"-"+UUID.randomUUID()+".zip");
+        Path temp=Files.createTempFile(dir,"move-",".tmp");
+        try{
+            try(var zip=new ZipOutputStream(Files.newOutputStream(temp))){
+                var manifest=new JsonObject();manifest.addProperty("schema",1);manifest.addProperty("move",selected.spell.name());
+                var phases=new JsonArray();var assets=new TreeSet<String>();
+                for(Phase phase:VeilFxMoveProfiles.phases(selected.spell)){
+                    Project p=phase==selected?draft:load(phase);validate(phase,p);
+                    String prefix="phases/"+phase.name().toLowerCase(Locale.ROOT)+"/";
+                    entry(zip,prefix+"phase.json",encode(phase,p).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    entry(zip,prefix+"legacy-profile.json",GSON.toJson(phase==selected?style:VeilFxMoveProfiles.saved(phase)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    phases.add(phase.name());
+                    for(Node n:p.graph.nodes())if(n.asset()!=null)assets.add(n.asset().texture());
+                }
+                manifest.add("phases",phases);var textures=new JsonObject();
+                long total=0;
+                for(String texture:assets){
+                    byte[] data=VeilFxImportedTextures.bytes(texture);total+=data.length;
+                    if(total>32L*1024*1024)throw new IOException("Move bundle exceeds asset budget");
+                    String path="assets/"+texture.replace(':','/');entry(zip,path,data);textures.addProperty(texture,path);
+                }
+                manifest.add("textures",textures);entry(zip,"manifest.json",GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry(zip,"README.txt","VeilFX move bundle v1. All connected phases, authored animation keys, settings and referenced PNGs. Original procedural geometry resides in Veilbound source. No gameplay data.\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            Files.move(temp,output,StandardCopyOption.ATOMIC_MOVE);return output;
+        }finally{Files.deleteIfExists(temp);}
+    }
     private static void entry(ZipOutputStream zip,String path,byte[] data)throws IOException{
         zip.putNextEntry(new ZipEntry(path));zip.write(data);zip.closeEntry();
     }
@@ -128,6 +161,13 @@ public final class VeilFxPhaseProjects {
         if(visual!=null)preview=new Draft(phase,project,age,visual.visual());
     }
     public static void clear(){preview=null;VeilFxMoveProfiles.clear();}
+    public static void resetWorld(){clear();contactPhase=null;contactLevel=null;}
+    public static void observe(MagicNetwork.Visual v,long tick){
+        var game=Minecraft.getInstance();
+        if(game.level==null||game.player==null||game.getSingleplayerServer()==null||v.source()!=game.player.getId())return;
+        Phase phase=VeilFxMoveProfiles.phase(v);
+        if(phase==Phase.FIST_INITIAL||phase==Phase.FIST_DELAYED||phase==Phase.FIST_CRIMSON){contactPhase=phase;contactTick=tick;contactLevel=game.level;}
+    }
     public static Draft preview(){return VeilFxClient.studioAllowed()?preview:null;}
     public static Project forVisual(MagicNetwork.Visual v){
         var d=preview();if(d!=null&&v==d.visual)return d.project;
@@ -178,8 +218,15 @@ public final class VeilFxPhaseProjects {
         var game=Minecraft.getInstance();
         if(game.level==null||game.player==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return null;
         var d=preview();if(d!=null)return new PoseSample(d.project.animation,Math.clamp(d.age/d.phase.duration,0,1));
+        if(contactLevel==game.level&&contactPhase!=null){
+            double t=game.level.getGameTime()-contactTick+partial;
+            if(t>=0&&t<contactPhase.duration){var clip=load(contactPhase).animation;if(!clip.keys().isEmpty())return new PoseSample(clip,t/contactPhase.duration);}
+        }
         var pose=dev.maxmod.client.MagicClient.pose(owner);
-        if(pose==null)return null;
+        if(pose==null){
+            if(dev.maxmod.client.MagicClient.divergentArms(owner))return new PoseSample(load(Phase.FIST_COATING).animation,((game.level.getGameTime()+partial)%Phase.FIST_COATING.duration)/Phase.FIST_COATING.duration);
+            return null;
+        }
         Phase phase=null;
         if(pose.phase()==MagicNetwork.CastPhase.START&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST)phase=Phase.FIST_STARTUP;
         if(pose.phase()==MagicNetwork.CastPhase.CHARGE&&pose.spell()==dev.maxmod.Spell.SUPER_SAIYAN)phase=Phase.SSJ_CHARGE;
