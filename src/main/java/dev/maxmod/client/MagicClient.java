@@ -854,7 +854,14 @@ public final class MagicClient {
                 else event.getRenderState().rightHandItemState.clear();
             }
         }
-        if (level.getEntity(id) instanceof LivingEntity wearer
+        if (vastoAppearance(id, now)) {
+            var state = event.getRenderState();
+            state.showHat = false;
+            state.headEquipment = ItemStack.EMPTY;
+            state.headItem.clear();
+            state.wornHeadType = null;
+            state.wornHeadProfile = null;
+        } else if (level.getEntity(id) instanceof LivingEntity wearer
                 && wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(
                         BuiltInRegistries.ITEM.getValue(MaxMod.id("vampire_mask")))) event.getRenderState().headItem.clear();
     }

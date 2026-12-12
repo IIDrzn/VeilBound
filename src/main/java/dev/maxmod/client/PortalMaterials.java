@@ -108,17 +108,20 @@ final class PortalMaterials {
         private static final RenderPipeline CONTACT=emissionPipeline("divergent_contact","VEILFX_TINT_EMISSION");
         private static final RenderPipeline CURSED=emissionPipeline("cursed_aura","CURSED_AURA");
         private static final RenderPipeline CRYSTAL_AURA=emissionPipeline("crystal_aura","VEILFX_TINT_EMISSION");
+        private static final RenderPipeline VASTO_FLOW=emissionPipeline("vasto_awakening_flow","ENERGY_FLOW");
         private static final RenderType AURA_LAYER=emissionLayer("rose_flame",AURA,"effect/surfaces/ember","effect/surfaces/current");
         private static final RenderType FIST_LAYER=emissionLayer("divergent_fist",FIST,"effect/curse_wrap","effect/surfaces/curse");
         private static final RenderType CONTACT_LAYER=emissionLayer("divergent_contact",CONTACT,"effect/surfaces/white","effect/surfaces/current");
         private static final RenderType CURSED_LAYER=emissionLayer("cursed_aura",CURSED,"effect/surfaces/curse","effect/surfaces/current");
         private static final RenderType CRYSTAL_AURA_LAYER=emissionLayer("crystal_aura",CRYSTAL_AURA,"effect/surfaces/crystal","effect/surfaces/current");
+        private static final RenderType VASTO_FLOW_LAYER=emissionLayer("vasto_awakening_flow",VASTO_FLOW,"effect/surfaces/aether","effect/surfaces/current");
     }
     static RenderType auraEmission(){return BloomVariants.AURA_LAYER;}
     static RenderType fistEmission(){return BloomVariants.FIST_LAYER;}
     static RenderType contactEmission(){return BloomVariants.CONTACT_LAYER;}
     static RenderType cursedEmission(){return BloomVariants.CURSED_LAYER;}
     static RenderType crystalAuraEmission(){return BloomVariants.CRYSTAL_AURA_LAYER;}
+    static RenderType vastoFlowEmission(){return BloomVariants.VASTO_FLOW_LAYER;}
     private static RenderPipeline emissionPipeline(String name,String mode){
         var shader=MaxMod.id("core/portal_material");
         return RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
@@ -181,6 +184,7 @@ final class PortalMaterials {
             event.registerPipeline(BloomVariants.CONTACT);
             event.registerPipeline(BloomVariants.CURSED);
             event.registerPipeline(BloomVariants.CRYSTAL_AURA);
+            event.registerPipeline(BloomVariants.VASTO_FLOW);
         }
         event.registerPipeline(VOID_PIPELINE);
         event.registerPipeline(GLASS_PIPELINE);

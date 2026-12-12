@@ -27,7 +27,15 @@ public final class VeilFxMoveProfiles {
         FIST_INITIAL(Spell.DIVERGENT_FIST,"Initial contact",MagicNetwork.Effect.DIVERGENT_HIT,.60f,5,false),
         FIST_PENDING(Spell.DIVERGENT_FIST,"Pending energy",MagicNetwork.Effect.DIVERGENT_HIT,24,14,false),
         FIST_DELAYED(Spell.DIVERGENT_FIST,"Second impact",MagicNetwork.Effect.DIVERGENT_HIT,1.35f,15,false),
-        FIST_CRIMSON(Spell.DIVERGENT_FIST,"Crimson impact",MagicNetwork.Effect.DIVERGENT_HIT,-1.35f,16,false);
+        FIST_CRIMSON(Spell.DIVERGENT_FIST,"Crimson impact",MagicNetwork.Effect.DIVERGENT_HIT,-1.35f,16,false),
+        VASTO_RITUAL(Spell.HOLLOW_REBIRTH, "Awakening intake", MagicNetwork.Effect.REBIRTH_RITUAL, 1, dev.maxmod.HollowRebirth.ENTRY_TICKS, true),
+        VASTO_RISE(Spell.HOLLOW_REBIRTH, "Awakening reveal", MagicNetwork.Effect.REBIRTH_RISE, 1, 36, true),
+        VASTO_CHARGE(Spell.HOLLOW_REBIRTH, "Horn Cero charge", MagicNetwork.Effect.VASTO_CERO_CHARGE, 1, 80, false),
+        VASTO_RELEASE(Spell.HOLLOW_REBIRTH, "Horn Cero release", MagicNetwork.Effect.VASTO_CERO, 3.8f, 33, false),
+        VASTO_PRESSURE(Spell.HOLLOW_REBIRTH, "Third-swing pressure", MagicNetwork.Effect.VASTO_SHOCK, 1.4f, 22, false),
+        SUDO_RISE(Spell.SUDO_VASTO_LORDE, "Controlled reveal", MagicNetwork.Effect.REBIRTH_RISE, -1, 23, true),
+        SUDO_CERO_CHARGE(Spell.CERO, "Sudō Cero charge", MagicNetwork.Effect.VASTO_CERO_CHARGE, -1, 18, false),
+        SUDO_CERO_RELEASE(Spell.CERO, "Sudō Cero release", MagicNetwork.Effect.VASTO_CERO, -1.2f, 20, false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -78,6 +86,14 @@ public final class VeilFxMoveProfiles {
     private static boolean loaded;
     public static List<Phase> phases(Spell spell){return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();}
     public static Phase phase(MagicNetwork.Visual v){
+        switch (v.effect()) {
+            case REBIRTH_RISE -> { return v.scale() < 0 ? Phase.SUDO_RISE : Phase.VASTO_RISE; }
+            case VASTO_CERO_CHARGE -> {
+                return v.scale() == 0 ? null : v.scale() < 0 ? Phase.SUDO_CERO_CHARGE : Phase.VASTO_CHARGE;
+            }
+            case VASTO_CERO -> { return v.scale() < 0 ? Phase.SUDO_CERO_RELEASE : Phase.VASTO_RELEASE; }
+            default -> {}
+        }
         for(Phase p:Phase.values()){
             if(p==Phase.FIST_STARTUP||v.effect()!=p.effect)continue;
             if(v.effect()!=MagicNetwork.Effect.DIVERGENT_HIT)return p;
@@ -139,7 +155,22 @@ public final class VeilFxMoveProfiles {
         Vec3 feet=p.position();
         Vec3 start=phase.aura?feet:feet.add(0,p.getBbHeight()*.67,0).add(facing.scale(.72));
         Vec3 end=phase.aura?start.add(0,2.8,0):start.add(facing);
-        var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,phase.sampleScale);
+        float scale = phase.sampleScale;
+        switch (phase) {
+            case VASTO_CHARGE, SUDO_CERO_CHARGE -> {
+                start = p.getEyePosition().add(0, phase == Phase.VASTO_CHARGE ? .25 : -.24, 0)
+                        .add(facing.scale(phase == Phase.VASTO_CHARGE ? 1.83 : 1));
+                end = start.add(facing);
+                scale *= Math.clamp(age / phase.duration, .02f, 1);
+            }
+            case VASTO_RELEASE, SUDO_CERO_RELEASE -> end = start.add(facing.scale(18));
+            case VASTO_PRESSURE -> {
+                start = feet.add(0, .3, 0);
+                end = start.add(facing.scale(17));
+            }
+            default -> {}
+        }
+        var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale);
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,phase.aura);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}

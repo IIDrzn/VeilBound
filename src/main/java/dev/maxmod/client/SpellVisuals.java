@@ -89,6 +89,11 @@ public final class SpellVisuals {
     }
 
     static void add(MagicNetwork.Visual visual, long now, int age) {
+        if (visual.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE && visual.scale() == 0) {
+            EFFECTS.removeIf(active -> active.effect().source() == visual.source()
+                    && active.effect().effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE);
+            return;
+        }
         if(visual.effect()==MagicNetwork.Effect.METAL_SWORD){
             if(visual.scale()<0){
                 int index=Math.round(-visual.scale()-1);
@@ -329,7 +334,8 @@ public final class SpellVisuals {
             case FULLBRING_SUMMON -> Spell.FULLBRING_SUMMON_TICKS;
             case BLACK_HORIZON -> 48;
             case VASTO_SHOCK -> 22;
-            case VASTO_CERO -> 42;
+            case VASTO_CERO -> visual.scale() < 0 ? 20 : 33;
+            case VASTO_CERO_CHARGE -> 6;
             case BOSS_WARNING -> 6;
             case BOSS_NOVA -> 25;
             case SWEEP_BEAM -> 4;
@@ -343,7 +349,7 @@ public final class SpellVisuals {
             case WORLD_STOP -> 28;
             case WORLD_RESUME -> 16;
             case REBIRTH_RITUAL -> dev.maxmod.HollowRebirth.ENTRY_TICKS;
-            case REBIRTH_RISE -> 32;
+            case REBIRTH_RISE -> VastoAwakeningVisual.RISE_TICKS;
             case REBIRTH_AURA -> 15;
             case FINAL_EXPLOSION_CHARGE -> 8;
             case FINAL_EXPLOSION_WAVE -> Spell.FINAL_EXPLOSION_RADIUS * Spell.FINAL_EXPLOSION_RING_TICKS + 30;
@@ -433,7 +439,7 @@ public final class SpellVisuals {
             case HEIAN_AURA, HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, DIVINE_CHARGE, ROSE_AURA, DIVINE_SCYTHE, SUPER_PLANET, DRAGON_SUMMON, DRAGON_WISH, BLOOD_BEAM, HOLLOW_AURA, MUGETSU_CHARGE, BLACK_WHIP, CERO_CHARGE, GRAN_CHARGE,
                     KI_CHARGE, SPIRIT_ORB, DISK_CHARGE, KI_DISK, BALA, SAIYAN_AURA,
                     BLUE_ORB, DANKU_WALL, DRAGON_CHARGE, WATER_CAGE, SWAP_DECOY, SAIYAN_CHARGE,
-                    SPECIAL_CHARGE, PETAL_CHARGE, CROSS_CHARGE, FINAL_EXPLOSION_CHARGE, REBIRTH_AURA, SWEEP_BEAM,
+                    SPECIAL_CHARGE, PETAL_CHARGE, CROSS_CHARGE, FINAL_EXPLOSION_CHARGE, REBIRTH_AURA, SWEEP_BEAM, VASTO_CERO_CHARGE,
                     QUINCY_BOW, VOLLSTANDIG_WINGS, CHIDORI_CHARGE, RAIGO_ORB, QUINCY_MARK, GUIDING_ORB, BLUT_VEINS,
                     LEGENDARY_AURA, INSTINCT_AURA, VAMPIRE_BAT, VAMPIRE_DRAIN, ELEMENTAL_ORB, ELEMENTAL_AURA,
                     GRAVITY_HALO, GRAVITY_SOVEREIGN_FIELD, DIVERGENT_HANDS, FUGA_CHARGE, FUGA_ARROW, FIRE_BODY, INFERNAL_BODY, BLACK_BURN, INFERNAL_SHIELD -> true;
@@ -774,6 +780,7 @@ public final class SpellVisuals {
             case STORM_TARGET -> spell == Spell.RAIGO || spell == Spell.KIRIN;
             case HOLLOW_PURPLE_CHARGE -> spell == Spell.HOLLOW_PURPLE && active.effect().scale() == Spell.DIRECT_PURPLE_RADIUS;
             case CERO_CHARGE -> spell == Spell.CERO || spell == Spell.CERO_DOBLE;
+            case VASTO_CERO_CHARGE -> spell == Spell.CERO && active.effect().scale() < 0;
             case GRAN_CHARGE -> spell == Spell.GRAN_REY_CERO;
             case CERO_DOBLE -> spell == Spell.CERO_DOBLE && active.effect().scale() != 0;
             default -> false;
@@ -793,6 +800,15 @@ public final class SpellVisuals {
                 &&active.effect().source()==entity&&now-active.updatedAt()<active.lifetime())return Math.clamp(active.effect().scale(),0,1);
         return 0;
     }
+
+    public static float vastoChargeProgress(int entity) {
+        for (var entry : EFFECTS) {
+            var effect = entry.effect();
+            if (effect.source() == entity && effect.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE
+                    && effect.scale() > 0) return effect.scale();
+        }
+        return 0;
+    }
     private record Frame(Vec3 camera, long tick, float partial, List<Active> effects) {}
     private static final ContextKey<Frame> FRAME = new ContextKey<>(MaxMod.id("spell_visuals"));
 
@@ -808,6 +824,17 @@ public final class SpellVisuals {
         List<Active> visible = new ArrayList<>();
         for (Active effect : EFFECTS) {
             MagicNetwork.Visual visual = effect.effect();
+            if (visual.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE && visual.source() >= 0) {
+                if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
+                        || !wearer.isAlive() || !MagicClient.vastoAppearance(visual.source(), tick)) continue;
+                boolean partialForm = visual.scale() < 0;
+                Vec3 aim = partialForm ? visual.end().subtract(visual.start()).normalize() : wearer.getViewVector(partial);
+                Vec3 headUp = aim.cross(Y.cross(aim)).normalize();
+                Vec3 focus = wearer.getEyePosition(partial);
+                focus = partialForm ? focus.add(0, -.24, 0).add(aim)
+                        : focus.add(headUp.scale(.25)).add(aim.scale(1.83));
+                visual = new MagicNetwork.Visual(visual.effect(), focus, focus.add(aim), visual.source(), visual.scale());
+            }
             if(visual.effect()==MagicNetwork.Effect.GRAN_CHARGE&&visual.source()>=0){
                 if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster)||!caster.isAlive()||caster.isInvisible())continue;
                 boolean firstPerson=caster==game.player&&game.options.getCameraType().isFirstPerson();
@@ -986,9 +1013,29 @@ public final class SpellVisuals {
                 Vec3 at=wearer.getPosition(partial);
                 visual=new MagicNetwork.Visual(visual.effect(),at,at.add(0,wearer.getBbHeight(),0),visual.source(),visual.scale());
             }
+            if (VastoAwakeningVisual.supports(visual.effect())) {
+                boolean ritual = visual.effect() == MagicNetwork.Effect.REBIRTH_RITUAL;
+                if (game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer) {
+                    if (!wearer.isAlive()) continue;
+                    if (ritual ? MagicClient.rebirthRemaining(wearer.getId(), tick) <= 0
+                            : !MagicClient.vastoAppearance(wearer.getId(), tick)) continue;
+                    double size = wearer.getScale();
+                    Vec3 feet = ritual ? wearer.getPosition(partial) : visual.start();
+                    double chestHeight = wearer.getBbHeight() * .70;
+                    double lean = ritual ? Mth.lerp(partial, MagicClient.rebirthLean(wearer.getId(), tick),
+                            MagicClient.rebirthLean(wearer.getId(), tick + 1)) : 0;
+                    double pitch = Math.toRadians(89 * lean);
+                    float yaw = Mth.rotLerp(partial, wearer.yBodyRotO, wearer.yBodyRot);
+                    Vec3 facing = Vec3.directionFromRotation(0, yaw);
+                    double surface = .14 * size;
+                    Vec3 chest = feet.add(facing.scale(-chestHeight * Math.sin(pitch) + surface * Math.cos(pitch)))
+                            .add(0, chestHeight * Math.cos(pitch) + (surface * Math.sin(pitch) + .15 * lean * size), 0);
+                    float signedSize = (float) Math.copySign(size, visual.scale());
+                    visual = new MagicNetwork.Visual(visual.effect(), feet, chest, visual.source(), signedSize);
+                } else if (visual.source() >= 0) continue;
+            }
             if (switch (visual.effect()) {
-                case ROSE_AURA, SAIYAN_AURA, SAIYAN_CHARGE, FINAL_EXPLOSION_CHARGE, LEGENDARY_AURA, LEGENDARY_RISE,
-                        REBIRTH_RITUAL, REBIRTH_RISE -> true;
+                case ROSE_AURA, SAIYAN_AURA, SAIYAN_CHARGE, FINAL_EXPLOSION_CHARGE, LEGENDARY_AURA, LEGENDARY_RISE -> true;
                 default -> false;
             }) {
                 var entity = game.level.getEntity(visual.source());
@@ -1000,13 +1047,6 @@ public final class SpellVisuals {
                 if (entity instanceof net.minecraft.world.entity.LivingEntity wearer) {
                     Vec3 at = wearer.getPosition(partial);
                     double size = wearer.getScale();
-                    if (visual.effect() == MagicNetwork.Effect.REBIRTH_RITUAL) {
-                        float lean = MagicClient.rebirthLean(wearer.getId(), tick);
-                        float yaw = Mth.rotLerp(partial, wearer.yBodyRotO, wearer.yBodyRot);
-                        // The rendered torso moves behind the feet as the model falls back.
-                        Vec3 towardTorso = Vec3.directionFromRotation(0, yaw).scale(-.90 * size * Math.sin(Math.toRadians(89 * lean)));
-                        at = at.add(towardTorso);
-                    }
                     visual = new MagicNetwork.Visual(visual.effect(), at, at.add(0, 2.8 * size, 0), visual.source(), visual.scale());
                 }
             }
@@ -1215,7 +1255,7 @@ public final class SpellVisuals {
                 });
         var byMaterial = new java.util.EnumMap<SpellSurfaces, List<Active>>(SpellSurfaces.class);
         for (Active effect : frame.effects()) {
-            if(effect.effect().effect()==MagicNetwork.Effect.GUM_LIMB)continue;
+            if(effect.effect().effect()==MagicNetwork.Effect.GUM_LIMB || VastoAwakeningVisual.supports(effect.effect().effect()))continue;
             if (WindSurfaces.water(effect.effect()) || effect.effect().effect() == MagicNetwork.Effect.STEAM
                     || effect.effect().effect() == MagicNetwork.Effect.WATER_CAGE) continue;
             byMaterial.computeIfAbsent(SpellSurfaces.forEffect(effect.effect()), key -> new ArrayList<>()).add(effect);
@@ -2003,10 +2043,9 @@ public final class SpellVisuals {
                     visual.scale() > .75f);
             case FULLBRING_ARMOR -> { }
             case FULLBRING_SUMMON -> FullbringSummonVisual.draw(out, start, end, time, visual.scale());
-            case VASTO_SHOCK -> vastoRupture(pose, out, start, end, side, time, fade, visual.scale());
-            case VASTO_CERO -> {
-                helix(pose, out, start, end, side, up, time, visual.scale() * .95, 0xff2956, fade);
-            }
+            case VASTO_SHOCK -> VastoCeroVisual.pressure(out, start, end, forward, side, time, fade, visual.scale());
+            case VASTO_CERO -> VastoCeroVisual.beam(out, start, end, forward, side, up, time, visual.scale());
+            case VASTO_CERO_CHARGE -> VastoCeroVisual.charge(out, start, forward, side, up, time, visual.scale());
             case BOSS_WARNING -> strand(pose, out, start.add(0, .06, 0), end.add(0, .06, 0), Y,
                     .04, .16, shade(visual.scale() > 0 ? 0xffda89 : 0xd260ff, fade));
             case BOSS_NOVA -> {
@@ -2025,10 +2064,7 @@ public final class SpellVisuals {
             }
             case WORLD_STOP, WORLD_RESUME -> timeRipple(pose, out, start, time, fade,
                     visual.effect() == MagicNetwork.Effect.WORLD_RESUME, visual.scale());
-            case REBIRTH_RISE -> {
-                double size = auraSize(visual);
-                rayBurst(pose, out, start.add(0, size, 0), time, (5 + time * .24) * size, 34, 0x46081f, 0xff4b72, fade);
-            }
+            case REBIRTH_RITUAL, REBIRTH_RISE -> { } // Dedicated ink and flow passes.
             case FINAL_EXPLOSION_CHARGE -> { } // Hybrid aura and pressure artwork own charge.
             case FINAL_EXPLOSION_WAVE -> explosionWave(pose, out, start, time, visual.scale());
             case QUINCY_BOW -> spiritBow(pose, out, start, forward, side, up, visual.scale());
@@ -3615,23 +3651,6 @@ public final class SpellVisuals {
         tubeStroke(pose, out, center, to, width * .57, 0, shade(0xffeeed, fade));
     }
 
-    private static void vastoRupture(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start, Vec3 end, Vec3 side,
-                                     float time, float fade, float scale) {
-        Vec3 front = start.lerp(end, Math.min(1, (time + 1) / 10));
-        for (int i = 0; i < 5; i++) {
-            double step = i / 5.0;
-            Vec3 root = start.lerp(front, .2 + step * .8);
-            if (front.distanceToSqr(root) < .01 && i < 4) continue;
-            double rise = Math.sin((time + 2 + i) * .132) * scale * (1.2 + (i % 2) * .85);
-            Vec3 base = root.add(side.scale((i % 2 == 0 ? -1 : 1) * scale * (.6 + i * .08)));
-            Vec3 peak = base.add(side.scale(.28 * scale)).add(0, Math.max(.12, rise), 0);
-            tubeStroke(pose, out, base, peak, .40 * scale, .10 * scale, shade(0x99928b, fade * .53f));
-            tubeStroke(pose, out, base.add(side.scale(.24 * scale)), peak, .22 * scale, 0, shade(0xe4ddd2, fade * .74f));
-        }
-        Vec3 axis = end.subtract(start).normalize();
-        ring(pose, out, front.add(0, .33, 0), side, Y, axis, scale * (.60 + time * .094), shade(0xe7e7e1, fade * .36f));
-    }
-
     static double auraSize(MagicNetwork.Visual visual) {
         return Math.clamp(visual.end().distanceTo(visual.start()) / 2.8, .15, 8);
     }
@@ -3881,15 +3900,6 @@ public final class SpellVisuals {
                 previous = point;
             }
         }
-    }
-
-    static Vec3 rebirthRibbon(Vec3 feet, double size, float time, boolean ritual, int ribbon, double t) {
-        int strands = ritual ? 6 : 4;
-        double angle = ribbon * Math.TAU / strands + t * 6.8 - time * (ritual ? .18 : .23);
-        double radius = (ritual ? 1.28 + time / 105 : 1.60 + time / 20) * size;
-        double r = radius * (.78 + .22 * Math.sin(t * Math.PI));
-        double y = (.12 + t * (ritual ? 3.5 : 3.15) + .11 * Math.sin(t * 9 + time * .35)) * size;
-        return feet.add(Math.cos(angle) * r, y, Math.sin(angle) * r);
     }
 
     private static void spiritBow(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, Vec3 forward,

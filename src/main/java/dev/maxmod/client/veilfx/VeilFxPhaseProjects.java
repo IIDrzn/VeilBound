@@ -191,7 +191,11 @@ public final class VeilFxPhaseProjects {
     }
     /** Existing native cast evaluator, selected for rendering only. Contacts/coating have no dedicated cast pose. */
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
-        return switch(phase){case FIST_STARTUP->MagicNetwork.CastPhase.START;case SSJ_CHARGE->MagicNetwork.CastPhase.CHARGE;default->null;};
+        return switch(phase){
+            case FIST_STARTUP, SUDO_RISE -> MagicNetwork.CastPhase.START;
+            case SSJ_CHARGE, SUDO_CERO_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            default -> null;
+        };
     }
     public static dev.maxmod.client.MagicClient.Pose nativePreviewPose(Draft draft,long now){
         var cast=nativeCastPhase(draft.phase());

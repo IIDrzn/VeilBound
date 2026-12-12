@@ -184,6 +184,11 @@ final class HuecoMagic {
         Vec3 aim = TargetLock.aim(player, start);
         Vec3 focus = start.add(aim.scale(1.0));
         ServerLevel level = player.level();
+        if (spell == Spell.CERO && HollowMagic.sudo(player)) {
+            float progress = Math.clamp(elapsed / (float) Math.max(1, windup - 1), .02f, 1);
+            MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO_CHARGE, focus, focus.add(aim), -progress);
+            return;
+        }
         var charge = spell == Spell.GRAN_REY_CERO ? MagicNetwork.Effect.GRAN_CHARGE : MagicNetwork.Effect.CERO_CHARGE;
         double progress = Math.min(1, elapsed / (double) windup);
         double size = .16 + progress * (spell == Spell.GRAN_REY_CERO ? .91 : .39);
@@ -303,6 +308,8 @@ final class HuecoMagic {
             case KI_BLAST -> MagicNetwork.Effect.KI_BLAST;
             default -> MagicNetwork.Effect.CERO;
         };
-        MagicNetwork.effect(player, effect, start, stop, visualScale);
+        if (spell == Spell.CERO && HollowMagic.sudo(player)) {
+            MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, start, stop, -visualScale);
+        } else MagicNetwork.effect(player, effect, start, stop, visualScale);
     }
 }

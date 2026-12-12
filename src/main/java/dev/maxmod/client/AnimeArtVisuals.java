@@ -27,7 +27,7 @@ final class AnimeArtVisuals {
                 FINAL_EXPLOSION_CHARGE,WIND_PRESSURE_SPHERE,WIND_GUST,WIND_UPDRAFT,
                 CHIDORI_THRUST,LIGHTNING_FLIGHT,RAIGO_ORB,RAIGO_FALL,RAIGO_WAVE,
                 FIREBALL_SHELL,ELEMENTAL_ORB,ELEMENTAL_BURST,FUGA_IMPACT,FUGA_ARROW,
-                KI_BLAST,BALA,BLOOD_BEAM,VASTO_CERO,ZOLTRAAK_BOLT,QUINCY_ARROW,
+                KI_BLAST,BALA,BLOOD_BEAM,ZOLTRAAK_BOLT,QUINCY_ARROW,
                 GRAVITY_TETHER,CLEAVE_CONTACT,STEAM_CLOUD,STEAM_PRESSURE,
                 BLUE_ORB,REVERSAL_WAVE,PURPLE_FLIGHT,BANKAI_GOLD_SHOT,BANKAI_CRIMSON_BEAM,
                 CRESCENT_FANG,CROSS_FANG,CURSED_SLASH,GETSUGA_WAVE,FINAL_EXPLOSION_WAVE,
@@ -50,7 +50,7 @@ final class AnimeArtVisuals {
     }
     static boolean adaptiveBeam(MagicNetwork.Effect e){
         return switch(e){
-            case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM,VASTO_CERO,BLOOD_BEAM -> true;
+            case KI_BEAM,SWEEP_BEAM,CERO,CERO_DOBLE,GRAN_CERO,SPECIAL_BEAM,BLOOD_BEAM -> true;
             default -> false;
         };
     }
@@ -65,7 +65,6 @@ final class AnimeArtVisuals {
             case CERO_DOBLE -> scale!=0?1:kiBeamReach(age);
             case GRAN_CERO -> clamp(.18+age/4d,0,1);
             case SPECIAL_BEAM -> clamp((age+1)/4d,0,1);
-            case VASTO_CERO -> clamp(.18+age*.29,0,1);
             case BLOOD_BEAM -> clamp(.35+age/1.6,0,1);
             default -> kiBeamReach(age);
         };
@@ -359,12 +358,11 @@ final class AnimeArtVisuals {
                 double r=bala?(scale<=0?.23:scale):.24;
                 billboard(out,start.lerp(end,t),r*1.21,tint(bala?0xff354c:0x59afff,fade),PLASMA_ART);
             }
-            case VASTO_CERO,BLOOD_BEAM -> {
-                boolean blood=v.effect()==MagicNetwork.Effect.BLOOD_BEAM;
+            case BLOOD_BEAM -> {
                 float art=1-supportWeight(v,start,end,age,fade);
-                double r=blood?.23*(.55+Math.min(1,fade*1.65)*.45):Math.max(.35,scale)*Math.sqrt(fade);
-                if(art>.002f)sheet(out,start,start.lerp(end,beamReach(v.effect(),scale,age)),r*1.26,r*(blood?.82:1.26),
-                    tint(blood?0xb91847:0xff355a,fade*art),blood?BLOOD_ART:BEAM);
+                double r=.23*(.55+Math.min(1,fade*1.65)*.45);
+                if(art>.002f)sheet(out,start,start.lerp(end,beamReach(v.effect(),scale,age)),r*1.26,r*.82,
+                    tint(0xb91847,fade*art),BLOOD_ART);
             }
             case ZOLTRAAK_BOLT -> {
                 if(scale>=0)sheet(out,start,end,.24,.19,tint(0x8adfff,fade*.32f),BOLT_ART);

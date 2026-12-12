@@ -106,6 +106,19 @@ abstract class HumanoidModelMixin {
             return;
         }
         }
+        float vastoCharge = studio == null ? dev.maxmod.client.SpellVisuals.vastoChargeProgress(avatar.id)
+                : studio.phase() == dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.VASTO_CHARGE
+                ? Math.clamp(studio.age() / studio.phase().duration, .02f, 1) : 0;
+        if (vastoCharge > 0) {
+            float weight = Mth.clamp(vastoCharge * 4, 0, 1);
+            rightArm.xRot = Mth.lerp(weight, rightArm.xRot, .16f + .22f * vastoCharge);
+            leftArm.xRot = Mth.lerp(weight, leftArm.xRot, .16f + .22f * vastoCharge);
+            rightArm.zRot = Mth.lerp(weight, rightArm.zRot, .29f + .24f * vastoCharge);
+            leftArm.zRot = Mth.lerp(weight, leftArm.zRot, -.29f - .24f * vastoCharge);
+            rightLeg.xRot = Mth.lerp(weight, rightLeg.xRot, -.14f);
+            leftLeg.xRot = Mth.lerp(weight, leftLeg.xRot, .14f);
+            return;
+        }
         MagicClient.Pose pose = studio==null?MagicClient.pose(avatar.id):
                 dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(studio,game.level.getGameTime());
         if (pose == null) return;

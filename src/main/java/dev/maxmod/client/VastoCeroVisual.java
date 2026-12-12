@@ -1,0 +1,214 @@
+package dev.maxmod.client;
+
+import net.minecraft.world.phys.Vec3;
+
+final class VastoCeroVisual {
+    private static final Vec3 Y = new Vec3(0, 1, 0);
+    private static final int INK_RED = 0x65041f;
+    private static final int RED = 0xff1943;
+    private static final int HOT = 0xff6984;
+    private static final int WHITE = 0xfffafc;
+    private static final int VIOLET = 0xbf6aff;
+    private static final int RING = 22;
+
+    private VastoCeroVisual() {}
+
+    static void charge(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
+                       float time, float signedCharge) {
+        boolean partial = signedCharge < 0;
+        double progress = Math.clamp(Math.abs(signedCharge) + (time % 2) * .006, 0, 1);
+        double volume = .16 + (partial ? .32 : .58) * smooth(progress);
+        orb(out, center, axis, side, up, volume);
+        int strands = partial ? 5 : 9;
+        for (int i = 0; i < strands; i++) {
+            double offset = i * Math.TAU / strands - time * (.26 + (i % 3) * .041);
+            double length = volume * (2.06 + .83 * progress + .44 * (i % 3));
+            for (int j = 0; j < 20; j++) {
+                double a = j / 20.0, b = (j + 1) / 20.0;
+                strand(out, gather(center, axis, side, up, offset, length, volume, a),
+                        gather(center, axis, side, up, offset, length, volume, b),
+                        radial(side, up, offset + a * 1.86), ribbonWidth(a, volume), ribbonWidth(b, volume),
+                        inkFade(a, progress), inkFade(b, progress));
+            }
+        }
+        int sparking = partial ? 2 : 4;
+        for (int i = 0; i < sparking; i++) {
+            double rotation = time * .38 + i * Math.TAU / sparking;
+            double phase = (time + i * 1.81) % 5.5 / 5.5;
+            Vec3 a = center.add(radial(side, up, rotation).scale(volume * .81));
+            for (int j = 1; j <= 5; j++) {
+                double f = j / 5.0;
+                Vec3 b = center.add(radial(side, up, rotation + (j % 2 == 0 ? .18 : -.17) + f * .46)
+                                .scale(volume * (.82 + f * (1.15 + phase))))
+                        .add(axis.scale(volume * (.27 + .39 * f) * Math.sin(j * 1.81 + i)));
+                float alpha = (float) (Math.sin(Math.PI * phase) * (1 - f * .76) * (.52 + .48 * progress));
+                strand(out, a, b, axis, .024 * volume, .016 * volume, color(VIOLET, alpha), color(VIOLET, alpha * .72));
+                a = b;
+            }
+        }
+    }
+
+    private static Vec3 gather(Vec3 center, Vec3 axis, Vec3 side, Vec3 up, double angle, double length,
+                               double volume, double t) {
+        double twist = angle + 1.86 * t + .34 * t * t;
+        double reach = .86 * volume + Math.pow(t, 1.37) * length;
+        return center.add(radial(side, up, twist).scale(reach))
+                .add(axis.scale(volume * (Math.sin(angle * 1.4 + t * 2.4) * t - .68 * t * t)));
+    }
+
+    private static double ribbonWidth(double t, double volume) {
+        return volume * (.038 + .13 * Math.sin(Math.PI * t)) * (1 - t * t);
+    }
+
+    private static int inkFade(double t, double progress) {
+        int hue = t < .42 ? RED : INK_RED;
+        return color(hue, (.54 + .42 * progress) * Math.pow(1 - t, .48));
+    }
+
+    private static void orb(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up, double radius) {
+        Vec3 eye = center.normalize().scale(-1);
+        for (int j = 0; j < 14; j++) {
+            double a = Math.PI * j / 14, b = Math.PI * (j + 1) / 14;
+            for (int k = 0; k < RING; k++) {
+                double angle = k * Math.TAU / RING, next = (k + 1) * Math.TAU / RING;
+                sphereQuad(out, center, axis, side, up, radius, a, b, angle, next, color(WHITE, 1));
+                sphereHalo(out, center, axis, side, up, eye, radius * 1.24, a, b, angle, next);
+            }
+        }
+    }
+
+    private static void sphereHalo(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
+                                   Vec3 eye, double radius, double a, double b, double angle, double next) {
+        Vec3 radial = radial(side, up, angle), other = radial(side, up, next);
+        haloPoint(out, center, eye, spherePoint(center, axis, radial, radius, a), radius);
+        haloPoint(out, center, eye, spherePoint(center, axis, other, radius, a), radius);
+        haloPoint(out, center, eye, spherePoint(center, axis, other, radius, b), radius);
+        haloPoint(out, center, eye, spherePoint(center, axis, radial, radius, b), radius);
+    }
+
+    private static void haloPoint(SpellSurfaces.Writer out, Vec3 center, Vec3 eye, Vec3 point, double radius) {
+        double edge = 1 - Math.abs(point.subtract(center).dot(eye)) / radius;
+        out.vertex(point, color(RED, .56 * Math.pow(Math.clamp(edge, 0, 1), 3)));
+    }
+
+    private static void sphereQuad(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
+                                   double radius, double a, double b, double angle, double next, int tint) {
+        Vec3 radial = radial(side, up, angle), other = radial(side, up, next);
+        out.vertex(spherePoint(center, axis, radial, radius, a), tint);
+        out.vertex(spherePoint(center, axis, other, radius, a), tint);
+        out.vertex(spherePoint(center, axis, other, radius, b), tint);
+        out.vertex(spherePoint(center, axis, radial, radius, b), tint);
+    }
+
+    private static Vec3 spherePoint(Vec3 center, Vec3 axis, Vec3 radial, double radius, double angle) {
+        return center.add(axis.scale(radius * Math.cos(angle))).add(radial.scale(radius * Math.sin(angle)));
+    }
+
+    static void beam(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side, Vec3 up,
+                     float time, float signedWidth) {
+        boolean partial = signedWidth < 0;
+        double reach = smooth((time + 1.5) / (partial ? 3.4 : 5.3));
+        double rear = smooth((time - (partial ? 5 : 9)) / (partial ? 13 : 21));
+        if (rear >= reach) return;
+        double span = from.distanceTo(to);
+        if (span < .04) return;
+        double power = partial ? .74 * Math.abs(signedWidth) : .72 * signedWidth;
+        double collapse = 1 - .79 * smooth((time - (partial ? 5 : 10)) / (partial ? 12 : 22));
+        double alpha = 1 - smooth((time - (partial ? 9 : 16)) / (partial ? 11 : 18));
+        Vec3 start = from.lerp(to, rear), end = from.lerp(to, reach);
+        double tube = Math.min(power * collapse, Math.max(.065, span * .46));
+        int sections = partial ? 16 : 28;
+        for (int j = 0; j < sections; j++) {
+            double a = j / (double) sections, b = (j + 1d) / sections;
+            Vec3 p = start.lerp(end, a), q = start.lerp(end, b);
+            double ra = envelope(a) * tube, rb = envelope(b) * tube;
+            for (int k = 0; k < RING; k++) {
+                double theta = k * Math.TAU / RING, next = (k + 1) * Math.TAU / RING;
+                Vec3 d = radial(side, up, theta), e = radial(side, up, next);
+                shell(out, p, q, d, e, ra * .71, rb * .71, color(WHITE, alpha));
+                double surge = .98 + .10 * Math.sin(time * .88 - a * 19 + theta * 3) + .06 * Math.sin(theta * 7);
+                shell(out, p, q, d, e, ra * surge, rb * surge, color(RED, alpha * .30));
+                if ((k + (int) (time * .29 - a * 11)) % 6 == 0) {
+                    shell(out, p, q, d, e, ra * (surge + .033), rb * (surge + .029), color(HOT, alpha * .36));
+                }
+            }
+        }
+        for (int i = 0; i < (partial ? 2 : 4); i++) {
+            double phase = (i * .29 + time * .12) % 1;
+            if (phase > reach || phase < rear) continue;
+            Vec3 at = from.lerp(to, phase);
+            double radius = tube * (1.53 + i % 2 * .31);
+            for (int k = 0; k < RING; k++) {
+                double a = k * Math.TAU / RING, b = (k + 1) * Math.TAU / RING;
+                Vec3 d = radial(side, up, a), e = radial(side, up, b);
+                Vec3 p = at.add(d.scale(radius)), q = at.add(e.scale(radius));
+                double width = radius * .055;
+                strand(out, p, q, forward, width, width, color(HOT, alpha * .47), color(RED, alpha * .46));
+            }
+        }
+    }
+
+    private static double envelope(double t) {
+        return Math.min(1, .42 + t * 1.75) * Math.sqrt(Math.clamp((1 - t) / .13, 0, 1));
+    }
+
+    static void pressure(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side,
+                         float time, float fade, float scale) {
+        double front = smooth((time + 1) / 12);
+        double back = smooth((time - 6) / 18);
+        if (back >= front) return;
+        for (int puff = 0; puff < 5; puff++) {
+            double t = puff / 5.0;
+            Vec3 crest = from.lerp(to, back + (front - back) * (1 - .62 * t))
+                    .add(side.scale(Math.sin(puff * 2.76 + time * .14) * scale * (.38 + .56 * t)));
+            double opening = scale * (.36 + .28 * t + time * .036);
+            double alpha = fade * (.55 - .30 * t);
+            for (int step = 0; step < 14; step++) {
+                double a = step / 14.0, b = (step + 1) / 14.0;
+                Vec3 p = smoke(crest, forward, side, opening, time, puff, a);
+                Vec3 q = smoke(crest, forward, side, opening, time, puff, b);
+                double width = opening * (.17 + .28 * Math.sin(Math.PI * a));
+                out.vertex(p.subtract(Y.scale(width * .54)), color(0x8d8581, 0));
+                out.vertex(q.subtract(Y.scale(width * .54)), color(0xc9c3be, 0));
+                out.vertex(q.add(Y.scale(width)), color(0xefe7db, alpha * Math.sin(Math.PI * b)));
+                out.vertex(p.add(Y.scale(width)), color(0xf9f6ed, alpha * Math.sin(Math.PI * a)));
+                strand(out, p, q, forward, width * .44, width * .44,
+                        color(0xf0e9e0, alpha * Math.sin(Math.PI * a)), color(0xc9c3be, alpha * Math.sin(Math.PI * b)));
+            }
+        }
+    }
+
+    private static Vec3 smoke(Vec3 at, Vec3 forward, Vec3 side, double scale, float time, int seed, double t) {
+        double curve = Math.sin(Math.PI * t);
+        return at.add(side.scale(scale * (t * 2 - 1))).subtract(forward.scale(scale * (.46 - .45 * curve)))
+                .add(0, scale * curve * (.52 + .13 * Math.sin(t * 25 - time * .42 + seed)), 0);
+    }
+
+    private static void shell(SpellSurfaces.Writer out, Vec3 a, Vec3 b, Vec3 side, Vec3 other,
+                              double ra, double rb, int tint) {
+        out.vertex(a.add(side.scale(ra)), tint);
+        out.vertex(a.add(other.scale(ra)), tint);
+        out.vertex(b.add(other.scale(rb)), tint);
+        out.vertex(b.add(side.scale(rb)), tint);
+    }
+
+    private static void strand(SpellSurfaces.Writer out, Vec3 a, Vec3 b, Vec3 side, double w, double v, int ca, int cb) {
+        out.vertex(a.subtract(side.scale(w)), ca);
+        out.vertex(a.add(side.scale(w)), ca & 0xffffff);
+        out.vertex(b.add(side.scale(v)), cb & 0xffffff);
+        out.vertex(b.subtract(side.scale(v)), cb);
+    }
+
+    private static Vec3 radial(Vec3 side, Vec3 up, double angle) {
+        return side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+    }
+
+    private static double smooth(double t) {
+        t = Math.clamp(t, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    private static int color(int rgb, double alpha) {
+        return (int) (255 * Math.clamp(alpha, 0, 1)) << 24 | rgb;
+    }
+}

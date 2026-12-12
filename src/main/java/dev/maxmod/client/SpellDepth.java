@@ -16,8 +16,8 @@ final class SpellDepth {
 
     static void submit(SubmitNodeCollector collector, PoseStack stack, Vec3 camera, List<SpellMaterials.Surface> effects) {
         var flows = effects.stream().filter(surface -> switch (surface.effect().effect()) {
-            case BLUE_ORB, REVERSAL_WAVE, CERO, CERO_DOBLE, GRAN_CERO, VASTO_CERO, KI_BEAM, SWEEP_BEAM, BLACK_WHIP,
-                    REBIRTH_RITUAL, REBIRTH_RISE, QUINCY_ASCENSION, QUINCY_RISE -> true;
+            case BLUE_ORB, REVERSAL_WAVE, CERO, CERO_DOBLE, GRAN_CERO, KI_BEAM, SWEEP_BEAM, BLACK_WHIP,
+                    QUINCY_ASCENSION, QUINCY_RISE -> true;
             default -> false;
         }).toList();
         if (!flows.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.FLOW, (pose, out) -> {
@@ -26,12 +26,26 @@ final class SpellDepth {
                 Vec3 end = surface.effect().end().subtract(camera);
                 switch (surface.effect().effect()) {
                     case BLUE_ORB, REVERSAL_WAVE -> gravityGem(pose, out, surface, start, end);
-                    case CERO, CERO_DOBLE, GRAN_CERO, VASTO_CERO, KI_BEAM, SWEEP_BEAM, BLACK_WHIP ->
+                    case CERO, CERO_DOBLE, GRAN_CERO, KI_BEAM, SWEEP_BEAM, BLACK_WHIP ->
                             beam(pose, out, surface, start, end);
                     default -> aura(pose, out, surface, start);
                 }
             }
         });
+
+        var rebirths = effects.stream().filter(surface -> VastoAwakeningVisual.supports(surface.effect().effect())).toList();
+        if (!rebirths.isEmpty()) {
+            SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, out) -> {
+                for (var surface : rebirths) VastoAwakeningVisual.draw(pose, out, camera, surface, false);
+            });
+            SpellGeometry.submit(collector, stack, PortalMaterials.FLOW, (pose, out) -> {
+                for (var surface : rebirths) VastoAwakeningVisual.draw(pose, out, camera, surface, true);
+            });
+            if (dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                SpellGeometry.submitEmission(collector, stack, PortalMaterials.vastoFlowEmission(), (pose, out) -> {
+                    for (var surface : rebirths) VastoAwakeningVisual.draw(pose, out, camera, surface, true);
+                });
+        }
 
         var swirls = effects.stream().filter(surface -> surface.effect().effect() == MagicNetwork.Effect.PHASE_SWIRL).toList();
         if (!swirls.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.RIFT, (pose, out) -> {
@@ -100,12 +114,11 @@ final class SpellDepth {
         if(AnimeArtVisuals.adaptiveBeam(effect.effect())&&support<=.002f)return;
         boolean whip = effect.effect() == MagicNetwork.Effect.BLACK_WHIP;
         boolean gran = effect.effect() == MagicNetwork.Effect.GRAN_CERO;
-        boolean vasto = effect.effect() == MagicNetwork.Effect.VASTO_CERO;
         boolean ki = effect.effect() == MagicNetwork.Effect.KI_BEAM || effect.effect() == MagicNetwork.Effect.SWEEP_BEAM;
         boolean dual = effect.effect() == MagicNetwork.Effect.CERO_DOBLE;
         boolean sustained = dual && effect.scale() != 0;
         double reach = AnimeArtVisuals.adaptiveBeam(effect.effect()) ?
-                AnimeArtVisuals.beamReach(effect.effect(),effect.scale(),age) : whip || sustained ? 1 : vasto ? .18 + age * .29 : .27 + age * .56;
+                AnimeArtVisuals.beamReach(effect.effect(),effect.scale(),age) : whip || sustained ? 1 : .27 + age * .56;
         reach = Math.clamp(reach, 0, 1);
         Vec3 tip = start.lerp(end, reach);
         if (whip) {
@@ -114,7 +127,7 @@ final class SpellDepth {
         }
 
         double width = gran ? net.minecraft.util.Mth.lerp(reach, .35, Math.max(.35, effect.scale()))
-                : (vasto ? Math.max(.35, effect.scale()) : ki ? (effect.scale() > 0 ? effect.scale() : 1.12)
+                : (ki ? (effect.scale() > 0 ? effect.scale() : 1.12)
                 : .58 * Math.max(1, Math.abs(effect.scale()))) * Math.sqrt(fade);
         DoubleUnaryOperator shape = t -> gran ? SpellVisuals.granRadius(width, t)
                 : width * ((ki ? .42 : .31) + (ki ? .58 : .69) * Math.min(1, t * 4)) * roundedTip(t);
@@ -122,7 +135,6 @@ final class SpellDepth {
             case GRAN_CERO -> 0x97e8ff;
             case KI_BEAM, SWEEP_BEAM -> 0x417dff;
             case CERO_DOBLE -> effect.scale() < 0 ? 0xf02146 : 0xff8c27;
-            case VASTO_CERO -> 0xe51742;
             default -> 0xff2746;
         };
         int plasma = gran ? 0xc2f0ff : ki ? 0x71baff : dual && effect.scale() >= 0 ? 0xffb34d : 0xff4359;
@@ -206,10 +218,6 @@ final class SpellDepth {
                         time * .19f, 0);
                 return;
             }
-            case REBIRTH_RITUAL, REBIRTH_RISE -> {
-                rebirthSpiral(pose, out, feet, size, time, opacity, effect.effect() == MagicNetwork.Effect.REBIRTH_RITUAL);
-                return;
-            }
             default -> { return; }
         }
         if (effect.effect() != MagicNetwork.Effect.FINAL_EXPLOSION_CHARGE) {
@@ -227,37 +235,6 @@ final class SpellDepth {
                 auraVertex(pose, out, feet, width, height, time, b, u, tint);
             }
         }
-    }
-
-    private static void rebirthSpiral(PoseStack.Pose pose, VertexConsumer out, Vec3 feet, double size, float time,
-                                       float fade, boolean ritual) {
-        float intensity = ritual ? Math.min(1, .35f + time / 36) : fade;
-        int strands = ritual ? 6 : 4;
-        int segments = ritual ? 32 : 24;
-        for (int ribbon = 0; ribbon < strands; ribbon++) {
-            for (int i = 0; i < segments; i++) {
-                double a = i / (double) segments, b = (i + 1d) / segments;
-                Vec3 first = SpellVisuals.rebirthRibbon(feet, size, time, ritual, ribbon, a);
-                Vec3 next = SpellVisuals.rebirthRibbon(feet, size, time, ritual, ribbon, b);
-                for (int band = 0; band < 3; band++) {
-                    double low = -1 + band * (2.0 / 3), high = -1 + (band + 1) * (2.0 / 3);
-                    int tint = color(band == 1 ? 0xcf2954 : 0x420d27, intensity * (band == 1 ? .91f : .82f));
-                    rebirthVertex(pose, out, first, feet, size, a, low, time, tint);
-                    rebirthVertex(pose, out, first, feet, size, a, high, time, tint);
-                    rebirthVertex(pose, out, next, feet, size, b, high, time, tint);
-                    rebirthVertex(pose, out, next, feet, size, b, low, time, tint);
-                }
-            }
-        }
-    }
-
-    private static void rebirthVertex(PoseStack.Pose pose, VertexConsumer out, Vec3 point, Vec3 feet,
-                                      double size, double t, double strip, float time, int tint) {
-        double width = size * .19 * Math.sin(t * Math.PI);
-        Vec3 radial = point.subtract(feet).multiply(1, 0, 1).normalize();
-        Vec3 cross = radial.scale(.48).add(0, .88, 0);
-        vertex(pose, out, point.add(cross.scale(width * strip)), (float) (.5 + .5 * strip),
-                (float) (t * 3 - time * .14), tint);
     }
 
     private static void auraVertex(PoseStack.Pose pose, VertexConsumer out, Vec3 feet, double width, double height,

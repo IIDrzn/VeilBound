@@ -215,13 +215,18 @@ public final class HollowRebirth {
         Vec3 headUp = look.cross(up.cross(look)).normalize();
         Vec3 start = eye.add(headUp.scale(.25)).add(look.scale(1.83));
         if (left > 0) {
-            if (!ChargeAnchor.hold(player, Spell.CERO)) { form.ceroRelease = 0; return; }
-            if (left % 3 == 0) {
-                double size = .14 + (CERO_WINDUP - left) * .011;
-                MagicNetwork.effect(player, MagicNetwork.Effect.CERO_CHARGE, start, start.add(size, 0, 0), 3);
+            if (!ChargeAnchor.hold(player, Spell.CERO)) {
+                form.ceroRelease = 0;
+                clearCeroVisual(player, start, look);
+                return;
+            }
+            if (left % 2 == 0) {
+                float charge = Math.max(.02f, 1 - left / (float) CERO_WINDUP);
+                MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO_CHARGE, start, start.add(look), charge);
             }
             return;
         }
+        clearCeroVisual(player, start, look);
         form.ceroRelease = 0;
         form.ceroReady = form.level.getGameTime() + CERO_RECOVERY;
         Vec3 desired=start.add(look.scale(54));
@@ -232,6 +237,10 @@ public final class HollowRebirth {
             MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, start, end, 3.8f);
             form.level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.65f, .66f);
         });
+    }
+
+    private static void clearCeroVisual(ServerPlayer player, Vec3 at, Vec3 look) {
+        MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO_CHARGE, at, at.add(look), 0);
     }
 
     private static void hitLine(ServerPlayer player, Vec3 start, Vec3 end, double width, float damage, float pvp,
@@ -272,6 +281,7 @@ public final class HollowRebirth {
     static void end(ServerPlayer player) {
         Form form = FORMS.remove(player);
         if (form == null) return;
+        if (form.ceroRelease != 0) clearCeroVisual(player, player.getEyePosition(), player.getLookAngle());
         MagicCasting.clearSonidoReserve(player);
         if(!form.rehearsal)MagicCasting.formEnded(player,Spell.HOLLOW_REBIRTH);
         for (Boost boost : BOOSTS) {
