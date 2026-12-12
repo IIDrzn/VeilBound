@@ -132,7 +132,9 @@ public final class VeilFxRenderer {
     public static void submitAttachment(PoseStack stack,SubmitNodeCollector collector,ModelPart part,
                                         int ownerId,Attachment attachment){
         var game=Minecraft.getInstance();
-        if(!VeilFxClient.previewEnabled()||game.level==null||game.player==null||game.player.getId()!=ownerId)return;
+        if(!VeilFxClient.previewEnabled()||game.level==null||game.player==null)return;
+        var owner=game.level.getEntity(ownerId);
+        if(owner==null||!owner.isAlive()||owner.isInvisible())return;
         float partial=game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         int count=0;
         stack.pushPose();
@@ -144,7 +146,7 @@ public final class VeilFxRenderer {
                 stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d,(cube.minZ+cube.maxZ)/32d);
             }
             for(var frame:VeilFxClient.snapshot(game.level.getGameTime(),partial)){
-                if(!game.player.getUUID().equals(frame.start().owner()))continue;
+                if(!owner.getUUID().equals(frame.start().owner()))continue;
                 var evaluated=VeilFxEvaluator.evaluate(frame.graph(),frame.ageTicks());
                 for(var p:VeilFxTransforms.place(evaluated,a->a==attachment?Pose.at(V.ZERO):null)){
                     var e=p.evaluated();var n=e.node();
