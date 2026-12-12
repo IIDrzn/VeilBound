@@ -69,3 +69,6 @@ Orbital globes now use a separate native shader pipeline and the exact tangent-r
 
 ## Planet surface skies
 Five planet-specific native skybox registrations and dimension attributes: Pyron amber volcanic haze, Cryonis blue glacial atmosphere, Verdantis green temperate horizon, Mechanos muted industrial haze and Aetherion lavender sacred sky/ribbons. Stable Sun angular scale and azimuth derived from each fixed orbital body; stylized fixed local elevation rather than a new orbital rotation simulation. Existing Namek, Hueco Mundo and Space sky registrations remain intact. This changes only appearance, not precipitation or supernatural weather rules. Runtime verification pending.
+
+## Isolated orbital HDR bloom
+Separate RGBA16_FLOAT sky emission and quarter/eighth-resolution blur targets; selective Sun and luminous planet radiance with nearer disks masking farther sources. Composite before terrain, independent of ability bloom. Disable via -Dveilfx.orbitalBloom=false. GPU failures fall back to normal sky. Both prior orbital and planet-surface shader commits passed CI. Runtime HDR acceptance pending.

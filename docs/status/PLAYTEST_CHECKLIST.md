@@ -586,3 +586,5 @@ Evidence: 20261212-0749-42.9961207.mp4 (20.77 s, sampled front, profile, rear, a
 - SPACE-26: Inspect the GLSL material shader in a real client with shader compile logging, near/far planet approaches, day/night sides, animation and parallax while moving; confirm all seven worlds and the Sun render with no seams or missing shader pipeline. Check ordinary dimension skies remain unchanged. HDR bloom not yet covered.
 
 - SPACE-27: Visit each planet and inspect its custom surface sky, fog blending, sun disk and existing precipitation; confirm Namek and Hueco Mundo are unchanged and ascent returns to the shared orbit. No new weather events should trigger.
+
+- SPACE-28: Verify orbital HDR bloom, foreground occlusion, resize/reload, disabled fallback, no leakage to other dimensions or ability bloom and frame pacing.

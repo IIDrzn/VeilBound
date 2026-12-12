@@ -34,6 +34,13 @@ public final class PlanetSky implements CustomSkyboxRenderer {
             .withVertexShader(MaxMod.id("core/orbital_material")).withFragmentShader(MaxMod.id("core/orbital_material"))
             .withVertexBinding(0,DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withCull(false).withDepthStencilState(Optional.empty()).build();
+    private static final RenderPipeline ORBITAL_EMISSION=RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(MaxMod.id("pipeline/orbital_emission"))
+            .withVertexShader(MaxMod.id("core/orbital_material")).withFragmentShader(MaxMod.id("core/orbital_material"))
+            .withShaderDefine("ORBITAL_EMISSION")
+            .withVertexBinding(0,DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new com.mojang.blaze3d.pipeline.ColorTargetState(Optional.empty(),com.mojang.blaze3d.GpuFormat.RGBA16_FLOAT,com.mojang.blaze3d.pipeline.ColorTargetState.WRITE_ALL))
+            .withCull(false).withDepthStencilState(Optional.empty()).build();
     private static Vec3 orbitalCamera;
     static void captureCamera(Vec3 camera){orbitalCamera=camera;}
     private final boolean namek;
@@ -53,7 +60,7 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     }
 
     @SubscribeEvent
-    public static void pipeline(RegisterRenderPipelinesEvent event) { event.registerPipeline(PIPELINE); event.registerPipeline(ORBITAL_MATERIAL); }
+    public static void pipeline(RegisterRenderPipelinesEvent event) { event.registerPipeline(PIPELINE); event.registerPipeline(ORBITAL_MATERIAL); if(OrbitalBloom.enabled())event.registerPipeline(ORBITAL_EMISSION); }
 
     @Override
     public boolean renderSky(LevelRenderState level, SkyRenderState sky, Matrix4fc modelView, Runnable setupFog) {
@@ -65,6 +72,9 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     }
 
     private static void drawSky(RenderPipeline pipeline,com.mojang.blaze3d.vertex.VertexFormat format,Matrix4fc modelView,java.util.function.Consumer<BufferBuilder> build){
+        drawSky(pipeline,format,modelView,Minecraft.getInstance().gameRenderer.mainRenderTarget(),build);
+    }
+    private static void drawSky(RenderPipeline pipeline,com.mojang.blaze3d.vertex.VertexFormat format,Matrix4fc modelView,com.mojang.blaze3d.pipeline.RenderTarget target,java.util.function.Consumer<BufferBuilder> build){
         try(var storage=new ByteBufferBuilder(65536)){
             var mesh=new BufferBuilder(storage,PrimitiveTopology.QUADS,format);
             build.accept(mesh);
@@ -73,7 +83,6 @@ public final class PlanetSky implements CustomSkyboxRenderer {
                 int count=data.drawState().indexCount();
                 var indices=RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
                 var index=indices.getBuffer(count);
-                var target=Minecraft.getInstance().gameRenderer.mainRenderTarget();
                 var transforms=RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(modelView));
                 try(var pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(()->"MaxMod celestial sky",
                         target.getColorTextureView(),Optional.empty(),target.getDepthTextureView(),OptionalDouble.empty())){
@@ -212,6 +221,13 @@ public final class PlanetSky implements CustomSkyboxRenderer {
             if(body.star())drawSky(PIPELINE,DefaultVertexFormat.POSITION_COLOR,modelView,mesh->corona(mesh,new Matrix4f(),rel.normalize(),distance,r,clock));
             drawSky(ORBITAL_MATERIAL,DefaultVertexFormat.ENTITY,modelView,mesh->orbitalGlobe(mesh,camera,body));
         }
+        OrbitalBloom.render(target->{
+            for(var body:bodies){
+                double d=body.center().subtract(camera).length();
+                if(d<=body.radius()+1||d>160000)continue;
+                drawSky(ORBITAL_EMISSION,DefaultVertexFormat.ENTITY,modelView,target,mesh->orbitalGlobe(mesh,camera,body));
+            }
+        });
     }
 
     private record SurfaceVertex(Vec3 ray,Vec3 normal){}

@@ -29,7 +29,11 @@ void main(){
         float cell=fbm((n+travel)*46.0+vec3(phase*.17,0,0));
         float filament=pow(max(0.0,sin(strata*24.0+deep*6.0+phase*.42)),12.0);
         base=mix(rgb(189,49,7),rgb(255,244,188),smoothstep(.20,.75,cell+.13*filament));
+#ifdef ORBITAL_EMISSION
+        fragColor=vec4(base*(1.25+2.15*facing)*(.7+.3*filament),1.0);
+#else
         fragColor=vec4(base*(.60+.40*facing),1.0);
+#endif
         return;
     }
     if(materialId==1){
@@ -67,5 +71,9 @@ void main(){
     float light=.075+.925*pow(day,.75);
     float horizon=pow(1.0-facing,5.0)*(.04+.24*day);
     // Emissive color survives the dark side. This LDR sky pass is not HDR bloom.
+#ifdef ORBITAL_EMISSION
+    fragColor=vec4(emission*1.65,1.0);
+#else
     fragColor=vec4(clamp(mix(base*light+emission,rim,horizon),0.0,1.0),1.0);
+#endif
 }
