@@ -855,6 +855,7 @@
   "key.maxmod.dodge": "Dodge",
   "key.maxmod.block": "Block",
   "key.maxmod.debug_free_camera": "Debug Free Camera",
+  "key.maxmod.veilfx_studio": "Open VeilFX Studio",
   "item.maxmod.substitution_spell": "Substitution",
   "item.maxmod.wind_step_spell": "Wind Step",
   "item.maxmod.lightning_flicker_spell": "Lightning Flicker",
