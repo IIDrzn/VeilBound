@@ -45,7 +45,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private int assetPage;
     private List<String> assetNames=List.of(),filteredAssets=List.of();
     private final List<Button> assetRows=new ArrayList<>();
-    private boolean loop=true,automaticCapture,closeArmed,widePreview;
+    private boolean loop=true,automaticCapture,closeArmed,widePreview,linkedOnly=true,timelineDrag;
     private boolean trackDrag,orbitDrag,panDrag,particleMode,numericTransform,dragReference,hierarchyMode;
     private enum Tool { PICK, MOVE, ROTATE, SCALE }
     private Tool viewportTool=Tool.PICK;
@@ -75,7 +75,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private int selected,offset,left,right,rx,mid,mw;
     private float age;
     private boolean playing,original;
-    private String status="Add a template, select its layer, then edit properties.";
+    private String status="Select an original layer or add a template; Save All applies edits.";
     private VeilFxPoseClip.Joint joint=VeilFxPoseClip.Joint.RIGHT_ARM;
     private VeilFxGraphEdits.Channel channel=VeilFxGraphEdits.Channel.OPACITY;
     private double keyValue=1;
@@ -117,15 +117,15 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         closeArmed=false;status=ok?"All open drafts saved atomically":VeilFxWorkspaceStore.failureReason();rebuildWidgets();
     }
     private void switchPhase(Phase target){
-        if(target==phase){browser=Browser.LAYERS;rebuildWidgets();return;}
+        if(target==phase){browser=Browser.LAYERS;revealSelectedLayer();rebuildWidgets();return;}
         finishGesture();endSlider();cancelCapture();navigation.put(phase,new Navigation(node().id(),tab,browser,age,offset,trackOffset,joint,channel));phase=target;var d=documents.computeIfAbsent(target,t->new VeilFxEditHistory<>(new Document(load(t),VeilFxMoveProfiles.saved(t)))).current();
         project=d.project();legacy=d.style();selected=Math.max(0,project.graph().nodes().size()-1);offset=0;trackOffset=0;particleMode=false;age=target==Phase.FIST_DELAYED||target==Phase.FIST_CRIMSON?3:0;playing=false;original=false;closeArmed=false;nativePage=1;
         if(tab!=Tab.PLAYER)tab=target==Phase.FIST_DELAYED||target==Phase.FIST_CRIMSON?Tab.NATIVE:Tab.SHAPE;
-        browser=Browser.PHASES;
+        browser=Browser.LAYERS;
         var nav=navigation.get(target);if(nav!=null){for(int i=0;i<project.graph().nodes().size();i++)if(project.graph().nodes().get(i).id().equals(nav.layer())){selected=i;break;}tab=nav.tab();browser=nav.browser()==Browser.ASSETS?Browser.LAYERS:nav.browser();age=Math.clamp(nav.age(),0,target.duration-.01f);offset=nav.offset();trackOffset=nav.trackOffset();joint=nav.joint();channel=nav.channel();}
-        keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());status="Editing "+target.label;drawSample();rebuildWidgets();
+        revealSelectedLayer();refreshKeyValue();status="Editing "+target.label;drawSample();rebuildWidgets();
     }
-    private void setTab(Tab t){finishGesture();endSlider();cancelCapture();tab=t;if(t==Tab.PLAYER||t==Tab.LAYER)browser=Browser.LAYERS;rebuildWidgets();}
+    private void setTab(Tab t){finishGesture();endSlider();cancelCapture();tab=t;if(t==Tab.PLAYER||t==Tab.LAYER)browser=Browser.LAYERS;refreshKeyValue();rebuildWidgets();}
     private void autoReference(){if(tab==Tab.PLAYER&&hasNativeMotion(phase)&&!captureAttempted.contains(phase)&&VeilFxPlayerAnimation.nativeAt(phase,age)!=null){captureAttempted.add(phase);startCapture(true);automaticCapture=true;}}
     private VeilFxPoseClip reference(){return nativeReferences.getOrDefault(phase,VeilFxPoseClip.EMPTY);}
     @Override public void removed(){clear();VeilFxStudioCamera.end();super.removed();}
@@ -155,10 +155,13 @@ public final class VeilFxPhaseStudioScreen extends Screen {
                 frames,fps,n.maxParticles(),s,a,emitter,window,n.nativeLook(),n.enabled(),n.spatialCurves());
     }
     private void modify(java.util.function.UnaryOperator<Node> action){try{var next=action.apply(node());if(!supportsAttachment(phase,next))throw new IllegalArgumentException("Unsupported joint orientation");edit(next);}catch(IllegalArgumentException ex){status=ex.getMessage();}}
-    private void choose(int i){selected=i;trackOffset=Math.clamp(selected-2,0,Math.max(0,project.graph().nodes().size()-6));particleMode=false;keyValue=VeilFxGraphEdits.curve(node(),channel).sample(node().window().local(age/phase.duration));rebuildWidgets();}
-    private void addLayer(Template t){try{browser=Browser.LAYERS;tab=Tab.SHAPE;changed(add(project,t));selected=project.graph().nodes().size()-1;offset=Math.max(0,selected-2);rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
-    private void deleteLayer(){try{if(node().id().equals("root")){status="Root is the coordinate anchor";return;}changed(withGraph(project,VeilFxGraphEdits.removeNode(project.graph(),selected)));selected=Math.min(selected,project.graph().nodes().size()-1);rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
-    private void duplicateLayer(){try{if(node().renderer().nativeImpact()&&project.graph().nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=VeilFxNativeImpactLayers.MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");changed(withGraph(project,VeilFxGraphEdits.duplicate(project.graph(),selected)));selected=project.graph().nodes().size()-1;offset=Math.max(0,selected-2);rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private int layerRows(){return Math.max(1,Math.min(6,(height-217)/18));}
+    private void revealSelectedLayer(){int count=layerRows();if(selected<offset)offset=selected;else if(selected>=offset+count)offset=selected-count+1;}
+    private void refreshKeyValue(){keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());}
+    private void choose(int i){selected=i;trackOffset=Math.clamp(selected-2,0,Math.max(0,project.graph().nodes().size()-6));particleMode=false;revealSelectedLayer();refreshKeyValue();rebuildWidgets();}
+    private void addLayer(Template t){try{browser=Browser.LAYERS;tab=Tab.SHAPE;changed(add(project,t));selected=project.graph().nodes().size()-1;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void deleteLayer(){try{if(node().id().equals("root")){status="Root is the coordinate anchor";return;}changed(withGraph(project,VeilFxGraphEdits.removeNode(project.graph(),selected)));selected=Math.min(selected,project.graph().nodes().size()-1);revealSelectedLayer();refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void duplicateLayer(){try{if(node().renderer().nativeImpact()&&project.graph().nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=VeilFxNativeImpactLayers.MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");changed(withGraph(project,VeilFxGraphEdits.duplicate(project.graph(),selected)));selected=project.graph().nodes().size()-1;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     @Override protected void init(){
         timeline=null;poseSliders.clear();
         if(width<380||height<265){btn("Reduce GUI scale or enlarge window",8,8,width-16,20,this::onClose);return;}
@@ -186,12 +189,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             btn("Delete frame keys",10,233,left-8,17,this::deletePoseKeys);
         }else{
         btn(project.originalVisible()?"Original: visible":"Original: hidden",10,48,left-8,18,()->{changed(new Project(project.graph(),project.animation(),!project.originalVisible()));rebuildWidgets();});
-        int count=Math.max(1,Math.min(6,(height-217)/18));
+        int count=layerRows();
         offset=Math.clamp(offset,0,Math.max(0,project.graph().nodes().size()-count));
         for(int i=0;i<count;i++){
             int index=offset+i;if(index>=project.graph().nodes().size())break;
             Node n=project.graph().nodes().get(index);
-            btn((index==selected?"● ":"")+(n.enabled()?"":"× ")+"  ".repeat(Math.min(3,VeilFxGraphEdits.depth(project.graph(),n)))+font.plainSubstrByWidth(n.id(),left-24),10,85+i*18,left-8,17,()->{if(tab==Tab.NATIVE)tab=Tab.SHAPE;choose(index);});
+            btn((index==selected?"● ":"")+(n.enabled()?"":"× ")+"  ".repeat(Math.min(3,VeilFxGraphEdits.depth(project.graph(),n)))+(n.id().equals("root")?"Root anchor":n.id().replace('_',' ')),10,85+i*18,left-8,17,()->{if(tab==Tab.NATIVE)tab=Tab.SHAPE;choose(index);});
         }
         int ly=85+count*18;
         btn("↑",10,ly,24,17,()->{offset=Math.max(0,offset-count);rebuildWidgets();});
@@ -227,6 +230,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             saveAll();
         });
         btn("Export move ZIP",rx+4,bottom+20,(right-10)/2,18,()->{
+            finishGesture();endSlider();cancelCapture();
             try{var graphs=new EnumMap<Phase,Project>(Phase.class);var styles=new EnumMap<Phase,VeilFxMoveProfiles.Style>(Phase.class);documents.forEach((k,v)->{graphs.put(k,v.current().project());styles.put(k,v.current().style());});status="Exported "+exportMove(phase,graphs,styles).getFileName();}catch(Exception ex){status="Export: "+ex.getMessage();}
         });
         btn("Restore defaults",rx+6+(right-10)/2,bottom+20,(right-10)/2,18,()->{cancelCapture();changeDocument(empty(phase),VeilFxMoveProfiles.Style.DEFAULT);selected=0;offset=0;rebuildWidgets();});
@@ -246,11 +250,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         }
         drawSample();
     }
-    private void step(int delta){cancelCapture();playing=false;age=Math.clamp(age+delta,0,phase.duration-.01f);drawSample();if(timeline!=null)timeline.sync();}
+    private void step(int delta){cancelCapture();playing=false;age=Math.clamp(age+delta,0,phase.duration-.01f);refreshKeyValue();drawSample();rebuildWidgets();}
     private void moveBrowser(){
         moveRows.clear();field(query,"Search moves",10,48,left-8,80,v->{query=v;movePage=0;refreshMoves();});
-        int count=Math.max(1,(height-161)/18);
-        for(int i=0;i<count;i++){final int row=i;moveRows.add(addRenderableWidget(Button.builder(Component.empty(),ignored->{int index=movePage*count+row;if(index<moves.size()){var phases=VeilFxMoveProfiles.phases(moves.get(index));if(phases.isEmpty()){status="This move is not connected yet";return;}phasePage=0;switchPhase(phases.getFirst());browser=Browser.PHASES;rebuildWidgets();}}).bounds(10,70+i*18,left-8,17).build()));}
+        btn(linkedOnly?"Linked moves only":"All moves",10,70,left-8,17,()->{linkedOnly=!linkedOnly;movePage=0;rebuildWidgets();});
+        int count=Math.max(1,(height-181)/18);
+        for(int i=0;i<count;i++){final int row=i;moveRows.add(addRenderableWidget(Button.builder(Component.empty(),ignored->{int index=movePage*count+row;if(index<moves.size()){var phases=VeilFxMoveProfiles.phases(moves.get(index));if(phases.isEmpty()){status="This move is not connected yet";return;}phasePage=0;switchPhase(phases.getFirst());browser=Browser.PHASES;rebuildWidgets();}}).bounds(10,90+i*18,left-8,17).build()));}
         btn("Prev",10,height-86,(left-10)/2,17,()->{movePage=Math.max(0,movePage-1);refreshMoves();});
         btn("Next",12+(left-10)/2,height-86,(left-10)/2,17,()->{movePage++;refreshMoves();});
         field(zipName,"Move ZIP in imports",10,height-65,left-8,104,v->zipName=v);
@@ -299,14 +304,14 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private void refreshMoves(){
         String q=query.toLowerCase(Locale.ROOT).strip();
-        moves=java.util.Arrays.stream(Spell.values()).filter(s->(s.nameText().getString()+" "+s.id).toLowerCase(Locale.ROOT).contains(q)).sorted(Comparator.<Spell,Boolean>comparing(s->VeilFxMoveProfiles.phases(s).isEmpty()).thenComparing(s->s.nameText().getString(),String.CASE_INSENSITIVE_ORDER)).toList();
+        moves=java.util.Arrays.stream(Spell.values()).filter(s->!linkedOnly||!VeilFxMoveProfiles.phases(s).isEmpty()).filter(s->(s.nameText().getString()+" "+s.id).toLowerCase(Locale.ROOT).contains(q)).sorted(Comparator.<Spell,Boolean>comparing(s->VeilFxMoveProfiles.phases(s).isEmpty()).thenComparing(s->s.nameText().getString(),String.CASE_INSENSITIVE_ORDER)).toList();
         int count=moveRows.size();if(count==0)return;movePage=Math.clamp(movePage,0,Math.max(0,(moves.size()-1)/count));
         for(int i=0;i<count;i++){int at=movePage*count+i;Button row=moveRows.get(i);row.visible=at<moves.size();if(row.visible){Spell s=moves.get(at);boolean supported=!VeilFxMoveProfiles.phases(s).isEmpty();row.setMessage(Component.literal(font.plainSubstrByWidth((s==phase.spell?"● ":"")+s.nameText().getString()+(supported?"":" [not linked]"),left-14)));row.setTooltip(Tooltip.create(Component.literal(s.nameText().getString()+(supported?"":" — not connected"))));}}
     }
     private void phaseBrowser(){
         var phases=VeilFxMoveProfiles.phases(phase.spell);
         int count=Math.max(1,(height-99)/22);phasePage=Math.clamp(phasePage,0,Math.max(0,(phases.size()-1)/count));
-        for(int i=0;i<count&&phasePage*count+i<phases.size();i++){Phase item=phases.get(phasePage*count+i);var h=documents.get(item);String title=(item==phase?"● ":"")+item.label+(h!=null&&dirty(item,h.current())?" *":"");btn(font.plainSubstrByWidth(title,left-14),10,48+i*22,left-8,20,()->switchPhase(item));}
+        for(int i=0;i<count&&phasePage*count+i<phases.size();i++){Phase item=phases.get(phasePage*count+i);var h=documents.get(item);String title=(item==phase?"● ":"")+item.label+(h!=null&&dirty(item,h.current())?" *":"");btn(title,10,48+i*22,left-8,20,()->switchPhase(item));}
         btn("Prev",10,height-24,(left-10)/2,17,()->{phasePage=Math.max(0,phasePage-1);rebuildWidgets();});
         btn("Next",12+(left-10)/2,height-24,(left-10)/2,17,()->{phasePage++;rebuildWidgets();});
     }
@@ -330,7 +335,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         else{btn("+ Core flash",rx+4,y,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_CORE));btn("+ Energy streaks",rx+4,y+19,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_STREAKS));btn("+ Broken ring",rx+4,y+38,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_RING));btn("+ Shockwave",rx+4,y+57,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_SHOCKWAVE));}
     }
     private void addNative(Renderer type){addNative(type,Attachment.WORLD);}
-    private void addNative(Renderer type,Attachment attachment){try{var graph=VeilFxNativeImpactLayers.add(project.graph(),type,attachment);var style=legacy;if(type==Renderer.NATIVE_IMPACT_SHOCKWAVE&&style.impact().shockwave()==0){var nodes=new ArrayList<>(graph.nodes());var last=nodes.getLast();nodes.set(nodes.size()-1,last.withNativeLook(last.nativeLook().with(1,1)));graph=new VeilFxGraph(graph.id(),graph.schemaVersion(),graph.durationTicks(),graph.looping(),nodes);}changeDocument(withGraph(project,graph),style);selected=graph.nodes().size()-1;offset=Math.max(0,selected-2);tab=Tab.SHAPE;browser=Browser.LAYERS;rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void addNative(Renderer type,Attachment attachment){try{var graph=VeilFxNativeImpactLayers.add(project.graph(),type,attachment);var style=legacy;if(type==Renderer.NATIVE_IMPACT_SHOCKWAVE&&style.impact().shockwave()==0){var nodes=new ArrayList<>(graph.nodes());var last=nodes.getLast();nodes.set(nodes.size()-1,last.withNativeLook(last.nativeLook().with(1,1)));graph=new VeilFxGraph(graph.id(),graph.schemaVersion(),graph.durationTicks(),graph.looping(),nodes);}changeDocument(withGraph(project,graph),style);selected=graph.nodes().size()-1;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();tab=Tab.SHAPE;browser=Browser.LAYERS;rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void nativeSlider(String name,int y,double min,double max,double value,int channel){slider(name,y,min,max,value,v->style(legacy.withImpact(legacy.impact().channel(channel,v))));}
     private void layerControls(int y){
         if(node().id().equals("root"))return;
@@ -460,7 +465,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         });
         slider("Frames / tick",y+84,0,2,n.framesPerTick(),v->modify(old->copy(old,old.material(),old.asset(),old.spatial(),old.orientation(),old.width(),old.height(),old.depth(),old.opacity(),old.frameCount(),v,old.emitter(),old.window())));
     }
-    private double keyTime(){return Math.rint(node().window().local(age/phase.duration)*1000)/1000;}
+    private double phaseTime(){return age>=phase.duration-.011f?1:Math.clamp(age/phase.duration,0,1);}
+    private double keyTime(){return rounded(node().window().local(phaseTime()));}
     private void keys(int y){
         int half=(right-10)/2;
         btn("Channel: "+channel.name(),rx+4,y,right-8,17,()->{var values=VeilFxGraphEdits.Channel.values();channel=values[(channel.ordinal()+1)%values.length];keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());rebuildWidgets();});
@@ -479,7 +485,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(!full){setGraphKey(keyClipboard.value());return;}
         try{changed(withGraph(project,VeilFxGraphEdits.pasteCurve(project.graph(),selected,channel,keyClipboard.curve())));keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}
     }
-    private double poseTime(){return age>=phase.duration-.011?1:Math.rint(Math.clamp(age/phase.duration,0,1)*1000)/1000;}
+    private double poseTime(){return rounded(phaseTime());}
     private void player(int y){
         var axes=VeilFxPoseClip.Axis.values();
         boolean translations=translationMode;
@@ -595,8 +601,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         changed(new Project(project.graph(),clip,project.originalVisible()));rebuildWidgets();
     }
     private final class Timeline extends AbstractSliderButton{
-        Timeline(int x,int y,int w){super(x,y,w,18,Component.literal("Tick "+String.format(Locale.ROOT,"%.1f",age)),age/phase.duration);}
-        void sync(){value=age/phase.duration;updateMessage();syncPose();}
+        Timeline(int x,int y,int w){super(x,y,w,18,Component.literal("Tick "+String.format(Locale.ROOT,"%.1f",age)),phaseTime());}
+        void sync(){value=phaseTime();updateMessage();syncPose();}
         @Override protected void updateMessage(){setMessage(Component.literal(String.format(Locale.ROOT,"%.1f / %d ticks",value*phase.duration,phase.duration)));}
         @Override protected void applyValue(){cancelCapture();playing=false;age=(float)Math.min(phase.duration-.01,value*phase.duration);syncPose();drawSample();}
     }
@@ -763,12 +769,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private double rounded(double time){return Math.rint(Math.clamp(time,0,1)*1000)/1000;}
     private void seekTime(double t){playing=false;age=(float)Math.min(phase.duration-.01,t*phase.duration);drawSample();if(timeline!=null)timeline.sync();}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick){
-        endSlider();pointerDown=e.button()==0;
+        endSlider();pointerDown=e.button()==0;timelineDrag=false;
         if(curveOpen()&&curveContains(e.x(),e.y()))return clickCurve(e,doubleClick);
         if(!curveOpen()&&!widePreview&&mw>=68&&e.button()==0&&e.x()>=mid&&e.x()<=mid+mw&&e.y()>=trackTop()&&e.y()<trackTop()+60){
             cancelCapture();int row=(int)(e.y()-trackTop())/10;dragFrom=Double.NaN;dragReference=false;dragStartX=e.x();double time=trackTime(e.x());
-            if(tab==Tab.PLAYER){joint=VeilFxPoseClip.Joint.values()[row];if(e.x()>=trackX()){dragFrom=nearestPoseKey(time);if(Double.isNaN(dragFrom)){dragFrom=nearestReferenceKey(time);dragReference=!Double.isNaN(dragFrom);}}}
-            else{int index=trackOffset+row;if(index>=project.graph().nodes().size())return true;selected=index;if(tab!=Tab.KEYS)tab=Tab.KEYS;if(e.x()>=trackX())dragFrom=nearestGraphKey(time);}
+            if(tab==Tab.PLAYER){if(row>=VeilFxPoseClip.Joint.values().length)return true;joint=VeilFxPoseClip.Joint.values()[row];if(e.x()>=trackX()){dragFrom=nearestPoseKey(time);if(Double.isNaN(dragFrom)){dragFrom=nearestReferenceKey(time);dragReference=!Double.isNaN(dragFrom);}}}
+            else{int index=trackOffset+row;if(index>=project.graph().nodes().size())return true;selected=index;browser=Browser.LAYERS;revealSelectedLayer();if(tab!=Tab.KEYS)tab=Tab.KEYS;if(e.x()>=trackX())dragFrom=nearestGraphKey(time);}
             trackDrag=true;dragTo=time;seekTime(Double.isNaN(dragFrom)?time:tab==Tab.PLAYER?dragFrom:node().window().start()+(node().window().end()-node().window().start())*dragFrom);return true;
         }
         if(!curveOpen()&&mw>=68&&e.x()>=mid&&e.x()<mid+mw&&e.y()>=87&&e.y()<trackTop()-4){
@@ -776,11 +782,25 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             if(e.button()==1){orbitDrag=true;return true;}
             if(e.button()==2){panDrag=true;return true;}
         }
+        timelineDrag=e.button()==0&&timeline!=null&&e.x()>=mid&&e.x()<mid+mw&&e.y()>=height-26&&e.y()<height-8;
         return super.mouseClicked(e,doubleClick);
     }
     private double nearestPoseKey(double time){return project.animation().keys().stream().filter(k->k.joint()==joint&&Math.abs(k.time()-time)*trackWidth()<=4).min(Comparator.comparingDouble(k->Math.abs(k.time()-time))).map(VeilFxPoseClip.Key::time).orElse(Double.NaN);}
     private double nearestReferenceKey(double time){return reference().keys().stream().filter(k->k.joint()==joint&&Math.abs(k.time()-time)*trackWidth()<=4).min(Comparator.comparingDouble(k->Math.abs(k.time()-time))).map(VeilFxPoseClip.Key::time).orElse(Double.NaN);}
-    private double nearestGraphKey(double time){var n=node();if(!VeilFxGraphEdits.explicit(n,channel))return Double.NaN;return VeilFxGraphEdits.curve(n,channel).keys().stream().filter(k->Math.abs(n.window().start()+(n.window().end()-n.window().start())*k.time()-time)*trackWidth()<=4).min(Comparator.comparingDouble(k->Math.abs(n.window().start()+(n.window().end()-n.window().start())*k.time()-time))).map(Key::time).orElse(Double.NaN);}
+    private double nearestGraphKey(double time){
+        var n=node();double best=Double.NaN,distance=Double.POSITIVE_INFINITY;
+        var selectedChannel=channel;
+        for(var c:VeilFxGraphEdits.Channel.values()){
+            if(!VeilFxGraphEdits.explicit(n,c))continue;
+            for(var k:VeilFxGraphEdits.curve(n,c).keys()){
+                double d=Math.abs(n.window().start()+(n.window().end()-n.window().start())*k.time()-time)*trackWidth();
+                if(d<=4&&(d<distance-1e-6||Math.abs(d-distance)<=1e-6&&c==selectedChannel)){
+                    best=k.time();distance=d;channel=c;
+                }
+            }
+        }
+        return best;
+    }
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
         if(curveGesture!=null){dragCurve(e.x(),e.y());return true;}
         if(jointGesture!=null){dragJoint(e.x(),e.y());return true;}
@@ -801,7 +821,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             }}catch(IllegalArgumentException ex){status=ex.getMessage();}
             dragFrom=Double.NaN;keyValue=VeilFxGraphEdits.curve(node(),channel).sample(keyTime());rebuildWidgets();return true;
         }
-        boolean consumed=super.mouseReleased(e);endSlider();return consumed;
+        boolean consumed=super.mouseReleased(e);endSlider();if(timelineDrag){timelineDrag=false;refreshKeyValue();rebuildWidgets();return true;}return consumed;
     }
     private boolean curveOpen(){return curveMode&&tab==Tab.KEYS&&mw>=68;}
     private int curveX(){return mid+24;}private int curveY(){return 104;}
@@ -880,7 +900,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         g.fill(mid,top-2,mid+mw,height-63,0xe0182735);
         if(tab==Tab.PLAYER){for(var j:VeilFxPoseClip.Joint.values()){int yy=top+j.ordinal()*rowH;g.text(font,font.plainSubstrByWidth(j.name().replace('_',' '),label-3),mid+2,yy,j==joint?0xff80d9f8:0xffaac0d3,false);g.fill(trackX,yy+4,trackX+trackW,yy+5,0xff52748a);for(var k:reference().keys())if(k.joint()==j){int x=trackX+(int)Math.round(trackW*k.time());g.fill(x,yy+2,x+1,yy+7,0xff647d91);}for(var k:project.animation().keys())if(k.joint()==j){int x=trackX+(int)Math.round(trackW*k.time());g.fill(x,yy+1,x+2,yy+8,0xff80d9f8);}}}
         else{trackOffset=Math.clamp(trackOffset,0,Math.max(0,project.graph().nodes().size()-6));int rows=Math.min(6,project.graph().nodes().size()-trackOffset);for(int i=0;i<rows;i++){int index=trackOffset+i;var n=project.graph().nodes().get(index);int yy=top+i*rowH;g.text(font,font.plainSubstrByWidth(n.id(),label-3),mid+2,yy,index==selected?0xff80d9f8:0xffaac0d3,false);int from=trackX+(int)Math.round(trackW*n.window().start()),to=trackX+(int)Math.round(trackW*n.window().end());g.fill(from,yy+4,Math.max(from+1,to),yy+5,n.enabled()?0xff52748a:0xff3a444b);for(var c:VeilFxGraphEdits.Channel.values())if(VeilFxGraphEdits.explicit(n,c))for(var k:VeilFxGraphEdits.curve(n,c).keys()){int x=trackX+(int)Math.round(trackW*(n.window().start()+(n.window().end()-n.window().start())*k.time()));g.fill(x,yy+1,x+2,yy+8,c==channel?0xff80d9f8:0xff647d91);}}}
-        int cursor=trackX+(int)Math.round(trackW*age/phase.duration);g.fill(cursor,top,cursor+1,height-64,0xfff5c770);
+        int cursor=trackX+(int)Math.round(trackW*phaseTime());g.fill(cursor,top,cursor+1,height-64,0xfff5c770);
     }
     private static void panel(GuiGraphicsExtractor g,int x,int y,int w,int h){g.fill(x,y,x+w,y+h,0xee101923);g.fill(x,y,x+w,y+1,0xff80d9f8);}
 }
