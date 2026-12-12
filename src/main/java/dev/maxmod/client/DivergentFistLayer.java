@@ -116,9 +116,15 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (level == null) return;
         var model = getParentModel();
         if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled()){
-            var attachment=dev.maxmod.client.veilfx.VeilFxGraph.Attachment.MAIN_HAND;
-            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,
-                    player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.rightArm:model.leftArm,player.id,attachment);
+            boolean right=player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT;
+            var main=right?model.rightArm:model.leftArm;
+            var off=right?model.leftArm:model.rightArm;
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,main,player.id,
+                    dev.maxmod.client.veilfx.VeilFxGraph.Attachment.MAIN_HAND);
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,off,player.id,
+                    dev.maxmod.client.veilfx.VeilFxGraph.Attachment.OFF_HAND);
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,model.head,player.id,
+                    dev.maxmod.client.veilfx.VeilFxGraph.Attachment.HEAD);
         }
         if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity scaled){
             var effect=scaled.getEffect(MaxMod.FLOWING_SCALES_EFFECT);
@@ -230,10 +236,11 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
-        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled()
-                &&right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT))
+        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled())
             dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,arm,id,
-                    dev.maxmod.client.veilfx.VeilFxGraph.Attachment.MAIN_HAND);
+                    right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT)
+                    ?dev.maxmod.client.veilfx.VeilFxGraph.Attachment.MAIN_HAND
+                    :dev.maxmod.client.veilfx.VeilFxGraph.Attachment.OFF_HAND);
         var hardening=game.player.getEffect(MaxMod.HARDENED_BLOOD_EFFECT);
         if(hardening!=null)hardenedBlood(stack,collector,arm,time,Math.max(0,400-hardening.getDuration()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         meleeCharge(stack,collector,arm,id,time,right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT));
