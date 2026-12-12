@@ -36,6 +36,12 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
+            check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==phase,"distinct native pass mapping "+phase);
+            var p=VeilFxPhaseProjects.empty(phase);
+            check(VeilFxNativeImpactLayers.unmodified(p.graph(),phase),"pass defaults "+phase);
+            check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,p)).equals(p),"pass project roundtrip "+phase);
+        }
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.vasto(phase)){
             var project=VeilFxPhaseProjects.empty(phase);var graph=project.graph();
             check(VeilFxNativeImpactLayers.unmodified(graph,phase),"native Vasto defaults "+phase);

@@ -10,14 +10,47 @@ import static dev.maxmod.client.veilfx.VeilFxTransforms.*;
 /** Scoped original geometry replay. Native layers never synthesize a substitute mesh or change spell state. */
 final class VeilFxNativeDraw {
     private VeilFxNativeDraw(){}
+    static boolean pass(MagicNetwork.Visual visual){return VeilFxNativeImpactLayers.passes(VeilFxPhaseProjects.visualPhase(visual));}
+    private static Vec3 forward(Vec3 a,Vec3 b){Vec3 dir=b.subtract(a).normalize();return dir.lengthSqr()<.1?new Vec3(0,0,1):dir;}
+    private static Vec3 side(Vec3 f){Vec3 side=new Vec3(0,1,0).cross(f).normalize();return side.lengthSqr()<.1?new Vec3(1,0,0):side;}
+    static void pass(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 a,Vec3 b,float age,Renderer group,Runnable original){
+        if(!pass(visual)){original.run();return;}
+        Vec3 f=forward(a,b),s=side(f);
+        draw(out,visual,a,s,f.cross(s).normalize(),f,age,new Renderer[]{group},mask->{out.pickPrimitive(group);original.run();});
+    }
+    private record Raw(Node node,Pose pose,Vec3 at,Vec3 side,Vec3 up,Vec3 forward,double x,double y,double z,double alpha,int tint){}
+    private static final ThreadLocal<Raw> RAW=new ThreadLocal<>();
+    static void raw(MagicNetwork.Visual visual,Vec3 a,Vec3 b,float time,Renderer group,Runnable original){
+        var phase=VeilFxPhaseProjects.visualPhase(visual);
+        if(!VeilFxNativeImpactLayers.passes(phase)){original.run();return;}
+        var project=VeilFxPhaseProjects.forVisual(visual);
+        if(project==null||VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){original.run();return;}
+        if(!project.originalVisible())return;
+        double age=project.graph().normalizedAge(time);
+        Vec3 f=forward(a,b),s=side(f),u=f.cross(s).normalize();
+        Pose base=new Pose(new V(a.x,a.y,a.z),new V(s.x,s.y,s.z),new V(u.x,u.y,u.z),new V(f.x,f.y,f.z));
+        for(Node n:project.graph().nodes()){
+            if(n.renderer()!=group||!n.enabled()||!n.window().active(age))continue;
+            double local=n.window().local(age),x=n.width().sample(local),y=n.height().sample(local),z=n.depth().sample(local);
+            double alpha=Math.clamp(n.opacity().sample(local)*n.nativeLook().strength(1),0,1);
+            if(x<=0||y<=0||z<=0||alpha<=0)continue;
+            Raw prior=RAW.get();RAW.set(new Raw(n,base.local(n.spatialAt(local),1,1,1),a,s,u,f,x,y,z,alpha,n.nativeLook().tint(0xffffff)));
+            dev.maxmod.client.veilfx.VeilFxPickCapture.beginGraph(n);
+            try{original.run();}finally{dev.maxmod.client.veilfx.VeilFxPickCapture.endGraph();if(prior==null)RAW.remove();else RAW.set(prior);}
+        }
+    }
+    static Vec3 rawPoint(Vec3 p){Raw r=RAW.get();if(r==null)return p;Vec3 d=p.subtract(r.at);V v=r.pose.point(new V(d.dot(r.side)*r.x,d.dot(r.up)*r.y,d.dot(r.forward)*r.z));return new Vec3(v.x(),v.y(),v.z());}
+    static int rawColor(int color){Raw r=RAW.get();if(r==null)return color;int t=r.tint;return ((int)((color>>>24)*r.alpha)<<24)|(((color>>16&255)*(t>>16&255)/255)<<16)|(((color>>8&255)*(t>>8&255)/255)<<8)|((color&255)*(t&255)/255);}
+    static void rawPick(com.mojang.blaze3d.vertex.PoseStack.Pose pose,Vec3 at,int color){if(RAW.get()!=null)dev.maxmod.client.veilfx.VeilFxPickCapture.vertex(pose,new V(at.x,at.y,at.z),color);}
+
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 at,Vec3 side,Vec3 up,Vec3 forward,float time,Renderer[] groups,IntConsumer original){
         var phase=VeilFxPhaseProjects.visualPhase(visual);var project=VeilFxPhaseProjects.forVisual(visual);
-        if(project==null||!VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){original.accept((1<<groups.length)-1);return;}
+        if(project==null||!(VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase))||VeilFxNativeImpactLayers.unmodified(project.graph(),phase)){original.accept((1<<groups.length)-1);return;}
         if(!project.originalVisible())return;
         double age=project.graph().normalizedAge(time);
         var base=new Pose(new V(at.x,at.y,at.z),new V(side.x,side.y,side.z),new V(up.x,up.y,up.z),new V(forward.x,forward.y,forward.z));
         for(Node n:project.graph().nodes()){
-            if(!n.renderer().nativeVasto()||!n.enabled()||!n.window().active(age))continue;
+            if(!(n.renderer().nativeVasto()||n.renderer().nativePass())||!n.enabled()||!n.window().active(age))continue;
             int mask=0;for(int i=0;i<groups.length;i++)if(groups[i]==n.renderer())mask=1<<i;
             if(mask==0)continue;
             final int selection=mask;

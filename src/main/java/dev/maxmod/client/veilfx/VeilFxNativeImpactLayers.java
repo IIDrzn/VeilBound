@@ -11,8 +11,9 @@ public final class VeilFxNativeImpactLayers {
     public static boolean aura(Phase p){return p==Phase.SSJ||p==Phase.SSJ_CHARGE||p==Phase.LSSJ||p==Phase.INSTINCT||p==Phase.ROSE;}
     public static boolean saiyan(Phase p){return p==Phase.SSJ||p==Phase.SSJ_CHARGE;}
     public static boolean vasto(Phase p){return p==Phase.VASTO_RITUAL||p==Phase.VASTO_RISE||p==Phase.SUDO_CHARGE||p==Phase.SUDO_RISE||p==Phase.VASTO_CHARGE||p==Phase.SUDO_CERO_CHARGE||p==Phase.VASTO_RELEASE||p==Phase.SUDO_CERO_RELEASE||p==Phase.VASTO_PRESSURE;}
-    public static boolean supports(Phase p){return vasto(p)||aura(p)||hand(p)||p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING||p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
-    public static boolean supports(Phase p,Renderer type){return vasto(p)?defaults(p).stream().anyMatch(n->n.renderer()==type):aura(p)?type.nativeAura()&&(!saiyan(p)||type==Renderer.NATIVE_AURA_SILHOUETTE):hand(p)?type.nativeHand():p==Phase.FIST_INITIAL?type==Renderer.NATIVE_INITIAL_STREAKS:p==Phase.FIST_PENDING?type==Renderer.NATIVE_PENDING_STREAKS:supports(p)&&DEFAULTS.stream().anyMatch(n->n.renderer()==type);}
+    public static boolean passes(Phase p){return p==Phase.GRAN_CHARGE||p==Phase.GRAN_RELEASE||p==Phase.SPECIAL_CHARGE||p==Phase.SPECIAL_RELEASE||p==Phase.BALA_FLIGHT||p==Phase.KI_BLAST_FLIGHT;}
+    public static boolean supports(Phase p){return passes(p)||vasto(p)||aura(p)||hand(p)||p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING||p==Phase.FIST_DELAYED||p==Phase.FIST_CRIMSON;}
+    public static boolean supports(Phase p,Renderer type){return (passes(p)||vasto(p))?defaults(p).stream().anyMatch(n->n.renderer()==type):aura(p)?type.nativeAura()&&(!saiyan(p)||type==Renderer.NATIVE_AURA_SILHOUETTE):hand(p)?type.nativeHand():p==Phase.FIST_INITIAL?type==Renderer.NATIVE_INITIAL_STREAKS:p==Phase.FIST_PENDING?type==Renderer.NATIVE_PENDING_STREAKS:supports(p)&&DEFAULTS.stream().anyMatch(n->n.renderer()==type);}
     private static final List<Node> DEFAULTS=List.of(
         node("core_flash",Renderer.NATIVE_IMPACT_CORE),node("energy_streaks",Renderer.NATIVE_IMPACT_STREAKS),
         node("broken_ring",Renderer.NATIVE_IMPACT_RING),node("shockwave",Renderer.NATIVE_IMPACT_SHOCKWAVE));
@@ -25,8 +26,9 @@ public final class VeilFxNativeImpactLayers {
     private static final List<Node> CHARGE=List.of(node("charge_orb",Renderer.NATIVE_VASTO_ORB),node("spiral_intake",Renderer.NATIVE_VASTO_INTAKE),node("violet_sparks",Renderer.NATIVE_VASTO_SPARKS));
     private static final List<Node> RELEASE=List.of(node("beam_core",Renderer.NATIVE_VASTO_BEAM_CORE),node("beam_shell",Renderer.NATIVE_VASTO_BEAM_SHELL),node("beam_rings",Renderer.NATIVE_VASTO_BEAM_RINGS));
     private static final List<Node> PRESSURE=List.of(node("pressure_plume",Renderer.NATIVE_VASTO_PRESSURE));
+    private static final List<Node> PASS=List.of(node("spatial_geometry",Renderer.NATIVE_PASS_SPATIAL),node("animated_artwork",Renderer.NATIVE_PASS_ART),node("depth_material",Renderer.NATIVE_PASS_DEPTH),node("filament_detail",Renderer.NATIVE_PASS_FILAMENT));
     public static List<Node> defaults(){return DEFAULTS;}
-    public static List<Node> defaults(Phase phase){return vasto(phase)?switch(phase){case VASTO_CHARGE,SUDO_CERO_CHARGE->CHARGE;case VASTO_RELEASE,SUDO_CERO_RELEASE->RELEASE;case VASTO_PRESSURE->PRESSURE;default->AWAKEN;}:aura(phase)?saiyan(phase)?SAIYAN:AURA:hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
+    public static List<Node> defaults(Phase phase){return passes(phase)?switch(phase){case GRAN_CHARGE->List.of(PASS.get(0));case GRAN_RELEASE->PASS.subList(0,3);case SPECIAL_CHARGE,BALA_FLIGHT->PASS.subList(0,2);case SPECIAL_RELEASE,KI_BLAST_FLIGHT->List.of(PASS.get(0),PASS.get(1),PASS.get(3));default->throw new IllegalArgumentException("Unknown pass phase");}:vasto(phase)?switch(phase){case VASTO_CHARGE,SUDO_CERO_CHARGE->CHARGE;case VASTO_RELEASE,SUDO_CERO_RELEASE->RELEASE;case VASTO_PRESSURE->PRESSURE;default->AWAKEN;}:aura(phase)?saiyan(phase)?SAIYAN:AURA:hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
     private static Node node(String id,Renderer renderer){return node(id,renderer,Attachment.WORLD);}
     private static Node node(String id,Renderer renderer,Attachment attachment){
         if(!renderer.nativeImpact())throw new IllegalArgumentException("Not a native impact primitive");
@@ -45,7 +47,7 @@ public final class VeilFxNativeImpactLayers {
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer){return add(graph,renderer,Attachment.WORLD);}
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer,Attachment attachment){
         if(graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");
-        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND,AURA,AWAKEN,CHARGE,RELEASE,PRESSURE).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
+        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND,AURA,AWAKEN,CHARGE,RELEASE,PRESSURE,PASS).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
         var used=new HashSet<String>();graph.nodes().forEach(n->used.add(n.id()));
         String id=base;int i=1;while(used.contains(id))id=base+"_"+i++;
         var nodes=new ArrayList<>(graph.nodes());nodes.add(node(id,renderer,attachment));

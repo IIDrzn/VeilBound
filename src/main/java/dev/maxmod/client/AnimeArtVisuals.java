@@ -279,6 +279,10 @@ final class AnimeArtVisuals {
     private static void draw(SpellSurfaces.Writer out,Vec3 camera,SpellMaterials.Surface s){
         var v=s.effect();Vec3 start=v.start().subtract(camera),end=v.end().subtract(camera);
         out.moveStyle(v,start);
+        VeilFxNativeDraw.pass(out,v,start,end,s.age(),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ART,()->drawArt(out,camera,s));
+    }
+    private static void drawArt(SpellSurfaces.Writer out,Vec3 camera,SpellMaterials.Surface s){
+        var v=s.effect();Vec3 start=v.start().subtract(camera),end=v.end().subtract(camera);
         if(start.lengthSqr()>150*150&&end.lengthSqr()>150*150)return;
         float age=s.age(),fade=s.opacity(),scale=v.scale();
         double distance=start.distanceTo(end),size=Math.max(.15,Math.abs(scale));

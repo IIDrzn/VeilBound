@@ -1475,6 +1475,10 @@ public final class SpellVisuals {
         if(support<=.002f)return;
         out.opacityScale(support);
         out.moveStyle(visual,start);
+        VeilFxNativeDraw.pass(out,visual,start,end,time,dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL,()->drawSpatial(pose,out,visual,camera,time,fade,tick));
+    }
+    private static void drawSpatial(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 camera,float time,float fade,long tick){
+        Vec3 start=visual.start().subtract(camera),end=visual.end().subtract(camera),forward=end.subtract(start).normalize(),side=Y.cross(forward).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);Vec3 up=forward.cross(side).normalize();
         switch (visual.effect()) {
             case WIND_UPDRAFT, JET_STREAM_END, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION -> { }
             case METAL_SWORD -> {

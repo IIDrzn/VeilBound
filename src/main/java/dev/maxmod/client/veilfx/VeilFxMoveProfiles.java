@@ -37,7 +37,13 @@ public final class VeilFxMoveProfiles {
         SUDO_RISE(Spell.SUDO_VASTO_LORDE, "Controlled reveal", MagicNetwork.Effect.REBIRTH_RISE, -1, MagicClient.SUDO_REVEAL_TICKS, true),
         SUDO_CERO_CHARGE(Spell.CERO, "Sudō Cero charge", MagicNetwork.Effect.VASTO_CERO_CHARGE, -1, 18, false),
         SUDO_CERO_RELEASE(Spell.CERO, "Sudō Cero release", MagicNetwork.Effect.VASTO_CERO, -1.2f, 20, false),
-        SUDO_CHARGE(Spell.SUDO_VASTO_LORDE, "Standing concentration", MagicNetwork.Effect.REBIRTH_RITUAL, -1, Spell.SUDO_VASTO_WINDUP, true);
+        SUDO_CHARGE(Spell.SUDO_VASTO_LORDE, "Standing concentration", MagicNetwork.Effect.REBIRTH_RITUAL, -1, Spell.SUDO_VASTO_WINDUP, true),
+        GRAN_CHARGE(Spell.GRAN_REY_CERO,"Charge",MagicNetwork.Effect.GRAN_CHARGE,1,Spell.GRAN_REY_WINDUP,false),
+        GRAN_RELEASE(Spell.GRAN_REY_CERO,"Release",MagicNetwork.Effect.GRAN_CERO,2,34,false),
+        SPECIAL_CHARGE(Spell.SPECIAL_BEAM_CANNON,"Charge",MagicNetwork.Effect.SPECIAL_CHARGE,1,Spell.SPECIAL_BEAM_WINDUP,false),
+        SPECIAL_RELEASE(Spell.SPECIAL_BEAM_CANNON,"Release",MagicNetwork.Effect.SPECIAL_BEAM,1,26,false),
+        BALA_FLIGHT(Spell.BALA,"Projectile",MagicNetwork.Effect.BALA,1,8,false),
+        KI_BLAST_FLIGHT(Spell.KI_BLAST,"Projectile",MagicNetwork.Effect.KI_BLAST,1,8,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -171,7 +177,14 @@ public final class VeilFxMoveProfiles {
                 end = start.add(facing);
                 scale *= Math.clamp(age / phase.duration, .02f, 1);
             }
-            case VASTO_RELEASE, SUDO_CERO_RELEASE -> end = start.add(facing.scale(18));
+            case VASTO_RELEASE, SUDO_CERO_RELEASE, GRAN_RELEASE, SPECIAL_RELEASE -> end = start.add(facing.scale(18));
+            case GRAN_CHARGE -> {
+                float progress=Math.clamp(age/phase.duration,.01f,1);
+                start=dev.maxmod.GranReyPose.chargeCenter(feet,p.getEyePosition(),p.getYRot(),p.getXRot(),p.getScale(),p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,false,p.onGround());
+                end=start.add(p.getViewVector(1).scale(dev.maxmod.GranReyPose.radius(progress)*p.getScale()));scale=progress;
+            }
+            case SPECIAL_CHARGE -> {scale=Math.clamp(age/phase.duration,.01f,1);start=p.getEyePosition().add(facing.scale(.65));end=start.add(facing);}
+            case BALA_FLIGHT, KI_BLAST_FLIGHT -> end=start.add(facing.scale(6));
             case VASTO_PRESSURE -> {
                 start = feet.add(0, .3, 0);
                 end = start.add(facing.scale(17));

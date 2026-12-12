@@ -24,12 +24,14 @@ final class SpellDepth {
             for (var surface : flows) {
                 Vec3 start = surface.effect().start().subtract(camera);
                 Vec3 end = surface.effect().end().subtract(camera);
+                VeilFxNativeDraw.raw(surface.effect(),start,end,surface.age(),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_DEPTH,()->{
                 switch (surface.effect().effect()) {
                     case BLUE_ORB, REVERSAL_WAVE -> gravityGem(pose, out, surface, start, end);
                     case CERO, CERO_DOBLE, GRAN_CERO, KI_BEAM, SWEEP_BEAM, BLACK_WHIP ->
                             beam(pose, out, surface, start, end);
                     default -> aura(pose, out, surface, start);
                 }
+                });
             }
         });
 
@@ -280,6 +282,7 @@ final class SpellDepth {
     }
 
     static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float u, float v, int color) {
+        at=VeilFxNativeDraw.rawPoint(at);color=VeilFxNativeDraw.rawColor(color);VeilFxNativeDraw.rawPick(pose,at,color);
         out.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }

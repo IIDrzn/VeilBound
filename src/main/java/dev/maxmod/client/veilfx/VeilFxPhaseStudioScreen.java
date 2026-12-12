@@ -315,7 +315,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             int half=(right-10)/2;
             btn("+ Main wrap",rx+4,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.MAIN_HAND));btn("+ Off wrap",rx+6+half,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.OFF_HAND));
             btn("+ Main wisps",rx+4,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.MAIN_HAND));btn("+ Off wisps",rx+6+half,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND));
-        }else if(VeilFxNativeImpactLayers.vasto(phase)){
+        }else if(VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase)){
             var layers=VeilFxNativeImpactLayers.defaults(phase);for(int i=0;i<layers.size();i++){var layer=layers.get(i);btn("+ "+layer.id().replace('_',' '),rx+4,y+64+i*19,right-8,17,()->addNative(layer.renderer()));}
         }else if(VeilFxNativeImpactLayers.aura(phase)){
             btn("+ Aura silhouette",rx+4,y+64,right-8,17,()->addNative(Renderer.NATIVE_AURA_SILHOUETTE));
@@ -412,7 +412,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         double fallback=switch(n.renderer()){case NATIVE_IMPACT_CORE->i.core();case NATIVE_IMPACT_STREAKS->i.rays();case NATIVE_IMPACT_RING->i.ring();case NATIVE_IMPACT_SHOCKWAVE->i.shockwave();default->1;};
         field(look.rgb()<0?"":String.format(Locale.ROOT,"%06X",look.rgb()),n.renderer().nativeAura()?"RGB tint (inherit)":"Layer RGB (inherit)",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))nativeLook(0,Integer.parseInt(v,16));});
         slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
-        if(hand||n.renderer().nativeAura()||n.renderer().nativeVasto()){if(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW)slider(VeilFxBloom.available()?"Emission multiplier":"Emission (GPU gated)",y+42,0,32,n.emissiveMultiplier().sample(keyTime()),this::nativeEmission);btn("Inherit original look",rx+4,y+63,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});return;}
+        if(hand||n.renderer().nativeAura()||n.renderer().nativeVasto()||n.renderer().nativePass()){if(!n.renderer().nativePass()&&(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW))slider(VeilFxBloom.available()?"Emission multiplier":"Emission (GPU gated)",y+42,0,32,n.emissiveMultiplier().sample(keyTime()),this::nativeEmission);btn("Inherit original look",rx+4,y+63,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});return;}
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Reach",y+40,.5,2,look.reach(contact?1:i.reach()),v->nativeLook(2,v));
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE&&n.renderer()!=Renderer.NATIVE_IMPACT_SHOCKWAVE){slider("Thickness",y+59,.25,2,look.thickness(contact?1:i.thickness()),v->nativeLook(3,v));slider("Count",y+78,3,32,look.count(contact?5:i.count()),v->nativeLook(4,v));}
         if(!contact&&n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Expansion",y+97,.5,5,look.expansion(i.expansion()),v->nativeLook(5,v));

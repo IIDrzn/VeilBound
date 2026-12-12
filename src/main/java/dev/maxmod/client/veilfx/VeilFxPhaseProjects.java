@@ -231,8 +231,9 @@ public final class VeilFxPhaseProjects {
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
         return switch(phase){
             case FIST_STARTUP -> MagicNetwork.CastPhase.START;
-            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE -> MagicNetwork.CastPhase.CHARGE;
-            case SUDO_RISE -> MagicNetwork.CastPhase.RELEASE;
+            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE -> MagicNetwork.CastPhase.RELEASE;
+            case SPECIAL_CHARGE -> MagicNetwork.CastPhase.START;
             default -> null;
         };
     }
@@ -305,6 +306,7 @@ public final class VeilFxPhaseProjects {
             if (pose.phase() == MagicNetwork.CastPhase.CHARGE) phase = Phase.SUDO_CHARGE;
             if (pose.phase() == MagicNetwork.CastPhase.RELEASE) phase = Phase.SUDO_RISE;
         }
+        if(phase==null){for(Phase candidate:Phase.values())if(VeilFxNativeImpactLayers.passes(candidate)&&candidate.spell==pose.spell()&&nativeCastPhase(candidate)==pose.phase()){phase=candidate;break;}}
         if(phase==null)return null;
         double age = phase == Phase.SUDO_RISE
                 ? dev.maxmod.client.MagicClient.sudoRevealAge(owner, game.level.getGameTime(), partial)

@@ -26,7 +26,7 @@ final class SpellMaterials {
 
     static void submit(SubmitNodeCollector collector, PoseStack stack, Vec3 camera, List<Surface> surfaces) {
         SpellGeometry.submit(collector, stack, LAYER, (pose, out) -> {
-            for (Surface surface : surfaces) draw(pose, out, surface, camera);
+            for (Surface surface : surfaces) VeilFxNativeDraw.raw(surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_FILAMENT,()->draw(pose,out,surface,camera));
         });
         AnimeArtVisuals.submit(collector,stack,camera,surfaces);
         var heian=surfaces.stream().filter(surface->surface.effect().effect()==MagicNetwork.Effect.HEIAN_RISE).toList();
@@ -489,6 +489,7 @@ final class SpellMaterials {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float u, float v, int color) {
+        at=VeilFxNativeDraw.rawPoint(at);color=VeilFxNativeDraw.rawColor(color);VeilFxNativeDraw.rawPick(pose,at,color);
         out.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }
