@@ -22,6 +22,7 @@ public final class VeilFxMoveProfiles {
         LSSJ(Spell.LEGENDARY_SUPER_SAIYAN,"Aura",MagicNetwork.Effect.LEGENDARY_AURA,2,40,true),
         INSTINCT(Spell.ULTRA_INSTINCT,"Aura",MagicNetwork.Effect.INSTINCT_AURA,1,40,true),
         ROSE(Spell.SUPER_SAIYAN_ROSE,"World aura",MagicNetwork.Effect.ROSE_AURA,1,40,true),
+        FIST_STARTUP(Spell.DIVERGENT_FIST,"Startup / activation",MagicNetwork.Effect.DIVERGENT_HANDS,1,17,false),
         FIST_COATING(Spell.DIVERGENT_FIST,"Hand coating",MagicNetwork.Effect.DIVERGENT_HANDS,1,60,false),
         FIST_INITIAL(Spell.DIVERGENT_FIST,"Initial contact",MagicNetwork.Effect.DIVERGENT_HIT,.60f,5,false),
         FIST_PENDING(Spell.DIVERGENT_FIST,"Pending energy",MagicNetwork.Effect.DIVERGENT_HIT,24,14,false),
@@ -78,7 +79,7 @@ public final class VeilFxMoveProfiles {
     public static List<Phase> phases(Spell spell){return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();}
     public static Phase phase(MagicNetwork.Visual v){
         for(Phase p:Phase.values()){
-            if(v.effect()!=p.effect)continue;
+            if(p==Phase.FIST_STARTUP||v.effect()!=p.effect)continue;
             if(v.effect()!=MagicNetwork.Effect.DIVERGENT_HIT)return p;
             float s=v.scale();
             return s==0?null:s<0?Phase.FIST_CRIMSON:s>=10?Phase.FIST_PENDING:s<1?Phase.FIST_INITIAL:Phase.FIST_DELAYED;
@@ -141,6 +142,7 @@ public final class VeilFxMoveProfiles {
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,phase.sampleScale);
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,phase.aura);
     }
+    public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
     public static Preview preview(){
         Preview sample=preview;
         return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS?sample:null;
