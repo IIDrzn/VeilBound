@@ -32,3 +32,6 @@ The ordinary F9 workspace starts with the actual technique catalog, not diagnost
 
 ### Player viewer and production layer authoring
 User requires a player viewer centered in the ordinary Studio workspace and direct editing of individual move VFX, beginning with Divergent Fist's second impact. Provide labelled controls with values before interaction, an independently orbitable and zoomable view of the actual avatar and actual renderer, a stable scrubbed frame, separate named layers, editable shape/material/animation parameters, explicit addition/removal of supported layers, and original comparison. Preserve the existing production defaults and mechanical phase timings; unsupported edits remain identified as such. Current world-camera viewer is an initial implementation, not a dedicated off-screen scene or full arbitrary node editor.
+
+## Phase-complete authoring
+The user requires fully customizable ability phases, including Divergent Fist startup animation and VFX. Follow [VEILFX_AUTHORING_STANDARD.md](VEILFX_AUTHORING_STANDARD.md) for the binding layer, texture, player rig, timeline and portable bundle requirements. This standard does not imply all existing moves or animation paths are already migrated.
