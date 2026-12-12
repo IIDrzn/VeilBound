@@ -5,14 +5,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
 
-/** Local additive model-space keys: degrees and model units, not entity movement. */
+/** Model-space keys in degrees and model units; legacy additive and captured absolute tracks. */
 public record VeilFxPoseClip(List<Key> keys) {
     public enum Joint { HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG }
     public enum Axis { PITCH, YAW, ROLL, X, Y, Z }
-    public record Key(Joint joint,Axis axis,double time,double value) {
+    public record Key(Joint joint,Axis axis,double time,double value,boolean absolute) {
+        public Key(Joint joint,Axis axis,double time,double value){this(joint,axis,time,value,false);}
         public Key{
             Objects.requireNonNull(joint);Objects.requireNonNull(axis);
-            double limit=axis.ordinal()<3?180:8;
+            double limit=axis.ordinal()<3?180:absolute?32:8;
             if(!Double.isFinite(time)||time<0||time>1||!Double.isFinite(value)||Math.abs(value)>limit)
                 throw new IllegalArgumentException("Invalid animation key");
         }
@@ -22,8 +23,13 @@ public record VeilFxPoseClip(List<Key> keys) {
         keys=List.copyOf(keys);
         if(keys.size()>512)throw new IllegalArgumentException("Too many animation keys");
         var used=new java.util.HashSet<String>();
-        for(Key k:keys)if(!used.add(k.joint()+":"+k.axis()+":"+k.time()))
-            throw new IllegalArgumentException("Duplicate animation key");
+        var modes=new java.util.HashMap<String,Boolean>();
+        for(Key k:keys){
+            String track=k.joint()+":"+k.axis();
+            if(!used.add(track+":"+k.time()))throw new IllegalArgumentException("Duplicate animation key");
+            Boolean mode=modes.putIfAbsent(track,k.absolute());
+            if(mode!=null&&mode!=k.absolute())throw new IllegalArgumentException("Mixed animation track modes");
+        }
     }
     public VeilFxPoseClip put(Key key){
         var out=new ArrayList<>(keys);out.removeIf(k->k.joint()==key.joint()&&k.axis()==key.axis()&&k.time()==key.time());
@@ -31,6 +37,15 @@ public record VeilFxPoseClip(List<Key> keys) {
     }
     public VeilFxPoseClip remove(Joint j,Axis a,double t){
         return new VeilFxPoseClip(keys.stream().filter(k->k.joint()!=j||k.axis()!=a||Math.abs(k.time()-t)>1e-8).toList());
+    }
+    public boolean absolute(Joint j,Axis a){return keys.stream().anyMatch(k->k.joint()==j&&k.axis()==a&&k.absolute());}
+    public VeilFxPoseClip replaceJoint(Joint j,List<Key> track){
+        var out=new ArrayList<>(keys.stream().filter(k->k.joint()!=j).toList());
+        for(var key:track){if(key.joint()!=j)throw new IllegalArgumentException("Wrong joint");out.add(key);}
+        return new VeilFxPoseClip(out);
+    }
+    public double resolve(Joint j,Axis a,double t,double nativeValue){
+        double value=sample(j,a,t);return absolute(j,a)?value:nativeValue+value;
     }
     public double sample(Joint j,Axis a,double t){
         var track=new TreeMap<Double,Double>();
