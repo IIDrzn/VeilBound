@@ -1,7 +1,6 @@
 package dev.maxmod;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -43,14 +42,7 @@ final class Mugetsu {
         double progress = elapsed / (double) Spell.MUGETSU_WINDUP;
         Vec3 feet = player.position();
         MagicNetwork.effect(player, MagicNetwork.Effect.MUGETSU_CHARGE, feet, feet.add(0, 2.4 + progress * 7.6, 0));
-        Vec3 pivot = player.position().add(0, 1, 0);
-        var dust = new DustParticleOptions(0x3e2b4d, 1.60f);
-        for (int i = 0; i < 12; i++) {
-            double angle = i * Math.TAU / 12 + elapsed * 0.24;
-            double radius = 2.0 - progress * 1.45;
-            Vec3 at = pivot.add(Math.cos(angle) * radius, (i % 5) * 0.22, Math.sin(angle) * radius);
-            player.level().sendParticles(dust, at.x, at.y, at.z, 2, 0.02, 0.06, 0.02, 0);
-        }
+
     }
 
     static boolean release(ServerPlayer player, Vec3 forward, float multiplier) {

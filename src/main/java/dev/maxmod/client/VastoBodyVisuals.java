@@ -122,17 +122,15 @@ public final class VastoBodyVisuals {
     }
 
     private static void torso(Mesh mesh, Box fit) {
-        Box shell = fit.inflate(.31f);
+        Box shell = fit.inflate(.13f);
         mesh.box(shell, CHEST, BACK, TORSO_SIDE, BONE_EDGE);
         float z = shell.minZ;
         // Frame and well are offset from the vanilla torso. The black center
         // is physically behind the four rails while still covering the skin.
-        mesh.box(new Box(-1.38f, 3.20f, z - .10f, 1.38f, 5.90f, z + .10f), VOID);
-        // Shallow dark well, not a projecting black stone attachment.
-        rail(mesh, z, -1.42f, 2.70f, 1.42f, 3.30f);
-        rail(mesh, z, -1.42f, 5.75f, 1.42f, 6.25f);
-        rail(mesh, z, -1.88f, 3.30f, -1.24f, 5.75f);
-        rail(mesh, z, 1.24f, 3.30f, 1.88f, 5.75f);
+        mesh.box(new Box(-1.25f, 2.65f, z - .08f, 1.25f, 5.20f, z + .10f), VOID);
+        // Octagonal dark opening, integrated in the painted chest instead of four armor rails.
+        mesh.box(new Box(-.88f, 2.27f, z-.09f, .88f, 2.68f, z+.08f),VOID);
+        mesh.box(new Box(-.88f, 5.19f, z-.09f, .88f, 5.60f, z+.08f),VOID);
 
         // Collar tabs remain below the neck pivot. The sash covers the hip
         // seam with a small stitched knot above the split coat.
@@ -154,7 +152,7 @@ public final class VastoBodyVisuals {
     }
 
     private static void arm(Mesh mesh, Box fit, boolean dark) {
-        Box shell = fit.inflate(.31f);
+        Box shell = fit.inflate(.14f);
         Tile arm = dark ? DARK_ARM : PALE_ARM;
         Tile side = dark ? DARK_ARM : PALE_ARM_SIDE;
         // Slim fronts crop a single column. No 4-pixel texture is squeezed
@@ -183,10 +181,10 @@ public final class VastoBodyVisuals {
         Box shell = new Box(fit.minX - .28f, fit.minY - .10f, fit.minZ - .30f,
                 fit.maxX + .28f, fit.maxY + .16f, fit.maxZ + .30f);
         mesh.box(shell, BLACK_CLOTH);
-        mesh.box(new Box(shell.minX - .09f, fit.maxY - 4.35f, shell.minZ - .19f,
+        mesh.box(new Box(shell.minX - .09f, fit.maxY - 3.3f, shell.minZ - .19f,
                 shell.maxX + .09f, shell.maxY + .12f, shell.maxZ + .08f), FOOT, FOOT, FOOT, BONE_EDGE);
-        mesh.box(new Box(shell.minX - .11f, fit.maxY - 4.27f, shell.minZ - .22f,
-                shell.maxX + .11f, fit.maxY - 3.35f, shell.maxZ + .11f), WRAP);
+        mesh.box(new Box(shell.minX - .11f, fit.maxY - 3.55f, shell.minZ - .22f,
+                shell.maxX + .11f, fit.maxY - 2.7f, shell.maxZ + .11f), WRAP);
     }
 
     private static void hem(Mesh mesh, int side) {
@@ -204,7 +202,7 @@ public final class VastoBodyVisuals {
                              float front, float back, Tile tile) {
         float x0 = side < 0 ? -high : low;
         float x1 = side < 0 ? -low : high;
-        mesh.box(new Box(x0, top, front, x1, bottom, back), tile, tile, tile, RIM);
+        mesh.box(new Box(x0, top, front, x1, bottom, back), tile, tile, tile, tile);
     }
 
     private record Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {

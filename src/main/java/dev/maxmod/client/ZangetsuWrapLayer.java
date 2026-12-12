@@ -58,6 +58,12 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
         boolean charging = transition != null && transition.spell() == dev.maxmod.Spell.MUGETSU
                 && transition.phase() == dev.maxmod.MagicNetwork.CastPhase.START
                 && level.getGameTime() - transition.start() >= 21;
+        if (transition != null && transition.spell() == dev.maxmod.Spell.MUGETSU
+                && transition.phase() == dev.maxmod.MagicNetwork.CastPhase.START && !charging) {
+            float age = level.getGameTime() - transition.start() + state.partialTick;
+            MugetsuArmFire.submitMantle(stack, collector, getParentModel().body, state.ageInTicks,
+                    Math.clamp(age / 30f, 0, .58f));
+        }
         boolean dissipating = transition != null && transition.spell() == dev.maxmod.Spell.MUGETSU
                 && transition.phase() == dev.maxmod.MagicNetwork.CastPhase.RELEASE;
         if (BANKAI.equals(manifestation) || DANGAI.equals(manifestation) || MUGETSU.equals(manifestation) || dissipating || dangaiPose || charging) {
@@ -65,7 +71,7 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
                     ? Math.clamp((level.getGameTime() - transition.start() + state.partialTick - 5) / 31, 0, 1) : 1;
             bankai(stack, collector, state, getParentModel(), player.getMainArm(),
                     DANGAI.equals(manifestation) || dangaiPose, MUGETSU.equals(manifestation) || dissipating || charging,
-                    slim, light, assembly);
+                    slim, light, assembly, player);
             return;
         }
         if (!RELEASE.equals(manifestation)) return;
@@ -94,6 +100,11 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
         boolean slim = player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM;
         double center = handCenter(right, slim);
         float age = player.tickCount + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (DANGAI.equals(manifestation)) {
+            var skin = RenderTypes.entityCutout(player.getSkin().body().texturePath());
+            part(stack, collector, arm, skin, light, out -> skinBox(out, center, .215, 0,
+                    slim ? .101 : .131, .327, .132, right));
+        }
         part(stack, collector, arm, MUGETSU.equals(manifestation) ? SPIRIT_CLOTH : CLOTH, light, out -> {
             if (RELEASE.equals(manifestation)) {
                 shikaiRibbon(out, center, age, player.getAttackAnim(0));
@@ -114,14 +125,14 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
     }
 
     private static void shikaiRibbon(SpellSurfaces.Writer writer, double center, float motion, float speed) {
-            Vec3 root = new Vec3(center, .552, .143);
+            Vec3 root = new Vec3(center, .597, .085);
             Vec3 before = root;
-            Vec3 edge = new Vec3(.041, 0, 0);
+            Vec3 edge = new Vec3(.026, 0, 0);
             for (int segment = 1; segment <= 12; segment++) {
                 double t = segment / 12d;
                 double wave = Math.sin(motion * .29 - t * 5.4) * (.11 + speed * .24) * t;
-                Vec3 next = root.add(wave, t * (.52 - speed * .32), t * (.24 + speed * .54));
-                Vec3 nextEdge = new Vec3(.041 * (1 - t * .88), 0, wave * .16);
+                Vec3 next = root.add(wave, t * (.39 - speed * .23), t * (.19 + speed * .43));
+                Vec3 nextEdge = new Vec3(.026 * (1 - t * .88), 0, wave * .16);
                 int color = segment % 4 == 0 ? 0xffa6a0a0 : 0xffe0d8cb;
                 for (int face : new int[]{-1, 1}) {
                     writer.vertex(before.add(edge.scale(face)), color);
@@ -136,7 +147,7 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
 
     private static void bankai(PoseStack stack, SubmitNodeCollector collector, AvatarRenderState state,
                                PlayerModel model, HumanoidArm arm, boolean dangai, boolean mugetsu,
-                               boolean slim, int light, float assembly) {
+                               boolean slim, int light, float assembly, AbstractClientPlayer player) {
         float legStride = Math.clamp(Math.max(Math.abs(model.rightLeg.xRot), Math.abs(model.leftLeg.xRot)), 0, 1.4f);
         if (mugetsu) {
             mugetsu(stack, collector, state, model, arm, slim, light, legStride);
@@ -146,6 +157,14 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
         int seam = dangai ? 0xffd5cabb : 0xffded3c2;
         int lining = dangai ? 0xff591c2a : 0xff682232;
         if (assembly < .12f) return;
+        // The exposed V-neck and torn sleeve must not show the player's underlying shirt.
+        if (dangai) {
+            var skin = RenderTypes.entityCutout(player.getSkin().body().texturePath());
+            boolean right = arm == HumanoidArm.RIGHT;
+            part(stack, collector, model.body, skin, light, out -> skinBox(out, 0, .20, 0, .253, .20, .132, right));
+            part(stack, collector, right ? model.rightArm : model.leftArm, skin, light,
+                    out -> skinBox(out, handCenter(right, slim), .215, 0, slim ? .101 : .131, .327, .132, right));
+        }
         part(stack, collector, model.body, light, out -> robeBodice(out, cloth, seam, dangai));
         float motion = Math.clamp(state.walkAnimationSpeed + state.attackTime, 0, 1);
         part(stack, collector, model.body, SKIRT, light,
@@ -174,13 +193,13 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
                 : level.getGameTime() - clock.start() + state.partialTick;
         boolean release = clock != null && clock.phase() == dev.maxmod.MagicNetwork.CastPhase.RELEASE;
         float settling = release ? 1 - Math.clamp(elapsed / dev.maxmod.Spell.MUGETSU_DISSIPATION_TICKS, 0, 1) : 1;
-        float wraps = release ? settling : Math.clamp((elapsed - 30) / 25, .20f, 1);
-        float shell = release ? settling : Math.clamp((elapsed - 49) / 21, .20f, 1);
+        float wraps = release ? settling : Math.clamp((elapsed - 21) / 16, .35f, 1);
+        float shell = release ? settling : Math.clamp((elapsed - 25) / 16, .35f, 1);
         if (wraps > .24f) {
             part(stack, collector, model.head, SPIRIT_CLOTH, light, out -> MugetsuMantle.face(out, wraps));
             part(stack, collector, model.head, light, out -> MugetsuMantle.hair(out, state.ageInTicks, wraps));
         }
-        float flame = release ? settling : Math.clamp((elapsed - 46) / 23, 0, 1);
+        float flame = release ? settling : Math.clamp(elapsed / 34f, 0, 1);
         MugetsuArmFire.submitMantle(stack, collector, model.body, state.ageInTicks, flame);
         part(stack, collector, model.body, SPIRIT_CLOTH, light, out -> {
             if (wraps > .24f) MugetsuMantle.torso(out, wraps);
@@ -203,6 +222,7 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
 
     private static void robeBodice(SpellSurfaces.Writer out, int cloth, int trim, boolean dangai) {
         InfernalBoneLayer.box(out, 0, .358, .107, .263, .371, .048, cloth);
+        if (!dangai) InfernalBoneLayer.box(out, 0, .20, -.131, .107, .20, .018, 0xffd3c8b8);
         for (int sign : new int[]{-1, 1}) {
             double x = sign * .252;
             InfernalBoneLayer.box(out, x, .359, 0, .020, .369, .147, cloth);
@@ -224,8 +244,8 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
 
     private static void robeSkirt(SpellSurfaces.Writer out, float age, float motion, float stride, int cloth, int lining, int trim,
                                   boolean dangai, float assembly) {
-        int panels = 12;
-        double opening = dangai ? .68 : .51;
+        int panels = 16;
+        double opening = dangai ? .54 : .44;
         double sweep = Math.TAU - opening * 2;
         for (int panel = 0; panel < panels; panel++) {
             double a = opening + panel * sweep / panels;
@@ -266,12 +286,12 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
     }
 
     private static Vec3 skirtPoint(double angle, double t, float age, float motion, float stride, boolean dangai) {
-        double pleat = .029 * Math.cos(angle * 13);
+        double pleat = .012 * Math.cos(angle * 8);
         double flutter = Math.sin(age * .25 + angle * 3 - t * 5) * (.027 + motion * .05) * t;
         double facing = Math.cos(angle);
-        return new Vec3(Math.sin(angle) * (.275 + t * (.262 + pleat + stride * .055) + flutter),
+        return new Vec3(Math.sin(angle) * (.275 + t * ((dangai ? .155 : .105) + pleat + stride * .035) + flutter*.55),
                 .645 + t * ((dangai ? .686 : .657) + .039 * Math.cos(angle * 3) - stride * .127),
-                -facing * (.171 + t * (.308 + pleat + stride * .34)) + t * t * motion * .075);
+                -facing * (.171 + t * ((dangai ? .135 : .085) + pleat + stride * .21)) + t * t * motion * .075);
     }
 
     private static void sleeve(SpellSurfaces.Writer out, double center, boolean slim, boolean torn, int cloth, int trim) {
@@ -298,7 +318,7 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
     private static void chain(SpellSurfaces.Writer out, double center, boolean slim, boolean right,
                               boolean wraps, float age, float assembly) {
         Vec3 anchor = new Vec3(center, .551, .162);
-        int count = wraps ? 42 : 6;
+        int count = wraps ? 58 : 6;
         for (int link = 0; link < Math.round(count * assembly); link++) {
             Vec3 from = chainPoint(anchor, link / (double)count, slim, right, wraps, age);
             Vec3 to = chainPoint(anchor, (link + 1d) / count, slim, right, wraps, age);
@@ -310,13 +330,13 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
             if ((link & 1) != 0) width = axis.cross(width).normalize();
             double halfLength = from.distanceTo(to) * .56;
             Vec3[] loop = {
-                    middle.add(axis.scale(-halfLength)), middle.add(axis.scale(-halfLength * .63)).add(width.scale(.033)),
-                    middle.add(axis.scale(halfLength * .63)).add(width.scale(.033)), middle.add(axis.scale(halfLength)),
-                    middle.add(axis.scale(halfLength * .63)).subtract(width.scale(.033)),
-                    middle.add(axis.scale(-halfLength * .63)).subtract(width.scale(.033))
+                    middle.add(axis.scale(-halfLength)), middle.add(axis.scale(-halfLength * .63)).add(width.scale(wraps ? .019 : .033)),
+                    middle.add(axis.scale(halfLength * .63)).add(width.scale(wraps ? .019 : .033)), middle.add(axis.scale(halfLength)),
+                    middle.add(axis.scale(halfLength * .63)).subtract(width.scale(wraps ? .019 : .033)),
+                    middle.add(axis.scale(-halfLength * .63)).subtract(width.scale(wraps ? .019 : .033))
             };
             for (int edge = 0; edge < loop.length; edge++)
-                linkBar(out, loop[edge], loop[(edge + 1) % loop.length], .0075, edge < 3 ? 0xff565766 : 0xff25252e);
+                linkBar(out, loop[edge], loop[(edge + 1) % loop.length], .0055, edge < 3 ? 0xff35343c : 0xff17171d);
         }
     }
 
@@ -339,6 +359,17 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
             Vec3 u = offsets[face], v = offsets[(face + 1) % offsets.length];
             quad(out, a.add(u), a.add(v), b.add(v), b.add(u), color);
         }
+    }
+
+    /** Use an actual player hand skin texel, not the player's shirt or a fixed skin tone. */
+    private static void skinBox(SpellSurfaces.Writer out,double x,double y,double z,
+                                double w,double h,double d,boolean right) {
+        float u=(right?45.5f:37.5f)/64f, v=(right?30.5f:62.5f)/64f;
+        Vec3 a=new Vec3(x-w,y-h,z-d), b=new Vec3(x+w,y-h,z-d), c=new Vec3(x+w,y+h,z-d), e=new Vec3(x-w,y+h,z-d);
+        Vec3 offset=new Vec3(0,0,d*2);
+        Vec3 A=a.add(offset), B=b.add(offset), C=c.add(offset), E=e.add(offset);
+        Vec3[][] faces={{a,e,c,b},{A,B,C,E},{a,b,B,A},{e,E,C,c},{a,A,E,e},{b,c,C,B}};
+        for(Vec3[] face:faces) for(Vec3 point:face) out.vertex(point,0xffffffff,u,v);
     }
 
     private static void strip(SpellSurfaces.Writer out, Vec3 a, Vec3 b, double width, int color) {

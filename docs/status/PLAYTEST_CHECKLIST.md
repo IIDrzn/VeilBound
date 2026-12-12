@@ -472,3 +472,11 @@ Source acceptance pending; user-provided anime and in-game references plus appro
 - [ ] FX-ST2-14 — Create a layer, Keys > X/Y/Z/yaw/pitch/roll, author two signed keys, scrub/play and verify actual movement/rotation in preview and saved gameplay. Drag key, change interpolation, edit via Move inspector/gizmo at playhead, undo; duplicate/export/import retains curves. Repeat native second impact and attached/grouped child. Existing static projects retain appearance. CI/manual pending.
 
 - [ ] FX-ST2-15 — F9 > Stage: neutral background, selected actual player and selected phase only, terrain/sky/clouds/other entities/particles removed, orbit through formerly obstructing terrain. Check stage hook status, real rig, authored VFX and native emission; switch World and close screen to restore normal rendering. Test different graphics modes/dimensions, fog, weather and reload/disconnect; validate optional runtime mixin hooks. Third-party submitters, world lighting and a true offscreen scene target remain unverified/outstanding. CI/manual pending.
+
+
+## 0.75.38 — user recording correction pass
+Evidence: 20261212-0718-13.4667950.mp4 (Shikai handle/ribbon), 20261212-0718-51.9403693.mp4 (Bankai conical skirt, Dangai base shirt leaks, Mugetsu purple head and particles), 20261212-0720-14.2546698.mp4 (Vasto angular horns too narrow, mane/body proportions and chest). Source changes only; rerun HOL-48–51.
+- [ ] HOL-52 — Shikai grip center: both hands and first/third-person, idle and Better Combat swing, verify hilt lies inside hand and ribbon begins at pommel. Inventory/GUI appearance unchanged.
+- [ ] HOL-53 — Bankai close-fitting skirt and original head; Dangai skin sampled from player hand texture for exposed chest/weapon arm, narrower links, preserve original hair. Test skin variants; sampled hand pixel can be glove-colored on some skins.
+- [ ] HOL-54 — Mugetsu: no purple particle cloud/old giant charge shroud, body fire starts before full transformation, cap covers original crown/temples, longer angular locks and continuous wraps. Check all frames and first person; attack wave geometry unchanged.
+- [ ] HOL-55 — Vasto: enlarged connected zigzag horns, forward profile, longer mane and thinner body overlays, black octagonal chest cavity. Confirm M1 and M5/True parity, no idle aura and no sword/robe interference. Actual appearance not yet accepted.

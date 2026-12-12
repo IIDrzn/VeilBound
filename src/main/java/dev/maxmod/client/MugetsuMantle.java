@@ -10,22 +10,34 @@ final class MugetsuMantle {
 
     private MugetsuMantle() {}
 
-    /** Native head-sized dark cap with six tapered, animated back locks. Face stays readable. */
+    /** A contiguous head cap and angular fringe with broad tapered locks, not a flat hat. */
     static void hair(SpellSurfaces.Writer out,float age,float assembly) {
-        InfernalBoneLayer.box(out,0,-.49,.018,.263,.038,.268,BLACK);
-        InfernalBoneLayer.box(out,0,-.245,.224,.257,.25,.047,BLACK);
-        for(int i=0;i<7;i++) {
-            double x=(i-3)*.073;
-            Vec3 root=new Vec3(x,-.45,.26);
-            Vec3 before=root;
-            Vec3 edge=new Vec3(.067,0,0);
-            for(int j=1;j<=12;j++) {
-                double t=j/12d;
-                double wave=Math.sin(age*.16-i*.58-t*5)*.07*t;
-                Vec3 next=root.add(x*.8*t+wave,(.95+.17*Math.cos(i))*t*assembly,
-                        .13*t+.22*t*t);
-                Vec3 nextEdge=new Vec3(.067*(1-t*.97),0,.022*(1-t));
-                int tint=i%2==0?BLACK:0xff20212c;
+        InfernalBoneLayer.box(out,0,-.465,0,.280,.077,.281,BLACK);
+        InfernalBoneLayer.box(out,0,-.225,.241,.279,.27,.048,BLACK);
+        for(int side:new int[]{-1,1}) {
+            InfernalBoneLayer.box(out,side*.257,-.31,0,.035,.185,.258,BLACK);
+            InfernalBoneLayer.box(out,side*.225,-.20,-.246,.048,.155,.033,BLACK);
+        }
+        // Staggered fringe covers the underlying crown without hiding the eyes.
+        for(int i=0;i<5;i++) {
+            double x=(i-2)*.103;
+            double end=-.35+((i==1||i==3)?.055:.015);
+            Vec3 a=new Vec3(x-.061,-.48,-.29),b=new Vec3(x+.061,-.48,-.29);
+            Vec3 tip=new Vec3(x-.035,end,-.296);
+            sheet(out,a,b,tip,tip,BLACK);
+            sheet(out,tip,tip,b,a,BLACK);
+        }
+        for(int i=0;i<9;i++) {
+            double x=(i-4)*.061;
+            Vec3 root=new Vec3(x,-.39,.269), before=root;
+            Vec3 edge=new Vec3(.075,0,0);
+            for(int j=1;j<=18;j++) {
+                double t=j/18d;
+                double wave=Math.sin(age*.13-i*.58-t*4)*.12*t;
+                Vec3 next=root.add(x*1.2*t+wave,(.98+.14*Math.cos(i))*t*assembly,
+                        .20*t+.32*t*t);
+                Vec3 nextEdge=new Vec3(.075*(1-t*.98),0,.038*(1-t));
+                int tint=i%3==0?0xff1d202a:BLACK;
                 sheet(out,before.add(edge),next.add(nextEdge),next.subtract(nextEdge),before.subtract(edge),tint);
                 sheet(out,before.subtract(edge),next.subtract(nextEdge),next.add(nextEdge),before.add(edge),tint);
                 before=next;edge=nextEdge;
@@ -41,6 +53,7 @@ final class MugetsuMantle {
     }
 
     static void torso(SpellSurfaces.Writer out, float assembly) {
+        InfernalBoneLayer.box(out, 0, .375, 0, .267, .378, .145, WRAP);
         int bands = 8;
         for (int band = 0; band < bands; band++) {
             double t = band / (double)bands;
@@ -61,8 +74,8 @@ final class MugetsuMantle {
     }
 
     static void arm(SpellSurfaces.Writer out, double center, boolean slim, boolean main, float age, float assembly) {
-        double width = slim ? .126 : .158;
-        double base = main ? .06 : .306;
+        double width = slim ? .132 : .164;
+        double base = main ? -.105 : -.045;
         double height = .637 - base;
         int rings = 14;
         int sides = 24;
@@ -73,9 +86,9 @@ final class MugetsuMantle {
             double y = base + height * t;
             for (int i = 0; i < sides; i++) {
                 double angle = Math.TAU * i / sides;
-                double wave = .008 + .024 * assembly * Math.max(0, Math.sin(t * 17 + angle * 4 - age * .29));
+                double wave = .015 + .018 * assembly * Math.max(0, Math.sin(t * 17 + angle * 4 - age * .29));
                 double ridge = main ? (Math.cos(angle) + 1) * .016 * Math.sin(Math.PI * t) : 0;
-                next[i] = ring(center, y + (1 - t) * .024 * Math.sin(angle * 3), angle, width + wave, .148 + wave + ridge);
+                next[i] = ring(center, y + (1 - t) * .024 * Math.sin(angle * 3), angle, width + wave, .159 + wave + ridge);
             }
             if (ring > 0) for (int i = 0; i < sides; i++) {
                 int other = (i + 1) % sides;
@@ -125,10 +138,7 @@ final class MugetsuMantle {
                 b = c;
             }
         }
-        for (int i = 0; i < 4; i++) {
-            Vec3 root = new Vec3((i - 1.5) * .17, .78 + i * .14, .19 + i * .055);
-            wake(out, root, age, (.64 + i * .16) * assembly, .106 - i * .015, i);
-        }
+
     }
 
     private static Vec3 trainPoint(double angle, double t, float age, float stride, float assembly) {

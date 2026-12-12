@@ -57,10 +57,11 @@ final class VastoHeadMesh {
     private static final List<Face> RIGHT_HORN = horn(1, false);
     private static final List<Face> STUB = horn(1, true);
     private static final List<Lock> MANE = List.of(
-            lock(-3.2, -5.78, 3.93, -1, 10, OCHRE), lock(3.2, -5.85, 3.97, 1, 11, COPPER),
-            lock(-2.13, -6.5, 4.15, -1, 15, COPPER), lock(2.22, -6.48, 4.25, 1, 16, OCHRE),
-            lock(-.85, -6.84, 4.38, -1, 17, OCHRE), lock(.87, -6.92, 4.45, 1, 18, COPPER),
-            lock(.03, -7.38, 4.8, 0, 13, OCHRE));
+            lock(-3.40, -6.05, 3.20, -1, 16, OCHRE), lock(3.40, -6.05, 3.20, 1, 17, COPPER),
+            lock(-2.35, -6.5, 4.15, -1, 19, COPPER), lock(2.35, -6.48, 4.25, 1, 20, OCHRE),
+            lock(-.85, -6.84, 4.38, -1, 21, OCHRE), lock(.87, -6.92, 4.45, 1, 22, COPPER),
+            lock(.03, -7.38, 4.8, 0, 19, OCHRE),
+            lock(-3.85,-5.5,1.7,-1,12,COPPER), lock(3.85,-5.5,1.7,1,13,OCHRE));
 
     private VastoHeadMesh() {}
 
@@ -169,11 +170,11 @@ final class VastoHeadMesh {
     private static List<Face> horn(int side, boolean broken) {
         var faces = new ArrayList<Face>();
         double[][] spine = broken
-                ? new double[][]{{3.70,-6.96,-2.65,1.02,.66},{5.55,-8.80,-3.02,.83,.56},
-                    {6.72,-8.64,-3.40,.64,.47},{6.96,-8.30,-3.65,.35,.31}}
-                : new double[][]{{3.70,-6.96,-2.65,1.02,.66},{5.55,-8.80,-3.02,.83,.56},
-                    {7.90,-7.32,-3.65,.80,.53},{5.96,-5.78,-4.68,.69,.46},
-                    {7.00,-3.13,-6.15,.39,.29},{8.20,-1.05,-7.36,.035,.025}};
+                ? new double[][]{{3.70,-6.96,-2.65,1.12,.88},{5.65,-9.75,-3.15,1.01,.76},
+                    {7.06,-9.14,-3.55,.76,.62},{7.39,-8.90,-3.78,.43,.39}}
+                : new double[][]{{3.70,-6.96,-2.65,1.12,.88},{5.65,-9.75,-3.15,1.01,.76},
+                    {9.05,-8.25,-4.05,1.02,.72},{6.52,-5.85,-5.10,.89,.62},
+                    {8.12,-3.05,-7.22,.53,.41},{9.45,-.05,-9.25,.035,.025}};
         Vec3[][] rings = new Vec3[spine.length][4];
         for (int i = 0; i < spine.length; i++) {
             double[] p = spine[i], a = spine[Math.max(0,i-1)], b = spine[Math.min(spine.length-1,i+1)];
@@ -226,8 +227,8 @@ final class VastoHeadMesh {
         void submit(PoseStack stack, SubmitNodeCollector collector, int light, float time, float settle) {
             stack.pushPose();
             stack.translate(x / 16, y / 16, z / 16);
-            stack.mulPose(Axis.XP.rotation((float) (.10 + .045 * Math.sin(time * .11 + x) + .38 * (1 - settle))));
-            stack.mulPose(Axis.ZP.rotation((float) (-bend * .13 + .05 * Math.sin(time * .10 + x))));
+            stack.mulPose(Axis.XP.rotation((float) (.19 + .065 * Math.sin(time * .11 + x) + .38 * (1 - settle))));
+            stack.mulPose(Axis.ZP.rotation((float) (-bend * .24 + .07 * Math.sin(time * .10 + x))));
             stack.scale(1, .45f + .55f * settle, 1);
             submitFaces(stack, collector, light, root);
             stack.translate(0, joint / 16, 0);

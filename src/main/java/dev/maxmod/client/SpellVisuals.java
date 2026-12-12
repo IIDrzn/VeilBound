@@ -1666,7 +1666,7 @@ public final class SpellVisuals {
                 energyOrb(pose, out, start, radius, time, 0x289dff, 0xb5edff, .76f);
                 solidOrb(pose, out, start, radius * .42, false, 0xffffffff);
             }
-            case MUGETSU_CHARGE -> shroud(pose, out, start, start.distanceTo(end), time, fade, false);
+            case MUGETSU_CHARGE -> { /* body-anchored Mugetsu shader fire is rendered by ZangetsuWrapLayer */ }
             case HOLLOW_SLASH, HOLLOW_SLASH_LEFT -> hollowSlash(pose, out, start, forward, side, up, time, fade,
                     visual.effect() == MagicNetwork.Effect.HOLLOW_SLASH_LEFT);
             case BLACK_WHIP -> {
