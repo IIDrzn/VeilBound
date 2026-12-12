@@ -78,7 +78,7 @@ public final class VeilFxJson {
             if(n.emitter()!=null){
                 var e=n.emitter();var v=new JsonObject();v.addProperty("rate",e.rate());v.addProperty("burst",e.burst());
                 v.addProperty("lifetime",e.lifetime());v.addProperty("radius",e.radius());v.addProperty("speed",e.speed());
-                v.addProperty("motion",lower(e.motion()));o.add("emitter",v);
+                v.addProperty("motion",lower(e.motion()));v.addProperty("simulation",lower(e.simulation()));o.add("emitter",v);
             }
             nodes.add(o);
         }
@@ -155,8 +155,8 @@ public final class VeilFxJson {
     }
 
     private static Emitter emitter(JsonObject v){
-        fields(v,"rate","burst","lifetime","radius","speed","motion");
-        return new Emitter(integer(v,"rate"),integer(v,"burst"),integer(v,"lifetime"),number(v,"radius"),number(v,"speed"),kind(Motion.class,string(v,"motion")));
+        fields(v,"rate","burst","lifetime","radius","speed","motion","simulation");
+        return new Emitter(integer(v,"rate"),integer(v,"burst"),integer(v,"lifetime"),number(v,"radius"),number(v,"speed"),kind(Motion.class,string(v,"motion")),v.has("simulation")?kind(Simulation.class,string(v,"simulation")):Simulation.LOCAL);
     }
     private static Window window(JsonObject v){
         fields(v,"start","end");return new Window(number(v,"start"),number(v,"end"));
