@@ -41,6 +41,9 @@ public final class MagicNetwork {
         BankaiRelics.register(registrar);
         MatrixLoadouts.register(registrar);
         MatrixRecords.register(registrar);
+        registrar.playToClient(RegionalWeather.TYPE,RegionalWeather.CODEC,(status,context)->{
+            if(FMLEnvironment.getDist().isClient())dev.maxmod.client.RegionalWeatherVisual.receive(status);
+        });
         registrar.playToClient(WishMenu.TYPE, WishMenu.CODEC, (menu, context) -> {
             if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.DragonWishScreen.open(menu);
         });
@@ -632,6 +635,13 @@ public final class MagicNetwork {
             Vec3.STREAM_CODEC.encode(b,s.focus);
         }, b -> new ClashPose(b.readVarInt(),b.readVarInt(),b.readVarInt(),Vec3.STREAM_CODEC.decode(b)));
         @Override public Type<ClashPose> type() { return TYPE; }
+    }
+    public record RegionalWeather(String dimension,String kind,float strength,int mode) implements CustomPacketPayload {
+        static final Type<RegionalWeather> TYPE=MagicNetwork.type("regional_weather");
+        static final StreamCodec<FriendlyByteBuf,RegionalWeather> CODEC=StreamCodec.of(
+            (b,s)->b.writeUtf(s.dimension(),128).writeUtf(s.kind(),48).writeFloat(s.strength()).writeByte(s.mode()),
+            b->new RegionalWeather(b.readUtf(128),b.readUtf(48),b.readFloat(),b.readUnsignedByte()));
+        @Override public Type<RegionalWeather> type(){return TYPE;}
     }
     public record StarterStatus(int phase,int retryTicks,boolean earned) implements CustomPacketPayload {
         static final Type<StarterStatus> TYPE=MagicNetwork.type("starter_status");

@@ -20,6 +20,7 @@ final class SupernaturalWeather {
     private static final Map<ServerLevel,LinkedHashMap<WeatherCycle.Region,WeatherCycle.Event>> PREVIEWS=new WeakHashMap<>();
     private static final Map<ServerPlayer,String> LAST=new WeakHashMap<>();
     private static final String VISUALS="weather_visuals";
+    private static final Map<ServerPlayer,Boolean> VISUAL_ACTIVE=new WeakHashMap<>();
     static String dimension(ServerLevel l){
         var id=l.dimension().identifier();
         if(l.dimension()==Level.OVERWORLD)return "overworld";
@@ -74,11 +75,15 @@ final class SupernaturalWeather {
         long now=time(l);String key=event==null?"":l.dimension().identifier()+"/"+event.region()+"/"+event.kind()+"/"+event.phase(now);
         String old=LAST.put(p,key);
         if(!key.equals(old)&&(!key.isEmpty()||old!=null&&!old.isEmpty()))p.sendSystemMessage(Component.literal(report(p)),true);
-        if(event==null||visualMode(p)==0)return;
-        if(l.dimension()!=SpacePlanets.LEVEL&&!l.canSeeSky(p.blockPosition()))return;
-        double strength=event.strength(now)*event.region().edge(p.getX(),p.getZ());
-        if(strength<.025)return;
-        int count=Math.max(1,(int)Math.round((visualMode(p)==1?3:10)*strength));
+        int mode=visualMode(p);
+        boolean exposed=l.dimension()==SpacePlanets.LEVEL||l.canSeeSky(p.blockPosition());
+        double strength=event==null||!exposed?0:event.strength(now)*event.region().edge(p.getX(),p.getZ());
+        boolean render=event!=null&&mode>0&&strength>.005;
+        boolean prior=Boolean.TRUE.equals(VISUAL_ACTIVE.put(p,render));
+        if(render||prior)net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new MagicNetwork.RegionalWeather(
+            l.dimension().identifier().toString(),render?event.kind().id():"",render?(float)strength:0,mode));
+        if(!render||strength<.025)return;
+        int count=Math.max(1,(int)Math.round((mode==1?2:6)*strength));
         var rng=p.getRandom();var center=p.position();
         for(int i=0;i<count;i++){
             double x=center.x+(rng.nextDouble()-.5)*24,z=center.z+(rng.nextDouble()-.5)*24,y=center.y+1+rng.nextDouble()*8;
