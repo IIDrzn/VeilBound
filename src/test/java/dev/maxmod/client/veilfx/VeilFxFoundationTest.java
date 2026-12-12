@@ -238,8 +238,8 @@ public final class VeilFxFoundationTest {
         invalid(()->absoluteMotion.put(new VeilFxPoseClip.Key(joint,axis,.5,0)));
         check(absoluteMotion.replaceJoint(joint,List.of()).equals(VeilFxPoseClip.EMPTY),"clear joint restores native track");
         var nativeKeys=new java.util.ArrayList<VeilFxPoseClip.Key>();
-        for(var j:VeilFxPoseClip.Joint.values())for(var a:VeilFxPoseClip.Axis.values())for(int i=0;i<=12;i++)
-            nativeKeys.add(new VeilFxPoseClip.Key(j,a,Math.rint(i*1000d/12)/1000d,a.ordinal()<3?0:12,true));
+        for(var j:VeilFxPoseClip.Joint.values())for(var captureAxis:VeilFxPoseClip.Axis.values())for(int i=0;i<=12;i++)
+            nativeKeys.add(new VeilFxPoseClip.Key(j,captureAxis,Math.rint(i*1000d/12)/1000d,captureAxis.ordinal()<3?0:12,true));
         var capturedMotion=new VeilFxPoseClip(nativeKeys);
         check(capturedMotion.keys().size()==468,"full original pose capture fits key budget");
         check(capturedMotion.resolve(VeilFxPoseClip.Joint.RIGHT_LEG,VeilFxPoseClip.Axis.Y,.5,0)==12,"absolute translation retains rig origin");
