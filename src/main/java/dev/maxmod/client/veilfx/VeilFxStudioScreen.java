@@ -25,7 +25,7 @@ public final class VeilFxStudioScreen extends Screen {
     private boolean playing,authoring;
     private VeilFxGraphEdits.Channel channel=VeilFxGraphEdits.Channel.OPACITY;
     private double keyValue=1;
-    private String status="Local preview — exported copies only";
+    private String status="Local Studio — exported copies only";
     private VeilFxStudioScreen(List<VeilFxGraph> library){
         super(Component.literal("VeilFX Studio"));
         this.library=List.copyOf(library);graph=library.getFirst();
