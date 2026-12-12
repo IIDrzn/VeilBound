@@ -10,6 +10,29 @@ final class MugetsuMantle {
 
     private MugetsuMantle() {}
 
+    /** Native head-sized dark cap with six tapered, animated back locks. Face stays readable. */
+    static void hair(SpellSurfaces.Writer out,float age,float assembly) {
+        InfernalBoneLayer.box(out,0,-.49,.018,.263,.038,.268,BLACK);
+        InfernalBoneLayer.box(out,0,-.245,.224,.257,.25,.047,BLACK);
+        for(int i=0;i<7;i++) {
+            double x=(i-3)*.073;
+            Vec3 root=new Vec3(x,-.45,.26);
+            Vec3 before=root;
+            Vec3 edge=new Vec3(.067,0,0);
+            for(int j=1;j<=12;j++) {
+                double t=j/12d;
+                double wave=Math.sin(age*.16-i*.58-t*5)*.07*t;
+                Vec3 next=root.add(x*.8*t+wave,(.95+.17*Math.cos(i))*t*assembly,
+                        .13*t+.22*t*t);
+                Vec3 nextEdge=new Vec3(.067*(1-t*.97),0,.022*(1-t));
+                int tint=i%2==0?BLACK:0xff20212c;
+                sheet(out,before.add(edge),next.add(nextEdge),next.subtract(nextEdge),before.subtract(edge),tint);
+                sheet(out,before.subtract(edge),next.subtract(nextEdge),next.add(nextEdge),before.add(edge),tint);
+                before=next;edge=nextEdge;
+            }
+        }
+    }
+
     static void face(SpellSurfaces.Writer out, float assembly) {
         for (int band = 0; band < 4; band++) {
             double top = -.234 + band * .046 + (1 - assembly) * .10;

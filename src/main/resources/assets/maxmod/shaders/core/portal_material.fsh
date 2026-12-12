@@ -986,11 +986,12 @@ void main() {
     float density = smoothstep(.11 + height * .16, .61 + height * .14, mantle * .74 + veins * .33);
     float spine = smoothstep(.67, .91, veins * .58 + filaments * .66) * density;
     float edge = smoothstep(.47, .86, mantle) * (1.0 - height * .54);
-    vec3 ink = vec3(.011, .012, .025) + surfaceColor.rgb * .055;
-    vec3 body = mix(ink, vec3(.23, .25, .39), edge * .83);
-    vec3 tone = mix(body, vec3(.79, .84, 1.0), spine * .94);
-    float breakup = 1.0 - smoothstep(.68, 1.0, height + .05 * sin(turn * 3.0 - phase));
-    vec4 color = vec4(tone, surfaceColor.a * breakup * max(spine, density * .91));
+    // Mugetsu is flowing black fire, not luminous silver lightning.
+    vec3 ink = vec3(.005, .005, .009);
+    vec3 body = mix(ink, vec3(.026, .030, .048), edge * .65);
+    vec3 tone = mix(body, vec3(.08, .10, .15), spine * .35);
+    float breakup = 1.0 - smoothstep(.79, 1.0, height + .032 * sin(turn * 3.0 - phase));
+    vec4 color = vec4(tone, surfaceColor.a * breakup * (.70 + .30*density));
 #elif defined(FIRE_CURRENT) || defined(FIRE_PLUME) || defined(FUGA_FLAME)
     vec2 travel = rayTravel(surfaceUV);
     float phase = GameTime * 350.0;

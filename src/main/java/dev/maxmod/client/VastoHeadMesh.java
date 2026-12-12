@@ -33,12 +33,24 @@ final class VastoHeadMesh {
     // Each row describes half the authored face tile and its carved relief.
     // Full masks mirror it. Sudō's actual missing cells expose the player's skin.
     private static final String[] FACE = {
-            "  sBBnnB", " sSBBnBB", "sSBBnNBB", "sBBBnNBB",
-            "sBBBBnBb", "sBBSSsbb", "sSSvodbB", "sBSdddbB",
-            " sSBBBBN", " sBBBBBn", "  sBSbTb", "  sBTdTd",
-            "  sBdTdT", "  sSdTtT", "  esSBBb", "   esSSs"
+            "snnnBBBB",
+            "snnnBBBB",
+            "snnnBBBB",
+            "sBnnBBBB",
+            "sBnnBBBB",
+            "sBnnnBBB",
+            "sddodnBB",
+            "sdddnnBB",
+            "sBBnnBBB",
+            " sBnnBBB",
+            " sSBBnBB",
+            "  sTBTBT",
+            "  sdTdTd",
+            "  sTdTdT",
+            "   sBBBB",
+            "   sSSSS"
     };
-    private static final int[] BROKEN_EDGE = {14, 13, 12, 10, 9, 10, 9, 8, 7, 9, 8, 8, 7, 6, 7, 6};
+    private static final int[] BROKEN_EDGE = {15, 14, 13, 12, 12, 11, 11, 10, 10, 9, 10, 9, 8, 8, 7, 7};
     private static final List<Face> COMPLETE = mask(false);
     private static final List<Face> BROKEN = mask(true);
     private static final List<Face> LEFT_HORN = horn(-1, false);
@@ -88,6 +100,9 @@ final class VastoHeadMesh {
     private static List<Face> mask(boolean broken) {
         var faces = new ArrayList<Face>();
         if (!broken) box(faces, SHADE, -4.045, -8.08, FACE_BACK, 4.045, .08, 4.08);
+        // Orange scalp connects the mane to the crown; no exposed purple skin on the complete model.
+        box(faces, COPPER, -4.10, -8.16, .30, 4.10, -.15, 4.26);
+        box(faces, OCHRE, -3.98, -8.27, -.85, 3.98, -8.02, 4.18);
         // A shallow, stepped temple plate meets the horn bases on the native head cube.
         box(faces, BONE, -4.25, -7.62, -3.93, -4.005, -4.1, -.45);
         box(faces, CHISELED_BONE, -4.17, -5.25, -4.02, -3.99, -2.05, -2.6);
@@ -149,41 +164,61 @@ final class VastoHeadMesh {
         return edge == FACE_BACK || cell == 'n' || cell == 'N' ? SHADE : CHISELED_BONE;
     }
 
+    /** Flat, connected lightning-bolt horn. The final point projects forward and downward,
+     * matching the front and profile reference rather than curling like a ram horn. */
     private static List<Face> horn(int side, boolean broken) {
         var faces = new ArrayList<Face>();
-        hornBox(faces, side, CHISELED_BONE, 3.83, -7.42, -3.56, 4.95, -5.7, -1.46);
-        hornBox(faces, side, BONE, 4.57, -8.22, -3.40, 5.74, -6.13, -1.72);
-        if (broken) {
-            hornBox(faces, side, FRACTURE, 5.68, -8.15, -3.27, 5.84, -6.47, -1.83);
-            hornBox(faces, side, CHISELED_BONE, 5.80, -8.07, -3.23, 6.11, -7.41, -2.58);
-            hornBox(faces, side, BONE, 5.81, -6.97, -2.56, 6.01, -6.49, -1.98);
-        } else {
-            hornBox(faces, side, BONE, 5.38, -8.55, -3.32, 6.91, -7.01, -1.77);
-            hornBox(faces, side, BONE, 6.23, -7.91, -3.47, 7.28, -5.77, -1.86);
-            hornBox(faces, side, CHISELED_BONE, 6.02, -6.16, -4.27, 7.06, -4.67, -2.98);
-            hornBox(faces, side, BONE, 5.68, -4.99, -5.01, 6.72, -3.62, -3.94);
-            hornBox(faces, side, BONE, 5.13, -3.92, -5.67, 6.01, -2.76, -4.78);
-            hornBox(faces, side, CHISELED_BONE, 4.86, -3.02, -6.10, 5.46, -2.32, -5.38);
+        double[][] spine = broken
+                ? new double[][]{{3.70,-6.96,-2.65,1.02,.66},{5.55,-8.80,-3.02,.83,.56},
+                    {6.72,-8.64,-3.40,.64,.47},{6.96,-8.30,-3.65,.35,.31}}
+                : new double[][]{{3.70,-6.96,-2.65,1.02,.66},{5.55,-8.80,-3.02,.83,.56},
+                    {7.90,-7.32,-3.65,.80,.53},{5.96,-5.78,-4.68,.69,.46},
+                    {7.00,-3.13,-6.15,.39,.29},{8.20,-1.05,-7.36,.035,.025}};
+        Vec3[][] rings = new Vec3[spine.length][4];
+        for (int i = 0; i < spine.length; i++) {
+            double[] p = spine[i], a = spine[Math.max(0,i-1)], b = spine[Math.min(spine.length-1,i+1)];
+            double dx = b[0]-a[0], dy = b[1]-a[1], length = Math.hypot(dx,dy);
+            double nx = -dy/length*p[3], ny = dx/length*p[3];
+            rings[i][0] = new Vec3(side*(p[0]+nx),p[1]+ny,p[2]-p[4]);
+            rings[i][1] = new Vec3(side*(p[0]-nx),p[1]-ny,p[2]-p[4]);
+            rings[i][2] = new Vec3(side*(p[0]-nx),p[1]-ny,p[2]+p[4]);
+            rings[i][3] = new Vec3(side*(p[0]+nx),p[1]+ny,p[2]+p[4]);
         }
+        for (int i=0;i<rings.length-1;i++) {
+            Vec3 middle = new Vec3(side*(spine[i][0]+spine[i+1][0])*.5,
+                    (spine[i][1]+spine[i+1][1])*.5,(spine[i][2]+spine[i+1][2])*.5);
+            for(int j=0;j<4;j++) {
+                int k=(j+1)%4;
+                Vec3 a=rings[i][j],b=rings[i][k],c=rings[i+1][k],d=rings[i+1][j];
+                Vec3 normal=a.add(b).add(c).add(d).scale(.25).subtract(middle).normalize();
+                polygon(faces,j==0?BONE:CHISELED_BONE,normal,a,b,c,d);
+            }
+        }
+        Vec3[] cap=rings[rings.length-1];
+        Vec3 axis=new Vec3(side*(spine[spine.length-1][0]-spine[spine.length-2][0]),
+                spine[spine.length-1][1]-spine[spine.length-2][1],
+                spine[spine.length-1][2]-spine[spine.length-2][2]).normalize();
+        polygon(faces,broken?FRACTURE:BONE,axis,cap[0],cap[1],cap[2],cap[3]);
         return List.copyOf(faces);
     }
 
-    private static void hornBox(List<Face> faces, int side, Uv uv, double x, double y, double z,
-                                double width, double height, double depth) {
-        box(faces, uv, side > 0 ? x : -width, y, z, side > 0 ? width : -x, height, depth);
+    private static void polygon(List<Face> faces,Uv uv,Vec3 normal,Vec3 a,Vec3 b,Vec3 c,Vec3 d) {
+        quad(faces,normal,uv,false,a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,d.x,d.y,d.z);
     }
 
     private static Lock lock(double x, double y, double z, int bend, int height, Uv copper) {
         var root = new ArrayList<Face>();
         var tail = new ArrayList<Face>();
         double joint = height * .48;
-        box(root, copper, -1.28, 0, -1.20, 1.28, joint + .32, .72);
+        box(root, copper, -1.16, 0, -1.05, 1.16, joint + .32, .72);
         box(root, copper, -.93, -1, -.85, .93, .74, .45);
-        box(tail, copper, -.96 + bend * .25, -.45, -.68, .96 + bend * .25, height - joint - 1.28, .60);
-        box(tail, copper, -.63 + bend * .45, height - joint - 1.7, -.43,
-                .63 + bend * .45, height - joint, .43);
-        box(tail, copper, -.34 + bend * .47, height - joint - .25, -.24,
-                .34 + bend * .47, height - joint + .85, .24);
+        // Tapered planar lock rather than a stack of equally wide planks.
+        Vec3 a = new Vec3(-.96, -.45, -.68), b = new Vec3(.96, -.45, -.68);
+        Vec3 c = new Vec3(bend*.75+.16, height-joint+.65, -.04), d = new Vec3(bend*.75-.16, height-joint+.65, -.04);
+        polygon(tail,copper,FRONT,a,b,c,d);
+        polygon(tail,copper,BACK,a.add(0,0,1.18),d.add(0,0,.25),c.add(0,0,.25),b.add(0,0,1.18));
+        polygon(tail,copper,LEFT,a,d,d.add(0,0,.25),a.add(0,0,1.18));
+        polygon(tail,copper,RIGHT,b,b.add(0,0,1.18),c.add(0,0,.25),c);
         return new Lock(x, y, z, bend, joint, List.copyOf(root), List.copyOf(tail));
     }
 

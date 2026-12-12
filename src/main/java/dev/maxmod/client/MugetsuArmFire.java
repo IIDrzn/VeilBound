@@ -8,8 +8,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
 
 final class MugetsuArmFire {
-    private static final int FACETS = 8;
-    private static final int SEGMENTS = 18;
+    private static final int FACETS = 14;
+    private static final int SEGMENTS = 30;
     private static final Vec3 OUT = new Vec3(0, 0, 1);
 
     private MugetsuArmFire() {}
@@ -39,6 +39,27 @@ final class MugetsuArmFire {
                 float alpha = (float)(Math.sin(t * Math.PI) * (1 - t)) * strength;
                 plume(pose, out, root, radial.scale(.53).add(0, -.86, 0), radial, age * .36 + wisp,
                         .29 * (1 - t), .063 * (1 - t * .63), alpha, 9);
+            }
+        });
+        stack.popPose();
+    }
+
+    /** Broad body-rooted tongues, never an orbiting ring or pixel particle cloud. */
+    static void submitMantle(PoseStack stack, SubmitNodeCollector collector, ModelPart body,float age,float strength) {
+        if (strength <= .04f) return;
+        stack.pushPose();
+        body.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,PortalMaterials.MUGETSU_FIRE,(pose,out)->{
+            for(int i=0;i<8;i++) {
+                double angle=i*Math.TAU/8;
+                Vec3 radial=new Vec3(Math.sin(angle),0,Math.cos(angle));
+                // Rear and side tongues are largest, front stays open for the wraps.
+                double back=(Math.cos(angle)+1)*.5;
+                double pulse=.08*Math.sin(age*.16+i*1.8);
+                Vec3 root=new Vec3(radial.x*.30,.70-i%3*.07,radial.z*.22);
+                Vec3 rise=radial.scale(.36+back*.26).add(0,-.88,.16+back*.24).normalize();
+                plume(pose,out,root,rise,radial,age*.17+i*1.45,
+                        (1.10+back*.65+pulse)*strength,.16+back*.10,strength*.94f,SEGMENTS);
             }
         });
         stack.popPose();

@@ -47,6 +47,8 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
         var level = Minecraft.getInstance().level;
         if (level == null || state.isInvisible || state.isSpectator
                 || !(level.getEntity(state.id) instanceof AbstractClientPlayer player)) return;
+        // The Hollow body is authoritative when Bankai is combined with Vasto.
+        if (MagicClient.vastoBodyReveal(state.id, level.getGameTime(), state.partialTick) > 0) return;
         var manifestation = player.getMainHandItem().get(DataComponents.ITEM_MODEL);
         boolean slim = player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM;
         var transition = MagicClient.pose(state.id);
@@ -87,6 +89,8 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
         if (right != (player.getMainArm() == HumanoidArm.RIGHT)) return;
         var manifestation = player.getMainHandItem().get(DataComponents.ITEM_MODEL);
         if (!hasWeaponHand(manifestation)) return;
+        var world = Minecraft.getInstance().level;
+        if (world != null && MagicClient.vastoAppearance(player.getId(), world.getGameTime())) return;
         boolean slim = player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM;
         double center = handCenter(right, slim);
         float age = player.tickCount + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -138,9 +142,9 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
             mugetsu(stack, collector, state, model, arm, slim, light, legStride);
             return;
         }
-        int cloth = dangai ? 0xff14131b : 0xff1d1a22;
-        int seam = dangai ? 0xff9d99a5 : 0xffded3c2;
-        int lining = dangai ? 0xff25232d : 0xff682232;
+        int cloth = dangai ? 0xff17151d : 0xff1d1a22;
+        int seam = dangai ? 0xffd5cabb : 0xffded3c2;
+        int lining = dangai ? 0xff591c2a : 0xff682232;
         if (assembly < .12f) return;
         part(stack, collector, model.body, light, out -> robeBodice(out, cloth, seam, dangai));
         float motion = Math.clamp(state.walkAnimationSpeed + state.attackTime, 0, 1);
@@ -172,7 +176,12 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
         float settling = release ? 1 - Math.clamp(elapsed / dev.maxmod.Spell.MUGETSU_DISSIPATION_TICKS, 0, 1) : 1;
         float wraps = release ? settling : Math.clamp((elapsed - 30) / 25, .20f, 1);
         float shell = release ? settling : Math.clamp((elapsed - 49) / 21, .20f, 1);
-        if (wraps > .24f) part(stack, collector, model.head, SPIRIT_CLOTH, light, out -> MugetsuMantle.face(out, wraps));
+        if (wraps > .24f) {
+            part(stack, collector, model.head, SPIRIT_CLOTH, light, out -> MugetsuMantle.face(out, wraps));
+            part(stack, collector, model.head, light, out -> MugetsuMantle.hair(out, state.ageInTicks, wraps));
+        }
+        float flame = release ? settling : Math.clamp((elapsed - 46) / 23, 0, 1);
+        MugetsuArmFire.submitMantle(stack, collector, model.body, state.ageInTicks, flame);
         part(stack, collector, model.body, SPIRIT_CLOTH, light, out -> {
             if (wraps > .24f) MugetsuMantle.torso(out, wraps);
             MugetsuMantle.train(out, state.ageInTicks, stride, wraps);
@@ -198,8 +207,8 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
             double x = sign * .252;
             InfernalBoneLayer.box(out, x, .359, 0, .020, .369, .147, cloth);
             InfernalBoneLayer.box(out, sign * .209, .021, .006, .059, .038, .147, cloth);
-            Vec3 collar = new Vec3(sign * (dangai ? .151 : .124), -.006, -.145);
-            Vec3 crossing = new Vec3(sign * .018, dangai ? .377 : .314, -.160);
+            Vec3 collar = new Vec3(sign * (dangai ? .190 : .124), -.006, -.145);
+            Vec3 crossing = new Vec3(sign * .018, dangai ? .438 : .314, -.160);
             quad(out, new Vec3(x, -.004, -.147), collar, crossing, new Vec3(x, .566, -.149), cloth);
             quad(out, new Vec3(x, .566, -.149), crossing, new Vec3(0, .625, -.150),
                     new Vec3(x, .749, -.146), cloth);
@@ -207,7 +216,7 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
             strip(out, new Vec3(sign * .197, .006, -.150), new Vec3(sign * .065, .390, -.159),
                     .014, 0xff39323b);
         }
-        InfernalBoneLayer.box(out, 0, .621, -.003, .265, .035, .167, dangai ? 0xff48444e : 0xffc2b9a8);
+        InfernalBoneLayer.box(out, 0, .621, -.003, .265, .035, .167, dangai ? 0xffb9ae9e : 0xffc2b9a8);
         InfernalBoneLayer.box(out, .022, .637, -.188, .062, .044, .031, trim);
         strip(out, new Vec3(-.029, .65, -.201), new Vec3(-.092, .819, -.187), .043, trim);
         strip(out, new Vec3(.041, .644, -.203), new Vec3(.089, .774, -.192), .041, trim);
@@ -235,6 +244,7 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
                     Vec3 torn = bottom.subtract(0, notch, 0);
                     linedPanel(out, topA, topB, nextB, torn, face, lining);
                     linedPanel(out, topA, torn, nextA, nextA, face, lining);
+                    if (!dangai) strip(out, nextA, nextB, .018, trim);
                 } else {
                     linedPanel(out, topA, topB, nextB, nextA, face, lining);
                 }
@@ -288,7 +298,7 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
     private static void chain(SpellSurfaces.Writer out, double center, boolean slim, boolean right,
                               boolean wraps, float age, float assembly) {
         Vec3 anchor = new Vec3(center, .551, .162);
-        int count = wraps ? 18 : 6;
+        int count = wraps ? 42 : 6;
         for (int link = 0; link < Math.round(count * assembly); link++) {
             Vec3 from = chainPoint(anchor, link / (double)count, slim, right, wraps, age);
             Vec3 to = chainPoint(anchor, (link + 1d) / count, slim, right, wraps, age);
@@ -306,14 +316,14 @@ public final class ZangetsuWrapLayer extends RenderLayer<AvatarRenderState, Play
                     middle.add(axis.scale(-halfLength * .63)).subtract(width.scale(.033))
             };
             for (int edge = 0; edge < loop.length; edge++)
-                linkBar(out, loop[edge], loop[(edge + 1) % loop.length], .010, edge < 3 ? 0xff565766 : 0xff25252e);
+                linkBar(out, loop[edge], loop[(edge + 1) % loop.length], .0075, edge < 3 ? 0xff565766 : 0xff25252e);
         }
     }
 
     private static Vec3 chainPoint(Vec3 anchor, double t, boolean slim, boolean right, boolean wraps, float age) {
         if (!wraps) return anchor.add(t * (.044 * Math.sin(age * .28 + t * 4)), .28 * t - .09 * t * t,
                 .18 * t + (.055 + .039 * Math.sin(age * .26)) * Math.sin(t * Math.PI));
-        double turn = (right ? 1 : -1) * t * Math.TAU * 2.12;
+        double turn = (right ? 1 : -1) * t * Math.TAU * 4.25;
         double sin = Math.sin(turn), cos = Math.cos(turn);
         return new Vec3(anchor.x + Math.copySign(Math.pow(Math.abs(sin), .55), sin) * (slim ? .134 : .166),
                 anchor.y - .59 * t, Math.copySign(Math.pow(Math.abs(cos), .55), cos) * .165);

@@ -42,6 +42,7 @@ public final class VastoBodyVisuals {
     private static final Tile COAT = new Tile(3, 2, 4, 10);
     private static final Tile RIM = new Tile(0, 3, 4, 4);
     private static final Tile VOID = new Tile(1, 3, 2, 2);
+    private static final Tile FUR = new Tile(2, 2, 4, 3);
     private static final Tile BONE_EDGE = new Tile(2, 3, 4, 4);
     private static final Tile COAT_EDGE = new Tile(3, 3, 4, 10);
 
@@ -127,6 +128,7 @@ public final class VastoBodyVisuals {
         // Frame and well are offset from the vanilla torso. The black center
         // is physically behind the four rails while still covering the skin.
         mesh.box(new Box(-1.38f, 3.20f, z - .10f, 1.38f, 5.90f, z + .10f), VOID);
+        // Shallow dark well, not a projecting black stone attachment.
         rail(mesh, z, -1.42f, 2.70f, 1.42f, 3.30f);
         rail(mesh, z, -1.42f, 5.75f, 1.42f, 6.25f);
         rail(mesh, z, -1.88f, 3.30f, -1.24f, 5.75f);
@@ -136,12 +138,19 @@ public final class VastoBodyVisuals {
         // seam with a small stitched knot above the split coat.
         mesh.box(new Box(-3.52f, -.38f, z - .37f, -2.03f, 1.34f, z + .17f), RUST);
         mesh.box(new Box(2.03f, -.38f, z - .37f, 3.52f, 1.34f, z + .17f), RUST);
+        // Two low angular red collar tufts, using the same material as the wrist accents.
+        for (int side : new int[]{-1,1}) {
+            for (int i=0;i<3;i++) {
+                float x=side*(2.15f+i*.59f);
+                mesh.box(new Box(x-.36f,-.36f-i*.35f,z-.48f,x+.36f,1.20f-i*.14f,z+.65f),FUR);
+            }
+        }
         mesh.box(new Box(-4.38f, 10.08f, -2.41f, 4.38f, 11.74f, 2.41f), SASH, SASH, RIM, RIM);
         mesh.box(new Box(-.88f, 10.25f, -2.80f, 1.07f, 11.57f, -2.28f), BONE_EDGE);
     }
 
     private static void rail(Mesh mesh, float front, float left, float top, float right, float bottom) {
-        mesh.box(new Box(left, top, front - .67f, right, bottom, front + .15f), RIM);
+        mesh.box(new Box(left, top, front - .25f, right, bottom, front + .08f), RIM);
     }
 
     private static void arm(Mesh mesh, Box fit, boolean dark) {
@@ -160,6 +169,11 @@ public final class VastoBodyVisuals {
         float wrist = fit.maxY - 3.25f;
         mesh.box(new Box(shell.minX - .08f, wrist, shell.minZ - .08f,
                 shell.maxX + .08f, wrist + 1.05f, shell.maxZ + .08f), WRAP);
+        for (int i=0;i<3;i++) {
+            float x=shell.minX+(shell.maxX-shell.minX)*(i+.5f)/3;
+            mesh.box(new Box(x-.24f,wrist-.46f-(i%2)*.22f,shell.minZ-.22f,
+                    x+.24f,wrist+.65f,shell.minZ+.12f),FUR);
+        }
         Tile glove = dark ? COAT_EDGE.slice(0, 7, 4, 3) : BONE_EDGE.slice(0, 0, 4, 3);
         mesh.box(new Box(shell.minX - .04f, wrist + 1.03f, shell.minZ - .04f,
                 shell.maxX + .04f, shell.maxY + .16f, shell.maxZ + .04f), glove);
