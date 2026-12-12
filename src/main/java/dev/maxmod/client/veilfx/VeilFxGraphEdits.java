@@ -132,6 +132,41 @@ public final class VeilFxGraphEdits {
         }
         return graph(g,nodes);
     }
+    /** Capture an ordinary layer/subtree with local coordinates, excluding the external parent. */
+    public static VeilFxGraph preset(VeilFxGraph source,String selected){
+        if(selected.equals("root"))throw new IllegalArgumentException("Choose a visual layer or group");
+        var byId=new java.util.HashMap<String,Node>();for(Node n:source.nodes())byId.put(n.id(),n);
+        if(!byId.containsKey(selected))throw new IllegalArgumentException("Unknown layer");
+        var nodes=new ArrayList<Node>();
+        for(Node n:source.nodes()){
+            String at=n.id();while(at!=null&&!at.equals(selected))at=byId.get(at).parent();
+            if(at==null)continue;
+            if(n.renderer().nativeImpact())throw new IllegalArgumentException("Native geometry is phase-specific; use a move bundle");
+            nodes.add(copy(n,n.id(),n.id().equals(selected)?null:n.parent(),null,null));
+        }
+        var result=new VeilFxGraph("maxmod:veilfx/preset",1,source.durationTicks(),source.looping(),nodes);
+        validatePreset(result);return result;
+    }
+    public static void validatePreset(VeilFxGraph preset){
+        if(!preset.id().equals("maxmod:veilfx/preset")||preset.nodes().stream().filter(n->n.parent()==null).count()!=1||
+            preset.nodes().stream().anyMatch(n->n.id().equals("root")||n.renderer().nativeImpact())||
+            preset.nodes().stream().allMatch(n->n.renderer()==Renderer.TRANSFORM))
+            throw new IllegalArgumentException("Preset must contain one ordinary visual subtree");
+    }
+    /** Append a copy with collision-free IDs and internal parent remapping. Target phase owns the clock. */
+    public static VeilFxGraph appendPreset(VeilFxGraph target,VeilFxGraph preset){
+        validatePreset(preset);
+        var used=new java.util.HashSet<String>();target.nodes().forEach(n->used.add(n.id()));
+        var ids=new java.util.HashMap<String,String>();
+        for(Node n:preset.nodes()){
+            String base=n.id().substring(0,Math.min(52,n.id().length())),id=n.id();int i=1;
+            while(!used.add(id))id=base+"_preset"+i++;
+            ids.put(n.id(),id);
+        }
+        var nodes=new ArrayList<>(target.nodes());
+        for(Node n:preset.nodes())nodes.add(copy(n,ids.get(n.id()),n.parent()==null?null:ids.get(n.parent()),null,null));
+        return graph(target,nodes);
+    }
     /** Duplicate one selected layer, not its descendants. New ID is deterministic and unique. */
     public static VeilFxGraph duplicate(VeilFxGraph g,int index){
         Node n=g.nodes().get(index);
