@@ -41,7 +41,9 @@ final class AdvancedMagic {
     private AdvancedMagic() {}
 
     private record SpiritShot(int owner, int visualId, Vec3 position, Vec3 velocity, double charge, int life,
-                              boolean comet, CombatInteractions.Budget contact) {}
+                              boolean comet, CombatInteractions.Budget contact,int initialLife) {
+        SpiritShot(int owner,int visualId,Vec3 position,Vec3 velocity,double charge,int life,boolean comet,CombatInteractions.Budget contact){this(owner,visualId,position,velocity,charge,life,comet,contact,Math.max(1,life));}
+    }
 
     static void collectContacts(ServerLevel level, List<CombatInteractions.Contact> contacts) {
         var shots = SPIRIT_SHOTS.get(level);
@@ -253,12 +255,13 @@ final class AdvancedMagic {
                 iterator.remove();
             } else {
                 double radius = shot.comet ? .42 + shot.charge * .47 : orbRadius(shot.charge);
-                MagicNetwork.studioSpiritOrb(level,shot.visualId,next,radius,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT,-1);
+                float flightProgress=Math.clamp((shot.initialLife-shot.life+1)/(float)shot.initialLife,0,1);
+                MagicNetwork.studioSpiritOrb(level,shot.visualId,next,radius,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT,flightProgress);
                 SpellReplay.spellEffect(caster, Spell.SPIRIT_BALL, new MagicNetwork.Visual(MagicNetwork.Effect.SPIRIT_ORB,
-                        next,next.add(radius,0,0),shot.visualId,0,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT,-1));
+                        next,next.add(radius,0,0),shot.visualId,0,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT,flightProgress));
                 orbParticles(level, next, radius, level.getGameTime(), 26);
                 dust(level, shot.position, 0x86d3ff, 1.8f, 9, radius * 0.22);
-                iterator.set(new SpiritShot(shot.owner, shot.visualId, next, shot.velocity, shot.charge, shot.life - 1, shot.comet, shot.contact));
+                iterator.set(new SpiritShot(shot.owner, shot.visualId, next, shot.velocity, shot.charge, shot.life - 1, shot.comet, shot.contact,shot.initialLife));
             }
         }
         if (shots.isEmpty()) SPIRIT_SHOTS.remove(level);
