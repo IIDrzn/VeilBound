@@ -1777,7 +1777,7 @@ public final class SpellVisuals {
                 float profile = visual.scale();
                 if (profile >= 10) divergentPending(pose, out, start, forward, side, up, time, fade,
                         Math.max(1, profile - 10));
-                else divergentImpact(pose, out, start, forward, side, up, time, fade, Math.abs(profile), profile < 0);
+                else divergentImpact(pose, out, start, forward, side, up, time, fade, Math.abs(profile), profile < 0,dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(visual).impact());
             }
             case SHADOW_SINK -> {
                 Vec3 at = start.subtract(Y.scale(Math.min(1.7, time * .13)));
@@ -4843,7 +4843,7 @@ public final class SpellVisuals {
     }
 
     private static void divergentImpact(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 at, Vec3 forward,
-                                         Vec3 side, Vec3 up, float time, float fade, float strength, boolean cursed) {
+                                         Vec3 side, Vec3 up, float time, float fade, float strength, boolean cursed,dev.maxmod.client.veilfx.VeilFxMoveProfiles.Impact style) {
         // The ordinary first hit is deliberately small and neutral, not a second supernatural burst.
         if (!cursed && strength < 1) {
             double r = .12 + time * .027;
@@ -4858,16 +4858,17 @@ public final class SpellVisuals {
         int edge = cursed ? 0x9e1233 : 0x3679c7;
         int current = cursed ? 0xcf2047 : 0x6ca9f2;
         int highlight = cursed ? 0xec3658 : 0xb4d6ff;
+        edge=style.tint(edge,.66);current=style.tint(current,.91);highlight=style.tint(highlight,1.35);
         double progress = Mth.clamp(time / (cursed ? 16f : 15f), 0, 1);
-        double burst = 1 - Math.pow(1 - progress, 3);
-        double radius = strength * (.19 + .67 * burst);
+        double burst = 1 - Math.pow(1 - progress, style.expansion());
+        double radius = strength * (.19 + .67 * burst)*style.reach();
         float flash = (float) Math.max(0, 1 - time / 4.0);
-        if (flash > 0) {
-            solidOrb(pose, out, at, strength * (.18 + .05 * flash), false, shade(core, fade));
-            solidOrb(pose, out, at.subtract(forward.scale(.04)), strength * .075, false, shade(highlight, flash));
+        if (flash > 0&&style.core()>0) {
+            solidOrb(pose, out, at, strength * (.18 + .05 * flash)*style.core(), false, shade(core, fade));
+            solidOrb(pose, out, at.subtract(forward.scale(.04)), strength * .075*style.core(), false, shade(highlight, flash));
         }
-        for (int i = 0; i < 13; i++) {
-            double angle = i * Math.TAU / 13 + Math.sin(i * 2.1) * .16;
+        for (int i = 0; i < style.count(); i++) {
+            double angle = i * Math.TAU / style.count() + Math.sin(i * 2.1) * .16;
             Vec3 radial = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
             Vec3 tangent = side.scale(-Math.sin(angle)).add(up.scale(Math.cos(angle)));
             double reach = radius * (.82 + .34 * Math.sin(i * 4.3 + 1));
@@ -4876,18 +4877,24 @@ public final class SpellVisuals {
                     .add(forward.scale(.16 * radius * Math.cos(i * 3.2)));
             Vec3 tip = at.add(radial.scale(reach)).add(tangent.scale(.18 * radius * Math.cos(i * 2.7)))
                     .add(forward.scale(radius * (.12 + .17 * Math.sin(i))));
-            double w = (.06 + .08 * (1 - progress)) * strength;
+            double w = (.06 + .08 * (1 - progress)) * strength*style.thickness()*style.rays();
+            if(style.rays()>0){
             strand(pose, out, from, mid, forward, w, w * .65, shade(core, fade));
             strand(pose, out, mid, tip, forward, w * .65, 0, shade(core, fade));
             strand(pose, out, from, mid, forward, w * .31, w * .20, shade(edge, fade));
             strand(pose, out, mid, tip, forward, w * .20, 0, shade(i % 4 == 0 ? highlight : current, fade));
-            if (time > 2 && i % 2 == 0) {
-                double ringRadius = radius * 1.23;
-                Vec3 a = at.add(radial.scale(ringRadius));
-                double next = angle + .33;
-                Vec3 b = at.add(side.scale(Math.cos(next) * ringRadius)).add(up.scale(Math.sin(next) * ringRadius));
-                strand(pose, out, a, b, forward, .026 * (1 - progress), .012, shade(edge, fade * .76f));
             }
+            if (style.ring()>0&&time > 2 && i % 2 == 0) {
+                double ringRadius = radius * 1.23*style.ring();
+                Vec3 a = at.add(radial.scale(ringRadius));
+                double next = angle + .33*13/style.count();
+                Vec3 b = at.add(side.scale(Math.cos(next) * ringRadius)).add(up.scale(Math.sin(next) * ringRadius));
+                strand(pose, out, a, b, forward, .026 * (1 - progress)*style.thickness(), .012*style.thickness(), shade(edge, fade * .76f));
+            }
+        }
+        if(style.shockwave()>0&&progress>0){
+            double r=radius*(1.1+.65*progress);
+            ring(pose,out,at,side,up,forward,r,shade(highlight,fade*(float)(style.shockwave()*(1-progress))));
         }
     }
 
