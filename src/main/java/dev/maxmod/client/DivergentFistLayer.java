@@ -115,7 +115,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
-        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled()){
+        if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive()){
             boolean right=player.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT;
             var main=right?model.rightArm:model.leftArm;
             var off=right?model.leftArm:model.rightArm;
@@ -236,7 +236,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean flame = MagicClient.divergentArms(id), wind = windActive(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
-        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled())
+        if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive())
             dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,arm,id,
                     right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT)
                     ?dev.maxmod.client.veilfx.VeilFxGraph.Attachment.MAIN_HAND
