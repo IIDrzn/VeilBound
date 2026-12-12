@@ -31,12 +31,13 @@ public final class VeilFxStudioViewport {
         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withCull(false).withDepthStencilState(Optional.empty())
         .withColorTargetState(new ColorTargetState(Optional.empty(),GpuFormat.RGBA8_UNORM,ColorTargetState.WRITE_ALL)).build();
-    private static TextureTarget target;
+    private static TextureTarget target,retired;
     private static boolean ready,failed;
     @SubscribeEvent public static void register(RegisterRenderPipelinesEvent event){event.registerPipeline(COPY);}
     public static boolean enabled(){return VeilFxStudioStage.active()&&!failed;}
-    public static boolean ready(){return enabled()&&ready&&target!=null;}
-    public static String status(){return failed?"Capture unavailable; world view fallback":ready()?"Dedicated stage viewport":"Preparing stage viewport";}
+    public static boolean ready(){return enabled()&&ready&&target!=null&&target.width==OutputTarget.MAIN_TARGET.getRenderTarget().width&&target.height==OutputTarget.MAIN_TARGET.getRenderTarget().height;}
+    public static String status(){return failed?"Capture unavailable; live stage fallback":ready()?"Dedicated stage viewport":"Preparing stage viewport";}
+    public static void invalidate(){ready=false;}
     /** Called after the level and its bloom composite, before GUI draws. */
     public static void capture(){
         if(!enabled())return;
@@ -44,8 +45,11 @@ public final class VeilFxStudioViewport {
             var main=OutputTarget.MAIN_TARGET.getRenderTarget();
             int w=main.width,h=main.height;
             if(w<1||h<1||w>8192||h>8192||(long)w*h>8_400_000){ready=false;return;}
+            // Deferred GUI extraction may still reference the previous texture during a resize.
+            if(retired!=null){retired.destroyBuffers();retired=null;}
             if(target==null||target.width!=w||target.height!=h){
-                release();target=new TextureTarget("veilfx_studio_capture",w,h,false,GpuFormat.RGBA8_UNORM);
+                ready=false;retired=target;target=null;
+                target=new TextureTarget("veilfx_studio_capture",w,h,false,GpuFormat.RGBA8_UNORM);
             }
             var encoder=RenderSystem.getDevice().createCommandEncoder();
             var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
@@ -65,5 +69,5 @@ public final class VeilFxStudioViewport {
         }catch(RuntimeException ex){failed=true;ready=false;LogUtils.getLogger().warn("VeilFX viewport blit failed",ex);return false;}
     }
     public static void reset(){release();failed=false;}
-    private static void release(){ready=false;if(target!=null){target.destroyBuffers();target=null;}}
+    private static void release(){ready=false;if(target!=null){target.destroyBuffers();target=null;}if(retired!=null){retired.destroyBuffers();retired=null;}}
 }
