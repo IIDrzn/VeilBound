@@ -37,6 +37,7 @@ final class SupernaturalWeather {
         if(!enabled(l))return null;
         return WeatherCycle.current(l.getSeed(),dimension(l),region,now);
     }
+    static WeatherCycle.Event natural(ServerLevel l,int x,int z){return enabled(l)?WeatherCycle.current(l.getSeed(),dimension(l),WeatherCycle.Region.at(x,z),time(l)):null;}
     static boolean enabled(ServerLevel l){return !l.getServer().overworld().getDataStorage().computeIfAbsent(WeatherSettings.TYPE).disabled;}
     static void setEnabled(ServerLevel l,boolean enabled){
         var s=l.getServer().overworld().getDataStorage().computeIfAbsent(WeatherSettings.TYPE);
@@ -115,7 +116,7 @@ final class SupernaturalWeather {
     /** Existing magical mobs retain ordinary acquisition; natural peak offers only a local spawn opportunity. */
     static int magicMobOdds(Mob mob,MagicMobs.Kind kind){
         if(!(mob.level() instanceof ServerLevel l))return 12;
-        var e=current(l,mob.blockPosition().getX(),mob.blockPosition().getZ());
+        var e=natural(l,mob.blockPosition().getX(),mob.blockPosition().getZ());
         if(e==null||e.preview()||e.phase(time(l))!=WeatherCycle.Phase.PEAK||e.region().edge(mob.getX(),mob.getZ())<.75)return 12;
         boolean match=switch(e.kind()){
             case ASHFALL,SOLAR_FLARE->kind==MagicMobs.Kind.CINDER;

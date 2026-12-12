@@ -9,3 +9,6 @@ Added per-player weather state synchronization, expiry and dimension guards, smo
 
 ## Compile correction and regional survey
 First foundation CI failed because MagicCommands already used a local variable named preview. Renamed only the new weather command variable, preserving existing commands. Added a bounded nine-region natural weather survey with coordinates and phase/formation estimates, and Verdantis eligibility for spiritual storms and divine auroras. Survey uses the deterministic schedule without loading chunks and never reveals collectibles. Package check now includes the weather classes and shader. Latest CI pending.
+
+## Natural weather exposure
+Sixteen bounded exploration profiles, independently applied transient modifiers, shelter and existing gear protection, phase/edge scaling, and cleanup on clear weather. Cosmetic preview no longer influences the natural magic-mob spawn lookup. No ability or cooldown changes. Values provisional. Foundation d6a3bb7 passed CI; new exposure build pending.
