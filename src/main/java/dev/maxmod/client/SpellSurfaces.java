@@ -167,6 +167,7 @@ enum SpellSurfaces {
         private dev.maxmod.MagicNetwork.Visual pickVisual;
         private dev.maxmod.client.veilfx.VeilFxGraph.Node explicitPick,pickNode;
         void pickNative(dev.maxmod.client.veilfx.VeilFxGraph.Node node){explicitPick=node;pickNode=node;}
+        void pickVisual(dev.maxmod.MagicNetwork.Visual visual){pickVisual=visual;explicitPick=null;pickNode=null;}
         void pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer renderer){pickNode=explicitPick!=null?explicitPick:dev.maxmod.client.veilfx.VeilFxPickCapture.nativePrimitive(pickVisual,renderer);}
         void moveStyle(dev.maxmod.MagicNetwork.Visual visual,Vec3 origin){
             moveStyle=dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(visual);moveOrigin=origin;pickVisual=visual;explicitPick=null;pickNode=null;
