@@ -57,6 +57,26 @@ public final class VeilFxPickCapture {
         V[] p=new V[4];for(int i=0;i<4;i++)p[i]=transform(pose,points[i].x,points[i].y,points[i].z);
         quads.add(new Quad(id,p[0],p[1],p[2],p[3]));
     }
+    public record Bounds(V center,double radius){}
+    /** Bounds of actually emitted geometry for the selected node, in world space. */
+    public static Bounds bounds(VeilFxMoveProfiles.Phase phase,VeilFxPhaseProjects.Project project,float age,int selected){
+        Frame frame=latest;
+        if(frame==null||frame.draft().phase()!=phase||frame.draft().project()!=project||Math.abs(frame.draft().age()-age)>.001f)return null;
+        double minX=Double.POSITIVE_INFINITY,minY=minX,minZ=minX,maxX=Double.NEGATIVE_INFINITY,maxY=maxX,maxZ=maxX;
+        boolean found=false;
+        for(var q:frame.quads())if(q.node()==selected){
+            for(V point:List.of(q.a(),q.b(),q.c(),q.d())){
+                minX=Math.min(minX,point.x());minY=Math.min(minY,point.y());minZ=Math.min(minZ,point.z());
+                maxX=Math.max(maxX,point.x());maxY=Math.max(maxY,point.y());maxZ=Math.max(maxZ,point.z());found=true;
+            }
+        }
+        if(!found)return null;
+        var camera=frame.camera().position();
+        V center=new V((minX+maxX)*.5+camera.x,(minY+maxY)*.5+camera.y,(minZ+maxZ)*.5+camera.z);
+        double radius=.5*Math.sqrt(Math.pow(maxX-minX,2)+Math.pow(maxY-minY,2)+Math.pow(maxZ-minZ,2));
+        if(!Double.isFinite(radius)||!Double.isFinite(center.x())||!Double.isFinite(center.y())||!Double.isFinite(center.z()))return null;
+        return new Bounds(center,radius);
+    }
     public static int pick(VeilFxMoveProfiles.Phase phase,VeilFxPhaseProjects.Project project,float age,int width,int height,double x,double y){
         Frame frame=latest;if(frame==null||frame.draft().phase()!=phase||frame.draft().project()!=project||Math.abs(frame.draft().age()-age)>.001f)return -1;
         var view=frame.camera();var forward=Vec3.directionFromRotation(view.pitch(),view.yaw());var right=Vec3.directionFromRotation(0,view.yaw()+90);var up=right.cross(forward).normalize();
