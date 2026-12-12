@@ -945,6 +945,7 @@ public final class MagicClient {
             fireStage = 0;
             fireHeat = 0;
             bloodStatus = null;
+            kaguneSelection = new MagicNetwork.KaguneSelection(0,0,0,0);
             voidStarted = voidUntil = 0;
             blackFireProfile = false;
             fireStatus = null;
@@ -1288,6 +1289,11 @@ public final class MagicClient {
         fireStatus = status;
     }
 
+    static MagicNetwork.KaguneSelection kaguneSelection = new MagicNetwork.KaguneSelection(0,0,0,0);
+    public static void receive(MagicNetwork.KaguneSelection status) {
+        updateLevel(Minecraft.getInstance());
+        kaguneSelection = status;
+    }
     public static void receive(MagicNetwork.BloodStatus status) { bloodStatus = status; }
 
     public static void receive(MagicNetwork.VoidStatus status) {

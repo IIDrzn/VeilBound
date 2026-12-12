@@ -28,7 +28,7 @@ final class VeilCodexScreen extends MatrixScreen {
     private boolean showHelp;
     private final FilterDropdown<String> disciplines = new FilterDropdown<>(name -> name);
     private final TechniquePath path = new TechniquePath();
-    private Button previous, next, resetPath, pin, firePreview;
+    private Button previous, next, resetPath, pin, firePreview, kagunePreview;
     private boolean draggingPath;
     private double pressedX, pressedY;
     private int detailScroll, detailLines;
@@ -58,6 +58,7 @@ final class VeilCodexScreen extends MatrixScreen {
         next = button("›", 260, 68, 24, () -> changeTechnique(1));
         firePreview = button("Preview", 146, 196, 40, () ->
                 minecraft.setScreenAndShow(new FireFormPreviewScreen(this, techniques().get(techniqueIndex))));
+        kagunePreview = button("Forms", 146, 196, 40, () -> minecraft.setScreenAndShow(new KaguneSelectionScreen(this)));
         resetPath = button("Reset view", 73, 196, 70, path::reset);
         pin = button("Pin", 73, 196, 70, () -> {
             Spell spell = techniques().get(techniqueIndex);
@@ -83,6 +84,7 @@ final class VeilCodexScreen extends MatrixScreen {
         pin.visible = previous.visible && !hidden(MagicClient.knows(spell), spell);
         firePreview.visible = previous.visible && MagicClient.knows(spell)
                 && (spell == Spell.INFERNAL_MANIFESTATION || spell == Spell.BLACK_INFERNAL_MANIFESTATION);
+        kagunePreview.visible = previous.visible && MagicClient.knows(spell) && (spell == Spell.BLOOD_TENDRILS || spell == Spell.CENTIPEDE);
         pin.setMessage(Component.literal(MatrixTheme.get().pinned() == spell ? "Unpin" : "Pin"));
     }
 
@@ -371,7 +373,7 @@ final class VeilCodexScreen extends MatrixScreen {
                 case CRIMSON_BINDING -> "Recipe uses a lead and four Blood Gems. Requires Blood Tendrils M2.";
                 case SLICING_EXORCISM -> "Recipe uses a Blood Beam fragment, a Blood Gem, and an amethyst shard. Requires Crimson Edge M3.";
                 case CRIMSON_BLOOM -> "Recipe uses a Slicing Exorcism fragment, a Blood Gem, a Spirit Gem, and a ghast tear. Requires Crimson Binding and Blood Beam M3.";
-                case CENTIPEDE -> "Earn it from the Centipede Nest trial at Blood Tendrils M4. Base cast has two armored tendrils. At M5, bind Centipede Evolution as an alternate cast for all six tendrils.";
+                case CENTIPEDE -> "Earn it from the Centipede Nest trial at Blood Tendrils M4. M1 manifests one centipede, M2 two. M4 unlocks Complete Centipede as the alternate cast. M5 unlocks Black Reaper; 15 and 40 advanced control credits unlock One-Eyed King and Post-Dragon. Select normal cast forms in Kagune Forms.";
                 case BLOOD_REGENERATION -> "Healing consumes hunger through exhaustion. At M5, Blood casts permanently stop using Vitality.";
                 default -> null;
             };

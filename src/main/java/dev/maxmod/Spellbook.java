@@ -840,6 +840,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         MatrixRecords.progression(player, learned, mastery);
         FireProgression.sync(player);
         BloodVitality.sync(player);
+        BloodMagic.syncSelection(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.WaterStatus(WaterProgression.stage(player)));
         EyeMagic.sync(player);
         VampireMagic.sync(player);

@@ -62,6 +62,7 @@ final class SpellbookScreen extends MatrixScreen {
     private Entry nextPage;
     private Button classProgress;
     private Button flameProfile;
+    private Button kaguneProfile;
 
     SpellbookScreen(MatrixNavigation navigation, MatrixNavigation.Section section) {
         super(navigation, section, section == MatrixNavigation.Section.TECHNIQUES
@@ -187,6 +188,9 @@ final class SpellbookScreen extends MatrixScreen {
                         new dev.maxmod.MagicNetwork.FlameChoice(!MagicClient.blackFireProfile)))
                 .bounds(left + 181, top + 206, 78, 17)));
         flameProfile.setTooltip(Tooltip.create(Component.literal("Change Flame type. An active awakening keeps its original timer.")));
+        kaguneProfile = addRenderableWidget(themed(Button.builder(Component.literal("Kagune forms"), ignored ->
+                minecraft.setScreenAndShow(new KaguneSelectionScreen(this)))
+                .bounds(left + 181, top + 206, 78, 17)));
         refreshFlameProfile();
     }
 
@@ -430,6 +434,8 @@ final class SpellbookScreen extends MatrixScreen {
                 && (selected.blackFlameAlternate() || selected == Spell.INFERNAL_MANIFESTATION
                 || selected == Spell.BLACK_INFERNAL_MANIFESTATION);
         flameProfile.setMessage(Component.literal(MagicClient.blackFireProfile ? "Black Flame" : "Normal Fire"));
+        if (kaguneProfile != null) kaguneProfile.visible = selected != null && MagicClient.knows(selected)
+                && (selected == Spell.BLOOD_TENDRILS || selected == Spell.CENTIPEDE);
     }
 
     private Spell spellAt(int row) {

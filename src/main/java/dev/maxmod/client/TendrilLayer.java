@@ -169,6 +169,14 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
         stack.pushPose();
         getParentModel().body.translateAndRotate(stack);
+        float plateBlend = form.anatomy() == 3 ? Math.max(0, drain - .45f) * 1.6f
+                : form.anatomy() == 4 ? .22f + .55f * drain
+                : form.anatomy() == 5 ? .48f + .48f * drain
+                : form.anatomy() >= 7 ? guard * (form.anatomy() == 8 ? 1f : .72f) : 0f;
+        if (plateBlend * bloom > .025f) {
+            float coverage = plateBlend * bloom;
+            collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> kakujaPlates(pose, vertices, coverage, light));
+        }
         if (centipedes > 0) {
             collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> {
                 for (int i = 0; i < centipedes; i++) if (growths[i] > .01f) tube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain), true, light, floorAligned);
@@ -497,6 +505,27 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     vertex(pose, output, point, .70f, .95f, normal, light);
                     vertex(pose, output, point, .70f, .95f, normal, light);
                 }
+            }
+        }
+    }
+
+    /** Overlapping back plates follow the animated body rather than floating in world space. */
+    private static void kakujaPlates(PoseStack.Pose pose, VertexConsumer out, float coverage, int light) {
+        for (int side : new int[]{-1,1}) {
+            for (int row=0; row<4; row++) {
+                double reveal = Math.clamp(coverage * 4 - row, 0, 1);
+                if (reveal < .01) continue;
+                double y=.09+row*.14, x=side*(.06+row*.012);
+                double outer=side*(.08+(.17-row*.018)*reveal), z=.15+.055*reveal;
+                Vec3 a=new Vec3(x,y,.135), b=new Vec3(outer,y+.025,z),
+                     c=new Vec3(outer,y+.13,z+.018), d=new Vec3(x,y+.15,.14);
+                Vec3 normal=b.subtract(a).cross(d.subtract(a)).normalize();
+                if (normal.z<0) normal=normal.scale(-1);
+                vertex(pose,out,a,0,0,normal,light);vertex(pose,out,b,1,0,normal,light);
+                vertex(pose,out,c,1,1,normal,light);vertex(pose,out,d,0,1,normal,light);
+                // Back-facing copies keep the plate visible on either side of the camera.
+                vertex(pose,out,d,0,1,normal,light);vertex(pose,out,c,1,1,normal,light);
+                vertex(pose,out,b,1,0,normal,light);vertex(pose,out,a,0,0,normal,light);
             }
         }
     }

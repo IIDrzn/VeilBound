@@ -139,6 +139,7 @@ final class BloodMagic {
         if (stage == 0) {
             data.remove(TENDRIL_CHOICE);
             data.remove(CENTIPEDE_CHOICE);
+            syncSelection(player);
             return true;
         }
         Spell spell = stage <= 2 ? Spell.BLOOD_TENDRILS : Spell.CENTIPEDE;
@@ -147,10 +148,33 @@ final class BloodMagic {
         int required = switch (stage) { case 2, 4 -> 2; default -> 1; };
         if (mastery < required || stage >= 6 && !advancedUnlocked(player, stage, mastery)) return false;
         data.putInt(stage <= 2 ? TENDRIL_CHOICE : CENTIPEDE_CHOICE, stage);
+        syncSelection(player);
         return true;
     }
 
     static String anatomyName(int stage) { return KaguneAnatomy.name(stage); }
+
+    static void syncSelection(ServerPlayer player) {
+        int mask = 0;
+        int tendrilRank = Spell.BLOOD_TENDRILS.disciplineMasteryRank(Spellbook.masteryCredits(player, Spell.BLOOD_TENDRILS));
+        int centipedeRank = Spell.CENTIPEDE.disciplineMasteryRank(Spellbook.masteryCredits(player, Spell.CENTIPEDE));
+        if (Spellbook.knows(player, Spell.BLOOD_TENDRILS)) {
+            mask |= 1 << 1;
+            if (tendrilRank >= 2) mask |= 1 << 2;
+        }
+        if (Spellbook.knows(player, Spell.CENTIPEDE)) {
+            mask |= 1 << 3;
+            if (centipedeRank >= 2) mask |= 1 << 4;
+            if (centipedeRank >= 4) mask |= 1 << 5;
+            for (int stage = 6; stage <= 8; stage++) if (advancedUnlocked(player, stage, centipedeRank)) mask |= 1 << stage;
+        }
+        var data = ExtrasData.get(player);
+        int rinkaku = data.getIntOr(TENDRIL_CHOICE, 0);
+        int centipede = data.getIntOr(CENTIPEDE_CHOICE, 0);
+        if (rinkaku < 1 || rinkaku > 2 || (mask & 1 << rinkaku) == 0) rinkaku = 0;
+        if (centipede < 3 || centipede > 8 || centipede == 5 || (mask & 1 << centipede) == 0) centipede = 0;
+        PacketDistributor.sendToPlayer(player, new MagicNetwork.KaguneSelection(mask, rinkaku, centipede, advancedControl(player)));
+    }
 
     private static final String CONTROL = "kagune_advanced_control";
     private static final String CONTROL_TIME = "kagune_control_last";
@@ -173,6 +197,7 @@ final class BloodMagic {
         int next = old + 1;
         data.putInt(CONTROL, next);
         data.putLong(CONTROL_TIME, now);
+        syncSelection(player);
         if (next == 15 || next == 40)
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Kagune mastery: "
                     + KaguneAnatomy.name(next == 15 ? 7 : 8) + " unlocked."), true);

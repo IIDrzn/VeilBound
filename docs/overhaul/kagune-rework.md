@@ -25,3 +25,8 @@ This specification supersedes the appendage-count and M5 visual-exemption portio
 - Commands /veil kagune black_reaper|one_eyed_king|post_dragon|progress; choices persist and are checked at cast. Advanced-control thresholds and recovery/power/drain profiles provisional; later forms do not get a raw damage increase over Complete Centipede. King holds drain, Post-Dragon recovers it during the form.
 - Advanced appendages have distinct procedural fan profiles and movement responses, with stage-specific screen grading and upright summon poses. Correct ordinary upper/lower limb selection, first-person advanced guard coverage, and old centipede mask exclusion from advanced stages. No new textures, genuinely adaptive topology, unique combat animation assets or Matrix/VeilFX stage selection yet.
 - Earlier compile passed; this pass requires compilation and runtime review.
+
+## Fourth source pass
+- Matrix Techniques and Codex open a Kagune forms selection panel. Server publishes unlocked mask, both normal-cast preferences and advanced-control credits on login/mastery/selection. Choice packet uses the existing authoritative selection checks; Complete Centipede stays the alternate. Protocol 98 requires matching versions.
+- Initial procedural body-attached Kakuja back plates expand with drain in Centipede forms and during guard in King/Post-Dragon. Uses existing chitin texture; full masks/armor and dynamic topology remain incomplete.
+- Correct stale Codex mastery text. Previous third-pass compile succeeded; fourth pass requires compile and in-game review. VeilFX preview/editing still pending.

@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("97");
+        var registrar = event.registrar("98");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -61,6 +61,17 @@ public final class MagicNetwork {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
         registrar.playToClient(WaterStatus.TYPE, WaterStatus.CODEC, (status, context) -> {
+            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
+        });
+        registrar.playToServer(KaguneChoice.TYPE, KaguneChoice.CODEC, (choice, context) -> {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) {
+                if (!BloodMagic.selectAnatomy(player, choice.stage())) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Retract your form and meet the Kagune mastery requirement first."), true);
+                    BloodMagic.syncSelection(player);
+                }
+            }
+        });
+        registrar.playToClient(KaguneSelection.TYPE, KaguneSelection.CODEC, (status, context) -> {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
         registrar.playToClient(BloodStatus.TYPE, BloodStatus.CODEC, (status, context) -> {
@@ -391,6 +402,20 @@ public final class MagicNetwork {
         static final StreamCodec<FriendlyByteBuf, VoidStatus> CODEC = StreamCodec.of(
                 (buffer, status) -> buffer.writeVarInt(status.ticks), buffer -> new VoidStatus(buffer.readVarInt()));
         @Override public Type<VoidStatus> type() { return TYPE; }
+    }
+
+    public record KaguneChoice(int stage) implements CustomPacketPayload {
+        static final Type<KaguneChoice> TYPE = MagicNetwork.type("kagune_choice");
+        static final StreamCodec<FriendlyByteBuf, KaguneChoice> CODEC = StreamCodec.of(
+                (buffer, choice) -> buffer.writeByte(choice.stage), buffer -> new KaguneChoice(buffer.readUnsignedByte()));
+        @Override public Type<KaguneChoice> type() { return TYPE; }
+    }
+    public record KaguneSelection(int unlocked, int rinkaku, int centipede, int control) implements CustomPacketPayload {
+        static final Type<KaguneSelection> TYPE = MagicNetwork.type("kagune_selection");
+        static final StreamCodec<FriendlyByteBuf, KaguneSelection> CODEC = StreamCodec.of(
+                (buffer, status) -> buffer.writeVarInt(status.unlocked).writeByte(status.rinkaku).writeByte(status.centipede).writeByte(status.control),
+                buffer -> new KaguneSelection(buffer.readVarInt(), buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readUnsignedByte()));
+        @Override public Type<KaguneSelection> type() { return TYPE; }
     }
 
     public record BloodStatus(int points, int max, boolean exempt) implements CustomPacketPayload {
