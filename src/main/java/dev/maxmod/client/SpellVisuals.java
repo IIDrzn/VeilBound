@@ -4937,7 +4937,7 @@ public final class SpellVisuals {
             Vec3 delta=point.subtract(at);
             var mapped=localPose.point(new dev.maxmod.client.veilfx.VeilFxTransforms.V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));
             return new Vec3(mapped.x(),mapped.y(),mapped.z());
-        },alpha,draw);
+        },alpha,n.emissiveMultiplier().sample(local),draw);
     }
 
     private static void divergentImpactLayers(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 at,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float strength,boolean cursed){
@@ -4964,7 +4964,7 @@ public final class SpellVisuals {
                 Vec3 delta=point.subtract(at);
                 var mapped=localPose.point(new dev.maxmod.client.veilfx.VeilFxTransforms.V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));
                 return new Vec3(mapped.x(),mapped.y(),mapped.z());
-            },alpha,()->divergentImpact(pose,out,at,forward,side,up,time,fade,strength,cursed,isolated));
+            },alpha,n.emissiveMultiplier().sample(local),()->divergentImpact(pose,out,at,forward,side,up,time,fade,strength,cursed,isolated));
         }
         out.pickNative(null);
     }

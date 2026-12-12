@@ -36,6 +36,10 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        check(VeilFxLegacyEmission.encode(1)==0&&VeilFxLegacyEmission.decode(0)==1,"legacy emission sentinel preserves defaults");
+        check(VeilFxLegacyEmission.encode(0)==1&&VeilFxLegacyEmission.decode(1)==0,"zero emission disables only emission");
+        check(VeilFxLegacyEmission.decode(VeilFxLegacyEmission.encode(3.5))==3.5,"native HDR multiplier roundtrip");
+        check((VeilFxLegacyEmission.overlay(0x000a0000,2)&0xffff0000)==0x000a0000,"emission packing preserves overlay high word");
         var depthKey=new VeilFxMaterials.Key("maxmod:test",Blend.ALPHA,false,false,false,true);
         var emissionKey=depthKey.emissionKey(true);
         check(emissionKey.emission()&&emissionKey.wide()&&!emissionKey.depthTest()&&!emissionKey.depthWrite(),"emission preserves depth test but not scene depth write");

@@ -519,11 +519,12 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                 stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float)spatial.roll()));
                 stack.scale((float)sx,(float)sy,(float)sz);
                 int tint=n.nativeLook().tint(cursed?0xcf2047:0x4aeaff);
+                int emissionOverlay=dev.maxmod.client.veilfx.VeilFxLegacyEmission.overlay(OverlayTexture.NO_OVERLAY,n.emissiveMultiplier().sample(local));
                 SubmitNodeCollector.CustomGeometryRenderer geometry=(pose,out)->{
                     VeilFxPickCapture.beginGraph(n);
                     try{
-                        if(n.renderer()==Renderer.NATIVE_HAND_WRAP)wrap(pose,out,tick,((int)Math.round(255*alpha)<<24)|tint,width,depth,slim);
-                        else shed(pose,out,tick,tint,width,depth,slim,alpha);
+                        if(n.renderer()==Renderer.NATIVE_HAND_WRAP)wrap(pose,out,tick,((int)Math.round(255*alpha)<<24)|tint,width,depth,slim,emissionOverlay);
+                        else shed(pose,out,tick,tint,width,depth,slim,alpha,emissionOverlay);
                     }finally{VeilFxPickCapture.endGraph();}
                 };
                 SpellGeometry.submit(collector,stack,PortalMaterials.FIST,geometry);
@@ -549,17 +550,18 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         stack.popPose();
     }
 
-    private static void wrap(PoseStack.Pose pose, VertexConsumer out, float tick, int color, double width, double depth, boolean slim) {
+    private static void wrap(PoseStack.Pose pose, VertexConsumer out, float tick, int color, double width, double depth, boolean slim){wrap(pose,out,tick,color,width,depth,slim,OverlayTexture.NO_OVERLAY);}
+    private static void wrap(PoseStack.Pose pose, VertexConsumer out, float tick, int color, double width, double depth, boolean slim,int overlay) {
         int segments = 32, rows = 16, bottomRows = 4;
         for (int segment = 0; segment < segments; segment++) {
             double a = segment * Math.TAU / segments;
             double b = (segment + 1) * Math.TAU / segments;
             for (int row = 0; row < rows; row++) {
                 float v0 = row / (float) rows, v1 = (row + 1) / (float) rows;
-                vertex(pose, out, shell(a, v0, tick, width, depth, slim), flameU(a, v0, tick), v0, color);
-                vertex(pose, out, shell(b, v0, tick, width, depth, slim), flameU(b, v0, tick), v0, color);
-                vertex(pose, out, shell(b, v1, tick, width, depth, slim), flameU(b, v1, tick), v1, color);
-                vertex(pose, out, shell(a, v1, tick, width, depth, slim), flameU(a, v1, tick), v1, color);
+                vertex(pose, out, shell(a, v0, tick, width, depth, slim), flameU(a, v0, tick), v0, color,overlay);
+                vertex(pose, out, shell(b, v0, tick, width, depth, slim), flameU(b, v0, tick), v0, color,overlay);
+                vertex(pose, out, shell(b, v1, tick, width, depth, slim), flameU(b, v1, tick), v1, color,overlay);
+                vertex(pose, out, shell(a, v1, tick, width, depth, slim), flameU(a, v1, tick), v1, color,overlay);
             }
             float ua = flameU(a, 1, tick), ub = flameU(b, 1, tick);
             Vec3 heelA = shell(a, 1, tick, width, depth, slim), heelB = shell(b, 1, tick, width, depth, slim);
@@ -567,7 +569,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                 double from = row / (double) bottomRows, to = (row + 1) / (double) bottomRows;
                 quad(pose, out, underside(heelA, from), underside(heelB, from),
                         underside(heelB, to), underside(heelA, to), ua, ub,
-                        (float) (1 + from * .25), (float) (1 + to * .25), color);
+                        (float) (1 + from * .25), (float) (1 + to * .25), color,overlay);
             }
         }
     }
@@ -600,7 +602,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     private static void shed(PoseStack.Pose pose, VertexConsumer out, float tick, int tint, double width, double depth, boolean slim) {
         shed(pose,out,tick,tint,width,depth,slim,1);
     }
-    private static void shed(PoseStack.Pose pose, VertexConsumer out, float tick, int tint, double width, double depth, boolean slim,double opacity) {
+    private static void shed(PoseStack.Pose pose, VertexConsumer out, float tick, int tint, double width, double depth, boolean slim,double opacity){shed(pose,out,tick,tint,width,depth,slim,opacity,OverlayTexture.NO_OVERLAY);}
+    private static void shed(PoseStack.Pose pose, VertexConsumer out, float tick, int tint, double width, double depth, boolean slim,double opacity,int overlay) {
         int strands = 6, sections = 8, sides = 7;
         for (int index = 0; index < strands; index++) {
             double period = 43 + index * 3;
@@ -632,7 +635,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                             wispPoint(root, radial, tangent, from, u1, age, seed, length, thickness),
                             wispPoint(root, radial, tangent, to, u1, age, seed, length, thickness),
                             wispPoint(root, radial, tangent, to, u0, age, seed, length, thickness),
-                            flow + (float) u0, flow + (float) u1, (float) (-1 - from), (float) (-1 - to), color);
+                            flow + (float) u0, flow + (float) u1, (float) (-1 - from), (float) (-1 - to), color,overlay);
                 }
             }
         }
@@ -651,16 +654,16 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer out, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
-                             float u0, float u1, float v0, float v1, int tint) {
-        vertex(pose, out, a, u0, v0, tint);
-        vertex(pose, out, b, u1, v0, tint);
-        vertex(pose, out, c, u1, v1, tint);
-        vertex(pose, out, d, u0, v1, tint);
+                             float u0, float u1, float v0, float v1, int tint,int overlay) {
+        vertex(pose, out, a, u0, v0, tint,overlay);
+        vertex(pose, out, b, u1, v0, tint,overlay);
+        vertex(pose, out, c, u1, v1, tint,overlay);
+        vertex(pose, out, d, u0, v1, tint,overlay);
     }
 
-    private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 point, float u, float v, int color) {
+    private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 point, float u, float v, int color,int overlay) {
         VeilFxPickCapture.vertex(pose,new dev.maxmod.client.veilfx.VeilFxTransforms.V(point.x,point.y,point.z),color);
         out.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color)
-                .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
+                .setUv(u, v).setOverlay(overlay).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }
 }

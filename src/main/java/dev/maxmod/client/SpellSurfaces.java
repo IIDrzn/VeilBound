@@ -151,6 +151,7 @@ enum SpellSurfaces {
         private final int light;
         private int count, face;
         private float opacityScale = 1;
+        private double emissionMultiplier=1;
         private dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style moveStyle=dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style.DEFAULT;
         private Vec3 moveOrigin=Vec3.ZERO;
         private dev.maxmod.MagicNetwork.Visual pickVisual;
@@ -166,10 +167,12 @@ enum SpellSurfaces {
             return this;
         }
         void opacityScale(float value) { opacityScale = Math.clamp(value,0,1); }
-        void withLayer(java.util.function.UnaryOperator<Vec3> mapping,double alpha,Runnable geometry){
-            var previous=deformation;float previousAlpha=opacityScale;
+        void withLayer(java.util.function.UnaryOperator<Vec3> mapping,double alpha,Runnable geometry){withLayer(mapping,alpha,1,geometry);}
+        void withLayer(java.util.function.UnaryOperator<Vec3> mapping,double alpha,double emissivity,Runnable geometry){
+            var previous=deformation;float previousAlpha=opacityScale;double previousEmission=emissionMultiplier;
             deformation=point->mapping.apply(previous==null?point:previous.apply(point));opacityScale=(float)(previousAlpha*Math.clamp(alpha,0,1));
-            try{geometry.run();}finally{deformation=previous;opacityScale=previousAlpha;}
+            emissionMultiplier=Math.clamp(previousEmission*emissivity,0,32);
+            try{geometry.run();}finally{deformation=previous;opacityScale=previousAlpha;emissionMultiplier=previousEmission;}
         }
 
         Writer(PoseStack.Pose pose, VertexConsumer output, float time) {
@@ -207,7 +210,7 @@ enum SpellSurfaces {
                 output.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(colors[i])
                         .setUv(explicit[i] ? us[i] : shear + (i == 1 || i == 2 ? u : 0),
                                 explicit[i] ? vs[i] : time + (i >= 2 ? v : 0))
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                        .setOverlay(dev.maxmod.client.veilfx.VeilFxLegacyEmission.overlay(OverlayTexture.NO_OVERLAY,emissionMultiplier)).setLight(light)
                         .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
             }
         }

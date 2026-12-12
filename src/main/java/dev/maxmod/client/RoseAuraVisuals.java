@@ -50,7 +50,7 @@ final class RoseAuraVisuals {
             var transform=base.local(n.spatialAt(local),1,1,1);
             int mask=switch(n.renderer()){case NATIVE_AURA_SILHOUETTE->1;case NATIVE_AURA_FIELD->2;case NATIVE_AURA_CURRENTS->4;default->0;};
             out.pickNative(n);
-            try{out.withLayer(p->{Vec3 d=p.subtract(feet);V v=transform.point(new V(d.x*sx,d.y*sy,d.z*sz));return new Vec3(v.x(),v.y(),v.z());},opacity,()->draw.accept(n,mask));}
+            try{out.withLayer(p->{Vec3 d=p.subtract(feet);V v=transform.point(new V(d.x*sx,d.y*sy,d.z*sz));return new Vec3(v.x(),v.y(),v.z());},opacity,n.emissiveMultiplier().sample(local),()->draw.accept(n,mask));}
             finally{out.pickNative(null);}
         }
     }

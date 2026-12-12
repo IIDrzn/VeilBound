@@ -410,12 +410,13 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         double fallback=switch(n.renderer()){case NATIVE_IMPACT_CORE->i.core();case NATIVE_IMPACT_STREAKS->i.rays();case NATIVE_IMPACT_RING->i.ring();case NATIVE_IMPACT_SHOCKWAVE->i.shockwave();default->1;};
         field(look.rgb()<0?"":String.format(Locale.ROOT,"%06X",look.rgb()),n.renderer().nativeAura()?"RGB tint (inherit)":"Layer RGB (inherit)",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))nativeLook(0,Integer.parseInt(v,16));});
         slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
-        if(hand||n.renderer().nativeAura()){btn("Inherit original look",rx+4,y+42,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});return;}
+        if(hand||n.renderer().nativeAura()){slider(VeilFxBloom.available()?"Emission multiplier":"Emission (GPU gated)",y+42,0,32,n.emissiveMultiplier().sample(keyTime()),this::nativeEmission);btn("Inherit original look",rx+4,y+63,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});return;}
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Reach",y+40,.5,2,look.reach(contact?1:i.reach()),v->nativeLook(2,v));
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE&&n.renderer()!=Renderer.NATIVE_IMPACT_SHOCKWAVE){slider("Thickness",y+59,.25,2,look.thickness(contact?1:i.thickness()),v->nativeLook(3,v));slider("Count",y+78,3,32,look.count(contact?5:i.count()),v->nativeLook(4,v));}
         if(!contact&&n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Expansion",y+97,.5,5,look.expansion(i.expansion()),v->nativeLook(5,v));
         btn("Inherit original look",rx+4,y+116,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
     }
+    private void nativeEmission(double value){try{changed(withGraph(project,VeilFxGraphEdits.editAt(project.graph(),selected,VeilFxGraphEdits.Channel.EMISSIVITY,keyTime(),value)));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void nativeLook(int channel,double value){modify(n->n.withNativeLook(n.nativeLook().with(channel,value)));}
     private void materialValue(int i,double v){modify(n->{var m=n.material();var next=new Material(m.id(),i==5?Blend.values()[(m.blend().ordinal()+1)%Blend.values().length]:m.blend(),i==0?v:m.emissivity(),i==1?v:m.bloom(),i==2?v:m.bloomRadius(),i==6?(m.depthWrite()?!m.depthTest():m.depthTest()):m.depthTest(),i==6?!m.depthWrite():m.depthWrite(),i==3?v:m.parallax(),i==4?v:m.distortion());
         return copy(n,next,n.asset(),n.spatial(),n.orientation(),n.width(),n.height(),n.depth(),n.opacity(),n.frameCount(),n.framesPerTick(),n.emitter(),n.window());});}

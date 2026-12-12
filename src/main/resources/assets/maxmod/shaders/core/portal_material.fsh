@@ -11,6 +11,9 @@ in vec3 viewPosition;
 in vec4 portalProjection;
 in vec2 surfaceUV;
 in vec4 surfaceColor;
+#ifdef VEILFX_LEGACY_EMISSION
+flat in float legacyEmissionMultiplier;
+#endif
 in float sphericalVertexDistance;
 in float cylindricalVertexDistance;
 out vec4 fragColor;
@@ -1187,8 +1190,8 @@ void main() {
     // Extraction is explicitly restricted to opted-in aura draw calls.
     color.rgb*=smoothstep(.38,.94,peak)*1.1;
 #endif
-    if(color.a<.004)discard;
-    fragColor=vec4(max(color.rgb,vec3(0))*visibility*VEILFX_LEGACY_STRENGTH,color.a)*ColorModulator;
+    if(color.a<.004||legacyEmissionMultiplier<=0.0)discard;
+    fragColor=vec4(max(color.rgb,vec3(0))*visibility*VEILFX_LEGACY_STRENGTH*legacyEmissionMultiplier,color.a)*ColorModulator;
 #else
     fragColor = apply_fog(color * ColorModulator, sphericalVertexDistance, cylindricalVertexDistance,
             FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
