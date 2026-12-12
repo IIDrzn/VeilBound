@@ -58,6 +58,19 @@ public final class VeilFxGraphEdits {
         var keys=new ArrayList<>(old.keys());keys.remove(moved);keys.add(new Key(to,moved.value()));keys.sort(java.util.Comparator.comparingDouble(Key::time));
         return replaceCurve(g,index,c,new Curve(keys,old.interpolation()));
     }
+    /** Change both coordinates of one key, without replacing any other key. */
+    public static VeilFxGraph editKey(VeilFxGraph g,int index,Channel c,double from,double to,double value){
+        if(!Double.isFinite(value)||value<min(c)||value>max(c))throw new IllegalArgumentException("Key value out of range");
+        var old=curve(g.nodes().get(index),c);
+        var key=old.keys().stream().filter(k->Math.abs(k.time()-from)<1e-8).findFirst().orElseThrow(()->new IllegalArgumentException("No key at source time"));
+        if(old.keys().stream().anyMatch(k->k!=key&&Math.abs(k.time()-to)<1e-8))throw new IllegalArgumentException("Another key occupies that time");
+        var keys=new ArrayList<>(old.keys());keys.remove(key);keys.add(new Key(to,value));keys.sort(java.util.Comparator.comparingDouble(Key::time));
+        return replaceCurve(g,index,c,new Curve(keys,old.interpolation()));
+    }
+    public static VeilFxGraph pasteCurve(VeilFxGraph g,int index,Channel c,Curve source){
+        for(Key k:source.keys())if(k.value()<min(c)||k.value()>max(c))throw new IllegalArgumentException("Copied curve is outside this channel's range");
+        return replaceCurve(g,index,c,source);
+    }
     public static VeilFxGraph editAt(VeilFxGraph g,int index,Channel channel,double time,double value){
         var old=curve(g.nodes().get(index),channel);return old.keys().size()==1?setCurveValue(g,index,channel,value):putKey(g,index,channel,time,value);
     }

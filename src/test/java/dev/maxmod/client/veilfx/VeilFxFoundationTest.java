@@ -36,6 +36,15 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var groupHistory=new VeilFxEditHistory<>("start");groupHistory.begin();groupHistory.record("drag1");groupHistory.record("drag2");groupHistory.end();
+        check(groupHistory.undo().equals("start")&&groupHistory.redo().equals("drag2"),"one history step for slider gesture");
+        groupHistory.undo();groupHistory.begin();groupHistory.record("temporary");groupHistory.record("start");groupHistory.end();
+        check(groupHistory.canRedo()&&groupHistory.redo().equals("drag2"),"no-op gesture keeps redo");
+        var curveBase=VeilFxGraphEdits.putKey(graph(false,0),0,VeilFxGraphEdits.Channel.X,.5,2);
+        var curveChanged=VeilFxGraphEdits.editKey(curveBase,0,VeilFxGraphEdits.Channel.X,.5,.8,-3);
+        check(curveChanged.nodes().getFirst().spatialCurve(SpatialAxis.X).keys().equals(List.of(new Key(0,0),new Key(.8,-3))),"two-dimensional curve drag");
+        invalid(()->VeilFxGraphEdits.editKey(curveBase,0,VeilFxGraphEdits.Channel.X,.5,0,2));
+        check(VeilFxGraphEdits.pasteCurve(graph(false,0),0,VeilFxGraphEdits.Channel.X,curveChanged.nodes().getFirst().spatialCurve(SpatialAxis.X)).equals(curveChanged),"paste complete track");
         var spatialBase=graph(false,0);
         var spatialGraph=VeilFxGraphEdits.putKey(spatialBase,0,VeilFxGraphEdits.Channel.X,1,-2);
         spatialGraph=VeilFxGraphEdits.putKey(spatialGraph,0,VeilFxGraphEdits.Channel.YAW,1,90);
