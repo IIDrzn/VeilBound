@@ -6,7 +6,7 @@ import static dev.maxmod.client.veilfx.VeilFxMoveProfiles.*;
 /** Native second-impact primitives: graph tracks drive the existing production geometry. */
 public final class VeilFxNativeImpactLayers {
     private VeilFxNativeImpactLayers(){}
-    public static final int MAX_LAYERS=16;
+    public static final int MAX_LAYERS=17;
     public static boolean hand(Phase p){return p==Phase.FIST_STARTUP||p==Phase.FIST_COATING;}
     public static boolean aura(Phase p){return p==Phase.SSJ||p==Phase.SSJ_CHARGE||p==Phase.LSSJ||p==Phase.INSTINCT||p==Phase.ROSE;}
     public static boolean saiyan(Phase p){return p==Phase.SSJ||p==Phase.SSJ_CHARGE;}
@@ -27,6 +27,25 @@ public final class VeilFxNativeImpactLayers {
     private static final List<Node> RELEASE=List.of(node("beam_core",Renderer.NATIVE_VASTO_BEAM_CORE),node("beam_shell",Renderer.NATIVE_VASTO_BEAM_SHELL),node("beam_rings",Renderer.NATIVE_VASTO_BEAM_RINGS));
     private static final List<Node> PRESSURE=List.of(node("pressure_plume",Renderer.NATIVE_VASTO_PRESSURE));
     private static final Node DETAIL=node("procedural_detail",Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);
+    private static final Node SHADER=node("flame_material",Renderer.NATIVE_PASS_SHADER);
+    public static boolean shaderPass(Phase p){return p!=null&&switch(p){
+        case FUGA_CHARGE,FUGA_BLACK_CHARGE,FUGA_TRAVEL,FUGA_BLACK_TRAVEL,FUGA_IMPACT,FUGA_BLACK_IMPACT,
+             HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT->true;
+        default->false;
+    };}
+    public static boolean extraBloom(Phase p,Renderer renderer){
+        return renderer==Renderer.NATIVE_PASS_SHADER&&shaderPass(p)
+            ||renderer==Renderer.NATIVE_PASS_DEPTH&&supports(p,renderer);
+    }
+    public static double extraBloomStrength(Node n,double normalizedAge){
+        if(!n.enabled()||!n.window().active(normalizedAge))return 0;
+        return Math.max(0,n.emissiveMultiplier().sample(n.window().local(normalizedAge))-1);
+    }
+    /** Schema 7 and earlier had an implicit shader pass; preserve it without reviving deleted spatial layers. */
+    public static VeilFxGraph migrateShader(VeilFxGraph graph,Phase phase){
+        if(!shaderPass(phase)||graph.nodes().stream().anyMatch(n->n.renderer()==Renderer.NATIVE_PASS_SHADER))return graph;
+        return add(graph,Renderer.NATIVE_PASS_SHADER);
+    }
     private static final Node CORE=node("procedural_core",Renderer.NATIVE_PASS_CORE);
     private static final Node ACCENT=node("procedural_accent",Renderer.NATIVE_PASS_ACCENT);
     /** Existing authored aggregate layers remain valid; new projects expose these actual sub-primitives. */
@@ -92,7 +111,7 @@ public final class VeilFxNativeImpactLayers {
     }
     private static final List<Node> PASS=List.of(node("spatial_geometry",Renderer.NATIVE_PASS_SPATIAL),node("animated_artwork",Renderer.NATIVE_PASS_ART),node("depth_material",Renderer.NATIVE_PASS_DEPTH),node("filament_detail",Renderer.NATIVE_PASS_FILAMENT));
     public static List<Node> defaults(){return DEFAULTS;}
-    private static List<Node> buildDefaults(Phase phase){return passes(phase)?switch(phase){case SPIRIT_IMPACT->List.of(PASS.get(0));case GRAN_CHARGE->splitDefaults(phase);case DRAGON_CHARGE,DRAGON_STRIKE->List.of(PASS.get(0),DETAIL);case CERO_RELEASE,CERO_POINT_BLANK,DOBLE_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case DOBLE_ORANGE,DOBLE_RED->List.of(DETAIL,PASS.get(1),PASS.get(2));case WHIP_TRAVEL->splitDefaults(phase,PASS.get(2));case BLOOD_BEAM,SONIDO_STEP->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case TRANSMISSION_ECHO,KAME_CHARGE,QUICK_KAME_CHARGE->PASS.subList(0,2);case DISC_CHARGE,DISC_FLIGHT,QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,BALA_FLIGHT->splitDefaults(phase,PASS.get(1));case KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case SPIRIT_CHARGE,SPIRIT_FLIGHT,KI_BLAST_FLIGHT->splitDefaults(phase,PASS.get(1),PASS.get(3));case GRAN_RELEASE,BLUE_STATIONARY,BLUE_ORBIT,RED_RELEASE,RED_MERGE->PASS.subList(0,3);case SPECIAL_CHARGE,PURPLE_TRAVEL,FINAL_WAVE->PASS.subList(0,2);case FINAL_CHARGE->List.of(PASS.get(1));case SPECIAL_RELEASE,PURPLE_DIRECT_CHARGE,PURPLE_DIRECT_IMPACT,PURPLE_COMBO_CHARGE,PURPLE_COMBO_IMPACT,PURPLE_NUKE_CHARGE,PURPLE_NUKE_IMPACT->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT,ZOLTRAAK_CIRCLE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE->List.of(PASS.get(0));case FUGA_TRAVEL,FUGA_BLACK_TRAVEL,FUGA_IMPACT,FUGA_BLACK_IMPACT,RAIGO_FALL,RAIGO_WAVE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE->List.of(PASS.get(0),PASS.get(1));case RAIGO_CHARGE,ZOLTRAAK_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case KIRIN_DESCENT->List.of(PASS.get(0),PASS.get(3));default->throw new IllegalArgumentException("Unknown pass phase");}:vasto(phase)?switch(phase){case VASTO_CHARGE,SUDO_CERO_CHARGE->CHARGE;case VASTO_RELEASE,SUDO_CERO_RELEASE->RELEASE;case VASTO_PRESSURE->PRESSURE;default->AWAKEN;}:aura(phase)?saiyan(phase)?SAIYAN:AURA:hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
+    private static List<Node> buildDefaults(Phase phase){return passes(phase)?switch(phase){case SPIRIT_IMPACT->List.of(PASS.get(0));case GRAN_CHARGE->splitDefaults(phase);case DRAGON_CHARGE,DRAGON_STRIKE->List.of(PASS.get(0),DETAIL);case CERO_RELEASE,CERO_POINT_BLANK,DOBLE_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case DOBLE_ORANGE,DOBLE_RED->List.of(DETAIL,PASS.get(1),PASS.get(2));case WHIP_TRAVEL->splitDefaults(phase,PASS.get(2));case BLOOD_BEAM,SONIDO_STEP->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case TRANSMISSION_ECHO,KAME_CHARGE,QUICK_KAME_CHARGE->PASS.subList(0,2);case DISC_CHARGE,DISC_FLIGHT,QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,BALA_FLIGHT->splitDefaults(phase,PASS.get(1));case KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->List.of(PASS.get(0),PASS.get(1),PASS.get(2),DETAIL);case SPIRIT_CHARGE,SPIRIT_FLIGHT,KI_BLAST_FLIGHT->splitDefaults(phase,PASS.get(1),PASS.get(3));case GRAN_RELEASE,BLUE_STATIONARY,BLUE_ORBIT,RED_RELEASE,RED_MERGE->PASS.subList(0,3);case SPECIAL_CHARGE,PURPLE_TRAVEL,FINAL_WAVE->PASS.subList(0,2);case FINAL_CHARGE->List.of(PASS.get(1));case SPECIAL_RELEASE,PURPLE_DIRECT_CHARGE,PURPLE_DIRECT_IMPACT,PURPLE_COMBO_CHARGE,PURPLE_COMBO_IMPACT,PURPLE_NUKE_CHARGE,PURPLE_NUKE_IMPACT->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT->List.of(PASS.get(0),SHADER);case ZOLTRAAK_CIRCLE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE->List.of(PASS.get(0));case FUGA_TRAVEL,FUGA_BLACK_TRAVEL,FUGA_IMPACT,FUGA_BLACK_IMPACT->List.of(PASS.get(0),PASS.get(1),SHADER);case RAIGO_FALL,RAIGO_WAVE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE->List.of(PASS.get(0),PASS.get(1));case RAIGO_CHARGE,ZOLTRAAK_RELEASE->List.of(PASS.get(0),PASS.get(1),PASS.get(3));case KIRIN_DESCENT->List.of(PASS.get(0),PASS.get(3));default->throw new IllegalArgumentException("Unknown pass phase");}:vasto(phase)?switch(phase){case VASTO_CHARGE,SUDO_CERO_CHARGE->CHARGE;case VASTO_RELEASE,SUDO_CERO_RELEASE->RELEASE;case VASTO_PRESSURE->PRESSURE;default->AWAKEN;}:aura(phase)?saiyan(phase)?SAIYAN:AURA:hand(phase)?HAND:phase==Phase.FIST_INITIAL?INITIAL:phase==Phase.FIST_PENDING?PENDING:DEFAULTS;}
     private static final Map<Phase,List<Node>> PHASE_DEFAULTS=makeDefaults();
     private static Map<Phase,List<Node>> makeDefaults(){var result=new EnumMap<Phase,List<Node>>(Phase.class);for(var phase:Phase.values())if(supports(phase))result.put(phase,buildDefaults(phase));return Map.copyOf(result);}
     public static List<Node> defaults(Phase phase){return phase==null?DEFAULTS:PHASE_DEFAULTS.getOrDefault(phase,DEFAULTS);}
@@ -114,7 +133,7 @@ public final class VeilFxNativeImpactLayers {
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer){return add(graph,renderer,Attachment.WORLD);}
     public static VeilFxGraph add(VeilFxGraph graph,Renderer renderer,Attachment attachment){
         if(graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");
-        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND,AURA,AWAKEN,CHARGE,RELEASE,PRESSURE,PASS,List.of(DETAIL,CORE,ACCENT)).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
+        String base=java.util.stream.Stream.of(DEFAULTS,INITIAL,PENDING,HAND,AURA,AWAKEN,CHARGE,RELEASE,PRESSURE,PASS,List.of(DETAIL,CORE,ACCENT,SHADER)).flatMap(List::stream).filter(n->n.renderer()==renderer&&n.attachment()==attachment).findFirst().orElseThrow().id();
         var used=new HashSet<String>();graph.nodes().forEach(n->used.add(n.id()));
         String id=base;int i=1;while(used.contains(id))id=base+"_"+i++;
         var nodes=new ArrayList<>(graph.nodes());nodes.add(node(id,renderer,attachment));
