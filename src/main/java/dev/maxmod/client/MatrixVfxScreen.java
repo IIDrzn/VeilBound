@@ -24,7 +24,7 @@ final class MatrixVfxScreen extends MatrixScreen {
             t.vfxShake=!t.vfxShake;t.save();rebuildWidgets();
         }).bounds(left+12,top+88,132,18)));
         var studio=addRenderableWidget(themed(Button.builder(Component.literal("Open VeilFX Studio (F9)"),b->{
-            t.save();dev.maxmod.client.veilfx.VeilFxStudioScreen.open();
+            t.save();dev.maxmod.client.veilfx.VeilFxMoveStudioScreen.open();
         }).bounds(left+12,top+110,272,18)));
         studio.active=dev.maxmod.client.veilfx.VeilFxClient.studioAllowed();
         addRenderableWidget(themed(Button.builder(Component.literal("Back"),b->{
