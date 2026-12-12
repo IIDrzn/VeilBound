@@ -5,7 +5,7 @@ User-directed priority order, 2026-12-12. This governs expansion sequencing, not
 | Order | Feature | State |
 | --- | --- | --- |
 | 1 | Space / celestial expansion | IMPLEMENTATION_COMPLETE — source and verified package at f03ccf0; manual acceptance OPEN ([handoff](SPACE_PROGRESS.md)) |
-| 2 | Supernatural weather and regional world events | NEXT — Space source implementation and packaging complete; manual Space acceptance remains open |
+| 2 | Supernatural weather and regional world events | IN_PROGRESS — regional lifecycle, previews, forecast and accessibility foundation ([tracker](WEATHER_PROGRESS.md)); Space acceptance remains open |
 | 3 | Ice discipline | QUEUED |
 | 4 | Heavenly Restriction Binding Covenant | QUEUED |
 | 5 | Spatial discipline | QUEUED — proposed order after explicit first four |

@@ -88,6 +88,7 @@ public final class CelestialEnvoy extends PathfinderMob {
         p.sendSystemMessage(Component.literal(r.culture()+": "+r.greeting()),false);
         p.sendSystemMessage(Component.literal("Standing: "+CelestialContracts.standing(p,r)+" | Today's supply: "+CelestialContracts.stock(p,r)+"/8"),false);
         p.sendSystemMessage(Component.literal("Trade: hold "+CelestialContracts.purchaseCost(p,r)+" emeralds for 1 "+r.material()+", or 3 "+r.material()+" for 2 emeralds. Sneak-use or hold a Celestial Atlas for contracts."),false);
+        p.sendSystemMessage(Component.literal(SupernaturalWeather.report(p)),false);
         CelestialContracts.report(p,r);return InteractionResult.CONSUME;
     }
 }

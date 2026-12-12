@@ -183,3 +183,13 @@ tasks.register('celestialPackageCheck', Exec) {
 if (System.getenv('GITHUB_ACTIONS') == 'true') {
     tasks.named('veilFxTest') { dependsOn tasks.named('celestialPackageCheck') }
 }
+
+// Pure regional weather lifecycle regression checks, included in existing CI.
+tasks.register('weatherCycleTest', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'dev.maxmod.WeatherCycleTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.named('veilFxTest') { dependsOn tasks.named('weatherCycleTest') }

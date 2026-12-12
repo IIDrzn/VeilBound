@@ -21,6 +21,7 @@ final class CelestialAtlasItem extends Item {
             p.sendSystemMessage(Component.literal(found==null?"No orbital site in survey range.":"Nearest orbital site | X "+found.getX()+" Y "+found.getY()+" Z "+found.getZ()+" | Fly there directly."),false);
             return InteractionResult.CONSUME;
         }
+        p.sendSystemMessage(Component.literal(SupernaturalWeather.report(p)),false);
         var region=CelestialContracts.local(p);
         if(p.isShiftKeyDown()&&region!=null){CelestialContracts.interact(p,region);return InteractionResult.CONSUME;}
         if(region!=null&&p.getItemInHand(hand==InteractionHand.MAIN_HAND?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND).is(net.minecraft.world.item.Items.COMPASS)){

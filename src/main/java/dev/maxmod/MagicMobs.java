@@ -50,7 +50,7 @@ final class MagicMobs {
         if (event.isSpawnCancelled() || event.getSpawnType() != EntitySpawnReason.NATURAL
                 || mob.level().dimension() != Level.OVERWORLD) return;
         for (Kind kind : Kind.values()) {
-            if (mob.getType() == kind.type && mob.getRandom().nextInt(12) == 0) {
+            if (mob.getType() == kind.type && mob.getRandom().nextInt(SupernaturalWeather.magicMobOdds(mob,kind)) == 0) {
                 enhance(mob, kind);
                 return;
             }
