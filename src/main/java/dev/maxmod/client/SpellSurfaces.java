@@ -150,6 +150,11 @@ enum SpellSurfaces {
         private final int light;
         private int count, face;
         private float opacityScale = 1;
+        private dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style moveStyle=dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style.DEFAULT;
+        private Vec3 moveOrigin=Vec3.ZERO;
+        void moveStyle(dev.maxmod.MagicNetwork.Visual visual,Vec3 origin){
+            moveStyle=dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(visual);moveOrigin=origin;
+        }
         private java.util.function.UnaryOperator<Vec3> deformation;
         Writer deform(java.util.function.UnaryOperator<Vec3> mapping){
             deformation=mapping;
@@ -176,8 +181,8 @@ enum SpellSurfaces {
         void vertex(Vec3 point, int color, float u, float v) { vertex(point,color,u,v,true); }
         private void vertex(Vec3 point, int color, float texU, float texV, boolean mapped) {
             us[count]=texU;vs[count]=texV;explicit[count]=mapped;
-            quad[count] = deformation==null?point:deformation.apply(point);
-            colors[count++] = (color & 0xffffff) | ((int)((color >>> 24)*opacityScale) << 24);
+            quad[count] = moveStyle.point(deformation==null?point:deformation.apply(point),moveOrigin);
+            colors[count++] = (color & 0xffffff) | ((int)((color >>> 24)*opacityScale*moveStyle.opacity()) << 24);
             if (count < 4) return;
             count = 0;
             Vec3 across = quad[1].subtract(quad[0]), along = quad[3].subtract(quad[0]);
