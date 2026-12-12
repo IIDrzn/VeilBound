@@ -157,3 +157,13 @@ tasks.named('processResources') { dependsOn tasks.named('generateVeilFxProbe') }
 apply from: 'gradle/celestial-armor-assets.gradle'
 
 apply from: 'gradle/celestial-creature-assets.gradle'
+
+// Focused resource cross-reference/binary checks; no runtime Minecraft launch.
+tasks.register('celestialContentCheck', Exec) {
+    group = 'verification'
+    description = 'Checks celestial JSON references, NBT templates and generated textures.'
+    dependsOn tasks.named('processResources')
+    commandLine 'python3', 'tools/check_celestial_content.py', '--generated'
+}
+// Existing CI runs veilFxTest; validate Space assets there without changing the workflow.
+tasks.named('veilFxTest') { dependsOn tasks.named('celestialContentCheck') }

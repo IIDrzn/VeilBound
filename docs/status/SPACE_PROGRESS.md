@@ -48,3 +48,6 @@ Each boss now has a dedicated fifth attack with committed warning geometry, seco
 
 ## Local atmosphere and settlement economy
 Both orbital structures and signature boss commits passed compile/VeilFX checks. Added deterministic exposed industrial haze on Mechanos (12% mining penalty, Neutron/Celestial armor protection), thin highland atmosphere on Aetherion (small sprint exhaustion above Y150, Voidwalker/Celestial protection) and periodic exposure feedback for all four hazardous atmospheres. No mandatory oxygen timer or weather phase changes. Envoy purchases now have personal per-planet daily supply and contract-derived standing/discounts; no discipline locks, no creative reward generation. Atlas plus a compass surveys local outposts. Names, thresholds and economic tuning provisional. Runtime acceptance pending.
+
+## Focused data checks
+Added Gradle celestialContentCheck, invoked by the existing veilFxTest CI task. Validates cross-references in dimension, biome, feature and structure JSON; decodes 13 NBT templates and checks positions, palette, loot and envoy references; verifies equipment/resource PNG headers and generated texture dimensions. Explicit air block predicates replace unverified air tags in formations. Static checks do not validate Minecraft codecs or in-game appearance. New workflow outcome pending.
