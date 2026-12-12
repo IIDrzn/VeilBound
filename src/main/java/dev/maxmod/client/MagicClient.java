@@ -339,7 +339,7 @@ public final class MagicClient {
         event.register(DODGE);
         event.register(BLOCK);
         event.register(FREE_CAMERA);
-        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled())event.register(VEILFX_STUDIO);
+        event.register(VEILFX_STUDIO);
         event.register(PENDANT_BOW);
         event.register(BANKAI_ALTERNATE);
         for (KeyMapping key : KEYS) event.register(key);
@@ -356,7 +356,7 @@ public final class MagicClient {
         updateLevel(game);
         DebugFreeCamera.validate(game);
         if(consumePress(FREE_CAMERA)&&game.gui.screen()==null&&game.isWindowActive())DebugFreeCamera.toggle(game);
-        if(dev.maxmod.client.veilfx.VeilFxClient.previewEnabled()&&consumePress(VEILFX_STUDIO)
+        if(consumePress(VEILFX_STUDIO)
                 &&game.gui.screen()==null&&game.isWindowActive())dev.maxmod.client.veilfx.VeilFxStudioScreen.open();
         updateClashCamera(game);
         SpellVisuals.summonWeather(game);
