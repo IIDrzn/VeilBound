@@ -192,7 +192,7 @@ final class HuecoMagic {
         var charge = spell == Spell.GRAN_REY_CERO ? MagicNetwork.Effect.GRAN_CHARGE : MagicNetwork.Effect.CERO_CHARGE;
         double progress = Math.min(1, elapsed / (double) windup);
         double size = .16 + progress * (spell == Spell.GRAN_REY_CERO ? .91 : .39);
-        MagicNetwork.effect(player, charge, focus, focus.add(size, 0, 0), 0);
+        MagicNetwork.studioEffect(player,charge,focus,focus.add(size,0,0),0,spell==Spell.CERO_DOBLE?MagicNetwork.VisualOrigin.CERO_DOBLE:MagicNetwork.VisualOrigin.CERO,(float)progress);
         var dust = new DustParticleOptions(0xa357f5, .65f);
         level.sendParticles(dust, focus.x, focus.y, focus.z, 4, size, size, size, .03);
     }
@@ -208,7 +208,7 @@ final class HuecoMagic {
         double radius = .10 + .35 * progress;
         for (int hand : new int[]{-1, 1}) {
             Vec3 center = hands.add(side.scale(hand * .40));
-            MagicNetwork.effect(player, MagicNetwork.Effect.CERO_CHARGE, center, center.add(radius, 0, 0), hand);
+            MagicNetwork.studioEffect(player,MagicNetwork.Effect.CERO_CHARGE,center,center.add(radius,0,0),hand,MagicNetwork.VisualOrigin.CERO_DOBLE,(float)Math.clamp(elapsed/(double)Math.max(1,windup),0,1));
         }
     }
 
