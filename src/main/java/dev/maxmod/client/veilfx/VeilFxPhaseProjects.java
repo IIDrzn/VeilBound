@@ -106,7 +106,7 @@ public final class VeilFxPhaseProjects {
         var root=JsonParser.parseString(json).getAsJsonObject();
         int schema=root.get("schema").getAsInt();
         if((schema<1||schema>6)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
-        var keys=root.getAsJsonArray("animation");if(keys.size()>512)throw new IllegalArgumentException("Too many animation keys");
+        var keys=root.getAsJsonArray("animation");if(keys.size()>VeilFxPoseClip.MAX_KEYS)throw new IllegalArgumentException("Too many animation keys");
         var list=new ArrayList<VeilFxPoseClip.Key>();
         for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble(),k.has("absolute")&&k.get("absolute").getAsBoolean()));}
         var graph=VeilFxJson.decode(GSON.toJson(root.get("graph")));
