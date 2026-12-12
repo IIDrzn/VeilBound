@@ -1796,6 +1796,35 @@ public final class MagicClient {
         return Mth.clamp(age / 7, 0, 1) * (1 - Mth.clamp((age - 20) / 10, 0, 1));
     }
 
+    public static int kaguneAnatomy(int entity) {
+        TendrilPose form = tendrils(entity);
+        if (form == null) form = retractingTendrils(entity);
+        return form == null || form.water() ? 0 : form.anatomy();
+    }
+
+    public static float kaguneSummon(int entity, float partial) {
+        var level = Minecraft.getInstance().level;
+        TendrilPose form = tendrils(entity);
+        if (level == null || form == null || form.water()) return 0;
+        float age = level.getGameTime() - form.formedAt() + partial;
+        float length = form.evolved() ? 30 : 16;
+        return Mth.clamp(age / 4, 0, 1) * (1 - Mth.clamp((age - length * .65f) / (length * .35f), 0, 1));
+    }
+
+    public static float kaguneRetract(int entity, float partial) {
+        var level = Minecraft.getInstance().level;
+        TendrilPose form = retractingTendrils(entity);
+        if (level == null || form == null) return 0;
+        float age = 12 - (form.until() - level.getGameTime() - partial);
+        return Mth.clamp(age / 3, 0, 1) * (1 - Mth.clamp((age - 7) / 5, 0, 1));
+    }
+
+    public static float kaguneDrain(int entity, float partial) {
+        var level = Minecraft.getInstance().level;
+        TendrilPose form = tendrils(entity);
+        return level == null || form == null || form.water() ? 0 : form.drain(level.getGameTime(), partial);
+    }
+
     static float centipedeVision(int entity, long now, float partial) {
         TendrilPose form = tendrils(entity);
         if (form == null || form.water()) return 0;
@@ -1956,7 +1985,9 @@ public final class MagicClient {
         if (pose != null && pose.spell() == Spell.MUGETSU
                 && pose.phase() != MagicNetwork.CastPhase.DANGAI_RISE && pose.phase() != MagicNetwork.CastPhase.DANGAI_PREVIEW)
             drawMugetsuFrame(graphics, pose, game.level.getGameTime());
-        if (pose != null && pose.spell() == Spell.CENTIPEDE) drawCentipedeFrame(graphics, pose, game.level.getGameTime());
+        if (pose != null && pose.spell() == Spell.CENTIPEDE && pose.phase() == MagicNetwork.CastPhase.START
+                && game.options.screenEffectScale().get() > 0 && dev.maxmod.BloodVitality.overlayIntensity() > 0)
+            drawCentipedeFrame(graphics, pose, game.level.getGameTime());
         if (glareAt != Long.MIN_VALUE && game.level.getGameTime() - glareAt < 10) {
             int opacity = (int) (246 * (1 - Mth.clamp((game.level.getGameTime() - glareAt) / 10f, 0, 1)));
             var mixed=dev.maxmod.client.veilfx.VeilFxCinematics.mix(java.util.List.of(new dev.maxmod.client.veilfx.VeilFxCinematics.Cue(50,0,0,0xffffff,opacity/255d)),MatrixVfxScreen.controls());
@@ -1967,6 +1998,19 @@ public final class MagicClient {
             int border = (int) (Math.min(graphics.guiHeight() * .075, 2 + time * .55));
             graphics.fill(0, 0, graphics.guiWidth(), border, 0xff10170c);
             graphics.fill(0, graphics.guiHeight() - border, graphics.guiWidth(), graphics.guiHeight(), 0xff10170c);
+        }
+        var kagune = tendrils(game.player.getId());
+        if (kagune != null && !kagune.water()) {
+            int sanity = Math.clamp(100 - Math.round(kagune.drain(game.level.getGameTime(), 0) * 100), 0, 100);
+            int x = 8, y = graphics.guiHeight() / 2 + 42, w = 86;
+            String name = switch (kagune.anatomy()) {
+                case 1 -> "Rinkaku"; case 2 -> "Awakened"; case 3 -> "Partial Centipede";
+                case 4 -> "Centipede"; case 5 -> "Complete Centipede"; default -> "Kagune";
+            };
+            graphics.text(game.font, name, x, y, 0xffe8cbd3);
+            graphics.text(game.font, "Sanity " + sanity + "%", x, y + 11, 0xffe5a0b0);
+            graphics.fill(x, y + 22, x + w, y + 25, 0xb52b1920);
+            graphics.fill(x, y + 22, x + w * sanity / 100, y + 25, 0xffc94b6c);
         }
         drawLock(graphics, game);
         clashHud(graphics,game);
@@ -2153,7 +2197,8 @@ public final class MagicClient {
         float elapsed = now - pose.start();
         float focus = Mth.clamp(elapsed / 9, 0, 1) * (1 - Mth.clamp((elapsed - 22) / 12, 0, 1));
         int rows = (int) (graphics.guiHeight() * .15 * focus);
-        int color = (int) (196 * focus) << 24 | 0x220612;
+        int color = (int) (110 * focus * Minecraft.getInstance().options.screenEffectScale().get().floatValue()
+                * dev.maxmod.BloodVitality.overlayIntensity()) << 24 | 0x220612;
         graphics.fillGradient(0, 0, graphics.guiWidth(), rows, color, 0x00220612);
         graphics.fillGradient(0, graphics.guiHeight() - rows, graphics.guiWidth(), graphics.guiHeight(), 0x00220612, color);
     }

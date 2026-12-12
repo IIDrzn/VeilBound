@@ -13,3 +13,9 @@ This specification supersedes the appendage-count and M5 visual-exemption portio
 - Independently selectable unlocked anatomy stages, Black Reaper, One-Eyed King, Post-Dragon, unique summon/retraction poses, procedural mask/material variations, VeilFX phase and sanity preview editing, optional audio, balance and accessibility tuning.
 - Dragon/Supreme Evolution requires separate approval.
 - Compile, verify M1/M2/M4/M5 migration, local/remote tracking, death/logout/transfer, first-person guard counts, summon/retraction, no water regression and screen-effect settings in-game. Source commit is not runtime evidence.
+
+## Second source pass
+- Normal cast anatomy selection via /veil kagune auto|rinkaku|awakened|partial_centipede|centipede; validates existing unlocks and mastery, only while inactive. Complete Centipede stays the M4 alternate. Matrix selector remains pending.
+- Five stage-specific screen grading profiles, fixed peripheral patterns without flicker; existing accessibility scale applies to both grading and summon vignette.
+- Stage-specific player summon/retraction pose blending, per-appendage growth widths, partial mask coverage driven by drain, summon sound pitch variations and active sanity HUD. Existing textures reused; new full Kakuja anatomy and editable animation timelines remain pending.
+- Later Kaneki forms remain pending, as do VeilFX integration and runtime verification.

@@ -15,7 +15,9 @@ public final class CentipedeScreen {
                 * game.options.screenEffectScale().get().floatValue();
         int step = Math.clamp(Math.round(amount * 16), 0, 16);
         if (step == 0) return;
-        var shader = game.getShaderManager().getPostChain(MaxMod.id("centipede_vision_" + step), LevelTargetBundle.MAIN_TARGETS);
+        int anatomy = MagicClient.kaguneAnatomy(game.player.getId());
+        if (anatomy < 1 || anatomy > 5) return;
+        var shader = game.getShaderManager().getPostChain(MaxMod.id("kagune_vision_" + anatomy + "_" + step), LevelTargetBundle.MAIN_TARGETS);
         if (shader != null) shader.process(game.gameRenderer.mainRenderTarget(), frameResources);
     }
 }

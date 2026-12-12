@@ -73,13 +73,16 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
         if(form==null&&!vault)return;
         if (active != null && form.evolved() && game.level.getGameTime() - form.formedAt() >= 8) {
+            float maskDrain = form.drain(game.level.getGameTime(), player.partialTick);
+            float maskWidth = form.anatomy() == 3 ? .58f + .42f * maskDrain : 1f;
+            float left = .24f - .51f * maskWidth;
             stack.pushPose();
             getParentModel().head.translateAndRotate(stack);
             collector.submitCustomGeometry(stack, MASK, (pose, out) -> {
-                maskVertex(pose, out, -.27f, .35f, 0, 1, light);
+                maskVertex(pose, out, left, .35f, 1 - maskWidth, 1, light);
                 maskVertex(pose, out, .24f, .35f, 1, 1, light);
                 maskVertex(pose, out, .24f, -.42f, 1, 0, light);
-                maskVertex(pose, out, -.27f, -.42f, 0, 0, light);
+                maskVertex(pose, out, left, -.42f, 1 - maskWidth, 0, light);
             });
             stack.popPose();
         }
@@ -107,6 +110,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         int count = form.limbCount();
         int centipedes = form.centipedeCount();
         Vec3[][] limbs = new Vec3[count][];
+        float[] growths = new float[count];
         for (int i = 0; i < count; i++) {
             boolean armor = i < centipedes;
             boolean upper = i < centipedes + 2;
@@ -151,16 +155,18 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if (floorAligned && feet != null)
                 clipToFloor(game.level, entity, feet, player.bodyRot, points);
             limbs[i] = points;
+            growths[i] = growth;
         }
         stack.pushPose();
         getParentModel().body.translateAndRotate(stack);
         if (form.evolved()) {
             collector.submitCustomGeometry(stack, ARMOR, (pose, vertices) -> {
-                for (int i = 0; i < centipedes; i++) tube(pose, vertices, limbs[i], 2.55 * bloom * (1 + .22 * drain), true, light, floorAligned);
+                for (int i = 0; i < centipedes; i++) if (growths[i] > .01f) tube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain), true, light, floorAligned);
             });
             SpellGeometry.submit(collector, stack, SEAMS, (pose, vertices) -> {
                 var out = new SpellSurfaces.Writer(pose, vertices, 0);
                 for (int limb = 0; limb < centipedes; limb++) {
+                    if (growths[limb] <= .01f) continue;
                     Vec3[] points = limbs[limb];
                     for (int segment = 1; segment < points.length; segment++) {
                         Vec3 from = points[segment - 1], to = points[segment];
@@ -181,8 +187,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (limbs.length > centipedes) {
             SpellGeometry.submit(collector, stack, form.water() ? WATER : bloodMaterial(), (pose, vertices) -> {
                 for (int i = centipedes; i < limbs.length; i++)
-                    tube(pose, vertices, limbs[i], (form.alternate() && !form.evolved() ? 1.32 : 1)
-                            * bloom * (1 + .16 * drain), false, light, floorAligned);
+                    if (growths[i] > .01f) tube(pose, vertices, limbs[i], (form.alternate() && !form.evolved() ? 1.32 : 1)
+                            * growths[i] * (1 + .16 * drain), false, light, floorAligned);
             });
         }
         stack.popPose();

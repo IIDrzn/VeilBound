@@ -73,10 +73,9 @@ final class BloodMagic {
             this.waterProfile = spell == Spell.WATER_TENTACLES ? PrimordialTide.profile(player) : PrimordialTide.Profile.ORDINARY;
             until = level.getGameTime() + Spellbook.duration(player, spell, Spell.TENDRIL_DURATION);
             formedAt = level.getGameTime();
-            readyAt = formedAt + (spell == Spell.CENTIPEDE ? Spell.CENTIPEDE_ENTRY_TICKS : 0);
+            readyAt = formedAt + (spell == Spell.CENTIPEDE ? Spell.CENTIPEDE_ENTRY_TICKS : spell == Spell.BLOOD_TENDRILS ? 16 : 0);
             int mastery = spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell));
-            anatomy = spell == Spell.CENTIPEDE ? (alternate ? 5 : mastery >= 2 ? 4 : 3)
-                    : spell == Spell.BLOOD_TENDRILS ? (alternate || mastery >= 2 ? 2 : 1) : 0;
+            anatomy = selectedAnatomy(player, spell, alternate, mastery);
             if (!water()) {
                 mentalDrain = recoveredDrain(player);
                 drainUpdated = formedAt;
@@ -118,6 +117,46 @@ final class BloodMagic {
 
     // Existing ability IDs and mastery credits remain the source of truth.
     // Store drain across casts; changing forms cannot reset it.
+    private static final String TENDRIL_CHOICE = "kagune_rinkaku_selection";
+    private static final String CENTIPEDE_CHOICE = "kagune_centipede_selection";
+    private static int selectedAnatomy(ServerPlayer player, Spell spell, boolean alternate, int mastery) {
+        if (spell == Spell.BLOOD_TENDRILS) {
+            int max = alternate || mastery >= 2 ? 2 : 1;
+            int choice = ExtrasData.get(player).getIntOr(TENDRIL_CHOICE, 0);
+            return alternate ? 2 : choice >= 1 && choice <= max ? choice : max;
+        }
+        if (spell == Spell.CENTIPEDE) {
+            int max = mastery >= 2 ? 4 : 3;
+            int choice = ExtrasData.get(player).getIntOr(CENTIPEDE_CHOICE, 0);
+            return alternate ? 5 : choice >= 3 && choice <= max ? choice : max;
+        }
+        return 0;
+    }
+
+    static boolean selectAnatomy(ServerPlayer player, int stage) {
+        if (stage < 0 || stage > 4 || active(player)) return false;
+        var data = ExtrasData.get(player);
+        if (stage == 0) {
+            data.remove(TENDRIL_CHOICE);
+            data.remove(CENTIPEDE_CHOICE);
+            return true;
+        }
+        Spell spell = stage <= 2 ? Spell.BLOOD_TENDRILS : Spell.CENTIPEDE;
+        if (!Spellbook.knows(player, spell)) return false;
+        int mastery = spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell));
+        int required = switch (stage) { case 2, 4 -> 2; default -> 1; };
+        if (mastery < required) return false;
+        data.putInt(stage <= 2 ? TENDRIL_CHOICE : CENTIPEDE_CHOICE, stage);
+        return true;
+    }
+
+    static String anatomyName(int stage) {
+        return switch (stage) {
+            case 1 -> "Rinkaku"; case 2 -> "Awakened Rinkaku"; case 3 -> "Partial Centipede";
+            case 4 -> "Centipede"; case 5 -> "Complete Centipede"; default -> "Automatic";
+        };
+    }
+
     private static final String DRAIN = "kagune_mental_drain";
     private static final String DRAIN_TIME = "kagune_mental_drain_time";
     private static long drainClock(ServerPlayer player) {
@@ -142,7 +181,7 @@ final class BloodMagic {
         Form form = new Form(player, spell, combined || alternate && spell == Spell.BLOOD_TENDRILS);
         FORMS.put(player, form);
         if (spell == Spell.CENTIPEDE) AccessoryEffects.transformed(player, spell);
-        sound(player, SoundEvents.WARDEN_HEARTBEAT, 1, 0.65f);
+        sound(player, SoundEvents.WARDEN_HEARTBEAT, 1, switch (form.anatomy) { case 1 -> .95f; case 2 -> .82f; case 3 -> .70f; case 4 -> .58f; case 5 -> .48f; default -> .65f; });
         dust(form.level, player.getBoundingBox().getCenter(), form.water() ? 0x68d9ff : BRIGHT_RED, 1.4f, 32, 0.52);
         boolean evolved = spell == Spell.CENTIPEDE;
         if (form.water()) {
@@ -161,7 +200,7 @@ final class BloodMagic {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
                     new MagicNetwork.Tendrils(player.getId(), 0, false, MagicNetwork.TendrilMotion.NONE, -1, 0,
                             ended.spell == Spell.CENTIPEDE, ended.alternate, false, false, ended.water()));
-            if (ended.spell == Spell.CENTIPEDE) MagicCasting.playPose(player, Spell.CENTIPEDE, MagicNetwork.CastPhase.CANCEL);
+            if (!ended.water()) MagicCasting.playPose(player, ended.spell, MagicNetwork.CastPhase.CANCEL);
         }
     }
 
@@ -215,6 +254,9 @@ final class BloodMagic {
                 && player.getDeltaMovement().horizontalDistanceSqr() > .001) {
             player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
             player.hurtMarked = true;
+        }
+        if (form.spell == Spell.BLOOD_TENDRILS && now == form.readyAt) {
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, .55f, form.anatomy == 1 ? 1.25f : .95f);
         }
         if (form.spell == Spell.CENTIPEDE && now == form.readyAt) {
             sound(player, SoundEvents.RAVAGER_ROAR, .84f, .52f);

@@ -20,7 +20,7 @@ public enum AlternateCast {
     CERO_SPLIT(Spell.CERO, "Cero Split", "Fire two weaker Ceros at opposing angles."),
     KI_OVERDRIVE(Spell.KI_FLIGHT, "Ki Overdrive", "Fly much faster for eight seconds with wider turns."),
     ORBIT_BLUE(Spell.BLUE, "Maximum Blue", "Aim up to 32 blocks away. A huge gravity core orbits that point and tears up terrain."),
-    CENTIPEDE_ASCENDANT(Spell.CENTIPEDE, "Centipede Evolution", "Six limbs, longer strikes, faster attacks, and tall traversal."),
+    CENTIPEDE_ASCENDANT(Spell.CENTIPEDE, "Complete Centipede", "Two centipedes and four tendrils. Faster attacks and tall traversal."),
     FOCUS_RELEASE(Spell.BLACK_FLASH, "Focus Release", "Your next hit trades burst damage for a longer focus boost."),
     SWEEP_BEAM(Spell.KAMEHAMEHA, "Sweep Beam", "Steer a wider, weaker two-second beam while anchored."),
     BORROWED_SECONDS(Spell.THE_WORLD, "Borrowed Seconds", "Freeze nearby hostile mobs and their shots for three seconds."),
