@@ -95,7 +95,7 @@ public final class VeilFxPhaseProjects {
         finally{Files.deleteIfExists(temp);}
     }
     public static String encode(Phase p,Project project){
-        var root=new JsonObject();root.addProperty("schema",3);root.addProperty("move",p.spell.name());
+        var root=new JsonObject();root.addProperty("schema",4);root.addProperty("move",p.spell.name());
         root.addProperty("phase",p.name());root.addProperty("original_visible",project.originalVisible);
         root.add("graph",JsonParser.parseString(VeilFxJson.encode(project.graph)));
         root.add("animation",GSON.toJsonTree(project.animation.keys()));
@@ -105,12 +105,12 @@ public final class VeilFxPhaseProjects {
         if(json.length()>524288)throw new IllegalArgumentException("Project too large");
         var root=JsonParser.parseString(json).getAsJsonObject();
         int schema=root.get("schema").getAsInt();
-        if((schema<1||schema>3)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
+        if((schema<1||schema>4)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
         var keys=root.getAsJsonArray("animation");if(keys.size()>512)throw new IllegalArgumentException("Too many animation keys");
         var list=new ArrayList<VeilFxPoseClip.Key>();
         for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble(),k.has("absolute")&&k.get("absolute").getAsBoolean()));}
         var graph=VeilFxJson.decode(GSON.toJson(root.get("graph")));
-        if(VeilFxNativeImpactLayers.supports(p)&&(schema==1||schema==2&&(p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING)))graph=VeilFxNativeImpactLayers.migrate(graph,p);
+        if(VeilFxNativeImpactLayers.supports(p)&&(schema==1||schema==2&&(p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING)||schema<4&&VeilFxNativeImpactLayers.hand(p)))graph=VeilFxNativeImpactLayers.migrate(graph,p);
         return new Project(graph,new VeilFxPoseClip(list),root.get("original_visible").getAsBoolean());
     }
     public static Project add(Project p,Template template){
@@ -275,15 +275,15 @@ public final class VeilFxPhaseProjects {
         }
         return List.copyOf(out);
     }
-    public static boolean handOriginalVisible(int owner){
-        var game=Minecraft.getInstance();if(game.player==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return true;
-        var d=preview();
-        if(d!=null&&(d.phase==Phase.FIST_STARTUP||d.phase==Phase.FIST_COATING))return d.project.originalVisible;
-        var pose=dev.maxmod.client.MagicClient.pose(owner);
-        if(pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START&&game.level!=null
-                &&game.level.getGameTime()-pose.start()<Phase.FIST_STARTUP.duration&&!load(Phase.FIST_STARTUP).originalVisible)return false;
-        return load(Phase.FIST_COATING).originalVisible;
+    public record HandSample(Phase phase,Project project,double normalized){}
+    public static HandSample handSample(int owner){
+        var game=Minecraft.getInstance();if(game.player==null||game.level==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return null;
+        var d=preview();if(d!=null&&VeilFxNativeImpactLayers.hand(d.phase))return new HandSample(d.phase,d.project,d.project.graph.normalizedAge(d.age));
+        var pose=dev.maxmod.client.MagicClient.pose(owner);double tick=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if(pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START){double age=tick-pose.start();if(age>=0&&age<Phase.FIST_STARTUP.duration)return new HandSample(Phase.FIST_STARTUP,load(Phase.FIST_STARTUP),age/Phase.FIST_STARTUP.duration);}
+        return new HandSample(Phase.FIST_COATING,load(Phase.FIST_COATING),(tick%Phase.FIST_COATING.duration)/Phase.FIST_COATING.duration);
     }
+    public static boolean handOriginalVisible(int owner){var sample=handSample(owner);return sample==null||sample.project().originalVisible();}
     public record PoseSample(VeilFxPoseClip clip,double normalized){}
     public static PoseSample poseSample(int owner,float partial){
         var game=Minecraft.getInstance();

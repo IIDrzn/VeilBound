@@ -49,8 +49,9 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
 
     public enum Renderer {
         TRANSFORM, MESH, SPRITE, EMITTER, BEAM, TRAIL,
-        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE, NATIVE_INITIAL_STREAKS, NATIVE_PENDING_STREAKS;
-        public boolean nativeImpact(){return this==NATIVE_IMPACT_CORE||this==NATIVE_IMPACT_STREAKS||this==NATIVE_IMPACT_RING||this==NATIVE_IMPACT_SHOCKWAVE||this==NATIVE_INITIAL_STREAKS||this==NATIVE_PENDING_STREAKS;}
+        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE, NATIVE_INITIAL_STREAKS, NATIVE_PENDING_STREAKS, NATIVE_HAND_WRAP, NATIVE_HAND_WISPS;
+        public boolean nativeHand(){return this==NATIVE_HAND_WRAP||this==NATIVE_HAND_WISPS;}
+        public boolean nativeImpact(){return this==NATIVE_IMPACT_CORE||this==NATIVE_IMPACT_STREAKS||this==NATIVE_IMPACT_RING||this==NATIVE_IMPACT_SHOCKWAVE||this==NATIVE_INITIAL_STREAKS||this==NATIVE_PENDING_STREAKS||nativeHand();}
     }
     public enum Attachment { WORLD, ENTITY, MAIN_HAND, OFF_HAND, HEAD, WEAPON }
     public enum Orientation { FIXED, HORIZONTAL, VERTICAL, BILLBOARD, VERTICAL_BILLBOARD, ADAPTIVE }
@@ -229,7 +230,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             if(asset!=null && (frameCount>asset.columns()*asset.rows() || (renderer==Renderer.SPRITE && asset.shape()!=Shape.QUAD) || (renderer==Renderer.MESH && !asset.shape().mesh())))
                 throw new IllegalArgumentException("Incompatible visual asset");
             if (renderer != Renderer.TRANSFORM&&!renderer.nativeImpact()) Objects.requireNonNull(material);
-            if(renderer.nativeImpact()&&(material!=null||asset!=null||parent!=null||attachment!=Attachment.WORLD||orientation!=Orientation.FIXED||maxParticles!=0||frameCount!=1||framesPerTick!=0))throw new IllegalArgumentException("Native impact layers use the original impact material and anchor");
+            if(renderer.nativeImpact()&&(material!=null||asset!=null||parent!=null||(renderer.nativeHand()?attachment!=Attachment.MAIN_HAND&&attachment!=Attachment.OFF_HAND:attachment!=Attachment.WORLD)||orientation!=Orientation.FIXED||maxParticles!=0||frameCount!=1||framesPerTick!=0))throw new IllegalArgumentException("Native impact layers use the original impact material and anchor");
             boundedCurve(width, 0, 128, "width");
             boundedCurve(height, 0, 128, "height");
             boundedCurve(depth, 0, 128, "depth");

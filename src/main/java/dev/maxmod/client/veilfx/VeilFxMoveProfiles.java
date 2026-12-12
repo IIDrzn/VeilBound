@@ -192,7 +192,7 @@ public final class VeilFxMoveProfiles {
     }
     public static Style handStyle(int owner){
         if(handPreview(owner)){var sample=preview;if(sample!=null)return sample.style;}
-        return Minecraft.getInstance().getSingleplayerServer()!=null?saved(Phase.FIST_COATING):Style.DEFAULT;
+        var phase=VeilFxPhaseProjects.handSample(owner);return phase==null?Style.DEFAULT:saved(phase.phase());
     }
     public static float handAge(int owner,float fallback){var sample=preview;return handPreview(owner)&&sample!=null?sample.age:fallback;}
     public static void clear(){preview=null;}

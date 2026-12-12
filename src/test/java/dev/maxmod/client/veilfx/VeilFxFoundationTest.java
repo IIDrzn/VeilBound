@@ -36,6 +36,14 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        for(Phase handPhase:List.of(Phase.FIST_STARTUP,Phase.FIST_COATING)){
+            var handProject=VeilFxPhaseProjects.empty(handPhase);var handGraph=handProject.graph();
+            check(handGraph.nodes().size()==5&&VeilFxNativeImpactLayers.unmodified(handGraph,handPhase),"native hands default graph "+handPhase);
+            check(handGraph.nodes().stream().filter(n->n.renderer().nativeHand()&&n.attachment()==Attachment.MAIN_HAND).count()==2,"main hand wrap and wisps");
+            check(VeilFxPhaseProjects.decode(handPhase,VeilFxPhaseProjects.encode(handPhase,handProject)).equals(handProject),"hand layer project roundtrip");
+            var newHand=VeilFxNativeImpactLayers.add(handGraph,Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND);
+            check(newHand.nodes().getLast().attachment()==Attachment.OFF_HAND&&!VeilFxNativeImpactLayers.unmodified(newHand,handPhase),"native hand addition");
+        }
         var groupHistory=new VeilFxEditHistory<>("start");groupHistory.begin();groupHistory.record("drag1");groupHistory.record("drag2");groupHistory.end();
         check(groupHistory.undo().equals("start")&&groupHistory.redo().equals("drag2"),"one history step for slider gesture");
         groupHistory.undo();groupHistory.begin();groupHistory.record("temporary");groupHistory.record("start");groupHistory.end();
@@ -80,7 +88,7 @@ public final class VeilFxFoundationTest {
         }
         for(var template:VeilFxPhaseProjects.Template.values()){
             var authoredTemplate=VeilFxPhaseProjects.add(VeilFxPhaseProjects.empty(Phase.FIST_STARTUP),template);
-            check(authoredTemplate.graph().nodes().size()==2&&VeilFxJson.decode(VeilFxJson.encode(authoredTemplate.graph())).equals(authoredTemplate.graph()),"template graph "+template);
+            check(authoredTemplate.graph().nodes().size()==VeilFxPhaseProjects.empty(Phase.FIST_STARTUP).graph().nodes().size()+1&&VeilFxJson.decode(VeilFxJson.encode(authoredTemplate.graph())).equals(authoredTemplate.graph()),"template graph "+template);
         }
         var viewportCenter=VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,5),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600);
         check(viewportCenter!=null&&viewportCenter.x()==400&&viewportCenter.y()==300,"viewport projection center");

@@ -3,6 +3,10 @@ package dev.maxmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.maxmod.MaxMod;
+import dev.maxmod.client.veilfx.VeilFxPhaseProjects;
+import dev.maxmod.client.veilfx.VeilFxNativeImpactLayers;
+import dev.maxmod.client.veilfx.VeilFxPickCapture;
+import static dev.maxmod.client.veilfx.VeilFxGraph.*;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -226,8 +230,8 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
         handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain, player.ageInTicks, charge);
         boolean cursed = MagicClient.heian(player.id)>.35f||AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
-        fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks));
-        fist(stack, collector, model.leftArm, player.ageInTicks+3, false, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks)+3);
+        fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks),player.id,rightMain);
+        fist(stack, collector, model.leftArm, player.ageInTicks+3, false, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks)+3,player.id,!rightMain);
     }
 
     public static void firstPerson(PoseStack stack, SubmitNodeCollector collector, ModelPart arm) {
@@ -262,7 +266,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         if (jet != null && !wind) windLimb(stack, collector, arm, time, jet.storm(), false);
         if (!flame && !wind) return;
         fist(stack, collector, arm, time,
-                arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind,false,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(id,time));
+                arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind,false,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(id,time),id,right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT));
     }
 
     /** Flat magical stain ribbons hug animated parts rather than floating around a hitbox. */
@@ -461,7 +465,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     }
 
     private static void fist(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
-                             float tick, boolean right, boolean cursed, boolean flame, boolean wind,boolean worldPass,dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style style,float flameTick) {
+                             float tick, boolean right, boolean cursed, boolean flame, boolean wind,boolean worldPass,dev.maxmod.client.veilfx.VeilFxMoveProfiles.Style style,float flameTick,int owner,boolean main) {
         stack.pushPose();
         arm.translateAndRotate(stack);
         if (flame) {
@@ -474,7 +478,9 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             stack.translate((cube.minX + cube.maxX) / 32d, cube.maxY / 16d - .14,
                     (cube.minZ + cube.maxZ) / 32d);
             stack.scale((float)style.width(),(float)style.height(),(float)style.width());
-            submitFist(stack,collector,flameTick,cursed,width,depth,slim,worldPass,style.opacity());
+            var sample=VeilFxPhaseProjects.handSample(owner);
+            if(sample==null||VeilFxNativeImpactLayers.unmodified(sample.project().graph(),sample.phase()))submitFist(stack,collector,flameTick,cursed,width,depth,slim,worldPass,style.opacity());
+            else submitAuthoredFist(stack,collector,flameTick,cursed,width,depth,slim,worldPass,style.opacity(),sample,main);
             stack.popPose();
         }
         if (wind) {
@@ -497,6 +503,33 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                 wrap(pose,out,tick,((int)Math.round(255*opacity)<<24)|tint,width,depth,slim);
                 shed(pose,out,tick,tint,width,depth,slim,opacity);
             });
+    }
+    private static void submitAuthoredFist(PoseStack stack,SubmitNodeCollector collector,float tick,boolean cursed,double width,double depth,boolean slim,boolean worldPass,double opacity,VeilFxPhaseProjects.HandSample sample,boolean main){
+        Attachment hand=main?Attachment.MAIN_HAND:Attachment.OFF_HAND;
+        for(Node n:sample.project().graph().nodes()){
+            if(!n.renderer().nativeHand()||n.attachment()!=hand||!n.enabled()||!n.window().active(sample.normalized()))continue;
+            double local=n.window().local(sample.normalized()),sx=n.width().sample(local),sy=n.height().sample(local),sz=n.depth().sample(local);
+            double alpha=Math.clamp(opacity*n.opacity().sample(local)*n.nativeLook().strength(1),0,1);
+            if(sx<=0||sy<=0||sz<=0||alpha<=0)continue;
+            var spatial=n.spatialAt(local);
+            stack.pushPose();try{
+                stack.translate(spatial.x(),spatial.y(),spatial.z());
+                stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)spatial.yaw()));
+                stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees((float)spatial.pitch()));
+                stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float)spatial.roll()));
+                stack.scale((float)sx,(float)sy,(float)sz);
+                int tint=n.nativeLook().tint(cursed?0xcf2047:0x4aeaff);
+                SubmitNodeCollector.CustomGeometryRenderer geometry=(pose,out)->{
+                    VeilFxPickCapture.beginGraph(n);
+                    try{
+                        if(n.renderer()==Renderer.NATIVE_HAND_WRAP)wrap(pose,out,tick,((int)Math.round(255*alpha)<<24)|tint,width,depth,slim);
+                        else shed(pose,out,tick,tint,width,depth,slim,alpha);
+                    }finally{VeilFxPickCapture.endGraph();}
+                };
+                SpellGeometry.submit(collector,stack,PortalMaterials.FIST,geometry);
+                if(worldPass&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())SpellGeometry.submitEmission(collector,stack,PortalMaterials.fistEmission(),geometry);
+            }finally{stack.popPose();}
+        }
     }
     static void heianWrist(PoseStack stack,SubmitNodeCollector collector,Vec3 elbow,Vec3 hand,float tick,boolean slim){
         Vec3 d=hand.subtract(elbow).normalize();if(d.lengthSqr()<.001)return;
@@ -626,6 +659,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 point, float u, float v, int color) {
+        VeilFxPickCapture.vertex(pose,new dev.maxmod.client.veilfx.VeilFxTransforms.V(point.x,point.y,point.z),color);
         out.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color)
                 .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }

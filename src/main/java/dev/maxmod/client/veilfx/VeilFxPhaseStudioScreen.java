@@ -311,14 +311,19 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void nativeControls(int y){
         var s=legacy;boolean impact=phase==Phase.FIST_DELAYED||phase==Phase.FIST_CRIMSON;
         if(impact){String[] names={"Size","Original layers","Burst shape","Palette","Native templates"};btn(names[nativePage]+" >",rx+4,y,right-8,17,()->{nativePage=(nativePage+1)%names.length;rebuildWidgets();});y+=20;}
-        if(!impact&&VeilFxNativeImpactLayers.supports(phase)){btn("+ Native contact layer",rx+4,y+64,right-8,17,()->addNative(phase==Phase.FIST_INITIAL?Renderer.NATIVE_INITIAL_STREAKS:Renderer.NATIVE_PENDING_STREAKS));}
+        if(VeilFxNativeImpactLayers.hand(phase)){
+            int half=(right-10)/2;
+            btn("+ Main wrap",rx+4,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.MAIN_HAND));btn("+ Off wrap",rx+6+half,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.OFF_HAND));
+            btn("+ Main wisps",rx+4,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.MAIN_HAND));btn("+ Off wisps",rx+6+half,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND));
+        }else if(!impact&&VeilFxNativeImpactLayers.supports(phase)){btn("+ Native contact layer",rx+4,y+64,right-8,17,()->addNative(phase==Phase.FIST_INITIAL?Renderer.NATIVE_INITIAL_STREAKS:Renderer.NATIVE_PENDING_STREAKS));}
         if(!impact||nativePage==0){slider("Width",y,.5,2,s.width(),v->style(new VeilFxMoveProfiles.Style(v,legacy.height(),legacy.opacity(),legacy.impact())));slider("Height",y+19,.5,2,s.height(),v->style(new VeilFxMoveProfiles.Style(legacy.width(),v,legacy.opacity(),legacy.impact())));slider("Opacity",y+38,0,1,s.opacity(),v->style(new VeilFxMoveProfiles.Style(legacy.width(),legacy.height(),v,legacy.impact())));}
         else if(nativePage==1){var i=s.impact();nativeSlider("Core flash",y,0,2,i.core(),0);nativeSlider("Energy streaks",y+19,0,2,i.rays(),1);nativeSlider("Broken ring",y+38,0,2,i.ring(),2);nativeSlider("Shockwave",y+57,0,1,i.shockwave(),7);}
         else if(nativePage==2){var i=s.impact();nativeSlider("Burst radius",y,.5,2,i.reach(),3);nativeSlider("Streak thickness",y+19,.25,2,i.thickness(),4);nativeSlider("Streak count",y+38,3,32,i.count(),5);nativeSlider("Expansion",y+57,.5,5,i.expansion(),6);}
         else if(nativePage==3){field(s.impact().color()<0?"":String.format(Locale.ROOT,"%06X",s.impact().color()),"RRGGBB",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))style(legacy.withImpact(legacy.impact().palette(Integer.parseInt(v,16))));});btn("Default palette",rx+4,y+21,right-8,17,()->{style(legacy.withImpact(legacy.impact().palette(-1)));rebuildWidgets();});}
         else{btn("+ Core flash",rx+4,y,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_CORE));btn("+ Energy streaks",rx+4,y+19,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_STREAKS));btn("+ Broken ring",rx+4,y+38,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_RING));btn("+ Shockwave",rx+4,y+57,right-8,17,()->addNative(Renderer.NATIVE_IMPACT_SHOCKWAVE));}
     }
-    private void addNative(Renderer type){try{var graph=VeilFxNativeImpactLayers.add(project.graph(),type);var style=legacy;if(type==Renderer.NATIVE_IMPACT_SHOCKWAVE&&style.impact().shockwave()==0){var nodes=new ArrayList<>(graph.nodes());var last=nodes.getLast();nodes.set(nodes.size()-1,last.withNativeLook(last.nativeLook().with(1,1)));graph=new VeilFxGraph(graph.id(),graph.schemaVersion(),graph.durationTicks(),graph.looping(),nodes);}changeDocument(withGraph(project,graph),style);selected=graph.nodes().size()-1;offset=Math.max(0,selected-2);tab=Tab.SHAPE;browser=Browser.LAYERS;rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void addNative(Renderer type){addNative(type,Attachment.WORLD);}
+    private void addNative(Renderer type,Attachment attachment){try{var graph=VeilFxNativeImpactLayers.add(project.graph(),type,attachment);var style=legacy;if(type==Renderer.NATIVE_IMPACT_SHOCKWAVE&&style.impact().shockwave()==0){var nodes=new ArrayList<>(graph.nodes());var last=nodes.getLast();nodes.set(nodes.size()-1,last.withNativeLook(last.nativeLook().with(1,1)));graph=new VeilFxGraph(graph.id(),graph.schemaVersion(),graph.durationTicks(),graph.looping(),nodes);}changeDocument(withGraph(project,graph),style);selected=graph.nodes().size()-1;offset=Math.max(0,selected-2);tab=Tab.SHAPE;browser=Browser.LAYERS;rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void nativeSlider(String name,int y,double min,double max,double value,int channel){slider(name,y,min,max,value,v->style(legacy.withImpact(legacy.impact().channel(channel,v))));}
     private void layerControls(int y){
         if(node().id().equals("root"))return;
@@ -377,7 +382,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         slider("Height",y+19,0,8,n.height().sample(keyTime()),v->dimensions(1,v));
         slider("Depth",y+38,0,8,n.depth().sample(keyTime()),v->dimensions(2,v));
         slider("Opacity",y+57,0,1,n.opacity().sample(keyTime()),v->dimensions(3,v));
-        if(n.renderer().nativeImpact()){btn("Native impact orientation",rx+4,y+76,right-8,17,()->{status="Use Move tab to rotate native geometry";});return;}
+        if(n.renderer().nativeImpact()){btn(n.renderer().nativeHand()?"Anchor: "+n.attachment():"Native impact orientation",rx+4,y+76,right-8,17,()->{status="Use Move tab to rotate native geometry";});return;}
         btn("Facing: "+n.orientation().name(),rx+4,y+76,right-8,17,()->{modify(a->copy(a,a.material(),a.asset(),a.spatial(),Orientation.values()[(a.orientation().ordinal()+1)%Orientation.values().length],a.width(),a.height(),a.depth(),a.opacity(),a.frameCount(),a.framesPerTick(),a.emitter(),a.window()));rebuildWidgets();});
         btn("Anchor: "+n.attachment().name(),rx+4,y+95,right-8,17,this::cycleAttachment);
         if(n.renderer()==Renderer.MESH&&n.asset()!=null)btn("Mesh: "+n.asset().shape(),rx+4,y+114,right-8,17,this::cycleMesh);
@@ -395,10 +400,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private void nativeLookControls(int y){
         var n=node();var look=n.nativeLook();var i=legacy.impact();
+        boolean hand=n.renderer().nativeHand();
         boolean contact=n.renderer()==Renderer.NATIVE_INITIAL_STREAKS||n.renderer()==Renderer.NATIVE_PENDING_STREAKS;
         double fallback=switch(n.renderer()){case NATIVE_IMPACT_CORE->i.core();case NATIVE_IMPACT_STREAKS->i.rays();case NATIVE_IMPACT_RING->i.ring();case NATIVE_IMPACT_SHOCKWAVE->i.shockwave();default->1;};
         field(look.rgb()<0?"":String.format(Locale.ROOT,"%06X",look.rgb()),"Layer RGB (inherit)",rx+4,y,right-8,6,v->{if(v.matches("[0-9a-fA-F]{6}"))nativeLook(0,Integer.parseInt(v,16));});
         slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
+        if(hand){btn("Inherit original look",rx+4,y+42,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});return;}
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Reach",y+40,.5,2,look.reach(contact?1:i.reach()),v->nativeLook(2,v));
         if(n.renderer()!=Renderer.NATIVE_IMPACT_CORE&&n.renderer()!=Renderer.NATIVE_IMPACT_SHOCKWAVE){slider("Thickness",y+59,.25,2,look.thickness(contact?1:i.thickness()),v->nativeLook(3,v));slider("Count",y+78,3,32,look.count(contact?5:i.count()),v->nativeLook(4,v));}
         if(!contact&&n.renderer()!=Renderer.NATIVE_IMPACT_CORE)slider("Expansion",y+97,.5,5,look.expansion(i.expansion()),v->nativeLook(5,v));
@@ -620,7 +627,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             if(n.id().equals("root"))continue;
             var item=placed.get(n.id());
             Pose base,local;
-            if(n.renderer().nativeImpact()){base=nativeBase;local=base.local(n.spatialAt(n.window().local(age/phase.duration)),1,1,1);}
+            if(n.renderer().nativeHand()){
+                var handPose=rig==null?null:rig.attachments().get(n.attachment());if(handPose==null)continue;
+                base=new Pose(handPose.point(new V(0,-.14,0)),handPose.right().mul(legacy.width()),handPose.up().mul(legacy.height()),handPose.forward().mul(legacy.width()));
+                local=base.local(n.spatialAt(n.window().local(age/phase.duration)),1,1,1);
+            }else if(n.renderer().nativeImpact()){base=nativeBase;local=base.local(n.spatialAt(n.window().local(age/phase.duration)),1,1,1);}
             else if(item==null)continue;
             else{
                 local=item.pose();
