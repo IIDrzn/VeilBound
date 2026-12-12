@@ -89,6 +89,9 @@ final class VastoHeadMesh {
         stack.pushPose();
         float root = side * 3.73f / 16;
         stack.translate(root, -6.96 / 16, -3.35 / 16);
+        // Mirror a rigid forward yaw around each existing horn root. Preserve
+        // the zigzag, thickness and fracture geometry, rather than stretching the tip.
+        stack.mulPose(Axis.YP.rotationDegrees(side * 16f));
         stack.scale(growth, growth, growth);
         stack.translate(-root, 6.96 / 16, 3.35 / 16);
         submitFaces(stack, collector, light, faces);
@@ -107,36 +110,41 @@ final class VastoHeadMesh {
             box(faces,SHADE,-4.075,-8.12,-4.08,4.075,.10,4.09);
             box(faces,BONE,-4.22,-7.85,-4.22,-3.90,-.35,1.8);
             box(faces,BONE,3.90,-7.85,-4.22,4.22,-.35,1.8);
-            box(faces,BONE,-3.98,-8.26,-4.1,3.98,-8.03,.75);
+            box(faces,BONE,-3.98,-8.26,-4.1,3.98,-8.03,-.74);
         } else {
             box(faces,BONE,-4.24,-7.85,-4.2,-3.90,-.35,1.8);
             box(faces,BONE,3.85,-7.6,-3.8,4.15,-6.4,-.5);
-            box(faces,BONE,-3.98,-8.26,-4.1,1.55,-8.03,.75);
+            box(faces,BONE,-3.98,-8.26,-4.1,1.55,-8.03,-.74);
         }
         // Connected orange crown and side roots, not exposed player skin between locks.
         box(faces,COPPER,-4.18,-8.18,.5,4.18,.03,4.30);
         box(faces,OCHRE,-4.05,-8.33,-.7,4.05,-7.98,4.32);
-        box(faces,COPPER,-4.22,-7.82,-.65,-3.95,-1.9,3.9);
-        box(faces,COPPER,3.95,-7.82,-.65,4.22,-1.9,3.9);
+        box(faces,COPPER,-4.27,-7.82,-.65,-4.06,-1.9,3.9);
+        box(faces,COPPER,4.06,-7.82,-.65,4.27,-1.9,3.9);
         for (int row=0;row<FACE.length;row++) for(int col=0;col<16;col++) {
             char cell=cell(row,col,broken);
             if(cell==' ')continue;
-            double x=col*.53-4.24,y=row*.51-8.12;
+            double x=col*.53-4.24,y=row*.46-8.12;
             double z=depth(cell,row);
             Uv art=new Uv(col+(broken?16:0)+.5f,row+.5f,0,0);
-            quad(faces,FRONT,art,cell=='o',x,y,z,x+.53,y,z,x+.53,y+.51,z,x,y+.51,z);
+            // Continuous narrow tooth row across the center; fracture pixels stay intact.
+            if(cell!='f'&&cell!='e'&&col>=4&&col<=11&&row>=12&&row<=14) {
+                art = row==13 || ((col&1)==0 && row==14)
+                        ? new Uv(41.5f,3.5f,0,0) : new Uv(34.5f,3.5f,0,0);
+            }
+            quad(faces,FRONT,art,cell=='o',x,y,z,x+.53,y,z,x+.53,y+.46,z,x,y+.46,z);
             // Only the silhouette and fracture receive thickness. Adjacent pixels remain
             // coplanar within each anatomical region instead of looking like raised mosaic tiles.
-            if(cell(row,col-1,broken)==' ') quad(faces,LEFT,CHISELED_BONE,false,x,y,-4.08,x,y,z,x,y+.51,z,x,y+.51,-4.08);
-            if(cell(row,col+1,broken)==' ') quad(faces,RIGHT,broken?FRACTURE:CHISELED_BONE,false,x+.53,y,z,x+.53,y,-4.08,x+.53,y+.51,-4.08,x+.53,y+.51,z);
+            if(cell(row,col-1,broken)==' ') quad(faces,LEFT,CHISELED_BONE,false,x,y,-4.08,x,y,z,x,y+.46,z,x,y+.46,-4.08);
+            if(cell(row,col+1,broken)==' ') quad(faces,RIGHT,broken?FRACTURE:CHISELED_BONE,false,x+.53,y,z,x+.53,y,-4.08,x+.53,y+.46,-4.08,x+.53,y+.46,z);
             if(cell(row-1,col,broken)==' ') quad(faces,TOP,BONE,false,x,y,-4.08,x+.53,y,-4.08,x+.53,y,z,x,y,z);
-            if(cell(row+1,col,broken)==' ') quad(faces,BOTTOM,CHISELED_BONE,false,x,y+.51,z,x+.53,y+.51,z,x+.53,y+.51,-4.08,x,y+.51,-4.08);
+            if(cell(row+1,col,broken)==' ') quad(faces,BOTTOM,CHISELED_BONE,false,x,y+.46,z,x+.53,y+.46,z,x+.53,y+.46,-4.08,x,y+.46,-4.08);
         }
         return List.copyOf(faces);
     }
 
     private static char cell(int row, int col, boolean broken) {
-        if (row < 0 || row >= 16 || col < 0 || col >= (broken ? BROKEN_EDGE[row] : 16)) return ' ';
+        if (row < 0 || row >= FACE.length || col < 0 || col >= (broken ? BROKEN_EDGE[row] : 16)) return ' ';
         char cell = FACE[row].charAt(Math.min(col, 15 - col));
         if (!broken || cell == ' ') return cell;
         if (col == BROKEN_EDGE[row] - 1) return 'f';

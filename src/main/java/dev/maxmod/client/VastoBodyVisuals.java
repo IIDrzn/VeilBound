@@ -94,15 +94,9 @@ public final class VastoBodyVisuals {
                                 float time, int side) {
         section(stack, collector, part, light, VastoBodyVisuals::leg);
         if (part.isEmpty()) return;
-        // Keep the coat anchored at the hip. A small rearward bend softens
-        // stride reversal without swinging a skirt across the opposite leg.
-        float flutter = .025f + .025f * (float) Math.sin(time * .18 + side * .9)
-                + .05f * Math.min(1, Math.abs(part.xRot));
-        stack.pushPose();
-        part.translateAndRotate(stack);
-        stack.mulPose(Axis.XP.rotation(flutter));
-        collector.submitCustomGeometry(stack, SURFACE, (pose, out) -> hem(new Mesh(pose, out, light), side));
-        stack.popPose();
+        // Use the same leg frame for the shell and cloth. Rotating the hem as a
+        // rigid flap made the rear panel intersect the leg and ankle during motion.
+        section(stack, collector, part, light, (mesh, fit) -> hem(mesh, fit, side, time, part.xRot));
     }
 
     @FunctionalInterface
@@ -124,17 +118,14 @@ public final class VastoBodyVisuals {
     private static void torso(Mesh mesh,Box fit) {
         Box shell=fit.inflate(.16f);
         mesh.box(shell,CHEST,BACK,TORSO_SIDE,BONE_EDGE);
-        // Hollow opening is integrated in the chest artwork. Add a near-flush dark
-        // octagonal interior; no separate protruding rim or armor plate.
-        float z=shell.minZ-.025f;
-        mesh.box(new Box(-1.14f,2.70f,z-.025f,1.14f,4.92f,z+.02f),VOID);
-        mesh.box(new Box(-.75f,2.34f,z-.03f,.75f,5.28f,z+.02f),VOID);
+        // The existing atlas already paints the Hollow socket. Do not stack
+        // overlapping near-coplanar dark rectangles over that artwork.
         // Crimson collar spreads from neck to shoulder and has a tapered silhouette.
         for(int side:new int[]{-1,1}) {
             for(int i=0;i<4;i++) {
                 float x=side*(1.28f+i*.72f);
-                mesh.tuft(x,.80f-i*.18f,shell.minZ+.30f,side*(1.0f+i*.12f),-1.25f-i*.13f,-.35f,.67f,FUR);
-                mesh.tuft(x,.75f-i*.12f,shell.maxZ-.28f,side*(.9f+i*.11f),-1.25f-i*.12f,.40f,.66f,FUR);
+                mesh.tuft(x,.95f-i*.10f,shell.minZ-.26f,side*(.75f+i*.10f),-.85f-i*.10f,-.66f,.61f,FUR);
+                mesh.tuft(x,.90f-i*.10f,shell.maxZ+.26f,side*(.72f+i*.10f),-.80f-i*.10f,.66f,.61f,FUR);
             }
         }
         // White waist tie and hanging ribbons, separate from the torso paint.
@@ -166,29 +157,37 @@ public final class VastoBodyVisuals {
         Box shell=fit.inflate(.17f);
         // The trouser and exposed lower leg are a single painted surface.
         mesh.box(shell,BLACK_CLOTH,BLACK_CLOTH,BLACK_CLOTH,BONE_EDGE);
-        mesh.box(new Box(shell.minX-.06f,fit.maxY-1.9f,shell.minZ-.35f,shell.maxX+.06f,shell.maxY+.10f,shell.maxZ+.03f),FOOT);
-        float ankle=fit.maxY-2.85f;
+        mesh.box(new Box(shell.minX-.06f,fit.maxY-2.55f,shell.minZ-.08f,shell.maxX+.06f,shell.maxY+.10f,shell.maxZ+.08f),FOOT);
+        float ankle=fit.maxY-2.45f;
+        mesh.box(new Box(shell.minX-.09f,ankle-.25f,shell.minZ-.12f,shell.maxX+.09f,ankle+.38f,shell.maxZ+.12f),WRAP);
         for(int i=0;i<3;i++) {
             float x=shell.minX+(shell.maxX-shell.minX)*(i+.5f)/3f;
-            mesh.tuft(x,ankle+.5f,shell.minZ-.10f,0,-1.0f,-.30f,.65f,FUR);
-            mesh.tuft(x,ankle+.5f,shell.maxZ+.10f,0,-1.0f,.30f,.65f,FUR);
+            mesh.tuft(x,ankle+.26f,shell.minZ-.16f,0,-.66f,-.30f,.58f,FUR);
+            mesh.tuft(x,ankle+.26f,shell.maxZ+.16f,0,-.66f,.30f,.58f,FUR);
         }
     }
 
-    private static void hem(Mesh mesh,int side) {
-        // Two wide joint-following ragged hakama panels per leg. The forward face
-        // is open on the inner leg, with uneven stepped hems rather than trousers.
+    private static void hem(Mesh mesh,Box fit,int side,float time,float stride) {
+        Box shell=fit.inflate(.17f);
+        // Match the actual cube bounds (also on slim models). Cloth stays above
+        // the ankle accents, with a modest outward-only flutter and no intersecting boxes.
+        float width=(shell.maxX-shell.minX)/3f;
+        float top=fit.minY+.10f;
+        float base=fit.maxY-3.65f;
+        float front=shell.minZ-.19f, rear=shell.maxZ+.19f;
         for(int i=0;i<3;i++) {
-            float low=-2.42f+i*1.63f,high=low+1.69f;
-            float end=9.5f-(i%2)*1.85f;
-            if(side>0&&i==0)end=6.7f;
-            mesh.box(new Box(low,-.10f,-2.56f,high,end,-2.28f),COAT);
-            mesh.box(new Box(low,-.10f,2.22f,high,end+.6f,2.63f),COAT_EDGE);
-            // Offset shorter cloth tips keep the hem visibly torn.
-            mesh.box(new Box(low+.18f,end-.1f,-2.57f,high-.42f,end+1.2f,-2.27f),COAT);
+            float low=shell.minX+i*width+.025f, high=low+width-.05f;
+            float bottom=base-(i%2)*.92f;
+            if((side>0&&i==0)||(side<0&&i==2))bottom-=1.05f;
+            float flutter=.12f+.07f*(float)Math.sin(time*.18+i*.9+side)
+                    +.11f*Math.min(1,Math.abs(stride));
+            mesh.clothPanel(low,high,top,bottom,front,-flutter,COAT);
+            mesh.clothPanel(low,high,top,bottom+.18f,rear,flutter,COAT_EDGE);
         }
-        float a=side<0?-2.65f:2.2f,b=side<0?-2.2f:2.65f;
-        mesh.box(new Box(a,-.2f,-2.42f,b,9.9f,2.46f),COAT_EDGE);
+        // Exterior side surface stays outside the fitted leg; the inner legs
+        // remain separate so walking cannot make the two skirts fight for depth.
+        float x=side<0?shell.minX-.20f:shell.maxX+.20f;
+        mesh.sidePanel(x,top,base-.35f,shell.minZ-.08f,shell.maxZ+.08f,side,COAT_EDGE);
     }
 
     private record Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
@@ -224,6 +223,24 @@ public final class VastoBodyVisuals {
             quad(caps, Direction.UP, x,Y,z, x,Y,Z, X,Y,Z, X,Y,z);
         }
 
+        void clothPanel(float left,float right,float top,float bottom,float z,float flare,Tile tile) {
+            float tip=(left+right)*.5f;
+            float notch=bottom-.42f;
+            Direction normal=flare<0?Direction.NORTH:Direction.SOUTH;
+            if(flare<0) {
+                quad(tile,normal,left,top,z,left,bottom,z+flare,tip,notch,z+flare,right,top,z);
+                quad(tile,normal,right,top,z,tip,notch,z+flare,right,bottom-.18f,z+flare,right,top,z);
+            } else {
+                quad(tile,normal,right,top,z,right,bottom-.18f,z+flare,tip,notch,z+flare,left,top,z);
+                quad(tile,normal,left,top,z,tip,notch,z+flare,left,bottom,z+flare,left,top,z);
+            }
+        }
+
+        void sidePanel(float x,float top,float bottom,float front,float rear,int side,Tile tile) {
+            if(side<0)quad(tile,Direction.WEST,x,top,rear,x,bottom,rear,x,bottom-.3f,front,x,top,front);
+            else quad(tile,Direction.EAST,x,top,front,x,bottom-.3f,front,x,bottom,rear,x,top,rear);
+        }
+
         /** Angular tapered fur wedge, solid across the front/back and sides. */
         void tuft(float x,float y,float z,float dx,float dy,float dz,float w,Tile tile) {
             float X=x+dx,Y=y+dy,Z=z+dz;
@@ -238,8 +255,8 @@ public final class VastoBodyVisuals {
         private void quad(Tile tile, Direction normal, float x0, float y0, float z0,
                           float x1, float y1, float z1, float x2, float y2, float z2,
                           float x3, float y3, float z3) {
-            float u0 = (tile.u + .015f) / 128, u1 = (tile.u + tile.width - .015f) / 128;
-            float v0 = (tile.v + .015f) / 128, v1 = (tile.v + tile.height - .015f) / 128;
+            float u0 = (tile.u + .5f) / 128, u1 = (tile.u + tile.width - .5f) / 128;
+            float v0 = (tile.v + .5f) / 128, v1 = (tile.v + tile.height - .5f) / 128;
             vertex(normal, x0, y0, z0, u0, v0);
             vertex(normal, x1, y1, z1, u0, v1);
             vertex(normal, x2, y2, z2, u1, v1);
