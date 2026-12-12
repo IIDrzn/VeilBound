@@ -14,6 +14,9 @@ in vec4 surfaceColor;
 #ifdef VEILFX_LEGACY_EMISSION
 flat in float legacyEmissionMultiplier;
 #endif
+#if defined(FUGA_FLAME) || defined(HEIAN_CRIMSON)
+flat in vec3 authoredShaderTint;
+#endif
 in float sphericalVertexDistance;
 in float cylindricalVertexDistance;
 out vec4 fragColor;
@@ -1221,6 +1224,14 @@ void main() {
     vec3 tint = mix(vec3(0.30, 0.54, 0.76), vec3(0.72, 0.91, 1.0), min(1.0, depth * 0.8));
     vec4 color = vec4(tint + angleGlow, min(0.39, 0.025 + 0.42 * surface.a + 0.36 * depth + angleGlow * 0.19));
 #endif
+#endif
+#if defined(FUGA_FLAME) || defined(HEIAN_CRIMSON)
+    // An explicitly authored hue recolors the animated light field, while retaining the original dark body.
+    // Inherited colors follow the original shader exactly.
+    if(authoredShaderTint.x>=0.0){
+        float luminance=max(color.r,max(color.g,color.b));
+        color.rgb=mix(authoredShaderTint*luminance,vec3(luminance),smoothstep(.84,1.0,luminance)*.18);
+    }
 #endif
  #ifdef VEILFX_LEGACY_EMISSION
     float visibility=1.0-smoothstep(FogRenderDistanceStart,max(FogRenderDistanceStart+.001,FogRenderDistanceEnd),sphericalVertexDistance);
