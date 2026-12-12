@@ -38,15 +38,18 @@ public final class PlanetSky implements CustomSkyboxRenderer {
     static void captureCamera(Vec3 camera){orbitalCamera=camera;}
     private final boolean namek;
     private final boolean space;
+    private final String surfacePlanet;
 
     private PlanetSky(boolean namek) { this(namek,false); }
-    private PlanetSky(boolean namek,boolean space) { this.namek=namek;this.space=space; }
+    private PlanetSky(boolean namek,boolean space) { this(namek,space,null); }
+    private PlanetSky(boolean namek,boolean space,String surfacePlanet) { this.namek=namek;this.space=space;this.surfacePlanet=surfacePlanet; }
 
     @SubscribeEvent
     public static void register(RegisterCustomEnvironmentEffectRendererEvent event) {
         event.registerSkyboxRenderer(MaxMod.id("hueco_mundo"), new PlanetSky(false));
         event.registerSkyboxRenderer(MaxMod.id("namek"), new PlanetSky(true));
         event.registerSkyboxRenderer(MaxMod.id("space"), new PlanetSky(false,true));
+        for(String id:new String[]{"pyron","cryonis","verdantis","mechanos","aetherion"})event.registerSkyboxRenderer(MaxMod.id(id),new PlanetSky(false,false,id));
     }
 
     @SubscribeEvent
@@ -87,6 +90,7 @@ public final class PlanetSky implements CustomSkyboxRenderer {
 
     private void build(BufferBuilder mesh, Matrix4f view) {
         if(space){buildSpace(mesh,view);return;}
+        if(surfacePlanet!=null){buildSurface(mesh,view,surfacePlanet);return;}
         int[] bands = namek ? new int[]{0x205b60, 0x7fe99e, 0x378a73, 0x11464a}
                 : new int[]{0x141820, 0x384450, 0x111927, 0x03060e};
         double[] elevation = {-Math.PI / 2, -.02, .40, Math.PI / 2};
@@ -111,6 +115,57 @@ public final class PlanetSky implements CustomSkyboxRenderer {
             }
             body(mesh, view, -.54, .38, 8.1, 0xe1faff, true);
         }
+    }
+
+    private record Atmosphere(int ground,int horizon,int zenith,int haze,int sun,double opacity,double solarAngle){}
+    private static Atmosphere atmosphere(String planet){
+        return switch(planet){
+            case "pyron"->new Atmosphere(0x321a19,0xa44d32,0x352032,0xc36b3e,0xffe6b2,.70,.56);
+            case "cryonis"->new Atmosphere(0x799db4,0xd0e9f0,0x42688d,0xc9edf8,0xfffbef,.32,.42);
+            case "verdantis"->new Atmosphere(0x4c774d,0xb7d88b,0x4c8395,0xe2edb4,0xfff1c0,.43,.72);
+            case "mechanos"->new Atmosphere(0x44444d,0x8b8377,0x303e53,0xa39a8b,0xffddaa,.76,.38);
+            default->new Atmosphere(0x726685,0xd2bbda,0x39365e,0xb8a4e2,0xffe6b2,.38,.52);
+        };
+    }
+    private static void buildSurface(BufferBuilder mesh,Matrix4f view,String planet){
+        var a=atmosphere(planet);var game=Minecraft.getInstance();
+        double time=game.level==null?0:game.level.getGameTime()%24000;
+        // Fixed local sky orientation matches the projected Sun direction from orbit.
+        var local=dev.maxmod.CelestialBodies.ALL.stream().filter(b->b.id().equals(planet)).findFirst().orElse(null);
+        double az=local==null?.5:Math.atan2(-local.z(),-local.x());
+        Vec3 sun=direction(az,a.solarAngle());
+        int rows=24,cols=72;
+        for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)for(int j=0;j<4;j++){
+            double angle=(x+(j==1||j==2?1:0))*Math.TAU/cols;
+            double elev=Math.PI*((y+(j>=2?1:0))/(double)rows-.5);
+            Vec3 d=direction(angle,elev);
+            double above=Math.max(0,d.y),below=Math.max(0,-d.y);
+            int c=rgbMix(Math.pow(above,.65),a.horizon(),a.zenith());
+            c=rgbMix(Math.pow(below,.55),c,a.ground());
+            double drift=.5+.28*Math.sin(d.x*13+d.z*7-time*.0007)+.22*Math.cos(d.y*21-d.z*9+time*.0005);
+            double band=Math.exp(-Math.pow((above-.14)*5.8,2))*a.opacity();
+            c=rgbMix(band*Math.clamp(drift,0,1)*.46,c,a.haze());
+            double glow=Math.pow(Math.max(0,d.dot(sun)),24)*.34;
+            c=rgbMix(glow,c,a.sun());
+            // Thin luminous ribbons only on the sacred highlands, not a weather event.
+            if(planet.equals("aetherion")){
+                double ribbon=above-.54-.09*Math.sin(angle*3+time*.0004);
+                double light=Math.exp(-ribbon*ribbon*850)*(.20+.16*Math.sin(angle*7-time*.0008));
+                c=rgbMix(Math.max(0,light),c,0xc9d7f8);
+            }
+            vertex(mesh,view,d.scale(120),c);
+        }
+        // Frost and celestial highlands retain a subdued visible daytime star field.
+        if(planet.equals("cryonis")||planet.equals("aetherion")){
+            java.util.Random rng=new java.util.Random(planet.hashCode());
+            for(int i=0;i<220;i++){
+                double longitude=rng.nextDouble()*Math.TAU,elev=.34+rng.nextDouble()*1.05;
+                body(mesh,view,longitude,elev,.035+rng.nextDouble()*.035,planet.equals("cryonis")?0xa5c8de:0xa9a3d7,false);
+            }
+        }
+        // Solid solar disk over the haze, scaled consistently with the fixed orbit.
+        double size=local==null?10:98*Math.tan(Math.asin(dev.maxmod.CelestialBodies.SUN_RADIUS/local.center().subtract(dev.maxmod.CelestialBodies.SUN_CENTER).length()));
+        body(mesh,view,az,a.solarAngle(),size,a.sun(),false);
     }
 
     // Entire celestial backdrop is camera-centered: no End texture, horizon or cloud layer.

@@ -97,7 +97,8 @@ def main():
         mobs = mobs.split()
         all_mobs += mobs
         dimension = resource("dimension", "maxmod:" + planet)
-        resource("dimension_type", dimension["type"])
+        dtype = resource("dimension_type", dimension["type"])
+        assert dtype["attributes"]["neoforge:custom_skybox"] == "maxmod:" + planet, planet
         generator = dimension["generator"]
         resource("worldgen/noise_settings", generator["settings"])
         biomes = [x["biome"] for x in generator["biome_source"]["biomes"]]

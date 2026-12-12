@@ -21,6 +21,7 @@
     },
     "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:visual/sky_light_factor": 1,
-    "minecraft:gameplay/can_start_raid": false
+    "minecraft:gameplay/can_start_raid": false,
+    "neoforge:custom_skybox": "maxmod:cryonis"
   }
 }
