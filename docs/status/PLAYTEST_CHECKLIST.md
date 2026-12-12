@@ -480,3 +480,9 @@ Evidence: 20261212-0718-13.4667950.mp4 (Shikai handle/ribbon), 20261212-0718-51.
 - [ ] HOL-53 — Bankai close-fitting skirt and original head; Dangai skin sampled from player hand texture for exposed chest/weapon arm, narrower links, preserve original hair. Test skin variants; sampled hand pixel can be glove-colored on some skins.
 - [ ] HOL-54 — Mugetsu: no purple particle cloud/old giant charge shroud, body fire starts before full transformation, cap covers original crown/temples, longer angular locks and continuous wraps. Check all frames and first person; attack wave geometry unchanged.
 - [ ] HOL-55 — Vasto: enlarged connected zigzag horns, forward profile, longer mane and thinner body overlays, black octagonal chest cavity. Confirm M1 and M5/True parity, no idle aura and no sword/robe interference. Actual appearance not yet accepted.
+
+
+## 0.75.39 — Vasto full-model redesign
+User video 20261212-0730-36.3013187.mp4 (front, side, rear): prior geometry still read as armor, narrow straight hair and pants. Reference-only visual correction; no combat/timing changes.
+- [ ] HOL-56 — True Vasto and Sudō M5 use the same exact head/body renderer. Compare in daylight, front, profile, rear, close and gameplay distance. Preserve prior zigzag horn front silhouette, now project farther forward in profile; M1–M4 one complete, one fractured horn and missing mask cells. Confirm no purple skin on complete skull, no passive aura, and no clipping when looking down.
+- [ ] HOL-57 — Check cohesive ivory/black mask (black stripes, amber eyes, two tooth rows), broad orange mane, crimson collar/wrist/ankle tufts, painted chest and tied sash, torn hakama and exposed ivory feet. Test walk/sprint/crouch/flight, first-person arms, both skin models and sword hands, Bankai compatibility, expiry and armor restoration. No rendered acceptance yet.

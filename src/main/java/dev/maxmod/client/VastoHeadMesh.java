@@ -30,38 +30,41 @@ final class VastoHeadMesh {
     private static final Uv FRACTURE = new Uv(32, 8, 8, 8);
     private static final Uv CHISELED_BONE = new Uv(40, 8, 8, 8);
 
-    // Each row describes half the authored face tile and its carved relief.
-    // Full masks mirror it. Sudō's actual missing cells expose the player's skin.
+    // One skull design. The incomplete mask cuts away the right side of the same art.
     private static final String[] FACE = {
-            "snnnBBBB",
-            "snnnBBBB",
-            "snnnBBBB",
-            "sBnnBBBB",
-            "sBnnBBBB",
-            "sBnnnBBB",
-            "sddodnBB",
-            "sdddnnBB",
-            "sBBnnBBB",
-            " sBnnBBB",
-            " sSBBnBB",
-            "  sTBTBT",
-            "  sdTdTd",
-            "  sTdTdT",
-            "   sBBBB",
-            "   sSSSS"
+            "  sNNBBB",
+            " sNNBBBB",
+            "sNNBBBBB",
+            "sNBBBBBB",
+            "sNBBBBBB",
+            "sNNBBBBB",
+            "sNNNBBBB",
+            "sNNddBBB",
+            "sNdooodB",
+            "sNNdddBB",
+            "sNNBBdBB",
+            "sNBBBBdB",
+            "sNNTTTTB",
+            " sNddddB",
+            " sNTTTTB",
+            "  sTBTBB",
+            "  sBBBBB",
+            "   sSSBB"
     };
-    private static final int[] BROKEN_EDGE = {15, 14, 13, 12, 12, 11, 11, 10, 10, 9, 10, 9, 8, 8, 7, 7};
+    private static final int[] BROKEN_EDGE = {13,13,12,13,12,11,12,11,10,11,11,10,11,10,9,9,8,8};
     private static final List<Face> COMPLETE = mask(false);
     private static final List<Face> BROKEN = mask(true);
     private static final List<Face> LEFT_HORN = horn(-1, false);
     private static final List<Face> RIGHT_HORN = horn(1, false);
     private static final List<Face> STUB = horn(1, true);
     private static final List<Lock> MANE = List.of(
-            lock(-3.40, -6.05, 3.20, -1, 16, OCHRE), lock(3.40, -6.05, 3.20, 1, 17, COPPER),
-            lock(-2.35, -6.5, 4.15, -1, 19, COPPER), lock(2.35, -6.48, 4.25, 1, 20, OCHRE),
-            lock(-.85, -6.84, 4.38, -1, 21, OCHRE), lock(.87, -6.92, 4.45, 1, 22, COPPER),
-            lock(.03, -7.38, 4.8, 0, 19, OCHRE),
-            lock(-3.85,-5.5,1.7,-1,12,COPPER), lock(3.85,-5.5,1.7,1,13,OCHRE));
+            lock(-3.45,-6.7,1.85,-1,14, OCHRE),lock(3.45,-6.7,1.85,1,14,COPPER),
+            lock(-3.05,-7.25,3.25,-1,19,COPPER),lock(3.05,-7.25,3.25,1,19,OCHRE),
+            lock(-2.25,-7.45,3.9,-1,22,OCHRE),lock(2.25,-7.45,3.9,1,21,COPPER),
+            lock(-1.25,-7.75,4.1,-1,23,COPPER),lock(1.25,-7.75,4.1,1,22,OCHRE),
+            lock(0,-7.8,4.35,0,21,COPPER),
+            lock(-2.8,-7.85,3.9,-1,15,OCHRE),lock(2.8,-7.85,3.9,1,16,OCHRE),
+            lock(-.7,-8.0,4.55,-1,16,OCHRE),lock(.7,-8.0,4.55,1,17,COPPER));
 
     private VastoHeadMesh() {}
 
@@ -85,9 +88,9 @@ final class VastoHeadMesh {
         if (growth <= .08f) return;
         stack.pushPose();
         float root = side * 3.73f / 16;
-        stack.translate(root, -6.5 / 16, -2.82 / 16);
+        stack.translate(root, -6.96 / 16, -3.35 / 16);
         stack.scale(growth, growth, growth);
-        stack.translate(-root, 6.5 / 16, 2.82 / 16);
+        stack.translate(-root, 6.96 / 16, 3.35 / 16);
         submitFaces(stack, collector, light, faces);
         stack.popPose();
     }
@@ -100,41 +103,34 @@ final class VastoHeadMesh {
 
     private static List<Face> mask(boolean broken) {
         var faces = new ArrayList<Face>();
-        if (!broken) box(faces, SHADE, -4.045, -8.08, FACE_BACK, 4.045, .08, 4.08);
-        // Orange scalp connects the mane to the crown; no exposed purple skin on the complete model.
-        box(faces, COPPER, -4.10, -8.16, .30, 4.10, -.15, 4.26);
-        box(faces, OCHRE, -3.98, -8.27, -.85, 3.98, -8.02, 4.18);
-        // A shallow, stepped temple plate meets the horn bases on the native head cube.
-        box(faces, BONE, -4.25, -7.62, -3.93, -4.005, -4.1, -.45);
-        box(faces, CHISELED_BONE, -4.17, -5.25, -4.02, -3.99, -2.05, -2.6);
         if (!broken) {
-            box(faces, BONE, 4.005, -7.62, -3.93, 4.25, -4.1, -.45);
-            box(faces, CHISELED_BONE, 3.99, -5.25, -4.02, 4.17, -2.05, -2.6);
-            box(faces, BONE, -3.03, -8.22, -3.64, 3.03, -8.01, .78);
+            box(faces,SHADE,-4.075,-8.12,-4.08,4.075,.10,4.09);
+            box(faces,BONE,-4.22,-7.85,-4.22,-3.90,-.35,1.8);
+            box(faces,BONE,3.90,-7.85,-4.22,4.22,-.35,1.8);
+            box(faces,BONE,-3.98,-8.26,-4.1,3.98,-8.03,.75);
         } else {
-            box(faces, BONE, 3.95, -7.58, -3.86, 4.22, -6.48, -.72);
-            box(faces, BONE, -3.03, -8.22, -3.65, 2.015, -8.01, -.45);
+            box(faces,BONE,-4.24,-7.85,-4.2,-3.90,-.35,1.8);
+            box(faces,BONE,3.85,-7.6,-3.8,4.15,-6.4,-.5);
+            box(faces,BONE,-3.98,-8.26,-4.1,1.55,-8.03,.75);
         }
-        for (int row = 0; row < FACE.length; row++) for (int col = 0; col < 16; col++) {
-            char cell = cell(row, col, broken);
-            if (cell == ' ') continue;
-            double x = col * .5 - 4, y = row * .5 - 8;
-            double z = depth(cell);
-            Uv art = new Uv(col + (broken ? 16 : 0) + .5f, row + .5f, 0, 0);
-            quad(faces, FRONT, art, cell == 'o', x, y, z, x + .5, y, z,
-                    x + .5, y + .5, z, x, y + .5, z);
-            double edge = depth(cell(row, col - 1, broken));
-            if (edge > z) quad(faces, LEFT, side(cell, edge), false, x, y, edge, x, y, z,
-                    x, y + .5, z, x, y + .5, edge);
-            edge = depth(cell(row, col + 1, broken));
-            if (edge > z) quad(faces, RIGHT, broken && edge == FACE_BACK ? FRACTURE : side(cell, edge),
-                    false, x + .5, y, z, x + .5, y, edge, x + .5, y + .5, edge, x + .5, y + .5, z);
-            edge = depth(cell(row - 1, col, broken));
-            if (edge > z) quad(faces, TOP, side(cell, edge), false, x, y, edge, x + .5, y, edge,
-                    x + .5, y, z, x, y, z);
-            edge = depth(cell(row + 1, col, broken));
-            if (edge > z) quad(faces, BOTTOM, side(cell, edge), false, x, y + .5, z, x + .5, y + .5, z,
-                    x + .5, y + .5, edge, x, y + .5, edge);
+        // Connected orange crown and side roots, not exposed player skin between locks.
+        box(faces,COPPER,-4.18,-8.18,.5,4.18,.03,4.30);
+        box(faces,OCHRE,-4.05,-8.33,-.7,4.05,-7.98,4.32);
+        box(faces,COPPER,-4.22,-7.82,-.65,-3.95,-1.9,3.9);
+        box(faces,COPPER,3.95,-7.82,-.65,4.22,-1.9,3.9);
+        for (int row=0;row<FACE.length;row++) for(int col=0;col<16;col++) {
+            char cell=cell(row,col,broken);
+            if(cell==' ')continue;
+            double x=col*.53-4.24,y=row*.51-8.12;
+            double z=depth(cell,row);
+            Uv art=new Uv(col+(broken?16:0)+.5f,row+.5f,0,0);
+            quad(faces,FRONT,art,cell=='o',x,y,z,x+.53,y,z,x+.53,y+.51,z,x,y+.51,z);
+            // Only the silhouette and fracture receive thickness. Adjacent pixels remain
+            // coplanar within each anatomical region instead of looking like raised mosaic tiles.
+            if(cell(row,col-1,broken)==' ') quad(faces,LEFT,CHISELED_BONE,false,x,y,-4.08,x,y,z,x,y+.51,z,x,y+.51,-4.08);
+            if(cell(row,col+1,broken)==' ') quad(faces,RIGHT,broken?FRACTURE:CHISELED_BONE,false,x+.53,y,z,x+.53,y,-4.08,x+.53,y+.51,-4.08,x+.53,y+.51,z);
+            if(cell(row-1,col,broken)==' ') quad(faces,TOP,BONE,false,x,y,-4.08,x+.53,y,-4.08,x+.53,y,z,x,y,z);
+            if(cell(row+1,col,broken)==' ') quad(faces,BOTTOM,CHISELED_BONE,false,x,y+.51,z,x+.53,y+.51,z,x+.53,y+.51,-4.08,x,y+.51,-4.08);
         }
         return List.copyOf(faces);
     }
@@ -144,25 +140,13 @@ final class VastoHeadMesh {
         char cell = FACE[row].charAt(Math.min(col, 15 - col));
         if (!broken || cell == ' ') return cell;
         if (col == BROKEN_EDGE[row] - 1) return 'f';
-        if ((row == 1 && col == 8) || (row == 2 && col == 9) || (row == 3 && col == 9)
-                || (row == 9 && col == 5) || (row == 10 && col == 4)) return 'e';
+        if ((row == 2 && col == 8) || (row == 3 && col == 8) || (row == 4 && col == 9)) return 'e';
         return cell;
     }
 
-    private static double depth(char cell) {
-        return switch (cell) {
-            case 'b' -> -4.68;
-            case 'B', 'T' -> -4.53;
-            case 'S', 't', 'n', 'N' -> -4.40;
-            case 's', 'e', 'f' -> -4.26;
-            case 'd', 'o', 'v' -> -4.16;
-            default -> FACE_BACK;
-        };
-    }
-
-    private static Uv side(char cell, double edge) {
-        if (cell == 'e' || cell == 'f') return FRACTURE;
-        return edge == FACE_BACK || cell == 'n' || cell == 'N' ? SHADE : CHISELED_BONE;
+    private static double depth(char cell,int row) {
+        // Single continuous mask plane; the surrounding shell supplies depth.
+        return -4.40;
     }
 
     /** Flat, connected lightning-bolt horn. The final point projects forward and downward,
@@ -170,11 +154,11 @@ final class VastoHeadMesh {
     private static List<Face> horn(int side, boolean broken) {
         var faces = new ArrayList<Face>();
         double[][] spine = broken
-                ? new double[][]{{3.70,-6.96,-2.65,1.12,.88},{5.65,-9.75,-3.15,1.01,.76},
-                    {7.06,-9.14,-3.55,.76,.62},{7.39,-8.90,-3.78,.43,.39}}
-                : new double[][]{{3.70,-6.96,-2.65,1.12,.88},{5.65,-9.75,-3.15,1.01,.76},
-                    {9.05,-8.25,-4.05,1.02,.72},{6.52,-5.85,-5.10,.89,.62},
-                    {8.12,-3.05,-7.22,.53,.41},{9.45,-.05,-9.25,.035,.025}};
+                ? new double[][]{{3.70,-6.96,-3.35,1.12,.88},{5.65,-9.75,-4.65,1.01,.76},
+                    {7.06,-9.14,-5.45,.76,.62},{7.39,-8.90,-5.80,.43,.39}}
+                : new double[][]{{3.70,-6.96,-3.35,1.12,.88},{5.65,-9.75,-4.65,1.01,.76},
+                    {9.05,-8.25,-6.30,1.02,.72},{6.52,-5.85,-7.55,.89,.62},
+                    {8.12,-3.05,-10.65,.53,.41},{9.45,-.05,-14.0,.035,.025}};
         Vec3[][] rings = new Vec3[spine.length][4];
         for (int i = 0; i < spine.length; i++) {
             double[] p = spine[i], a = spine[Math.max(0,i-1)], b = spine[Math.min(spine.length-1,i+1)];
@@ -207,28 +191,33 @@ final class VastoHeadMesh {
         quad(faces,normal,uv,false,a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,d.x,d.y,d.z);
     }
 
-    private static Lock lock(double x, double y, double z, int bend, int height, Uv copper) {
-        var root = new ArrayList<Face>();
-        var tail = new ArrayList<Face>();
-        double joint = height * .48;
-        box(root, copper, -1.16, 0, -1.05, 1.16, joint + .32, .72);
-        box(root, copper, -.93, -1, -.85, .93, .74, .45);
-        // Tapered planar lock rather than a stack of equally wide planks.
-        Vec3 a = new Vec3(-.96, -.45, -.68), b = new Vec3(.96, -.45, -.68);
-        Vec3 c = new Vec3(bend*.75+.16, height-joint+.65, -.04), d = new Vec3(bend*.75-.16, height-joint+.65, -.04);
-        polygon(tail,copper,FRONT,a,b,c,d);
-        polygon(tail,copper,BACK,a.add(0,0,1.18),d.add(0,0,.25),c.add(0,0,.25),b.add(0,0,1.18));
-        polygon(tail,copper,LEFT,a,d,d.add(0,0,.25),a.add(0,0,1.18));
-        polygon(tail,copper,RIGHT,b,b.add(0,0,1.18),c.add(0,0,.25),c);
-        return new Lock(x, y, z, bend, joint, List.copyOf(root), List.copyOf(tail));
+    private static Lock lock(double x,double y,double z,int bend,int height,Uv copper) {
+        var root=new ArrayList<Face>();var tail=new ArrayList<Face>();
+        double joint=height*.48;
+        // Two connected angular solid sections. Broader overlap at roots makes the mane
+        // read as hair mass rather than a handful of disconnected orange sticks.
+        hairSection(root,copper,new double[][]{{0,-.6,0,1.03,.75},{bend*.35,joint*.55,.35,1.16,.70},{bend*.65,joint,.9,.85,.52}});
+        hairSection(tail,copper,new double[][]{{bend*.65,-.16,.9,.88,.54},{bend*.95,(height-joint)*.52,1.25,.64,.38},{bend*1.75,height-joint,1.65,.05,.04}});
+        return new Lock(x,y,z,bend,joint,List.copyOf(root),List.copyOf(tail));
+    }
+
+    private static void hairSection(List<Face> faces,Uv uv,double[][] points) {
+        for(int i=0;i<points.length-1;i++) {
+            double[] a=points[i],b=points[i+1];
+            Vec3 A=new Vec3(a[0]-a[3],a[1],a[2]-a[4]), B=new Vec3(a[0]+a[3],a[1],a[2]-a[4]);
+            Vec3 C=new Vec3(b[0]+b[3],b[1],b[2]-b[4]), D=new Vec3(b[0]-b[3],b[1],b[2]-b[4]);
+            Vec3 E=A.add(0,0,a[4]*2),F=B.add(0,0,a[4]*2),G=C.add(0,0,b[4]*2),H=D.add(0,0,b[4]*2);
+            polygon(faces,uv,FRONT,A,B,C,D);polygon(faces,uv,BACK,F,E,H,G);
+            polygon(faces,uv,LEFT,E,A,D,H);polygon(faces,uv,RIGHT,B,F,G,C);
+        }
     }
 
     private record Lock(double x, double y, double z, int bend, double joint, List<Face> root, List<Face> tail) {
         void submit(PoseStack stack, SubmitNodeCollector collector, int light, float time, float settle) {
             stack.pushPose();
             stack.translate(x / 16, y / 16, z / 16);
-            stack.mulPose(Axis.XP.rotation((float) (.19 + .065 * Math.sin(time * .11 + x) + .38 * (1 - settle))));
-            stack.mulPose(Axis.ZP.rotation((float) (-bend * .24 + .07 * Math.sin(time * .10 + x))));
+            stack.mulPose(Axis.XP.rotation((float) (.25 + .04 * Math.sin(time * .11 + x) + .38 * (1 - settle))));
+            stack.mulPose(Axis.ZP.rotation((float) (-bend * .29 + .045 * Math.sin(time * .10 + x))));
             stack.scale(1, .45f + .55f * settle, 1);
             submitFaces(stack, collector, light, root);
             stack.translate(0, joint / 16, 0);
@@ -241,7 +230,7 @@ final class VastoHeadMesh {
 
     private record Uv(float x, float y, float width, float height) {
         float u(int corner) { return width == 0 ? x / 64 : (x + .02f + (width - .04f) * corner) / 64; }
-        float v(int corner) { return height == 0 ? y / 16 : (y + .02f + (height - .04f) * corner) / 16; }
+        float v(int corner) { return height == 0 ? y / 32 : (y + .02f + (height - .04f) * corner) / 32; }
     }
 
     private static void box(List<Face> faces, Uv uv, double x, double y, double z, double x1, double y1, double z1) {

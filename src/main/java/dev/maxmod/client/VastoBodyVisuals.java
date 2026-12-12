@@ -17,7 +17,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Pixel-textured plates and cloth fitted to the live vanilla player joints. */
+/** Reference-authored Hollow skin, angular tufts and torn cloth on the native player rig. */
 public final class VastoBodyVisuals {
     private static final float TORSO_START = .12f;
     private static final float COAT_START = .52f;
@@ -96,8 +96,8 @@ public final class VastoBodyVisuals {
         if (part.isEmpty()) return;
         // Keep the coat anchored at the hip. A small rearward bend softens
         // stride reversal without swinging a skirt across the opposite leg.
-        float flutter = .035f + .035f * (float) Math.sin(time * .18 + side * .9)
-                + .07f * Math.min(1, Math.abs(part.xRot));
+        float flutter = .025f + .025f * (float) Math.sin(time * .18 + side * .9)
+                + .05f * Math.min(1, Math.abs(part.xRot));
         stack.pushPose();
         part.translateAndRotate(stack);
         stack.mulPose(Axis.XP.rotation(flutter));
@@ -121,88 +121,74 @@ public final class VastoBodyVisuals {
         stack.popPose();
     }
 
-    private static void torso(Mesh mesh, Box fit) {
-        Box shell = fit.inflate(.13f);
-        mesh.box(shell, CHEST, BACK, TORSO_SIDE, BONE_EDGE);
-        float z = shell.minZ;
-        // Frame and well are offset from the vanilla torso. The black center
-        // is physically behind the four rails while still covering the skin.
-        mesh.box(new Box(-1.25f, 2.65f, z - .08f, 1.25f, 5.20f, z + .10f), VOID);
-        // Octagonal dark opening, integrated in the painted chest instead of four armor rails.
-        mesh.box(new Box(-.88f, 2.27f, z-.09f, .88f, 2.68f, z+.08f),VOID);
-        mesh.box(new Box(-.88f, 5.19f, z-.09f, .88f, 5.60f, z+.08f),VOID);
-
-        // Collar tabs remain below the neck pivot. The sash covers the hip
-        // seam with a small stitched knot above the split coat.
-        mesh.box(new Box(-3.52f, -.38f, z - .37f, -2.03f, 1.34f, z + .17f), RUST);
-        mesh.box(new Box(2.03f, -.38f, z - .37f, 3.52f, 1.34f, z + .17f), RUST);
-        // Two low angular red collar tufts, using the same material as the wrist accents.
-        for (int side : new int[]{-1,1}) {
-            for (int i=0;i<3;i++) {
-                float x=side*(2.15f+i*.59f);
-                mesh.box(new Box(x-.36f,-.36f-i*.35f,z-.48f,x+.36f,1.20f-i*.14f,z+.65f),FUR);
+    private static void torso(Mesh mesh,Box fit) {
+        Box shell=fit.inflate(.16f);
+        mesh.box(shell,CHEST,BACK,TORSO_SIDE,BONE_EDGE);
+        // Hollow opening is integrated in the chest artwork. Add a near-flush dark
+        // octagonal interior; no separate protruding rim or armor plate.
+        float z=shell.minZ-.025f;
+        mesh.box(new Box(-1.14f,2.70f,z-.025f,1.14f,4.92f,z+.02f),VOID);
+        mesh.box(new Box(-.75f,2.34f,z-.03f,.75f,5.28f,z+.02f),VOID);
+        // Crimson collar spreads from neck to shoulder and has a tapered silhouette.
+        for(int side:new int[]{-1,1}) {
+            for(int i=0;i<4;i++) {
+                float x=side*(1.28f+i*.72f);
+                mesh.tuft(x,.80f-i*.18f,shell.minZ+.30f,side*(1.0f+i*.12f),-1.25f-i*.13f,-.35f,.67f,FUR);
+                mesh.tuft(x,.75f-i*.12f,shell.maxZ-.28f,side*(.9f+i*.11f),-1.25f-i*.12f,.40f,.66f,FUR);
             }
         }
-        mesh.box(new Box(-4.38f, 10.08f, -2.41f, 4.38f, 11.74f, 2.41f), SASH, SASH, RIM, RIM);
-        mesh.box(new Box(-.88f, 10.25f, -2.80f, 1.07f, 11.57f, -2.28f), BONE_EDGE);
+        // White waist tie and hanging ribbons, separate from the torso paint.
+        mesh.box(new Box(-4.26f,10.35f,-2.24f,4.26f,11.80f,2.24f),SASH);
+        mesh.box(new Box(-.78f,10.4f,-2.68f,.78f,11.8f,-2.18f),BONE_EDGE);
+        mesh.box(new Box(-1.28f,11.28f,-2.58f,-.38f,14.2f,-2.18f),SASH);
+        mesh.box(new Box(.35f,11.27f,-2.60f,1.15f,13.65f,-2.20f),SASH);
     }
 
-    private static void rail(Mesh mesh, float front, float left, float top, float right, float bottom) {
-        mesh.box(new Box(left, top, front - .25f, right, bottom, front + .08f), RIM);
-    }
-
-    private static void arm(Mesh mesh, Box fit, boolean dark) {
-        Box shell = fit.inflate(.14f);
-        Tile arm = dark ? DARK_ARM : PALE_ARM;
-        Tile side = dark ? DARK_ARM : PALE_ARM_SIDE;
-        // Slim fronts crop a single column. No 4-pixel texture is squeezed
-        // onto a 3-pixel arm, and both styles use the same 4-pixel depth.
-        if (fit.maxX - fit.minX < 3.5f) arm = arm.slice(0, 0, 3, 12);
-        mesh.box(shell, arm, arm, side, dark ? RIM : BONE_EDGE);
-        float outer = dark ? shell.minX - .27f : shell.minX;
-        float far = dark ? shell.maxX : shell.maxX + .27f;
-        Tile cap = dark ? SHOULDER : BONE_EDGE;
-        mesh.box(new Box(outer, shell.minY - .20f, shell.minZ - .17f,
-                far, shell.minY + 2.23f, shell.maxZ + .17f), cap);
-        float wrist = fit.maxY - 3.25f;
-        mesh.box(new Box(shell.minX - .08f, wrist, shell.minZ - .08f,
-                shell.maxX + .08f, wrist + 1.05f, shell.maxZ + .08f), WRAP);
-        for (int i=0;i<3;i++) {
-            float x=shell.minX+(shell.maxX-shell.minX)*(i+.5f)/3;
-            mesh.box(new Box(x-.24f,wrist-.46f-(i%2)*.22f,shell.minZ-.22f,
-                    x+.24f,wrist+.65f,shell.minZ+.12f),FUR);
+    private static void arm(Mesh mesh,Box fit,boolean dark) {
+        Box shell=fit.inflate(.16f);
+        Tile material=dark?DARK_ARM:PALE_ARM;
+        Tile side=dark?DARK_ARM:PALE_ARM_SIDE;
+        if(fit.maxX-fit.minX<3.5f)material=material.slice(0,0,3,12);
+        mesh.box(shell,material,material,side,BONE_EDGE);
+        float wrist=fit.maxY-3.3f;
+        mesh.box(new Box(shell.minX-.03f,wrist,shell.minZ-.03f,shell.maxX+.03f,wrist+1.0f,shell.maxZ+.03f),FUR);
+        for(int i=0;i<4;i++) {
+            float t=(i+.5f)/4f;
+            float x=shell.minX+(shell.maxX-shell.minX)*t;
+            mesh.tuft(x,wrist+.48f,shell.minZ-.05f,(t-.5f)*.7f,-1.25f-(i%2)*.30f,-.5f,.55f,FUR);
+            mesh.tuft(x,wrist+.48f,shell.maxZ+.05f,(t-.5f)*.7f,-1.25f-(i%2)*.30f,.5f,.55f,FUR);
         }
-        Tile glove = dark ? COAT_EDGE.slice(0, 7, 4, 3) : BONE_EDGE.slice(0, 0, 4, 3);
-        mesh.box(new Box(shell.minX - .04f, wrist + 1.03f, shell.minZ - .04f,
-                shell.maxX + .04f, shell.maxY + .16f, shell.maxZ + .04f), glove);
+        // Both hands are ivory, including the dark-sleeved weapon arm.
+        mesh.box(new Box(shell.minX-.03f,wrist+1.0f,shell.minZ-.03f,shell.maxX+.03f,shell.maxY+.08f,shell.maxZ+.03f),FOOT);
     }
 
-    private static void leg(Mesh mesh, Box fit) {
-        Box shell = new Box(fit.minX - .28f, fit.minY - .10f, fit.minZ - .30f,
-                fit.maxX + .28f, fit.maxY + .16f, fit.maxZ + .30f);
-        mesh.box(shell, BLACK_CLOTH);
-        mesh.box(new Box(shell.minX - .09f, fit.maxY - 3.3f, shell.minZ - .19f,
-                shell.maxX + .09f, shell.maxY + .12f, shell.maxZ + .08f), FOOT, FOOT, FOOT, BONE_EDGE);
-        mesh.box(new Box(shell.minX - .11f, fit.maxY - 3.55f, shell.minZ - .22f,
-                shell.maxX + .11f, fit.maxY - 2.7f, shell.maxZ + .11f), WRAP);
+    private static void leg(Mesh mesh,Box fit) {
+        Box shell=fit.inflate(.17f);
+        // The trouser and exposed lower leg are a single painted surface.
+        mesh.box(shell,BLACK_CLOTH,BLACK_CLOTH,BLACK_CLOTH,BONE_EDGE);
+        mesh.box(new Box(shell.minX-.06f,fit.maxY-1.9f,shell.minZ-.35f,shell.maxX+.06f,shell.maxY+.10f,shell.maxZ+.03f),FOOT);
+        float ankle=fit.maxY-2.85f;
+        for(int i=0;i<3;i++) {
+            float x=shell.minX+(shell.maxX-shell.minX)*(i+.5f)/3f;
+            mesh.tuft(x,ankle+.5f,shell.minZ-.10f,0,-1.0f,-.30f,.65f,FUR);
+            mesh.tuft(x,ankle+.5f,shell.maxZ+.10f,0,-1.0f,.30f,.65f,FUR);
+        }
     }
 
-    private static void hem(Mesh mesh, int side) {
-        // One broad back panel and a narrower outer lapel per hip. Staggered
-        // heights finish in cut pixel steps and keep the feet visible.
-        coat(mesh, side, -.93f, 2.38f, -.48f, 5.50f, 2.22f, 2.78f, COAT.slice(0, 0, 4, 6));
-        coat(mesh, side, -.35f, 2.38f, 5.50f, 7.65f, 2.22f, 2.78f, COAT.slice(1, 6, 3, 2));
-        coat(mesh, side, .45f, 2.38f, 7.65f, 9.17f, 2.22f, 2.78f, COAT.slice(2, 8, 2, 2));
-        coat(mesh, side, 1.66f, 2.65f, -.35f, 5.70f, -2.66f, 2.31f, COAT_EDGE.slice(0, 0, 4, 6));
-        coat(mesh, side, 1.66f, 2.65f, 5.70f, 7.51f, -.66f, 2.31f, COAT_EDGE.slice(0, 6, 3, 2));
-        coat(mesh, side, 1.66f, 2.65f, 7.51f, 8.57f, .44f, 2.31f, COAT_EDGE.slice(1, 8, 2, 2));
-    }
-
-    private static void coat(Mesh mesh, int side, float low, float high, float top, float bottom,
-                             float front, float back, Tile tile) {
-        float x0 = side < 0 ? -high : low;
-        float x1 = side < 0 ? -low : high;
-        mesh.box(new Box(x0, top, front, x1, bottom, back), tile, tile, tile, tile);
+    private static void hem(Mesh mesh,int side) {
+        // Two wide joint-following ragged hakama panels per leg. The forward face
+        // is open on the inner leg, with uneven stepped hems rather than trousers.
+        for(int i=0;i<3;i++) {
+            float low=-2.42f+i*1.63f,high=low+1.69f;
+            float end=9.5f-(i%2)*1.85f;
+            if(side>0&&i==0)end=6.7f;
+            mesh.box(new Box(low,-.10f,-2.56f,high,end,-2.28f),COAT);
+            mesh.box(new Box(low,-.10f,2.22f,high,end+.6f,2.63f),COAT_EDGE);
+            // Offset shorter cloth tips keep the hem visibly torn.
+            mesh.box(new Box(low+.18f,end-.1f,-2.57f,high-.42f,end+1.2f,-2.27f),COAT);
+        }
+        float a=side<0?-2.65f:2.2f,b=side<0?-2.2f:2.65f;
+        mesh.box(new Box(a,-.2f,-2.42f,b,9.9f,2.46f),COAT_EDGE);
     }
 
     private record Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
@@ -214,11 +200,11 @@ public final class VastoBodyVisuals {
 
     private record Tile(float u, float v, float width, float height) {
         Tile(int column, int row, int width, int height) {
-            this(column * 16f, row * 16f, (float) width, (float) height);
+            this(column * 32f, row * 32f, width * 2f, height * 2f);
         }
 
         Tile slice(int x, int y, int width, int height) {
-            return new Tile(u + x, v + y, width, height);
+            return new Tile(u + x*2f, v + y*2f, width*2f, height*2f);
         }
     }
 
@@ -238,11 +224,22 @@ public final class VastoBodyVisuals {
             quad(caps, Direction.UP, x,Y,z, x,Y,Z, X,Y,Z, X,Y,z);
         }
 
+        /** Angular tapered fur wedge, solid across the front/back and sides. */
+        void tuft(float x,float y,float z,float dx,float dy,float dz,float w,Tile tile) {
+            float X=x+dx,Y=y+dy,Z=z+dz;
+            float t=.065f;
+            quad(tile,Direction.NORTH,x-w,y,z-t,x+w,y,z-t,X+t,Y,Z-t,X-t,Y,Z-t);
+            quad(tile,Direction.SOUTH,x+w,y,z+t,x-w,y,z+t,X-t,Y,Z+t,X+t,Y,Z+t);
+            quad(tile,Direction.WEST,x-w,y,z+t,x-w,y,z-t,X-t,Y,Z-t,X-t,Y,Z+t);
+            quad(tile,Direction.EAST,x+w,y,z-t,x+w,y,z+t,X+t,Y,Z+t,X+t,Y,Z-t);
+            quad(tile,Direction.UP,x-w,y,z-t,x-w,y,z+t,x+w,y,z+t,x+w,y,z-t);
+        }
+
         private void quad(Tile tile, Direction normal, float x0, float y0, float z0,
                           float x1, float y1, float z1, float x2, float y2, float z2,
                           float x3, float y3, float z3) {
-            float u0 = (tile.u + .015f) / 64, u1 = (tile.u + tile.width - .015f) / 64;
-            float v0 = (tile.v + .015f) / 64, v1 = (tile.v + tile.height - .015f) / 64;
+            float u0 = (tile.u + .015f) / 128, u1 = (tile.u + tile.width - .015f) / 128;
+            float v0 = (tile.v + .015f) / 128, v1 = (tile.v + tile.height - .015f) / 128;
             vertex(normal, x0, y0, z0, u0, v0);
             vertex(normal, x1, y1, z1, u0, v1);
             vertex(normal, x2, y2, z2, u1, v1);
