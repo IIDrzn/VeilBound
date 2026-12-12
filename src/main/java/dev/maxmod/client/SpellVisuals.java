@@ -799,7 +799,9 @@ public final class SpellVisuals {
     @SubscribeEvent
     public static void extract(ExtractLevelRenderStateEvent event) {
         Minecraft game = Minecraft.getInstance();
-        if (game.level == null || EFFECTS.isEmpty()) return;
+        if (game.level == null) return;
+        var studioSample=dev.maxmod.client.veilfx.VeilFxMoveProfiles.preview();
+        if(EFFECTS.isEmpty()&&studioSample==null)return;
         long tick = game.level.getGameTime();
         EFFECTS.removeIf(effect -> tick - effect.updatedAt() >= effect.lifetime());
         float partial = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -1126,6 +1128,10 @@ public final class SpellVisuals {
             }
             visible.add(new Active(visual, effect.startedAt(), effect.updatedAt(), effect.lifetime()));
         }
+        if(studioSample!=null){
+            long age=(long)studioSample.age();
+            visible.add(new Active(studioSample.visual(),tick-age,studioSample.aura()?tick:tick-age,studioSample.duration()));
+        }
         event.getRenderState().setRenderData(FRAME, new Frame(event.getCamera().position(), tick, partial, List.copyOf(visible)));
     }
 
@@ -1400,6 +1406,7 @@ public final class SpellVisuals {
         float support=AnimeArtVisuals.supportWeight(visual,start,end,time,fade);
         if(support<=.002f)return;
         out.opacityScale(support);
+        out.moveStyle(visual,start);
         switch (visual.effect()) {
             case WIND_UPDRAFT, JET_STREAM_END, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION -> { }
             case METAL_SWORD -> {
