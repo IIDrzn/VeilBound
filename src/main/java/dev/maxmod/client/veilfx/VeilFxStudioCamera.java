@@ -23,7 +23,7 @@ public final class VeilFxStudioCamera {
         var game=Minecraft.getInstance();
         if(!VeilFxClient.studioAllowed()||player!=null)return;
         player=game.player;level=game.level;previous=game.options.getCameraType();
-        reset();
+        reset();VeilFxStudioStage.set(true);
         game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
     }
     public static boolean active(){
@@ -63,7 +63,7 @@ public final class VeilFxStudioCamera {
     }
     public static void end(){
         var game=Minecraft.getInstance();var restore=previous;
-        player=null;level=null;previous=null;rendered=null;pan=Vec3.ZERO;VeilFxStudioStage.reset();
+        player=null;level=null;previous=null;rendered=null;pan=Vec3.ZERO;VeilFxStudioStage.reset();VeilFxStudioViewport.reset();
         if(restore!=null&&game.options.getCameraType()==CameraType.THIRD_PERSON_BACK)game.options.setCameraType(restore);
     }
 }
