@@ -90,7 +90,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private Tab tab=Tab.SHAPE;
     private int selected,offset,left,right,rx,mid,mw;
     private float age;
-    private boolean playing,original,solo,colorMode,channelMenu;
+    private boolean playing,original,solo,colorMode,channelMenu,viewportLayoutInitialized;
     private Project soloSource,soloProject;
     private String soloId;
     private float colorH,colorS,colorV;
@@ -200,6 +200,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         timeline=null;poseSliders.clear();
         if(width<380||height<265){btn("Reduce GUI scale or enlarge window",8,8,width-16,20,this::onClose);return;}
         left=Math.clamp(width/4,112,164);right=Math.clamp(width/3,150,202);rx=width-right-6;mid=left+12;mw=rx-mid-6;
+        if(!viewportLayoutInitialized){widePreview=height<340;viewportLayoutInitialized=true;}
         int third=(left-12)/3;
         btn("Moves",10,25,third,18,()->{leaveGallery();browser=Browser.MOVES;rebuildWidgets();});
         btn("Phases",12+third,25,third,18,()->{leaveGallery();browser=Browser.PHASES;rebuildWidgets();});
@@ -279,7 +280,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             int w=(mw-6)/4;
             if(!templateBrowserActive()){btn("Undo",mid,27,w,18,this::undo);btn("Redo",mid+w+2,27,w,18,this::redo);}
             btn(loop?"Loop":"Once",mid+2*(w+2),27,w,18,()->{loop=!loop;rebuildWidgets();});btn("Frame selected (F); Home resets",mid+3*(w+2),27,w,18,this::frameSelection);
-            btn(VeilFxStudioStage.active()?"World":"Stage",mid,47,w,18,()->{VeilFxStudioStage.set(!VeilFxStudioStage.active());status=VeilFxStudioStage.active()?"Neutral stage (experimental); World restores terrain":"World camera restored";rebuildWidgets();});
+            btn(VeilFxStudioStage.active()?"World":"Stage",mid,47,w,18,()->{VeilFxStudioStage.set(!VeilFxStudioStage.active());status=VeilFxStudioStage.active()?"Dedicated stage; World restores terrain":"World camera restored";rebuildWidgets();});
             if(!templateBrowserActive())btn(widePreview?"Tracks":"Expand",mid+w+2,47,w,18,()->{widePreview=!widePreview;rebuildWidgets();});
             btn("+",mid+2*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(-.6));btn("−",mid+3*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(.6));
             if(!templateBrowserActive())btn(viewportTool.name(),mid,67,w*2+2,18,()->{viewportTool=Tool.values()[(viewportTool.ordinal()+1)%Tool.values().length];rebuildWidgets();});
@@ -870,6 +871,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         if(width<380||height<265)return;
+        if(VeilFxStudioViewport.ready()&&!curveOpen()&&mw>=68&&viewportBottom()>87){
+            // Only the viewport shows captured color; opaque UI chrome never leaks the world behind it.
+            g.fill(0,0,width,height,0xff101923);
+            VeilFxStudioViewport.draw(g,frameRect());
+        }
         panel(g,6,6,left,height-12);panel(g,rx,6,right,height-12);
         g.text(font,templateBrowserActive()?"TEMPLATE GALLERY":browser==Browser.ASSETS?"ASSET INBOX":browser==Browser.MOVES?"ABILITY LIBRARY":browser==Browser.PHASES?"MOVE PHASES":tab==Tab.PLAYER?"ANIMATION TRACKS":"PHASE LAYERS",10,10,0xff80d9f8,false);
         if(browser==Browser.LAYERS&&tab!=Tab.PLAYER){g.text(font,"Layers ("+Math.max(0,project.graph().nodes().size()-1)+")",10,72,0xffaac0d3,false);g.text(font,"TEMPLATE LIBRARY",10,height-94,0xffaac0d3,false);}
@@ -881,7 +887,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(!templateBrowserActive()&&tab==Tab.TRANSFORM&&numericTransform){String[] names={"X","Y","Z","Yaw","Pitch","Roll"};for(int i=0;i<6;i++)g.text(font,names[i],rx+4,90+i*19,0xffaac0d3,false);}
         if(mw>=68){
             g.fill(mid,6,mid+mw,24,0xe0182735);g.centeredText(font,font.plainSubstrByWidth((solo&&!original?"[SOLO] ":"")+phase.spell.nameText().getString()+" / "+phase.label+(dirty(phase,history().current())?" *":""),mw-4),mid+mw/2,11,0xff80d9f8);
-            if(VeilFxStudioStage.active())g.text(font,font.plainSubstrByWidth(VeilFxStudioStage.status(),mw-4),mid+2,86,0xffb4c7d6,false);
+            if(VeilFxStudioStage.active())g.text(font,font.plainSubstrByWidth(VeilFxStudioViewport.status(),mw-4),mid+2,86,0xffb4c7d6,false);
             if(!templateBrowserActive()){if(curveOpen())drawCurve(g);else{drawViewportHandles(g);if(!widePreview)drawTracks(g);}}
             g.fill(mid,height-62,mid+mw,height-50,0xe0182735);g.centeredText(font,font.plainSubstrByWidth(status==null?"":status,mw-4),mid+mw/2,height-60,0xffe7f6ff);
         }
@@ -890,8 +896,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private Point projectPoint(V world){
         var view=VeilFxStudioCamera.rendered();if(view==null)return null;
         var f=Vec3.directionFromRotation(view.pitch(),view.yaw());var r=Vec3.directionFromRotation(0,view.yaw()+90);var u=r.cross(f).normalize();
-        return VeilFxViewportMath.project(world,v(view.position()),v(r),v(u),v(f),Minecraft.getInstance().options.fov().get(),width,height);
+        var source=VeilFxViewportMath.project(world,v(view.position()),v(r),v(u),v(f),Minecraft.getInstance().options.fov().get(),width,height);
+        return dedicatedViewport()?frameRect().toPanel(source):source;
     }
+    private boolean dedicatedViewport(){return VeilFxStudioViewport.ready()&&!curveOpen()&&mw>=68&&viewportBottom()>87;}
+    private VeilFxViewportMath.FrameRect frameRect(){return new VeilFxViewportMath.FrameRect(mid,87,mw,Math.max(1,viewportBottom()-87),width,height);}
     private boolean inViewport(Point p){return p!=null&&p.x()>=mid+2&&p.x()<mid+mw-2&&p.y()>=87&&p.y()<viewportBottom();}
     private List<Anchor> collectAnchors(){
         var draft=preview();var game=Minecraft.getInstance();if(draft==null||game.player==null||tab==Tab.PLAYER||original)return List.of();
@@ -1021,7 +1030,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         var handle=axisHandles.stream().filter(h->h.endpoint().distanceSquared(e.x(),e.y())<=64).min(Comparator.comparingDouble(h->h.endpoint().distanceSquared(e.x(),e.y()))).orElse(null);
         if(handle!=null){cancelCapture();playing=false;gesture=new Gesture(project,selected,handle,e.x(),e.y(),viewportTool);return true;}
         var anchor=anchors.stream().filter(a->a.label().distanceSquared(e.x(),e.y())<=81).min(Comparator.comparingDouble(a->a.label().distanceSquared(e.x(),e.y()))).orElse(null);
-        int index=anchor==null?VeilFxPickCapture.pick(phase,previewProject(),age,width,height,e.x(),e.y()):anchor.index();
+        var source=dedicatedViewport()?frameRect().toSource(e.x(),e.y()):new Point(e.x(),e.y());
+        int index=anchor==null?VeilFxPickCapture.pick(phase,previewProject(),age,width,height,source.x(),source.y()):anchor.index();
         if(index<0||original)return false;
         selected=index;browser=Browser.LAYERS;tab=viewportTool==Tool.SCALE?Tab.SHAPE:viewportTool==Tool.MOVE||viewportTool==Tool.ROTATE?Tab.TRANSFORM:Tab.SHAPE;offset=Math.max(0,selected-2);choose(selected);return true;
     }
