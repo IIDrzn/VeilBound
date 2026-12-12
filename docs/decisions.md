@@ -54,3 +54,6 @@ User approved the internal hybrid VFX engine and requested specification and imp
 
 ### 2026-12-11 — VeilFX engine rules
 User directed the engine rules be implemented in the files alongside continued development. [VEILFX_ENGINE_RULES.md](overhaul/VEILFX_ENGINE_RULES.md) is binding across future visual development and is linked from AGENTS.md. The original technical specification and approved technique requirements remain in force. This records standards, not completion of the engine. No gameplay or balance changes are authorized by this rule.
+
+### 2026-12-11 — VeilFX Studio ordinary client access
+User requested Studio no longer require preview launch mode. Register F9 in ordinary clients and expose Studio via Veil Matrix > Settings > VFX. Keep local Creative single-player editing/export permission, explicit isolated session lifetime and no automatic diagnostic effects in normal gameplay. Register shared scene-material pipelines for Studio; experimental native HDR bloom and network/automatic probe flags remain independent until GPU/production verification. This changes Studio availability, not approval of unfinished production replacements.
