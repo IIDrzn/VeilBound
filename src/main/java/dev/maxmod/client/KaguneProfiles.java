@@ -47,28 +47,50 @@ public final class KaguneProfiles {
             return new Curve(keys.stream().filter(k->k.time()!=t).toList());
         }
     }
-    public record Limb(float length,float width,float spread,float lift,float delay,Curve summon,Curve retract){
-        public static final Limb DEFAULT=new Limb(1,1,1,0,0,Curve.DEFAULT,Curve.DEFAULT);
-        public Limb(float length,float width,float spread,float lift,float delay){this(length,width,spread,lift,delay,Curve.DEFAULT,Curve.DEFAULT);}
+    /** Editable offsets in player model space; point zero remains attached to the back. */
+    public record Point(float x,float y,float z,float radius){
+        public static final Point DEFAULT=new Point(0,0,0,1);
+        public Point{check(x,-.65f,.65f);check(y,-.65f,.65f);check(z,-.65f,.65f);check(radius,.4f,1.8f);}
+        public float value(int c){return switch(c){case 0->x;case 1->y;case 2->z;default->radius;};}
+        public Point change(int c,float v){return new Point(c==0?v:x,c==1?v:y,c==2?v:z,c==3?v:radius);}
+    }
+    /** -1 tint means retain the native stage palette. */
+    public record Material(int flesh,int shell,float ridge,float aspect){
+        public static final Material DEFAULT=new Material(-1,-1,1,1);
+        public Material{if(flesh< -1||flesh>0xffffff||shell< -1||shell>0xffffff)throw new IllegalArgumentException("Invalid tint");check(ridge,0,2);check(aspect,.65f,1.25f);}
+        public int tint(boolean armor,int nativeColor){int rgb=armor?shell:flesh;return rgb<0?nativeColor:rgb;}
+        public Material tint(boolean armor,int rgb){return new Material(armor?flesh:rgb,armor?rgb:shell,ridge,aspect);}
+        public Material shape(int c,float v){return new Material(flesh,shell,c==0?v:ridge,c==1?v:aspect);}
+    }
+    public record Limb(float length,float width,float spread,float lift,float delay,Curve summon,Curve retract,List<Point> points){
+        public static final Limb DEFAULT=new Limb(1,1,1,0,0,Curve.DEFAULT,Curve.DEFAULT,null);
+        public Limb(float length,float width,float spread,float lift,float delay){this(length,width,spread,lift,delay,Curve.DEFAULT,Curve.DEFAULT,null);}
         public Limb{
             check(length,.5f,1.8f);check(width,.45f,1.8f);check(spread,.5f,1.8f);
             check(lift,-.35f,.35f);check(delay,-5,5);
             summon=summon==null?Curve.DEFAULT:summon;retract=retract==null?Curve.DEFAULT:retract;
+            points=points==null?Collections.nCopies(6,Point.DEFAULT):List.copyOf(points);
+            if(points.size()!=6||!points.getFirst().equals(Point.DEFAULT))throw new IllegalArgumentException("Invalid control points or root");
         }
         public Limb change(int channel,float v){
-            return new Limb(channel==0?v:length,channel==1?v:width,channel==2?v:spread,channel==3?v:lift,channel==4?v:delay,summon,retract);
+            return new Limb(channel==0?v:length,channel==1?v:width,channel==2?v:spread,channel==3?v:lift,channel==4?v:delay,summon,retract,points);
         }
-        public Limb curve(boolean ending,Curve c){return new Limb(length,width,spread,lift,delay,ending?summon:c,ending?c:retract);}
+        public Limb curve(boolean ending,Curve c){return new Limb(length,width,spread,lift,delay,ending?summon:c,ending?c:retract,points);}
+        public Point point(int i){return points.get(Math.clamp(i,0,5));}
+        public Limb point(int i,Point p){if(i<1||i>5)throw new IllegalArgumentException("Root is fixed");var copy=new ArrayList<>(points);copy.set(i,p);return new Limb(length,width,spread,lift,delay,summon,retract,copy);}
         public Curve curve(boolean ending){return ending?retract:summon;}
         public float value(int c){return switch(c){case 0->length;case 1->width;case 2->spread;case 3->lift;default->delay;};}
     }
-    public record Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision){
+    public record Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision,Material material){
+        public Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision){this(limbs,strainCurve,strainShape,armor,vision,Material.DEFAULT);}
         public Profile{
             limbs=List.copyOf(limbs);if(limbs.isEmpty()||limbs.size()>8)throw new IllegalArgumentException("Invalid appendage count");
+            material=material==null?Material.DEFAULT:material;
             check(strainCurve,.5f,2);check(strainShape,0,1.5f);check(armor,0,1.5f);check(vision,0,1);
         }
-        public Profile limb(int i,Limb l){var copy=new ArrayList<>(limbs);copy.set(i,l);return new Profile(copy,strainCurve,strainShape,armor,vision);}
-        public Profile change(int c,float v){return new Profile(limbs,c==0?v:strainCurve,c==1?v:strainShape,c==2?v:armor,c==3?v:vision);}
+        public Profile limb(int i,Limb l){var copy=new ArrayList<>(limbs);copy.set(i,l);return new Profile(copy,strainCurve,strainShape,armor,vision,material);}
+        public Profile change(int c,float v){return new Profile(limbs,c==0?v:strainCurve,c==1?v:strainShape,c==2?v:armor,c==3?v:vision,material);}
+        public Profile material(Material m){return new Profile(limbs,strainCurve,strainShape,armor,vision,m);}
         public float value(int c){return switch(c){case 0->strainCurve;case 1->strainShape;case 2->armor;default->vision;};}
         public float strain(float d){return (float)Math.pow(Math.clamp(d,0,1),strainCurve);}
         public Limb at(int i){return i>=0&&i<limbs.size()?limbs.get(i):Limb.DEFAULT;}
@@ -95,7 +117,7 @@ public final class KaguneProfiles {
     public static Map<Integer,Profile> decode(String json){
         if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");
         var root=JsonParser.parseString(json).getAsJsonObject();
-        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2)throw new IllegalArgumentException("Unsupported schema");
+        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3)throw new IllegalArgumentException("Unsupported schema");
         var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
         if(forms.size()>8)throw new IllegalArgumentException("Too many forms");
         for(var row:forms.entrySet()){
@@ -115,7 +137,7 @@ public final class KaguneProfiles {
         return decode(Files.readString(path));
     }
     private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{
-        var root=new com.google.gson.JsonObject();root.addProperty("schema",2);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
+        var root=new com.google.gson.JsonObject();root.addProperty("schema",3);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
         String json=GSON.toJson(root);if(json.length()>MAX)throw new java.io.IOException("Profile exceeds limit");
         Files.createDirectories(path.getParent());Path temp=Files.createTempFile(path.getParent(),"kagune-",".tmp");
         try{Files.writeString(temp,json);Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
@@ -123,6 +145,7 @@ public final class KaguneProfiles {
     }
     public static synchronized boolean save(Map<Integer,Profile> drafts){
         if(!VeilFxClient.studioAllowed())return false;load();if(blocked)return false;
+        if(drafts.isEmpty())return true;
         try{var next=new HashMap<>(applied);next.putAll(drafts);write(file(),next);applied=Map.copyOf(next);return true;}
         catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("Kagune save rejected",ex);return false;}
     }

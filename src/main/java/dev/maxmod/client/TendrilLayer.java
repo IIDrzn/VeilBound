@@ -168,7 +168,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 if(j>0&&!form.water()){
                     Vec3 delta=points[j].subtract(points[0]);
                     double t=j/(double)(points.length-1);
-                    points[j]=points[j].lerp(points[0].add(delta.x*limb.length()*limb.spread(),delta.y*limb.length()+limb.lift()*t,delta.z*limb.length()),1-lashScale*t);
+                    var edit=limb.point(j);
+                    points[j]=points[j].lerp(points[0].add(delta.x*limb.length()*limb.spread()+edit.x(),delta.y*limb.length()+limb.lift()*t+edit.y(),delta.z*limb.length()+edit.z()),1-lashScale*t);
                 }
                 if (growth < 1) points[j] = points[0].lerp(points[j], growth * growth);
             }
@@ -187,7 +188,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (plateBlend * bloom > .025f) {
             float coverage = Math.clamp(plateBlend * bloom * profile.armor(),0,1);
             collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, (pose, vertices) ->
-                    kakujaPlates(pose, vertices, coverage, light, form.anatomy(), drain, layered));
+                    kakujaPlates(pose, vertices, coverage, light, form.anatomy(), drain, layered,profile.material()));
         }
         // Additional surfaces physically unfold between the outer paired appendages.
         // Unlike scaling a tube, this produces a new defensive or movement silhouette.
@@ -196,14 +197,14 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if (morph*bloom > .025f) {
                 final float shape = morph*bloom;
                 collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, (pose,out) ->
-                        adaptiveShell(pose,out,limbs,shape,guard,drain,form.anatomy(),light,layered));
+                        adaptiveShell(pose,out,limbs,shape,guard,drain,form.anatomy(),light,layered,profile.material()));
             }
         }
         if (centipedes > 0) {
             SubmitNodeCollector.CustomGeometryRenderer shell = (pose, vertices) -> {
                 for (int i = 0; i < centipedes; i++) if (growths[i] > .01f)
                     sculptTube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain) * profile.at(i).width(),
-                            true, light, floorAligned, form.anatomy(), drain, layered);
+                            true, light, floorAligned, form.anatomy(), drain, layered,profile.at(i),profile.material());
             };
             collector.submitCustomGeometry(stack, layered ? PortalMaterials.KAGUNE_CHITIN : ARMOR, shell);
             if (layered && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
@@ -236,7 +237,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                         double width = (form.alternate() && !form.evolved() ? 1.32 : 1)
                                 * growths[i] * (1 + .16 * drain) * profile.at(i).width() * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1);
                         if (form.water()) tube(pose, vertices, limbs[i], width, false, light, floorAligned);
-                        else sculptTube(pose, vertices, limbs[i], width, false, light, floorAligned, form.anatomy(), drain, layered);
+                        else sculptTube(pose, vertices, limbs[i], width, false, light, floorAligned, form.anatomy(), drain, layered,profile.at(i),profile.material());
                     }
             };
             SpellGeometry.submit(collector, stack, form.water() ? WATER : layered ? PortalMaterials.KAGUNE_FLESH : KAGUNE, tissue);
@@ -286,7 +287,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if(water)tube(pose,vertices,points,width,segmented,event.getPackedLight(),false);
             else {
                 var edit=profile.at(i+offset); shape(points,edit,0);
-                sculptTube(pose,vertices,points,width*(1+.14*drain)*edit.width(),segmented,event.getPackedLight(),false,stage,drain,layered);
+                sculptTube(pose,vertices,points,width*(1+.14*drain)*edit.width(),segmented,event.getPackedLight(),false,stage,drain,layered,edit,profile.material());
             }
         }
         });
@@ -383,7 +384,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if(from>=to)continue;
             SubmitNodeCollector.CustomGeometryRenderer geometry=(pose,out)->{
                 for(int i=from;i<to;i++)
-                    sculptTube(pose,out,limbs[i],width*(chitin?2.55:stage==6?.72:1)*profile.at(i).width(),chitin,light,false,stage,drain,layered);
+                    sculptTube(pose,out,limbs[i],width*(chitin?2.55:stage==6?.72:1)*profile.at(i).width(),chitin,light,false,stage,drain,layered,profile.at(i),profile.material());
             };
             SpellGeometry.submit(collector,stack,chitin?(layered?PortalMaterials.KAGUNE_CHITIN:ARMOR):(layered?PortalMaterials.KAGUNE_FLESH:KAGUNE),geometry);
             if(bloom)SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneEmission(chitin),geometry);
@@ -396,7 +397,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         for(int j=1;j<points.length;j++){
             double u=j/(double)(points.length-1),weight=1-preserveEnd*u;
             Vec3 delta=points[j].subtract(root);
-            Vec3 changed=root.add(delta.x*edit.length()*edit.spread(),delta.y*edit.length()+edit.lift()*u,delta.z*edit.length());
+            var point=edit.point(j);
+            Vec3 changed=root.add(delta.x*edit.length()*edit.spread()+point.x(),delta.y*edit.length()+edit.lift()*u+point.y(),delta.z*edit.length()+point.z());
             points[j]=points[j].lerp(changed,weight);
         }
     }
@@ -539,7 +541,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
     // New anatomy renderer: parallel-transported ring frame, stage-specific cross sections,
     // coherent longitudinal UV and individual articulated shell collars. Water/legacy attacks retain their old mesh.
     private static void sculptTube(PoseStack.Pose pose, VertexConsumer out, Vec3[] points, double width,
-                                   boolean armor, int light, boolean floorAligned, int stage, float drain, boolean layered) {
+                                   boolean armor, int light, boolean floorAligned, int stage, float drain, boolean layered,KaguneProfiles.Limb edit,KaguneProfiles.Material material) {
         int detail=dev.maxmod.BloodVitality.segments(armor);
         int count=(points.length-1)*detail+1, sides=armor?8:stage==6?6:8;
         Vec3[] spine=new Vec3[count];
@@ -554,7 +556,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if(floorAligned)p=p.with(net.minecraft.core.Direction.Axis.Y,Math.clamp(p.y,Math.min(p1.y,p2.y),Math.max(p1.y,p2.y)));
             spine[i]=p;
             double profile=armor ? .79+.31*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.75) : 1+.06*Math.sin(i*.7);
-            radii[i]=Mth.lerp(t,RADII[section],RADII[section+1])*width*profile;
+            radii[i]=Mth.lerp(t,RADII[section],RADII[section+1])*width*profile*Mth.lerp(t,edit.point(section).radius(),edit.point(section+1).radius());
         }
         Vec3[][] ring=new Vec3[count][sides]; Vec3 previous=null;
         for(int i=0;i<count;i++){
@@ -565,14 +567,14 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if(a.lengthSqr()<.001)a=tangent.cross(Math.abs(tangent.y)>.85?new Vec3(1,0,0):new Vec3(0,1,0));
             a=a.normalize(); previous=a;
             Vec3 b=tangent.cross(a).normalize();
-            double aspect=armor?.65:stage==6?.53:stage==7?.76:stage==8?.70:.86;
+            double aspect=(armor?.65:stage==6?.53:stage==7?.76:stage==8?.70:.86)*material.aspect();
             for(int k=0;k<sides;k++){
                 double angle=k*Math.PI*2/sides;
-                double ridge=1+(armor?.13:.06+drain*.08)*Math.cos(angle*(armor?4:stage==6?2:3));
+                double ridge=1+material.ridge()*(armor?.13:.06+drain*.08)*Math.cos(angle*(armor?4:stage==6?2:3));
                 ring[i][k]=spine[i].add(a.scale(Math.cos(angle)*radii[i]*ridge)).add(b.scale(Math.sin(angle)*radii[i]*aspect*ridge));
             }
         }
-        int color=layered?anatomyColor(stage,armor,drain):0xffffffff;
+        int color=layered?anatomyColor(stage,armor,drain,material):0xffffffff;
         for(int i=1;i<count;i++){
             float v0=layered?(i-1)/(float)detail:(i-1)%detail/(float)detail;
             float v1=v0+1f/detail;
@@ -594,12 +596,14 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
         }
     }
-    private static int anatomyColor(int stage,boolean armor,float drain){
-        int rgb=armor?0x59313b:switch(stage){
+    static int nativeTint(int stage,boolean armor){
+        return armor?0x59313b:switch(stage){
             case 1 -> 0xa92c47; case 2 -> 0xd73c50; case 3,4,5 -> 0xa92242;
             case 6 -> 0x471a2d; case 7 -> 0xb32a45; case 8 -> 0xe04b5b; default -> 0xa92c47;
         };
-        return Math.round(Math.clamp(drain,0,1)*255)<<24|rgb;
+    }
+    private static int anatomyColor(int stage,boolean armor,float drain,KaguneProfiles.Material material){
+        return Math.round(Math.clamp(drain,0,1)*255)<<24|material.tint(armor,nativeTint(stage,armor));
     }
     private static void coloredVertex(PoseStack.Pose pose,VertexConsumer out,Vec3 at,float u,float v,Vec3 normal,int light,int color){
         out.addVertex(pose,(float)at.x,(float)at.y,(float)at.z).setColor(color).setUv(u,v)
@@ -717,8 +721,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
 
     /** Folded shell facets, anchored to the torso, with actual raised ridges and thickness. */
     private static void kakujaPlates(PoseStack.Pose pose, VertexConsumer out,float coverage,int light,
-                                     int stage,float drain,boolean layered) {
-        int color=layered?anatomyColor(stage,true,drain):0xffffffff;
+                                     int stage,float drain,boolean layered,KaguneProfiles.Material material) {
+        int color=layered?anatomyColor(stage,true,drain,material):0xffffffff;
         for(int side:new int[]{-1,1}){
             for(int row=0;row<5;row++){
                 double grow=Math.clamp(coverage*5-row,0,1);
@@ -746,8 +750,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
 
     /** New surface between independent limbs; follows current posed control points, not world-space billboards. */
     private static void adaptiveShell(PoseStack.Pose pose,VertexConsumer out,Vec3[][] limbs,
-                                      float morph,float guard,float strain,int stage,int light,boolean layered){
-        int color=layered?anatomyColor(stage,true,strain):0xffffffff;
+                                      float morph,float guard,float strain,int stage,int light,boolean layered,KaguneProfiles.Material material){
+        int color=layered?anatomyColor(stage,true,strain,material):0xffffffff;
         if(limbs.length<6)return;
         for(int side=0;side<2;side++){
             for(int pair=0;pair<(stage==8?3:2);pair++){

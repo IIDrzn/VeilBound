@@ -60,3 +60,8 @@ This is an audiovisual overhaul, not only an unlock/stat expansion. All eight st
 - Import from config/veilfx/imports/kagune-visual-profiles.json into drafts only; bounded file/schema/count/value validation and existing dirty-draft protection. Save All atomically applies changes. Export includes curves.
 - First-person guard and Impale/Vault apply saved visual shape/width/strain profiles; Impale keeps exact target endpoints while intermediate shape changes. Ordinary strike customization is attenuated toward contact during the strike. Mask follows the edited strain response. Water bypasses shape edits.
 - Previous profile commit passed CI. New source requires compile and runtime verification. Material/texture imports, custom sound and full skeletal tracks remain open.
+
+## Control-point and material editing
+- Schema 3 adds six fixed-index spline control points per limb; five editable local offsets and radius values, root locked. Renderer interpolates radius along the sculpted spline; edits apply to the main forms, guard, Impale and Vault, with Impale contact anchors preserved. Stage limb counts and server geometry remain unchanged.
+- Per-form flexible/shell RGB tint, ridge depth and cross-section ratio; tint uses layered GLSL mode and the existing emission replay. Native palette is the default; legacy cutout fallback retains texture color. Shell tint also reaches torso and adaptive surfaces. Mask palette and custom texture imports remain separate work.
+- Preview UI adds Points and Material tabs, and exports/imports schema 3 while supporting prior versions. New controls need runtime inspection; these are bounded spline controls, not arbitrary mesh authoring or skeletal keyframes.
