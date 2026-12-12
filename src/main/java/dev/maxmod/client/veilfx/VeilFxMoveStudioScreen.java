@@ -1,0 +1,183 @@
+package dev.maxmod.client.veilfx;
+
+import dev.maxmod.Spell;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import static dev.maxmod.client.veilfx.VeilFxMoveProfiles.*;
+
+/** Move-first editor; advanced graph authoring remains a separate workspace. */
+public final class VeilFxMoveStudioScreen extends Screen {
+    private static final int TEXT=0xffe0edf9,MUTED=0xff9eafc4,ACCENT=0xff80d9f8;
+    private final List<Spell> moves;
+    private final List<Button> rows=new ArrayList<>();
+    private List<Spell> filtered=List.of();
+    private Spell selected=Spell.SUPER_SAIYAN;
+    private Phase phase=Phase.SSJ;
+    private Style draft=Style.DEFAULT;
+    private String query="",status="Select a move and phase to edit its actual VFX.";
+    private boolean editableOnly=true,playing=true,original;
+    private int page,x,y,left,right,bodyH,listCount,inspectorX;
+    private float age=0;
+    private Button previous,next;
+    private Timeline timeline;
+    private VeilFxMoveStudioScreen(){
+        super(Component.literal("VeilFX Studio"));
+        moves=java.util.Arrays.stream(Spell.values()).sorted(Comparator.comparing(s->s.nameText().getString(),String.CASE_INSENSITIVE_ORDER)).toList();
+        draft=saved(phase);
+    }
+    public static void open(){
+        if(!VeilFxClient.studioAllowed())return;
+        Minecraft.getInstance().setScreenAndShow(new VeilFxMoveStudioScreen());
+    }
+    @Override public boolean isPauseScreen(){return false;}
+    @Override public void removed(){clear();super.removed();}
+    @Override public void tick(){
+        if(!VeilFxClient.studioAllowed()){onClose();return;}
+        if(phase!=null){
+            if(playing)age=(age+1)%phase.duration;
+            sample(phase,original?Style.DEFAULT:draft,age);
+            if(timeline!=null&&playing)timeline.sync();
+        }else clear();
+    }
+    private Button button(String label,int xx,int yy,int w,int h,Runnable action){
+        var b=Button.builder(Component.literal(label),ignored->action.run()).bounds(xx,yy,w,h).build(spec->new Button(spec){
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float partial){
+                int color=active?(isHoveredOrFocused()?0xff334b60:0xff233343):0xff1b2630;
+                g.fill(getX(),getY(),getX()+getWidth(),getY()+getHeight(),color);
+                g.fill(getX(),getY()+getHeight()-1,getX()+getWidth(),getY()+getHeight(),active?0xff52748a:0xff344352);
+                if(active&&isHoveredOrFocused())g.fill(getX(),getY(),getX()+2,getY()+getHeight(),ACCENT);
+                g.centeredText(font,font.plainSubstrByWidth(getMessage().getString(),getWidth()-6),getX()+getWidth()/2,getY()+(getHeight()-8)/2,active?TEXT:MUTED);
+            }
+        });
+        return addRenderableWidget(b);
+    }
+    @Override protected void init(){
+        rows.clear();timeline=null;x=6;y=6;bodyH=height-12;
+        if(width<340||height<218){button("Enlarge window or reduce GUI scale",x,y,width-12,20,this::onClose);return;}
+        left=Math.clamp(width/4,118,166);right=Math.clamp(width/3,150,188);inspectorX=width-x-right;
+        button("Advanced graphs",x+4,y+19,left-8,18,()->VeilFxStudioScreen.open());
+        var search=new EditBox(font,x+4,y+44,left-8,18,Component.literal("Search techniques"));
+        search.setMaxLength(80);search.setValue(query);search.setHint(Component.literal("Search moves..."));
+        search.setResponder(value->{query=value;page=0;refreshLibrary();});
+        addRenderableWidget(search);
+        button(editableOnly?"Editable moves":"All techniques",x+4,y+66,left-8,17,()->{editableOnly=!editableOnly;page=0;rebuildWidgets();});
+        listCount=Math.max(3,(bodyH-116)/19);
+        for(int i=0;i<listCount;i++){
+            final int index=i;
+            rows.add(button("",x+4,y+88+i*19,left-8,17,()->{
+                int slot=page*listCount+index;
+                if(slot<filtered.size())select(filtered.get(slot));
+            }));
+        }
+        previous=button("<",x+4,y+bodyH-22,27,17,()->{page=Math.max(0,page-1);refreshLibrary();});
+        next=button(">",x+left-31,y+bodyH-22,27,17,()->{page++;refreshLibrary();});
+        refreshLibrary();
+        button("Close",inspectorX+right-54,y+4,50,16,this::onClose);
+        if(phase==null)return;
+        var phases=phases(selected);
+        int base=y+53;
+        for(int i=0;i<phases.size();i++){
+            Phase target=phases.get(i);
+            var b=button((target==phase?"● ":"")+target.label,inspectorX+4,base+i*17,right-8,16,()->selectPhase(target));
+            b.setTooltip(Tooltip.create(Component.literal("Edit "+target.label+" independently")));
+        }
+        int controls=base+phases.size()*17+5;
+        // Compact inspectors keep all three sliders reachable; only the phase list changes height.
+        if(controls+104>height-4){
+            controls=y+105;
+            // Small window: phase selection uses one named cycling control instead.
+            // Remove just the redundant phase buttons through visibility.
+            for(var widget:children())if(widget instanceof Button b&&b.getX()==inspectorX+4&&b.getY()>=base&&b.getY()<base+phases.size()*17)b.visible=false;
+            button(phase.label+"  >",inspectorX+4,base,right-8,18,()->selectPhase(phases.get((phases.indexOf(phase)+1)%phases.size())));
+        }
+        slider("Width",controls,.5,2,draft.width(),0);
+        slider("Height",controls+21,.5,2,draft.height(),1);
+        slider("Opacity",controls+42,0,1,draft.opacity(),2);
+        button("Save / Apply",inspectorX+4,controls+65,right-8,18,()->{
+            if(save(phase,draft))status="Saved — applies to this phase in local gameplay.";
+            else status="Save failed. Changes are still in the editor.";
+        });
+        button("Reset",inspectorX+4,controls+86,(right-12)/2,17,()->{draft=Style.DEFAULT;original=false;status="Defaults restored in draft. Save to apply.";rebuildWidgets();});
+        button(original?"Edited":"Original",inspectorX+8+(right-12)/2,controls+86,(right-12)/2,17,()->{original=!original;rebuildWidgets();});
+        int midX=x+left+4,midW=inspectorX-midX-4;
+        if(midW>=70){
+            button(playing?"Pause":"Play",midX,height-47,Math.max(32,midW/2-2),18,()->{playing=!playing;rebuildWidgets();});
+            button("Restart",midX+midW/2+2,height-47,Math.max(32,midW/2-2),18,()->{age=0;playing=true;rebuildWidgets();});
+            timeline=addRenderableWidget(new Timeline(midX,height-26,midW));
+            timeline.sync();
+        }
+        sample(phase,original?Style.DEFAULT:draft,age);
+    }
+    private void refreshLibrary(){
+        String needle=query.toLowerCase(Locale.ROOT).strip();
+        filtered=moves.stream().filter(s->!editableOnly||!phases(s).isEmpty()).filter(s->
+                (s.nameText().getString()+" "+s.id+" "+s.school().name()).toLowerCase(Locale.ROOT).contains(needle)).toList();
+        int last=Math.max(0,(filtered.size()-1)/Math.max(1,listCount));page=Math.clamp(page,0,last);
+        for(int i=0;i<rows.size();i++){
+            int slot=page*listCount+i;Button row=rows.get(i);row.visible=slot<filtered.size();
+            if(row.visible){Spell move=filtered.get(slot);row.setMessage(Component.literal((move==selected?"● ":"")+move.nameText().getString()+(phases(move).isEmpty()?" ·":"")));
+                row.setTooltip(Tooltip.create(Component.literal(move.nameText().getString()+" — "+(phases(move).isEmpty()?"Not yet editable":phases(move).size()+" editable phases"))));}
+        }
+        if(previous!=null)previous.active=page>0;if(next!=null)next.active=page<last;
+    }
+    private void select(Spell spell){
+        selected=spell;var list=phases(spell);
+        if(list.isEmpty()){phase=null;status="This technique has not been connected to the editor yet.";clear();rebuildWidgets();}
+        else selectPhase(list.getFirst());
+    }
+    private void selectPhase(Phase value){
+        phase=value;selected=value.spell;draft=saved(value);original=false;age=0;playing=true;
+        status="Edit sliders; Save / Apply persists this phase.";rebuildWidgets();
+    }
+    private void slider(String label,int yy,double min,double max,double initial,int channel){
+        var slider=new AbstractSliderButton(inspectorX+4,yy,right-8,18,Component.empty(),(initial-min)/(max-min)){
+            @Override protected void updateMessage(){setMessage(Component.literal(label+"  "+Math.round((min+value*(max-min))*100)+"%"));}
+            @Override protected void applyValue(){
+                double v=min+value*(max-min);
+                draft=new Style(channel==0?v:draft.width(),channel==1?v:draft.height(),channel==2?v:draft.opacity());
+                original=false;sample(phase,draft,age);
+            }
+        };
+        addRenderableWidget(slider);
+    }
+    private final class Timeline extends AbstractSliderButton {
+        Timeline(int x,int y,int w){super(x,y,w,18,Component.empty(),0);}
+        void sync(){value=phase==null?0:age/phase.duration;updateMessage();}
+        @Override protected void updateMessage(){setMessage(Component.literal(phase==null?"Timeline":Math.round(value*phase.duration)+" / "+phase.duration+" ticks"));}
+        @Override protected void applyValue(){if(phase==null)return;playing=false;age=(float)Math.min(phase.duration-.01,value*phase.duration);sample(phase,original?Style.DEFAULT:draft,age);}
+    }
+    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
+        if(width<340||height<218)return;
+        panel(g,x,y,left,bodyH);panel(g,inspectorX,y,right,bodyH);
+        g.text(font,"TECHNIQUES",x+5,y+6,ACCENT,false);
+        g.text(font,"INSPECTOR",inspectorX+5,y+8,ACCENT,false);
+        g.text(font,font.plainSubstrByWidth(selected.nameText().getString(),right-10),inspectorX+5,y+28,selected.color|0xff000000,false);
+        g.text(font,phase==null?"Not connected yet":"Editable phases",inspectorX+5,y+41,MUTED,false);
+        int midX=x+left+4,midW=inspectorX-midX-4;
+        if(midW>65){
+            g.fill(midX,y,midX+midW,y+27,0xd918222e);
+            g.centeredText(font,"LIVE MOVE",midX+midW/2,y+4,ACCENT);
+            g.centeredText(font,original?"Original":"Edited",midX+midW/2,y+16,TEXT);
+            g.fill(midX,height-61,midX+midW,height-49,0xd918222e);
+            g.centeredText(font,font.plainSubstrByWidth(status,midW-4),midX+midW/2,height-59,MUTED);
+        }
+        g.centeredText(font,(page+1)+"/"+Math.max(1,(filtered.size()+listCount-1)/listCount),x+left/2,y+bodyH-18,MUTED);
+        if(phase==null){
+            g.text(font,"Renderer migration pending.",inspectorX+5,y+60,MUTED,false);
+            g.text(font,"No placeholder edits.",inspectorX+5,y+73,MUTED,false);
+        }
+    }
+    private static void panel(GuiGraphicsExtractor g,int x,int y,int w,int h){
+        g.fill(x,y,x+w,y+h,0xee101923);g.fill(x,y,x+w,y+1,ACCENT);g.fill(x,y+h-1,x+w,y+h,0xff364e61);
+    }
+}
