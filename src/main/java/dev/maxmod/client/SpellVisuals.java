@@ -1132,6 +1132,19 @@ public final class SpellVisuals {
             long age=(long)studioSample.age();
             visible.add(new Active(studioSample.visual(),tick-age,studioSample.aura()?tick:tick-age,studioSample.duration()));
         }
+        var custom=new ArrayList<dev.maxmod.client.veilfx.VeilFxRuntime.Frame>();
+        for(Active active:visible){
+            var v=active.effect();
+            var phase=dev.maxmod.client.veilfx.VeilFxPhaseProjects.visualPhase(v);
+            if(phase==null)continue;
+            var project=dev.maxmod.client.veilfx.VeilFxPhaseProjects.forVisual(v);
+            double age=tick-active.startedAt()+partial;
+            if(studioSample!=null&&v==studioSample.visual())age=studioSample.age();
+            var authored=dev.maxmod.client.veilfx.VeilFxPhaseProjects.frame(phase,project,v.start(),age);
+            if(authored!=null&&custom.size()<64)custom.add(authored);
+        }
+        dev.maxmod.client.veilfx.VeilFxRenderer.extractMoveFrames(event,custom);
+        visible.removeIf(a->dev.maxmod.client.veilfx.VeilFxPhaseProjects.hideOriginal(a.effect()));
         event.getRenderState().setRenderData(FRAME, new Frame(event.getCamera().position(), tick, partial, List.copyOf(visible)));
     }
 
