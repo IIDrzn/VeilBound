@@ -5,16 +5,34 @@
   "spawners": {
     "monster": [
       {
-        "type": "minecraft:zombie",
-        "weight": 30,
+        "type": "veil:briar_prowler",
+        "weight": 35,
         "minCount": 1,
         "maxCount": 2
       },
       {
-        "type": "minecraft:spider",
-        "weight": 30,
+        "type": "veil:rootback",
+        "weight": 24,
         "minCount": 1,
-        "maxCount": 2
+        "maxCount": 1
+      },
+      {
+        "type": "veil:spore_caller",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "veil:canopy_warden",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "veil:verdantis_ancient_heart",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
       }
     ]
   },

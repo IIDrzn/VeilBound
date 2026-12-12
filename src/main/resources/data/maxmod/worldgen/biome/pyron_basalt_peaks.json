@@ -5,16 +5,34 @@
   "spawners": {
     "monster": [
       {
-        "type": "minecraft:magma_cube",
-        "weight": 30,
+        "type": "veil:ash_skulker",
+        "weight": 35,
         "minCount": 1,
         "maxCount": 2
       },
       {
-        "type": "minecraft:blaze",
-        "weight": 30,
+        "type": "veil:basalt_marauder",
+        "weight": 24,
         "minCount": 1,
-        "maxCount": 2
+        "maxCount": 1
+      },
+      {
+        "type": "veil:cinder_seer",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "veil:magma_sentinel",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "veil:pyron_forge_sovereign",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
       }
     ]
   },

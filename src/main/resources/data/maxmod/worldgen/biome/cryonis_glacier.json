@@ -5,10 +5,34 @@
   "spawners": {
     "monster": [
       {
-        "type": "minecraft:stray",
-        "weight": 30,
+        "type": "veil:frost_stalker",
+        "weight": 35,
         "minCount": 1,
         "maxCount": 2
+      },
+      {
+        "type": "veil:glacier_brute",
+        "weight": 24,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "veil:crystal_weaver",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "veil:rime_guardian",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "veil:cryonis_glacial_monarch",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
       }
     ],
     "creature": [
