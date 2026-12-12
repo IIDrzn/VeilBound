@@ -36,6 +36,11 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        var promoteJoint=VeilFxPoseClip.Joint.RIGHT_ARM;var promoteAxis=VeilFxPoseClip.Axis.PITCH;
+        var referenceClip=new VeilFxPoseClip(List.of(new VeilFxPoseClip.Key(promoteJoint,promoteAxis,0,10,true),new VeilFxPoseClip.Key(promoteJoint,promoteAxis,1,30,true),new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.LEFT_ARM,promoteAxis,0,60,true)));
+        var promoted=VeilFxPoseClip.EMPTY.promoteAxis(promoteJoint,promoteAxis,referenceClip);
+        check(promoted.keys().size()==2&&promoted.absolute(promoteJoint,promoteAxis)&&promoted.sample(promoteJoint,promoteAxis,.5)==20,"automatic native track promotion only edits selected axis");
+        check(promoted.promoteAxis(promoteJoint,promoteAxis,referenceClip).equals(promoted),"never overwrite authored axis");
         var trackGraph=VeilFxGraphEdits.putKey(graph(false,0),0,VeilFxGraphEdits.Channel.WIDTH,.5,3);
         var movedTrack=VeilFxGraphEdits.moveKey(trackGraph,0,VeilFxGraphEdits.Channel.WIDTH,.5,.75);
         check(movedTrack.nodes().getFirst().width().keys().getLast().equals(new Key(.75,3)),"move graph key preserves value");

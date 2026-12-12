@@ -35,6 +35,13 @@ public record VeilFxPoseClip(List<Key> keys) {
         var out=new ArrayList<>(keys);out.removeIf(k->k.joint()==key.joint()&&k.axis()==key.axis()&&k.time()==key.time());
         out.add(key);return new VeilFxPoseClip(out);
     }
+    /** Materialize only an unedited track, keeping every unrelated native and authored axis intact. */
+    public VeilFxPoseClip promoteAxis(Joint joint,Axis axis,VeilFxPoseClip reference){
+        if(keys.stream().anyMatch(k->k.joint()==joint&&k.axis()==axis))return this;
+        var source=reference.keys().stream().filter(k->k.joint()==joint&&k.axis()==axis&&k.absolute()).toList();
+        if(source.isEmpty())return this;
+        var out=new ArrayList<>(keys);out.addAll(source);return new VeilFxPoseClip(out);
+    }
     public VeilFxPoseClip moveFrame(Joint joint,double from,double to){
         if(from==to)return this;
         var frame=keys.stream().filter(k->k.joint()==joint&&Math.abs(k.time()-from)<1e-8).toList();
