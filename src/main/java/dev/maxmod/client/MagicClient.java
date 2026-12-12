@@ -2007,8 +2007,8 @@ public final class MagicClient {
                 case 1 -> "Rinkaku"; case 2 -> "Awakened"; case 3 -> "Partial Centipede";
                 case 4 -> "Centipede"; case 5 -> "Complete Centipede"; default -> "Kagune";
             };
-            graphics.text(game.font, name, x, y, 0xffe8cbd3);
-            graphics.text(game.font, "Sanity " + sanity + "%", x, y + 11, 0xffe5a0b0);
+            graphics.text(game.font, name, x, y, 0xffe8cbd3, false);
+            graphics.text(game.font, "Sanity " + sanity + "%", x, y + 11, 0xffe5a0b0, false);
             graphics.fill(x, y + 22, x + w, y + 25, 0xb52b1920);
             graphics.fill(x, y + 22, x + w * sanity / 100, y + 25, 0xffc94b6c);
         }
