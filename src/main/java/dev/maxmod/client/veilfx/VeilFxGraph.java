@@ -134,7 +134,9 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
         }
     }
 
-    public enum Shape { QUAD, ELLIPSOID, TUBE, RIBBON }
+    public enum Shape { QUAD, ELLIPSOID, TUBE, RIBBON, CYLINDER, CONE, TORUS, ARC, CRESCENT;
+        public boolean mesh(){return this==ELLIPSOID||this==CYLINDER||this==CONE||this==TORUS||this==ARC||this==CRESCENT;}
+    }
     /** Local translation in blocks; rotations in degrees about local axes. */
     public record Spatial(double x,double y,double z,double yaw,double pitch,double roll) {
         public static final Spatial IDENTITY=new Spatial(0,0,0,0,0,0);
@@ -212,7 +214,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             if(renderer!=Renderer.EMITTER&&emitter!=null)throw new IllegalArgumentException("Emitter on non-emitter node");
             if(renderer==Renderer.BEAM&&(asset==null||asset.shape()!=Shape.TUBE))throw new IllegalArgumentException("Beam requires tube asset");
             if(renderer==Renderer.TRAIL&&(asset==null||asset.shape()!=Shape.RIBBON||attachment!=Attachment.WORLD||parent!=null))throw new IllegalArgumentException("Trail requires root world attachment and ribbon asset");
-            if(asset!=null && (frameCount>asset.columns()*asset.rows() || (renderer==Renderer.SPRITE && asset.shape()!=Shape.QUAD) || (renderer==Renderer.MESH && asset.shape()!=Shape.ELLIPSOID)))
+            if(asset!=null && (frameCount>asset.columns()*asset.rows() || (renderer==Renderer.SPRITE && asset.shape()!=Shape.QUAD) || (renderer==Renderer.MESH && !asset.shape().mesh())))
                 throw new IllegalArgumentException("Incompatible visual asset");
             if (renderer != Renderer.TRANSFORM&&!renderer.nativeImpact()) Objects.requireNonNull(material);
             if(renderer.nativeImpact()&&(material!=null||asset!=null||parent!=null||attachment!=Attachment.WORLD||orientation!=Orientation.FIXED||maxParticles!=0||frameCount!=1||framesPerTick!=0))throw new IllegalArgumentException("Native impact layers use the original impact material and anchor");

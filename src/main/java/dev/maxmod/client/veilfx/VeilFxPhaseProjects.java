@@ -26,7 +26,13 @@ public final class VeilFxPhaseProjects {
         public Project{Objects.requireNonNull(graph);Objects.requireNonNull(animation);}
     }
     public record Draft(Phase phase,Project project,float age,MagicNetwork.Visual visual){}
-    public enum Template { ENERGY_RING, SOFT_CORE, ENERGY_SPHERE, SPARKS, BEAM }
+    public enum Template {
+        ENERGY_RING("Ring sprite"), SOFT_CORE("Soft core"), ENERGY_SPHERE("Sphere"), SPARKS("Sparks"), BEAM("Beam"),
+        CYLINDER("Cylinder"), CONE("Cone"), TORUS("3D ring"), ARC("3D arc"), CRESCENT("Crescent"),
+        SHOCKWAVE("Shockwave"), FLASH("Flash"), SMOKE("Smoke"), EMBERS("Embers"), MOTES("Energy motes"),
+        LIGHTNING("Lightning"), SLASH("Slash"), AURA("Aura shell");
+        public final String label;Template(String label){this.label=label;}
+    }
     static Path directory(){return Minecraft.getInstance().gameDirectory.toPath().resolve("veilfx-studio");}
     static Path projectFile(Phase phase){return directory().resolve("projects").resolve(phase.name().toLowerCase(Locale.ROOT)+".json");}
     static String id(Phase p){return "maxmod:veilfx/moves/"+p.name().toLowerCase(Locale.ROOT);}
@@ -112,15 +118,35 @@ public final class VeilFxPhaseProjects {
         var ids=nodes.stream().map(Node::id).collect(java.util.stream.Collectors.toSet());
         while(ids.contains(template.name().toLowerCase(Locale.ROOT)+"_"+i))i++;
         String id=template.name().toLowerCase(Locale.ROOT)+"_"+i;
-        Renderer kind=switch(template){case ENERGY_SPHERE->Renderer.MESH;case SPARKS->Renderer.EMITTER;case BEAM->Renderer.BEAM;default->Renderer.SPRITE;};
-        Shape shape=switch(kind){case MESH->Shape.ELLIPSOID;case BEAM->Shape.TUBE;default->Shape.QUAD;};
-        boolean ring=template==Template.ENERGY_RING||template==Template.SPARKS;
-        var asset=new Asset(ring?"maxmod:textures/veilfx/template_ring.png":"maxmod:textures/veilfx/template_core.png",shape,ring?4:1,1,32,32,0xffffff);
-        var material=new Material("maxmod:veilfx/template",Blend.ALPHA,1,.5,8,true,false,.25,.15);
-        var one=Curve.constant(1);var size=Curve.constant(kind==Renderer.EMITTER?.16:1);
-        nodes.add(new Node(id,null,kind,Attachment.WORLD,kind==Renderer.SPRITE||kind==Renderer.EMITTER?Orientation.BILLBOARD:Orientation.FIXED,
-                material,size,size,Curve.constant(kind==Renderer.BEAM?2:1),one,one,ring?4:1,ring?.3:0,kind==Renderer.EMITTER?32:0,
-                Spatial.IDENTITY,asset,kind==Renderer.EMITTER?new Emitter(2,4,10,.4,.06,Motion.REPEL):null,Window.ALWAYS));
+        Renderer kind=switch(template){
+            case ENERGY_SPHERE,CYLINDER,CONE,TORUS,ARC,CRESCENT,SLASH,AURA->Renderer.MESH;
+            case SPARKS,SMOKE,EMBERS,MOTES->Renderer.EMITTER;case BEAM->Renderer.BEAM;default->Renderer.SPRITE;
+        };
+        Shape shape=switch(template){case ENERGY_SPHERE,AURA->Shape.ELLIPSOID;case CYLINDER->Shape.CYLINDER;case CONE->Shape.CONE;case TORUS->Shape.TORUS;case ARC->Shape.ARC;case CRESCENT,SLASH->Shape.CRESCENT;case BEAM->Shape.TUBE;default->Shape.QUAD;};
+        boolean ring=template==Template.ENERGY_RING||template==Template.SPARKS||template==Template.SHOCKWAVE;
+        boolean lightning=template==Template.LIGHTNING;
+        boolean solid=kind==Renderer.MESH&&template!=Template.AURA||kind==Renderer.BEAM;
+        String texture=ring?"template_ring":lightning?"template_lightning":solid?"template_white":template==Template.SMOKE?"template_smoke":"template_core";
+        int frames=ring||lightning?4:1;
+        var asset=new Asset("maxmod:textures/veilfx/"+texture+".png",shape,frames,1,32,32,0xffffff);
+        var material=new Material("maxmod:veilfx/template",Blend.ALPHA,template==Template.SMOKE?0:1,template==Template.SMOKE?0:.5,8,true,false,.25,.15);
+        var one=Curve.constant(1);Curve w=one,h=one,d=Curve.constant(kind==Renderer.BEAM?2:1),alpha=one;
+        Orientation orientation=kind==Renderer.SPRITE||kind==Renderer.EMITTER?Orientation.BILLBOARD:Orientation.FIXED;
+        Emitter emitter=null;int budget=0;
+        switch(template){
+            case SPARKS -> {w=h=Curve.constant(.16);emitter=new Emitter(2,4,10,.4,.06,Motion.REPEL);budget=32;}
+            case SMOKE -> {w=h=new Curve(List.of(new Key(0,.25),new Key(1,.85)));emitter=new Emitter(2,4,26,.28,.025,Motion.DRIFT);budget=64;alpha=Curve.constant(.55);}
+            case EMBERS -> {w=h=Curve.constant(.09);emitter=new Emitter(3,6,20,.48,.055,Motion.SPIRAL);budget=96;}
+            case MOTES -> {w=h=Curve.constant(.13);emitter=new Emitter(2,8,24,.62,.035,Motion.ORBIT);budget=64;}
+            case SHOCKWAVE -> {w=h=new Curve(List.of(new Key(0,.1),new Key(1,4)),Interpolation.SMOOTH);alpha=new Curve(List.of(new Key(0,1),new Key(1,0)));orientation=Orientation.HORIZONTAL;}
+            case FLASH -> {w=h=new Curve(List.of(new Key(0,.3),new Key(.15,1.6),new Key(1,.1)));alpha=new Curve(List.of(new Key(0,1),new Key(.25,.7),new Key(1,0)));}
+            case LIGHTNING -> {w=Curve.constant(.6);h=Curve.constant(2);orientation=Orientation.ADAPTIVE;}
+            case SLASH -> {w=Curve.constant(2);h=Curve.constant(1.4);d=Curve.constant(.35);alpha=new Curve(List.of(new Key(0,1),new Key(1,0))); }
+            case AURA -> {w=d=Curve.constant(1.25);h=Curve.constant(2.6);alpha=new Curve(List.of(new Key(0,.5),new Key(.5,.8),new Key(1,.5))); }
+            default -> {}
+        }
+        nodes.add(new Node(id,null,kind,Attachment.WORLD,orientation,material,w,h,d,alpha,one,frames,frames>1?.3:0,budget,
+                Spatial.IDENTITY,asset,emitter,Window.ALWAYS));
         return withGraph(p,new VeilFxGraph(p.graph.id(),1,p.graph.durationTicks(),p.graph.looping(),nodes));
     }
     static Project withGraph(Project p,VeilFxGraph g){return new Project(g,p.animation,p.originalVisible);}

@@ -36,6 +36,16 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        for(Shape meshShape:List.of(Shape.CYLINDER,Shape.CONE,Shape.TORUS,Shape.ARC,Shape.CRESCENT)){
+            for(int u=0;u<=16;u++)for(int v=0;v<=8;v++){
+                var vertex=VeilFxMeshGeometry.sample(meshShape,u/16d,v/8d);
+                check(vertex.point().lengthSquared()<=.76&&Math.abs(vertex.normal().lengthSquared()-1)<1e-6,"bounded finite mesh "+meshShape);
+            }
+        }
+        for(var template:VeilFxPhaseProjects.Template.values()){
+            var authoredTemplate=VeilFxPhaseProjects.add(VeilFxPhaseProjects.empty(Phase.FIST_STARTUP),template);
+            check(authoredTemplate.graph().nodes().size()==2&&VeilFxJson.decode(VeilFxJson.encode(authoredTemplate.graph())).equals(authoredTemplate.graph()),"template graph "+template);
+        }
         var viewportCenter=VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,5),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600);
         check(viewportCenter!=null&&viewportCenter.x()==400&&viewportCenter.y()==300,"viewport projection center");
         check(VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,-1),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600)==null,"behind camera rejected");

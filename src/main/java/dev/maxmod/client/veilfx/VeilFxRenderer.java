@@ -275,8 +275,10 @@ public final class VeilFxRenderer {
         double s=i/(double)LON,t=j/(double)LAT,theta=s*Math.TAU,phi=t*Math.PI;
         V sphere=new V(Math.cos(theta)*Math.sin(phi),Math.cos(phi),Math.sin(theta)*Math.sin(phi));
         var ch=p.evaluated().channels();
-        V local=new V(sphere.x()*ch.width()*.5,sphere.y()*ch.height()*.5,sphere.z()*ch.depth()*.5);
-        V normal=p.pose().direction(new V(sphere.x()/ch.width(),sphere.y()/ch.height(),sphere.z()/ch.depth())).unit();
+        V local,normal;
+        var shape=p.evaluated().node().asset().shape();
+        if(shape==Shape.ELLIPSOID){local=new V(sphere.x()*ch.width()*.5,sphere.y()*ch.height()*.5,sphere.z()*ch.depth()*.5);normal=p.pose().direction(new V(sphere.x()/ch.width(),sphere.y()/ch.height(),sphere.z()/ch.depth())).unit();}
+        else{var sample=VeilFxMeshGeometry.sample(shape,s,t);var q=sample.point();var n=sample.normal();local=new V(q.x()*ch.width(),q.y()*ch.height(),q.z()*ch.depth());normal=p.pose().direction(new V(n.x()/ch.width(),n.y()/ch.height(),n.z()/ch.depth())).unit();}
         vertex(pose,out,p.pose().point(local).sub(camera),normal,c,params,bloom,uv.u0()+(uv.u1()-uv.u0())*s,uv.v0()+(uv.v1()-uv.v0())*t);
     }
     private static void vertex(PoseStack.Pose pose,VertexConsumer out,V p,V n,int color,int parameters,int bloom,double u,double v){

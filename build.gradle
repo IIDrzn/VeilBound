@@ -84,7 +84,7 @@ tasks.register('veilFxTest', JavaExec) {
 // Original diagnostic-only 4-frame atlas (32x32 per frame). No external art or dependencies.
 def veilFxProbeResources = layout.buildDirectory.dir('generated/veilfxProbeResources')
 tasks.register('generateVeilFxProbe') {
-    inputs.property('atlasRevision', 2)
+    inputs.property('atlasRevision', 3)
     outputs.dir(veilFxProbeResources)
     doLast {
         def file = veilFxProbeResources.get().file('assets/maxmod/textures/veilfx/probe_ring.png').asFile
@@ -115,6 +115,37 @@ tasks.register('generateVeilFxProbe') {
             core.setRGB(x,y,(int)((alpha<<24)|0xffffff))
         }
         javax.imageio.ImageIO.write(core,'png',new File(file.parentFile,'template_core.png'))
+        def white=new java.awt.image.BufferedImage(32,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        for(int y=0;y<32;y++) for(int x=0;x<32;x++) white.setRGB(x,y,-1)
+        javax.imageio.ImageIO.write(white,'png',new File(file.parentFile,'template_white.png'))
+        def smoke=new java.awt.image.BufferedImage(32,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        for(int y=0;y<32;y++) for(int x=0;x<32;x++){
+            double sum=0
+            for(int i=0;i<5;i++){
+                double cx=15.5d+5d*Math.cos(i*2.4d),cy=15.5d+5d*Math.sin(i*2.4d)
+                double v=Math.max(0d,1d-Math.hypot(x-cx,y-cy)/10d)
+                sum=Math.max(sum,v*v)
+            }
+            int alpha=(int)Math.round(210d*sum)
+            smoke.setRGB(x,y,(int)((alpha<<24)|0xffffff))
+        }
+        javax.imageio.ImageIO.write(smoke,'png',new File(file.parentFile,'template_smoke.png'))
+        def bolt=new java.awt.image.BufferedImage(128,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        for(int frame=0;frame<4;frame++){
+            int[] xs=[15,11+frame*2,20-frame,9+frame,17,14] as int[]
+            int[] ys=[1,7,12,18,24,30] as int[]
+            for(int y=0;y<32;y++) for(int x=0;x<32;x++){
+                double min=100d
+                for(int i=0;i<xs.length-1;i++){
+                    double ax=xs[i],ay=ys[i],dx=xs[i+1]-ax,dy=ys[i+1]-ay
+                    double t=Math.max(0d,Math.min(1d,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)))
+                    min=Math.min(min,Math.hypot(x-(ax+t*dx),y-(ay+t*dy)))
+                }
+                int alpha=min<.65d?255:min<1.65d?130:min<2.65d?35:0
+                bolt.setRGB(frame*32+x,y,(int)((alpha<<24)|0xffffff))
+            }
+        }
+        javax.imageio.ImageIO.write(bolt,'png',new File(file.parentFile,'template_lightning.png'))
     }
 }
 sourceSets.main.resources.srcDir(veilFxProbeResources)

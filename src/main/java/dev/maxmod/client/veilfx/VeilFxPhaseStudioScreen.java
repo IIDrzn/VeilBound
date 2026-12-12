@@ -37,7 +37,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private final HashSet<Phase> captureAttempted=new HashSet<>();
     private record Document(Project project,VeilFxMoveProfiles.Style style){}
     private Browser browser=Browser.PHASES;
-    private int movePage,phasePage,nativePage;
+    private int movePage,phasePage,nativePage,templatePage;
     private String query="",zipName="";
     private boolean loop=true,automaticCapture,closeArmed;
     private boolean trackDrag,orbitDrag,panDrag,particleMode,numericTransform,dragReference;
@@ -177,10 +177,12 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         btn("Copy",62,ly,left-60,17,this::duplicateLayer);
         btn("Delete selected",10,ly+19,left-8,17,this::deleteLayer);
         int ty=height-81;
-        String[] names={"Ring","Core","Sphere","Sparks","Beam"};
-        Template[] templates=Template.values();
+        Template[] templates=Template.values();int pages=(templates.length+3)/4;
+        templatePage=Math.clamp(templatePage,0,pages-1);
         int tw=(left-10)/2;
-        for(int i=0;i<templates.length;i++){Template t=templates[i];btn("+ "+names[i],10+i%2*(tw+2),ty+i/2*19,tw,17,()->addLayer(t));}
+        for(int i=0;i<4;i++){int at=templatePage*4+i;if(at>=templates.length)break;Template t=templates[at];btn("+ "+t.label,10+i%2*(tw+2),ty+i/2*19,tw,17,()->addLayer(t));}
+        btn("Prev",10,ty+38,tw,17,()->{templatePage=(templatePage+pages-1)%pages;rebuildWidgets();});
+        btn("Next "+(templatePage+1)+"/"+pages,12+tw,ty+38,tw,17,()->{templatePage=(templatePage+1)%pages;rebuildWidgets();});
         }
         btn("Close",rx+right-47,8,43,17,this::onClose);
         int tabW=(right-14)/4;
@@ -320,7 +322,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(n.renderer().nativeImpact()){btn("Native impact orientation",rx+4,y+76,right-8,17,()->{status="Use Move tab to rotate native geometry";});return;}
         btn("Facing: "+n.orientation().name(),rx+4,y+76,right-8,17,()->{modify(a->copy(a,a.material(),a.asset(),a.spatial(),Orientation.values()[(a.orientation().ordinal()+1)%Orientation.values().length],a.width(),a.height(),a.depth(),a.opacity(),a.frameCount(),a.framesPerTick(),a.emitter(),a.window()));rebuildWidgets();});
         btn("Anchor: "+n.attachment().name(),rx+4,y+95,right-8,17,this::cycleAttachment);
+        if(n.renderer()==Renderer.MESH&&n.asset()!=null)btn("Mesh: "+n.asset().shape(),rx+4,y+114,right-8,17,this::cycleMesh);
     }
+    private void cycleMesh(){modify(n->{var a=n.asset();var shapes=java.util.Arrays.stream(Shape.values()).filter(Shape::mesh).toList();var next=shapes.get((shapes.indexOf(a.shape())+1)%shapes.size());return copy(n,n.material(),new Asset(a.texture(),next,a.columns(),a.rows(),a.frameWidth(),a.frameHeight(),a.rgb()),n.spatial(),n.orientation(),n.width(),n.height(),n.depth(),n.opacity(),n.frameCount(),n.framesPerTick(),n.emitter(),n.window());});rebuildWidgets();}
     private void dimensions(int index,double value){try{playing=false;var c=VeilFxGraphEdits.Channel.values()[index];var curve=VeilFxGraphEdits.curve(node(),c);changed(withGraph(project,curve.keys().size()==1?VeilFxGraphEdits.setCurveValue(project.graph(),selected,c,value):VeilFxGraphEdits.putKey(project.graph(),selected,c,keyTime(),value)));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void material(int y){
         var n=node();if(n.material()==null){if(n.renderer().nativeImpact())nativeLookControls(y);return;}
@@ -513,7 +517,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         if(width<380||height<265)return;
         panel(g,6,6,left,height-12);panel(g,rx,6,right,height-12);
         g.text(font,browser==Browser.MOVES?"ABILITY LIBRARY":browser==Browser.PHASES?"MOVE PHASES":tab==Tab.PLAYER?"ANIMATION TRACKS":"PHASE LAYERS",10,10,0xff80d9f8,false);
-        if(browser==Browser.LAYERS&&tab!=Tab.PLAYER){g.text(font,"Layer stack",10,72,0xffaac0d3,false);g.text(font,"Add tintable template",10,height-94,0xffaac0d3,false);}
+        if(browser==Browser.LAYERS&&tab!=Tab.PLAYER){g.text(font,"Layer stack",10,72,0xffaac0d3,false);g.text(font,"TEMPLATE LIBRARY",10,height-94,0xffaac0d3,false);}
         g.text(font,tab==Tab.PLAYER?(nativeCastPhase(phase)==null?"STANDING RIG":"NATIVE RIG"):"PROPERTIES",rx+4,12,0xff80d9f8,false);
         g.text(font,font.plainSubstrByWidth(tab==Tab.PLAYER?joint.name().replace('_',' '):tab==Tab.NATIVE?"Original renderer":node().id(),right-8),rx+4,30,0xffe7f6ff,false);
         if(tab==Tab.TRANSFORM&&numericTransform){String[] names={"X","Y","Z","Yaw","Pitch","Roll"};for(int i=0;i<6;i++)g.text(font,names[i],rx+4,90+i*19,0xffaac0d3,false);}
