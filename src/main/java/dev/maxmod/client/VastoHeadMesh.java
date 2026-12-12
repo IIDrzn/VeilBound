@@ -91,7 +91,8 @@ final class VastoHeadMesh {
         stack.translate(root, -6.96 / 16, -3.35 / 16);
         // Mirror a rigid forward yaw around each existing horn root. Preserve
         // the zigzag, thickness and fracture geometry, rather than stretching the tip.
-        stack.mulPose(Axis.YP.rotationDegrees(side * 16f));
+        stack.mulPose(Axis.XP.rotationDegrees(-12f));
+        stack.mulPose(Axis.YP.rotationDegrees(side * 30f));
         stack.scale(growth, growth, growth);
         stack.translate(-root, 6.96 / 16, 3.35 / 16);
         submitFaces(stack, collector, light, faces);

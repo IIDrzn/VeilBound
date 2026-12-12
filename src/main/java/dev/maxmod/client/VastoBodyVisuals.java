@@ -25,7 +25,7 @@ public final class VastoBodyVisuals {
     private static final RenderType SURFACE =
             RenderTypes.entityCutout(MaxMod.id("textures/entity/vasto_body.png"));
 
-    // Each material occupies an independent 16x16 atlas cell. Subregions keep
+    // Each material occupies an independent 32x32 atlas cell. Subregions keep
     // the torso, arms and clothing close to the player's native pixel density.
     private static final Tile CHEST = new Tile(0, 0, 8, 12);
     private static final Tile BACK = new Tile(1, 0, 8, 12);
@@ -118,7 +118,7 @@ public final class VastoBodyVisuals {
     private static void torso(Mesh mesh,Box fit) {
         Box shell=fit.inflate(.16f);
         mesh.box(shell,CHEST,BACK,TORSO_SIDE,BONE_EDGE);
-        // The existing atlas already paints the Hollow socket. Do not stack
+        // Both front and back atlas faces paint aligned Hollow sockets. Do not stack
         // overlapping near-coplanar dark rectangles over that artwork.
         // Crimson collar spreads from neck to shoulder and has a tapered silhouette.
         for(int side:new int[]{-1,1}) {
@@ -140,7 +140,8 @@ public final class VastoBodyVisuals {
         Tile material=dark?DARK_ARM:PALE_ARM;
         Tile side=dark?DARK_ARM:PALE_ARM_SIDE;
         if(fit.maxX-fit.minX<3.5f)material=material.slice(0,0,3,12);
-        mesh.box(shell,material,material,side,BONE_EDGE);
+        // The dark right sleeve must cover the shoulder cap as well as its sides.
+        mesh.box(shell,material,material,side,dark?SHOULDER:BONE_EDGE);
         float wrist=fit.maxY-3.3f;
         mesh.box(new Box(shell.minX-.03f,wrist,shell.minZ-.03f,shell.maxX+.03f,wrist+1.0f,shell.maxZ+.03f),FUR);
         for(int i=0;i<4;i++) {
