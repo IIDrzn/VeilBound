@@ -840,16 +840,23 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             double sway=Math.sin(age*.13+sign*1.6)*.018;
             double strike=Math.clamp(-(sign<0?rightSwing:leftSwing),0,1.1);
             Vec3 shoulder=new Vec3(sign*.235,.39,.025);
-            Vec3 elbow=shoulder.add(sign*.19*reveal,.23*reveal,-.055*reveal);
+            Vec3 restElbow=new Vec3(sign*.19,.23,-.055);
+            Vec3 elbowDirection=restElbow;
+            if(phase<2){double open=Math.clamp((phase-.42)/.48,0,1);elbowDirection=restElbow.lerp(new Vec3(sign*.24,.16,-.12),Math.sin(open*Math.PI));}
             Vec3 goal=domain?new Vec3(sign*.43,.66,-.36):chant?new Vec3(sign*.34,.57,-.42):
                 slash?new Vec3(sign*.64,.69,-.24):guard>.4?new Vec3(sign*.27,.66,-.29):
                 new Vec3(sign*.40,.62,-.40+sway-.045*strike);
-            if(action==5){goal=goal.lerp(new Vec3(sign*.16,.56,-.53),actionWeight);}
+            if(action==5){goal=goal.lerp(new Vec3(sign*.16,.56,-.53),actionWeight);elbowDirection=elbowDirection.lerp(new Vec3(sign*.18,.13,-.20),actionWeight);}
             else if(action>=1&&action<=4&&!domain&&!slash){
                 boolean acting=action==4?(!chant&&guard<=.4||sign<0):action==1&&sign<0||action==2&&sign>0||action==3&&sign<0;
-                if(acting){Vec3 swingGoal=action==3?new Vec3(sign*.12,.57,-.66):action==4?new Vec3(sign*.44,.45,-.67):new Vec3(sign*.31,.52,-.69);goal=goal.lerp(swingGoal,actionWeight);}
+                if(acting){
+                    Vec3 swingGoal=action==3?new Vec3(sign*.12,.57,-.66):action==4?new Vec3(sign*.44,.45,-.67):new Vec3(sign*.31,.52,-.69);
+                    Vec3 swingElbow=action==3?new Vec3(sign*.08,.17,-.24):action==4?new Vec3(sign*.23,.10,-.19):new Vec3(sign*.14,.14,-.24);
+                    goal=goal.lerp(swingGoal,actionWeight);elbowDirection=elbowDirection.lerp(swingElbow,actionWeight);
+                }
             }
             if(guard>.4&&(chant||slash||domain||action==5)&&action==0)goal=goal.lerp(new Vec3(sign*.27,.66,-.29),guard*.35);
+            Vec3 elbow=shoulder.add(elbowDirection.normalize().scale(restElbow.length()*reveal));
             Vec3 direction=goal.subtract(elbow).normalize();
             Vec3 hand=elbow.add(direction.scale(.31*reveal));
             result.add(new HeianArm(shoulder,elbow,hand,(slim?.094:.112)*reveal));

@@ -328,7 +328,13 @@ public final class VeilFxMoveProfiles {
         KAGUNE_CLAW_BARRAGE_ENHANCED(Spell.KAGUNE_BARRAGE,dev.maxmod.KaguneTechnique.CLAW,true),
         KAGUNE_REFINED_VAULT_ENHANCED(Spell.KAGUNE_VAULT,dev.maxmod.KaguneTechnique.REFINED,true),
         KAGUNE_REFINED_IMPALE_ENHANCED(Spell.KAGUNE_IMPALE,dev.maxmod.KaguneTechnique.REFINED,true),
-        KAGUNE_REFINED_BARRAGE_ENHANCED(Spell.KAGUNE_BARRAGE,dev.maxmod.KaguneTechnique.REFINED,true);
+        KAGUNE_REFINED_BARRAGE_ENHANCED(Spell.KAGUNE_BARRAGE,dev.maxmod.KaguneTechnique.REFINED,true),
+        HEIAN_INCARNATION(Spell.HEIAN_ERA,"Incarnation cinematic",MagicNetwork.Effect.HEIAN_RISE,1,160,false),
+        HEIAN_MANTLE(Spell.HEIAN_ERA,"Incarnated aura",MagicNetwork.Effect.HEIAN_AURA,2,120,true),
+        HEIAN_CLEAVE_CONTACT(Spell.CLEAVE,"Cataclysmic contact",MagicNetwork.Effect.HEIAN_CLEAVE,4,24,false),
+        HEIAN_CLEAVE_WEB(Spell.CLEAVE,"Surface Spiderweb",MagicNetwork.Effect.HEIAN_CLEAVE,-5.5f,24,false),
+        HEIAN_SLASH_VERTICAL(Spell.DISMANTLE,"World Cutting Slash · vertical",MagicNetwork.Effect.HEIAN_SLASH,13,34,false),
+        HEIAN_SLASH_HORIZONTAL(Spell.DISMANTLE,"World Cutting Slash · horizontal",MagicNetwork.Effect.HEIAN_SLASH,-13,34,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -633,6 +639,10 @@ public final class VeilFxMoveProfiles {
             case FUGA_CHARGE -> {return scale<0?Phase.FUGA_BLACK_CHARGE:Phase.FUGA_CHARGE;}
             case FUGA_ARROW -> {return scale<0?Phase.FUGA_BLACK_TRAVEL:Phase.FUGA_TRAVEL;}
             case FUGA_IMPACT -> {return scale<0?Phase.FUGA_BLACK_IMPACT:Phase.FUGA_IMPACT;}
+            case HEIAN_RISE -> {return Phase.HEIAN_INCARNATION;}
+            case HEIAN_AURA -> {return Phase.HEIAN_MANTLE;}
+            case HEIAN_CLEAVE -> {return scale<0?Phase.HEIAN_CLEAVE_WEB:Phase.HEIAN_CLEAVE_CONTACT;}
+            case HEIAN_SLASH -> {return scale<0?Phase.HEIAN_SLASH_HORIZONTAL:Phase.HEIAN_SLASH_VERTICAL;}
             case HEIAN_FURNACE_CHARGE -> {return scale<0?Phase.HEIAN_FUGA_BLACK_CHARGE:Phase.HEIAN_FUGA_CHARGE;}
             case HEIAN_FURNACE_SHOT -> {return scale<0?Phase.HEIAN_FUGA_BLACK_TRAVEL:Phase.HEIAN_FUGA_TRAVEL;}
             case HEIAN_FURNACE_IMPACT -> {return scale<0?Phase.HEIAN_FUGA_BLACK_IMPACT:Phase.HEIAN_FUGA_IMPACT;}
@@ -901,6 +911,11 @@ public final class VeilFxMoveProfiles {
                 start=p.getEyePosition().add(0,-.24,0).add(facing.scale(.54));end=start.add(facing);
                 scale=Math.copySign(Math.max(.001f,age/phase.duration),phase.sampleScale);
             }
+            case HEIAN_INCARNATION -> {start=feet;end=start.add(0,96,0);}
+            case HEIAN_MANTLE -> {start=feet;end=start.add(0,p.getBbHeight(),0);}
+            case HEIAN_CLEAVE_CONTACT -> {start=feet.add(0,1,0).add(facing.scale(2.5));end=start.add(facing);}
+            case HEIAN_CLEAVE_WEB -> {start=feet.add(facing.scale(4)).add(0,.04,0);end=start.add(0,1,0);}
+            case HEIAN_SLASH_VERTICAL,HEIAN_SLASH_HORIZONTAL -> {start=p.getEyePosition().add(0,-.25,0);end=start.add(facing.scale(64));}
             case FUGA_TRAVEL,FUGA_BLACK_TRAVEL,HEIAN_FUGA_TRAVEL,HEIAN_FUGA_BLACK_TRAVEL -> end=start.add(facing.scale(5));
             case FUGA_IMPACT,FUGA_BLACK_IMPACT,HEIAN_FUGA_IMPACT,HEIAN_FUGA_BLACK_IMPACT -> {
                 start=feet.add(facing.scale(12));end=start.add(0,phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_IMPACT?104:44,0);

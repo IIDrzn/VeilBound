@@ -762,3 +762,8 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 ### Heian technique visuals — 0.75.64
 - [ ] HEIAN-VIS-03: Compare all five Supreme Shrine configurations side by side, including active refresh, formation/cancel/expiry, multiple simultaneous domains, ordinary Shrine and Infinite Void. Expansion outward crown, Concentration inward rotating teeth, Sealed spherical ribs, Furnace flame vents, Open interrupted perimeter only. Verify closed barrier/floor and model still render, Open has no enclosed shell/floor or interior silhouettes, visual lifetime and bloom on/off. Check large radii and overhead views.
 - [ ] HEIAN-VIS-04: Compare Cataclysmic Cleave contact and surface web, Divine Furnace charge/flight/impact and black variant. Verify progressive cross-cut bevels, compact charge, sculpted impact crown, stable attachments, original timing/area, performance and no duplicate scene/overdraw artifacts. Manual acceptance pending.
+
+
+### Heian visual and Studio continuation — 0.75.65
+- [ ] HEIAN-VIS-05: Observe lower-arm elbows in entry, hand signs, successive M1s, guard/cast overlap; check slim/normal sleeves, no stretched upper/forearm segments, and first-person transitions. Check Spiderweb radial propagation and beveled edge alignment to terrain; inspect Furnace projectile exhaust from front/side/rear, black and normal flame colors.
+- [ ] HEIAN-STUDIO-01: In F9 select Heian incarnation/mantle, Cleave contact/web, Dismantle vertical/horizontal. Confirm actual native preview, layer selection, geometry and shader edits, save/reset/original comparison, scrubbing and existing Fuga phases. Confirm default aura/rise bloom extracts with no authored multiplier. Extra-arm rig and complete Shrine phase layers are not yet migrated.

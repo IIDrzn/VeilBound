@@ -153,6 +153,16 @@ final class HeianVisuals {
         }else{
             Vec3 tail=a.subtract(axis.scale(.8*scale)),tip=b.add(axis.scale(1.45*scale)),neck=tip.subtract(axis.scale(.9*scale));
             volume(out,tail,tip,.18*scale,.025,age,tint(core,fade),16,10);
+            if(supreme){
+                // Four tapered, curling exhaust vanes extend back from the moving arrow.
+                for(int i=0;i<4;i++){
+                    double q=i*Math.TAU/4+age*.09;
+                    Vec3 radial=x.scale(Math.cos(q)).add(y.scale(Math.sin(q))),tangent=axis.cross(radial).normalize();
+                    Vec3 root=neck.add(radial.scale(.22*scale));
+                    Vec3 trail=tail.subtract(axis.scale(2.1*scale)).add(radial.scale((.62+.12*Math.sin(age*.3+i))*scale));
+                    flameRibbon(out,root,trail,radial,tangent,.15*scale,.09*scale,age+i*5,fade*.73f);
+                }
+            }
             for(int i=0;i<4;i++){double q=i*Math.TAU/4;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
                 volume(out,neck.add(d.scale(.57*scale)),tip,.17*scale,.015,age+i,tint(hot,fade),10,8);
                 volume(out,tail.add(d.scale(.35*scale)),neck,.13*scale,.025,age+i,tint(dark,fade*.83f),8,8);}
@@ -279,8 +289,12 @@ final class HeianVisuals {
             points[k][i]=origin.add(x.scale(Math.cos(a)*r)).add(y.scale(Math.sin(a)*r));
         }
         for(int i=0;i<count;i++){
+            // Grow spokes first; each concentric ring follows the advancing front.
             webLine(out,origin,points[3][i],normal,.09,fade);
-            for(int k=0;k<4;k++)webLine(out,points[k][i],points[k][(i+1)%count],normal,.064,fade);
+            for(int k=0;k<4;k++){
+                float reveal=(float)Math.clamp((grow-(k+1)*.13)/.35,0,1);
+                if(reveal>.01)webLine(out,points[k][i],points[k][(i+1)%count],normal,.064,fade*reveal);
+            }
         }
     }
     private static void webLine(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 normal,double width,float fade){
@@ -288,7 +302,9 @@ final class HeianVisuals {
         if(offset.lengthSqr()<.001)return;
         Vec3 w=offset.scale(width);
         face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0x220e19,fade),0,1,0,1);
-        a=a.add(normal.scale(.006));b=b.add(normal.scale(.006));w=offset.scale(width*.38);
+        Vec3 bevel=normal.scale(.018);
+        face(out,a.add(w),b.add(w),b.add(bevel),a.add(bevel),tint(0x9b2944,fade*.8f),0,1,0,1);
+        a=a.add(normal.scale(.021));b=b.add(normal.scale(.021));w=offset.scale(width*.38);
         face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0xffe9e9,fade),0,1,0,1);
     }
     static void material(SpellSurfaces.Writer out,SpellMaterials.Surface s,Vec3 camera){
