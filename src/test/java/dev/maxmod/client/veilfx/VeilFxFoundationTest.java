@@ -621,6 +621,21 @@ public final class VeilFxFoundationTest {
             check(VeilFxPhaseProjects.decode(drops,VeilFxPhaseProjects.encode(drops,old)).equals(old),"schema 12 preserves deleted falling water");
         }
         check(!VeilFxNativeImpactLayers.supports(Phase.OCEAN_VAPOR_GATHER,Renderer.NATIVE_PASS_PARTICLE_FALLING_WATER),"vapor never adds liquid particles");
+        for(var waterParticle:List.of(Phase.TIDAL_WAVE_ORDINARY,Phase.TIDAL_WAVE_LIQUID,Phase.TIDAL_WAVE_VAPOR,Phase.OCEAN_PATH_DRAW,Phase.OCEAN_PATH_EXPIRY,Phase.WATER_PILLAR_SPRAY,Phase.WATER_PILLAR_DROPS)){
+            var project=VeilFxPhaseProjects.empty(waterParticle);
+            var b=VeilFxNativeParticles.bursts(project,waterParticle,0,5).getFirst();
+            boolean tidal=VeilFxNativeParticles.tidal(waterParticle);
+            int count=tidal?2:waterParticle==Phase.OCEAN_PATH_EXPIRY?3:waterParticle==Phase.WATER_PILLAR_DROPS?7:8;
+            double spread=tidal?.19:waterParticle==Phase.OCEAN_PATH_EXPIRY?.37:waterParticle==Phase.WATER_PILLAR_DROPS?.78:waterParticle==Phase.WATER_PILLAR_SPRAY?.8:.75;
+            check(b.count()==count&&b.x()==spread&&b.z()==spread,"actual water particle count and spread "+waterParticle);
+            check(VeilFxNativeParticles.phase(dev.maxmod.VeilFxNetwork.ParticlePhase.valueOf(waterParticle.name()))==waterParticle,"actual producer identity");
+            var g=project.graph();int last=g.nodes().size()-1;
+            var old=VeilFxPhaseProjects.withGraph(project,VeilFxGraphEdits.removeNode(g,last));
+            var schema12=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(waterParticle,old)).getAsJsonObject();schema12.addProperty("schema",12);
+            check(VeilFxPhaseProjects.decode(waterParticle,schema12.toString()).equals(project),"schema 12 particle migration "+waterParticle);
+            check(VeilFxPhaseProjects.decode(waterParticle,VeilFxPhaseProjects.encode(waterParticle,old)).equals(old),"schema 13 preserves deletion");
+            check(VeilFxNativeParticles.bursts(old,waterParticle,0,5).isEmpty(),"deleted water particles suppressed");
+        }
         var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
         for(var ocean:oceanPhases){
             var origin=VeilFxMoveProfiles.origin(ocean);

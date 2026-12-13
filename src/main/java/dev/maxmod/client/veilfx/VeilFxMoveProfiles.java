@@ -253,7 +253,10 @@ public final class VeilFxMoveProfiles {
         HR_SSS_RUPTURE_RELEASE(Spell.HR_GROUND_RUPTURE,"SSS · Ground pressure corridor",MagicNetwork.Effect.HR_RUPTURE,2.660f,26,false),
         STEAM_VEIL_ORDINARY(Spell.STEAM_VEIL,"Ordinary cloud particles",MagicNetwork.Effect.STEAM_CLOUD,5,160,false),
         STEAM_VEIL_LIQUID(Spell.STEAM_VEIL,"Liquid cloud particles",MagicNetwork.Effect.STEAM_CLOUD,8,240,false),
-        STEAM_VEIL_VAPOR(Spell.STEAM_VEIL,"Vapor cloud particles",MagicNetwork.Effect.STEAM_CLOUD,8,240,false);
+        STEAM_VEIL_VAPOR(Spell.STEAM_VEIL,"Vapor cloud particles",MagicNetwork.Effect.STEAM_CLOUD,8,240,false),
+        OCEAN_PATH_EXPIRY(Spell.WATER_WALKING,"Expiring platform drips",MagicNetwork.Effect.WATER_DRAW,1,10,false),
+        WATER_PILLAR_SPRAY(Spell.WATER_PILLAR,"Primary pillar spray",MagicNetwork.Effect.WATER_DRAW,1,20,true),
+        WATER_PILLAR_DROPS(Spell.WATER_PILLAR,"Primary pillar falling water",MagicNetwork.Effect.WATER_DRAW,1,20,true);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -262,7 +265,7 @@ public final class VeilFxMoveProfiles {
     }
     /** Cast-only tracks are driven by the native cast clock, never the associated visual packet. */
     public static boolean heavenlySupreme(Phase phase){return phase!=null&&switch(phase){case HR_SSS_PRESSURE_RELEASE,HR_SSS_STEP_RELEASE,HR_SSS_BRACE_RELEASE,HR_SSS_SKYBREAK_RELEASE,HR_SSS_RISING_RELEASE,HR_SSS_CANNON_RELEASE,HR_SSS_COUNTER_RELEASE,HR_SSS_FLASH_RELEASE,HR_SSS_METEOR_DIVE,HR_SSS_METEOR_LANDING,HR_SSS_WALL_RELEASE,HR_SSS_RUPTURE_RELEASE->true;default->false;};}
-    public static boolean particleOnly(Phase phase){return phase==Phase.STEAM_VEIL_ORDINARY||phase==Phase.STEAM_VEIL_LIQUID||phase==Phase.STEAM_VEIL_VAPOR;}
+    public static boolean particleOnly(Phase phase){return phase==Phase.STEAM_VEIL_ORDINARY||phase==Phase.STEAM_VEIL_LIQUID||phase==Phase.STEAM_VEIL_VAPOR||phase==Phase.OCEAN_PATH_EXPIRY||phase==Phase.WATER_PILLAR_SPRAY||phase==Phase.WATER_PILLAR_DROPS;}
     public static boolean castOnly(Phase phase){return phase!=null&&switch(phase){
         case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST,FIREBALL_CHARGE_POSE,FIREBALL_RELEASE_POSE,NOVA_RELEASE_POSE->true;
         default->false;
@@ -641,6 +644,8 @@ public final class VeilFxMoveProfiles {
                 scale=(float)((2+age*.08)*size);
             }
             case WATERLUNG_TRAIL -> {end=feet.add(0,p.getBbHeight()*.5,0);start=end.subtract(facing.scale(2));}
+            case OCEAN_PATH_EXPIRY -> {start=feet.add(facing.scale(2));end=start.add(0,1,0);}
+            case WATER_PILLAR_SPRAY,WATER_PILLAR_DROPS -> {start=feet.add(0,phase==Phase.WATER_PILLAR_DROPS?.05:0,0);end=start.add(0,1,0);}
             case OCEAN_PATH_DRAW -> {end=feet.add(facing.scale(2));start=end.add(0,-.65,0);}
             case OCEAN_PATH_LIQUID,OCEAN_PATH_VAPOR -> {start=feet.add(facing.scale(2));end=start.add(0,phase.duration,0);}
             case WATER_PILLAR_SECONDARY -> {start=feet.add(facing.scale(2)).add(0,-3,0);end=start.add(0,5,0);}

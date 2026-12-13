@@ -128,7 +128,8 @@ final class WaterTechniques {
                 if (expires - now <= 10 && path.level.hasChunkAt(block)
                         && path.level.getBlockState(block).is(MaxMod.SUMMONED_WATER.get())) {
                     Vec3 edge = Vec3.atBottomCenterOf(block).add(0, 1.03, 0);
-                    path.level.sendParticles(ParticleTypes.DRIPPING_WATER, edge.x, edge.y, edge.z,
+                    if(!VeilFxNetwork.nativeParticles(path.level,VeilFxNetwork.ParticlePhase.OCEAN_PATH_EXPIRY,edge,edge,Math.clamp((10-(expires-now))/10f,0,1),0))
+                        path.level.sendParticles(ParticleTypes.DRIPPING_WATER, edge.x, edge.y, edge.z,
                             3, .37, .02, .37, 0);
                 }
             });
@@ -162,7 +163,8 @@ final class WaterTechniques {
             MagicNetwork.studioEffect(player, MagicNetwork.Effect.OCEANIC_PATH, surface,
                     surface.add(0, platformTicks(), 0), path.profile == PrimordialTide.Profile.LIQUID ? 1.48f : 1.29f,
                     path.profile == PrimordialTide.Profile.LIQUID ? MagicNetwork.VisualOrigin.OCEAN_PATH_LIQUID : MagicNetwork.VisualOrigin.OCEAN_PATH_VAPOR,-1);
-            path.level.sendParticles(ParticleTypes.SPLASH, surface.x, surface.y, surface.z, 8, .75, .08, .75, .035);
+            if(!VeilFxNetwork.nativeParticles(path.level,VeilFxNetwork.ParticlePhase.OCEAN_PATH_DRAW,surface,surface,0,0))
+                path.level.sendParticles(ParticleTypes.SPLASH, surface.x, surface.y, surface.z, 8, .75, .08, .75, .035);
         }
     }
 
@@ -265,9 +267,14 @@ final class WaterTechniques {
         for (int layer = top.getY() - 1; layer > water; layer--)
             FracturedTerrain.summon(player, new BlockPos(top.getX(), layer, top.getZ()), FracturedTerrain.Kind.WATER, 11, false);
         if (pillar.profile != PrimordialTide.Profile.ORDINARY) secondaryPillars(player, pillar, top, water);
-        pillar.level.sendParticles(ParticleTypes.SPLASH, player.getX(), y, player.getZ(), 8, .8, .18, .8, .05);
-        if (pillar.level.getGameTime() % 5 == 0)
-            pillar.level.sendParticles(ParticleTypes.FALLING_WATER, player.getX(), y + .05, player.getZ(), 7, .78, .07, .78, 0);
+        Vec3 spray=new Vec3(player.getX(),y,player.getZ());float particleClock=(pillar.level.getGameTime()%20)/20f;
+        if(!VeilFxNetwork.nativeParticles(pillar.level,VeilFxNetwork.ParticlePhase.WATER_PILLAR_SPRAY,spray,spray,particleClock,0))
+            pillar.level.sendParticles(ParticleTypes.SPLASH, player.getX(), y, player.getZ(), 8, .8, .18, .8, .05);
+        if (pillar.level.getGameTime() % 5 == 0){
+            Vec3 drops=spray.add(0,.05,0);
+            if(!VeilFxNetwork.nativeParticles(pillar.level,VeilFxNetwork.ParticlePhase.WATER_PILLAR_DROPS,drops,drops,particleClock,0))
+                pillar.level.sendParticles(ParticleTypes.FALLING_WATER, player.getX(), y + .05, player.getZ(), 7, .78, .07, .78, 0);
+        }
     }
 
     private static void secondaryPillars(ServerPlayer player, Pillar pillar, BlockPos top, int water) {
@@ -326,6 +333,12 @@ final class WaterTechniques {
             MagicNetwork.studioEffect(caster, MagicNetwork.Effect.TIDAL_WALL, at, at.add(wave.aim).add(0, size - 1, 0), (float) width,origin,Math.clamp(age/(float)Math.max(1,wave.travelTicks),0,1));
             Vec3 crest = at.add(wave.aim.scale(1.3)).add(0, 2.48 * size, 0);
             Vec3 across = wave.aim.cross(new Vec3(0, 1, 0));
+            var particlePhase=switch(wave.profile){
+                case ORDINARY->VeilFxNetwork.ParticlePhase.TIDAL_WAVE_ORDINARY;
+                case LIQUID->VeilFxNetwork.ParticlePhase.TIDAL_WAVE_LIQUID;
+                case VAPOR->VeilFxNetwork.ParticlePhase.TIDAL_WAVE_VAPOR;
+            };
+            if(!VeilFxNetwork.nativeParticles(wave.level,particlePhase,crest,crest.add(across.scale(width*.38)),Math.clamp(age/(float)Math.max(1,wave.travelTicks),0,1),width))
             for (int drop = -2; drop <= 2; drop++) {
                 Vec3 edge = crest.add(across.scale(drop * width * .38)).add(0, -.14 * size * Math.abs(drop), 0);
                 wave.level.sendParticles(ParticleTypes.FALLING_WATER, edge.x, edge.y, edge.z, 2, .19, .09, .19, 0);

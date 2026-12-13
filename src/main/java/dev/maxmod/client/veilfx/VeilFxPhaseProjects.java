@@ -119,7 +119,7 @@ public final class VeilFxPhaseProjects {
         finally{Files.deleteIfExists(temp);}
     }
     public static String encode(Phase p,Project project){
-        var root=new JsonObject();root.addProperty("schema",12);root.addProperty("move",p.spell.name());
+        var root=new JsonObject();root.addProperty("schema",13);root.addProperty("move",p.spell.name());
         root.addProperty("phase",p.name());root.addProperty("original_visible",project.originalVisible);
         root.add("graph",JsonParser.parseString(VeilFxJson.encode(project.graph)));
         root.add("animation",GSON.toJsonTree(project.animation.keys()));
@@ -129,7 +129,7 @@ public final class VeilFxPhaseProjects {
         if(json.length()>524288)throw new IllegalArgumentException("Project too large");
         var root=JsonParser.parseString(json).getAsJsonObject();
         int schema=root.get("schema").getAsInt();
-        if((schema<1||schema>12)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
+        if((schema<1||schema>13)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
         var keys=root.getAsJsonArray("animation");if(keys.size()>VeilFxPoseClip.MAX_KEYS)throw new IllegalArgumentException("Too many animation keys");
         var list=new ArrayList<VeilFxPoseClip.Key>();
         for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble(),k.has("absolute")&&k.get("absolute").getAsBoolean()));}
@@ -140,6 +140,7 @@ public final class VeilFxPhaseProjects {
         if(schema<10&&p==Phase.FIREBALL_CHARGE_POSE)graph=VeilFxNativeParticles.migrate(graph,p);
         if(schema<11&&VeilFxNativeParticles.expandedPhase(p))graph=VeilFxNativeParticles.migrate(graph,p);
         if(schema<12&&VeilFxNativeParticles.waterPhase(p))graph=VeilFxNativeParticles.migrate(graph,p);
+        if(schema<13&&VeilFxNativeParticles.waterExtension(p))graph=VeilFxNativeParticles.migrate(graph,p);
         return new Project(graph,new VeilFxPoseClip(list),root.get("original_visible").getAsBoolean());
     }
     public static Project add(Project p,Template template){
@@ -305,7 +306,7 @@ public final class VeilFxPhaseProjects {
             }
             if(draft.phase==Phase.FIREBALL_CHARGE_POSE||VeilFxNativeParticles.expandedPhase(draft.phase)||VeilFxNativeParticles.waterPhase(draft.phase)){
                 var particlePreview=VeilFxNativeParticles.preview(draft.project,draft.phase,draft.age,Math.abs(draft.visual.scale()));
-                if(particlePreview!=null){var f=frame(draft.phase,particlePreview,draft.visual.start(),draft.age,null);if(f!=null)out.add(f);}
+                if(particlePreview!=null){var f=frame(draft.phase,particlePreview,VeilFxNativeParticles.previewAnchor(draft.phase,draft.visual),draft.age,null);if(f!=null)out.add(f);}
             }
             return List.copyOf(out);
         }

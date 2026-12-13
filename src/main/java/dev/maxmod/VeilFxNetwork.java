@@ -45,7 +45,7 @@ public final class VeilFxNetwork {
     private static void writeUuid(FriendlyByteBuf b,UUID id){b.writeBoolean(id!=null);if(id!=null)b.writeUUID(id);}
     private static UUID readUuid(FriendlyByteBuf b){return b.readBoolean()?b.readUUID():null;}
     /** Actual producer identity, not inferred from color or radius. */
-    public enum ParticlePhase { CHARGE, FLIGHT, IMPACT, BLACK_IMPACT, STEAM_VEIL_ORDINARY, STEAM_VEIL_LIQUID, STEAM_VEIL_VAPOR, OCEAN_ORDINARY_GATHER, OCEAN_ORDINARY_COMPRESS, OCEAN_ORDINARY_RELEASE, OCEAN_LIQUID_GATHER, OCEAN_LIQUID_COMPRESS, OCEAN_LIQUID_RELEASE, OCEAN_LIQUID_AFTERMATH }
+    public enum ParticlePhase { CHARGE, FLIGHT, IMPACT, BLACK_IMPACT, STEAM_VEIL_ORDINARY, STEAM_VEIL_LIQUID, STEAM_VEIL_VAPOR, OCEAN_ORDINARY_GATHER, OCEAN_ORDINARY_COMPRESS, OCEAN_ORDINARY_RELEASE, OCEAN_LIQUID_GATHER, OCEAN_LIQUID_COMPRESS, OCEAN_LIQUID_RELEASE, OCEAN_LIQUID_AFTERMATH, TIDAL_WAVE_ORDINARY, TIDAL_WAVE_LIQUID, TIDAL_WAVE_VAPOR, OCEAN_PATH_DRAW, OCEAN_PATH_EXPIRY, WATER_PILLAR_SPRAY, WATER_PILLAR_DROPS }
     public record NativeParticles(ParticlePhase phase,Vec3 focus,Vec3 end,float progress,double radius) implements CustomPacketPayload {
         public static final Type<NativeParticles> TYPE=new Type<>(MaxMod.id("veilfx_native_particles"));
         public static final StreamCodec<FriendlyByteBuf,NativeParticles> CODEC=StreamCodec.of((b,e)->{
