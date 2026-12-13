@@ -228,7 +228,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             }
         }
         boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
-        handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain, player.ageInTicks, charge);
+        handCharge(stack, collector, rightMain ? model.rightArm : model.leftArm, rightMain,player.ageInTicks,charge,player.id);
         boolean cursed = MagicClient.heian(player.id)>.35f||AccessoryLayer.worn(player.id, dev.maxmod.Accessories.MARK);
         fist(stack, collector, model.rightArm, player.ageInTicks, true, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks),player.id,rightMain);
         fist(stack, collector, model.leftArm, player.ageInTicks+3, false, cursed, flame, wind,true,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(player.id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(player.id,player.ageInTicks)+3,player.id,!rightMain);
@@ -261,7 +261,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             if (cloak > 0) thunderPart(stack, collector, arm, time * 1.45f, cloak * .77f, .18, .17, .55, false);
         }
         if (right == (game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
-            handCharge(stack, collector, arm, right, time, SpellVisuals.chidoriCharge(id, game.level.getGameTime()));
+            handCharge(stack,collector,arm,right,time,SpellVisuals.chidoriCharge(id,game.level.getGameTime()),id);
         Jet jet = airflow(id, game.level.getGameTime());
         if (jet != null && !wind) windLimb(stack, collector, arm, time, jet.storm(), false);
         if (!flame && !wind) return;
@@ -454,13 +454,20 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     }
 
     private static void handCharge(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
-                                   boolean right, float time, float radius) {
-        if (radius == 0) return;
+                                   boolean right,float time,float radius,int owner) {
+        if(radius==0)return;
+        var level=Minecraft.getInstance().level;
+        var visual=VeilFxPhaseProjects.heldVisual(owner,dev.maxmod.MagicNetwork.Effect.CHIDORI_CHARGE,SpellVisuals.chidoriVisual(owner,level.getGameTime()));
+        var draft=VeilFxPhaseProjects.previewForOwner(owner);
+        final float clock=draft!=null&&draft.visual()==visual?draft.age():time;
         stack.pushPose();
         arm.translateAndRotate(stack);
-        stack.translate(right ? -.050 : .050, .63, -.04);
-        SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) ->
-                SpellVisuals.chidoriHand(pose, new SpellSurfaces.Writer(pose, vertices, 0), radius, time));
+        stack.translate(right?-.050:.050,.63,-.04);
+        dev.maxmod.client.veilfx.VeilFxRigCapture.captureHeld(stack,owner,Attachment.MAIN_HAND);
+        SpellGeometry.submit(collector,stack,SpellSurfaces.WHITE.layer,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0);
+            VeilFxHeldDraw.draw(out,owner,visual,mask->SpellVisuals.chidoriHand(pose,out,radius,clock,mask));
+        });
         stack.popPose();
     }
 
