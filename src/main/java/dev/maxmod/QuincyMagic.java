@@ -76,8 +76,7 @@ final class QuincyMagic {
 
     static void unlock(ServerPlayer player, CompoundTag book) {
         if (!book.getBooleanOr(Spell.ANTITHESIS.id, false) && rank(player, Spell.VOLLSTANDIG) >= 3) {
-            book.putBoolean(Spell.ANTITHESIS.id, true);
-            player.sendSystemMessage(Component.translatable("message.maxmod.learned", Spell.ANTITHESIS.nameText()), true);
+            TechniqueFragments.earn(player,book,Spell.ANTITHESIS);
         }
     }
 

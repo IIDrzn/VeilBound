@@ -58,8 +58,7 @@ final class WindProgression {
 
     private static void unlock(ServerPlayer player, CompoundTag book, Spell spell, boolean eligible) {
         if (!eligible || book.getBooleanOr(spell.id, false)) return;
-        book.putBoolean(spell.id, true);
-        player.sendSystemMessage(Component.translatable("message.maxmod.learned", spell.nameText()), true);
+        TechniqueFragments.earn(player,book,spell);
     }
 
     private static boolean landed(ServerPlayer player) {

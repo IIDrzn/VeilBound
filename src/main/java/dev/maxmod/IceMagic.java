@@ -33,8 +33,7 @@ final class IceMagic {
             if(book.getBooleanOr(s.id,false))continue;
             var rule=TechniqueProgression.forSpell(s);
             if(!rule.requirements().stream().allMatch(r->Spellbook.knows(player,r.spell())&&Spellbook.masteryCredits(player,r.spell())>=r.credits()))continue;
-            book.putBoolean(s.id,true);
-            player.sendSystemMessage(Component.translatable("message.maxmod.learned",s.nameText()),true);
+            TechniqueFragments.earn(player,book,s);
         }
     }
     static boolean cast(ServerPlayer p,Spell s){

@@ -47,7 +47,7 @@ final class SpatialMagic {
         for(Spell s:new Spell[]{Spell.RIFT_ANCHOR,Spell.SPATIAL_SHEAR,Spell.RIFT_GATE}){
             if(b.getBooleanOr(s.id,false))continue;
             if(!TechniqueProgression.forSpell(s).requirements().stream().allMatch(r->Spellbook.knows(p,r.spell())&&Spellbook.masteryCredits(p,r.spell())>=r.credits()))continue;
-            b.putBoolean(s.id,true);p.sendSystemMessage(Component.translatable("message.maxmod.learned",s.nameText()),true);
+            TechniqueFragments.earn(p,b,s);
         }
     }
     private static void tell(ServerPlayer p,String message){p.sendSystemMessage(Component.literal(message),true);}

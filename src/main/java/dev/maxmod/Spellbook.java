@@ -371,9 +371,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     private static void unlockFireTechniques(ServerPlayer player, CompoundTag book) {
         for (Spell spell : List.of(Spell.FIRE_PALM, Spell.FLAME_SHIELD, Spell.INFERNAL_MANIFESTATION)) {
             if (book.getBooleanOr(spell.id, false) || !FireProgression.qualifiesToLearn(player, spell)) continue;
-            book.putBoolean(spell.id, true);
-            DisciplineProgression.learned(player, spell);
-            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned", spell.nameText()), true);
+            TechniqueFragments.earn(player,book,spell);
         }
     }
 
@@ -842,21 +840,17 @@ static int cooldown(ServerPlayer player, Spell spell) {
                 && WaterProgression.rank(player, Spell.BLUE) >= 2
                 && WaterProgression.rank(player, Spell.REVERSE_CURSED_TECHNIQUE) >= 3) {
             if (!book.getBooleanOr(Spell.REVERSAL_RED.id, false)) {
-                book.putBoolean(Spell.REVERSAL_RED.id, true);
-                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned", Spell.REVERSAL_RED.nameText()), true);
+                TechniqueFragments.earn(player,book,Spell.REVERSAL_RED);
             }
         }
         if (!book.getBooleanOr(Spell.HOLLOW_PURPLE.id,false)
                 && knows(player,Spell.BLUE) && knows(player,Spell.REVERSAL_RED)
                 && Spell.BLUE.disciplineMasteryRank(masteryCredits(player,Spell.BLUE))>=5
                 && Spell.REVERSAL_RED.disciplineMasteryRank(masteryCredits(player,Spell.REVERSAL_RED))>=5){
-            book.putBoolean(Spell.HOLLOW_PURPLE.id,true);
-            DisciplineProgression.learned(player,Spell.HOLLOW_PURPLE);
-            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned",Spell.HOLLOW_PURPLE.nameText()),true);
+            TechniqueFragments.earn(player,book,Spell.HOLLOW_PURPLE);
         }
         if (!book.getBooleanOr(Spell.LIGHTNING_CLOAK.id, false) && WaterProgression.rank(player, Spell.LIGHTNING_FIST) >= 3) {
-            book.putBoolean(Spell.LIGHTNING_CLOAK.id, true);
-            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned", Spell.LIGHTNING_CLOAK.nameText()), true);
+            TechniqueFragments.earn(player,book,Spell.LIGHTNING_CLOAK);
         }
         KiProgression.sync(player);
         }

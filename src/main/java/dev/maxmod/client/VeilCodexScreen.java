@@ -276,7 +276,7 @@ final class VeilCodexScreen extends MatrixScreen {
             if (spell == Spell.TIDAL_WAVE) detail.append(Component.translatable("message.maxmod.water.tidevault")).append("\n");
             if (spell == Spell.FLOOR_IS_LAVA) detail.append("Reach M3 in five Earth or Lava techniques.").append("\n");
             if (spell == Spell.LAVA_SUMMON) detail.append(Component.translatable("message.maxmod.earth.nether")).append("\n");
-            detail.append(switch (spell) {
+            String acquisition = switch (spell) {
                 case WAYLIGHT, WATERLUNG, FEATHERFALL -> "Craft its fragment or earn the technique from an Overworld trial.";
                 case LAVA_SUMMON -> "Complete a 3×3 transmutation circle with a lava source in its center. Cast with an empty bucket in the main hand and a magma block in the off hand.";
                 case WATER_SUMMON -> "Complete a 3×3 transmutation circle with a water source. Cast with an empty bucket in the main hand and one ice or four snow blocks in the off hand.";
@@ -351,8 +351,12 @@ final class VeilCodexScreen extends MatrixScreen {
                 case AIR_BARRIER -> "Earn I Feel the Wind, then craft the fragment.";
                 case TORNADO -> "Learn the crafted fragment during an active thunderstorm.";
                 case AIR_WALK, TRI_TORNADO, FLAME_RESISTANCE, INFERNAL_HEART, FIRE_PALM, FLAME_SHIELD, INFERNAL_MANIFESTATION -> "Unlocks automatically.";
-                default -> spell.trialReward() ? "Find its trial or transmutation." : "Find or craft its Technique Fragment.";
-            });
+                default -> spell.fragmentFromMastery() ? "Meet the listed mastery prerequisites." : spell.trialReward() ? "Find its trial or transmutation." : spell.hasScroll() ? "Find or craft its Technique Fragment." : "Follow its discipline-specific progression.";
+            };
+            if(spell.fragmentFromMastery()) {
+                acquisition=acquisition.replace("Unlocks automatically","Earn its fragment").replace("Automatically unlocked","Mastery reward").replace("Unlocks with","Earn its fragment with");
+                detail.append(acquisition).append("\nClaim the earned Technique Fragment from Rewards, then use it to learn.");
+            }else detail.append(acquisition);
         }
         if (!secret && spell.school() == Spell.School.SHARINGAN) {
             var sharinganStatus=MagicClient.sharinganStatus;
@@ -467,7 +471,7 @@ final class VeilCodexScreen extends MatrixScreen {
     }
 
     static boolean hidden(boolean known, Spell spell) {
-        if(spell.gumGum()||dev.maxmod.OriginPath.isPassive(spell))return false;
+        if(spell.fragmentFromMastery()||spell.gumGum()||dev.maxmod.OriginPath.isPassive(spell))return false;
         return spell == Spell.BLACK_INFERNAL_MANIFESTATION || !known && !spell.hasScroll() && spell != Spell.FLAME_RESISTANCE && spell != Spell.INFERNAL_HEART
                 && spell != Spell.WIND_MOMENTUM && spell != Spell.AERODYNAMIC && spell != Spell.FEATHER_BODY && spell != Spell.JET_STREAM && spell != Spell.TEMPEST_SOVEREIGN && spell != Spell.ATMOSPHERIC_COLLAPSE && spell != Spell.WATER_VAPOR && spell != Spell.STEAM_ENGINE && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.PRIMORDIAL_TIDE && spell != Spell.OCEANIC_COLLAPSE && spell != Spell.MINERAL_AFFINITY
                 && spell != Spell.GEOLOGICAL_AFFINITY && spell != Spell.STONE_SKIN

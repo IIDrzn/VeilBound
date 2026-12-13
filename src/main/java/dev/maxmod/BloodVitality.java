@@ -110,8 +110,7 @@ public final class BloodVitality {
         Spell passive = Spell.BLOOD_REGENERATION;
         if (book.getBooleanOr(passive.id, false)
                 || ACTIVE.stream().filter(spell -> WaterProgression.rank(player, spell) >= 3).count() < 5) return;
-        book.putBoolean(passive.id, true);
-        player.sendSystemMessage(Component.translatable("message.maxmod.learned", passive.nameText()), true);
+        TechniqueFragments.earn(player,book,passive);
     }
 
     private static void regenerate(ServerPlayer player, CompoundTag data, long now) {

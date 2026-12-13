@@ -796,6 +796,18 @@ float damage(
         };
     }
 
+    /** Every active Matrix technique has its own stable fragment item; vaulted and relic-only entries remain distinct. */
+    public boolean hasTechniqueFragment(){return !retired()&&category!=Category.CLASS&&this!=SENBONZAKURA_KAGEYOSHI;}
+
+    /** Ordinary mastery milestones now award a physical, technique-specific fragment. */
+    public boolean fragmentFromMastery(){return switch(this){
+        case FIRE_PALM,FLAME_SHIELD,INFERNAL_MANIFESTATION,AIR_WALK,TRI_TORNADO,WIND_MOMENTUM,AERODYNAMIC,FEATHER_BODY,JET_STREAM,ATMOSPHERIC_COLLAPSE,
+            WATER_VAPOR,STEAM_ENGINE,STEAM_SPLIT,PRESSURE_RELEASE,OCEANIC_COLLAPSE,GEOLOGICAL_AFFINITY,STONE_SKIN,MINERAL_AFFINITY,
+            STATIC_CHARGE,RAIGO,THUNDER_ASCENSION,BLOOD_REGENERATION,RANSOTENGAI,ANTITHESIS,REVERSAL_RED,HOLLOW_PURPLE,LIGHTNING_CLOAK,
+            FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> true;
+        default -> false;
+    };}
+
     // Keep old registry IDs for existing worlds; mastery is the acquisition path.
     public boolean masteryOnlyFragment() {
         return FireProgression.automatic(this) || switch(this) {

@@ -32,8 +32,7 @@ final class Ransotengai {
         Spell spell = Spell.RANSOTENGAI;
         if (book.getBooleanOr(spell.id, false) || QuincyMagic.rank(player, Spell.HEILIG_BOGEN) < 2
                 || QuincyMagic.rank(player, Spell.BLUT_VENE) < 2) return;
-        book.putBoolean(spell.id, true);
-        player.sendSystemMessage(Component.translatable("message.maxmod.learned", spell.nameText()), true);
+        TechniqueFragments.earn(player,book,spell);
     }
 
     static boolean applyProtectedSlowness(LivingEntity target, int duration, int amplifier) {

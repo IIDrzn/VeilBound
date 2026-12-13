@@ -15,15 +15,13 @@ final class EarthProgression {
         if (!book.getBooleanOr(Spell.MINERAL_AFFINITY.id, false)
                 && WaterProgression.rank(player, Spell.ORE_EXTRACT) >= 3
                 && WaterProgression.rank(player, Spell.ORE_SMELT) >= 2) {
-            book.putBoolean(Spell.MINERAL_AFFINITY.id, true);
-            player.sendSystemMessage(Component.translatable("message.maxmod.learned", Spell.MINERAL_AFFINITY.nameText()), true);
+            TechniqueFragments.earn(player,book,Spell.MINERAL_AFFINITY);
         }
     }
 
     private static void unlock(ServerPlayer player, net.minecraft.nbt.CompoundTag book, Spell spell, boolean eligible) {
         if (!eligible || book.getBooleanOr(spell.id, false)) return;
-        book.putBoolean(spell.id, true);
-        player.sendSystemMessage(Component.translatable("message.maxmod.learned", spell.nameText()), true);
+        TechniqueFragments.earn(player,book,spell);
     }
 
     static void defend(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {

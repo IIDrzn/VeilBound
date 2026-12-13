@@ -493,7 +493,7 @@ public final class MaxMod {
         CREATIVE_BLOCKS.add(darkness);
         ITEMS.registerSimpleBlockItem(darkness);
         for (Spell spell : Spell.values()) {
-            if (spell.hasScroll()) SPELL_SCROLLS.add(ITEMS.register(spell.id + "_spell", () -> new SpellItem(spell)));
+            if (spell.hasScroll() || spell.hasTechniqueFragment()) SPELL_SCROLLS.add(ITEMS.register(spell.id + "_spell", () -> new SpellItem(spell)));
         }
 
         for (CurtainVeils.Rule rule : CurtainVeils.Rule.values()) {
@@ -508,7 +508,7 @@ public final class MaxMod {
                 .title(Component.translatable("itemGroup.maxmod.spell_scrolls"))
                 .icon(() -> new ItemStack(SPELL_SCROLLS.getFirst().get()))
                 .withSearchBar()
-                .displayItems((parameters, output) -> SPELL_SCROLLS.stream().map(DeferredItem::get).filter(item -> !(item instanceof SpellItem scroll) || (!scroll.spell.retired() && !scroll.spell.masteryOnlyFragment())).forEach(output::accept))
+                .displayItems((parameters, output) -> SPELL_SCROLLS.stream().map(DeferredItem::get).filter(item -> !(item instanceof SpellItem scroll) || (scroll.spell.hasTechniqueFragment() && (scroll.spell.fragmentFromMastery() || scroll.spell.hasScroll() && !scroll.spell.masteryOnlyFragment()))).forEach(output::accept))
                 .build());
         CREATIVE_TABS.register("materials", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.maxmod.materials"))
@@ -947,7 +947,7 @@ public final class MaxMod {
         @Override
         public Component getName(ItemStack stack) {
             return Component.literal(spell.school().label + " · ")
-                    .append(Component.translatable("item.maxmod.technique_fragment", super.getName(stack)));
+                    .append(Component.translatable("item.maxmod.technique_fragment", spell.nameText()));
         }
 
         @Override
@@ -958,8 +958,14 @@ public final class MaxMod {
                     serverPlayer.sendSystemMessage(Component.literal("Senbonzakura is captured using a Wandenreich Medallion."), true);
                     return InteractionResult.FAIL;
                 }
-                if (spell.masteryOnlyFragment()) {
-                    serverPlayer.sendSystemMessage(Component.literal("This technique is unlocked through mastery, not fragments."), true);
+                if (spell.fragmentFromMastery()) {
+                    if (!TechniqueFragments.redeem(serverPlayer,spell)) return InteractionResult.FAIL;
+                    stack.shrink(1);
+                    player.playSound(net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE, 0.8f, 1.3f);
+                    return InteractionResult.SUCCESS;
+                }
+                if (!spell.hasScroll() || spell.masteryOnlyFragment()) {
+                    serverPlayer.sendSystemMessage(Component.literal("This fragment represents a technique acquired through its existing discipline-specific progression. It cannot bypass that requirement."), true);
                     return InteractionResult.FAIL;
                 }
                 if (spell.creativeOnly() && !serverPlayer.isCreative()) return InteractionResult.FAIL;
