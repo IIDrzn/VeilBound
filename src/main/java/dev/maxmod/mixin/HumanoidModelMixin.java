@@ -179,7 +179,10 @@ abstract class HumanoidModelMixin {
                 case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE -> 14;
             case HR_SKYBREAK -> 26;
             case HR_RISING_IMPACT,HR_COUNTER_STANCE -> 16;
-            case HR_AIR_CANNON -> 22;
+            case HR_AIR_CANNON,HR_METEOR_CRASH -> 22;
+                case HR_FLASH_ASSAULT,HR_WALL_KICK -> 14;
+                case HR_GROUND_RUPTURE -> 26;
+                case HR_LIMIT_BREAK -> 20;
             case FROST_NOVA,FROST_WARD -> 22;
             case GLACIAL_SURGE -> 28;
             case WHITEOUT -> 40;
@@ -555,6 +558,30 @@ abstract class HumanoidModelMixin {
                 main.zRot=Mth.lerp(w,main.zRot,sign*(wide?1.13f:brace?.12f:.09f));
                 off.zRot=Mth.lerp(w,off.zRot,-sign*(wide?1.13f:brace?.12f:.19f));
                 if(player.onGround()&&!step){rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,-.12f);leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,-.12f);}
+            }
+            case HR_FLASH_ASSAULT,HR_METEOR_CRASH,HR_WALL_KICK,HR_GROUND_RUPTURE,HR_LIMIT_BREAK -> {
+                Spell s=pose.spell();
+                float opening=Mth.clamp((elapsed+1)/2f,0,1);
+                float duration=s==Spell.HR_GROUND_RUPTURE?26:s==Spell.HR_AIR_CANNON||s==Spell.HR_METEOR_CRASH?22:s==Spell.HR_LIMIT_BREAK?20:14;
+                float w=blend*opening*(1-.8f*Mth.clamp((elapsed-4)/(duration-4),0,1));
+                float torso=0,twist=0,mainX=0,offX=0,mainY=0,offY=0,mainZ=0,offZ=0,leftX=0,rightX=0;
+                switch(s){
+                    case HR_FLASH_ASSAULT -> {torso=.36f;twist=-.38f;mainX=-1.78f;offX=.65f;mainY=.10f;leftX=-.48f;rightX=.52f;}
+                    case HR_METEOR_CRASH -> {
+                        boolean landing=pose.phase()==MagicNetwork.CastPhase.RELEASE;
+                        torso=landing?.60f:.45f;mainX=landing?-1.1f:-2.62f;offX=landing?-1.1f:-2.62f;
+                        mainZ=.21f;offZ=-.21f;leftX=landing?-.50f:.38f;rightX=landing?-.50f:.38f;
+                    }
+                    case HR_WALL_KICK -> {torso=-.25f;twist=.35f;mainX=.58f;offX=-.8f;mainZ=.36f;offZ=-.28f;leftX=-1.1f;rightX=.48f;}
+                    case HR_GROUND_RUPTURE -> {torso=.60f;twist=-.18f;mainX=-.82f;offX=-.42f;mainY=.18f;leftX=-.46f;rightX=-.42f;}
+                    case HR_LIMIT_BREAK -> {torso=.07f;mainX=-.55f;offX=-.55f;mainZ=.48f;offZ=-.48f;leftX=-.16f;rightX=-.16f;}
+                    default -> {}
+                }
+                body.xRot=Mth.lerp(w,body.xRot,torso);body.yRot=Mth.lerp(w,body.yRot,twist*sign);
+                main.xRot=Mth.lerp(w,main.xRot,mainX);off.xRot=Mth.lerp(w,off.xRot,offX);
+                main.yRot=Mth.lerp(w,main.yRot,mainY*sign);off.yRot=Mth.lerp(w,off.yRot,offY*sign);
+                main.zRot=Mth.lerp(w,main.zRot,mainZ*sign);off.zRot=Mth.lerp(w,off.zRot,offZ*sign);
+                rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,rightX);leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,leftX);
             }
             case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> {
                 boolean ward=pose.spell()==Spell.FROST_WARD,surge=pose.spell()==Spell.GLACIAL_SURGE,white=pose.spell()==Spell.WHITEOUT;

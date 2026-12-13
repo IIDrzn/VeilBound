@@ -36,7 +36,7 @@ public final class CombatFlow {
     // Run after native/style damage handlers, including sweeps that did not receive a combo route.
     static void ordinaryHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e){
         if(e.getInflictedDamage()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)
-                ||!e.getSource().is(DamageTypes.PLAYER_ATTACK))return;
+                ||!e.getSource().is(DamageTypes.PLAYER_ATTACK)||HeavenlyRestriction.techniqueHit(p))return;
         var target=e.getEntity();
         var handled=HANDLED.get(target);
         if(handled!=null&&handled.owner().equals(p.getUUID())&&handled.tick()==p.level().getGameTime())return;

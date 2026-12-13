@@ -76,7 +76,7 @@ final class HeavenlyReflexes {
             }
         }
         // Only the next eligible native melee hit on the same attacker uses the reward.
-        if(source.is(DamageTypes.PLAYER_ATTACK)&&source.getDirectEntity() instanceof ServerPlayer p){
+        if(source.is(DamageTypes.PLAYER_ATTACK)&&source.getDirectEntity() instanceof ServerPlayer p&&!HeavenlyRestriction.techniqueHit(p)){
             Window w=valid(p);
             if(w!=null&&w.spent&&event.getEntity().getUUID().equals(w.attacker)
                     &&AdvancedMagic.validTarget(p,event.getEntity())){

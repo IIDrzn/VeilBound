@@ -314,7 +314,12 @@ public enum Spell {
     SPARK_INSTINCT("spark_instinct",0xaaa7ff,Tier.D,Category.PASSIVES,0,"Take 10% less lightning damage."),
     HR_RISING_IMPACT("hr_rising_impact",0xd7dce1,Tier.B,Category.COMBAT,130,"Launch a nearby enemy into the air with a physical impact."),
     HR_AIR_CANNON("hr_air_cannon",0xd7dce1,Tier.A,Category.COMBAT,200,"Send a concentrated pressure front through an unobstructed corridor."),
-    HR_COUNTER_STANCE("hr_counter_stance",0xd7dce1,Tier.B,Category.UTILITY,180,"Brace briefly to reduce the next hostile hit and open a reflex counter window.");
+    HR_COUNTER_STANCE("hr_counter_stance",0xd7dce1,Tier.B,Category.UTILITY,180,"Brace briefly to reduce the next hostile hit and open a reflex counter window."),
+    HR_FLASH_ASSAULT("hr_flash_assault",0xd7dce1,Tier.A,Category.COMBAT,180,"Close the gap to an enemy and perform a short three-impact sequence."),
+    HR_METEOR_CRASH("hr_meteor_crash",0xd7dce1,Tier.S,Category.COMBAT,360,"Descend from the air and release a shockwave on landing."),
+    HR_WALL_KICK("hr_wall_kick",0xd7dce1,Tier.B,Category.UTILITY,90,"Push away from a nearby wall once per airborne excursion."),
+    HR_GROUND_RUPTURE("hr_ground_rupture",0xd7dce1,Tier.A,Category.COMBAT,240,"Send a ground-level pressure wave forward and temporarily fracture eligible terrain."),
+    HR_LIMIT_BREAK("hr_limit_break",0xd7dce1,Tier.S,Category.ULTIMATES,1200,"Temporarily amplify physical attack, movement and attack speed for twelve seconds without an aura.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -449,7 +454,7 @@ public enum Spell {
             case TIDAL_WAVE, WATER_PILLAR, WATER_TENTACLES, WATER_BULLETS, WATERLUNG, WATER_PRISON, WATER_WALKING, WATER_VAPOR, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE -> School.WATER;
             case STEAM_BEAM, STEAM_ENGINE, STEAM_SPLIT, STEAM_VEIL, PRESSURE_RELEASE -> School.STEAM;
             case ICE_MAKE_LANCE, FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> School.ICE;
-            case HR_PRESSURE_STRIKE, HR_BURST_STEP, HR_IRON_STANCE, HR_SKYBREAK, HR_RISING_IMPACT, HR_AIR_CANNON, HR_COUNTER_STANCE -> School.HEAVENLY_RESTRICTION;
+            case HR_PRESSURE_STRIKE, HR_BURST_STEP, HR_IRON_STANCE, HR_SKYBREAK, HR_RISING_IMPACT, HR_AIR_CANNON, HR_COUNTER_STANCE, HR_FLASH_ASSAULT, HR_METEOR_CRASH, HR_WALL_KICK, HR_GROUND_RUPTURE, HR_LIMIT_BREAK -> School.HEAVENLY_RESTRICTION;
             case SPATIAL_FOLD,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> School.SPATIAL;
             case DECAY_GRASP -> School.QUIRK;
             case UPDRAFT, FEATHERFALL, AEGIS_STEP, AIR_GUST, AIR_FIST, AIR_VORTEX, TORNADO, TRI_TORNADO, MEGA_TORNADO, AIR_WALK, AIR_BARRIER, SOUNDWAVE_DISRUPTION, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE -> School.WIND;
@@ -756,7 +761,7 @@ float damage(
     public boolean destructoDisc() { return this == DESTRUCTO_DISC || this == DESTRUCTO_DISC_QUICK; }
 
     public Component nameText() {
-        if(HeavenlyRestriction.handles(this))return Component.literal(switch(this){case HR_PRESSURE_STRIKE->"Pressure Strike";case HR_BURST_STEP->"Burst Step";case HR_IRON_STANCE->"Iron Stance";case HR_SKYBREAK->"Skybreak";case HR_RISING_IMPACT->"Rising Impact";case HR_AIR_CANNON->"Air Cannon";case HR_COUNTER_STANCE->"Counter Stance";default->id;});
+        if(HeavenlyRestriction.handles(this))return Component.literal(switch(this){case HR_PRESSURE_STRIKE->"Pressure Strike";case HR_BURST_STEP->"Burst Step";case HR_IRON_STANCE->"Iron Stance";case HR_SKYBREAK->"Skybreak";case HR_RISING_IMPACT->"Rising Impact";case HR_AIR_CANNON->"Air Cannon";case HR_COUNTER_STANCE->"Counter Stance";case HR_FLASH_ASSAULT->"Flash Assault";case HR_METEOR_CRASH->"Meteor Crash";case HR_WALL_KICK->"Wall Kick";case HR_GROUND_RUPTURE->"Ground Rupture";case HR_LIMIT_BREAK->"Limit Break";default->id;});
         if(this==GARGANTA_ECHO)return Component.literal("Garganta");
         if(this==HEIAN_ERA)return Component.literal("Heian Era Sukuna");
         if(this==CURSED_INCANTATION)return Component.literal("Cursed Incantation");

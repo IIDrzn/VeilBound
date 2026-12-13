@@ -197,7 +197,13 @@ public final class VeilFxMoveProfiles {
         OCEAN_VAPOR_AFTER_CLOUD(Spell.OCEANIC_COLLAPSE,"Vapor aftermath cloud",MagicNetwork.Effect.STEAM_CLOUD,9,240,false),
         STEAM_SPLIT_OPPOSITE(Spell.STEAM_SPLIT,"Opposite rotating stream",MagicNetwork.Effect.STEAM,0,40,false),
         STEAM_SPLIT_CROSS_A(Spell.STEAM_SPLIT,"Awakened cross stream A",MagicNetwork.Effect.STEAM,0,40,false),
-        STEAM_SPLIT_CROSS_B(Spell.STEAM_SPLIT,"Awakened cross stream B",MagicNetwork.Effect.STEAM,0,40,false);
+        STEAM_SPLIT_CROSS_B(Spell.STEAM_SPLIT,"Awakened cross stream B",MagicNetwork.Effect.STEAM,0,40,false),
+        HR_FLASH_RELEASE(Spell.HR_FLASH_ASSAULT,"Air contact and displacement",MagicNetwork.Effect.HR_FLASH,1.1f,14,false),
+        HR_METEOR_DIVE(Spell.HR_METEOR_CRASH,"Descending air fronts",MagicNetwork.Effect.HR_METEOR_DIVE,.8f,14,false),
+        HR_METEOR_LANDING(Spell.HR_METEOR_CRASH,"Ground contact shockwave",MagicNetwork.Effect.HR_METEOR_IMPACT,4.2f,26,false),
+        HR_WALL_RELEASE(Spell.HR_WALL_KICK,"Wall contact and rebound",MagicNetwork.Effect.HR_WALL,.8f,14,false),
+        HR_RUPTURE_RELEASE(Spell.HR_GROUND_RUPTURE,"Ground pressure corridor",MagicNetwork.Effect.HR_RUPTURE,1.4f,26,false),
+        HR_LIMIT_RELEASE(Spell.HR_LIMIT_BREAK,"Physical exertion air rings",MagicNetwork.Effect.HR_LIMIT,1.5f,20,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -556,12 +562,17 @@ public final class VeilFxMoveProfiles {
             case AIR_VORTEX_HEAD -> {start=p.getEyePosition().add(facing.scale(3)).add(0,-.28,0);end=start.add(0,.86,0);}
             case MEGA_TORNADO_CHARGE -> {start=feet.add(facing.scale(2));end=start.add(0,5,0);scale=Math.clamp(age/phase.duration,0,1);}
             case HR_PRESSURE_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(5));}
-            case HR_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(2.8));}
+            case HR_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(3.5));}
             case HR_BRACE_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
             case HR_SKYBREAK_RELEASE -> {start=feet;end=start.add(0,1,0);}
             case HR_RISING_RELEASE -> {start=feet.add(facing.scale(1.8)).add(0,.8,0);end=start.add(0,2.4,0);}
             case HR_CANNON_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(14));}
-            case HR_COUNTER_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
+            case HR_COUNTER_RELEASE,HR_LIMIT_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
+            case HR_FLASH_RELEASE -> {start=p.getEyePosition();end=start.add(facing.scale(2.3));}
+            case HR_METEOR_DIVE -> {start=feet.add(0,1.8,0);end=feet.add(0,-1.6,0);}
+            case HR_METEOR_LANDING -> {start=feet;end=start.add(0,1,0);}
+            case HR_WALL_RELEASE -> {start=feet.add(facing.scale(.7)).add(0,.8,0);end=feet.subtract(facing.scale(1.3)).add(0,1.9,0);}
+            case HR_RUPTURE_RELEASE -> {start=feet.add(0,.18,0);end=start.add(facing.multiply(1,0,1).normalize().scale(7));}
             case FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT -> {start=start.add(facing.scale(1+7*Math.clamp(age/phase.duration,0,1)));end=start.add(facing.scale(.7));}
             case ICE_LANCE_FLIGHT -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(7));}
             case ICE_LANCE_PIN -> {start=feet.add(facing.scale(4)).add(0,.85,0);end=start.add(0,1,0);}

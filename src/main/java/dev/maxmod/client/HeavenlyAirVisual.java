@@ -14,6 +14,51 @@ final class HeavenlyAirVisual {
     }
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade,int mask){
         Vec3 up=new Vec3(0,1,0),horizontal=new Vec3(1,0,0),depth=new Vec3(0,0,1);
+        if(v.effect()==MagicNetwork.Effect.HR_FLASH||v.effect()==MagicNetwork.Effect.HR_WALL||v.effect()==MagicNetwork.Effect.HR_METEOR_DIVE){
+            Vec3 axis=end.subtract(start).normalize();if(axis.lengthSqr()<.01)axis=depth;
+            Vec3 side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;
+            Vec3 vertical=axis.cross(side).normalize();
+            double t=Math.clamp((age+1)/10.0,0,1);
+            boolean dive=v.effect()==MagicNetwork.Effect.HR_METEOR_DIVE,wall=v.effect()==MagicNetwork.Effect.HR_WALL;
+            if((mask&1)!=0){
+                Vec3 at=dive?start.lerp(end,t):wall?start:end;
+                ring(out,at,side,vertical,(.18+t*.68)*v.scale(),.06,fade*.75f);
+                if(dive)ring(out,start.lerp(end,Math.max(0,t-.22)),side,vertical,(.25+t*.45)*v.scale(),.035,fade*.42f);
+            }
+            if((mask&2)!=0)for(int i=0;i<8;i++){
+                double angle=i*Math.TAU/8;Vec3 offset=side.scale(Math.cos(angle)*.43).add(vertical.scale(Math.sin(angle)*.43));
+                Vec3 from=start.lerp(end,Math.max(0,t-.42)).add(offset.scale(v.scale()));
+                Vec3 to=start.lerp(end,t).add(offset.scale(.55*v.scale()));
+                quad(out,from,from.add(vertical.scale(.035)),to.add(vertical.scale(.012)),to,color(fade*.46f));
+            }
+            return;
+        }
+        if(v.effect()==MagicNetwork.Effect.HR_METEOR_IMPACT){
+            double t=Math.clamp((age+1)/14.0,0,1),r=Math.max(.1,v.scale()*t);
+            if((mask&1)!=0)ring(out,start.add(0,.12,0),horizontal,depth,r,.17,fade*.78f);
+            if((mask&2)!=0){ring(out,start.add(0,.44,0),horizontal,depth,r*.67,.10,fade*.55f);ring(out,start.add(0,.74,0),horizontal,depth,r*.36,.045,fade*.30f);}
+            return;
+        }
+        if(v.effect()==MagicNetwork.Effect.HR_RUPTURE){
+            Vec3 axis=end.subtract(start).multiply(1,0,1).normalize(),side=up.cross(axis).normalize();
+            if(axis.lengthSqr()<.01){axis=depth;side=horizontal;}
+            double t=Math.clamp((age+1)/16.0,0,1);
+            if((mask&1)!=0)for(int i=0;i<3;i++){
+                double k=Math.clamp(t-i*.13,0,1);
+                if(k>0)ring(out,start.lerp(end,k).add(0,.05,0),side,up,.25+v.scale()*k,.06,fade*(.7f-i*.14f));
+            }
+            if((mask&2)!=0)for(int i=0;i<5;i++){
+                double k=Math.clamp(t-i*.10,0,1);if(k<=0)continue;
+                ring(out,start.lerp(end,k).add(0,.04,0),horizontal,depth,.15+v.scale()*.7*k,.035,fade*.42f);
+            }
+            return;
+        }
+        if(v.effect()==MagicNetwork.Effect.HR_LIMIT){
+            double t=Math.clamp((age+1)/12.0,0,1),r=.35+v.scale()*t;
+            if((mask&1)!=0)ring(out,start.add(0,.16,0),horizontal,depth,r,.085,fade*.65f);
+            if((mask&2)!=0)ring(out,start.add(0,.85*t,0),horizontal,depth,r*.64,.04,fade*.38f);
+            return;
+        }
         if(v.effect()==MagicNetwork.Effect.HR_RISING){
             double t=Math.clamp((age+1)/12.0,0,1);
             for(int i=0;i<3;i++)if((mask&(i%2==0?1:2))!=0){double k=Math.clamp(t-i*.12,0,1);ring(out,start.lerp(end,k),horizontal,depth,.22+v.scale()*.6*k,.06,fade*(.68f-i*.13f));}

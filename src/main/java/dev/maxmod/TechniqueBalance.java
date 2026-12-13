@@ -83,7 +83,7 @@ public final class TechniqueBalance {
             case "repel_all" -> 360;
             case "pressure_release" -> 320;
             case "antithesis" -> 900;
-            case "flash_step", "sonido", "bringer_light", "instant_transmission", "boogie_woogie" -> original;
+            case "flash_step", "sonido", "bringer_light", "instant_transmission", "boogie_woogie", "hr_burst_step" -> original;
             default -> Math.max(original, floor);
         };
     }

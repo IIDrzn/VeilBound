@@ -44,7 +44,7 @@ public final class HeavenlyRestriction {
         return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(stage>=2?" | Perfect Dodge":"");
     }
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
-    public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK,HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE->true;default->false;};}
+    public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK,HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE,HR_FLASH_ASSAULT,HR_METEOR_CRASH,HR_WALL_KICK,HR_GROUND_RUPTURE,HR_LIMIT_BREAK->true;default->false;};}
     public static boolean permits(boolean restricted,Spell s){return s!=null&&handles(s)==restricted;}
     public static String loadoutKey(boolean restricted){return restricted?"hr_loadouts":"matrix_loadouts";}
     static boolean knows(ServerPlayer p,Spell s){return s==Spell.HR_PRESSURE_STRIKE||Spellbook.data(p).getBooleanOr(s.id,false);}
@@ -58,24 +58,46 @@ public final class HeavenlyRestriction {
             p.sendSystemMessage(Component.translatable("message.maxmod.learned",s.nameText()),true);
         }
     }
-    static void enter(ServerPlayer p){ENFORCED.remove(p);HeavenlyReflexes.clear(p);enforce(p);}
+    static void enter(ServerPlayer p){ENFORCED.remove(p);HeavenlyReflexes.clear(p);HeavenlyMotion.clear(p);enforce(p);}
     static void enforce(ServerPlayer p){
         if(ENFORCED.get(p)==p.level())return;
         ENFORCED.put(p,p.level());
+        HeavenlyMotion.clear(p);
+        HeavenlyReflexes.clear(p);
         var book=Spellbook.data(p);var bank=book.getCompoundOrEmpty("hr_bindings");
         if(!bank.getBooleanOr("initialized",false)){bank.putBoolean("initialized",true);bank.putString("slot0",Spell.HR_PRESSURE_STRIKE.id);book.put("hr_bindings",bank);}
         unlock(p,book);
         MagicCasting.suppress(p);BankaiRelics.clear(p);SoulReaperShikai.restrict(p);Dangai.cancel(p);SpellReplay.restrict(p);AccessoryEffects.restrict(p);MeleeTechniques.cancel(p);FightingStyles.interrupt(p);CombatControls.breakGuard(p);CombatControls.clearRingReserve(p);
     }
-    static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);HeavenlyReflexes.clear(p);MagicCasting.interruptCast(p);}
+    static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);HeavenlyReflexes.clear(p);HeavenlyMotion.clear(p);MagicCasting.interruptCast(p);}
+    private static final ThreadLocal<ServerPlayer> TECHNIQUE_HIT=new ThreadLocal<>();
+    static boolean techniqueHit(ServerPlayer p){return TECHNIQUE_HIT.get()==p;}
+    static boolean hit(ServerPlayer p,Spell s,PvPBalance.Cast budget,LivingEntity target,float raw){
+        ServerPlayer prior=TECHNIQUE_HIT.get();
+        TECHNIQUE_HIT.set(p);
+        try{return budget.hit(p.level(),target,p.damageSources().playerAttack(p),s.damage(p,raw,target));}
+        finally{if(prior==null)TECHNIQUE_HIT.remove();else TECHNIQUE_HIT.set(prior);}
+    }
+    static boolean targetAllowed(ServerPlayer p,LivingEntity e,Vec3 origin){
+        Vec3 at=e.getBoundingBox().getCenter();
+        return (e instanceof Enemy||e instanceof ServerPlayer)&&AdvancedMagic.canHit(p,e)&&p.hasLineOfSight(e)
+                &&CurtainVeils.projectileHit(p.level(),origin,at)==null&&ClosedDomains.barrier(p.level(),origin,at)==null&&!ExpansionMagic.shielded(p.level(),p,origin,e);
+    }
+    static double corridorDistance(Vec3 origin,Vec3 end,Vec3 point){
+        Vec3 axis=end.subtract(origin);double length=axis.lengthSqr();
+        return point.distanceToSqr(length<1e-8?origin:origin.add(axis.scale(Math.clamp(point.subtract(origin).dot(axis)/length,0,1))));
+    }
     static boolean cast(ServerPlayer p,Spell s){
         if(!active(p)||!handles(s)||!Spellbook.knows(p,s))return false;
+        if(HeavenlyMotion.busy(p)&&s!=Spell.HR_BURST_STEP)return false;
+        if(HeavenlyMotion.handles(s))return HeavenlyMotion.cast(p,s);
         Vec3 feet=p.position(),look=p.getLookAngle(),eye=p.getEyePosition();ServerLevel level=p.level();
         if(s==Spell.HR_BURST_STEP){
             if(!CombatControls.castingDodge(p)||p.isPassenger()||p.isFallFlying()||p.isUsingItem()||p.getAbilities().flying)return false;
             Vec3 offset=AdvancedMagic.stepOffset(p,CombatControls.direction(p),3.5);
             Vec3 end=feet.add(offset);
             if(offset.lengthSqr()<.25||!CombatControls.approve(p,end))return false;
+            HeavenlyMotion.cancelAction(p);
             p.teleportTo(end.x,end.y,end.z);
             CombatControls.completeAdvanced(p,s,offset);
             HeavenlyReflexes.arm(p);
@@ -86,12 +108,12 @@ public final class HeavenlyRestriction {
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_COUNTER,feet,feet.add(0,1.8,0),1);
         }else if(s==Spell.HR_RISING_IMPACT){
             Vec3 origin=eye.add(look.scale(.15)),end=AdvancedMagic.traceAttack(p,origin,origin.add(look.scale(3.2)));
-            var targets=level.getEntitiesOfClass(LivingEntity.class,new AABB(origin,end).inflate(.9),e->(e instanceof Enemy||e instanceof ServerPlayer)&&AdvancedMagic.canHit(p,e))
-                    .stream().filter(e->p.hasLineOfSight(e)&&CurtainVeils.projectileHit(level,origin,e.getBoundingBox().getCenter())==null&&ClosedDomains.barrier(level,origin,e.getBoundingBox().getCenter())==null&&!ExpansionMagic.shielded(level,p,origin,e))
+            var targets=level.getEntitiesOfClass(LivingEntity.class,new AABB(origin,end).inflate(.9),e->targetAllowed(p,e,origin))
+                    .stream().filter(e->corridorDistance(origin,end,e.getBoundingBox().getCenter())<=.81)
                     .min(java.util.Comparator.comparingDouble(e->p.distanceToSqr(e))).orElse(null);
             if(targets==null)return false;
             var budget=new PvPBalance.Cast(s);
-            if(!budget.hit(level,targets,p.damageSources().playerAttack(p),s.damage(p,8,targets)))return false;
+            if(!hit(p,s,budget,targets,8))return false;
             CombatFlow.landed(p,targets,"launcher",8);
             Vec3 at=targets.getBoundingBox().getCenter();
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_RISING,at,at.add(0,2.4,0),.85f);
@@ -109,7 +131,8 @@ public final class HeavenlyRestriction {
                 Vec3 at=target.getBoundingBox().getCenter(),axis=end.subtract(origin);
                 Vec3 nearest=area?origin:origin.add(axis.scale(Math.clamp(at.subtract(origin).dot(axis)/axis.lengthSqr(),0,1)));
                 if(at.distanceToSqr(nearest)>radius*radius||!p.hasLineOfSight(target)||CurtainVeils.projectileHit(level,origin,at)!=null||ClosedDomains.barrier(level,origin,at)!=null||ExpansionMagic.shielded(level,p,origin,target))continue;
-                if(!budget.hit(level,target,p.damageSources().playerAttack(p),s.damage(p,area?14:cannon?11:7,target)))continue;
+                if(!hit(p,s,budget,target,area?14:cannon?11:7))continue;
+                CombatFlow.landed(p,target,"light",6);
                 trained|=target instanceof Enemy;
             }
             if(trained)Spellbook.practice(p,s);

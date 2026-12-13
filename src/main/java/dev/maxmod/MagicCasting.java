@@ -134,7 +134,9 @@ final class MagicCasting {
         if(HeavenlyRestriction.active(player)){
             if(HeavenlyRestriction.handles(spell)&&(spell!=Spell.HR_BURST_STEP||slot==Spell.SLOT_COUNT)&&Spellbook.knows(player,spell)&&CombatControls.valid(player)&&relicAvailable(player)
                     &&!CurtainVeils.noMagic(player)&&accessoryCooldownRemaining(player,spell)==0&&HeavenlyRestriction.cast(player,spell)){
-                recover(player,spell);playPose(player,spell,MagicNetwork.CastPhase.START);
+                recover(player,spell);
+                if(spell==Spell.HR_BURST_STEP)sendCooldown(player,spell,accessoryCooldownRemaining(player,spell));
+                playPose(player,spell,MagicNetwork.CastPhase.START);
             }
             return;
         }
@@ -1092,6 +1094,8 @@ final class MagicCasting {
         HeianSupreme.sync(player);
     }
     static void resetCooldowns(ServerPlayer player) {
+        HeavenlyMotion.clear(player);
+        HeavenlyReflexes.clear(player);
         SpatialMagic.resetRecovery(player);
         FormRecovery.clear(player);
         BankaiRelics.resetCooldowns(player);
@@ -1151,6 +1155,7 @@ final class MagicCasting {
     }
 
     static void prunePreset(ServerPlayer player) {
+        if(HeavenlyRestriction.active(player))HeavenlyMotion.prune(player);
         if(!Spellbook.equipped(player,Spell.RIFT_GATE))SpatialMagic.clear(player);
         if(!Spellbook.equipped(player,Spell.HEIAN_ERA))HeianSupreme.end(player);
         GumGumProgression.prune(player);
@@ -1440,7 +1445,7 @@ final class MagicCasting {
         for (ServerPlayer player : java.util.List.copyOf(level.players())) {
             if(player.level()!=level)continue;
             if(HeavenlyRestriction.active(player)){
-                HeavenlyRestriction.enforce(player);HeavenlyPhysiology.tick(player);HeavenlyReflexes.tick(player);CombatControls.tick(player);continue;
+                HeavenlyRestriction.enforce(player);HeavenlyPhysiology.tick(player);HeavenlyReflexes.tick(player);HeavenlyMotion.tick(player);CombatControls.tick(player);continue;
             }
             FormRuntime.tick(player);
             MeleeTechniques.tick(player);

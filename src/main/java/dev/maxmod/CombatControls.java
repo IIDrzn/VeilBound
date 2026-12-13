@@ -168,6 +168,7 @@ final class CombatControls {
                 }else{
                     Vec3 end=from.add(AdvancedMagic.stepOffset(p,direction(p),2.6));
                     if(end.distanceToSqr(from)<.25||!approve(p,end))return;
+                    if(HeavenlyRestriction.active(p))HeavenlyMotion.cancelAction(p);
                     p.teleportTo(end.x,end.y,end.z);
                     spendBasic(p,s,now,basicRecovery(p));s.dodgeSuccess=now;publishDodge(p,null,from,yaw);CombatFlow.escapeAir(p);CombatMastery.dodge(p);
                 }

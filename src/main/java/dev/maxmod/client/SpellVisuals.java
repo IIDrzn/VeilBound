@@ -318,6 +318,9 @@ public final class SpellVisuals {
             case HR_PRESSURE,HR_STEP,HR_BRACE -> 14;
             case HR_RISING,HR_COUNTER -> 16;
             case HR_CANNON -> 22;
+            case HR_FLASH,HR_WALL,HR_METEOR_DIVE -> 14;
+            case HR_METEOR_IMPACT,HR_RUPTURE -> 26;
+            case HR_LIMIT -> 20;
             case HR_SHOCKWAVE -> 26;
             case FROST_NOVA -> 22;
             case FROST_WARD -> 12;
@@ -1595,7 +1598,7 @@ public final class SpellVisuals {
                         (.1 + (time - 14) * .24) * scale, shade(0xa0deff, fade));
             }
             case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE -> SpatialVisual.draw(out,visual,start,end,time,fade,mask);
-            case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE,HR_RISING,HR_CANNON,HR_COUNTER -> HeavenlyAirVisual.draw(out,visual,start,end,time,fade,mask);
+            case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE,HR_RISING,HR_CANNON,HR_COUNTER,HR_FLASH,HR_METEOR_DIVE,HR_METEOR_IMPACT,HR_WALL,HR_RUPTURE,HR_LIMIT -> HeavenlyAirVisual.draw(out,visual,start,end,time,fade,mask);
             case WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_HEAD, MEGA_WIND_CHARGE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT ->
                     wind(pose, out, visual, start, end, forward, side, up, time, fade, tick,mask);
             case LEGENDARY_RISE, INSTINCT_RISE -> ascended(pose, out, visual, start, time, fade);
