@@ -115,7 +115,7 @@ final class HollowPressureVisual {
             return;
         }
         boolean armor = beat == Beat.HIERRO_INCOMPLETE_FORM || beat == Beat.HIERRO_PRIMAL_FORM || beat==Beat.ABSOLUTE_HIERRO_FORM;
-        boolean floor = beat == Beat.ENTRY || beat == Beat.LANDING || beat == Beat.CAJA_RETURN;
+        boolean floor = beat == Beat.ENTRY || beat == Beat.LANDING || beat == Beat.CAJA_RETURN || beat==Beat.CAJA_SUPREME_RETURN;
         boolean guard = beat == Beat.GUARD || beat == Beat.POINT_BLANK
                 || beat == Beat.HIERRO_INCOMPLETE_HIT || beat == Beat.HIERRO_PRIMAL_HIT || beat==Beat.ABSOLUTE_HIERRO_HIT || beat==Beat.ABSOLUTE_DEFLECT;
         boolean blink = beat == Beat.SONIDO;
@@ -134,6 +134,7 @@ final class HollowPressureVisual {
             case PESQUISA_INCOMPLETE -> 4.6;
             case PESQUISA_PRIMAL -> 5.4;
             case CAJA_RETURN -> 1.14;
+            case CAJA_SUPREME_RETURN -> 2.15;
             case POINT_BLANK -> 1.28;
             case CERO_CONTACT -> 1.09;
             case GRAN_CONTACT -> 2.41;
@@ -156,6 +157,7 @@ final class HollowPressureVisual {
             case PESQUISA_INCOMPLETE -> 0x9c7bf7;
             case PESQUISA_PRIMAL -> 0xe956b0;
             case CAJA_RETURN -> 0x8764d8;
+            case CAJA_SUPREME_RETURN -> 0xff7198;
             case BALA_MUZZLE, BALA_CONTACT -> 0xff9654;
             case GRAN_CONTACT -> 0xf7c1ee;
             case HIERRO_INCOMPLETE_FORM, HIERRO_INCOMPLETE_HIT -> 0xfca1ac;

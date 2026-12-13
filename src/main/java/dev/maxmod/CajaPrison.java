@@ -19,7 +19,7 @@ final class CajaPrison {
     private static final ResourceKey<Level> VOID = ResourceKey.create(Registries.DIMENSION, MaxMod.id("caja_void"));
     private static final String SAVED = "veil_bound_caja_return";
     private static final Map<Mob, Entry> CAPTURES = new WeakHashMap<>();
-    private record Entry(ServerPlayer caster, ServerLevel source, long at, int duration) {}
+    private record Entry(ServerPlayer caster, ServerLevel source, long at, int duration,boolean supreme) {}
 
     private CajaPrison() {}
 
@@ -30,12 +30,14 @@ final class CajaPrison {
         var origin = target.position();
         var end = origin.add(0, target.getBbHeight(), 0);
         float size = Math.max(.5f, target.getBbWidth() * .6f);
-        SpellReplay.note(caster, new MagicNetwork.Visual(MagicNetwork.Effect.CAJA_BIND, origin, end, -1, size));
-        MagicNetwork.effect(source, MagicNetwork.Effect.CAJA_BIND, origin, end, target.getId(), size);
+        boolean supreme=TrueVastoLorde.active(caster);
+        var tag=supreme?MagicNetwork.VisualOrigin.CAJA_SUPREME:MagicNetwork.VisualOrigin.NONE;
+        SpellReplay.note(caster,new MagicNetwork.Visual(MagicNetwork.Effect.CAJA_BIND,origin,end,-1,size,tag,-1));
+        MagicNetwork.studioEffect(source,MagicNetwork.Effect.CAJA_BIND,origin,end,target.getId(),size,tag,-1);
         if (target instanceof TrainingDummy) return true;
         double multiplier = HollowProgression.profile(caster).modifier(HollowBalance.Stat.CAJA_DURATION);
         int duration = (int) Math.round(HollowBalance.cajaDuration() * multiplier);
-        CAPTURES.put(target, new Entry(caster, source, source.getGameTime() + 12, duration));
+        CAPTURES.put(target, new Entry(caster, source, source.getGameTime() + 12, duration,supreme));
         return true;
     }
 
@@ -47,7 +49,7 @@ final class CajaPrison {
             var mob = capture.getKey();
             it.remove();
             if (!mob.isAlive() || mob.level() != level || entry.caster.level() != level
-                    || !AdvancedMagic.canHit(entry.caster, mob)) continue;
+                    || !AdvancedMagic.canHit(entry.caster, mob)||entry.supreme&&!TrueVastoLorde.active(entry.caster)) continue;
             var prison = level.getServer().getLevel(VOID);
             if (prison == null) continue;
             int hash = mob.getUUID().hashCode();
@@ -60,6 +62,7 @@ final class CajaPrison {
             data.putDouble("y", mob.getY());
             data.putDouble("z", mob.getZ());
             data.putLong("until", level.getServer().overworld().getGameTime() + entry.duration);
+            if(entry.supreme)data.putBoolean("supreme",true);
             mob.getPersistentData().put(SAVED, data);
             if (transfer(mob, prison, Vec3.atBottomCenterOf(anchor)) == null) mob.getPersistentData().remove(SAVED);
         }
@@ -91,7 +94,7 @@ final class CajaPrison {
             if (returned != null) {
                 returned.getPersistentData().remove(SAVED);
                 MagicNetwork.effect(level, MagicNetwork.Effect.HOLLOW_PRESSURE, returned.position(),
-                        returned.position().add(0, returned.getBbHeight(), 0), returned.getId(), HollowReiatsu.Beat.CAJA_RETURN.id);
+                        returned.position().add(0, returned.getBbHeight(), 0), returned.getId(), data.getBooleanOr("supreme",false)?HollowReiatsu.Beat.CAJA_SUPREME_RETURN.id:HollowReiatsu.Beat.CAJA_RETURN.id);
                 level.playSound(null,returned.blockPosition(),net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_BREAK,
                         net.minecraft.sounds.SoundSource.HOSTILE,.72f,.68f);
             }

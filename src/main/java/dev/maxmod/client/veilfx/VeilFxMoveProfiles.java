@@ -428,7 +428,9 @@ public final class VeilFxMoveProfiles {
         DOBLE_SUPREME_LEFT_SWEEP(Spell.CERO_DOBLE,"Supreme · left sweep",MagicNetwork.Effect.CERO_DOBLE,-.94f,40,false),
         POINT_BLANK_SUPREME_BEAM(Spell.POINT_BLANK_CERO,"Supreme · compressed discharge",MagicNetwork.Effect.CERO,-6,14,false),
         POINT_BLANK_SUPREME_CONTACT(Spell.POINT_BLANK_CERO,"Supreme · confirmed impact",MagicNetwork.Effect.HOLLOW_PRESSURE,39,22,false),
-        HIERRO_PLATE_SUPREME(Spell.HIERRO,"Absolute Hierro · layered carapace",MagicNetwork.Effect.HOLLOW_WARD,1,110,false);
+        HIERRO_PLATE_SUPREME(Spell.HIERRO,"Absolute Hierro · layered carapace",MagicNetwork.Effect.HOLLOW_WARD,1,110,false),
+        CAJA_SUPREME_BIND(Spell.CAJA_NEGACION,"Supreme · spatial containment",MagicNetwork.Effect.CAJA_BIND,.68f,18,false),
+        CAJA_SUPREME_RETURN(Spell.CAJA_NEGACION,"Supreme · release seal",MagicNetwork.Effect.HOLLOW_PRESSURE,40,22,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -502,7 +504,7 @@ public final class VeilFxMoveProfiles {
     }
     public static boolean hollowReiatsu(Phase phase) {
         return phase != null && (phase.effect == MagicNetwork.Effect.HOLLOW_PRESSURE || phase.effect == MagicNetwork.Effect.HOLLOW_MELEE
-                || phase.effect == MagicNetwork.Effect.REBIRTH_AURA || phase == Phase.CAJA_HOLLOW_BIND);
+                || phase.effect == MagicNetwork.Effect.REBIRTH_AURA || phase == Phase.CAJA_HOLLOW_BIND || phase==Phase.CAJA_SUPREME_BIND);
     }
     /** The CLOSED_DOMAIN phase is encoded in the full visual, not its radius. */
     static double shrineSampleStage(Phase phase){
@@ -542,6 +544,7 @@ public final class VeilFxMoveProfiles {
             case KAMEHAMEHA_QUICK->switch(effect){case KI_CHARGE->Phase.QUICK_KAME_CHARGE;case KI_BEAM->Phase.QUICK_KAME_RELEASE;case SWEEP_BEAM->Phase.QUICK_KAME_CHANNEL;default->null;};
             case DESTRUCTO_DISC->switch(effect){case DISK_CHARGE->Phase.DISC_CHARGE;case KI_DISK->Phase.DISC_FLIGHT;default->null;};
             case DESTRUCTO_DISC_QUICK->switch(effect){case DISK_CHARGE->Phase.QUICK_DISC_CHARGE;case KI_DISK->Phase.QUICK_DISC_FLIGHT;default->null;};
+            case CAJA_SUPREME->effect==MagicNetwork.Effect.CAJA_BIND&&scale>0&&Float.isFinite(scale)?Phase.CAJA_SUPREME_BIND:null;
             case HIERRO_PLATE_SUPREME->effect==MagicNetwork.Effect.HOLLOW_WARD&&scale>0&&Float.isFinite(scale)?Phase.HIERRO_PLATE_SUPREME:null;
             case HIERRO_PLATE_ORDINARY,HIERRO_PLATE_INCOMPLETE,HIERRO_PLATE_REBIRTH->effect==MagicNetwork.Effect.HOLLOW_WARD&&scale>0&&Float.isFinite(scale)?switch(origin){case HIERRO_PLATE_ORDINARY->Phase.HIERRO_PLATE_ORDINARY;case HIERRO_PLATE_INCOMPLETE->Phase.HIERRO_PLATE_INCOMPLETE;default->Phase.HIERRO_PLATE_PRIMAL;}:null;
             case GARGANTA_OPEN,GARGANTA_STABLE,GARGANTA_CLOSE->effect==MagicNetwork.Effect.GATE_PORTAL&&scale==1?switch(origin){case GARGANTA_OPEN->Phase.GARGANTA_APERTURE_OPEN;case GARGANTA_CLOSE->Phase.GARGANTA_APERTURE_CLOSE;default->Phase.GARGANTA_APERTURE_STABLE;}:null;
@@ -679,6 +682,7 @@ public final class VeilFxMoveProfiles {
             case HIERRO_PLATE_INCOMPLETE->MagicNetwork.VisualOrigin.HIERRO_PLATE_INCOMPLETE;
             case HIERRO_PLATE_PRIMAL->MagicNetwork.VisualOrigin.HIERRO_PLATE_REBIRTH;
             case HIERRO_PLATE_SUPREME->MagicNetwork.VisualOrigin.HIERRO_PLATE_SUPREME;
+            case CAJA_SUPREME_BIND->MagicNetwork.VisualOrigin.CAJA_SUPREME;
             case GARGANTA_APERTURE_OPEN->MagicNetwork.VisualOrigin.GARGANTA_OPEN;
             case GARGANTA_APERTURE_STABLE->MagicNetwork.VisualOrigin.GARGANTA_STABLE;
             case GARGANTA_APERTURE_CLOSE->MagicNetwork.VisualOrigin.GARGANTA_CLOSE;
@@ -844,7 +848,7 @@ public final class VeilFxMoveProfiles {
                     case 29 -> Phase.POINT_BLANK_INCOMPLETE;
                     case 30 -> Phase.POINT_BLANK_PRIMAL;
                     case 31 -> Phase.BALA_STORM_MUZZLE;case 32 -> Phase.BALA_STORM_CONTACT;case 33 -> Phase.SPIRITUAL_PERCEPTION;
-                    case 34 -> Phase.ABSOLUTE_HIERRO_FORM;case 35 -> Phase.ABSOLUTE_HIERRO_HIT;case 36 -> Phase.ABSOLUTE_DEFLECT;case 37 -> Phase.OSCURAS_IMPACT;case 38 -> Phase.GRAN_SUPREME_CONTACT;case 39 -> Phase.POINT_BLANK_SUPREME_CONTACT;
+                    case 34 -> Phase.ABSOLUTE_HIERRO_FORM;case 35 -> Phase.ABSOLUTE_HIERRO_HIT;case 36 -> Phase.ABSOLUTE_DEFLECT;case 37 -> Phase.OSCURAS_IMPACT;case 38 -> Phase.GRAN_SUPREME_CONTACT;case 39 -> Phase.POINT_BLANK_SUPREME_CONTACT;case 40 -> Phase.CAJA_SUPREME_RETURN;
                     default -> null;
                 };
             }
@@ -972,7 +976,7 @@ public final class VeilFxMoveProfiles {
                 end = start.add(facing);
             }
             case HOLLOW_REIATSU_STEP -> { start = feet; end = feet.add(facing.scale(6)); }
-            case CAJA_HOLLOW_BIND, CAJA_HOLLOW_RETURN -> {
+            case CAJA_HOLLOW_BIND, CAJA_HOLLOW_RETURN,CAJA_SUPREME_BIND,CAJA_SUPREME_RETURN -> {
                 start = feet.add(facing.scale(3));
                 end = start.add(0,1.85,0);
             }

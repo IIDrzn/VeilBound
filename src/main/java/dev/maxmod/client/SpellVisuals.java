@@ -1496,6 +1496,7 @@ public final class SpellVisuals {
         var hollow = frame.effects().stream().filter(effect -> switch (effect.effect().effect()) {
             case HOLLOW_PRESSURE, HOLLOW_MELEE, REBIRTH_AURA, VASTO_CERO, VASTO_CERO_CHARGE -> true;
             case CERO -> effect.effect().origin().transformedPointBlank();
+            case CAJA_BIND -> effect.effect().origin()==MagicNetwork.VisualOrigin.CAJA_SUPREME;
             case BALA -> effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE||effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH||effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_STORM;
             default -> false;
         }).toList();
@@ -1511,7 +1512,9 @@ public final class SpellVisuals {
                                 var writer = new SpellSurfaces.Writer(pose, vertices, age * .023f);
                                 if (visual.effect() == MagicNetwork.Effect.REBIRTH_AURA)
                                     HollowPressureVisual.aura(writer, visual, start, end, age, fade, true);
-                                else if(visual.effect()==MagicNetwork.Effect.BALA){
+                                else if(visual.effect()==MagicNetwork.Effect.CAJA_BIND){
+                                    writer.suppressPicking();writer.moveStyle(visual,start);supremeCaja(pose,writer,visual,start,end,age,fade,true);
+                                }else if(visual.effect()==MagicNetwork.Effect.BALA){
                                     Vec3 axis=end.subtract(start).normalize();if(axis.lengthSqr()<.001)continue;
                                     Vec3 side=Y.cross(axis).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
                                     Vec3 up=axis.cross(side).normalize();
@@ -1636,6 +1639,7 @@ public final class SpellVisuals {
 
     private static void cajaSeal(PoseStack.Pose pose, SpellSurfaces.Writer out, MagicNetwork.Visual visual,
                                  Vec3 start, Vec3 end, float time, float fade) {
+        if(visual.origin()==MagicNetwork.VisualOrigin.CAJA_SUPREME){supremeCaja(pose,out,visual,start,end,time,fade,false);return;}
         var ink = dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_INK;
         var seam = dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_FLOW;
         Vec3 x = new Vec3(1, 0, 0);
@@ -1673,6 +1677,49 @@ public final class SpellVisuals {
                 Vec3 b = center.add((i < 2 ? -1 : 1) * rim, height * (1.05 - closing), (i % 2 == 0 ? -1 : 1) * rim);
                 tubeStroke(pose, out, b, center.add(0, height * .27 * (1 - closing), 0), half * .018,
                         half * .007, shade(0xab73e9, fade * (1 - closing) * .78f));
+            }
+        });
+    }
+
+    /** Six-sided spatial seal with separately animated structural walls and luminous locking ribs. */
+    private static void supremeCaja(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 start,Vec3 end,float age,float fade,boolean emission){
+        var ink=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_INK;
+        var seam=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_FLOW;
+        Vec3 x=new Vec3(1,0,0),z=new Vec3(0,0,1);
+        double half=Math.max(.5,visual.scale()),h=Math.max(half,(end.y-start.y)*.55);
+        Vec3 center=start.add(0,h,0);
+        double p=Math.clamp(age/11,0,1),closed=p*p*(3-2*p),r=half*(1.65-.62*closed);
+        VeilFxNativeDraw.draw(out,visual,center,x,Y,z,age,new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{ink,seam},mask->{
+            if((mask&1)!=0&&!emission){
+                out.pickPrimitive(ink);
+                for(Vec3 normal:new Vec3[]{x,z})for(int sign:new int[]{-1,1}){
+                    Vec3 across=Y.cross(normal);
+                    for(int row=0;row<4;row++){
+                        double slide=Math.clamp(closed*1.45-row*.14,0,1);
+                        Vec3 at=center.add(normal.scale(sign*(r+half*.60*(1-slide)))).add(across.scale((row%2==0?1:-1)*half*.52*(1-slide))).add(0,h*(row-1.5)*.50,0);
+                        boneBox(pose,out,at,across,Y,normal,r*.98,h*.246,half*.065,shade(row%2==0?0x130817:0x290a20,fade*(float)(.38+.57*slide)));
+                    }
+                }
+                for(int sign:new int[]{-1,1})boneBox(pose,out,center.add(0,sign*(h+half*.55*(1-closed)),0),x,Y,z,r,half*.065,r,shade(0x1b0920,fade*(float)closed));
+            }
+            if((mask&2)==0)return;
+            out.pickPrimitive(seam);
+            int color=shade(0xff5178,fade*(float)(.60+.35*closed));
+            for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1}){
+                Vec3 a=center.add(sx*r,-h,sz*r),b=a.add(0,h*2,0);
+                tubeStroke(pose,out,a,b,half*.036,half*.025,color);
+                for(int sy:new int[]{-1,1}){
+                    Vec3 corner=center.add(sx*r,sy*h,sz*r);
+                    tubeStroke(pose,out,corner,center.add(-sx*r,sy*h,sz*r),half*.026,half*.026,color);
+                    tubeStroke(pose,out,corner,center.add(sx*r,sy*h,-sz*r),half*.026,half*.026,color);
+                }
+            }
+            for(Vec3 normal:new Vec3[]{x,z})for(int sign:new int[]{-1,1}){
+                Vec3 across=Y.cross(normal);
+                Vec3 c=center.add(normal.scale(sign*(r+.012)));
+                double reach=r*(.55+.35*closed);
+                Vec3[] diamond={c.add(0,h*.74,0),c.add(across.scale(reach)),c.add(0,-h*.74,0),c.subtract(across.scale(reach))};
+                for(int i=0;i<4;i++)tubeStroke(pose,out,diamond[i],diamond[(i+1)%4],half*.021,half*.021,shade(0xfac0d2,fade*(float)closed));
             }
         });
     }

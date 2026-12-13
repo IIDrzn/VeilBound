@@ -403,6 +403,8 @@ public final class VeilFxFoundationTest {
                     };
                     check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==ordinary,
                             "Untagged Hollow effect retains exact ordinary phase "+phase);
+                }else if(origin==MagicNetwork.VisualOrigin.CAJA_SUPREME){
+                    check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==Phase.CAJA_HOLLOW_BIND,"Ordinary Caja remains unmodified");
                 }else if(origin==MagicNetwork.VisualOrigin.CERO_OSCURAS){
                     check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==(phase==Phase.OSCURAS_CHARGE?Phase.SUDO_CERO_CHARGE:Phase.SUDO_CERO_RELEASE),"Oscuras remains distinct from untagged Incomplete Cero");
                 }else check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==null,"untagged shared effect remains unbound "+phase);
@@ -1377,8 +1379,8 @@ public final class VeilFxFoundationTest {
                     && layers.stream().anyMatch(n -> n.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_FLOW),
                     "Hierro native phase retains separate ink and flow " + phase);
         }
-        check(dev.maxmod.HollowReiatsu.Beat.byId(40) == null
-                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 40) == null,
+        check(dev.maxmod.HollowReiatsu.Beat.byId(41) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 41) == null,
                 "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
                 == Phase.BALA_INCOMPLETE_FLIGHT
