@@ -157,6 +157,25 @@ public final class VeilFxFoundationTest {
                 check(VeilFxPhaseProjects.decode(icePhase,VeilFxPhaseProjects.encode(icePhase,changedIce)).equals(changedIce),"ice emission roundtrip "+icePhase);
             }
         }
+        for(var fireballPhase:List.of(Phase.FIREBALL_FLIGHT,Phase.BLACK_FIREBALL_FLIGHT)){
+            var fireball=VeilFxPhaseProjects.empty(fireballPhase);
+            VeilFxPhaseProjects.validateStructure(fireballPhase,fireball);
+            check(fireball.graph().nodes().size()==5,"fireball core, shell, artwork and flame material");
+            check(VeilFxNativeImpactLayers.unmodified(fireball.graph(),fireballPhase),"fireball inherited geometry");
+            for(float size:new float[]{.4f,1,1.7f,4.5f}){
+                float signed=Math.copySign(size,fireballPhase.sampleScale);
+                check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.FIREBALL_SHELL,signed)==fireballPhase,"fireball variant independent of projectile size");
+                check(Math.abs(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.FIREBALL_SHELL,signed,MagicNetwork.VisualOrigin.NONE,.75f,fireballPhase,1)-33)<1e-8,"fireball life clock not packet age");
+                check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.FIREBALL_SHELL,-signed,MagicNetwork.VisualOrigin.NONE,.75f,fireballPhase,1)==1,"fireball progress requires matching form");
+                check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.FIREBALL_SHELL,signed,MagicNetwork.VisualOrigin.NONE,-1,fireballPhase,1)==1,"legacy fireball packet age");
+                check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.FIREBALL_SHELL,signed,MagicNetwork.VisualOrigin.NONE,1,fireballPhase,0)<fireballPhase.duration,"fireball final normalized sample bounded");
+            }
+            check(VeilFxNativeImpactLayers.extraBloom(fireballPhase,Renderer.NATIVE_PASS_SHADER),"fireball flame material supports extra HDR");
+            var isolated=VeilFxGraphEdits.isolate(fireball.graph(),"flame_material");
+            check(isolated.nodes().stream().filter(n->n.renderer().nativePass()&&n.enabled()).count()==1,"fireball flame material isolation");
+            check(VeilFxPhaseProjects.decode(fireballPhase,VeilFxPhaseProjects.encode(fireballPhase,fireball)).equals(fireball),"fireball graph roundtrip");
+        }
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.FIREBALL_SHELL,0)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.FIREBALL_SHELL,Float.NaN)==null,"invalid fireball scale stays unbound");
         var frostWardGraph=VeilFxPhaseProjects.empty(Phase.FROST_WARD_FIELD).graph();
         check(frostWardGraph.looping()&&Math.abs(frostWardGraph.normalizedAge(65)-frostWardGraph.normalizedAge(5))<1e-8,"persistent ward authoring loops across repeated packets");
         check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
