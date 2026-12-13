@@ -642,6 +642,9 @@ float damage(
     float meleeBonus(net.minecraft.server.level.ServerPlayer caster,float base,net.minecraft.world.entity.Entity target,boolean supreme){
         return damageAtTier(caster,base,target,supreme&&TechniqueBalance.supremeVariant(this)?Tier.SSS:tier,false);
     }
+    float speedforceDamage(net.minecraft.server.level.ServerPlayer caster,float base,net.minecraft.world.entity.Entity target,boolean empowered){
+        return damageAtTier(caster,base,target,empowered?Tier.SS:tier,true);
+    }
     private float damageAtTier(net.minecraft.server.level.ServerPlayer caster,float base,net.minecraft.world.entity.Entity target,Tier effective,boolean reaction){
     float power = BindingVow.power(caster, this, base, target)
             * FormRuntime.techniquePower(caster, this, target);
