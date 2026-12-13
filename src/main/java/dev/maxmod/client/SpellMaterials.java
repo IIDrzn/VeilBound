@@ -78,11 +78,11 @@ final class SpellMaterials {
         });
         var water = surfaces.stream().filter(surface -> WindSurfaces.water(surface.effect())).toList();
         if (!water.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.WATER, (pose, out) -> {
-            for (Surface surface : water) WindSurfaces.world(pose, out, surface, camera);
+            for (Surface surface : water) VeilFxNativeDraw.raw(surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_WATER_MATERIAL,()->WindSurfaces.world(pose,out,surface,camera));
         });
         var steam = surfaces.stream().filter(surface -> WindSurfaces.steam(surface.effect().effect())).toList();
         if (!steam.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.STEAM, (pose, out) -> {
-            for (Surface surface : steam) WindSurfaces.world(pose, out, surface, camera);
+            for (Surface surface : steam) VeilFxNativeDraw.raw(surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_STEAM_MATERIAL,()->WindSurfaces.world(pose,out,surface,camera));
         });
         var flames = surfaces.stream().filter(surface -> switch (surface.effect().effect()) {
             case FLAME_CONE, FLAME_SLASH, FLAME_TRAIL, FIREBALL_SHELL, FIRE_BODY, INFERNAL_BODY, BLACK_BURN,
