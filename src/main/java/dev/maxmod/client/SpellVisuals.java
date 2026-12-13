@@ -457,6 +457,8 @@ public final class SpellVisuals {
         if(visual.effect()==MagicNetwork.Effect.GATE_PORTAL){
             for(int i=0;i<EFFECTS.size();i++){Active prior=EFFECTS.get(i);if(prior.effect().effect()==visual.effect()&&prior.effect().start().distanceToSqr(visual.start())<.01){EFFECTS.set(i,new Active(visual,prior.startedAt(),now,duration,visual.start()));return;}}
         }
+        // Charge and flight previously shared the same live elemental-orb slot. Preserve replacement on release.
+        if(visual.origin()==MagicNetwork.VisualOrigin.NOVA_FLIGHT)EFFECTS.removeIf(a->a.effect().source()==visual.source()&&a.effect().origin()==MagicNetwork.VisualOrigin.NOVA_CHARGE);
         if (visual.source() != -1 && switch (visual.effect()) {
             case HEIAN_AURA, HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, DIVINE_CHARGE, ROSE_AURA, DIVINE_SCYTHE, SUPER_PLANET, DRAGON_SUMMON, DRAGON_WISH, BLOOD_BEAM, HOLLOW_AURA, MUGETSU_CHARGE, BLACK_WHIP, CERO_CHARGE, GRAN_CHARGE,
                     KI_CHARGE, SPIRIT_ORB, DISK_CHARGE, KI_DISK, BALA, SAIYAN_AURA,

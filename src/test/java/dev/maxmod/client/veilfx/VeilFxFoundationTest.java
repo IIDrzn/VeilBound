@@ -531,6 +531,24 @@ public final class VeilFxFoundationTest {
             check(VeilFxNativeImpactLayers.defaults(terrain).size()==(terrain.effect==MagicNetwork.Effect.ELEMENTAL_BURST?4:3),"actual terrain component count");
             check(VeilFxPhaseProjects.decode(terrain,VeilFxPhaseProjects.encode(terrain,project)).equals(project),"terrain roundtrip");
         }
+        for(var nova:List.of(Phase.NOVA_CHARGE,Phase.NOVA_BLACK_CHARGE,Phase.NOVA_FLIGHT,Phase.NOVA_BLACK_FLIGHT,Phase.NOVA_IMPACT,Phase.NOVA_BLACK_IMPACT,Phase.NOVA_AWAKENED_RING,Phase.NOVA_BLACK_RING)){
+            var origin=VeilFxMoveProfiles.origin(nova);
+            check(VeilFxMoveProfiles.taggedPhase(nova.effect,nova.sampleScale,origin)==nova,"actual Nova phase identity");
+            check(VeilFxMoveProfiles.taggedPhase(nova.effect,Float.NaN,origin)==null,"invalid Nova scale");
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,nova.sampleScale,origin)==null,"unrelated Nova origin rejected");
+            check(VeilFxMoveProfiles.phase(nova.effect,nova.sampleScale)==null,"untagged Nova effect unchanged");
+            var project=VeilFxPhaseProjects.empty(nova);
+            check(VeilFxNativeImpactLayers.unmodified(project.graph(),nova),"original Nova layers");
+            check(VeilFxNativeImpactLayers.defaults(nova).size()==(nova.effect==MagicNetwork.Effect.ELEMENTAL_BURST?4:2),"actual Nova component count");
+            check(VeilFxPhaseProjects.decode(nova,VeilFxPhaseProjects.encode(nova,project)).equals(project),"Nova roundtrip");
+        }
+        for(var motion:List.of(Phase.FIREBALL_CHARGE_POSE,Phase.FIREBALL_RELEASE_POSE,Phase.NOVA_RELEASE_POSE)){
+            check(VeilFxMoveProfiles.castOnly(motion),"motion-only phase");
+            check(VeilFxPhaseProjects.motionForCast(motion.spell,VeilFxPhaseProjects.nativeCastPhase(motion),null)==motion,"actual cast phase identity");
+            check(VeilFxPhaseProjects.empty(motion).graph().nodes().size()==1,"motion does not invent native visual");
+        }
+        check(VeilFxPhaseProjects.motionForCast(Spell.SUPER_NOVA,MagicNetwork.CastPhase.CHARGE,Phase.NOVA_BLACK_CHARGE)==Phase.NOVA_BLACK_CHARGE,"black Nova charge pose identity");
+        check(VeilFxPhaseProjects.motionForCast(Spell.SUPER_NOVA,MagicNetwork.CastPhase.CHARGE,null)==null,"Nova charge never guesses form");
         var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
         for(var ocean:oceanPhases){
             var origin=VeilFxMoveProfiles.origin(ocean);

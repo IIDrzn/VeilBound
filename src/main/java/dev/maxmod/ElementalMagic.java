@@ -441,7 +441,8 @@ final class ElementalMagic {
         if(EarthMaterials.chargedThrow(spell)){
             if(state.chargeBundle!=null){if(spell==Spell.LAVA_THROW&&elapsed>=12)state.chargeBundle.melt();state.chargeBundle.update(at,size,Math.min(1,elapsed/12d));}
             if(spell==Spell.LAVA_THROW&&elapsed>=12&&now%3==0)MagicNetwork.studioEffect(player,MagicNetwork.Effect.ELEMENTAL_ORB,at,at.add(size*.65,0,0),3,MagicNetwork.VisualOrigin.LAVA_THROW_CHARGE,Math.clamp(elapsed/150f,0,1));
-        } else fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, at, at.add(size, 0, 0), tint);
+        } else if(spell==Spell.SUPER_NOVA)MagicNetwork.studioEffect(player,MagicNetwork.Effect.ELEMENTAL_ORB,at,at.add(size,0,0),tint,MagicNetwork.VisualOrigin.NOVA_CHARGE,Math.clamp(elapsed/360f,0,1));
+        else fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, at, at.add(size, 0, 0), tint);
         if (!startsAsRock && spell!=Spell.SUPER_NOVA) particles(state.level, at, state.chargeBlack, size * .36, 8);
     }
 
@@ -494,6 +495,7 @@ final class ElementalMagic {
         float tint = bolt.spell()==Spell.SUPER_NOVA?(bolt.black()?-4:4):bolt.spell() == Spell.ROCK_THROW ? 1 : bolt.black() ? -2 : bolt.spell() == Spell.LAVA_THROW ? 3 : 2;
         if(bundle!=null){if(impact)bundle.discard();else bundle.update(end,bolt.radius(),1);}
         if(bolt.spell()==Spell.LAVA_THROW&&!impact)MagicNetwork.studioEffect(player,MagicNetwork.Effect.ELEMENTAL_ORB,end,end.add(bolt.radius()*.65,0,0),3,MagicNetwork.VisualOrigin.LAVA_THROW_TRAVEL,-1);
+        else if(bundle==null&&bolt.spell()==Spell.SUPER_NOVA)MagicNetwork.studioEffect(player,MagicNetwork.Effect.ELEMENTAL_ORB,point,point.add(bolt.radius(),0,0),tint,MagicNetwork.VisualOrigin.NOVA_FLIGHT,-1);
         else if(bundle==null&&bolt.spell()!=Spell.ROCK_THROW)fx(player, MagicNetwork.Effect.ELEMENTAL_ORB, point, point.add(bolt.radius(), 0, 0), tint);
         if (!impact) return new Bolt(bolt.spell(), end, bolt.velocity(), bolt.black(), bolt.life() - 1,
                 bolt.radius(), bolt.focused(), bolt.sizeScale(), bolt.damageScale(), bolt.awakened(),bolt.contact(),bolt.budget());
@@ -515,15 +517,15 @@ final class ElementalMagic {
         }
         var burstEffect=bolt.spell()==Spell.ROCK_THROW?MagicNetwork.Effect.EARTH_BURST:MagicNetwork.Effect.ELEMENTAL_BURST;
         float burstScale=(float)(bolt.spell()!=Spell.ROCK_THROW&&bolt.black()?-radius:radius);
-        var burstOrigin=switch(bolt.spell()){case ROCK_THROW->MagicNetwork.VisualOrigin.ROCK_THROW_IMPACT;case LAVA_THROW->MagicNetwork.VisualOrigin.LAVA_THROW_IMPACT;default->MagicNetwork.VisualOrigin.NONE;};
+        var burstOrigin=switch(bolt.spell()){case ROCK_THROW->MagicNetwork.VisualOrigin.ROCK_THROW_IMPACT;case LAVA_THROW->MagicNetwork.VisualOrigin.LAVA_THROW_IMPACT;case SUPER_NOVA->MagicNetwork.VisualOrigin.NOVA_IMPACT;default->MagicNetwork.VisualOrigin.NONE;};
         if(burstOrigin==MagicNetwork.VisualOrigin.NONE)fx(player,burstEffect,hitAt,hitAt.add(0,1,0),burstScale);
         else MagicNetwork.studioEffect(player,burstEffect,hitAt,hitAt.add(0,1,0),burstScale,burstOrigin,-1);
         if (bolt.spell() == Spell.FIREBALL && bolt.black()) blackField(player, hitAt, 1.5 * bolt.sizeScale(), 120, bolt.damageScale(), budget);
         if (nova && !bolt.focused()) state.blast = new FracturedTerrain.Blast(hitAt, (int) radius);
         if (nova && bolt.awakened()) {
             state.novaRing = new NovaRing(hitAt, radius * 1.35, state.level.getGameTime(), bolt.black(), bolt.damageScale(), new java.util.HashSet<>(), budget);
-            fx(player, MagicNetwork.Effect.NOVA_RING, hitAt, hitAt.add(0, 1, 0),
-                    (float) (bolt.black() ? -state.novaRing.radius() : state.novaRing.radius()));
+            MagicNetwork.studioEffect(player, MagicNetwork.Effect.NOVA_RING, hitAt, hitAt.add(0, 1, 0),
+                    (float) (bolt.black() ? -state.novaRing.radius() : state.novaRing.radius()),MagicNetwork.VisualOrigin.NOVA_RING,-1);
         }
         sound(player, hitAt, SoundEvents.GENERIC_EXPLODE.value());
         return null;

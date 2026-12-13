@@ -264,7 +264,7 @@ abstract class HumanoidModelMixin {
                 body.yRot = Mth.lerp(blend, body.yRot, sign * (-.12f - flick * .12f));
             }
             case FIREBALL -> {
-                boolean winding = elapsed < 8;
+                boolean winding = pose.phase()==MagicNetwork.CastPhase.CHARGE || pose.phase()==MagicNetwork.CastPhase.START&&elapsed<8;
                 float pull = winding ? Mth.clamp(elapsed / 3, 0, 1) : 1;
                 main.xRot = Mth.lerp(blend * pull, main.xRot, winding ? -0.7f : -1.7f + pitch * Mth.DEG_TO_RAD);
                 main.yRot = Mth.lerp(blend, main.yRot, sign * (winding ? 0.72f : -0.16f));

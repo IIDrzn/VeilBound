@@ -227,7 +227,18 @@ public final class VeilFxMoveProfiles {
         LAVA_FLOOR_OPEN(Spell.FLOOR_IS_LAVA,"Molten floor opening",MagicNetwork.Effect.ELEMENTAL_BURST,4,36,false),
         VOLCANIC_FLOOR_OPEN(Spell.FLOOR_IS_LAVA,"Volcanic floor opening",MagicNetwork.Effect.EARTH_BURST,4,36,false),
         LAVA_THROW_CHARGE(Spell.LAVA_THROW,"Molten bundle charge overlay",MagicNetwork.Effect.ELEMENTAL_ORB,3,150,false),
-        LAVA_THROW_TRAVEL(Spell.LAVA_THROW,"Molten bundle flight overlay",MagicNetwork.Effect.ELEMENTAL_ORB,3,9,false);
+        LAVA_THROW_TRAVEL(Spell.LAVA_THROW,"Molten bundle flight overlay",MagicNetwork.Effect.ELEMENTAL_ORB,3,9,false),
+        NOVA_CHARGE(Spell.SUPER_NOVA,"Solar gathering",MagicNetwork.Effect.ELEMENTAL_ORB,4,360,false),
+        NOVA_BLACK_CHARGE(Spell.SUPER_NOVA,"Black-flame gathering",MagicNetwork.Effect.ELEMENTAL_ORB,-4,360,false),
+        NOVA_FLIGHT(Spell.SUPER_NOVA,"Solar projectile",MagicNetwork.Effect.ELEMENTAL_ORB,4,9,false),
+        NOVA_BLACK_FLIGHT(Spell.SUPER_NOVA,"Black-flame projectile",MagicNetwork.Effect.ELEMENTAL_ORB,-4,9,false),
+        NOVA_IMPACT(Spell.SUPER_NOVA,"Solar impact",MagicNetwork.Effect.ELEMENTAL_BURST,9,36,false),
+        NOVA_BLACK_IMPACT(Spell.SUPER_NOVA,"Black-flame impact",MagicNetwork.Effect.ELEMENTAL_BURST,-9,36,false),
+        NOVA_AWAKENED_RING(Spell.SUPER_NOVA,"Awakened expanding front",MagicNetwork.Effect.NOVA_RING,12,40,false),
+        NOVA_BLACK_RING(Spell.SUPER_NOVA,"Black-flame expanding front",MagicNetwork.Effect.NOVA_RING,-12,40,false),
+        FIREBALL_CHARGE_POSE(Spell.FIREBALL,"Charge animation",MagicNetwork.Effect.BLACK_BURN,1,24,false),
+        FIREBALL_RELEASE_POSE(Spell.FIREBALL,"Release animation",MagicNetwork.Effect.FIREBALL_SHELL,1,17,false),
+        NOVA_RELEASE_POSE(Spell.SUPER_NOVA,"Release animation",MagicNetwork.Effect.ELEMENTAL_ORB,4,17,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -236,7 +247,7 @@ public final class VeilFxMoveProfiles {
     }
     /** Cast-only tracks are driven by the native cast clock, never the associated visual packet. */
     public static boolean castOnly(Phase phase){return phase!=null&&switch(phase){
-        case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST->true;
+        case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST,FIREBALL_CHARGE_POSE,FIREBALL_RELEASE_POSE,NOVA_RELEASE_POSE->true;
         default->false;
     };}
     /** Independent second-impact layer controls. Zero layer strength disables that layer.
@@ -339,6 +350,10 @@ public final class VeilFxMoveProfiles {
             case VOLCANIC_FLOOR_OPEN->effect==MagicNetwork.Effect.EARTH_BURST&&Float.isFinite(scale)&&scale>0?Phase.VOLCANIC_FLOOR_OPEN:null;
             case LAVA_THROW_CHARGE->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&scale==3?Phase.LAVA_THROW_CHARGE:null;
             case LAVA_THROW_TRAVEL->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&scale==3?Phase.LAVA_THROW_TRAVEL:null;
+            case NOVA_CHARGE->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&Math.abs(scale)==4?(scale<0?Phase.NOVA_BLACK_CHARGE:Phase.NOVA_CHARGE):null;
+            case NOVA_FLIGHT->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&Math.abs(scale)==4?(scale<0?Phase.NOVA_BLACK_FLIGHT:Phase.NOVA_FLIGHT):null;
+            case NOVA_IMPACT->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_IMPACT:Phase.NOVA_IMPACT):null;
+            case NOVA_RING->effect==MagicNetwork.Effect.NOVA_RING&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_RING:Phase.NOVA_AWAKENED_RING):null;
             case NONE->null;
         };
     }
@@ -407,6 +422,10 @@ public final class VeilFxMoveProfiles {
             case VOLCANIC_FLOOR_OPEN->MagicNetwork.VisualOrigin.VOLCANIC_FLOOR_OPEN;
             case LAVA_THROW_CHARGE->MagicNetwork.VisualOrigin.LAVA_THROW_CHARGE;
             case LAVA_THROW_TRAVEL->MagicNetwork.VisualOrigin.LAVA_THROW_TRAVEL;
+            case NOVA_CHARGE,NOVA_BLACK_CHARGE->MagicNetwork.VisualOrigin.NOVA_CHARGE;
+            case NOVA_FLIGHT,NOVA_BLACK_FLIGHT->MagicNetwork.VisualOrigin.NOVA_FLIGHT;
+            case NOVA_IMPACT,NOVA_BLACK_IMPACT->MagicNetwork.VisualOrigin.NOVA_IMPACT;
+            case NOVA_AWAKENED_RING,NOVA_BLACK_RING->MagicNetwork.VisualOrigin.NOVA_RING;
             case PRESSURE_CONTRACTION,PRESSURE_EXPANSION->MagicNetwork.VisualOrigin.PRESSURE_RELEASE;
             case OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER->MagicNetwork.VisualOrigin.OCEAN_GATHER;
             case OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS->MagicNetwork.VisualOrigin.OCEAN_COMPRESS;
@@ -436,7 +455,7 @@ public final class VeilFxMoveProfiles {
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
-            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE,STEAM,STEAM_PRESSURE,STEAM_CLOUD,OCEAN_COLLAPSE_WATER,OCEAN_COLLAPSE_VAPOR,WATER_DRAW,OCEANIC_PATH,TIDAL_WALL,BLACK_BURN,ELEMENTAL_BURST,EARTH_BURST,ELEMENTAL_ORB -> {return null;}
+            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE,STEAM,STEAM_PRESSURE,STEAM_CLOUD,OCEAN_COLLAPSE_WATER,OCEAN_COLLAPSE_VAPOR,WATER_DRAW,OCEANIC_PATH,TIDAL_WALL,BLACK_BURN,ELEMENTAL_BURST,EARTH_BURST,ELEMENTAL_ORB,NOVA_RING -> {return null;}
             case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
             case SPATIAL_ANCHOR -> {return scale==1?Phase.RIFT_ANCHOR_MARK:null;}
             case SPATIAL_SHEAR -> {return scale==1?Phase.SPATIAL_SHEAR_RELEASE:null;}
@@ -662,6 +681,9 @@ public final class VeilFxMoveProfiles {
             }
             case FIREBALL_IMPACT,BLACK_FIREBALL_IMPACT,ROCK_THROW_IMPACT,LAVA_THROW_IMPACT,EARTH_CARVE_OPEN,LAVA_CARVE_OPEN,EARTH_PRISON_OPEN,LAVA_PRISON_OPEN -> {start=feet.add(facing.scale(5));end=start.add(0,1,0);}
             case LAVA_FLOOR_OPEN,VOLCANIC_FLOOR_OPEN -> {start=feet;end=start.add(0,1,0);}
+            case NOVA_CHARGE,NOVA_BLACK_CHARGE -> {double radius=.65+4.4*Math.min(1,age/200d);start=feet.add(0,4.15+radius*1.18,0);end=start.add(radius,0,0);}
+            case NOVA_FLIGHT,NOVA_BLACK_FLIGHT -> {start=feet.add(0,5,0).add(facing.scale(3+age));end=start.add(5.05,0,0);}
+            case NOVA_IMPACT,NOVA_BLACK_IMPACT,NOVA_AWAKENED_RING,NOVA_BLACK_RING -> {start=feet.add(facing.scale(9));end=start.add(0,1,0);}
             case LAVA_THROW_CHARGE,LAVA_THROW_TRAVEL -> {double t=Math.clamp(age/phase.duration,0,1);double radius=phase==Phase.LAVA_THROW_CHARGE?.5+.9*t:1;start=feet.add(0,p.getBbHeight()*.7,0).add(facing.scale(phase==Phase.LAVA_THROW_CHARGE?2.1+radius*.23:2+6*t));end=start.add(radius*.65,0,0);}
             case FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT -> {start=start.add(facing.scale(1+7*Math.clamp(age/phase.duration,0,1)));end=start.add(facing.scale(.7));}
             case ICE_LANCE_FLIGHT -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(7));}
@@ -715,7 +737,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,FIREBALL_BLACK_CHARGE,LAVA_THROW_CHARGE,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,TIDAL_WAVE_ORDINARY,TIDAL_WAVE_LIQUID,TIDAL_WAVE_VAPOR,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,FIREBALL_BLACK_CHARGE,LAVA_THROW_CHARGE,NOVA_CHARGE,NOVA_BLACK_CHARGE,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,TIDAL_WAVE_ORDINARY,TIDAL_WAVE_LIQUID,TIDAL_WAVE_VAPOR,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
