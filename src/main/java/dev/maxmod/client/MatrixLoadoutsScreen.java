@@ -143,8 +143,8 @@ final class MatrixLoadoutsScreen extends MatrixScreen {
             heading += saved.unavailablePassive() ? " · Passive unavailable" : " · " + saved.passives() + " passives";
         g.centeredText(font, font.plainSubstrByWidth(heading, 215), left + 148, top + 58, accent());
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
-            int y = top + 73 + slot * 15;
-            g.fill(left + 12, y, left + WIDTH - 12, y + 15, 0xff15243a);
+            int y = top + 73 + slot * 16;
+            g.fill(left + 12, y, left + WIDTH - 12, y + 16, 0xff15243a);
             g.text(font, MagicClient.label(slot), left + 17, y + 4, ACCENT, false);
             MatrixLoadouts.Slot entry = saved == null ? null : saved.slots().get(slot);
             Spell spell = entry == null ? MagicClient.spell(slot) : entry.spell();
@@ -154,6 +154,7 @@ final class MatrixLoadoutsScreen extends MatrixScreen {
                     + (alternate ? " · Alternate" : "");
             if (unavailable) label = "Unavailable · " + (spell == null ? "Locked slot" : label);
             else if (MagicClient.vowBlocks(slot)) label += " · Vow locked";
+            if (spell != null) g.item(MagicClient.icon(spell), left + 44, y);
             g.text(font, font.plainSubstrByWidth(label, 211), left + 64, y + 4,
                     unavailable ? 0xffff9494 : spell == null ? MUTED : TEXT, false);
         }

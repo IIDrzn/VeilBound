@@ -34,3 +34,6 @@ Ordinary items, armor and world blocks must read as Minecraft pixel art rather t
 
 ### Correction — actual vanilla physical textures (2026-12-12)
 The earlier original-look approximation is superseded for ores and armor. Use the actual vanilla Minecraft 26.2 host block pixels under ore deposits, and actual vanilla iron armor inventory and wearable pixels as the recoloring base. Preserve the exact alpha/silhouette and UV coverage; no reconstructed masks or synthetic host noise. Localized accents must not obscure vanilla shading. The build resolves the client from official version metadata with size/SHA-1 verification, or accepts a local client JAR via `-PveilVanillaClientJar=...`. Ability shader materials remain separate.
+
+### Preset technique icons
+Every occupied ability slot, including alternate bindings and saved loadout previews, uses the technique's own fragment item model. New standalone glyphs are mounted on faceted 32px crystals at resource-processing time, preserving the original rune and discipline color. Legacy atlas-backed fragments are unchanged. No gameplay or acquisition changes are part of this UI/art correction.

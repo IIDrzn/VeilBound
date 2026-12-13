@@ -2053,7 +2053,7 @@ public final class MagicClient {
         return BOOK.matches(event);
     }
 
-    /** UI-only item model: no surrogate item or new learnable fragment registration. */
+    /** Shared physical fragment artwork for live HUD, Matrix presets, saved loadouts and Codex. The fallback is display-only for legacy/relic models. */
     static ItemStack icon(Spell spell) {
         var model=MaxMod.id(spell.id+"_spell");
         var fragment=BuiltInRegistries.ITEM.getValue(model);

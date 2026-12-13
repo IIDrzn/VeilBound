@@ -157,6 +157,7 @@ tasks.named('processResources') { dependsOn tasks.named('generateVeilFxProbe') }
 apply from: 'gradle/celestial-armor-assets.gradle'
 
 apply from: 'gradle/celestial-creature-assets.gradle'
+apply from: 'gradle/technique-fragment-icons.gradle'
 
 // Focused resource cross-reference/binary checks; no runtime Minecraft launch.
 tasks.register('celestialContentCheck', Exec) {

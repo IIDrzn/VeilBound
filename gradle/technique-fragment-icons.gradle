@@ -1,0 +1,112 @@
+// Preserve the existing rune artwork, but mount newer standalone glyphs on
+// the same 32px faceted crystal foundation used by existing Technique Fragments.
+def fragmentRoot=layout.buildDirectory.dir('generated/techniqueFragmentIcons')
+def textureRoot=file('src/main/resources/assets/maxmod/textures/item')
+def fragmentArt=[
+    fullbring_clad: ['fullbring',0x1e1323,'B'],
+    spiritual_blade: ['fullbring',0xed354f,'C'],
+    bringer_kick: ['fullbring',0x39e89c,'C'],
+    fullbring_getsuga: ['fullbring',0xedae32,'A'],
+    energy_infusion: ['fullbring',0xed354f,'C'],
+    energy_barrage: ['fullbring',0xed354f,'S'],
+    frost_nova: ['ice',0x8fddff,'C'],
+    frost_ward: ['ice',0xb7edff,'B'],
+    glacial_surge: ['ice',0x74c8f1,'A'],
+    whiteout: ['ice',0xc3f4ff,'S'],
+    hr_pressure_strike: ['physical',0xd7dce1,'C'],
+    hr_burst_step: ['physical',0xc4cbd0,'B'],
+    hr_iron_stance: ['physical',0x9ea6ae,'B'],
+    hr_skybreak: ['physical',0xe3e5e8,'S'],
+    hr_rising_impact: ['physical',0xd7dce1,'B'],
+    hr_air_cannon: ['physical',0xd7dce1,'A'],
+    hr_counter_stance: ['physical',0xd7dce1,'B'],
+    hr_flash_assault: ['physical',0xd7dce1,'A'],
+    hr_meteor_crash: ['physical',0xd7dce1,'S'],
+    hr_wall_kick: ['physical',0xd7dce1,'B'],
+    hr_ground_rupture: ['physical',0xd7dce1,'A'],
+    hr_limit_break: ['physical',0xd7dce1,'S'],
+    hr_absolute_physique: ['physical',0xd7dce1,'SSS'],
+    spatial_fold: ['spatial',0x9b8bdb,'C'],
+    rift_anchor: ['spatial',0x83b9ec,'B'],
+    spatial_shear: ['spatial',0xb0a1ef,'A'],
+    rift_gate: ['spatial',0xb9b3fa,'S'],
+    ember_instinct: ['origin',0xff8050,'D'],
+    tidal_instinct: ['origin',0x55c8ed,'D'],
+    stone_instinct: ['origin',0xb49a77,'D'],
+    breeze_instinct: ['origin',0xa9e6d5,'D'],
+    spark_instinct: ['origin',0xaaa7ff,'D']
+]
+def shapes=[
+    fullbring:[[12,3],[25,8],[28,19],[19,29],[5,24],[6,12]],
+    ice:[[17,2],[26,8],[28,20],[16,30],[5,23],[7,11]],
+    physical:[[15,3],[26,7],[28,19],[17,29],[5,24],[6,12]],
+    spatial:[[16,3],[26,8],[28,21],[16,29],[4,23],[7,9]],
+    origin:[[18,3],[25,8],[27,21],[15,29],[5,24],[7,10]]
+]
+def iconTask=tasks.register('generateTechniqueFragmentIcons'){
+    inputs.property('revision',1)
+    inputs.property('art',fragmentArt.toString())
+    inputs.files(fragmentArt.keySet().collect{new File(textureRoot,it+'_spell.png')})
+    outputs.dir(fragmentRoot)
+    doLast{
+        def root=fragmentRoot.get().asFile
+        def mix={int a,int b,double t ->
+            int rr=(int)Math.round(((a>>16)&255)*(1-t)+((b>>16)&255)*t)
+            int gg=(int)Math.round(((a>>8)&255)*(1-t)+((b>>8)&255)*t)
+            int bb=(int)Math.round((a&255)*(1-t)+(b&255)*t)
+            (rr<<16)|(gg<<8)|bb
+        }
+        fragmentArt.each{id,spec ->
+            int ink=0x12141f, hue=spec[1] as int, light=0xecfaff
+            def img=new java.awt.image.BufferedImage(32,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g=img.createGraphics()
+            try{
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
+                g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR)
+                def polygon={List points,int color ->
+                    g.setColor(new java.awt.Color(color))
+                    g.fillPolygon(points.collect{it[0] as int} as int[],points.collect{it[1] as int} as int[],points.size())
+                }
+                def vertices=shapes[spec[0]]
+                polygon(vertices,mix(ink,hue,0.21d))
+                def inset=vertices.collect{p->[Math.round(p[0]*0.86d+16*0.14d),Math.round(p[1]*0.86d+16*0.14d)]}
+                def shades=[0.75d,0.44d,0.31d,0.44d,0.63d,0.94d]
+                for(int i=0;i<6;i++){
+                    int c=mix(ink,hue,shades[i])
+                    if(i==5)c=mix(c,light,0.42d)
+                    polygon([[16,16],inset[i],inset[(i+1)%6]],c)
+                }
+                polygon([[15,7],[22,10],[24,20],[16,25],[9,21],[10,12]],mix(ink,hue,0.27d))
+                def glyph=javax.imageio.ImageIO.read(new File(textureRoot,id+'_spell.png'))
+                if(glyph==null)throw new GradleException('Missing or invalid glyph '+id)
+                int x0=glyph.width,y0=glyph.height,x1=-1,y1=-1
+                for(int y=0;y<glyph.height;y++)for(int x=0;x<glyph.width;x++)if((glyph.getRGB(x,y)>>>24)>32){
+                    x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)
+                }
+                if(x1<x0||y1<y0)throw new GradleException('Empty glyph '+id)
+                int gw=x1-x0+1,gh=y1-y0+1
+                double scale=12d/Math.max(gw,gh)
+                int dw=Math.max(1,(int)Math.round(gw*scale)),dh=Math.max(1,(int)Math.round(gh*scale))
+                int dx=Math.floorDiv(32-dw,2),dy=Math.floorDiv(32-dh,2)
+                g.drawImage(glyph,dx,dy,dx+dw,dy+dh,x0,y0,x1+1,y1+1,null)
+                if(spec[2] in ['S','SS','SSS']){
+                    g.setColor(new java.awt.Color(spec[2]=='S'?0xffcf78:0xe9b0ff))
+                    g.fillRect(8,9,2,2);g.fillRect(7,11,2,2)
+                }
+            }finally{g.dispose()}
+            def out=new File(root,'assets/maxmod/textures/item/'+id+'_spell.png')
+            out.parentFile.mkdirs()
+            javax.imageio.ImageIO.write(img,'png',out)
+        }
+    }
+}
+tasks.named('processResources'){
+    dependsOn iconTask
+    inputs.dir(fragmentRoot)
+    doLast {
+        project.copy {
+            from fragmentRoot.get().asFile
+            into destinationDir
+        }
+    }
+}
