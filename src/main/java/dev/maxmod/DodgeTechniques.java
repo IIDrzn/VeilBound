@@ -139,6 +139,7 @@ final class DodgeTechniques {
                 for(var mob:p.level().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(28),m->m.getTarget()==p))mob.setTarget(null);
                 p.level().sendParticles(ParticleTypes.LARGE_SMOKE,from.x,from.y+.35,from.z,18,.35,.25,.35,.02);
             }
+            case SPEED_DODGE -> {return Speedster.dodge(p,dir);}
             case RUBBER_REBOUND -> {return GumGumProgression.rebound(p,dir);}
             case GRAVITY_SHIFT -> {
                 boolean follow=gravityFollowup(p);
