@@ -733,7 +733,7 @@ final class SpellbookScreen extends MatrixScreen {
             String[] names={"Power","Defense","Mobility","Coverage","Efficiency"};
             text.append("\n").append(form.label()).append(" · ").append(form.tier()).append(liveProfile(spell)!=null?" active profile":" preview profile");
             if(previewCount(spell)>1)text.append("\nClick profile header to cycle; right-click to reset.");
-            for(int i=0;i<5;i++)text.append("\n").append(names[i]).append(": ").append(String.format(Locale.ROOT,"%.2f/5",stat.axis(i)));
+            for(int i=0;i<5;i++)text.append("\n").append(names[i]).append(": ").append(String.format(Locale.ROOT,"%.2f/%d",stat.axis(i),spell==Spell.GOD_OF_SPEED&&i==2?18:5));
             text.append("\n").append(form.feature());
         }
         return text.toString();
@@ -824,8 +824,8 @@ final class SpellbookScreen extends MatrixScreen {
             double a=i*Math.PI*2/5;
             int lx=cx+(int)Math.round(Math.sin(a)*27),ly=cy-(int)Math.round(Math.cos(a)*27)-3;
             g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
-            point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*stat.axis(i)/5d);
-            point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*stat.axis(i)/5d);
+            point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*stat.axis(i)/(profile.label().equals("God of Speed")&&i==2?18d:5d));
+            point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*stat.axis(i)/(profile.label().equals("God of Speed")&&i==2?18d:5d));
         }
         int color=0xff000000|profile.tier().color;
         // Scanline fill keeps the polygon legible without a custom render pipeline.
