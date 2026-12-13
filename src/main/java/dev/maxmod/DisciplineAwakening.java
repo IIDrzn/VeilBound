@@ -19,7 +19,7 @@ final class DisciplineAwakening {
     private DisciplineAwakening() {}
 
     static boolean supports(Spell spell) {
-        return spell == Spell.FLOWING_RED_SCALES || spell == Spell.PRIMORDIAL_TIDE || spell == Spell.JET_STREAM || spell == Spell.THUNDER_ASCENSION || spell == Spell.GRAVITY_SOVEREIGN;
+        return spell == Spell.FLOWING_RED_SCALES || spell == Spell.PRIMORDIAL_TIDE || spell == Spell.JET_STREAM || spell == Spell.THUNDER_ASCENSION || spell == Spell.GRAVITY_SOVEREIGN || spell==Spell.GOD_OF_SPEED;
     }
 
     static boolean begin(ServerPlayer player, Spell spell) {return begin(player,spell,false);}
@@ -59,6 +59,7 @@ final class DisciplineAwakening {
             MagicNetwork.effect(player, MagicNetwork.Effect.THUNDER_RISE, feet, chest, player.getScale());
         }
         visual(player, form, now);
+        if(spell==Spell.GOD_OF_SPEED)Speedster.syncVisual(player);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, .73f);
         return true;
     }
@@ -131,6 +132,7 @@ final class DisciplineAwakening {
         Vec3 at = player.position();
         double age = now - form.started;
         switch (form.spell) {
+            case GOD_OF_SPEED -> Speedster.aura(player);
             case THUNDER_ASCENSION -> {
                 int capacity = LightningBalance.CAPACITY.get();
                 float fill = Math.clamp(ExtrasData.get(player).getIntOr("lightning_static", 0), 0, capacity) / (float) capacity;
