@@ -256,7 +256,20 @@ public final class VeilFxMoveProfiles {
         STEAM_VEIL_VAPOR(Spell.STEAM_VEIL,"Vapor cloud particles",MagicNetwork.Effect.STEAM_CLOUD,8,240,false),
         OCEAN_PATH_EXPIRY(Spell.WATER_WALKING,"Expiring platform drips",MagicNetwork.Effect.WATER_DRAW,1,10,false),
         WATER_PILLAR_SPRAY(Spell.WATER_PILLAR,"Primary pillar spray",MagicNetwork.Effect.WATER_DRAW,1,20,true),
-        WATER_PILLAR_DROPS(Spell.WATER_PILLAR,"Primary pillar falling water",MagicNetwork.Effect.WATER_DRAW,1,20,true);
+        WATER_PILLAR_DROPS(Spell.WATER_PILLAR,"Primary pillar falling water",MagicNetwork.Effect.WATER_DRAW,1,20,true),
+        SPEED_BARRAGE_COATING(Spell.SPEED_BARRAGE,"Fist lightning",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_BARRAGE_CONTACT(Spell.SPEED_BARRAGE,"Barrage contact",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_DODGE_TRAIL(Spell.SPEED_DODGE,"Directional trail",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_THROW_FLIGHT(Spell.LIGHTNING_THROW,"Projectile flight",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_VORTEX_CURRENT(Spell.VORTEX,"Twin currents",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_FLASH_AURA(Spell.FLASH_TIME,"Perception aura",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_TORNADO_CIRCUIT(Spell.TORNADO_SUMMON,"Circular running trail",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_TORNADO_FUNNEL(Spell.TORNADO_SUMMON,"Developing funnel",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_MASS_CIRCUIT(Spell.INFINITE_MASS_PUNCH,"Simulated world circuits",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_MASS_RETURN(Spell.INFINITE_MASS_PUNCH,"Return streak",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_MASS_CONTACT(Spell.INFINITE_MASS_PUNCH,"Final impact",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_GOD_AURA(Spell.GOD_OF_SPEED,"Body lightning",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_GOD_TRAIL(Spell.GOD_OF_SPEED,"Sprint trail",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -390,6 +403,19 @@ public final class VeilFxMoveProfiles {
                 case HR_LIMIT->phase(effect,scale);
                 default->null;
             };
+            case SPEED_BARRAGE_COATING->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_BARRAGE_COATING:null;
+            case SPEED_BARRAGE_CONTACT->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_BARRAGE_CONTACT:null;
+            case SPEED_DODGE_TRAIL->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_DODGE_TRAIL:null;
+            case SPEED_THROW_FLIGHT->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_THROW_FLIGHT:null;
+            case SPEED_VORTEX_CURRENT->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_VORTEX_CURRENT:null;
+            case SPEED_FLASH_AURA->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_FLASH_AURA:null;
+            case SPEED_TORNADO_CIRCUIT->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_TORNADO_CIRCUIT:null;
+            case SPEED_TORNADO_FUNNEL->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_TORNADO_FUNNEL:null;
+            case SPEED_MASS_CIRCUIT->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_MASS_CIRCUIT:null;
+            case SPEED_MASS_RETURN->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_MASS_RETURN:null;
+            case SPEED_MASS_CONTACT->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_MASS_CONTACT:null;
+            case SPEED_GOD_AURA->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_GOD_AURA:null;
+            case SPEED_GOD_TRAIL->effect==MagicNetwork.Effect.SPEEDSTER_ARC&&Float.isFinite(scale)&&scale>=1&&scale<=9&&scale==(int)scale?Phase.SPEED_GOD_TRAIL:null;
             case NONE->null;
         };
     }
@@ -410,6 +436,19 @@ public final class VeilFxMoveProfiles {
     static MagicNetwork.VisualOrigin origin(Phase phase){
         if(heavenlySupreme(phase))return MagicNetwork.VisualOrigin.HR_ABSOLUTE;
         return switch(phase){
+            case SPEED_BARRAGE_COATING->MagicNetwork.VisualOrigin.SPEED_BARRAGE_COATING;
+            case SPEED_BARRAGE_CONTACT->MagicNetwork.VisualOrigin.SPEED_BARRAGE_CONTACT;
+            case SPEED_DODGE_TRAIL->MagicNetwork.VisualOrigin.SPEED_DODGE_TRAIL;
+            case SPEED_THROW_FLIGHT->MagicNetwork.VisualOrigin.SPEED_THROW_FLIGHT;
+            case SPEED_VORTEX_CURRENT->MagicNetwork.VisualOrigin.SPEED_VORTEX_CURRENT;
+            case SPEED_FLASH_AURA->MagicNetwork.VisualOrigin.SPEED_FLASH_AURA;
+            case SPEED_TORNADO_CIRCUIT->MagicNetwork.VisualOrigin.SPEED_TORNADO_CIRCUIT;
+            case SPEED_TORNADO_FUNNEL->MagicNetwork.VisualOrigin.SPEED_TORNADO_FUNNEL;
+            case SPEED_MASS_CIRCUIT->MagicNetwork.VisualOrigin.SPEED_MASS_CIRCUIT;
+            case SPEED_MASS_RETURN->MagicNetwork.VisualOrigin.SPEED_MASS_RETURN;
+            case SPEED_MASS_CONTACT->MagicNetwork.VisualOrigin.SPEED_MASS_CONTACT;
+            case SPEED_GOD_AURA->MagicNetwork.VisualOrigin.SPEED_GOD_AURA;
+            case SPEED_GOD_TRAIL->MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL;
             case KAME_CHARGE,KAME_RELEASE,KAME_SWEEP->MagicNetwork.VisualOrigin.KAMEHAMEHA;
             case QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
             case DISC_CHARGE,DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC;
@@ -492,7 +531,7 @@ public final class VeilFxMoveProfiles {
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
-            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE,STEAM,STEAM_PRESSURE,STEAM_CLOUD,OCEAN_COLLAPSE_WATER,OCEAN_COLLAPSE_VAPOR,WATER_DRAW,OCEANIC_PATH,TIDAL_WALL,BLACK_BURN,ELEMENTAL_BURST,EARTH_BURST,ELEMENTAL_ORB,NOVA_RING -> {return null;}
+            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE,STEAM,STEAM_PRESSURE,STEAM_CLOUD,OCEAN_COLLAPSE_WATER,OCEAN_COLLAPSE_VAPOR,WATER_DRAW,OCEANIC_PATH,TIDAL_WALL,BLACK_BURN,ELEMENTAL_BURST,EARTH_BURST,ELEMENTAL_ORB,NOVA_RING,SPEEDSTER_ARC -> {return null;}
             case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
             case SPATIAL_ANCHOR -> {return scale==1?Phase.RIFT_ANCHOR_MARK:null;}
             case SPATIAL_SHEAR -> {return scale==1?Phase.SPATIAL_SHEAR_RELEASE:null;}
@@ -705,6 +744,7 @@ public final class VeilFxMoveProfiles {
             case HR_STEP_RELEASE,HR_SSS_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(3.5));}
             case HR_BRACE_RELEASE,HR_SSS_BRACE_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
             case HR_SKYBREAK_RELEASE,HR_SSS_SKYBREAK_RELEASE -> {start=feet;end=start.add(0,1,0);}
+            case SPEED_BARRAGE_COATING,SPEED_BARRAGE_CONTACT,SPEED_DODGE_TRAIL,SPEED_THROW_FLIGHT,SPEED_VORTEX_CURRENT,SPEED_FLASH_AURA,SPEED_TORNADO_CIRCUIT,SPEED_TORNADO_FUNNEL,SPEED_MASS_CIRCUIT,SPEED_MASS_RETURN,SPEED_MASS_CONTACT,SPEED_GOD_AURA,SPEED_GOD_TRAIL -> {start=feet.add(0,.9,0);end=start.add(facing.scale(phase==Phase.SPEED_MASS_CIRCUIT?8:3));scale=dev.maxmod.client.MagicClient.speedsterPaletteIndex()+1;}
             case HR_RISING_RELEASE,HR_SSS_RISING_RELEASE -> {start=feet.add(facing.scale(1.8)).add(0,.8,0);end=start.add(0,2.4,0);}
             case HR_CANNON_RELEASE,HR_SSS_CANNON_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(14));}
             case HR_ABSOLUTE_RISE,HR_ABSOLUTE_STEP,HR_COUNTER_RELEASE,HR_SSS_COUNTER_RELEASE,HR_LIMIT_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
