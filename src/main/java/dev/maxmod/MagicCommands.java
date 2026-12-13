@@ -196,8 +196,8 @@ final class MagicCommands {
         return root;
     }
 
-    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> weatherCommands(String name,boolean direct){
-        var weather=Commands.literal(name)
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> weatherCommands(String commandName,boolean direct){
+        var weather=Commands.literal(commandName)
             .executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.report(p)),false);return 1;})
             .then(Commands.literal("forecast").executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.forecast(p)),false);return 1;}));
         weather.then(Commands.literal("survey").executes(ctx->{var p=ctx.getSource().getPlayerOrException();for(String line:SupernaturalWeather.survey(p))ctx.getSource().sendSuccess(()->Component.literal(line),false);return 1;}));
