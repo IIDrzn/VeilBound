@@ -121,7 +121,13 @@ public final class VeilFxMoveProfiles {
         CHIDORI_CONTACT(Spell.CHIDORI,"Thrust and contact",MagicNetwork.Effect.CHIDORI_THRUST,1.45f,15,false),
         REVERSE_SELF(Spell.REVERSE_CURSED_TECHNIQUE,"Self-healing current",MagicNetwork.Effect.REVERSE_HEAL,-.7f,7,false),
         REVERSE_LINK(Spell.REVERSE_CURSED_TECHNIQUE,"Linked healing current",MagicNetwork.Effect.REVERSE_HEAL,.7f,7,false),
-        REVERSE_PULSE(Spell.REVERSE_CURSED_TECHNIQUE,"Healing pulse",MagicNetwork.Effect.REVERSE_HEAL,1.4f,14,false);
+        REVERSE_PULSE(Spell.REVERSE_CURSED_TECHNIQUE,"Healing pulse",MagicNetwork.Effect.REVERSE_HEAL,1.4f,14,false),
+        CHIDORI_HAND(Spell.CHIDORI,"Hand charge",MagicNetwork.Effect.CHIDORI_CHARGE,.37f,Spell.CHIDORI_WINDUP,false),
+        CHIDORI_AWAKENED_HAND(Spell.CHIDORI,"Awakened hand charge",MagicNetwork.Effect.CHIDORI_CHARGE,-.37f,Spell.CHIDORI_WINDUP,false),
+        BOW_DRAW(Spell.HEILIG_BOGEN,"Bow draw",MagicNetwork.Effect.QUINCY_BOW,1.2f,Spell.HEILIG_BOGEN_DRAW,false),
+        BOW_BLUT_DRAW(Spell.HEILIG_BOGEN,"Blut-enhanced bow draw",MagicNetwork.Effect.QUINCY_BOW,-1.2f,Spell.HEILIG_BOGEN_DRAW,false),
+        BOW_ASCENDED_DRAW(Spell.HEILIG_BOGEN,"Ascended bow draw",MagicNetwork.Effect.QUINCY_BOW,3.2f,Spell.HEILIG_BOGEN_DRAW,false),
+        BOW_ASCENDED_BLUT_DRAW(Spell.HEILIG_BOGEN,"Ascended Blut bow draw",MagicNetwork.Effect.QUINCY_BOW,-3.2f,Spell.HEILIG_BOGEN_DRAW,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -216,6 +222,7 @@ public final class VeilFxMoveProfiles {
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
             case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB -> {return null;}
+            case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
             case GETSUGA_WAVE -> {return getsugaPhase(scale);}
             case QUINCY_ARROW -> {return scale==.65f?Phase.QUINCY_ARROW_LIGHT:scale==1.2f?Phase.QUINCY_ARROW_HEAVY:null;}
             case REVERSE_HEAL -> {return scale==-.7f?Phase.REVERSE_SELF:scale==.7f?Phase.REVERSE_LINK:scale==1.4f?Phase.REVERSE_PULSE:null;}
@@ -263,6 +270,18 @@ public final class VeilFxMoveProfiles {
             case 3->full?Phase.FULL_GETSUGA_DANGAI:Phase.GETSUGA_DANGAI;
             default->null;
         };
+    }
+    public static Phase heldPhase(MagicNetwork.Effect effect,float scale){
+        if(!Float.isFinite(scale)||scale==0)return null;
+        return switch(effect){
+            case CHIDORI_CHARGE->scale<0?Phase.CHIDORI_AWAKENED_HAND:Phase.CHIDORI_HAND;
+            case QUINCY_BOW->Math.abs(scale)>=2?(scale<0?Phase.BOW_ASCENDED_BLUT_DRAW:Phase.BOW_ASCENDED_DRAW):(scale<0?Phase.BOW_BLUT_DRAW:Phase.BOW_DRAW);
+            default->null;
+        };
+    }
+    public static float heldProgress(MagicNetwork.Effect effect,float scale,float authoritative){
+        if(Float.isFinite(authoritative)&&authoritative>=0&&authoritative<=1)return authoritative;
+        return effect==MagicNetwork.Effect.QUINCY_BOW?Math.clamp(Math.abs(scale)-(Math.abs(scale)>=2?2:0)-.2f,0,1):Math.clamp((Math.abs(scale)-.16f)/.21f,0,1);
     }
     private static Path file(){return Minecraft.getInstance().gameDirectory.toPath().resolve("config/veilfx-move-visuals.properties");}
     private static synchronized void load(){
@@ -338,6 +357,8 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
+            case CHIDORI_HAND,CHIDORI_AWAKENED_HAND -> {scale=Math.copySign(.16f+.21f*Math.clamp(age/phase.duration,0,1),phase.sampleScale);}
+            case BOW_DRAW,BOW_BLUT_DRAW,BOW_ASCENDED_DRAW,BOW_ASCENDED_BLUT_DRAW -> {scale=Math.copySign((Math.abs(phase.sampleScale)>=2?2:0)+.2f+Math.clamp(age/phase.duration,0,1),phase.sampleScale);}
             case SONIDO_STEP,REISHI_GLIDE -> {start=feet;end=feet.add(facing.scale(6));}
             case GETSUGA_SHIKAI,GETSUGA_BANKAI,GETSUGA_DANGAI -> end=start.add(facing.scale(22));
             case FULL_GETSUGA_SHIKAI,FULL_GETSUGA_BANKAI,FULL_GETSUGA_DANGAI -> end=start.add(facing.scale(40));
@@ -389,7 +410,7 @@ public final class VeilFxMoveProfiles {
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
     public static Preview preview(){
         Preview sample=preview;
-        return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS?sample:null;
+        return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS&&!VeilFxNativeImpactLayers.held(phase(sample.visual))?sample:null;
     }
     public static boolean handPreview(int owner){
         var game=Minecraft.getInstance();var sample=preview;
