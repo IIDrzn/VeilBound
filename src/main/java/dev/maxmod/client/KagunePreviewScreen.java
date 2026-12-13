@@ -6,6 +6,13 @@ import dev.maxmod.client.veilfx.VeilFxClient;
 import dev.maxmod.client.veilfx.VeilFxStudioCamera;
 import dev.maxmod.client.veilfx.VeilFxPoseClip;
 import static dev.maxmod.client.veilfx.VeilFxPoseClip.*;
+import dev.maxmod.client.veilfx.VeilFxRigCapture;
+import dev.maxmod.client.veilfx.VeilFxViewportMath;
+import dev.maxmod.client.veilfx.VeilFxStudioViewport;
+import dev.maxmod.client.veilfx.VeilFxTransforms.V;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.world.phys.Vec3;
+import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -25,6 +32,26 @@ public final class KagunePreviewScreen extends Screen {
     private int limb=0,tab=0,keyTick=50;
     private boolean endingCurve=false, shellTint=false;
     private int point=1;
+    private record Handle(Joint joint,int limb,int point,V anchor,java.util.List<V> axes){}
+    private record AxisHandle(int axis,VeilFxViewportMath.Point end,double dx,double dy){}
+    private record Drag(KaguneProfiles.Profile start,AxisHandle axis,double value,double x,double y,boolean skeletal,boolean absolute){}
+    private java.util.List<Handle> handles=List.of();
+    private java.util.List<AxisHandle> axes=List.of();
+    private Drag drag;
+    private boolean orbitDrag,panDrag;
+    private boolean translateRig;
+    private volatile java.util.List<Handle> splineHandles=List.of();
+    public static void captureSpline(int owner,com.mojang.blaze3d.vertex.PoseStack stack,Vec3[][] limbs){
+        var screen=current(owner);var view=VeilFxStudioCamera.rendered();if(screen==null||view==null)return;
+        var mat=stack.last().pose();V camera=vec(view.position());
+        V root=world(mat,Vec3.ZERO,camera);
+        var basis=List.of(world(mat,new Vec3(1,0,0),camera).sub(root),world(mat,new Vec3(0,1,0),camera).sub(root),world(mat,new Vec3(0,0,1),camera).sub(root));
+        var list=new ArrayList<Handle>();
+        for(int i=0;i<limbs.length;i++)for(int j=1;j<limbs[i].length&&j<=5;j++)list.add(new Handle(null,i,j,world(mat,limbs[i][j],camera),basis));
+        screen.splineHandles=List.copyOf(list);
+    }
+    private static V vec(Vec3 v){return new V(v.x,v.y,v.z);}
+    private static V world(org.joml.Matrix4f mat,Vec3 point,V camera){var v=mat.transformPosition(new org.joml.Vector3f((float)point.x,(float)point.y,(float)point.z));return new V(v.x,v.y,v.z).add(camera);}
     private KaguneProfiles.TextureSlot textureSlot=KaguneProfiles.TextureSlot.FLEXIBLE;
     private String textureFilename="kagune.png";
     private Joint joint=Joint.BODY;
@@ -86,7 +113,7 @@ public final class KagunePreviewScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal(text),b->action.run()).bounds(x,y,w,18).build());
     }
     @Override protected void init(){
-        poseSlider=null;
+        poseSlider=null;axes=List.of();handles=List.of();
         if(width<380||height<260){btn("Reduce GUI scale to edit Kagune",6,8,width-12,this::onClose);return;}
         int panel=Math.min(150,width/3),x=6,r=width-panel-6,w=panel-8;
         btn("‹ Form",x,27,w/2-1,()->{stage=stage==1?8:stage-1;age=0;limb=0;rebuildWidgets();});
@@ -195,6 +222,8 @@ public final class KagunePreviewScreen extends Screen {
         btn("Save all",r,188,w/2-1,()->{boolean ok=KaguneProfiles.save(drafts);status=ok?"Saved all visual profiles":"Save failed; drafts preserved";if(ok)drafts.clear();});
         btn("Export ZIP",r+w/2+1,188,w/2-1,()->{try{KaguneProfileBundle.export(drafts);status="Exported Kagune ZIP bundle";}catch(Exception ex){status="Export failed: "+ex.getMessage();}});
         btn("Back",r,208,w,this::onClose);
+        if(tab==6)btn(translateRig?"Move joints":"Rotate joints",x,232,w,()->{translateRig=!translateRig;rebuildWidgets();});
+        if(tab==4)btn("Frame player",x,232,w,VeilFxStudioCamera::reset);
         int tx=panel+8,tw=Math.max(50,width-2*tx);
         timeSlider=addRenderableWidget(new Timeline(tx,height-27,tw));
     }
@@ -242,9 +271,88 @@ public final class KagunePreviewScreen extends Screen {
         if(playing&&timeSlider!=null)timeSlider.sync();
         if(playing&&poseSlider!=null)poseSlider.sync();
     }
+    private VeilFxViewportMath.FrameRect frameRect(){int p=Math.min(150,width/3);return new VeilFxViewportMath.FrameRect(p+4,22,Math.max(1,width-2*p-8),Math.max(1,height-70),width,height);}
+    private boolean inViewport(double x,double y){var r=frameRect();return x>=r.x()&&x<r.x()+r.width()&&y>=r.y()&&y<r.y()+r.height();}
+    private VeilFxViewportMath.Point project(V w){
+        var view=VeilFxStudioCamera.rendered();if(view==null)return null;
+        Vec3 f=Vec3.directionFromRotation(view.pitch(),view.yaw()),r=Vec3.directionFromRotation(0,view.yaw()+90),u=r.cross(f).normalize();
+        var p=VeilFxViewportMath.project(w,vec(view.position()),vec(r),vec(u),vec(f),minecraft.options.fov().get(),width,height);
+        return VeilFxStudioViewport.ready()?frameRect().toPanel(p):p;
+    }
+    private void line(GuiGraphicsExtractor g,VeilFxViewportMath.Point a,VeilFxViewportMath.Point b,int c){
+        int count=Math.clamp((int)Math.ceil(Math.hypot(b.x()-a.x(),b.y()-a.y())),1,128);
+        for(int i=0;i<=count;i++){int x=(int)Math.round(a.x()+(b.x()-a.x())*i/count),y=(int)Math.round(a.y()+(b.y()-a.y())*i/count);if(inViewport(x,y))g.fill(x,y,x+1,y+1,c);}
+    }
+    private void drawHandles(GuiGraphicsExtractor g){
+        handles=List.of();axes=List.of();if(tab!=4&&tab!=6)return;
+        var list=new ArrayList<Handle>();
+        if(tab==4)list.addAll(splineHandles);
+        else for(var row:VeilFxRigCapture.kagune().entrySet()){
+            var b=row.getValue();var p=b.pose();
+            list.add(new Handle(row.getKey(),-1,-1,p.origin(),List.of(p.right(),p.up(),p.forward())));
+            var a=project(p.origin());var tip=project(b.tip());if(a!=null&&tip!=null)line(g,a,tip,0xff80d9f8);
+        }
+        handles=List.copyOf(list);Handle selected=null;
+        for(var h:handles){var p=project(h.anchor());if(p==null||!inViewport(p.x(),p.y()))continue;
+            boolean chosen=tab==6?h.joint()==joint:h.limb()==limb&&h.point()==point;
+            int c=chosen?0xffffd166:0xff80d9f8;int x=(int)Math.round(p.x()),y=(int)Math.round(p.y());g.fill(x-3,y-3,x+4,y+4,c);
+            if(chosen)selected=h;
+        }
+        if(selected==null)return;var origin=project(selected.anchor());var out=new ArrayList<AxisHandle>();int[] colors={0xffff6060,0xff62e58c,0xff67a8ff};
+        for(int i=0;i<3;i++){var p=project(selected.anchor().add(selected.axes().get(i)));if(p==null)continue;
+            double dx=p.x()-origin.x(),dy=p.y()-origin.y(),length=Math.hypot(dx,dy);if(length<3)continue;
+            double size=Math.clamp(length,14,28);var end=new VeilFxViewportMath.Point(origin.x()+dx/length*size,origin.y()+dy/length*size);
+            if(!inViewport(end.x(),end.y()))continue;line(g,origin,end,colors[i]);int x=(int)Math.round(end.x()),y=(int)Math.round(end.y());g.fill(x-3,y-3,x+4,y+4,colors[i]);
+            out.add(new AxisHandle(i,end,dx,dy));
+        }axes=List.copyOf(out);
+    }
+    @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick){
+        if(width>=380&&height>=260&&inViewport(e.x(),e.y())){
+            if(e.button()==0){
+                var hit=axes.stream().filter(a->a.end().distanceSquared(e.x(),e.y())<=64).min(Comparator.comparingDouble(a->a.end().distanceSquared(e.x(),e.y()))).orElse(null);
+                if(hit!=null&&(tab==4||tab==6)){
+                    playing=false;boolean skeletal=tab==6;double value;
+                    if(skeletal){axis=Axis.values()[hit.axis()+(translateRig?3:0)];value=poseClip().sample(joint,axis,normalized());if(absoluteTrack()&&!trackExists()&&nativeReady())value=nativeAxis();}
+                    else value=profile(stage).at(limb).point(point).value(hit.axis());
+                    drag=new Drag(profile(stage),hit,value,e.x(),e.y(),skeletal,absoluteTrack());return true;
+                }
+                Handle best=null;double distance=49;
+                for(var h:handles){var p=project(h.anchor());if(p==null)continue;double d=p.distanceSquared(e.x(),e.y());if(d<distance){distance=d;best=h;}}
+                if(best!=null){playing=false;if(tab==6)joint=best.joint();else{limb=best.limb();point=best.point();}rebuildWidgets();return true;}
+                orbitDrag=true;return true;
+            }
+            if(e.button()==1){orbitDrag=true;return true;}if(e.button()==2){panDrag=true;return true;}
+        }return super.mouseClicked(e,doubleClick);
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
+        if(drag!=null){
+            double delta=VeilFxViewportMath.constrainedDelta(e.x()-drag.x(),e.y()-drag.y(),drag.axis().dx(),drag.axis().dy());
+            try{
+                if(drag.skeletal()){
+                    double limit=axis.ordinal()<3?180:drag.absolute()?32:8;
+                    double value=Math.clamp(drag.value()+delta*(axis.ordinal()<3?45:16),-limit,limit);
+                    draft(drag.start().pose(posePhase(),drag.start().pose(posePhase()).put(new Key(joint,axis,normalized(),value,drag.absolute()))));
+                }else{
+                    var l=drag.start().at(limb);var pt=l.point(point).change(drag.axis().axis(),(float)Math.clamp(drag.value()+delta,-.65,.65));
+                    draft(drag.start().limb(limb,l.point(point,pt)));
+                }
+                status="Viewport key/point edited";
+            }catch(IllegalArgumentException ex){status=ex.getMessage();}
+            return true;
+        }
+        if(orbitDrag){VeilFxStudioCamera.orbit((float)(dx*1.5));VeilFxStudioCamera.tilt((float)(dy*1.1));return true;}
+        if(panDrag){VeilFxStudioCamera.pan(-dx,dy);return true;}
+        return super.mouseDragged(e,dx,dy);
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent e){
+        if(drag!=null){drag=null;rebuildWidgets();return true;}if(orbitDrag||panDrag){orbitDrag=false;panDrag=false;return true;}return super.mouseReleased(e);
+    }
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){if(inViewport(x,y)){VeilFxStudioCamera.zoomSteps(vertical);return true;}return super.mouseScrolled(x,y,horizontal,vertical);}
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         if(width<380||height<260)return;
         int p=Math.min(150,width/3);
+        VeilFxStudioCamera.viewport(frameRect(),minecraft.options.fov().get());
+        VeilFxStudioViewport.draw(g,frameRect());
         g.fill(3,3,p+2,height-3,0xe01a1724);g.fill(width-p-8,3,width-3,height-3,0xe01a1724);
         g.text(font,"KAGUNE PREVIEW",6,10,0xfff7b3c5,false);
         g.text(font,font.plainSubstrByWidth(KaguneAnatomy.name(stage),p-8),6,50,0xfff0dae2,false);
@@ -265,10 +373,11 @@ public final class KagunePreviewScreen extends Screen {
                 for(var k:curve().keys()){int xx=gx+Math.round(k.time()*gw),yy=gy+gh-1-Math.round(k.value()*(gh-2));g.fill(xx-1,yy-1,xx+2,yy+2,0xfff6d4df);}
             }
         }
+        drawHandles(g);
         g.centeredText(font,KaguneAnatomy.name(stage)+" · "+mode.name()+" · "+age+"/"+duration()+"t",width/2,8,0xfff0dae2);
     }
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void removed(){VeilFxStudioCamera.end();super.removed();}
+    @Override public void removed(){VeilFxRigCapture.clear();VeilFxStudioCamera.end();super.removed();}
     @Override public void onClose(){
         if(dirty()&&!closeArmed&&VeilFxClient.studioAllowed()){closeArmed=true;status="Unsaved edits: save or Back again to discard";return;}
         if(parent!=null&&VeilFxClient.studioAllowed()){

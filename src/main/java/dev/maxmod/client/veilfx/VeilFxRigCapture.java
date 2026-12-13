@@ -22,7 +22,9 @@ public final class VeilFxRigCapture {
         public Frame{bones=Map.copyOf(bones);attachments=Map.copyOf(attachments);}
     }
     private static volatile Frame latest;
-    public static void clear(){latest=null;}
+    private static volatile Map<Joint,Bone> kagune=Map.of();
+    public static Map<Joint,Bone> kagune(){return kagune;}
+    public static void clear(){latest=null;kagune=Map.of();}
     public static Frame at(VeilFxMoveProfiles.Phase phase,float age){
         Frame f=latest;return f!=null&&f.phase()==phase&&Math.abs(f.age()-age)<.001f?f:null;
     }
@@ -39,7 +41,8 @@ public final class VeilFxRigCapture {
     }
     public static void capture(PoseStack stack,PlayerModel model,AvatarRenderState state){
         var draft=VeilFxPhaseProjects.previewForOwner(state.id);var view=VeilFxStudioCamera.rendered();
-        if(draft==null||view==null)return;
+        boolean kagunePreview=dev.maxmod.client.KagunePreviewScreen.previewing(state.id);
+        if((draft==null&&!kagunePreview)||view==null)return;
         var player=Minecraft.getInstance().player;if(player==null)return;
         V camera=new V(view.position().x,view.position().y,view.position().z);
         Pose root=pose(stack.last().pose(),camera);
@@ -61,6 +64,7 @@ public final class VeilFxRigCapture {
                 attachments.put(a,new Pose(tip,p.right(),p.up(),p.forward()));
             }
         }
-        latest=new Frame(draft.phase(),draft.age(),root,bones,attachments);
+        if(kagunePreview)kagune=Map.copyOf(bones);
+        else latest=new Frame(draft.phase(),draft.age(),root,bones,attachments);
     }
 }

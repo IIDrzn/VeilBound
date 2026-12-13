@@ -183,6 +183,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
         stack.pushPose();
         getParentModel().body.translateAndRotate(stack);
+        KagunePreviewScreen.captureSpline(player.id,stack,limbs);
         boolean layered = !form.water() && dev.maxmod.BloodVitality.layeredMaterial();
         float plateBlend = form.anatomy() == 3 ? Math.max(0, drain - .45f) * 1.6f
                 : form.anatomy() == 4 ? .22f + .55f * drain

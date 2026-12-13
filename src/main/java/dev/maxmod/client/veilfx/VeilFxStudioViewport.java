@@ -59,7 +59,7 @@ public final class VeilFxStudioViewport {
             ready=true;
         }catch(RuntimeException ex){failed=true;ready=false;LogUtils.getLogger().warn("VeilFX studio viewport disabled after capture failure",ex);}
     }
-    static boolean draw(GuiGraphicsExtractor g,VeilFxViewportMath.FrameRect rect){
+    public static boolean draw(GuiGraphicsExtractor g,VeilFxViewportMath.FrameRect rect){
         if(!ready())return false;
         try{
             var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
