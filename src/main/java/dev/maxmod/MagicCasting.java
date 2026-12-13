@@ -131,6 +131,13 @@ final class MagicCasting {
         if(CombatClashes.input(player,slot))return;
         if (ClosedDomains.locked(player) || BankaiRelics.busy(player) || BloodTechniques.blooming(player)||BloodTechniques.edgePending(player)) return;
         Spell spell = Spellbook.bound(player, slot);
+        if(HeavenlyRestriction.active(player)){
+            if(HeavenlyRestriction.handles(spell)&&Spellbook.knows(player,spell)&&CombatControls.valid(player)&&relicAvailable(player)
+                    &&!CurtainVeils.noMagic(player)&&accessoryCooldownRemaining(player,spell)==0&&HeavenlyRestriction.cast(player,spell)){
+                recover(player,spell);playPose(player,spell,MagicNetwork.CastPhase.START);
+            }
+            return;
+        }
         if (BankaiRelics.active(player) && spell != null && ((spell.category == Spell.Category.FORMS && spell != Spell.VOLLSTANDIG) || spell == Spell.BANKAI || spell == Spell.MUGETSU)) return;
         if (ClosedDomains.forming(player)) {
             if (ClosedDomains.isDomain(spell)) ClosedDomains.cancel(player, spell);
@@ -1190,6 +1197,7 @@ final class MagicCasting {
     }
 
     static boolean canDrawPendant(ServerPlayer player) {
+        if(HeavenlyRestriction.active(player))return false;
         var session = SESSIONS.get(player);
         return !CombatClashes.busy(player) && !BankaiRelics.busy(player) && canCast(player) && !ClosedDomains.locked(player) && !ClosedDomains.forming(player)
                 && !Fullbring.sealed(player) && !TemporalMagic.locked(player)
@@ -1420,6 +1428,9 @@ final class MagicCasting {
         WindTechniques.tick(level);
         var animeReady = new java.util.HashSet<ServerPlayer>();
         for (ServerPlayer player : level.players()) {
+            if(HeavenlyRestriction.active(player)){
+                HeavenlyRestriction.enforce(player);CombatControls.tick(player);continue;
+            }
             FormRuntime.tick(player);
             MeleeTechniques.tick(player);
             HeianSupreme.tick(player);

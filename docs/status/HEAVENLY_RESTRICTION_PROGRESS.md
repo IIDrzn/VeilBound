@@ -1,0 +1,2 @@
+# Heavenly Restriction — initial source
+Append-only covenant, four exclusive physical skills, separate preset and saved loadout banks, standard mastery progression, neutral air/shockwaves. Ordinary stored knowledge retained. Central cast/knowledge gates, special combat packet gate and entry cleanup are present. Remaining: Matrix presentation, Codex filtering, progression metadata, icons, cast animations, Studio, direct item/relic/ritual/passive hook audit, tests and CI. Not complete anti-bypass enforcement; runtime unverified. Names and tuning provisional.

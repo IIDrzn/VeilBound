@@ -104,8 +104,9 @@ final class BindingVow {
         if(values[slot*2]==-1){generate(p,false);open(p);return;}
         VowKind k=VowKind.byIndex(values[slot*2]);Spell chosen=Spell.byIndex(values[slot*2+1]);
         if(k==null||!k.allows(chosen)||!Spellbook.knows(p,chosen))return;
-        var tag=data(p);tag.putString(SPELL_KEY,chosen.id);tag.putString(KIND_KEY,k.name());tag.remove(OFFERS);tag.remove(NONCE);save(p,tag);
-        MatrixRecords.event(p,MatrixRecords.Kind.VOW,chosen.id,k.ordinal()+1);
+        var tag=data(p);tag.putString(SPELL_KEY,k==VowKind.HEAVENLY_RESTRICTION?Spell.HR_PRESSURE_STRIKE.id:chosen.id);tag.putString(KIND_KEY,k.name());tag.remove(OFFERS);tag.remove(NONCE);save(p,tag);
+        MatrixRecords.event(p,MatrixRecords.Kind.VOW,k==VowKind.HEAVENLY_RESTRICTION?Spell.HR_PRESSURE_STRIKE.id:chosen.id,k.ordinal()+1);
+        if(k==VowKind.HEAVENLY_RESTRICTION)HeavenlyRestriction.enter(p);
         MagicCasting.interruptCast(p);CombatControls.breakGuard(p);BloodMagic.guard(p,false);MagicCasting.prunePreset(p);Spellbook.sync(p);
         p.sendSystemMessage(Component.literal("Binding Vow accepted: "+k.label),true);
     }
@@ -133,7 +134,9 @@ final class BindingVow {
 
     static boolean cleanse(ServerPlayer p){
         if(!eligible(p)||!active(p))return false;
+        boolean restricted=HeavenlyRestriction.active(p);
         var tag=data(p);tag.remove(SPELL_KEY);tag.remove(KIND_KEY);save(p,tag);
+        if(restricted)HeavenlyRestriction.leave(p);
         CombatControls.clearRingReserve(p);
         MatrixRecords.event(p,MatrixRecords.Kind.VOW,"",0);Spellbook.sync(p);
         p.sendSystemMessage(Component.translatable("message.maxmod.binding_vow.removed"),true);return true;

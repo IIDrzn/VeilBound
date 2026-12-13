@@ -307,6 +307,8 @@ public final class SpellVisuals {
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
             case ZOLTRAAK_BOLT -> visual.scale()<0?13:5;
+            case HR_PRESSURE,HR_STEP,HR_BRACE -> 14;
+            case HR_SHOCKWAVE -> 26;
             case FROST_NOVA -> 22;
             case FROST_WARD -> 12;
             case GLACIAL_SURGE -> 28;
@@ -1581,6 +1583,7 @@ public final class SpellVisuals {
                 if (time >= 14) ring(pose, out, end, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y,
                         (.1 + (time - 14) * .24) * scale, shade(0xa0deff, fade));
             }
+            case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE -> HeavenlyAirVisual.draw(out,visual,start,end,time,fade);
             case WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_HEAD, MEGA_WIND_CHARGE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT ->
                     wind(pose, out, visual, start, end, forward, side, up, time, fade, tick);
             case LEGENDARY_RISE, INSTINCT_RISE -> ascended(pose, out, visual, start, time, fade);

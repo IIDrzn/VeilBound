@@ -14,7 +14,8 @@ public enum VowKind {
     SPIRITUAL_DEVOTION("Spiritual Devotion","25% longer transformation duration.","50% longer transformation recovery.",false,100),
     REVEALING_HAND("Revealing One's Hand","15% more technique damage against opponents locking onto you.","Their lock reveals your equipped techniques and recovery.",false,100),
     UNTOUCHABLE("Untouchable","One bonus dodge and 20% shorter dodge recovery.","Cannot block.",false,100),
-    SINGLE_OPPORTUNITY("Single Opportunity","Selected technique: 60% more base damage.","Triple recovery.",true,300);
+    SINGLE_OPPORTUNITY("Single Opportunity","Selected technique: 60% more base damage.","Triple recovery.",true,300),
+    HEAVENLY_RESTRICTION("Heavenly Restriction","Exclusive physical techniques and mastery.","All other techniques are inaccessible until severance.",false,100);
     public final String label, benefit, cost;
     public final boolean targeted;
     public final int slotsLost=0;

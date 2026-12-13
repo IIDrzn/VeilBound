@@ -32,6 +32,7 @@ final class Spellbook {
     }
 
     static boolean learn(ServerPlayer player, Spell spell) {
+        if(HeavenlyRestriction.active(player)||HeavenlyRestriction.handles(spell))return false;
         if (spell == Spell.SENBONZAKURA_KAGEYOSHI || !spell.hasScroll() || spell.creativeOnly() && !player.isCreative()) return false;
         if (spell == Spell.MUGETSU && !player.isCreative() && !soulReaper(player).getBooleanOr("final_getsuga_complete", false)) return false;
         CompoundTag book = data(player);
@@ -62,6 +63,9 @@ final class Spellbook {
     }
 
     static boolean knows(ServerPlayer player, Spell spell) {
+        if(spell==null)return false;
+        if(HeavenlyRestriction.active(player))return HeavenlyRestriction.handles(spell)&&HeavenlyRestriction.knows(player,spell);
+        if(HeavenlyRestriction.handles(spell))return false;
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
@@ -558,7 +562,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if(slot==Spell.SLOT_COUNT)return CombatControls.selected(player);
         if (slot < 0 || slot >= Spell.SLOT_COUNT || BindingVow.locked(player, slot)) return null;
         CompoundTag book = data(player);
-        String id = bindings(book).getStringOr("slot" + slot, "");
+        String id = bindings(player,book).getStringOr("slot" + slot, "");
         for (Spell spell : Spell.values()) {
             if (spell.id.equals(id) && knows(player, spell)
                     && (!spell.creativeOnly() || player.isCreative())) return spell;
@@ -567,16 +571,16 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static boolean presetContains(ServerPlayer player,Spell... spells){
-        var slots=bindings(data(player));
+        var slots=bindings(player,data(player));
         for(int i=0;i<Spell.SLOT_COUNT;i++)if(!BindingVow.locked(player,i)){
-            String id=slots.getStringOr("slot"+i,"");for(Spell spell:spells)if(spell.id.equals(id))return true;
+            String id=slots.getStringOr("slot"+i,"");for(Spell spell:spells)if(knows(player,spell)&&spell.id.equals(id))return true;
         }
         return false;
     }
     static boolean equipped(ServerPlayer player, Spell spell) {
         if (!knows(player, spell)) return false;
         if(spell.movementDash()&&CombatControls.selected(player)==spell)return true;
-        var slots = bindings(data(player));
+        var slots = bindings(player,data(player));
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
             if (!BindingVow.locked(player, slot) && slots.getStringOr("slot" + slot, "").equals(spell.id)) return true;
         }
@@ -586,7 +590,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     static boolean alternate(ServerPlayer player, int slot) {
         if(slot==Spell.SLOT_COUNT)return CombatControls.alternate(player);
         Spell spell = bound(player, slot);
-        return bindings(data(player)).getBooleanOr("alternate" + slot, false) && canBind(player, spell, true);
+        return bindings(player,data(player)).getBooleanOr("alternate" + slot, false) && canBind(player, spell, true);
     }
 
     static boolean alternateEquipped(ServerPlayer player, Spell spell) {
@@ -607,13 +611,14 @@ static int cooldown(ServerPlayer player, Spell spell) {
 
     static CompoundTag savedLoadouts(ServerPlayer player) {
         var book = data(player);
-        var store = book.getCompoundOrEmpty("matrix_loadouts");
-        book.put("matrix_loadouts", store);
+        String key=HeavenlyRestriction.active(player)?"hr_loadouts":"matrix_loadouts";
+        var store = book.getCompoundOrEmpty(key);
+        book.put(key, store);
         return store;
     }
 
     static CompoundTag snapshotLoadout(ServerPlayer player, boolean includePassives) {
-        var current = bindings(data(player));
+        var current = bindings(player,data(player));
         var copy = new CompoundTag();
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
             String id = current.getStringOr("slot" + slot, "");
@@ -630,7 +635,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static int unavailableLoadoutSlots(ServerPlayer player, List<MatrixLoadouts.Slot> slots) {
-        var current = bindings(data(player));
+        var current = bindings(player,data(player));
         var seen = new java.util.HashSet<MatrixLoadouts.Slot>();
         int unavailable = 0;
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
@@ -661,7 +666,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if (!player.isAlive() || player.isSpectator() || TemporalMagic.locked(player)
                 || slots.size() != Spell.SLOT_COUNT || unavailableLoadoutSlots(player, slots) != 0
                 || !validLoadoutPassives(player, passives)) return false;
-        var bindings = bindings(data(player));
+        var bindings = bindings(player,data(player));
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
             var entry = slots.get(slot);
             if (entry.technique().isEmpty()) bindings.remove("slot" + slot);
@@ -708,7 +713,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         Spell spell = Spell.byIndex(index);
         if (index != -1 && (!canBind(player, spell, alternate)||spell.advancedDodge())) return;
         CompoundTag book = data(player);
-        CompoundTag bindings = bindings(book);
+        CompoundTag bindings = bindings(player,book);
         String current = bindings.getStringOr("slot" + slot, "");
         if (index == -1) {
             if (current.isEmpty()) return;
@@ -736,7 +741,12 @@ static int cooldown(ServerPlayer player, Spell spell) {
         sync(player);
     }
 
-    private static CompoundTag bindings(CompoundTag book) {
+    private static CompoundTag bindingBank(ServerPlayer player,CompoundTag book){
+        if(!HeavenlyRestriction.active(player))return book;
+        var bank=book.getCompoundOrEmpty("hr_bindings");book.put("hr_bindings",bank);return bank;
+    }
+    private static CompoundTag bindings(ServerPlayer player,CompoundTag book) {
+        book=bindingBank(player,book);
         int preset = activePreset(book);
         if (preset == 0) return book;
         String key = "preset" + preset;
@@ -754,8 +764,9 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if (preset < 0 || preset >= Spell.PRESET_COUNT || !player.isAlive() || player.isSpectator()
                 || TemporalMagic.locked(player)) return;
         CompoundTag book = data(player);
-        if (activePreset(book) == preset) return;
-        book.putInt("active_preset", preset);
+        var bank=bindingBank(player,book);
+        if (activePreset(bank) == preset) return;
+        bank.putInt("active_preset", preset);
         MagicCasting.prunePreset(player);
         sync(player);
     }
@@ -776,6 +787,8 @@ static int cooldown(ServerPlayer player, Spell spell) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new MagicNetwork.FormColor(form.ordinal(), FormColors.get(player, form)));
         CompoundTag book = data(player);
+        if(HeavenlyRestriction.active(player))HeavenlyRestriction.unlock(player,book);
+        else {
         GumGumProgression.refresh(player);
         EyeMagic.updateUnlocks(player, book);
         unlockFireTechniques(player, book);
@@ -810,6 +823,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned", Spell.LIGHTNING_CLOAK.nameText()), true);
         }
         KiProgression.sync(player);
+        }
         BitSet learned = new BitSet(Spell.values().length);
         BitSet enabledPassives = new BitSet(Spell.values().length);
         int[] mastery = new int[Spell.values().length];
@@ -832,7 +846,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             if (alternate(player, i)) alternates |= 1 << i;
         }
         PacketDistributor.sendToPlayer(player, new MagicNetwork.Book(learned, slots, mugetsuSpent(player), hasTwinAnchor(player),
-                activePreset(book), noCooldowns(player), mastery, fullbringStage(player) == 1, alternates,
+                activePreset(bindingBank(player,book)), noCooldowns(player), mastery, fullbringStage(player) == 1, alternates,
                 ClassProgress.selected(player) == null ? -1 : ClassProgress.selected(player).ordinal(),
                 ClassProgress.level(player), ClassProgress.xp(player), favored == null ? -1 : favored.ordinal(), vow == null ? -1 : vow.ordinal(),
                 "", "", trialMask(player), RitualDiscovery.discoveries(player),
