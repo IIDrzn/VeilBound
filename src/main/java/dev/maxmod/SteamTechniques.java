@@ -102,7 +102,7 @@ public final class SteamTechniques {
                     if (!Spellbook.equipped(player, spell)) yield false;
                     float size = age < gather ? reach * (.2f + .32f * age / gather)
                             : reach * Math.max(.08f, .52f * (release - age) / compress);
-                    if (age % 3 == 0) collapseVisual(player, cast, center, size, age < gather ? 1 : 2);
+                    if (age % 3 == 0) collapseVisual(player, cast, center, size, age < gather ? 1 : 2, age < gather ? age/(float)gather : (age-gather)/(float)compress);
                     yield true;
                 }
                 long elapsed = age - release;
@@ -123,13 +123,13 @@ public final class SteamTechniques {
                     if (!awakened || elapsed > wave + WaterBalance.AFTERMATH.get()) yield false;
                     if (elapsed % 5 == 0) {
                         float fade = 1 - (elapsed - wave) / (float) WaterBalance.AFTERMATH.get();
-                        shell(player, MagicNetwork.Effect.STEAM_CLOUD, center, (vapor ? 9 : 7) * fade);
-                        if (!vapor && elapsed % 10 == 0) collapseVisual(player, cast, center, 6 * fade, 4);
+                        shell(player, MagicNetwork.Effect.STEAM_CLOUD, center, (vapor ? 9 : 7) * fade, MagicNetwork.VisualOrigin.OCEAN_CLOUD, 1-fade);
+                        if (!vapor && elapsed % 10 == 0) collapseVisual(player, cast, center, 6 * fade, 4, 1-fade);
                     }
                     yield true;
                 }
                 float radius = reach * (elapsed + 1) / (wave + 1);
-                if (age % 2 == 0) collapseVisual(player, cast, center, radius, 3);
+                if (age % 2 == 0) collapseVisual(player, cast, center, radius, 3, elapsed/(float)wave);
                 shockwave(player, cast, spell, center, radius, vapor ? 23 : 18);
                 yield true;
             }
@@ -137,11 +137,11 @@ public final class SteamTechniques {
                 int startup = vapor ? 4 : 6;
                 if (age > startup + 14) yield false;
                 if (age <= startup) {
-                    if (age % 2 == 0) shell(player, MagicNetwork.Effect.STEAM_PRESSURE, center, -.95f + age * .11f);
+                    if (age % 2 == 0) shell(player, MagicNetwork.Effect.STEAM_PRESSURE, center, -.95f + age * .11f, MagicNetwork.VisualOrigin.PRESSURE_RELEASE, age/(float)startup);
                     yield true;
                 }
                 float radius = (WaterBalance.PRESSURE_RADIUS.get() * (awakened ? 10f / 7 : 1)) * (age - startup) / 14f * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.TECHNIQUE_RADIUS);
-                if (age % 2 == 0) shell(player, MagicNetwork.Effect.STEAM_PRESSURE, center, radius);
+                if (age % 2 == 0) shell(player, MagicNetwork.Effect.STEAM_PRESSURE, center, radius, MagicNetwork.VisualOrigin.PRESSURE_RELEASE, (age-startup)/14f);
                 shockwave(player, cast, spell, center, radius, vapor ? 9 * WaterBalance.STEAM_DAMAGE.get().floatValue() : 9);
                 yield true;
             }
@@ -167,7 +167,7 @@ public final class SteamTechniques {
 
     private static void beam(ServerPlayer player, Cast cast, Vec3 from, Vec3 aim, long age) {
         Vec3 end = AdvancedMagic.traceAttack(player, from, from.add(aim.scale(AccessoryRolls.range(player, 24))));
-        if (age % 2 == 0) MagicNetwork.effect(player, MagicNetwork.Effect.STEAM, from, end);
+        if (age % 2 == 0) MagicNetwork.studioEffect(player, MagicNetwork.Effect.STEAM, from, end, 1, MagicNetwork.VisualOrigin.STEAM_SPLIT, age/(float)rotationTicks());
         for (LivingEntity target : cast.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(from, end).inflate(.6), victim -> AdvancedMagic.canHit(player, victim))) {
             AABB box = target.getBoundingBox().inflate(.3);
@@ -184,11 +184,12 @@ public final class SteamTechniques {
         if (target instanceof net.minecraft.world.entity.monster.Enemy) Spellbook.practice(player, spell);
     }
 
-    private static void collapseVisual(ServerPlayer player, Cast cast, Vec3 center, float radius, int stage) {
+    private static void collapseVisual(ServerPlayer player, Cast cast, Vec3 center, float radius, int stage, float progress) {
         var effect = cast.profile() == PrimordialTide.Profile.VAPOR
                 ? MagicNetwork.Effect.OCEAN_COLLAPSE_VAPOR : MagicNetwork.Effect.OCEAN_COLLAPSE_WATER;
-        MagicNetwork.effect(player, effect, center, center.add(0, stage, 0),
-                cast.profile() == PrimordialTide.Profile.LIQUID ? -radius : radius);
+        var origin=switch(stage){case 1->MagicNetwork.VisualOrigin.OCEAN_GATHER;case 2->MagicNetwork.VisualOrigin.OCEAN_COMPRESS;case 3->MagicNetwork.VisualOrigin.OCEAN_RELEASE;case 4->MagicNetwork.VisualOrigin.OCEAN_AFTERMATH;default->MagicNetwork.VisualOrigin.NONE;};
+        MagicNetwork.studioEffect(player, effect, center, center.add(0, stage, 0),
+                cast.profile() == PrimordialTide.Profile.LIQUID ? -radius : radius, origin,Math.clamp(progress,0,1));
         if (effect == MagicNetwork.Effect.OCEAN_COLLAPSE_WATER) {
             for (int drop = 0; drop < 8; drop++) {
                 double angle = drop * Math.TAU / 8 + cast.level().getGameTime() * .48;
@@ -199,7 +200,7 @@ public final class SteamTechniques {
         }
     }
 
-    private static void shell(ServerPlayer player, MagicNetwork.Effect effect, Vec3 center, float radius) {
-        MagicNetwork.effect(player, effect, center, center.add(0, 1, 0), radius);
+    private static void shell(ServerPlayer player, MagicNetwork.Effect effect, Vec3 center, float radius, MagicNetwork.VisualOrigin origin,float progress) {
+        MagicNetwork.studioEffect(player, effect, center, center.add(0, 1, 0), radius,origin,Math.clamp(progress,0,1));
     }
 }
