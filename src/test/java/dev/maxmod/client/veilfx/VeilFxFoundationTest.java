@@ -91,6 +91,33 @@ public final class VeilFxFoundationTest {
                 check(solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1&&!VeilFxNativeImpactLayers.unmodified(solo,p),"native component isolated "+p+" "+part.id());
             }
         }
+        var heldPhases=List.of(Phase.CHIDORI_HAND,Phase.CHIDORI_AWAKENED_HAND,Phase.BOW_DRAW,Phase.BOW_BLUT_DRAW,Phase.BOW_ASCENDED_DRAW,Phase.BOW_ASCENDED_BLUT_DRAW);
+        for(var p:heldPhases){
+            check(VeilFxMoveProfiles.heldPhase(p.effect,p.sampleScale)==p&&VeilFxNativeImpactLayers.held(p),"held phase route "+p);
+            var heldProject=VeilFxPhaseProjects.empty(p);var heldGraph=heldProject.graph();
+            VeilFxPhaseProjects.validateStructure(p,heldProject);
+            check(VeilFxNativeImpactLayers.unmodified(heldGraph,p),"held defaults "+p);
+            check(VeilFxPhaseProjects.decode(p,VeilFxPhaseProjects.encode(p,heldProject)).equals(heldProject),"held roundtrip "+p);
+            check(VeilFxMoveProfiles.heldProgress(p.effect,p.sampleScale,.37f)==.37f,"held authoritative charge clock "+p);
+            check(VeilFxPhaseProjects.motionForCast(p.spell,VeilFxPhaseProjects.nativeCastPhase(p),null)==null,"held cast variant requires evidence "+p);
+            check(VeilFxPhaseProjects.motionForCast(p.spell,VeilFxPhaseProjects.nativeCastPhase(p),p)==p,"held cast variant motion "+p);
+            for(var part:heldGraph.nodes().stream().filter(n->n.renderer().nativeHeld()).toList()){
+                check(part.attachment()==VeilFxNativeImpactLayers.heldAttachment(p),"held correct grip "+p);
+                var solo=VeilFxGraphEdits.isolate(heldGraph,part.id());
+                check(solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativeHeld()).count()==1,"held solo "+part.id());
+                var duplicate=VeilFxNativeImpactLayers.add(heldGraph,part.renderer(),part.attachment());
+                VeilFxPhaseProjects.validateStructure(p,new VeilFxPhaseProjects.Project(duplicate,heldProject.animation(),true));
+            }
+            var heldPart=heldGraph.nodes().get(1);
+            var wrongHand=VeilFxNativeImpactLayers.heldAttachment(p)==Attachment.MAIN_HAND?Attachment.OFF_HAND:Attachment.MAIN_HAND;
+            var wrong=new Node("wrong_hand",null,heldPart.renderer(),wrongHand,Orientation.FIXED,null,Curve.constant(1),Curve.constant(1),Curve.constant(1),Curve.constant(1),Curve.constant(1),1,0,0);
+            check(!VeilFxPhaseProjects.supportsAttachment(p,wrong),"reject wrong native grip "+p);
+        }
+        check(VeilFxMoveProfiles.heldPhase(MagicNetwork.Effect.CHIDORI_CHARGE,-.16f)==Phase.CHIDORI_AWAKENED_HAND&&VeilFxMoveProfiles.heldPhase(MagicNetwork.Effect.CHIDORI_CHARGE,.9f)==Phase.CHIDORI_HAND,"Chidori awakened flag independent of radius");
+        check(VeilFxMoveProfiles.heldPhase(MagicNetwork.Effect.QUINCY_BOW,-2.2f)==Phase.BOW_ASCENDED_BLUT_DRAW&&VeilFxMoveProfiles.heldPhase(MagicNetwork.Effect.QUINCY_BOW,.2f)==Phase.BOW_DRAW,"bow draw form and Blut independent");
+        check(Math.abs(VeilFxMoveProfiles.heldProgress(MagicNetwork.Effect.QUINCY_BOW,-2.7f,-1)-.5f)<1e-5,"legacy bow progress fallback");
+        check(!VeilFxNativeImpactLayers.supports(Phase.FIST_COATING,Renderer.NATIVE_HELD_CORE)&&!VeilFxNativeImpactLayers.supports(Phase.CHIDORI_HAND,Renderer.NATIVE_HELD_ACCENT),"no cross-family or absent held primitive");
+        check(VeilFxPhaseProjects.motionForCast(dev.maxmod.Spell.CHIDORI,MagicNetwork.CastPhase.RELEASE,null)==null&&VeilFxPhaseProjects.motionForCast(dev.maxmod.Spell.CHIDORI,MagicNetwork.CastPhase.RELEASE,Phase.CHIDORI_CONTACT)==Phase.CHIDORI_CONTACT,"only actual Chidori contact selects release motion");
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
             var origin=VeilFxMoveProfiles.origin(phase);
             check((origin==MagicNetwork.VisualOrigin.NONE?VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale):VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin))==phase,"distinct native pass mapping "+phase);
