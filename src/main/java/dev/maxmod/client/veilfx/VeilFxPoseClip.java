@@ -24,11 +24,12 @@ public record VeilFxPoseClip(List<Key> keys) {
                 throw new IllegalArgumentException("Invalid animation key");
         }
     }
-    public static final int MAX_KEYS=2048;
+    public static final int MAX_KEYS=2048,MAX_HEIAN_KEYS=3072;
     public static final VeilFxPoseClip EMPTY=new VeilFxPoseClip(List.of());
     public VeilFxPoseClip {
         keys=List.copyOf(keys);
-        if(keys.size()>MAX_KEYS)throw new IllegalArgumentException("Too many animation keys");
+        int budget=keys.stream().anyMatch(k->k.joint().heian())?MAX_HEIAN_KEYS:MAX_KEYS;
+        if(keys.size()>budget)throw new IllegalArgumentException("Too many animation keys");
         var used=new java.util.HashSet<String>();
         var modes=new java.util.HashMap<String,Boolean>();
         for(Key k:keys){

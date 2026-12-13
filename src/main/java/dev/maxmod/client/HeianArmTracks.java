@@ -31,7 +31,7 @@ final class HeianArmTracks {
             Vec3 localElbow=new Vec3(0,upper.length(),0);
             store(nativeValues,s,baseS,arm.shoulder());
             store(nativeValues,e,baseE,localElbow);
-            if(sampler==null){result.add(arm);continue;}
+            if(sampler==null||java.util.Arrays.stream(Axis.values()).noneMatch(a->sampler.has(s,a)||sampler.has(e,a))){result.add(arm);continue;}
             Angles editedS=resolve(sampler,s,time,baseS),editedE=resolve(sampler,e,time,baseE);
             Vec3 newShoulder=position(sampler,s,time,arm.shoulder());
             Vec3 newElbow=newShoulder.add(rotate(position(sampler,e,time,localElbow),editedS));

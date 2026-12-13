@@ -1,7 +1,9 @@
 package dev.maxmod;
 public final class ShrineVisualStageTest {
     public static void main(String[] args){
+        if(ShrineVisualStage.gatherScale(false,false)!=-1||ShrineVisualStage.supremeGather(-1)||!ShrineVisualStage.supremeGather(-2)||!ShrineVisualStage.openGather(-3)||ShrineVisualStage.openGather(-2))throw new AssertionError("gather variant");
         for(int ticks=5;ticks<=200;ticks++){
+            if(ShrineVisualStage.gatherVisibleTicks(ticks,-2)!=Math.ceil(Math.max(1,ticks*.31)))throw new AssertionError("gather visual lifetime");
             double normal=ShrineVisualStage.formation(ticks,false),open=ShrineVisualStage.formation(ticks,true);
             if(ShrineVisualStage.openFormation(normal)||!ShrineVisualStage.openFormation(open)
                 ||ShrineVisualStage.formationDuration(open)!=ticks||ShrineVisualStage.formationDuration(normal)!=ticks)

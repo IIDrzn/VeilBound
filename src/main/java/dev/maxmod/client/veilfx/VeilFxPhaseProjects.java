@@ -131,7 +131,7 @@ public final class VeilFxPhaseProjects {
         var root=JsonParser.parseString(json).getAsJsonObject();
         int schema=root.get("schema").getAsInt();
         if((schema<1||schema>13)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
-        var keys=root.getAsJsonArray("animation");if(keys.size()>VeilFxPoseClip.MAX_KEYS)throw new IllegalArgumentException("Too many animation keys");
+        var keys=root.getAsJsonArray("animation");if(keys.size()>(heianRig(p)?VeilFxPoseClip.MAX_HEIAN_KEYS:VeilFxPoseClip.MAX_KEYS))throw new IllegalArgumentException("Too many animation keys");
         var list=new ArrayList<VeilFxPoseClip.Key>();
         for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble(),k.has("absolute")&&k.get("absolute").getAsBoolean()));}
         var graph=VeilFxJson.decode(GSON.toJson(root.get("graph")));
@@ -284,7 +284,7 @@ public final class VeilFxPhaseProjects {
         var candidates=VeilFxMoveProfiles.phases(spell).stream().filter(p->nativeCastPhase(p)==cast&&!requiresVisualMotion(p)).toList();
         return candidates.size()==1?candidates.getFirst():null;
     }
-    public static boolean heianRig(Phase phase){return phase==Phase.HEIAN_INCARNATION||phase==Phase.HEIAN_MANTLE||phase==Phase.HEIAN_FUGA_CHARGE||phase==Phase.HEIAN_FUGA_BLACK_CHARGE;}
+    public static boolean heianRig(Phase phase){return phase==Phase.HEIAN_INCARNATION||phase==Phase.HEIAN_MANTLE||phase==Phase.HEIAN_FUGA_CHARGE||phase==Phase.HEIAN_FUGA_BLACK_CHARGE||phase==Phase.HEIAN_SHRINE_FORM||phase==Phase.HEIAN_SHRINE_OPEN_FORM;}
     public static boolean hasNativeMotion(Phase phase){return heianRig(phase)||phase==Phase.VASTO_CHARGE||nativeCastPhase(phase)!=null;}
     public static dev.maxmod.client.MagicClient.Pose nativePreviewPose(Draft draft,long now){
         var cast=nativeCastPhase(draft.phase());
@@ -398,6 +398,11 @@ public final class VeilFxPhaseProjects {
         var game=Minecraft.getInstance();
         if(game.level==null||game.player==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return null;
         var d=preview();if(d!=null)return new PoseSample(d.project.animation,Math.clamp(d.age/d.phase.duration,0,1));
+        var current=dev.maxmod.client.MagicClient.pose(owner);
+        if(current!=null&&current.spell()==dev.maxmod.Spell.SHRINE_DOMAIN&&current.phase()==MagicNetwork.CastPhase.CHARGE&&dev.maxmod.client.MagicClient.heian(owner)>=2){
+            var formation=dev.maxmod.client.SpellVisuals.heianFormationPose(owner,partial);
+            if(formation!=null)return new PoseSample(load(formation.phase()).animation(),formation.normalized());
+        }
         var kagune=dev.maxmod.client.SpellVisuals.kaguneMove(owner,game.level.getGameTime(),partial);
         if(kagune!=null){
             Phase phase=VeilFxMoveProfiles.kagunePhase(kagune.visual());

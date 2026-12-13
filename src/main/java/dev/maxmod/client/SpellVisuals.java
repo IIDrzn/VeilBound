@@ -864,6 +864,24 @@ public final class SpellVisuals {
         var visual=activeStudioCastVisual(entity,pose);
         return visual==null?null:dev.maxmod.client.veilfx.VeilFxMoveProfiles.phase(visual);
     }
+    public record HeianFormationPose(dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase phase,double normalized){}
+    /** Caster-specific marker avoids confusing simultaneous Shrine cast IDs or nearby domains. */
+    public static HeianFormationPose heianFormationPose(int owner,float partial){
+        var level=Minecraft.getInstance().level;if(level==null)return null;
+        long now=level.getGameTime();
+        Active newest=null;
+        for(var a:EFFECTS){
+            var v=a.effect();
+            if(v.effect()!=MagicNetwork.Effect.DOMAIN_GATHER||v.source()!=owner||!dev.maxmod.ShrineVisualStage.supremeGather(v.scale())
+                    ||now-a.startedAt()>=a.lifetime()||now<a.startedAt())continue;
+            if(newest==null||a.startedAt()>newest.startedAt())newest=a;
+        }
+        if(newest==null)return null;
+        var phase=dev.maxmod.ShrineVisualStage.openGather(newest.effect().scale())
+                ?dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.HEIAN_SHRINE_OPEN_FORM
+                :dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.HEIAN_SHRINE_FORM;
+        return new HeianFormationPose(phase,Math.clamp((now-newest.startedAt()+partial)/newest.lifetime(),0,1));
+    }
     public static MagicNetwork.Visual activeStudioCastVisual(int entity,MagicClient.Pose pose){
         var game=Minecraft.getInstance();if(game.level==null||pose==null)return null;
         long tick=game.level.getGameTime(),latest=Long.MIN_VALUE;
@@ -1506,6 +1524,7 @@ public final class SpellVisuals {
             case DRAGON_WISH -> 1-Mth.clamp((elapsed-24)/10,0,1);
             case CENTIPEDE_NEST_RIBS -> 1 - Mth.clamp((elapsed - 20) / 8, 0, 1);
             case GETSUGA_WAVE -> 1 - Mth.clamp((elapsed - (effect.effect().scale() >= 1000 ? 24 : 14)) / (effect.effect().scale() >= 1000 ? 10f : 9f), 0, 1);
+            case DOMAIN_GATHER -> 1-Mth.clamp((float)(elapsed/dev.maxmod.ShrineVisualStage.gatherVisibleTicks(effect.lifetime(),effect.effect().scale())),0,1);
             case CLOSED_DOMAIN -> effect.effect().end().y < effect.effect().start().y
                     ? 1 - Mth.clamp(elapsed / effect.lifetime(), 0, 1) : 1;
             case SUSANOO -> effect.lifetime()==12?1-Mth.clamp(elapsed/12,0,1):1;
@@ -2692,7 +2711,10 @@ public final class SpellVisuals {
             }
             case DOMAIN_GATHER -> {
                 int rim = visual.scale() < 0 ? 0xff627d : 0xb0adff;
-                double gathering = 1 - Math.clamp(time / (end.y - start.y), 0, 1);
+                double span=end.y-start.y;
+                if(dev.maxmod.ShrineVisualStage.supremeGather(visual.scale()))span=Math.max(1,span*.31);
+                if(time>=Math.ceil(span))break;
+                double gathering = 1 - Math.clamp(time / span, 0, 1);
                 for (int strand = 0; strand < 6; strand++) {
                     double angle = strand * Math.TAU / 6 + time * .19;
                     Vec3 edge = start.add(Math.cos(angle) * gathering, .18 * Math.sin(angle * 2),

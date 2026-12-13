@@ -820,10 +820,21 @@ public final class VeilFxFoundationTest {
         var poseSampler=poseOps.sampler();
         for(double t:new double[]{0,.1,.5,.9,1})for(var j:VeilFxPoseClip.Joint.values())for(var axis:VeilFxPoseClip.Axis.values())
             check(Math.abs(poseSampler.resolve(j,axis,t,12)-poseOps.resolve(j,axis,t,12))<1e-8,"compiled pose sampling parity");
-        var poseMany=new java.util.ArrayList<VeilFxPoseClip.Key>();for(var j:VeilFxPoseClip.Joint.values())for(var axis:VeilFxPoseClip.Axis.values())for(int i=0;i<40;i++)poseMany.add(new VeilFxPoseClip.Key(j,axis,i/39d,0,true));
+        var poseMany=new java.util.ArrayList<VeilFxPoseClip.Key>();for(var j:VeilFxPoseClip.Joint.vanilla())for(var axis:VeilFxPoseClip.Axis.values())for(int i=0;i<40;i++)poseMany.add(new VeilFxPoseClip.Key(j,axis,i/39d,0,true));
         var largePose=new VeilFxPoseClip(poseMany);var poseProject=VeilFxPhaseProjects.empty(Phase.FIST_STARTUP);
         var largeProject=new VeilFxPhaseProjects.Project(poseProject.graph(),largePose,true);
         check(VeilFxPhaseProjects.decode(Phase.FIST_STARTUP,VeilFxPhaseProjects.encode(Phase.FIST_STARTUP,largeProject)).equals(largeProject),"large authored clip roundtrip");
+        var supremeKeys=new java.util.ArrayList<VeilFxPoseClip.Key>();
+        for(var j:VeilFxPoseClip.Joint.values())for(var a:VeilFxPoseClip.Axis.values())for(int i=0;i<40;i++)
+            supremeKeys.add(new VeilFxPoseClip.Key(j,a,i/39d,0,true));
+        var supremeClip=new VeilFxPoseClip(supremeKeys);
+        check(supremeClip.keys().size()==2400,"ten-joint dense capture budget");
+        for(var phase:List.of(Phase.HEIAN_INCARNATION,Phase.HEIAN_MANTLE,Phase.HEIAN_FUGA_CHARGE,Phase.HEIAN_FUGA_BLACK_CHARGE,Phase.HEIAN_SHRINE_FORM,Phase.HEIAN_SHRINE_OPEN_FORM)){
+            var authored=new VeilFxPhaseProjects.Project(VeilFxPhaseProjects.empty(phase).graph(),supremeClip,true);
+            VeilFxPhaseProjects.validateStructure(phase,authored);
+            check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,authored)).equals(authored),"dense Heian rig roundtrip "+phase);
+        }
+        invalid(()->VeilFxPhaseProjects.validateStructure(Phase.FIST_STARTUP,new VeilFxPhaseProjects.Project(poseProject.graph(),supremeClip,true)));
         var zoom=VeilFxTimelineRange.FULL.zoom(.5,.5);
         check(Math.abs(zoom.start()-.25)<1e-8&&Math.abs(zoom.end()-.75)<1e-8&&Math.abs(zoom.time(zoom.fraction(.6))-.6)<1e-8,"timeline zoom mapping");
         check(Math.abs(zoom.pan(100).end()-1)<1e-8&&Math.abs(zoom.pan(-100).start())<1e-8,"timeline pan clamped");
@@ -1174,7 +1185,7 @@ public final class VeilFxFoundationTest {
         invalid(()->absoluteMotion.put(new VeilFxPoseClip.Key(joint,axis,.5,0)));
         check(absoluteMotion.replaceJoint(joint,List.of()).equals(VeilFxPoseClip.EMPTY),"clear joint restores native track");
         var nativeKeys=new java.util.ArrayList<VeilFxPoseClip.Key>();
-        for(var j:VeilFxPoseClip.Joint.values())for(var captureAxis:VeilFxPoseClip.Axis.values())for(int i=0;i<=12;i++)
+        for(var j:VeilFxPoseClip.Joint.vanilla())for(var captureAxis:VeilFxPoseClip.Axis.values())for(int i=0;i<=12;i++)
             nativeKeys.add(new VeilFxPoseClip.Key(j,captureAxis,Math.rint(i*1000d/12)/1000d,captureAxis.ordinal()<3?0:12,true));
         var capturedMotion=new VeilFxPoseClip(nativeKeys);
         check(capturedMotion.keys().size()==468,"full original pose capture fits key budget");

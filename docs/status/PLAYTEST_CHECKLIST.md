@@ -795,3 +795,7 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 ### Heian additional-arm editor — 0.75.71
 - [ ] HEIAN-RIG-01: F9 Heian incarnation/mantle and both Furnace charge phases -> Player -> Additional arms. Capture original reference, key each lower shoulder and elbow separately; scrub, save/reload, mirror, original/reset, direct handles and whole-rig capture. Shoulder carries elbow/hand; elbow rotates forearm; translations use model units. Verify stable skin, limb lengths for rotation-only edits, no early incarnation reveal, no edits on other players or unrelated phases, and Kagune six-joint editor unaffected. Verify live mantle and Furnace playback in single-player and no change to guard or damage.
 - [ ] HEIAN-REG-03: Run veilFxTest; check Shrine default shader IDs and schema 7 restoration, modern deletion preserved, all native phases and additional-joint serialization. CI and manual acceptance pending.
+
+
+### Heian formation arm tracks and CI correction — 0.75.72
+- [ ] HEIAN-RIG-02: F9 closed/open Shrine formation -> Additional arms. Confirm owner-specific hand sign tracks apply only to the matching mode, normalize across configured formation times, and stop on cancellation/release. Test concurrent nearby Shrine casters. Native gathering strands retain prior short visibility; no extra world HUD. Scrub repeated frames for deterministic arm pose; unrelated guard/action states must not affect preview. Test dense ten-joint save/reload, ordinary six-joint limits, original comparison and untouched arm parity.

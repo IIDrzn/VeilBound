@@ -71,15 +71,15 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         double chest = wearer.isModelPartShown(PlayerModelPart.JACKET) ? -.144 : -.128;
         if(heian>.35f||armPreview){
             float reveal=Math.clamp((heian-.35f)/.25f,0,1);
-            float time=player.ageInTicks;
+            float time=armPreview?armDraft.age():player.ageInTicks;
             var cast=armPreview?dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(armDraft,level.getGameTime()):MagicClient.pose(player.id);
             boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION||cast.spell()==dev.maxmod.Spell.REVERSE_CURSED_TECHNIQUE);
             boolean domain=cast!=null&&cast.spell()==dev.maxmod.Spell.SHRINE_DOMAIN;
-            float guard=MagicClient.guardBlend(player.id,player.partialTick);
+            float guard=armPreview?0:MagicClient.guardBlend(player.id,player.partialTick);
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
             boolean slim=wearer instanceof AbstractClientPlayer ap&&ap.getSkin().model().name().equalsIgnoreCase("SLIM");
-            int action=MagicClient.heianAction(player.id);float actionWeight=MagicClient.heianActionWeight(player.id,player.partialTick);
+            int action=armPreview?0:MagicClient.heianAction(player.id);float actionWeight=armPreview?0:MagicClient.heianActionWeight(player.id,player.partialTick);
             var arms=HeianArmTracks.apply(player.id,player.partialTick,heianArms(time,armPreview?Math.max(.02f,reveal):reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,slim,action,actionWeight));
             if(armPreview)dev.maxmod.client.veilfx.VeilFxRigCapture.capture(stack,model,player);
             if(reveal>.02f){

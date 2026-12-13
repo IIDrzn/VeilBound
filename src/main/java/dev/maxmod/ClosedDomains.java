@@ -101,8 +101,8 @@ public final class ClosedDomains {
         Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId,supreme,chantPower,authority);
         FORMING.put(player, formation);
         showFormation(formation, 0);
-        MagicNetwork.effect(player, MagicNetwork.Effect.DOMAIN_GATHER, at, at.add(0, Math.max(1, ticks * .31), 0),
-                spell == Spell.SHRINE_DOMAIN ? -1 : 1);
+        MagicNetwork.effect(player, MagicNetwork.Effect.DOMAIN_GATHER, at, at.add(0, supreme?ticks:Math.max(1,ticks*.31), 0),
+                spell == Spell.SHRINE_DOMAIN ? ShrineVisualStage.gatherScale(supreme,authority==Authority.OPEN) : 1);
         MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.CHARGE);
     }
 
