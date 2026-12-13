@@ -167,7 +167,7 @@ final class DodgeTechniques {
         if((controls&15)==0&&(shape==KaguneForm.CENTIPEDE||shape==KaguneForm.DRAGON_BLADE))direction=Vec3.directionFromRotation(0,player.getYRot());
         if(variant==KaguneTechnique.CLAW&&(controls&16)!=0)lift=1.5;
         if(variant==KaguneTechnique.REFINED||variant==KaguneTechnique.FRAYED||variant==KaguneTechnique.CENTIPEDE_III){
-            Vec3 eye=player.getEyePosition(),look=direction.add(0,(controls&16)!=0?1:0).normalize();
+            Vec3 eye=player.getEyePosition(),look=direction.add(0,(controls&16)!=0?1:0,0).normalize();
             var support=AdvancedMagic.traceBlock(player,eye,eye.add(look.scale(7)));
             if(support.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK){
                 Vec3 pull=support.getLocation().subtract(eye).normalize();
