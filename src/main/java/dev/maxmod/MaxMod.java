@@ -278,6 +278,7 @@ public final class MaxMod {
     public static final DeferredItem<Item> NEUTRON_BRACE=ITEMS.registerSimpleItem("neutron_brace",props->props.stacksTo(1));
     public static final DeferredItem<Item> ASTRAL_LENS=ITEMS.registerSimpleItem("astral_lens",props->props.stacksTo(1));
     public static final DeferredItem<Item> VOID_ANCHOR=ITEMS.registerSimpleItem("void_anchor",props->props.stacksTo(1));
+    public static final DeferredItem<Item> SANDEVISTAN=ITEMS.registerSimpleItem("sandevistan",props->props.stacksTo(1));
     static final DeferredItem<Item> STORM_SHARD = ITEMS.registerSimpleItem("storm_shard");
     static final DeferredBlock<Block> MANA_ORE = BLOCKS.registerSimpleBlock("mana_ore",
             () -> BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
@@ -566,6 +567,7 @@ public final class MaxMod {
                     output.accept(NEUTRON_BRACE.get());
                     output.accept(ASTRAL_LENS.get());
                     output.accept(VOID_ANCHOR.get());
+                    output.accept(SANDEVISTAN.get());
                     output.accept(VAMPIRE_MASK.get());
                     output.accept(CURSED_FINGER.get());
                     output.accept(GUM_GUM_FRUIT.get());
