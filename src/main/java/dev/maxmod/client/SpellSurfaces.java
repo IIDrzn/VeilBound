@@ -67,7 +67,7 @@ enum SpellSurfaces {
             case METAL -> CURRENT;
             case LAVA -> MAGMA;
             case WATER, WIND, ICE, STEAM -> CURRENT;
-            case LIGHTNING, KI -> LIGHTNING;
+            case LIGHTNING, KI,SPEEDSTER -> LIGHTNING;
             case SHADOW, HOLLOW, WITHER, QUIRK, NINJUTSU -> SHADOW;
             case DEVIL_FRUIT, HEAVENLY_RESTRICTION -> WHITE;
             case SPATIAL -> SPATIAL;
@@ -80,6 +80,7 @@ enum SpellSurfaces {
 
     static SpellSurfaces forEffect(Visual visual) {
         return switch (visual.effect()) {
+            case SPEEDSTER_ARC -> WHITE;
             case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE -> SPATIAL;
             case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE,HR_RISING,HR_CANNON,HR_COUNTER,HR_FLASH,HR_METEOR_DIVE,HR_METEOR_IMPACT,HR_WALL,HR_RUPTURE,HR_LIMIT,HR_ABSOLUTE_RISE,HR_ABSOLUTE_STEP -> WHITE;
             case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT, ICE_LANCE, ICE_PIN -> ICE_DISCIPLINE;
