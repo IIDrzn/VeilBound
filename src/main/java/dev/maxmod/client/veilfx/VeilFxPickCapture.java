@@ -69,7 +69,7 @@ public final class VeilFxPickCapture {
         if(frame==null||frame.draft().phase()!=phase||frame.draft().project()!=project||Math.abs(frame.draft().age()-age)>.001f)return null;
         double minX=Double.POSITIVE_INFINITY,minY=minX,minZ=minX,maxX=Double.NEGATIVE_INFINITY,maxY=maxX,maxZ=maxX;
         boolean found=false;
-        for(var q:frame.quads())if(q.node()==selected){
+        for(var q:frame.quads())if(selected<0||q.node()==selected){
             for(V point:List.of(q.a(),q.b(),q.c(),q.d())){
                 minX=Math.min(minX,point.x());minY=Math.min(minY,point.y());minZ=Math.min(minZ,point.z());
                 maxX=Math.max(maxX,point.x());maxY=Math.max(maxY,point.y());maxZ=Math.max(maxZ,point.z());found=true;
