@@ -46,6 +46,14 @@ public final class Speedster {
     static void resetCharge(ServerPlayer p){
         RUNS.remove(p);applyCharge(p,0);
     }
+    private static void spend(ServerPlayer p,boolean empowered){
+        if(empowered){
+            Vec3 feet=p.position();
+            MagicNetwork.effect(p,MagicNetwork.Effect.HR_ABSOLUTE_STEP,feet,feet.add(0,.5,0),3.8f);
+            aura(p,true); // Emit the fully charged personalized lightning before clearing it.
+        }
+        resetCharge(p);
+    }
     private static void tickCharge(ServerPlayer p){
         if(!valid(p)||!DisciplineAwakening.active(p,Spell.GOD_OF_SPEED)||p.isPassenger()||p.isFallFlying()||p.isSwimming()||TemporalMagic.frozen(p)){
             resetCharge(p);return;
@@ -144,16 +152,16 @@ public final class Speedster {
         switch(spell){
             case FLASH_TIME -> {
                 if(flashActive(p))return false;
-                boolean empowered=full(p);resetCharge(p);
+                boolean empowered=full(p);spend(p,empowered);
                 FLASHES.put(p,new Flash(p.level(),p.level().getGameTime()+FLASH_TICKS*(empowered?2:1)));
                 syncVisual(p);aura(p,false);Spellbook.practice(p,spell);return true;
             }
             case SPEED_BARRAGE,INFINITE_MASS_PUNCH -> {
                 var t=ElementalMagic.aimed(p,spell==Spell.SPEED_BARRAGE?4:16);
                 if(!target(p,t))return false;
-                ACTIONS.put(p,new Action(p,spell,t));resetCharge(p);return true;
+                Action action=new Action(p,spell,t);ACTIONS.put(p,action);spend(p,action.empowered);return true;
             }
-            case LIGHTNING_THROW,VORTEX,TORNADO_SUMMON -> {ACTIONS.put(p,new Action(p,spell,null));resetCharge(p);return true;}
+            case LIGHTNING_THROW,VORTEX,TORNADO_SUMMON -> {Action action=new Action(p,spell,null);ACTIONS.put(p,action);spend(p,action.empowered);return true;}
             default -> {return false;}
         }
     }
@@ -162,7 +170,7 @@ public final class Speedster {
         Vec3 from=p.position(),off=AdvancedMagic.stepOffset(p,direction.normalize(),(4+rank(p,Spell.SPEED_DODGE)*.8)*(full(p)?1.75:1));
         Vec3 to=from.add(off);
         if(off.lengthSqr()<.16||!CombatControls.approve(p,to))return false;
-        var a=new Action(p,Spell.SPEED_DODGE,null);resetCharge(p);
+        var a=new Action(p,Spell.SPEED_DODGE,null);spend(p,a.empowered);
         p.teleportTo(to.x,to.y,to.z);
         Vec3 start=from.add(0,.85,0),end=to.add(0,.85,0);
         for(var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(start,end).inflate(1),e->e!=p&&AdvancedMagic.canHit(p,e))){
@@ -242,7 +250,7 @@ public final class Speedster {
                 for(int sign:new int[]{-1,1}){
                     Vec3 hand=center.add(side.scale(sign*.48));
                     double angle=age*1.3+sign;
-                    Vec3 ring=hand.add(f.scale(2)).add(side.scale(Math.cos(angle)*.7)).add(0,Math.sin(angle)*.7,0);
+                    Vec3 ring=hand.add(f.scale(a.empowered?3.5:2)).add(side.scale(Math.cos(angle)*.7*force)).add(0,Math.sin(angle)*.7*force,0);
                     arc(p,MagicNetwork.VisualOrigin.SPEED_VORTEX_CURRENT,hand,ring);
                     dust(p,ring,3,.1);
                 }
@@ -260,8 +268,9 @@ public final class Speedster {
                 if(age>=(a.empowered?100:70)){ACTIONS.remove(p);return;}
                 if(age<24){
                     double angle=age*Math.TAU/12;
-                    Vec3 desired=a.origin.add(Math.cos(angle)*2.3,0,Math.sin(angle)*2.3);
-                    Vec3 delta=desired.subtract(p.position());Vec3 step=AdvancedMagic.stepOffset(p,delta.normalize(),Math.min(1.3,delta.length()));
+                    double radius=a.empowered?3.4:2.3;
+                    Vec3 desired=a.origin.add(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
+                    Vec3 delta=desired.subtract(p.position());Vec3 step=AdvancedMagic.stepOffset(p,delta.normalize(),Math.min(a.empowered?1.9:1.3,delta.length()));
                     if(step.lengthSqr()>.01&&CombatControls.approve(p,p.position().add(step))){Vec3 from=p.position();p.teleportTo(from.x+step.x,from.y+step.y,from.z+step.z);arc(p,MagicNetwork.VisualOrigin.SPEED_TORNADO_CIRCUIT,from.add(0,.7,0),p.position().add(0,.7,0));}
                 }
                 double growth=Math.min(1,age/24d)*(a.empowered?1.5:1);
