@@ -29,15 +29,21 @@ final class CombatControls {
         if(s.level!=p.level()){guardMovement(p,false);s.level=p.level();s.guardUntil=0;s.readyAt=0;s.lastDodge=Long.MIN_VALUE;s.guardRaised=-100;s.dodgeSuccess=-100;s.casting=false;s.guardPublished=false;s.basicReserve=false;s.nextBasicInput=0;}
         return s;
     }
+    private static net.minecraft.nbt.CompoundTag dodgeBank(ServerPlayer p){
+        var book=Spellbook.data(p);
+        if(!HeavenlyRestriction.active(p))return book;
+        var bank=book.getCompoundOrEmpty("hr_bindings");book.put("hr_bindings",bank);return bank;
+    }
     static Spell selected(ServerPlayer p){
         if(!StarterQuest.allowed(p))return null;
-        String id=Spellbook.data(p).getStringOr(CHOICE,"");
+        var bank=dodgeBank(p);
+        String id=bank.getStringOr(CHOICE,HeavenlyRestriction.active(p)?Spell.HR_BURST_STEP.id:"");
         for(Spell spell:Spell.values())if(spell.movementDash()&&spell.id.equals(id)&&Spellbook.knows(p,spell))return spell;
         return null;
     }
     static boolean alternate(ServerPlayer p){
         Spell spell=selected(p);
-        return spell!=null&&Spellbook.data(p).getBooleanOr(ALT,false)&&Spellbook.canBind(p,spell,true);
+        return spell!=null&&dodgeBank(p).getBooleanOr(ALT,false)&&Spellbook.canBind(p,spell,true);
     }
     static void sync(ServerPlayer p){
         Spell spell=selected(p);
@@ -119,8 +125,8 @@ final class CombatControls {
                 if(!StarterQuest.allowed(p))return;
                 Spell spell=Spell.byIndex(input.value());boolean alt=(input.controls()&1)!=0;
                 Spell prior=selected(p);
-                var book=Spellbook.data(p);
-                if(input.value()==-1){book.remove(CHOICE);book.remove(ALT);}
+                var book=dodgeBank(p);
+                if(input.value()==-1){if(HeavenlyRestriction.active(p))book.putString(CHOICE,"");else book.remove(CHOICE);book.remove(ALT);}
                 else if(spell!=null&&spell.movementDash()&&Spellbook.canBind(p,spell,alt)){
                     book.putString(CHOICE,spell.id);book.putBoolean(ALT,alt);
                 }else return;

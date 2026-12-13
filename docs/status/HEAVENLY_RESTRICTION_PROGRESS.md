@@ -10,3 +10,6 @@ Append-only covenant, four exclusive physical skills, separate preset and saved 
 
 ## Operator control
 `/heavenlyrestriction give <player>`, `/heavenlyrestriction remove <player>`, `/heavenlyrestriction status <player>` (also under `/veil heavenlyrestriction`). Requires gamemaster permissions. Grant uses the actual covenant transition and authorizes the Matrix if a new player has not awakened it. An existing vow is never overwritten. Unsafe combat, sealed and private-instance states are rejected by the grant; removal uses normal severance safeguards. This is integrated into Veilbound, not a separate mod. Source implemented; live verification outstanding.
+
+## Burst Step dodge rework
+Burst Step retains its saved ID and mastery but becomes a dedicated Dodge Matrix technique. It defaults to the restricted dodge selection once learned; basic dodge remains selectable independently of ordinary dodge settings. Directional collision-checked displacement, neutral HR_STEP visuals, normal dodge completion, provisional 32-tick base recovery. No added blanket invulnerability. Old numbered-slot bindings cannot cast it; old saved loadouts containing it require editing before application. Source only; client animation, UI selection and runtime balance remain to be tested.

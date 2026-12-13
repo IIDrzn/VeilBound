@@ -132,7 +132,7 @@ final class MagicCasting {
         if (ClosedDomains.locked(player) || BankaiRelics.busy(player) || BloodTechniques.blooming(player)||BloodTechniques.edgePending(player)) return;
         Spell spell = Spellbook.bound(player, slot);
         if(HeavenlyRestriction.active(player)){
-            if(HeavenlyRestriction.handles(spell)&&Spellbook.knows(player,spell)&&CombatControls.valid(player)&&relicAvailable(player)
+            if(HeavenlyRestriction.handles(spell)&&(spell!=Spell.HR_BURST_STEP||slot==Spell.SLOT_COUNT)&&Spellbook.knows(player,spell)&&CombatControls.valid(player)&&relicAvailable(player)
                     &&!CurtainVeils.noMagic(player)&&accessoryCooldownRemaining(player,spell)==0&&HeavenlyRestriction.cast(player,spell)){
                 recover(player,spell);playPose(player,spell,MagicNetwork.CastPhase.START);
             }

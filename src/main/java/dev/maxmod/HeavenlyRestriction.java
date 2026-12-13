@@ -44,12 +44,13 @@ public final class HeavenlyRestriction {
         if(!active(p)||!handles(s)||!Spellbook.knows(p,s))return false;
         Vec3 feet=p.position(),look=p.getLookAngle(),eye=p.getEyePosition();ServerLevel level=p.level();
         if(s==Spell.HR_BURST_STEP){
-            if(p.isPassenger()||p.isFallFlying()||!p.onGround())return false;
-            Vec3 dir=Vec3.directionFromRotation(0,p.getYRot());
-            Vec3 end=AdvancedMagic.traceAttack(p,feet.add(0,.5,0),feet.add(dir.scale(3)).add(0,.5,0));
-            if(end.distanceToSqr(feet.add(0,.5,0))<2||!CombatControls.pathAllowed(p,end))return false;
-            p.setDeltaMovement(dir.scale(1.15).add(0,.16,0));p.hurtMarked=true;
-            MagicNetwork.effect(p,MagicNetwork.Effect.HR_STEP,feet,feet.add(dir.scale(2.8)),1);
+            if(!CombatControls.castingDodge(p)||p.isPassenger()||p.isFallFlying()||p.isUsingItem()||p.getAbilities().flying)return false;
+            Vec3 offset=AdvancedMagic.stepOffset(p,CombatControls.direction(p),3.5);
+            Vec3 end=feet.add(offset);
+            if(offset.lengthSqr()<.25||!CombatControls.approve(p,end))return false;
+            p.teleportTo(end.x,end.y,end.z);
+            CombatControls.completeAdvanced(p,s,offset);
+            MagicNetwork.effect(p,MagicNetwork.Effect.HR_STEP,feet,end,1);
             Spellbook.practice(p,s);
         }else if(s==Spell.HR_IRON_STANCE){
             if(!p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,Math.min(100,Spellbook.duration(p,s,65)),0,false,false,true)))return false;

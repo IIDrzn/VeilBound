@@ -586,7 +586,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         CompoundTag book = data(player);
         String id = bindings(player,book).getStringOr("slot" + slot, "");
         for (Spell spell : Spell.values()) {
-            if (spell.id.equals(id) && knows(player, spell)
+            if (spell.id.equals(id) && !spell.advancedDodge() && knows(player, spell)
                     && (!spell.creativeOnly() || player.isCreative())) return spell;
         }
         return null;
@@ -644,6 +644,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         var copy = new CompoundTag();
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
             String id = current.getStringOr("slot" + slot, "");
+            if (id.equals(Spell.HR_BURST_STEP.id)) continue;
             if (!id.isEmpty()) copy.putString("slot" + slot, id);
             if (current.getBooleanOr("alternate" + slot, false)) copy.putBoolean("alternate" + slot, true);
         }
@@ -668,7 +669,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             boolean changesSlot = !entry.technique().equals(current.getStringOr("slot" + slot, ""))
                     || alternate != current.getBooleanOr("alternate" + slot, false);
             if ((changesSlot && BindingVow.locked(player, slot))
-                    || occupied && (!canBind(player, spell, alternate) || !seen.add(entry)))
+                    || occupied && (!canBind(player, spell, alternate) || spell.advancedDodge() || !seen.add(entry)))
                 unavailable |= 1 << slot;
         }
         return unavailable;

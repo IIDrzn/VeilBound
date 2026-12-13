@@ -300,7 +300,7 @@ public enum Spell {
     GLACIAL_SURGE("glacial_surge",0x74c8f1,Tier.A,Category.COMBAT,420,"Send crystalline spires down a short, unobstructed corridor."),
     WHITEOUT("whiteout",0xc3f4ff,Tier.S,Category.ULTIMATES,880,"Release a wide glacial burst that slows hostile targets."),
     HR_PRESSURE_STRIKE("hr_pressure_strike",0xd7dce1,Tier.C,Category.COMBAT,100,"Release a short physical pressure wave."),
-    HR_BURST_STEP("hr_burst_step",0xc4cbd0,Tier.B,Category.UTILITY,180,"Perform a short physical burst of movement."),
+    HR_BURST_STEP("hr_burst_step",0xc4cbd0,Tier.B,Category.DODGE,32,"Dodge in your movement direction with a short physical burst. Without movement input, evade backward."),
     HR_IRON_STANCE("hr_iron_stance",0x9ea6ae,Tier.B,Category.UTILITY,340,"Brace for a short period of physical Resistance."),
     HR_SKYBREAK("hr_skybreak",0xe3e5e8,Tier.S,Category.ULTIMATES,760,"Release a broad physical shockwave."),
     SPATIAL_FOLD("spatial_fold",0x9b8bdb,Tier.C,Category.UTILITY,140,"Fold a short stretch of visible space to a safe landing."),
@@ -544,7 +544,7 @@ public enum Spell {
 
     public boolean gumGum(){return switch(this){case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> true;default -> false;};}
     public boolean advancedDodge(){return switch(this){
-        case SUBSTITUTION,WIND_STEP,LIGHTNING_FLICKER,KI_BURST_STEP,KAGUNE_VAULT,CURSED_REINFORCEMENT_STEP,SHADOW_STEP,GRAVITY_SHIFT,RUBBER_REBOUND -> true;
+        case SUBSTITUTION,WIND_STEP,LIGHTNING_FLICKER,KI_BURST_STEP,KAGUNE_VAULT,CURSED_REINFORCEMENT_STEP,SHADOW_STEP,GRAVITY_SHIFT,RUBBER_REBOUND,HR_BURST_STEP -> true;
         default -> false;
     };}
 
