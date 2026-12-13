@@ -316,6 +316,12 @@ public final class VeilFxFoundationTest {
         }
         invalid(()->VeilFxViewportMath.frameDistance(-1,70,fullRect,.82));
         invalid(()->VeilFxViewportMath.panUnits(0,70,fullRect));
+        var avatarSphere=new VeilFxViewportMath.Sphere(VeilFxTransforms.V.ZERO,1);
+        var effectSphere=new VeilFxViewportMath.Sphere(new VeilFxTransforms.V(10,0,0),3);
+        var enclosingSphere=avatarSphere.union(effectSphere);
+        check(Math.abs(enclosingSphere.radius()-7)<1e-8&&Math.abs(enclosingSphere.center().x()-6)<1e-8,"frame-all encloses avatar and distant effect");
+        check(effectSphere.union(new VeilFxViewportMath.Sphere(effectSphere.center(),1)).equals(effectSphere),"contained sphere does not change framing");
+        check(avatarSphere.union(effectSphere).equals(effectSphere.union(avatarSphere)),"frame-all independent of sphere order");
         check(VeilFxViewportMath.project(new VeilFxTransforms.V(0,0,-1),VeilFxTransforms.V.ZERO,VeilFxTransforms.V.X,VeilFxTransforms.V.Y,VeilFxTransforms.V.Z,90,800,600)==null,"behind camera rejected");
         check(VeilFxViewportMath.constrainedDelta(20,8,10,0)==2,"axis drag projected world units");
         var contactGraph=VeilFxPhaseProjects.empty(Phase.FIST_INITIAL).graph();
