@@ -193,3 +193,12 @@ tasks.register('weatherCycleTest', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 tasks.named('veilFxTest') { dependsOn tasks.named('weatherCycleTest') }
+
+tasks.register('sandevistanTest', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'dev.maxmod.SandevistanTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.named('veilFxTest') { dependsOn tasks.named('sandevistanTest') }
