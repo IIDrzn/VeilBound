@@ -168,13 +168,26 @@ public final class VeilFxMoveProfiles {
         RIFT_GATE_ARRIVAL(Spell.RIFT_GATE,"Arrival aperture",MagicNetwork.Effect.SPATIAL_FOLD,1,18,false),
         AIR_FIST_COATING(Spell.AIR_FIST,"Hand currents",MagicNetwork.Effect.WIND_FISTS,1,60,true),
         JET_STREAM_LIMBS(Spell.JET_STREAM,"Standard limb currents",MagicNetwork.Effect.JET_STREAM_CURRENT,1,60,true),
-        JET_STREAM_STORM_LIMBS(Spell.JET_STREAM,"Tempest limb currents",MagicNetwork.Effect.JET_STREAM_CURRENT,-1,60,true);
+        JET_STREAM_STORM_LIMBS(Spell.JET_STREAM,"Tempest limb currents",MagicNetwork.Effect.JET_STREAM_CURRENT,-1,60,true),
+        AIR_GUST_CAST(Spell.AIR_GUST,"Cast animation",MagicNetwork.Effect.WIND_GUST,1,17,false),
+        AIR_VORTEX_CAST(Spell.AIR_VORTEX,"Cast animation",MagicNetwork.Effect.WIND_HEAD,-1,17,false),
+        TORNADO_CAST(Spell.TORNADO,"Cast animation",MagicNetwork.Effect.WIND_FUNNEL,1,17,false),
+        TRI_TORNADO_CAST(Spell.TRI_TORNADO,"Cast animation",MagicNetwork.Effect.WIND_FUNNEL,1,17,false),
+        MEGA_TORNADO_CAST(Spell.MEGA_TORNADO,"Initial cast animation",MagicNetwork.Effect.MEGA_WIND_CHARGE,.5f,17,false),
+        UPDRAFT_CAST(Spell.UPDRAFT,"Cast animation",MagicNetwork.Effect.WIND_UPDRAFT,1,17,false),
+        RIFT_ANCHOR_CAST(Spell.RIFT_ANCHOR,"Cast animation",MagicNetwork.Effect.SPATIAL_ANCHOR,1,28,false),
+        RIFT_GATE_CAST(Spell.RIFT_GATE,"Opening animation",MagicNetwork.Effect.SPATIAL_GATE,1,28,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
             this.spell=spell;this.label=label;this.effect=effect;this.sampleScale=sampleScale;this.duration=duration;this.aura=aura;
         }
     }
+    /** Cast-only tracks are driven by the native cast clock, never the associated visual packet. */
+    public static boolean castOnly(Phase phase){return phase!=null&&switch(phase){
+        case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST->true;
+        default->false;
+    };}
     /** Independent second-impact layer controls. Zero layer strength disables that layer.
      * Default values reconstruct the original geometry and palette exactly. */
     public record Impact(double core,double rays,double ring,double reach,double thickness,int count,
@@ -333,7 +346,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         for(Phase p:Phase.values()){
-            if(p==Phase.FIST_STARTUP||effect!=p.effect)continue;
+            if(p==Phase.FIST_STARTUP||castOnly(p)||effect!=p.effect)continue;
             if(effect!=MagicNetwork.Effect.DIVERGENT_HIT)return p;
             return scale==0?null:scale<0?Phase.FIST_CRIMSON:scale>=10?Phase.FIST_PENDING:scale<1?Phase.FIST_INITIAL:Phase.FIST_DELAYED;
         }
@@ -533,7 +546,7 @@ public final class VeilFxMoveProfiles {
     public static Preview preview(){
         Preview sample=preview;
         var draft=VeilFxPhaseProjects.preview();
-        if(draft!=null&&VeilFxNativeImpactLayers.jetLimbs(draft.phase()))return null;
+        if(draft!=null&&(castOnly(draft.phase())||VeilFxNativeImpactLayers.jetLimbs(draft.phase())))return null;
         return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS&&sample.visual.effect()!=MagicNetwork.Effect.WIND_FISTS&&!VeilFxNativeImpactLayers.held(phase(sample.visual))?sample:null;
     }
     public static boolean handPreview(int owner){
