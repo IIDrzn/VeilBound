@@ -350,6 +350,7 @@ final class MagicCasting {
             refreshDodgeCooldown(player,spell);
             return;
         }
+        if(Speedster.shared(spell)&&Speedster.sharedRemaining(player)>0&&!noCooldowns)return;
         boolean onCooldown = spell==Spell.RIFT_GATE?SpatialMagic.recovery(player)>0:ClosedDomains.isDomain(spell)
                 ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()] || FormRecovery.remaining(player,spell)>0;
         boolean ringFollowup = onCooldown && ringReserve(player,spell);
@@ -755,6 +756,8 @@ final class MagicCasting {
             case AIR_GUST, AIR_FIST, AIR_VORTEX, TORNADO, TRI_TORNADO, MEGA_TORNADO, AIR_WALK, AIR_BARRIER, SOUNDWAVE_DISRUPTION -> { if (!WindTechniques.cast(player, spell)) return; }
             case TIDAL_WAVE, WATER_PILLAR -> { if (!WaterTechniques.cast(player, spell)) return; }
             case TIME_STOP_CONDENSED -> { if (!TemporalMagic.cast(player, true)) return; }
+            case SPEED_BARRAGE,LIGHTNING_THROW,VORTEX,FLASH_TIME,TORNADO_SUMMON,INFINITE_MASS_PUNCH -> {if(!Speedster.cast(player,spell))return;}
+            case GOD_OF_SPEED -> {if(!DisciplineAwakening.begin(player,spell,false))return;FormRecovery.reserve(player,spell);playPose(player,spell,MagicNetwork.CastPhase.START);return;}
             case TIME_SLOW, TIME_ACCELERATE, ACCELERATED_AGING -> { if (!TimeTechniques.cast(player, spell)) return; }
             case HARDENED_BLOOD -> { if(!BloodResonance.harden(player))return; }
             case BLOOD_RETURN -> { if(!BloodResonance.recall(player))return; }
@@ -802,7 +805,7 @@ final class MagicCasting {
             case WATER_BULLETS, STEAM_BEAM, DECAY_GRASP, BLACK_WHIP -> true;
             default -> false;
         }) {
-            if (!LightningTechniques.handles(spell) && spell != Spell.SUMMON_SWORDS && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.OCEANIC_COLLAPSE && !MasteredMagic.requiresOutcome(spell) && !StormMagic.handles(spell) && !IceMagic.handles(spell) && !SpatialMagic.handles(spell)
+            if (!LightningTechniques.handles(spell) && spell != Spell.SUMMON_SWORDS && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.OCEANIC_COLLAPSE && !MasteredMagic.requiresOutcome(spell) && !StormMagic.handles(spell) && !IceMagic.handles(spell) && !SpatialMagic.handles(spell) && !Speedster.handles(spell)
                     && (spell != Spell.BLACK_WHIP || session.whip != null))
                 Spellbook.practice(player, spell);
         }
@@ -813,6 +816,10 @@ final class MagicCasting {
                     ticks = AccessoryEffects.immediateCooldown(player, spell, ticks);
                 session.readyAt[spell.ordinal()] = Math.max(session.readyAt[spell.ordinal()], now + ticks);
             }
+        }
+        if(Speedster.shared(spell)&&!noCooldowns){
+            int shared=(int)Math.max(0,session.readyAt[spell.ordinal()]-now);
+            Speedster.sharedRecovery(player,shared);
         }
         if(session.pending==null)AbilityTitles.release(player,spell);
         if (!ElementalMagic.charging(player) && !(spell == Spell.CERO_DOBLE && session.dobleHits != null)) {
@@ -984,6 +991,7 @@ final class MagicCasting {
         recover(player,spell);return true;
     }
     static int accessoryCooldownRemaining(ServerPlayer player, Spell spell) {
+        if(Speedster.shared(spell))return Speedster.sharedRemaining(player);
         Session session = SESSIONS.get(player);
         return session == null || session.level != player.level() || Spellbook.noCooldowns(player) ? 0
                 : (int) Math.max(0, session.readyAt[spell.ordinal()] - player.level().getGameTime());
@@ -1084,6 +1092,7 @@ final class MagicCasting {
 
     /** Survival consumable: clear recovery timers without cancelling active casts or forms. */
     static void potionCooldowns(ServerPlayer player){
+        Speedster.clearRecovery(player);
         FormRecovery.clear(player);
         BankaiRelics.resetRecoveryOnly(player);
         CombatControls.resetDodgeRecovery(player);
@@ -1099,6 +1108,7 @@ final class MagicCasting {
         HeavenlySupreme.clear(player);
         HeavenlyReflexes.clear(player);
         SpatialMagic.resetRecovery(player);
+        Speedster.clearRecovery(player);
         FormRecovery.clear(player);
         BankaiRelics.resetCooldowns(player);
         Spellbook.domainCooldown(player, Spell.INFINITE_VOID, 0);
@@ -1234,6 +1244,7 @@ final class MagicCasting {
     }
 
     static void clearLife(ServerPlayer player) {
+        Speedster.clear(player);
         FormRuntime.clear(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
@@ -1284,6 +1295,7 @@ final class MagicCasting {
     static void seal(ServerPlayer player) { stopMagic(player, true); }
 
     static void suppress(ServerPlayer player) {
+        Speedster.clear(player);
         interruptCast(player);
         stopMagic(player, false);
     }
@@ -1446,6 +1458,7 @@ final class MagicCasting {
         // A successful Rift Gate can remove its owner from this level's live player list.
         for (ServerPlayer player : java.util.List.copyOf(level.players())) {
             if(player.level()!=level)continue;
+            Speedster.tick(player);
             if(HeavenlyRestriction.active(player)){
                 HeavenlyRestriction.enforce(player);HeavenlyPhysiology.tick(player);HeavenlyReflexes.tick(player);HeavenlyMotion.tick(player);HeavenlySupreme.tick(player);CombatControls.tick(player);continue;
             }
@@ -1602,6 +1615,7 @@ final class MagicCasting {
                 var spell = Spellbook.bound(player, i);
                 if (spell == null) continue;
                 slots.add(spell.ordinal());
+                if(Speedster.shared(spell)){slots.add(Speedster.sharedRemaining(player));continue;}
                 if(spell==Spell.RIFT_GATE){slots.add(SpatialMagic.recovery(player));continue;}
                 if(spell==Spell.HEIAN_ERA){slots.add(HeianSupreme.remaining(player));continue;}
                 if(FormRecovery.managed(spell)){var form=FormRuntime.active(player);slots.add(form!=null&&(form.spell()==spell||FireProgression.isForm(form.spell())&&FireProgression.isForm(spell))?0:Math.max(FormRecovery.remaining(player,spell),(int)Math.max(0,session.readyAt[spell.ordinal()]-now)));continue;}
