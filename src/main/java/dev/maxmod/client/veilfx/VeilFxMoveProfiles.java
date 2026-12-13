@@ -139,7 +139,11 @@ public final class VeilFxMoveProfiles {
         HR_PRESSURE_RELEASE(Spell.HR_PRESSURE_STRIKE,"Pressure fronts",MagicNetwork.Effect.HR_PRESSURE,1.15f,14,false),
         HR_STEP_RELEASE(Spell.HR_BURST_STEP,"Air displacement",MagicNetwork.Effect.HR_STEP,1,14,false),
         HR_BRACE_RELEASE(Spell.HR_IRON_STANCE,"Ground air ring",MagicNetwork.Effect.HR_BRACE,1,14,false),
-        HR_SKYBREAK_RELEASE(Spell.HR_SKYBREAK,"Expanding shockwaves",MagicNetwork.Effect.HR_SHOCKWAVE,5,26,false);
+        HR_SKYBREAK_RELEASE(Spell.HR_SKYBREAK,"Expanding shockwaves",MagicNetwork.Effect.HR_SHOCKWAVE,5,26,false),
+        AIR_BARRIER_FRONT(Spell.AIR_BARRIER,"Forward barrier",MagicNetwork.Effect.WIND_BARRIER,1,60,true),
+        AIR_BARRIER_SHELL(Spell.AIR_BARRIER,"Awakened shell",MagicNetwork.Effect.WIND_BARRIER,-1,60,true),
+        AIR_VORTEX_HEAD(Spell.AIR_VORTEX,"Target vortex",MagicNetwork.Effect.WIND_HEAD,-.73f,60,true),
+        MEGA_TORNADO_CHARGE(Spell.MEGA_TORNADO,"Gathering wind",MagicNetwork.Effect.MEGA_WIND_CHARGE,.5f,60,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -227,6 +231,8 @@ public final class VeilFxMoveProfiles {
     }
     static double authoredAge(MagicNetwork.Effect effect,float scale,MagicNetwork.VisualOrigin origin,float progress,Phase phase,double originalAge){
         float normalized=MagicNetwork.VisualOrigin.sanitizeProgress(progress);
+        if(phase==Phase.MEGA_TORNADO_CHARGE&&effect==MagicNetwork.Effect.MEGA_WIND_CHARGE&&Float.isFinite(scale)&&scale>=0&&scale<=1)
+            return Math.min(Math.nextDown((double)phase.duration),scale*(double)phase.duration);
         if(phase!=null&&normalized>=0&&(origin!=MagicNetwork.VisualOrigin.NONE&&taggedPhase(effect,scale,origin)==phase||origin==MagicNetwork.VisualOrigin.NONE&&effect==MagicNetwork.Effect.FIREBALL_SHELL&&phase(effect,scale)==phase))
             return Math.min(Math.nextDown((double)phase.duration),normalized*(double)phase.duration);
         return originalAge;
@@ -235,6 +241,9 @@ public final class VeilFxMoveProfiles {
         switch (effect) {
             case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB -> {return null;}
             case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
+            case WIND_BARRIER -> {return !Float.isFinite(scale)||scale==0?null:scale<0?Phase.AIR_BARRIER_SHELL:Phase.AIR_BARRIER_FRONT;}
+            case WIND_HEAD -> {return Float.isFinite(scale)&&scale<0?Phase.AIR_VORTEX_HEAD:null;}
+            case MEGA_WIND_CHARGE -> {return Float.isFinite(scale)&&scale>=0&&scale<=1?Phase.MEGA_TORNADO_CHARGE:null;}
             case FIREBALL_SHELL -> {return !Float.isFinite(scale)||scale==0?null:scale<0?Phase.BLACK_FIREBALL_FLIGHT:Phase.FIREBALL_FLIGHT;}
             case GETSUGA_WAVE -> {return getsugaPhase(scale);}
             case QUINCY_ARROW -> {return scale==.65f?Phase.QUINCY_ARROW_LIGHT:scale==1.2f?Phase.QUINCY_ARROW_HEAVY:null;}
@@ -370,6 +379,9 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
+            case AIR_BARRIER_FRONT,AIR_BARRIER_SHELL -> {start=feet.add(0,p.getBbHeight()*.58,0);if(phase==Phase.AIR_BARRIER_FRONT)start=start.add(facing.scale(p.getScale()*.87));end=start.add(facing);}
+            case AIR_VORTEX_HEAD -> {start=p.getEyePosition().add(facing.scale(3)).add(0,-.28,0);end=start.add(0,.86,0);}
+            case MEGA_TORNADO_CHARGE -> {start=feet.add(facing.scale(2));end=start.add(0,5,0);scale=Math.clamp(age/phase.duration,0,1);}
             case HR_PRESSURE_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(5));}
             case HR_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(2.8));}
             case HR_BRACE_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
@@ -426,7 +438,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT->true;default->false;};
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,MEGA_TORNADO_CHARGE->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
