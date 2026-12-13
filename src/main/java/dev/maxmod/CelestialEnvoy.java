@@ -72,6 +72,12 @@ public final class CelestialEnvoy extends PathfinderMob {
         lastInteraction=p.level().getGameTime();getNavigation().stop();getLookControl().setLookAt(p,30,30);
         var r=CelestialContracts.REGIONS[kind.ordinal()];
         if(CelestialContracts.local(p)!=r){p.sendSystemMessage(Component.literal("This envoy is away from their homeworld."),false);return InteractionResult.CONSUME;}
+        if(p.getItemInHand(hand).is(MaxMod.WEATHER_JOURNAL.get())){
+            p.sendSystemMessage(Component.literal(SupernaturalWeather.report(p)),false);
+            p.sendSystemMessage(Component.literal(SupernaturalWeather.forecast(p)),false);
+            p.sendSystemMessage(Component.literal("Take three observations in a natural peak. Use your journal while sneaking outdoors to record one."),false);
+            return InteractionResult.CONSUME;
+        }
         if(p.isShiftKeyDown()||p.getItemInHand(hand).is(MaxMod.CELESTIAL_ATLAS.get())){CelestialContracts.interact(p,r);return InteractionResult.CONSUME;}
         ItemStack payment=p.getItemInHand(hand);ItemStack result=ItemStack.EMPTY;int cost=0;
         boolean purchase=payment.is(Items.EMERALD);

@@ -1177,5 +1177,6 @@
   "entity.veil.mechanos_envoy": "Mechanos Envoy",
   "entity.maxmod.mechanos_envoy": "Mechanos Envoy",
   "entity.veil.aetherion_envoy": "Aetherion Envoy",
-  "entity.maxmod.aetherion_envoy": "Aetherion Envoy"
+  "entity.maxmod.aetherion_envoy": "Aetherion Envoy",
+  "item.maxmod.weather_journal": "Weather Journal"
 }

@@ -22,6 +22,7 @@ final class CelestialAtlasItem extends Item {
             return InteractionResult.CONSUME;
         }
         p.sendSystemMessage(Component.literal(SupernaturalWeather.report(p)),false);
+        p.sendSystemMessage(Component.literal("Use a Weather Journal for regional forecasts, surveys and field observations."),false);
         var region=CelestialContracts.local(p);
         if(p.isShiftKeyDown()&&region!=null){CelestialContracts.interact(p,region);return InteractionResult.CONSUME;}
         if(region!=null&&p.getItemInHand(hand==InteractionHand.MAIN_HAND?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND).is(net.minecraft.world.item.Items.COMPASS)){

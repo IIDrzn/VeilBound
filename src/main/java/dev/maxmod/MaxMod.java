@@ -339,6 +339,7 @@ public final class MaxMod {
             () -> new GargantaSealItem(GARGANTA_GATE.get(), new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("garganta_seal"))).stacksTo(16), false));
     private static final DeferredItem<GargantaSealItem> NAMEK_CAPSULE = ITEMS.register("namek_capsule",
             () -> new GargantaSealItem(NAMEK_POD.get(), new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("namek_capsule"))).stacksTo(16), true));
+    static final DeferredItem<WeatherJournalItem> WEATHER_JOURNAL=ITEMS.registerItem("weather_journal",WeatherJournalItem::new,p->p.stacksTo(1));
     static final DeferredItem<CelestialAtlasItem> CELESTIAL_ATLAS=ITEMS.registerItem("celestial_atlas",CelestialAtlasItem::new,p->p.stacksTo(1));
     private static final DeferredItem<StarfinderItem> STARFINDER =
             ITEMS.register("starfinder", () -> new StarfinderItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id("starfinder"))).stacksTo(1)));
@@ -519,6 +520,7 @@ public final class MaxMod {
                     output.accept(DELVERS_COMPASS.get());
                     output.accept(STARFINDER.get());
                     output.accept(CELESTIAL_ATLAS.get());
+                    output.accept(WEATHER_JOURNAL.get());
                     CELESTIAL_ARMOR.forEach(item->output.accept(item.get()));
                     output.accept(CHALK_ITEM.get());
                     output.accept(GARGANTA_SEAL.get());
