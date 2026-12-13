@@ -373,7 +373,9 @@ public final class VeilFxMoveProfiles {
         HIERRO_INCOMPLETE_FORM(Spell.HIERRO,"Incomplete Vasto · plating formation",MagicNetwork.Effect.HOLLOW_PRESSURE,17,22,false),
         HIERRO_PRIMAL_FORM(Spell.HIERRO,"Rebirth · plating formation",MagicNetwork.Effect.HOLLOW_PRESSURE,18,22,false),
         HIERRO_INCOMPLETE_HIT(Spell.HIERRO,"Incomplete Vasto · guard contact",MagicNetwork.Effect.HOLLOW_PRESSURE,19,22,false),
-        HIERRO_PRIMAL_HIT(Spell.HIERRO,"Rebirth · guard contact",MagicNetwork.Effect.HOLLOW_PRESSURE,20,22,false);
+        HIERRO_PRIMAL_HIT(Spell.HIERRO,"Rebirth · guard contact",MagicNetwork.Effect.HOLLOW_PRESSURE,20,22,false),
+        BALA_INCOMPLETE_FLIGHT(Spell.BALA,"Incomplete Vasto · projectile",MagicNetwork.Effect.BALA,.23f,8,false),
+        BALA_REBIRTH_FLIGHT(Spell.BALA,"Rebirth · projectile",MagicNetwork.Effect.BALA,.23f,8,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -487,6 +489,7 @@ public final class VeilFxMoveProfiles {
             case KAMEHAMEHA_QUICK->switch(effect){case KI_CHARGE->Phase.QUICK_KAME_CHARGE;case KI_BEAM->Phase.QUICK_KAME_RELEASE;case SWEEP_BEAM->Phase.QUICK_KAME_CHANNEL;default->null;};
             case DESTRUCTO_DISC->switch(effect){case DISK_CHARGE->Phase.DISC_CHARGE;case KI_DISK->Phase.DISC_FLIGHT;default->null;};
             case DESTRUCTO_DISC_QUICK->switch(effect){case DISK_CHARGE->Phase.QUICK_DISC_CHARGE;case KI_DISK->Phase.QUICK_DISC_FLIGHT;default->null;};
+            case BALA_INCOMPLETE,BALA_REBIRTH->effect==MagicNetwork.Effect.BALA&&Float.isFinite(scale)&&scale>0?(origin==MagicNetwork.VisualOrigin.BALA_INCOMPLETE?Phase.BALA_INCOMPLETE_FLIGHT:Phase.BALA_REBIRTH_FLIGHT):null;
             case CERO->effect==MagicNetwork.Effect.CERO_CHARGE&&scale==0?Phase.CERO_CHARGE:null;
             case CERO_DOBLE->effect!=MagicNetwork.Effect.CERO_CHARGE?null:scale>0?Phase.DOBLE_CHARGE_ORANGE:scale<0?Phase.DOBLE_CHARGE_RED:Phase.DOBLE_CHARGE;
             case SPIRIT_CHARGE->effect==MagicNetwork.Effect.SPIRIT_ORB?Phase.SPIRIT_CHARGE:null;
@@ -602,6 +605,8 @@ public final class VeilFxMoveProfiles {
             case QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
             case DISC_CHARGE,DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC;
             case QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC_QUICK;
+            case BALA_INCOMPLETE_FLIGHT->MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
+            case BALA_REBIRTH_FLIGHT->MagicNetwork.VisualOrigin.BALA_REBIRTH;
             case CERO_CHARGE->MagicNetwork.VisualOrigin.CERO;
             case DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED->MagicNetwork.VisualOrigin.CERO_DOBLE;
             case SPIRIT_CHARGE->MagicNetwork.VisualOrigin.SPIRIT_CHARGE;
@@ -1031,7 +1036,7 @@ public final class VeilFxMoveProfiles {
                 end=start.add(p.getViewVector(1).scale(dev.maxmod.GranReyPose.radius(progress)*p.getScale()));scale=progress;
             }
             case SPECIAL_CHARGE -> {scale=Math.clamp(age/phase.duration,.01f,1);start=p.getEyePosition().add(facing.scale(.65));end=start.add(facing);}
-            case BALA_FLIGHT, KI_BLAST_FLIGHT -> end=start.add(facing.scale(6));
+            case BALA_FLIGHT, BALA_INCOMPLETE_FLIGHT, BALA_REBIRTH_FLIGHT, KI_BLAST_FLIGHT -> end=start.add(facing.scale(6));
             case BLUE_STATIONARY,BLUE_ORBIT -> {start=feet.add(0,1,0).add(facing.scale(phase==Phase.BLUE_ORBIT?5:3));end=start.add(0,1,0);}
             case RED_RELEASE,RED_MERGE -> end=start.add(facing.scale(8));
             case PURPLE_DIRECT_CHARGE -> {start=p.getEyePosition().add(0,-.24,0).add(facing.scale(1.45));end=start.add(facing);}

@@ -23,6 +23,8 @@ import net.minecraft.world.phys.Vec3;
 
 final class HeavyKi {
     private static final Map<ServerLevel, List<Shot>> SHOTS = new WeakHashMap<>();
+    private static final Map<ServerLevel, List<BalaVolley>> BALA_VOLLEYS = new WeakHashMap<>();
+    private static final int BALA_INTERVAL = 3;
     private static final AtomicInteger VISUAL_IDS = new AtomicInteger(-500_000_000);
     private static final double GRAN_LENGTH = 38;
     private static final int GRAN_CARVE_BUDGET = 560;
@@ -39,6 +41,8 @@ final class HeavyKi {
         final float power;
         final CombatInteractions.Budget contact;
         PvPBalance.Cast pvpBudget;
+        BalaVolley volley;
+        MagicNetwork.VisualOrigin hollowOrigin = MagicNetwork.VisualOrigin.NONE;
         final Set<Integer> hit = new HashSet<>();
         Vec3 pos;
         int life;
@@ -59,21 +63,71 @@ final class HeavyKi {
         }
     }
 
+    /** One accepted activation owns the three pre-resolved shots and their shared PvP/mastery token. */
+    private static final class BalaVolley {
+        final java.util.UUID owner;
+        final int entityId;
+        final HollowProgression.Profile profile;
+        final List<Shot> shots = new ArrayList<>(3);
+        int next;
+        long nextTick;
+        boolean masteryAwarded;
+
+        BalaVolley(ServerPlayer player, HollowProgression.Profile profile, Vec3 start, Vec3 aim) {
+            owner = player.getUUID();
+            entityId = player.getId();
+            this.profile = profile;
+            int count = profile == HollowProgression.Profile.ORDINARY ? 1 : 3;
+            float damage = (float) (12 * HollowProgression.technique(player,HollowBalance.Stat.BALA_DAMAGE) / count);
+            var budget = new PvPBalance.Cast(Spell.BALA);
+            var origin = switch (profile) {
+                case ORDINARY -> MagicNetwork.VisualOrigin.NONE;
+                case SUDO -> MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
+                case VASTO -> MagicNetwork.VisualOrigin.BALA_REBIRTH;
+            };
+            for (int i = 0; i < count; i++) {
+                Shot shot = new Shot(player, Spell.BALA, start, aim.scale(2), .23, damage, 12);
+                shot.pvpBudget = budget;
+                shot.volley = this;
+                shot.hollowOrigin = origin;
+                shots.add(shot);
+            }
+        }
+
+        boolean launch(ServerPlayer player) {
+            if (next >= shots.size()) return false;
+            Shot shot = shots.get(next++);
+            // Direction and modifiers are captured once; each release originates at the current caster.
+            shot.pos = player.getEyePosition().add(0, -.17, 0);
+            Vec3 aim = shot.velocity.normalize();
+            HollowReiatsu.detail(player, HollowReiatsu.Beat.BALA_MUZZLE,
+                    shot.pos.add(aim.scale(.29)), shot.pos.add(aim));
+            add(player, shot);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT,
+                    SoundSource.PLAYERS, .65f, 1.72f);
+            nextTick = player.level().getGameTime() + BALA_INTERVAL;
+            return next < shots.size();
+        }
+    }
+
     static void bala(ServerPlayer player) {
         Vec3 start = player.getEyePosition().add(0, -.17, 0);
-        Vec3 aim = TargetLock.aim(player, start);
-        var profile = HollowProgression.profile(player);
-        HollowReiatsu.detail(player,HollowReiatsu.Beat.BALA_MUZZLE,start.add(aim.scale(.29)),start.add(aim));
-        int spread = profile == HollowProgression.Profile.ORDINARY ? 0 : 1;
-        int damage = (int) Math.round(12 * HollowProgression.technique(player,HollowBalance.Stat.BALA_DAMAGE) / (2 * spread + 1));
-        PvPBalance.Cast budget = new PvPBalance.Cast(Spell.BALA);
-        for (int index = -spread; index <= spread; index++) {
-            // Shot constructor takes power before life. Use a fixed 12-tick base flight lifetime.
-            Shot shot = new Shot(player, Spell.BALA, start, aim.yRot(index * .10f).scale(2), .23, damage, 12);
-            shot.pvpBudget = budget;
-            add(player, shot);
-        }
-        player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, .65f, 1.72f);
+        var volley = new BalaVolley(player, HollowProgression.profile(player), start, TargetLock.aim(player, start));
+        if (volley.launch(player))
+            BALA_VOLLEYS.computeIfAbsent(player.level(), level -> new ArrayList<>()).add(volley);
+    }
+
+    private static void tickBalaVolleys(ServerLevel level) {
+        var pending = BALA_VOLLEYS.get(level);
+        if (pending == null) return;
+        pending.removeIf(volley -> {
+            if (!(level.getEntity(volley.entityId) instanceof ServerPlayer player)
+                    || !player.getUUID().equals(volley.owner) || !player.isAlive() || player.isSpectator()
+                    || HollowProgression.profile(player) != volley.profile) return true;
+            if (TemporalMagic.frozen(player) || level.getGameTime() < volley.nextTick) return false;
+            return !volley.launch(player);
+        });
+        if (pending.isEmpty()) BALA_VOLLEYS.remove(level);
     }
 
     static double discRadius(float charge) {
@@ -276,6 +330,7 @@ final class HeavyKi {
     }
 
     static void tick(ServerLevel level) {
+        tickBalaVolleys(level);
         List<Shot> active = SHOTS.get(level);
         if (active == null) return;
         active.removeIf(shot -> !advance(level, shot));
@@ -312,7 +367,13 @@ final class HeavyKi {
                 var target = hit.getEntity();
                 if (target instanceof LivingEntity living && shot.pvpBudget.hit(level, living,
                         AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, shot.pos),
-                        Spell.BALA.damage(player, shot.power, target))) HollowProgression.landed(player, Spell.BALA, living);
+                        Spell.BALA.damage(player, shot.power, target))) {
+                    if (shot.volley == null || (!shot.volley.masteryAwarded
+                            && living instanceof net.minecraft.world.entity.monster.Enemy)) {
+                        HollowProgression.landed(player, Spell.BALA, living);
+                        if (shot.volley != null) shot.volley.masteryAwarded = true;
+                    }
+                }
                 HollowReiatsu.detail(player,HollowReiatsu.Beat.BALA_CONTACT,hit.getLocation(),hit.getLocation().add(shot.velocity.normalize()));
                 return false;
             }
@@ -322,7 +383,7 @@ final class HeavyKi {
             }
         }
         var effect = disc ? MagicNetwork.Effect.KI_DISK : MagicNetwork.Effect.BALA;
-        var origin=visualOrigin(shot.spell);
+        var origin=disc?visualOrigin(shot.spell):shot.hollowOrigin;
         float flightProgress=disc?Math.clamp(1-shot.life/(float)shot.initialLife,0,1):-1;
         MagicNetwork.studioEffect(level,effect,shot.pos,next,shot.id,(float)shot.radius,origin,flightProgress);
         SpellReplay.spellEffect(player,shot.spell,new MagicNetwork.Visual(effect,shot.pos,next,shot.id,(float)shot.radius,origin,flightProgress));

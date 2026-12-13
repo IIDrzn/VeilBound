@@ -358,6 +358,7 @@ final class AnimeArtVisuals {
             }
             case KI_BLAST,BALA -> {
                 boolean bala=v.effect()==MagicNetwork.Effect.BALA;
+                if(bala && (v.origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE || v.origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH)) break;
                 double t=bala?(v.source()==-1?clamp(age/4d,0,1):clamp((1-fade)*8,0,1)):clamp(age*.23,0,1);
                 double r=bala?(scale<=0?.23:scale):.24;
                 billboard(out,start.lerp(end,t),r*1.21,tint(bala?0xff354c:0x59afff,fade),PLASMA_ART);

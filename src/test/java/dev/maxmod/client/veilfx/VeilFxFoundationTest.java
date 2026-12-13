@@ -1367,6 +1367,16 @@ public final class VeilFxFoundationTest {
         check(dev.maxmod.HollowReiatsu.Beat.byId(21) == null
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 21) == null,
                 "Unknown Hollow beat remains rejected");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
+                == Phase.BALA_INCOMPLETE_FLIGHT
+                && VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_REBIRTH)
+                == Phase.BALA_REBIRTH_FLIGHT
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.BALA,.23f)==Phase.BALA_FLIGHT,
+                "Bala keeps normal, Incomplete and Rebirth flight projects distinct");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO,.23f,MagicNetwork.VisualOrigin.BALA_REBIRTH)==null
+                && VeilFxNativeImpactLayers.defaults(Phase.BALA_INCOMPLETE_FLIGHT).size()==3
+                && VeilFxNativeImpactLayers.defaults(Phase.BALA_REBIRTH_FLIGHT).size()==3,
+                "Transformed Bala rejects unrelated effects and exposes three original geometry layers");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, -7) == Phase.HOLLOW_INCOMPLETE_SWORD
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 11) == Phase.HOLLOW_PRIMAL_MELEE
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 16) == null,

@@ -1898,9 +1898,39 @@ public final class SpellVisuals {
                 Vec3 at = start.lerp(end, visual.source() == -1 ? Mth.clamp(time / 4, 0, 1)
                         : Mth.clamp((1 - fade) * 8, 0, 1));
                 double radius = visual.scale() <= 0 ? .23 : visual.scale();
-                if((mask&1)!=0){pickCore(out);solidOrb(pose,out,at,radius*.63,false,0xffff323e);}
-                if((mask&2)!=0){pickDetail(out);solidOrb(pose,out,at,radius,true,0xbae81437);}
-                if((mask&4)!=0){pickAccent(out);tubeStroke(pose,out,at.subtract(forward.scale(radius*2.9)),at,radius*.045,radius*.25,shade(0xff4254,fade));}
+                boolean primal = visual.origin() == MagicNetwork.VisualOrigin.BALA_REBIRTH;
+                boolean transformed = primal || visual.origin() == MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
+                if((mask&1)!=0){pickCore(out);solidOrb(pose,out,at,radius*.63,false,transformed?0xffffa0a7:0xffff323e);}
+                if((mask&2)!=0){
+                    pickDetail(out);
+                    solidOrb(pose,out,at,radius,true,transformed?0xcd240917:0xbae81437);
+                    if(transformed) {
+                        for(int band=0;band<(primal?5:3);band++){
+                            Vec3 previous=null;
+                            for(int j=0;j<=16;j++){
+                                double t=j/16d, latitude=(t-.5)*Math.PI;
+                                double angle=band*Math.TAU/(primal?5:3)+t*Math.TAU*1.5-time*.31;
+                                Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+                                Vec3 point=at.add(forward.scale(Math.sin(latitude)*radius))
+                                        .add(radial.scale(Math.cos(latitude)*radius*1.05));
+                                if(previous!=null)tubeStroke(pose,out,previous,point,radius*.045,radius*.035,
+                                        shade(primal?0xff617b:0xba244c,fade));
+                                previous=point;
+                            }
+                        }
+                    }
+                }
+                if((mask&4)!=0){
+                    pickAccent(out);
+                    tubeStroke(pose,out,at.subtract(forward.scale(radius*(transformed?5.4:2.9))),at,radius*.045,radius*.25,shade(0xff4254,fade));
+                    if(transformed)for(int i=0;i<(primal?5:3);i++){
+                        double angle=i*2.399963-time*.25;
+                        Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+                        Vec3 root=at.add(radial.scale(radius*.9));
+                        Vec3 tip=root.subtract(forward.scale(radius*(3+i*.35))).add(radial.scale(radius*.55));
+                        tubeStroke(pose,out,tip,root,radius*.014,radius*.055,shade(0x9d1741,fade));
+                    }
+                }
             }
             case CERO_CHARGE -> ceroCoil(pose,out,start,start.distanceTo(end),time,fade,false,visual.scale(),mask);
             case GRAN_CHARGE -> granGather(pose,out,start,start.distanceTo(end),time,visual.scale(),mask);
