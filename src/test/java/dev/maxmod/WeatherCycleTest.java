@@ -28,7 +28,27 @@ public final class WeatherCycleTest {
             require(Math.abs(p.move())<=.10&&Math.abs(p.mining())<=.10&&Math.abs(p.gravity())<=.10&&Math.abs(p.fall())<=.10&&p.luck()>=0&&p.luck()<=.35,"bounded exposure");
             require(!p.sample().isBlank()&&!p.description().isBlank(),"sample profile");
         }
-        System.out.println("WeatherCycleTest passed: regional boundaries, deterministic windows, lifecycle and dimension eligibility");
+        // Shader material indices are persistent across the Java/GLSL boundary.
+        String order="BLOOD_MOON SPIRITUAL_STORM CURSED_ECLIPSE SPATIAL_STORM GLACIAL_FRONT SOLAR_FLARE THUNDER_SURGE GRAVITY_STORM TEMPORAL_ANOMALY HOLLOW_NIGHT DIVINE_AURORA ASHFALL METEOR_SHOWER VEIL_COLLAPSE COSMIC_AURORA DIMENSIONAL_FRACTURE";
+        require(String.join(" ",java.util.Arrays.stream(WeatherCycle.Kind.values()).map(Enum::name).toList()).equals(order),"stable atmospheric shader index");
+        var fade=new WeatherVisualTransition();
+        fade.accept(WeatherCycle.Kind.ASHFALL,1);
+        require(fade.kind()==WeatherCycle.Kind.ASHFALL&&fade.interpolated(1)==0,"new event starts transparent");
+        for(int i=0;i<60;i++)fade.tick();
+        require(fade.interpolated(1)>.99,"formation reaches strength");
+        fade.accept(WeatherCycle.Kind.DIVINE_AURORA,.8f);
+        fade.tick();
+        require(fade.kind()==WeatherCycle.Kind.ASHFALL&&fade.interpolated(1)<.9,"outgoing material fades");
+        for(int i=0;i<50;i++){fade.accept(WeatherCycle.Kind.DIVINE_AURORA,.8f);fade.tick();}
+        require(fade.kind()==WeatherCycle.Kind.DIVINE_AURORA&&fade.interpolated(1)>.7&&fade.interpolated(1)<=.8f,"repeated updates preserve transition");
+        fade.accept(null,0);
+        for(int i=0;i<60;i++)fade.tick();
+        require(fade.kind()==null&&fade.interpolated(1)==0,"expired status clears");
+        fade.accept(WeatherCycle.Kind.SOLAR_FLARE,Float.NaN);fade.tick();
+        require(fade.interpolated(1)==0,"invalid strength is harmless");
+        fade.reset();
+        require(fade.kind()==null&&fade.interpolated(1)==0,"world change resets visuals");
+        System.out.println("WeatherCycleTest passed: regional boundaries, deterministic windows, lifecycle, visual fades and dimension eligibility");
     }
     private static void require(boolean ok,String message){if(!ok)throw new AssertionError(message);}
 }
