@@ -135,7 +135,11 @@ public final class VeilFxMoveProfiles {
         GLACIAL_SURGE_RELEASE(Spell.GLACIAL_SURGE,"Crystal corridor",MagicNetwork.Effect.GLACIAL_SURGE,1.4f,28,false),
         WHITEOUT_RELEASE(Spell.WHITEOUT,"Glacial burst",MagicNetwork.Effect.WHITEOUT,7,40,false),
         FIREBALL_FLIGHT(Spell.FIREBALL,"Fireball flight",MagicNetwork.Effect.FIREBALL_SHELL,1,44,false),
-        BLACK_FIREBALL_FLIGHT(Spell.FIREBALL,"Black-flame flight",MagicNetwork.Effect.FIREBALL_SHELL,-1,44,false);
+        BLACK_FIREBALL_FLIGHT(Spell.FIREBALL,"Black-flame flight",MagicNetwork.Effect.FIREBALL_SHELL,-1,44,false),
+        HR_PRESSURE_RELEASE(Spell.HR_PRESSURE_STRIKE,"Pressure fronts",MagicNetwork.Effect.HR_PRESSURE,1.15f,14,false),
+        HR_STEP_RELEASE(Spell.HR_BURST_STEP,"Air displacement",MagicNetwork.Effect.HR_STEP,1,14,false),
+        HR_BRACE_RELEASE(Spell.HR_IRON_STANCE,"Ground air ring",MagicNetwork.Effect.HR_BRACE,1,14,false),
+        HR_SKYBREAK_RELEASE(Spell.HR_SKYBREAK,"Expanding shockwaves",MagicNetwork.Effect.HR_SHOCKWAVE,5,26,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -366,6 +370,10 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
+            case HR_PRESSURE_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(5));}
+            case HR_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(2.8));}
+            case HR_BRACE_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
+            case HR_SKYBREAK_RELEASE -> {start=feet;end=start.add(0,1,0);}
             case FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT -> {start=start.add(facing.scale(1+7*Math.clamp(age/phase.duration,0,1)));end=start.add(facing.scale(.7));}
             case ICE_LANCE_FLIGHT -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(7));}
             case ICE_LANCE_PIN -> {start=feet.add(facing.scale(4)).add(0,.85,0);end=start.add(0,1,0);}
