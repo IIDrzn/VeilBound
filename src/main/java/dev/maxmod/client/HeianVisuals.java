@@ -229,27 +229,27 @@ final class HeianVisuals {
             }
         }
     }
-    static void cataclysm(SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 side,Vec3 up,double radius,float age,float fade){
+    static void cataclysm(SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 side,Vec3 up,double radius,float age,float fade,int mask){
         // Progressive intersecting arcs; keep the original contact center and size.
         for(int i=-2;i<=2;i++){
             double progress=Math.clamp((age+1-Math.abs(i)*1.5)/6,0,1);
             if(progress<=0)continue;
             double extent=radius*(.54+.46*progress),offset=i*extent*.35,half=extent*(1-.10*Math.abs(i));
-            cutArc(out,center.add(up.scale(offset)),side,up,forward,half,progress,fade);
-            cutArc(out,center.add(side.scale(offset)).add(forward.scale(.04)),up,side,forward,half,progress,fade);
+            cutArc(out,center.add(up.scale(offset)),side,up,forward,half,progress,fade,mask);
+            cutArc(out,center.add(side.scale(offset)).add(forward.scale(.04)),up,side,forward,half,progress,fade,mask);
         }
     }
-    private static void cutArc(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,Vec3 depthAxis,double half,double progress,float fade){
+    private static void cutArc(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,Vec3 depthAxis,double half,double progress,float fade,int mask){
         for(int i=0;i<12;i++){
             double t=i/12d,T=(i+1)/12d;if(t>=progress)break;T=Math.min(T,progress);
             Vec3 a=center.add(axis.scale((2*t-1)*half)).add(depthAxis.scale(.18*Math.sin(t*Math.PI)));
             Vec3 b=center.add(axis.scale((2*T-1)*half)).add(depthAxis.scale(.18*Math.sin(T*Math.PI)));
             double w=.13*Math.pow(Math.max(.03,Math.sin(t*Math.PI)),.65),W=.13*Math.pow(Math.max(.03,Math.sin(T*Math.PI)),.65);
             Vec3 x=widthAxis.scale(w),y=widthAxis.scale(W);
-            face(out,a.subtract(x),b.subtract(y),b.add(y),a.add(x),tint(0x190e18,fade),0,1,0,1);
+            if((mask&1)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);face(out,a.subtract(x),b.subtract(y),b.add(y),a.add(x),tint(0x190e18,fade),0,1,0,1);}
             Vec3 coreA=a.add(depthAxis.scale(.022)),coreB=b.add(depthAxis.scale(.022));
-            face(out,coreA.subtract(x.scale(.37)),coreB.subtract(y.scale(.37)),coreB.add(y.scale(.37)),coreA.add(x.scale(.37)),tint(0xfff1f2,fade),0,1,0,1);
-            face(out,a.add(x),b.add(y),b.add(depthAxis.scale(.06)),a.add(depthAxis.scale(.06)),tint(0xff657f,fade*.77f),0,1,0,1);
+            if((mask&2)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);face(out,coreA.subtract(x.scale(.37)),coreB.subtract(y.scale(.37)),coreB.add(y.scale(.37)),coreA.add(x.scale(.37)),tint(0xfff1f2,fade),0,1,0,1);}
+            if((mask&4)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);face(out,a.add(x),b.add(y),b.add(depthAxis.scale(.06)),a.add(depthAxis.scale(.06)),tint(0xff657f,fade*.77f),0,1,0,1);}
         }
     }
     static void flatCut(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,double length,double width,float fade){
@@ -258,7 +258,7 @@ final class HeianVisuals {
         w=w.scale(.42);
         face(out,a,center.subtract(w),b,center.add(w),tint(0xfff1f2,fade),0,1,0,1);
     }
-    static void spatialCut(SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 blade,double span,float age,float fade){
+    static void spatialCut(SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 blade,double span,float age,float fade,int mask){
         double progress=Math.clamp((age+1)/5,0,1);
         Vec3 normal=end.subtract(start).normalize().cross(blade).normalize();
         double thickness=.07+.14*Math.max(0,1-age/14f);
@@ -268,17 +268,17 @@ final class HeianVisuals {
             double w=span*Math.pow(Math.sin(Math.PI*a),.72),W=span*Math.pow(Math.sin(Math.PI*b),.72);
             for(int sign:new int[]{-1,1}){
                 Vec3 u=p.add(blade.scale(sign*w)),v=q.add(blade.scale(sign*W));
-                face(out,p,q,v,u,tint(0x190f1c,fade*.86f),(float)a,(float)b,0,1);
+                if((mask&1)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);face(out,p,q,v,u,tint(0x190f1c,fade*.86f),(float)a,(float)b,0,1);}
                 Vec3 inner=p.add(blade.scale(sign*w*.94)),in=q.add(blade.scale(sign*W*.94));
-                face(out,inner,in,v,u,tint(0xfff5f3,fade),(float)a,(float)b,0,1);
+                if((mask&2)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);face(out,inner,in,v,u,tint(0xfff5f3,fade),(float)a,(float)b,0,1);}
                 // A thin bevel makes the cut readable from its grazing side without a second hit plane.
                 Vec3 lip=normal.scale(thickness*Math.sin(Math.PI*a)),nextLip=normal.scale(thickness*Math.sin(Math.PI*b));
-                face(out,u.add(lip),v.add(nextLip),v.subtract(nextLip),u.subtract(lip),tint(0xffb9c8,fade*.9f),(float)a,(float)b,0,1);
+                if((mask&4)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);face(out,u.add(lip),v.add(nextLip),v.subtract(nextLip),u.subtract(lip),tint(0xffb9c8,fade*.9f),(float)a,(float)b,0,1);}
             }
         }
     }
     // Surface-locked concentric polygon web with irregular radial spokes.
-    static void web(SpellSurfaces.Writer out,Vec3 center,Vec3 normal,double radius,double grow,float fade){
+    static void web(SpellSurfaces.Writer out,Vec3 center,Vec3 normal,double radius,double grow,float fade,int mask){
         Vec3 x=side(normal),y=normal.cross(x).normalize();
         Vec3 origin=center.add(normal.scale(.035));
         int count=10;
@@ -290,22 +290,22 @@ final class HeianVisuals {
         }
         for(int i=0;i<count;i++){
             // Grow spokes first; each concentric ring follows the advancing front.
-            webLine(out,origin,points[3][i],normal,.09,fade);
+            webLine(out,origin,points[3][i],normal,.09,fade,mask);
             for(int k=0;k<4;k++){
                 float reveal=(float)Math.clamp((grow-(k+1)*.13)/.35,0,1);
-                if(reveal>.01)webLine(out,points[k][i],points[k][(i+1)%count],normal,.064,fade*reveal);
+                if(reveal>.01)webLine(out,points[k][i],points[k][(i+1)%count],normal,.064,fade*reveal,mask);
             }
         }
     }
-    private static void webLine(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 normal,double width,float fade){
+    private static void webLine(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 normal,double width,float fade,int mask){
         Vec3 offset=b.subtract(a).cross(normal).normalize();
         if(offset.lengthSqr()<.001)return;
         Vec3 w=offset.scale(width);
-        face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0x220e19,fade),0,1,0,1);
+        if((mask&1)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0x220e19,fade),0,1,0,1);}
         Vec3 bevel=normal.scale(.018);
-        face(out,a.add(w),b.add(w),b.add(bevel),a.add(bevel),tint(0x9b2944,fade*.8f),0,1,0,1);
+        if((mask&4)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);face(out,a.add(w),b.add(w),b.add(bevel),a.add(bevel),tint(0x9b2944,fade*.8f),0,1,0,1);}
         a=a.add(normal.scale(.021));b=b.add(normal.scale(.021));w=offset.scale(width*.38);
-        face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0xffe9e9,fade),0,1,0,1);
+        if((mask&2)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);face(out,a.subtract(w),b.subtract(w),b.add(w),a.add(w),tint(0xffe9e9,fade),0,1,0,1);}
     }
     static void material(SpellSurfaces.Writer out,SpellMaterials.Surface s,Vec3 camera){
         var v=s.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);

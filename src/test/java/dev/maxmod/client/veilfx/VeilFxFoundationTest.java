@@ -378,10 +378,13 @@ public final class VeilFxFoundationTest {
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
             var origin=VeilFxMoveProfiles.origin(phase);
             if(phase.effect==MagicNetwork.Effect.CLOSED_DOMAIN){
-                var center=new net.minecraft.world.phys.Vec3(12,64.9,18);
-                var visual=new MagicNetwork.Visual(phase.effect,center,center.add(0,VeilFxMoveProfiles.shrineSampleStage(phase),-6.4),-1,phase.sampleScale);
-                check(VeilFxMoveProfiles.phase(visual)==phase,"full Shrine frame mapping "+phase);
-                check(VeilFxMoveProfiles.phase(new MagicNetwork.Visual(phase.effect,center,center.add(0,1,-3.2),-1,phase.sampleScale))==null,"ordinary Shrine stays unbound");
+                for(double height:new double[]{-63.1,0.9,64.9,319.9}){
+                    double stage=height+VeilFxMoveProfiles.shrineSampleStage(phase)-height;
+                    check(VeilFxMoveProfiles.shrinePhase(phase.sampleScale,stage,0,-6.4)==phase,"full Shrine stage mapping "+phase);
+                }
+                check(VeilFxMoveProfiles.shrinePhase(phase.sampleScale,1,0,-3.2)==null,"ordinary Shrine stays unbound");
+                check(VeilFxMoveProfiles.shrinePhase(-phase.sampleScale,2,0,-6.4)==null,"Infinite Void stays unbound");
+                check(VeilFxMoveProfiles.shrinePhase(0,2,0,-6.4)==null,"stop frame stays unbound");
             }else check((origin==MagicNetwork.VisualOrigin.NONE?VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale):VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin))==phase,"distinct native pass mapping "+phase);
             if(origin!=MagicNetwork.VisualOrigin.NONE){
                 if(VeilFxMoveProfiles.heavenlySupreme(phase)){

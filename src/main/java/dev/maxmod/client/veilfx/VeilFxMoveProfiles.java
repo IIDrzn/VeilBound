@@ -422,19 +422,26 @@ public final class VeilFxMoveProfiles {
             case HEIAN_SHRINE_END->-phase.duration;default->throw new IllegalArgumentException("Not a Shrine phase");
         };
     }
-    public static Phase phase(MagicNetwork.Visual v){
-        if(v.effect()==MagicNetwork.Effect.CLOSED_DOMAIN&&v.scale()<0){
-            double stage=v.end().y-v.start().y;
-            if(stage==1.125)return Phase.HEIAN_SHRINE_EXPANSION;
-            if(stage==1.25)return Phase.HEIAN_SHRINE_CONCENTRATION;
-            if(stage==1.375)return Phase.HEIAN_SHRINE_SEALED;
-            if(stage==1.4375)return Phase.HEIAN_SHRINE_FURNACE;
-            if(stage==2)return Phase.HEIAN_SHRINE_OPEN;
-            if(dev.maxmod.ShrineVisualStage.supremeOffset(v.end().x-v.start().x,v.end().z-v.start().z)){
-                if(stage>2)return dev.maxmod.ShrineVisualStage.openFormation(stage)?Phase.HEIAN_SHRINE_OPEN_FORM:Phase.HEIAN_SHRINE_FORM;
-                if(stage<0)return Phase.HEIAN_SHRINE_END;
-            }
+    // Pure stage decoder also exercised by the headless foundation suite.
+    // No payload construction: Visual initializes the mod registry.
+    static Phase shrinePhase(float scale,double stage,double offsetX,double offsetZ){
+        if(!(scale<0)||!Double.isFinite(stage))return null;
+        double snapped=Math.rint(stage*16)/16;
+        if(Math.abs(stage-snapped)<1e-7)stage=snapped;
+        if(stage==1.125)return Phase.HEIAN_SHRINE_EXPANSION;
+        if(stage==1.25)return Phase.HEIAN_SHRINE_CONCENTRATION;
+        if(stage==1.375)return Phase.HEIAN_SHRINE_SEALED;
+        if(stage==1.4375)return Phase.HEIAN_SHRINE_FURNACE;
+        if(stage==2)return Phase.HEIAN_SHRINE_OPEN;
+        if(dev.maxmod.ShrineVisualStage.supremeOffset(offsetX,offsetZ)){
+            if(stage>2)return dev.maxmod.ShrineVisualStage.openFormation(stage)?Phase.HEIAN_SHRINE_OPEN_FORM:Phase.HEIAN_SHRINE_FORM;
+            if(stage<0)return Phase.HEIAN_SHRINE_END;
         }
+        return null;
+    }
+    public static Phase phase(MagicNetwork.Visual v){
+        if(v.effect()==MagicNetwork.Effect.CLOSED_DOMAIN)
+            return shrinePhase(v.scale(),v.end().y-v.start().y,v.end().x-v.start().x,v.end().z-v.start().z);
         return v.origin()==MagicNetwork.VisualOrigin.NONE?phase(v.effect(),v.scale()):taggedPhase(v.effect(),v.scale(),v.origin());
     }
     static Phase taggedPhase(MagicNetwork.Effect effect,float scale,MagicNetwork.VisualOrigin origin){

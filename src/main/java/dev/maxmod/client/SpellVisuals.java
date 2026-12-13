@@ -2811,12 +2811,12 @@ public final class SpellVisuals {
             }
             case HEIAN_SLASH -> {
                 Vec3 blade=visual.scale()<0?side:up;
-                HeianVisuals.spatialCut(out,start,end,blade,Math.abs(visual.scale())*.70,time,fade);
+                HeianVisuals.spatialCut(out,start,end,blade,Math.abs(visual.scale())*.70,time,fade,mask);
             }
             case HEIAN_CLEAVE -> {
                 double r=Math.abs(visual.scale()),t=Math.clamp((time+1)/8,0,1);
-                if(visual.scale()<0)HeianVisuals.web(out,start,forward,r,t,fade);
-                else HeianVisuals.cataclysm(out,start,forward,side,up,r,time,fade);
+                if(visual.scale()<0)HeianVisuals.web(out,start,forward,r,t,fade,mask);
+                else HeianVisuals.cataclysm(out,start,forward,side,up,r,time,fade,mask);
             }
             case HEIAN_FURNACE_CHARGE -> HeianVisuals.furnace(out,visual,start,end,time,fade);
             case HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);

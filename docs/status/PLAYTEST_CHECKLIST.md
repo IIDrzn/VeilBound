@@ -782,3 +782,7 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] DRAGON-SWEEP-01: In Multi Sword, M1 all six blades sweep in unison, with separate roots and fan offsets; left/reverse/heavy phases, first and third person, left/right handed, misses, repeated attacks and guard release. Individual Blade Dominion projectiles and targeted convergence remain unchanged. Check clipping on recovery.
 - [ ] DRAGON-SWEEP-02: Sword Form attached arm blade follows the same alternating sweep clock; compare Claw, left/right-handed, native combo reset, special thrust and four-phase barrage. Verify unchanged reach/damage/cooldown, no double motion cue on basic sword M1. Check transitions and first-person arm attachment.
 - [ ] HEIAN-REG-02: Native pass regression distinguishes all eight Shrine phases using full frame stage + offset, not shared radius alone. Run veilFxTest and confirm ordinary Shrine unbound.
+
+
+### Heian cut sublayers — 0.75.69
+- [ ] HEIAN-STUDIO-04: Select Cleave contact/web and vertical/horizontal slash; independently select, tint, transform and hide body/edge/bevel. Verify default render unchanged, legacy aggregate project still renders, split migration preserves authored channels, no duplicate geometry and correct pick target. Compare actual cast and Studio. Run headless suite without registry initialization.
