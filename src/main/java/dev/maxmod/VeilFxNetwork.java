@@ -45,33 +45,33 @@ public final class VeilFxNetwork {
     private static void writeUuid(FriendlyByteBuf b,UUID id){b.writeBoolean(id!=null);if(id!=null)b.writeUUID(id);}
     private static UUID readUuid(FriendlyByteBuf b){return b.readBoolean()?b.readUUID():null;}
     /** Actual producer identity, not inferred from color or radius. */
-    public enum FireballParticlePhase { CHARGE, FLIGHT, IMPACT, BLACK_IMPACT }
-    public record FireballParticles(FireballParticlePhase phase,Vec3 focus,Vec3 end,float progress,double radius) implements CustomPacketPayload {
-        public static final Type<FireballParticles> TYPE=new Type<>(MaxMod.id("veilfx_fireball_particles"));
-        public static final StreamCodec<FriendlyByteBuf,FireballParticles> CODEC=StreamCodec.of((b,e)->{
+    public enum ParticlePhase { CHARGE, FLIGHT, IMPACT, BLACK_IMPACT, STEAM_VEIL_ORDINARY, STEAM_VEIL_LIQUID, STEAM_VEIL_VAPOR, OCEAN_ORDINARY_GATHER, OCEAN_ORDINARY_COMPRESS, OCEAN_ORDINARY_RELEASE, OCEAN_LIQUID_GATHER, OCEAN_LIQUID_COMPRESS, OCEAN_LIQUID_RELEASE, OCEAN_LIQUID_AFTERMATH }
+    public record NativeParticles(ParticlePhase phase,Vec3 focus,Vec3 end,float progress,double radius) implements CustomPacketPayload {
+        public static final Type<NativeParticles> TYPE=new Type<>(MaxMod.id("veilfx_native_particles"));
+        public static final StreamCodec<FriendlyByteBuf,NativeParticles> CODEC=StreamCodec.of((b,e)->{
             b.writeEnum(e.phase);Vec3.STREAM_CODEC.encode(b,e.focus);Vec3.STREAM_CODEC.encode(b,e.end);
             b.writeFloat(e.progress);b.writeDouble(e.radius);
-        },b->new FireballParticles(b.readEnum(FireballParticlePhase.class),Vec3.STREAM_CODEC.decode(b),Vec3.STREAM_CODEC.decode(b),b.readFloat(),b.readDouble()));
-        public FireballParticles{
+        },b->new NativeParticles(b.readEnum(ParticlePhase.class),Vec3.STREAM_CODEC.decode(b),Vec3.STREAM_CODEC.decode(b),b.readFloat(),b.readDouble()));
+        public NativeParticles{
             Objects.requireNonNull(phase);
             if(!validPoint(focus)||!validPoint(end)||!Float.isFinite(progress)||progress<0||progress>1
                     ||!Double.isFinite(radius)||radius<0||radius>128)throw new IllegalArgumentException("Invalid cosmetic particle emission");
         }
         private static boolean validPoint(Vec3 p){return p!=null&&Double.isFinite(p.x)&&Double.isFinite(p.y)&&Double.isFinite(p.z)
                 &&Math.abs(p.x)<=32000000&&Math.abs(p.y)<=32000000&&Math.abs(p.z)<=32000000;}
-        @Override public Type<FireballParticles> type(){return TYPE;}
+        @Override public Type<NativeParticles> type(){return TYPE;}
     }
     static boolean fireballParticles(net.minecraft.server.level.ServerLevel level,Vec3 at,float progress){
-        return fireballParticles(level,FireballParticlePhase.CHARGE,at,at,progress,0);
+        return nativeParticles(level,ParticlePhase.CHARGE,at,at,progress,0);
     }
-    static boolean fireballParticles(net.minecraft.server.level.ServerLevel level,FireballParticlePhase phase,Vec3 at,Vec3 end,float progress,double radius){
+    static boolean nativeParticles(net.minecraft.server.level.ServerLevel level,ParticlePhase phase,Vec3 at,Vec3 end,float progress,double radius){
         if(level.getServer().isDedicatedServer()||!Double.isFinite(radius)||radius<0||radius>128)return false;
         Vec3 center=at.lerp(end,.5);
-        PacketDistributor.sendToPlayersNear(level,null,center.x,center.y,center.z,32+at.distanceTo(end)*.5+radius,new FireballParticles(phase,at,end,progress,radius));
+        PacketDistributor.sendToPlayersNear(level,null,center.x,center.y,center.z,32+at.distanceTo(end)*.5+radius,new NativeParticles(phase,at,end,progress,radius));
         return true;
     }
     static void register(PayloadRegistrar registrar){
-        registrar.playToClient(FireballParticles.TYPE,FireballParticles.CODEC,(event,context)->{
+        registrar.playToClient(NativeParticles.TYPE,NativeParticles.CODEC,(event,context)->{
             if(FMLEnvironment.getDist().isClient())dev.maxmod.client.veilfx.VeilFxNativeParticles.receive(event);
         });
         registrar.optional().playToClient(Event.TYPE,Event.CODEC,(event,context)->{

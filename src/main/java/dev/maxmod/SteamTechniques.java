@@ -70,11 +70,18 @@ public final class SteamTechniques {
                 yield true;
             }
             case STEAM_VEIL -> {
-                if (age >= AccessoryRolls.extend(player, AccessoryRolls.Stat.TECHNIQUE_DURATION, (int) Math.round(WaterBalance.VEIL_DURATION.get() * (awakened ? 1.5 : 1)))) yield false;
+                int duration=AccessoryRolls.extend(player, AccessoryRolls.Stat.TECHNIQUE_DURATION, (int) Math.round(WaterBalance.VEIL_DURATION.get() * (awakened ? 1.5 : 1)));
+                if (age >= duration) yield false;
                 float radius = (WaterBalance.VEIL_RADIUS.get() * (awakened ? 1.6f : 1)) * Math.min(1, age / (vapor ? 10f : 16f)) * AccessoryRolls.multiplier(player, AccessoryRolls.Stat.TECHNIQUE_RADIUS);
                 Vec3 cloud = awakened ? player.getBoundingBox().getCenter() : center;
                 if (age % 5 == 0) {
-                    cast.level().sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                    var particlePhase=switch(cast.profile()){
+                        case ORDINARY->VeilFxNetwork.ParticlePhase.STEAM_VEIL_ORDINARY;
+                        case LIQUID->VeilFxNetwork.ParticlePhase.STEAM_VEIL_LIQUID;
+                        case VAPOR->VeilFxNetwork.ParticlePhase.STEAM_VEIL_VAPOR;
+                    };
+                    if(!VeilFxNetwork.nativeParticles(cast.level(),particlePhase,cloud,cloud,Math.clamp(age/(float)Math.max(1,duration),0,1),radius))
+                        cast.level().sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,
                             cloud.x, cloud.y, cloud.z, Math.clamp(Math.round(radius * 18), 1, 90),
                             radius * .44, radius * .20, radius * .44, .025);
                     for (Mob mob : cast.level().getEntitiesOfClass(Mob.class, new AABB(cloud, cloud).inflate(radius + 8),
@@ -191,6 +198,17 @@ public final class SteamTechniques {
         MagicNetwork.studioEffect(player, effect, center, center.add(0, stage, 0),
                 cast.profile() == PrimordialTide.Profile.LIQUID ? -radius : radius, origin,Math.clamp(progress,0,1));
         if (effect == MagicNetwork.Effect.OCEAN_COLLAPSE_WATER) {
+            boolean liquid=cast.profile()==PrimordialTide.Profile.LIQUID;
+            var particlePhase=switch(stage){
+                case 1->liquid?VeilFxNetwork.ParticlePhase.OCEAN_LIQUID_GATHER:VeilFxNetwork.ParticlePhase.OCEAN_ORDINARY_GATHER;
+                case 2->liquid?VeilFxNetwork.ParticlePhase.OCEAN_LIQUID_COMPRESS:VeilFxNetwork.ParticlePhase.OCEAN_ORDINARY_COMPRESS;
+                case 3->liquid?VeilFxNetwork.ParticlePhase.OCEAN_LIQUID_RELEASE:VeilFxNetwork.ParticlePhase.OCEAN_ORDINARY_RELEASE;
+                case 4->VeilFxNetwork.ParticlePhase.OCEAN_LIQUID_AFTERMATH;
+                default->null;
+            };
+            double angle0=cast.level().getGameTime()*.48;
+            Vec3 first=center.add(Math.cos(angle0)*radius,stage==3?.6:radius*.42,Math.sin(angle0)*radius);
+            if(particlePhase!=null&&VeilFxNetwork.nativeParticles(cast.level(),particlePhase,center,first,Math.clamp(progress,0,1),radius))return;
             for (int drop = 0; drop < 8; drop++) {
                 double angle = drop * Math.TAU / 8 + cast.level().getGameTime() * .48;
                 Vec3 at = center.add(Math.cos(angle) * radius, stage == 3 ? .6 : radius * .42, Math.sin(angle) * radius);

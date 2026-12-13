@@ -602,6 +602,25 @@ public final class VeilFxFoundationTest {
             check(VeilFxNativeParticles.bursts(old,particlePhase,0).isEmpty(),"deleted native particles do not spawn");
         }
         check(VeilFxNativeParticles.bursts(VeilFxPhaseProjects.empty(Phase.BLACK_FIREBALL_FLIGHT),Phase.BLACK_FIREBALL_FLIGHT,0).isEmpty(),"black flight never invents particles");
+        for(var cloud:List.of(Phase.STEAM_VEIL_ORDINARY,Phase.STEAM_VEIL_LIQUID,Phase.STEAM_VEIL_VAPOR)){
+            var project=VeilFxPhaseProjects.empty(cloud);
+            check(VeilFxMoveProfiles.particleOnly(cloud)&&VeilFxMoveProfiles.phase(cloud.effect,cloud.sampleScale)==null,"cloud particle-only, no synthetic visual");
+            var b=VeilFxNativeParticles.bursts(project,cloud,.5,5).getFirst();
+            check(b.count()==90&&Math.abs(b.x()-2.2)<1e-8&&b.y()==1&&b.z()==b.x(),"original Steam Veil cloud count and spread");
+            check(VeilFxNativeParticles.bursts(project,cloud,0,0).getFirst().count()==1,"cloud minimum preserved");
+            check(VeilFxNativeParticles.preview(project,cloud,60,5)!=null,"bounded cloud preview");
+            check(VeilFxPhaseProjects.decode(cloud,VeilFxPhaseProjects.encode(cloud,project)).equals(project),"cloud roundtrip");
+        }
+        for(var drops:List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH)){
+            var project=VeilFxPhaseProjects.empty(drops);
+            var b=VeilFxNativeParticles.bursts(project,drops,.5,8).getFirst();
+            check(b.count()==2&&b.x()==.22&&b.y()==.21&&b.z()==.22,"original falling water per sample");
+            var old=VeilFxPhaseProjects.withGraph(project,VeilFxGraphEdits.removeNode(project.graph(),2));
+            var schema11=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(drops,old)).getAsJsonObject();schema11.addProperty("schema",11);
+            check(VeilFxPhaseProjects.decode(drops,schema11.toString()).equals(project),"schema 11 restores falling water");
+            check(VeilFxPhaseProjects.decode(drops,VeilFxPhaseProjects.encode(drops,old)).equals(old),"schema 12 preserves deleted falling water");
+        }
+        check(!VeilFxNativeImpactLayers.supports(Phase.OCEAN_VAPOR_GATHER,Renderer.NATIVE_PASS_PARTICLE_FALLING_WATER),"vapor never adds liquid particles");
         var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
         for(var ocean:oceanPhases){
             var origin=VeilFxMoveProfiles.origin(ocean);
@@ -612,10 +631,12 @@ public final class VeilFxFoundationTest {
                 check(VeilFxMoveProfiles.taggedPhase(ocean.effect,scale,origin)==ocean,"ocean form and stage independent of size "+ocean);
             }
             check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,0,origin)==null,"reject mismatched ocean packet");
-            check(VeilFxNativeImpactLayers.defaults(ocean).size()==1&&VeilFxNativeImpactLayers.supports(ocean,renderer),"actual ocean material "+ocean);
+            check(VeilFxNativeImpactLayers.defaults(ocean).size()==(VeilFxNativeParticles.oceanDrops(ocean)?2:1)&&VeilFxNativeImpactLayers.supports(ocean,renderer),"actual ocean material and drops "+ocean);
             var removed=VeilFxGraphEdits.removeNode(graph,1);
             check(!VeilFxNativeImpactLayers.unmodified(removed,ocean),"material deletion uses authored draw");
-            check(VeilFxNativeImpactLayers.unmodified(VeilFxNativeImpactLayers.add(removed,renderer),ocean),"restore original ocean material");
+            var restoredOcean=VeilFxNativeImpactLayers.add(removed,renderer);
+            if(VeilFxNativeParticles.oceanDrops(ocean))restoredOcean=VeilFxGraphEdits.reorder(restoredOcean,restoredOcean.nodes().size()-1,1);
+            check(VeilFxNativeImpactLayers.unmodified(restoredOcean,ocean),"restore original ocean material");
         }
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.OCEAN_COLLAPSE_VAPOR,-1,MagicNetwork.VisualOrigin.OCEAN_GATHER)==null,"invalid vapor sign");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.OCEAN_COLLAPSE_VAPOR,1,MagicNetwork.VisualOrigin.OCEAN_AFTERMATH)==null,"vapor has cloud not liquid aftermath");

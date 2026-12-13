@@ -250,7 +250,10 @@ public final class VeilFxMoveProfiles {
         HR_SSS_METEOR_DIVE(Spell.HR_METEOR_CRASH,"SSS · Descending air fronts",MagicNetwork.Effect.HR_METEOR_DIVE,1.520f,14,false),
         HR_SSS_METEOR_LANDING(Spell.HR_METEOR_CRASH,"SSS · Ground contact shockwave",MagicNetwork.Effect.HR_METEOR_IMPACT,7.980f,26,false),
         HR_SSS_WALL_RELEASE(Spell.HR_WALL_KICK,"SSS · Wall contact and rebound",MagicNetwork.Effect.HR_WALL,1.520f,14,false),
-        HR_SSS_RUPTURE_RELEASE(Spell.HR_GROUND_RUPTURE,"SSS · Ground pressure corridor",MagicNetwork.Effect.HR_RUPTURE,2.660f,26,false);
+        HR_SSS_RUPTURE_RELEASE(Spell.HR_GROUND_RUPTURE,"SSS · Ground pressure corridor",MagicNetwork.Effect.HR_RUPTURE,2.660f,26,false),
+        STEAM_VEIL_ORDINARY(Spell.STEAM_VEIL,"Ordinary cloud particles",MagicNetwork.Effect.STEAM_CLOUD,5,160,false),
+        STEAM_VEIL_LIQUID(Spell.STEAM_VEIL,"Liquid cloud particles",MagicNetwork.Effect.STEAM_CLOUD,8,240,false),
+        STEAM_VEIL_VAPOR(Spell.STEAM_VEIL,"Vapor cloud particles",MagicNetwork.Effect.STEAM_CLOUD,8,240,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -259,6 +262,7 @@ public final class VeilFxMoveProfiles {
     }
     /** Cast-only tracks are driven by the native cast clock, never the associated visual packet. */
     public static boolean heavenlySupreme(Phase phase){return phase!=null&&switch(phase){case HR_SSS_PRESSURE_RELEASE,HR_SSS_STEP_RELEASE,HR_SSS_BRACE_RELEASE,HR_SSS_SKYBREAK_RELEASE,HR_SSS_RISING_RELEASE,HR_SSS_CANNON_RELEASE,HR_SSS_COUNTER_RELEASE,HR_SSS_FLASH_RELEASE,HR_SSS_METEOR_DIVE,HR_SSS_METEOR_LANDING,HR_SSS_WALL_RELEASE,HR_SSS_RUPTURE_RELEASE->true;default->false;};}
+    public static boolean particleOnly(Phase phase){return phase==Phase.STEAM_VEIL_ORDINARY||phase==Phase.STEAM_VEIL_LIQUID||phase==Phase.STEAM_VEIL_VAPOR;}
     public static boolean castOnly(Phase phase){return phase!=null&&switch(phase){
         case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST,FIREBALL_CHARGE_POSE,FIREBALL_RELEASE_POSE,NOVA_RELEASE_POSE->true;
         default->false;
@@ -522,7 +526,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         for(Phase p:Phase.values()){
-            if(p==Phase.FIST_STARTUP||castOnly(p)||heavenlySupreme(p)||effect!=p.effect)continue;
+            if(p==Phase.FIST_STARTUP||castOnly(p)||particleOnly(p)||heavenlySupreme(p)||effect!=p.effect)continue;
             if(effect!=MagicNetwork.Effect.DIVERGENT_HIT)return p;
             return scale==0?null:scale<0?Phase.FIST_CRIMSON:scale>=10?Phase.FIST_PENDING:scale<1?Phase.FIST_INITIAL:Phase.FIST_DELAYED;
         }
@@ -704,6 +708,10 @@ public final class VeilFxMoveProfiles {
             case HR_METEOR_LANDING,HR_SSS_METEOR_LANDING -> {start=feet;end=start.add(0,1,0);}
             case HR_WALL_RELEASE,HR_SSS_WALL_RELEASE -> {start=feet.add(facing.scale(.7)).add(0,.8,0);end=feet.subtract(facing.scale(1.3)).add(0,1.9,0);}
             case HR_RUPTURE_RELEASE,HR_SSS_RUPTURE_RELEASE -> {start=feet.add(0,.18,0);end=start.add(facing.multiply(1,0,1).normalize().scale(7));}
+            case STEAM_VEIL_ORDINARY,STEAM_VEIL_LIQUID,STEAM_VEIL_VAPOR -> {
+                start=phase==Phase.STEAM_VEIL_ORDINARY?feet.add(0,1,0).add(facing.scale(6)):feet.add(0,p.getBbHeight()*.5,0);
+                end=start.add(0,1,0);scale*=Math.min(1,age/(phase==Phase.STEAM_VEIL_VAPOR?10f:16f));
+            }
             case FIREBALL_CHARGE_POSE,FIREBALL_BLACK_CHARGE -> {
                 Vec3 look=p.getLookAngle();double side=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?.44:-.44;
                 Vec3 focus=p.getEyePosition().add(look.scale(.95)).add(look.cross(new Vec3(0,1,0)).normalize().scale(side)).add(0,-.25,0);
@@ -774,7 +782,7 @@ public final class VeilFxMoveProfiles {
     public static Preview preview(){
         Preview sample=preview;
         var draft=VeilFxPhaseProjects.preview();
-        if(draft!=null&&(castOnly(draft.phase())||VeilFxNativeImpactLayers.jetLimbs(draft.phase())))return null;
+        if(draft!=null&&(castOnly(draft.phase())||particleOnly(draft.phase())||VeilFxNativeImpactLayers.jetLimbs(draft.phase())))return null;
         return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS&&sample.visual.effect()!=MagicNetwork.Effect.WIND_FISTS&&!VeilFxNativeImpactLayers.held(phase(sample.visual))?sample:null;
     }
     public static boolean handPreview(int owner){

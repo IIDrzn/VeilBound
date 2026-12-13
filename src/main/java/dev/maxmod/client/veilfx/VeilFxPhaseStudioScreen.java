@@ -475,7 +475,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             int half=(right-10)/2;
             btn("+ Main wrap",rx+4,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.MAIN_HAND));btn("+ Off wrap",rx+6+half,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.OFF_HAND));
             btn("+ Main wisps",rx+4,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.MAIN_HAND));btn("+ Off wisps",rx+6+half,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND));
-        }else if(VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase)||VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase)){
+        }else if(VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase)||VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase)||VeilFxMoveProfiles.particleOnly(phase)||phase==Phase.FIREBALL_CHARGE_POSE){
             var layers=VeilFxNativeImpactLayers.defaults(phase);int count=VeilFxNativeImpactLayers.jetLimbs(phase)?Math.min(4,layers.size()):layers.size();int pages=(layers.size()+count-1)/count;int page=pages>1?Math.floorMod(nativePage,pages):0;for(int i=0;i<count&&page*count+i<layers.size();i++){var layer=layers.get(page*count+i);btn("+ "+layer.id().replace('_',' '),rx+4,y+64+i*19,right-8,17,()->addNative(layer.renderer(),layer.attachment()));}if(pages>1)btn("Native templates "+(page+1)+"/"+pages+" >",rx+4,y+64+count*19,right-8,17,()->{nativePage++;rebuildWidgets();});
         }else if(VeilFxNativeImpactLayers.aura(phase)){
             btn("+ Aura silhouette",rx+4,y+64,right-8,17,()->addNative(Renderer.NATIVE_AURA_SILHOUETTE));
@@ -582,7 +582,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
                 btn(look.rgb()<0?"Dust tint: original":"Dust tint: #"+String.format(Locale.ROOT,"%06X",look.rgb()),rx+4,y+63,right-8,18,this::openColor);
             }
             btn("Reset particle material settings",rx+4,y+84,right-8,18,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
-            btn("Preview: approximate sprites",rx+4,y+105,right-8,18,()->{status="Native Minecraft particles are spawned during the corresponding Fireball phase.";});return;
+            btn("Preview: approximate sprites",rx+4,y+105,right-8,18,()->{status="Native Minecraft particles are spawned during the corresponding ability phase.";});return;
         }
         boolean hand=n.renderer().nativeHand();
         boolean contact=n.renderer()==Renderer.NATIVE_INITIAL_STREAKS||n.renderer()==Renderer.NATIVE_PENDING_STREAKS;

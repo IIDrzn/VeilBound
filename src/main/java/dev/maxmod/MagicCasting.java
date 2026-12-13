@@ -2026,7 +2026,7 @@ final class MagicCasting {
         } else {
             MagicNetwork.effect(owner, MagicNetwork.Effect.WATER_DRAW, start, impact, .45f * sizeBonus);
         }
-        boolean nativeFlight=fire&&!shot.heat.black()&&VeilFxNetwork.fireballParticles(level,VeilFxNetwork.FireballParticlePhase.FLIGHT,start,impact,shot.studioProgress(),0);
+        boolean nativeFlight=fire&&!shot.heat.black()&&VeilFxNetwork.nativeParticles(level,VeilFxNetwork.ParticlePhase.FLIGHT,start,impact,shot.studioProgress(),0);
         for (int step = 1; step <= 4; step++) {
             if(nativeFlight)break;
             Vec3 point = start.lerp(impact, step / 4.0);
@@ -2061,7 +2061,7 @@ final class MagicCasting {
             if (fire) MagicNetwork.studioEffect(level, MagicNetwork.Effect.ELEMENTAL_BURST, impact, impact.add(0, 1, 0), -1,
                     (shot.heat.black() ? -1 : 1) * projectileScale,MagicNetwork.VisualOrigin.FIREBALL_IMPACT,-1);
             double ringRadius=(fire ? 0.95 : 0.43)*shot.heat.scale();
-            boolean nativeImpact=fire&&VeilFxNetwork.fireballParticles(level,shot.heat.black()?VeilFxNetwork.FireballParticlePhase.BLACK_IMPACT:VeilFxNetwork.FireballParticlePhase.IMPACT,impact,impact,0,ringRadius);
+            boolean nativeImpact=fire&&VeilFxNetwork.nativeParticles(level,shot.heat.black()?VeilFxNetwork.ParticlePhase.BLACK_IMPACT:VeilFxNetwork.ParticlePhase.IMPACT,impact,impact,0,ringRadius);
             if(!nativeImpact){
                 ring(level,impact,ringRadius,shot.spell,fire?18:9);
                 particle(level,impact,fire?shot.heat.black()?ParticleTypes.SOUL_FIRE_FLAME:ParticleTypes.LAVA:ParticleTypes.SPLASH,fire?9:13,.24);
