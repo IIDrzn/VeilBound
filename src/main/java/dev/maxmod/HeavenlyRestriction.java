@@ -41,7 +41,7 @@ public final class HeavenlyRestriction {
     static String report(ServerPlayer p){
         int stage=stage(p);
         if(stage==0)return "Heavenly Restriction inactive";
-        return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"");
+        return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(stage>=2?" | Perfect Dodge":"");
     }
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
     public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK->true;default->false;};}
@@ -57,7 +57,7 @@ public final class HeavenlyRestriction {
             p.sendSystemMessage(Component.translatable("message.maxmod.learned",s.nameText()),true);
         }
     }
-    static void enter(ServerPlayer p){ENFORCED.remove(p);enforce(p);}
+    static void enter(ServerPlayer p){ENFORCED.remove(p);HeavenlyReflexes.clear(p);enforce(p);}
     static void enforce(ServerPlayer p){
         if(ENFORCED.get(p)==p.level())return;
         ENFORCED.put(p,p.level());
@@ -66,7 +66,7 @@ public final class HeavenlyRestriction {
         unlock(p,book);
         MagicCasting.suppress(p);BankaiRelics.clear(p);SoulReaperShikai.restrict(p);Dangai.cancel(p);SpellReplay.restrict(p);AccessoryEffects.restrict(p);MeleeTechniques.cancel(p);FightingStyles.interrupt(p);CombatControls.breakGuard(p);CombatControls.clearRingReserve(p);
     }
-    static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);MagicCasting.interruptCast(p);}
+    static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);HeavenlyReflexes.clear(p);MagicCasting.interruptCast(p);}
     static boolean cast(ServerPlayer p,Spell s){
         if(!active(p)||!handles(s)||!Spellbook.knows(p,s))return false;
         Vec3 feet=p.position(),look=p.getLookAngle(),eye=p.getEyePosition();ServerLevel level=p.level();
@@ -77,6 +77,7 @@ public final class HeavenlyRestriction {
             if(offset.lengthSqr()<.25||!CombatControls.approve(p,end))return false;
             p.teleportTo(end.x,end.y,end.z);
             CombatControls.completeAdvanced(p,s,offset);
+            HeavenlyReflexes.arm(p);
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_STEP,feet,end,1);
             Spellbook.practice(p,s);
         }else if(s==Spell.HR_IRON_STANCE){

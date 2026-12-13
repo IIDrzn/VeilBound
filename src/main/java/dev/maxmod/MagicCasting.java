@@ -1440,7 +1440,7 @@ final class MagicCasting {
         for (ServerPlayer player : java.util.List.copyOf(level.players())) {
             if(player.level()!=level)continue;
             if(HeavenlyRestriction.active(player)){
-                HeavenlyRestriction.enforce(player);HeavenlyPhysiology.tick(player);CombatControls.tick(player);continue;
+                HeavenlyRestriction.enforce(player);HeavenlyPhysiology.tick(player);HeavenlyReflexes.tick(player);CombatControls.tick(player);continue;
             }
             FormRuntime.tick(player);
             MeleeTechniques.tick(player);
