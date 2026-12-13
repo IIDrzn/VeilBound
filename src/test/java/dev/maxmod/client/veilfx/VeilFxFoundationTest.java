@@ -1214,6 +1214,15 @@ public final class VeilFxFoundationTest {
             }
         }
         check(codes.size()==33,"All 33 Kagune variants");
+        var feet=new net.minecraft.world.phys.Vec3(2,64,3);
+        for(int limb=0;limb<6;limb++){
+            var muzzle=dev.maxmod.KaguneAnchors.bladeMuzzle(limb);
+            for(float yaw:new float[]{0,90,180,-90}){
+                var world=dev.maxmod.KaguneAnchors.world(feet,yaw,muzzle);
+                check(dev.maxmod.KaguneAnchors.local(feet,yaw,world).distanceToSqr(muzzle)<.000001,"Kagune muzzle anchor roundtrip");
+            }
+        }
+        check(dev.maxmod.KaguneAnchors.bladeMuzzle(0).x*dev.maxmod.KaguneAnchors.bladeMuzzle(1).x<0,"Alternating blade sides");
         check(dev.maxmod.KaguneTechnique.visual(-99)==null&&dev.maxmod.KaguneTechnique.visual(-133)==null,"Reject out-of-range variant codes");
         int[] expected = {1, 4, 4, 4, 6};
         for (int rank = 1; rank <= 5; rank++) {

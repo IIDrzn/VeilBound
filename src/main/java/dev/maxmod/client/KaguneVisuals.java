@@ -121,7 +121,8 @@ public final class KaguneVisuals {
         double progress=Math.clamp(age/7d,0,1);
         double strength=1-ease((age-7)/3d);
         if(strength<.02)return;
-        Vec3 tip=start.lerp(end,progress),hilt=tip.subtract(axis.scale(Math.min(2.25,delta.length())*strength));
+        Vec3 tip=start.lerp(end,progress),hilt=tip.subtract(axis.scale(Math.min(start.distanceTo(tip),Math.min(2.25,delta.length())*strength)));
+        if(hilt.distanceToSqr(tip)<.002)return;
         Vec3 middle=hilt.lerp(tip,.28);
         if(!emissive){
             mesh.keel(hilt,middle,frame,.18*strength,.075*strength,.23*strength,.08*strength,KaguneMesh.CARAPACE,KaguneMesh.CREST);

@@ -459,7 +459,7 @@ final class KaguneCombat {
         Vec3 aim=AdvancedMagic.traceAttack(player,eye,eye.add(TargetLock.aim(player,eye).scale(range)));
         Vec3 end=AdvancedMagic.traceAttack(player,start,aim);
         BloodMagic.motion(player,MagicNetwork.TendrilMotion.BLADE_SHOT,limb,(float)range);
-        if(!permittedPath(player,player.position(),start)||!permittedPath(player,start,end))return;
+        if(!permittedPath(player,player.position(),start)||!permittedPath(player,start,end)||AdvancedMagic.traceAttack(player,player.position().add(0,1.5,0),start).distanceToSqr(start)>.12)return;
         var hit=ProjectileUtil.getEntityHitResult(player.level(),player,start,end,new AABB(start,end).inflate(.52),
                 e->e instanceof LivingEntity t&&allowedHit(player,t,start)&&player.hasLineOfSight(t),.52f);
         Vec3 tip=hit==null?end:hit.getLocation();
@@ -840,7 +840,11 @@ final class KaguneCombat {
         }
         long now = player.level().getGameTime();
         var secondary=SECONDARY.get(player);
-        if(secondary!=null && secondaryTick(player,secondary,now))SECONDARY.remove(player);
+        if(secondary!=null && secondaryTick(player,secondary,now)){
+            SECONDARY.remove(player);
+            if(secondary.kind==SecondaryKind.GRAB&&now-secondary.start<13)
+                BloodMagic.motion(player,MagicNetwork.TendrilMotion.GRAB,-1,0);
+        }
         var impale=IMPALES.get(player);
         if(impale!=null&&tickImpale(player,impale,now))IMPALES.remove(player);
         tickSeeds(player,now);

@@ -111,7 +111,7 @@ public final class KaguneModels {
                         claw(mesh, path[5], path[5].subtract(path[4]), 1.65 * open * width * talons.width(),
                                 1.65 * open * talons.length(), tick, hit, material.aspect(),
                                 new Vec3(0,1,0).lerp(path[5].scale(-1).normalize(), guard),
-                                form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB?1:form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER ? pulse(motionAge,15) : 0);
+                                form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge>=0&&motionAge<16&&form.limb()>=0?1:form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER ? pulse(motionAge,15) : 0);
                     }
                     case DRAGON_BLADE -> tendon(mesh, path, .235 * open * width, material, limb, 5);
                 }
