@@ -24,6 +24,16 @@ public final class VeilFxViewportMath {
     }
     /** Bounding sphere distance for the narrower of the two visible angular half extents.
      * Margin is measured in the panel, not the uncropped world framebuffer. */
+    public record Sphere(V center,double radius){
+        public Sphere{if(!Double.isFinite(radius)||radius<0)throw new IllegalArgumentException("Invalid sphere");}
+        public Sphere union(Sphere other){
+            V delta=other.center.sub(center);double separation=Math.sqrt(delta.dot(delta));
+            if(radius>=separation+other.radius)return this;
+            if(other.radius>=separation+radius)return other;
+            double enclosing=(radius+separation+other.radius)*.5;
+            return new Sphere(center.add(delta.mul((enclosing-radius)/separation)),enclosing);
+        }
+    }
     public static double frameDistance(double radius,double fov,FrameRect rect,double margin){
         if(!Double.isFinite(radius)||radius<0||!Double.isFinite(fov)||fov<=0||fov>=180||!Double.isFinite(margin)||margin<=0||margin>1)throw new IllegalArgumentException("Invalid framing");
         double tangent=Math.tan(Math.toRadians(fov*.5));
