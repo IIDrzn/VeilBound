@@ -1392,7 +1392,7 @@ public final class SpellVisuals {
     private static void submitVeilFxEmission(SubmitCustomGeometryEvent event,Frame frame){
         if(!dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested())return;
         var selected=frame.effects().stream().filter(a->switch(a.effect().effect()){
-            case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE,ROSE_AURA,HEIAN_AURA,QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS,FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN->true;
+            case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE,ROSE_AURA,HEIAN_AURA,QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS,FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN,SPEEDSTER_ARC->true;
             case DIVERGENT_HIT->a.effect().scale()!=0;
             default->false;
         }).toList();
@@ -1402,7 +1402,7 @@ public final class SpellVisuals {
                 case ROSE_AURA->PortalMaterials.auraEmission();
                 case HEIAN_AURA->PortalMaterials.cursedEmission();
                 case QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS->PortalMaterials.crystalAuraEmission();
-                case DIVERGENT_HIT->PortalMaterials.contactEmission();
+                case DIVERGENT_HIT,SPEEDSTER_ARC->PortalMaterials.contactEmission();
                 case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE->SpatialVisual.emission();
                 case FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN->IceDisciplineVisual.emission();
                 default->null;
