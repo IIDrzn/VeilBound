@@ -767,3 +767,8 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 ### Heian visual and Studio continuation — 0.75.65
 - [ ] HEIAN-VIS-05: Observe lower-arm elbows in entry, hand signs, successive M1s, guard/cast overlap; check slim/normal sleeves, no stretched upper/forearm segments, and first-person transitions. Check Spiderweb radial propagation and beveled edge alignment to terrain; inspect Furnace projectile exhaust from front/side/rear, black and normal flame colors.
 - [ ] HEIAN-STUDIO-01: In F9 select Heian incarnation/mantle, Cleave contact/web, Dismantle vertical/horizontal. Confirm actual native preview, layer selection, geometry and shader edits, save/reset/original comparison, scrubbing and existing Fuga phases. Confirm default aura/rise bloom extracts with no authored multiplier. Extra-arm rig and complete Shrine phase layers are not yet migrated.
+
+
+### Heian Shrine Studio — 0.75.66
+- [ ] HEIAN-STUDIO-02: In F9 select each of five Shrine Authority active phases. Confirm production model, shell, floor, cuts and energy layers select/edit/hide/reset independently; Open has only model, cuts and energy. Confirm saved settings do not alter radius/gameplay; test actual native render, model reflection, cutout opacity limits, original comparison, picking and bloom. Formation/dissipation remain legacy; 120-tick sample is a cosmetic loop, not gameplay duration.
+- [ ] HEIAN-REG-01: Rescue a non-owner standing within Open Shrine; domain persists and remains enterable/exitable. Rescue owner or captured player of a closed domain retains prior behavior. Verify ordinary Shrine and Infinite Void remain unchanged.

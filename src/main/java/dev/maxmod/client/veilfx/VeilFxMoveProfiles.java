@@ -334,7 +334,12 @@ public final class VeilFxMoveProfiles {
         HEIAN_CLEAVE_CONTACT(Spell.CLEAVE,"Cataclysmic contact",MagicNetwork.Effect.HEIAN_CLEAVE,4,24,false),
         HEIAN_CLEAVE_WEB(Spell.CLEAVE,"Surface Spiderweb",MagicNetwork.Effect.HEIAN_CLEAVE,-5.5f,24,false),
         HEIAN_SLASH_VERTICAL(Spell.DISMANTLE,"World Cutting Slash · vertical",MagicNetwork.Effect.HEIAN_SLASH,13,34,false),
-        HEIAN_SLASH_HORIZONTAL(Spell.DISMANTLE,"World Cutting Slash · horizontal",MagicNetwork.Effect.HEIAN_SLASH,-13,34,false);
+        HEIAN_SLASH_HORIZONTAL(Spell.DISMANTLE,"World Cutting Slash · horizontal",MagicNetwork.Effect.HEIAN_SLASH,-13,34,false),
+        HEIAN_SHRINE_EXPANSION(Spell.SHRINE_DOMAIN,"Authority · Expansion",MagicNetwork.Effect.CLOSED_DOMAIN,-48,120,true),
+        HEIAN_SHRINE_CONCENTRATION(Spell.SHRINE_DOMAIN,"Authority · Concentration",MagicNetwork.Effect.CLOSED_DOMAIN,-24,120,true),
+        HEIAN_SHRINE_SEALED(Spell.SHRINE_DOMAIN,"Authority · Sealed",MagicNetwork.Effect.CLOSED_DOMAIN,-24,120,true),
+        HEIAN_SHRINE_FURNACE(Spell.SHRINE_DOMAIN,"Authority · Furnace",MagicNetwork.Effect.CLOSED_DOMAIN,-48,120,true),
+        HEIAN_SHRINE_OPEN(Spell.SHRINE_DOMAIN,"Authority · Open",MagicNetwork.Effect.CLOSED_DOMAIN,-48,120,true);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -405,6 +410,14 @@ public final class VeilFxMoveProfiles {
         return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();
     }
     public static Phase phase(MagicNetwork.Visual v){
+        if(v.effect()==MagicNetwork.Effect.CLOSED_DOMAIN&&v.scale()<0){
+            double stage=v.end().y-v.start().y;
+            if(stage==1.125)return Phase.HEIAN_SHRINE_EXPANSION;
+            if(stage==1.25)return Phase.HEIAN_SHRINE_CONCENTRATION;
+            if(stage==1.375)return Phase.HEIAN_SHRINE_SEALED;
+            if(stage==1.4375)return Phase.HEIAN_SHRINE_FURNACE;
+            if(stage==2)return Phase.HEIAN_SHRINE_OPEN;
+        }
         return v.origin()==MagicNetwork.VisualOrigin.NONE?phase(v.effect(),v.scale()):taggedPhase(v.effect(),v.scale(),v.origin());
     }
     static Phase taggedPhase(MagicNetwork.Effect effect,float scale,MagicNetwork.VisualOrigin origin){
@@ -910,6 +923,11 @@ public final class VeilFxMoveProfiles {
             case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE -> {
                 start=p.getEyePosition().add(0,-.24,0).add(facing.scale(.54));end=start.add(facing);
                 scale=Math.copySign(Math.max(.001f,age/phase.duration),phase.sampleScale);
+            }
+            case HEIAN_SHRINE_EXPANSION,HEIAN_SHRINE_CONCENTRATION,HEIAN_SHRINE_SEALED,HEIAN_SHRINE_FURNACE,HEIAN_SHRINE_OPEN -> {
+                double stage=switch(phase){case HEIAN_SHRINE_EXPANSION->1.125;case HEIAN_SHRINE_CONCENTRATION->1.25;case HEIAN_SHRINE_SEALED->1.375;case HEIAN_SHRINE_FURNACE->1.4375;default->2;};
+                start=feet.add(0,dev.maxmod.ClosedDomains.FLOOR_OFFSET,0);
+                end=start.add(facing.scale(-6.4)).add(0,stage,0);
             }
             case HEIAN_INCARNATION -> {start=feet;end=start.add(0,96,0);}
             case HEIAN_MANTLE -> {start=feet;end=start.add(0,p.getBbHeight(),0);}

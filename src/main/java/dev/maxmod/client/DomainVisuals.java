@@ -53,6 +53,8 @@ final class DomainVisuals {
         Vec3 at = center.add(normal.scale(radius + (inside ? .04 : .02) + pulse));
         float v = (row / (float) grid.rows) * .999f + (inside ? 2 : 0);
         double side = inside ? -1 : 1;
+        at=VeilFxNativeDraw.rawPoint(at);tint=VeilFxNativeDraw.rawColor(tint);
+        VeilFxNativeDraw.rawPick(pose,at,tint);
         out.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(tint)
                 .setUv(column / (float) grid.columns, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0)
                 .setNormal(pose, (float) (normal.x * side), (float) (normal.y * side), (float) (normal.z * side));
@@ -76,7 +78,9 @@ final class DomainVisuals {
 
     private static void floorVertex(PoseStack.Pose pose, VertexConsumer out, Vec3 base,
                                     double x, double z, double radius, int tint) {
-        out.addVertex(pose, (float) (base.x + x * radius), (float) base.y, (float) (base.z + z * radius))
+        Vec3 at=VeilFxNativeDraw.rawPoint(base.add(x*radius,0,z*radius));tint=VeilFxNativeDraw.rawColor(tint);
+        VeilFxNativeDraw.rawPick(pose,at,tint);
+        out.addVertex(pose, (float) at.x, (float) at.y, (float) at.z)
                 .setColor(tint).setUv((float) (x * .5 + .5), (float) (z * .5 + 4.5))
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }

@@ -1345,8 +1345,9 @@ public final class SpellVisuals {
                     (pose, vertices) -> {
                         for (Active active : sealed) {
                             var visual = active.effect();
-                            DomainVisuals.shell(pose, vertices, visual.start().subtract(frame.camera()), Math.abs(visual.scale()),
-                                    visual.scale() < 0, 1, frame.age(active), true);
+                            Vec3 at=visual.start().subtract(frame.camera());
+                            VeilFxNativeDraw.raw(visual,at,at.add(0,0,1),frame.age(active),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE,
+                                    ()->DomainVisuals.shell(pose,vertices,at,Math.abs(visual.scale()),visual.scale()<0,1,frame.age(active),true));
                         }
                     });
         if (!domains.isEmpty()) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),
@@ -1361,12 +1362,13 @@ public final class SpellVisuals {
                         double radius = Math.abs(visual.scale());
                         if (stage > 2) radius *= Math.clamp((age / stage - .23) / .6, .04, 1);
                         if (stage < 0) radius *= .65 + .35 * fade;
+                        Vec3 at=visual.start().subtract(frame.camera());double extent=radius;
                         if (stage!=2&&(!layeredDomain || !HeianVisuals.closedStage(stage)))
-                            DomainVisuals.shell(pose, vertices, visual.start().subtract(frame.camera()), radius,
-                                    visual.scale() < 0, fade * (stage > 2 ? .75f : 1), age, layeredDomain);
+                            VeilFxNativeDraw.raw(visual,at,at.add(0,0,1),age,dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE,
+                                    ()->DomainVisuals.shell(pose,vertices,at,extent,visual.scale()<0,fade*(stage>2?.75f:1),age,layeredDomain));
                         if (visual.scale() < 0 && stage < 2)
-                            DomainVisuals.shrineFloor(pose, vertices, visual.start().subtract(frame.camera()),
-                                    radius, fade, layeredDomain, incompleteShrine(visual));
+                            VeilFxNativeDraw.raw(visual,at,at.add(0,0,1),age,dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL,
+                                    ()->DomainVisuals.shrineFloor(pose,vertices,at,extent,fade,layeredDomain,incompleteShrine(visual)));
                     }
                 });
         var shrines = domains.stream().filter(active -> active.effect().scale() < 0).toList();
@@ -1379,7 +1381,10 @@ public final class SpellVisuals {
                         Vec3 offset = new Vec3(visual.end().x - visual.start().x, 0, visual.end().z - visual.start().z);
                         Vec3 base = visual.start().add(offset).add(0, -dev.maxmod.ClosedDomains.FLOOR_OFFSET, 0)
                                 .subtract(frame.camera());
-                        if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,offset.normalize().scale(-1),1,1);else ShrineModel.draw(pose, vertices, base, offset.normalize().scale(-1), 1, 1);
+                        Vec3 facing=offset.normalize().scale(-1);
+                        VeilFxNativeDraw.raw(visual,base,base.add(facing),frame.age(active),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT,()->{
+                            if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,1,1);else ShrineModel.draw(pose,vertices,base,facing,1,1);
+                        });
                     });
         }
         if (!shrines.isEmpty()) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), ShrineModel.LAYER,
@@ -1394,9 +1399,13 @@ public final class SpellVisuals {
                         Vec3 base = visual.start().add(offset).add(0, -dev.maxmod.ClosedDomains.FLOOR_OFFSET, 0).subtract(frame.camera());
                         Vec3 facing = offset.normalize().scale(-1);
                         float visibility = opacity(active, fresh);
-                        if(!HeianVisuals.closedStage(stage)&&stage!=2){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}
-                        if (stage < 2 && visual.start().distanceToSqr(frame.camera()) < visual.scale() * visual.scale())
-                            {if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base.add(0,-.035,0),facing,-.65f,visibility*.32f);else ShrineModel.draw(pose, vertices, base.add(0, -.035, 0), facing, -.65f, visibility * .32f);}
+                        VeilFxNativeDraw.raw(visual,base,base.add(facing),age,dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT,()->{
+                            if(!HeianVisuals.closedStage(stage)&&stage!=2){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}
+                            if(stage<2&&visual.start().distanceToSqr(frame.camera())<visual.scale()*visual.scale()){
+                                if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base.add(0,-.035,0),facing,-.65f,visibility*.32f);
+                                else ShrineModel.draw(pose,vertices,base.add(0,-.035,0),facing,-.65f,visibility*.32f);
+                            }
+                        });
                     }
                 });
         var byMaterial = new java.util.EnumMap<SpellSurfaces, List<Active>>(SpellSurfaces.class);
@@ -1614,7 +1623,9 @@ public final class SpellVisuals {
         var phase=dev.maxmod.client.veilfx.VeilFxPhaseProjects.visualPhase(visual);
         var spatial=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL;
         var detail=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL;
-        if(dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.splitSpatial(phase)){
+        if(visual.effect()==MagicNetwork.Effect.CLOSED_DOMAIN){
+            VeilFxNativeDraw.pass(out,visual,start,end,time,spatial,()->drawSpatial(pose,out,visual,camera,time,fade,tick,7));
+        }else if(dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.splitSpatial(phase)){
             var core=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE;
             var accent=dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT;
             VeilFxNativeDraw.draw(out,visual,start,side,up,forward,time,new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{spatial,core,detail,accent},mask->drawSpatial(pose,out,visual,camera,time,fade,tick,dev.maxmod.client.veilfx.VeilFxNativeImpactLayers.splitMask(mask)));

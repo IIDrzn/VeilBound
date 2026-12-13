@@ -65,7 +65,7 @@ final class SpellMaterials {
                     var writer=new SpellSurfaces.Writer(pose,out,0);writer.suppressPicking();
                     for(Surface s:authorities){
                         var v=s.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);
-                        VeilFxNativeDraw.passEmission(writer,v,a,b,s.age(),SHADER,()->HeianVisuals.authorityMesh(writer,v,a,s.age(),s.opacity()));
+                        VeilFxNativeDraw.pass(writer,v,a,b,s.age(),SHADER,()->HeianVisuals.authorityMesh(writer,v,a,s.age(),s.opacity()));
                     }
                 });
         }

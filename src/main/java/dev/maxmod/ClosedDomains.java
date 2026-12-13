@@ -122,7 +122,8 @@ public final class ClosedDomains {
         if (forming != null) stopFormation(player, forming);
         for (ServerPlayer owner : List.copyOf(ACTIVE.keySet())) {
             Active domain = ACTIVE.get(owner);
-            if (owner == player || domain.captured.containsKey(player)) {
+            if (domain==null) continue;
+            if (owner == player || !domain.open()&&domain.captured.containsKey(player)) {
                 ACTIVE.remove(owner);
                 show(owner, domain, true);
                 changed = true;

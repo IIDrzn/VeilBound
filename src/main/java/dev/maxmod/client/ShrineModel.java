@@ -159,8 +159,9 @@ final class ShrineModel {
             Vec3 normal = corners[indices[1]].subtract(corners[indices[0]])
                     .cross(corners[indices[3]].subtract(corners[indices[0]])).normalize();
             for (int i = 0; i < 4; i++) {
-                Vec3 point = corners[indices[i]];
-                out.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color)
+                Vec3 point = VeilFxNativeDraw.rawPoint(corners[indices[i]]);
+                int shaded=VeilFxNativeDraw.rawColor(color);VeilFxNativeDraw.rawPick(pose,point,shaded);
+                out.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(shaded)
                         .setUv(u + (i == 1 || i == 2 ? .496f : .004f), v + (i >= 2 ? .330f : .003f))
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0)
                         .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
