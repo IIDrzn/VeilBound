@@ -513,7 +513,7 @@ final class SpellbookScreen extends MatrixScreen {
                 castMode.setMessage(Component.literal(MagicClient.enabledPassives.get(selected.ordinal()) ? "Passive enabled" : "Passive disabled"));
                 castMode.setTooltip(Tooltip.create(Component.literal("Toggle this learned passive")));
             } else if (color) {
-                castMode.setMessage(Component.literal("Color · " + dev.maxmod.FormColors.name(MagicClient.formColor(selected))));
+                castMode.setMessage(Component.literal("Color · " + dev.maxmod.FormColors.name(selected,MagicClient.formColor(selected))));
                 castMode.setTooltip(Tooltip.create(Component.literal("Cycle form color")));
             } else if (castMode.visible) {
                 String label = cinderMine(selected) ? "Cinder Mine" : alternate.label;
