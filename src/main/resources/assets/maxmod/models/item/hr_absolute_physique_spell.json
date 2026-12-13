@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "maxmod:item/hr_absolute_physique_spell"
+  }
+}
