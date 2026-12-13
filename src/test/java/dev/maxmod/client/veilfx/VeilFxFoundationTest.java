@@ -256,6 +256,26 @@ public final class VeilFxFoundationTest {
             check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,tag)==null,"contact cannot drive funnel");
         }
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,MagicNetwork.VisualOrigin.NONE)==null,"legacy wind remains unbound");
+        for(var pressurePhase:List.of(Phase.COLLAPSE_CHARGE,Phase.COLLAPSE_BURST,Phase.COLLAPSE_ECHO,Phase.TEMPEST_SECONDARY,Phase.SOUNDWAVE_PULSE)){
+            var tag=VeilFxMoveProfiles.origin(pressurePhase);
+            var graph=VeilFxPhaseProjects.empty(pressurePhase).graph();
+            check(VeilFxMoveProfiles.taggedPhase(pressurePhase.effect,pressurePhase.sampleScale,tag)==pressurePhase,"pressure provenance "+pressurePhase);
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,tag)==null,"pressure cannot affect funnel");
+            check(VeilFxMoveProfiles.taggedPhase(pressurePhase.effect,0,tag)==null,"zero pressure is not a phase");
+            check(graph.nodes().stream().filter(n->n.renderer().nativePass()).count()==4,"three native pressure bands plus art");
+            for(var part:graph.nodes().stream().filter(n->n.renderer().nativePass()).toList()){
+                var solo=VeilFxGraphEdits.isolate(graph,part.id());
+                check(!VeilFxNativeImpactLayers.unmodified(solo,pressurePhase),"pressure band solo "+part.id());
+            }
+        }
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_PRESSURE_SPHERE,1)==null,"untagged pressure remains original");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_PRESSURE_SPHERE,-1,MagicNetwork.VisualOrigin.TEMPEST_SECONDARY)==null,"invalid secondary sign");
+        check(Math.abs(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.WIND_PRESSURE_SPHERE,-8,MagicNetwork.VisualOrigin.ATMOSPHERIC_COLLAPSE,.5f,Phase.COLLAPSE_CHARGE,1)-35)<1e-8,"collapse charge uses actual phase clock");
+        check(Math.abs(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.WIND_PRESSURE_SPHERE,8,MagicNetwork.VisualOrigin.ATMOSPHERIC_COLLAPSE,.5f,Phase.COLLAPSE_BURST,1)-10)<1e-8,"collapse burst uses actual phase clock");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,2)==Phase.JET_STREAM_STANDARD&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,-2)==Phase.JET_STREAM_ADVANCED,"Jet Stream form selection by sign");
+        check(VeilFxPhaseProjects.empty(Phase.JET_STREAM_STANDARD).graph().nodes().stream().filter(n->n.renderer().nativePass()).count()==1,"standard current has one native layer");
+        check(VeilFxPhaseProjects.empty(Phase.JET_STREAM_ADVANCED).graph().nodes().stream().filter(n->n.renderer().nativePass()).count()==2,"advanced current has two native layers");
+        check(VeilFxNativeImpactLayers.defaults(Phase.UPDRAFT_COLUMN).size()==1&&VeilFxNativeImpactLayers.supports(Phase.UPDRAFT_COLUMN,Renderer.NATIVE_PASS_ART),"Updraft binds actual artwork only");
         var frostWardGraph=VeilFxPhaseProjects.empty(Phase.FROST_WARD_FIELD).graph();
         check(frostWardGraph.looping()&&Math.abs(frostWardGraph.normalizedAge(65)-frostWardGraph.normalizedAge(5))<1e-8,"persistent ward authoring loops across repeated packets");
         check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
