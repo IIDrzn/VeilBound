@@ -10,26 +10,46 @@ import net.minecraft.nbt.CompoundTag;
 
 /** Slot capacity is permanent progression, distinct from technique ownership and item storage. */
 public final class SlotProgression {
-    private static final String ABILITIES="VeilAbilitySlotTier", ACCESSORIES="VeilAccessorySlots";
+    private static final String LEGACY_TIER="VeilAbilitySlotTier", ABILITIES="VeilAbilitySlotTiers", ACCESSORIES="VeilAccessorySlots";
     private SlotProgression(){}
     private static CompoundTag data(ServerPlayer p){
         var tag=p.getPersistentData().getCompoundOrEmpty("PlayerPersisted");
         p.getPersistentData().put("PlayerPersisted",tag);return tag;
     }
     public static String abilityRequirement(int slot){
-        return switch(slot){case 0->"Choose an origin";case 1->"Learn a B-tier ability";case 2->"Learn an A-tier ability";case 3->"Learn an S-tier ability";case 4->"Learn an SS-tier ability";default->"Unavailable";};
+        return switch(slot){case 0->"Choose an origin";case 1,2,3,4->"Learn abilities from "+slot+" distinct qualifying tiers (B, A, S, SS; SSS counts as SS)";default->"Unavailable";};
     }
     public static String accessoryRequirement(int slot){
         return switch(slot){case 0->"Obtain an iron ingot";case 1->"Enter the Nether";case 2->"Enter the End";case 3->"Enter Hueco Mundo";default->"Unavailable";};
     }
-    static int abilityMask(boolean origin,int highestTier){
+    /** Each distinct qualifying tier contributes exactly one milestone, in any order. */
+    static int tierBit(int tier){
+        int index=tier-Spell.Tier.B.ordinal();
+        return index<0?0:1<<Math.min(3,index);
+    }
+    static int abilityMask(boolean origin,int tierMask){
         if(!origin)return 0;
-        int count=Math.clamp(highestTier-Spell.Tier.B.ordinal()+2,1,Spell.SLOT_COUNT);
-        return (1<<count)-1;
+        return (1<<(1+Integer.bitCount(tierMask&15)))-1;
+    }
+    private static int earnedTiers(CompoundTag tag){
+        // The old highest tier proves only that one milestone, not all lower tiers.
+        // updateAbilities also recovers the actual tiers of all currently learned techniques.
+        return tag.getIntOr(ABILITIES,tierBit(tag.getIntOr(LEGACY_TIER,-1)))&15;
+    }
+    public static int earnedTierMask(Player p){
+        if(p==null)return 0;
+        return p instanceof ServerPlayer server?earnedTiers(data(server)):(Accessories.syncedSlotMask(p)>>>9)&15;
+    }
+    public static String abilityRequirement(Player p,int slot){
+        if(slot<=0||slot>=Spell.SLOT_COUNT)return abilityRequirement(slot);
+        int mask=earnedTierMask(p);
+        var remaining=new java.util.ArrayList<String>();
+        for(int i=0;i<4;i++)if((mask&(1<<i))==0)remaining.add(new String[]{"B","A","S","SS (or SSS)"}[i]);
+        return abilityRequirement(slot)+" · "+Integer.bitCount(mask)+"/"+slot+" earned. Remaining tiers: "+String.join(", ",remaining);
     }
     static int abilityMask(ServerPlayer p){
         boolean origin=OriginPath.selected(Spellbook.data(p))!=null||HeavenlyRestriction.active(p);
-        return abilityMask(origin,data(p).getIntOr(ABILITIES,-1));
+        return abilityMask(origin,earnedTiers(data(p)));
     }
     public static boolean abilityUnlocked(Player p,int slot){
         if(p==null||slot<0||slot>=Spell.SLOT_COUNT)return false;
@@ -47,10 +67,10 @@ public final class SlotProgression {
     }
     static void updateAbilities(ServerPlayer p,BitSet learned){
         var tag=data(p);int previous=abilityMask(p);
-        int highest=tag.getIntOr(ABILITIES,-1);
+        int tiers=earnedTiers(tag);
         for(Spell spell:Spell.values())if(learned.get(spell.ordinal())&&!spell.passive()&&!spell.creativeOnly()&&!spell.retired())
-            highest=Math.max(highest,spell.tier.ordinal());
-        tag.putInt(ABILITIES,highest);
+            tiers|=tierBit(spell.tier.ordinal());
+        tag.putInt(ABILITIES,tiers);
         sync(p);
         int added=abilityMask(p)&~previous;
         for(int i=0;i<Spell.SLOT_COUNT;i++)if((added&(1<<i))!=0)
@@ -80,6 +100,6 @@ public final class SlotProgression {
         }else sync(p);
     }
     static void sync(ServerPlayer p){
-        Accessories.syncSlotMask(p,abilityMask(p)|(data(p).getIntOr(ACCESSORIES,0)&15)<<5);
+        Accessories.syncSlotMask(p,abilityMask(p)|((data(p).getIntOr(ACCESSORIES,0)&15)<<5)|(earnedTiers(data(p))<<9));
     }
 }
