@@ -46,6 +46,14 @@ public final class VeilFxFoundationTest {
         }
         check(dev.maxmod.DisciplineStages.PATHS.stream().anyMatch(p->p.discipline().equals("Ice")&&p.milestones().size()==5),"five ice discipline stages");
         check(dev.maxmod.TechniqueBalance.singleImpact("whiteout")&&dev.maxmod.PvPBalance.directBudget(Spell.WHITEOUT.tier)==10,"whiteout bounded direct PvP");
+        for(var phase:List.of(Phase.FROST_NOVA_RELEASE,Phase.FROST_WARD_FIELD,Phase.GLACIAL_SURGE_RELEASE,Phase.WHITEOUT_RELEASE)){
+            check(VeilFxPhaseProjects.motionForCast(phase.spell,MagicNetwork.CastPhase.START,null)==phase,"native ice activation motion "+phase);
+            check(VeilFxPhaseProjects.motionForCast(phase.spell,MagicNetwork.CastPhase.CHARGE,null)==null,"instant ice cast has no fabricated charge "+phase);
+            check(VeilFxPhaseProjects.hasNativeMotion(phase),"ice native preview pose "+phase);
+        }
+        check(VeilFxPhaseProjects.nativeCastPhase(Phase.ICE_LANCE_PIN)==null,"target pin is not caster motion");
+        check(dev.maxmod.CombatClassification.delivery(Spell.FROST_WARD)==dev.maxmod.CombatClassification.Delivery.DEFENSE,"ward defense classification");
+        check(dev.maxmod.CombatClassification.role(Spell.WHITEOUT)==dev.maxmod.CombatClassification.Role.BURST,"whiteout burst classification");
     }
 
     public static void main(String[] args) {
