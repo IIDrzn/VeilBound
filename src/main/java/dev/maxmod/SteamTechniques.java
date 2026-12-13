@@ -123,7 +123,7 @@ public final class SteamTechniques {
                     if (!awakened || elapsed > wave + WaterBalance.AFTERMATH.get()) yield false;
                     if (elapsed % 5 == 0) {
                         float fade = 1 - (elapsed - wave) / (float) WaterBalance.AFTERMATH.get();
-                        shell(player, MagicNetwork.Effect.STEAM_CLOUD, center, (vapor ? 9 : 7) * fade, MagicNetwork.VisualOrigin.OCEAN_CLOUD, 1-fade);
+                        shell(player, MagicNetwork.Effect.STEAM_CLOUD, center, (vapor ? 9 : 7) * fade, vapor ? MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD : MagicNetwork.VisualOrigin.OCEAN_CLOUD, 1-fade);
                         if (!vapor && elapsed % 10 == 0) collapseVisual(player, cast, center, 6 * fade, 4, 1-fade);
                     }
                     yield true;

@@ -498,7 +498,14 @@ public final class VeilFxFoundationTest {
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.OCEAN_COLLAPSE_WATER,0,MagicNetwork.VisualOrigin.OCEAN_AFTERMATH)==Phase.OCEAN_LIQUID_AFTERMATH,"last liquid aftermath packet remains attributed");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,0,MagicNetwork.VisualOrigin.OCEAN_CLOUD)==Phase.OCEAN_AFTER_CLOUD,"last aftermath cloud remains attributed");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,0,MagicNetwork.VisualOrigin.STEAM_SPLIT)==Phase.STEAM_SPLIT_STREAM,"original zero-scale steam stream");
-        for(var pressure:List.of(Phase.PRESSURE_CONTRACTION,Phase.PRESSURE_EXPANSION,Phase.OCEAN_AFTER_CLOUD)){
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,0,MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD)==Phase.OCEAN_VAPOR_AFTER_CLOUD,"zero-radius vapor cloud retains identity");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,7,MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD)==Phase.OCEAN_VAPOR_AFTER_CLOUD,"vapor identity is independent of radius");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,7,MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD)==null,"vapor cloud rejects mismatched effect");
+        check(VeilFxMoveProfiles.origin(Phase.OCEAN_VAPOR_AFTER_CLOUD)==MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD,"vapor preview origin");
+        var inheritedCloud=VeilFxPhaseProjects.inheritCloud(VeilFxPhaseProjects.empty(Phase.OCEAN_AFTER_CLOUD));
+        VeilFxPhaseProjects.validateStructure(Phase.OCEAN_VAPOR_AFTER_CLOUD,inheritedCloud);
+        check(inheritedCloud.graph().nodes().equals(VeilFxPhaseProjects.empty(Phase.OCEAN_AFTER_CLOUD).graph().nodes()),"legacy cloud nodes survive inheritance");
+        for(var pressure:List.of(Phase.PRESSURE_CONTRACTION,Phase.PRESSURE_EXPANSION,Phase.OCEAN_AFTER_CLOUD,Phase.OCEAN_VAPOR_AFTER_CLOUD)){
             var graph=VeilFxPhaseProjects.empty(pressure).graph();
             check(VeilFxNativeImpactLayers.defaults(pressure).size()==2,"steam material plus existing artwork");
             for(var part:VeilFxNativeImpactLayers.defaults(pressure)){

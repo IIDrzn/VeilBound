@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("105");
+        var registrar = event.registrar("106");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -860,7 +860,7 @@ public final class MagicNetwork {
     }
 
     /** Cosmetic provenance supplied by the actual emitting cast, never inferred from radius or entity ID. Append only. */
-    public enum VisualOrigin { NONE, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, CERO, CERO_DOBLE, SPIRIT_CHARGE, SPIRIT_FLIGHT, TORNADO, TRI_TORNADO, MEGA_TORNADO, COLLAPSE_AFTERMATH, AIR_WALK, WIND_STEP, AIR_FIST_CONTACT, AIR_BARRIER_CONTACT, ATMOSPHERIC_COLLAPSE, COLLAPSE_ECHO, TEMPEST_SECONDARY, SOUNDWAVE_DISRUPTION, JET_STREAM_TRAIL, SPATIAL_FOLD, RIFT_GATE_ARRIVAL, RIFT_GATE_OPEN, STEAM_SPLIT, PRESSURE_RELEASE, OCEAN_GATHER, OCEAN_COMPRESS, OCEAN_RELEASE, OCEAN_AFTERMATH, OCEAN_CLOUD;
+    public enum VisualOrigin { NONE, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, CERO, CERO_DOBLE, SPIRIT_CHARGE, SPIRIT_FLIGHT, TORNADO, TRI_TORNADO, MEGA_TORNADO, COLLAPSE_AFTERMATH, AIR_WALK, WIND_STEP, AIR_FIST_CONTACT, AIR_BARRIER_CONTACT, ATMOSPHERIC_COLLAPSE, COLLAPSE_ECHO, TEMPEST_SECONDARY, SOUNDWAVE_DISRUPTION, JET_STREAM_TRAIL, SPATIAL_FOLD, RIFT_GATE_ARRIVAL, RIFT_GATE_OPEN, STEAM_SPLIT, PRESSURE_RELEASE, OCEAN_GATHER, OCEAN_COMPRESS, OCEAN_RELEASE, OCEAN_AFTERMATH, OCEAN_CLOUD, OCEAN_VAPOR_CLOUD;
         public static float sanitizeProgress(float value){return Float.isFinite(value)&&value>=0&&value<=1?value:-1;}
     }
     public record Visual(Effect effect, Vec3 start, Vec3 end, int source, float scale, VisualOrigin origin, float studioProgress) implements CustomPacketPayload {
