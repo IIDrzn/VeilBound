@@ -2,15 +2,15 @@
 def armorRoot=layout.buildDirectory.dir('generated/celestialArmorResources')
 def armorArt=[
     meteorite: [0x65717a,0xc1b4a2,0x383d49,0],
-    solar_forged: [0x773b2b,0xffbd50,0x372324,1],
-    cryogenic: [0x416a89,0x9ae7f7,0x23405b,2],
-    voidwalker: [0x40334f,0xbb95e9,0x201b2c,3],
-    bio_organic: [0x3b6844,0xa1df70,0x293c2b,4],
-    neutron: [0x354d58,0x70dbd6,0x243139,5],
-    celestial: [0xc4c3d6,0xf6d88f,0x675780,6]
+    solar_forged: [0x995331,0xffbd50,0x372324,1],
+    cryogenic: [0x5385a2,0x9ae7f7,0x23405b,2],
+    voidwalker: [0x514263,0xbb95e9,0x201b2c,3],
+    bio_organic: [0x527748,0xa1df70,0x293c2b,4],
+    neutron: [0x43636c,0x70dbd6,0x243139,5],
+    celestial: [0xa8a5bd,0xf6d88f,0x675780,6]
 ]
 tasks.register('generateCelestialArmorAssets'){
-    inputs.property('artRevision',1)
+    inputs.property('artRevision',2)
     inputs.property('palette',armorArt.toString())
     outputs.dir(armorRoot)
     doLast {
@@ -26,17 +26,24 @@ tasks.register('generateCelestialArmorAssets'){
             file.parentFile.mkdirs()
             javax.imageio.ImageIO.write(img,'png',file)
         }
+        // Localized material details rather than repeated surface symbols.
         def motif={int style,int x,int y,int w,int h ->
             switch(style){
-                case 0: return (x==1||x==w-2)&&(y==1||y==h-2)
-                case 1: return y==(int)(Math.abs(2*x-w+1)/2)+2 || (y==h-2&&x>0&&x<w-1)
-                case 2: return (x+y)%5==0 || (x-y+w)%7==0
-                case 3: return x==Math.floorMod(y+2,w) || x==Math.floorMod(y+3,w)
-                case 4: return x==(int)Math.round((w-1)*(0.5+0.32*Math.sin(y*0.82))) || (y%4==0&&x==w/2)
-                case 5: return (x==1&&y>1&&y<h-2)||(y==h/2&&x>0&&x<w-1)||(x==w-2&&y>h/2)
-                default: return x==w/2||y==h/2||(Math.abs(2*x-w+1)+Math.abs(2*y-h+1)==w)
+                case 0: return x==1&&y==1
+                case 1: return y==1&&x>=2&&x<w-2
+                case 2: return x==1&&(y==2||y==3)
+                case 3: return x==w-2&&y==h-3
+                case 4: return x==1&&y==h-3
+                case 5: return y==h-2&&x>=2&&x<w-2
+                default: return x==w/2&&y==1
             }
         }
+        def icons=[
+            helmet: ['...OOOOOOOO...','..OHHHHHHHMO..','.OHLLLLLLMMMO.','OHLLLLLLLLMMMO','OHMLLLLLLMMMSO','OMLLLLLLMMMMSO','OMMOOOOOOOMMSO','OMSO......OMSO','OMSO......OMSO','OMSO......OMSO','.OO........OO.' ],
+            chestplate: ['.OOOO....OOOO.','OHHHLO..OLMMMO','OHLLLLOOLLLMMO','OHLLLLLLLLMMMO','OMLLLLLLLMMMSO','OMSOLLLLLMOSSO','OO.OLLLLMMO.OO','...OLLLMMMO...','...OLLLMMMO...','...OMLMMMSO...','...OMMMMMSO...','...OSSSSSSO...','...OOOOOOOO...' ],
+            leggings: ['..OOOOOOOOOO..','..OHHHHHHHMO..','..OHLLLLLMMO..','..OMLLLLMMMO..','..OMMOOOMMMO..','..OMMO.OMMMO..','..OLMO.OMLMO..','..OLMO.OMLMO..','..OLMO.OMLMO..','..OMMO.OMMMO..','..OMSO.OMMSO..','..OSSO.OSSSO..','..OOOO.OOOOO..' ],
+            boots: ['..OOOO...OOOO.','..OHMO...OHMO.','..OLMO...OLMO.','..OLMO...OLMO.','..OLMO...OLMO.','.OHLMO..OHLMO.','OHLLMO.OHLLMO.','OMMMSO.OMMMSO.','OOOOOO.OOOOOO.' ]
+        ]
         armorArt.each { id,p ->
             int base=p[0], accent=p[1], trim=p[2], style=p[3]
             def face={img,int ox,int oy,int w,int h,String part,int side ->
@@ -44,11 +51,11 @@ tasks.register('generateCelestialArmorAssets'){
                     if(part=='head'&&side==1&&y>=4&&x>=1&&x<w-1&&y<h-1)continue
                     if(part=='head'&&side==1&&y==h-1&&x>=2&&x<w-2)continue
                     if(part=='boot'&&y<h-5&&side<4)continue
-                    boolean border=x==0||x==w-1||y==0||y==h-1
-                    boolean line=motif(style,x,y,w,h)
+                    boolean border=(x==0||x==w-1||y==h-1)
+                    boolean line=side<4&&motif(style,x,y,w,h)
                     int c=border?trim:line?accent:base
                     double tone=(side==0?0.92:side==1?1.04:side==2?0.85:side==3?0.73:side==4?1.18:0.66)
-                    if(!border&&!line)tone*=1.0+(((x*17+y*31+style*13)%7)-3)*0.025
+                    if(!border&&!line)tone*=y==0?1.18:(x==1?1.14:(y>=h-2?0.83:1.03))
                     img.setRGB(ox+x,oy+y,shade(c,tone))
                 }
             }
@@ -71,20 +78,17 @@ tasks.register('generateCelestialArmorAssets'){
             cube(inner,0,16,4,12,4,'leg')
             save(inner,'entity/equipment/humanoid_leggings/'+id)
             ['helmet','chestplate','leggings','boots'].each{part ->
-                def mask={int x,int y ->
-                    switch(part){
-                        case 'helmet': return y>=2&&y<=12&&x>=2&&x<=13&&!(y>=8&&x>=5&&x<=10)&&!(y==2&&(x==2||x==13))
-                        case 'chestplate': return y>=2&&y<=14&&x>=1&&x<=14&&!(y<=4&&x>=6&&x<=9)&&!(y>=8&&(x<=3||x>=12))
-                        case 'leggings': return y>=2&&y<=14&&x>=3&&x<=12&&!(y>=7&&x>=7&&x<=8)
-                        default: return y>=5&&y<=14&&((x>=2&&x<=6)||(x>=9&&x<=13))&&!(y<=10&&(x==2||x==13))
-                    }
-                }
+                def rows=icons[part]
+                int top=part=='boots'?5:2
                 def img=new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-                for(int y=0;y<16;y++)for(int x=0;x<16;x++)if(mask(x,y)){
-                    boolean border=!mask(x-1,y)||!mask(x+1,y)||!mask(x,y-1)||!mask(x,y+1)
-                    int c=border?trim:motif(style,x-2,y-2,12,12)?accent:base
-                    double factor=border?0.84:1.14-0.022*x-0.008*y
-                    img.setRGB(x,y,shade(c,factor))
+                rows.eachWithIndex { row, y ->
+                    for(int x=0;x<row.length();x++){
+                        String token=row.substring(x,x+1)
+                        if(token=='.')continue
+                        int c=token=='O'?shade(trim,0.86):token=='H'?shade(base,1.68):token=='L'?shade(base,1.35):token=='M'?shade(base,1.06):shade(base,0.77)
+                        if((token=='L'||token=='H')&&motif(style,x,y,14,rows.size()))c=shade(accent,0.88)
+                        img.setRGB(x+1,y+top,c)
+                    }
                 }
                 save(img,'item/'+id+'_'+part)
             }
@@ -93,3 +97,5 @@ tasks.register('generateCelestialArmorAssets'){
 }
 sourceSets.main.resources.srcDir(armorRoot)
 tasks.named('processResources'){dependsOn tasks.named('generateCelestialArmorAssets')}
+
+apply from: 'gradle/physical-world-assets.gradle'

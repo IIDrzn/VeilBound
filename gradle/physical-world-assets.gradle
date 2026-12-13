@@ -1,0 +1,148 @@
+// Original 16-pixel physical art; deterministic JDK-only resource generation.
+// Keep authored overlay separate from legacy source PNGs and replace only named resources.
+def physicalRoot=layout.buildDirectory.dir('generated/physicalWorldAssets')
+def physicalArt=tasks.register('generatePhysicalWorldAssets') {
+    inputs.property('artRevision',1)
+    outputs.dir(physicalRoot)
+    doLast {
+        def root=physicalRoot.get().asFile
+        def rgb={String hex -> Integer.parseInt(hex,16)}
+        def mix={int a,int b,double t ->
+            int rr=(int)Math.round(((a>>16)&255)*(1-t)+((b>>16)&255)*t)
+            int gg=(int)Math.round(((a>>8)&255)*(1-t)+((b>>8)&255)*t)
+            int bb=(int)Math.round((a&255)*(1-t)+(b&255)*t)
+            (rr<<16)|(gg<<8)|bb
+        }
+        def opaque={int c -> (int)(0xff000000|c)}
+        def image={ -> new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB) }
+        def save={img,String path ->
+            def file=new File(root,'assets/maxmod/textures/'+path+'.png')
+            file.parentFile.mkdirs()
+            javax.imageio.ImageIO.write(img,'png',file)
+        }
+        // Substrate textures deliberately follow worldgen host material, not rarity or power.
+        def palettes=[
+            stone:['6d6b67','777671','82817b','8c8a84','96948d'],
+            deep:['343638','414346','4c4e50','56585a','616163'],
+            nether:['4b2426','5a292b','6b3031','783a3a','864344'],
+            ice:['7195c0','7fa5d1','8bb1dc','9abce4','a8c7e9'],
+            calcite:['aaa9a3','c1c0b8','cfcec5','dbd9d2','e9e6de'],
+            endstone:['aaa77b','bbb68a','c8c398','d4cea3','e0d9af'],
+            turf:['277777','2c8281','348c88','3a9690','48a09a'],
+            namek:['405c70','4b677b','567486','607f8e','6a8b98'],
+            sand:['a8a5ae','b8b5bf','c4c0ca','d0ccd4','d8d4db'],
+            sandstone:['a29eac','b0aab8','c0bac8','cbc6d1','d6d0db']
+        ]
+        def hash={int x,int y,int s ->
+            long v=((x+17L)*73244475L)^((y+31L)*295559667L)^((s+1L)*668265261L)
+            v=((v^(v>>>16))*73244475L)
+            (int)((v^(v>>>16))&0x7fffffffL)
+        }
+        def substrate={String type,int seed ->
+            def img=image()
+            def pal=palettes[type].collect{rgb(it)}
+            for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+                int nx=x+(hash(x,y,seed)%3==0?1:0)
+                int ny=y+(hash(x,y,seed+5)%4==0?1:0)
+                int q=hash(Math.floorDiv(nx,3)%6,Math.floorDiv(ny,2)%8,seed)%5
+                int fine=hash(x,y,seed+11)%10
+                if(fine==0)q=Math.max(0,q-1)
+                if(fine==1)q=Math.min(4,q+1)
+                if(type=='deep'&&(y+(Math.floorDiv(x,4)%2))%5==0)q=Math.max(0,q-1)
+                if(type=='sand')q=1+hash(x,y,seed)%3
+                if(type=='turf')q=1+hash(Math.floorDiv(nx,2),Math.floorDiv(ny,2),seed)%3
+                img.setRGB(x,y,opaque(pal[q]))
+            }
+            img
+        }
+        def ores=[
+            astral_quartz:['ice','bd9bd5','crystal'],
+            cryosteel:['ice','68a7c8','metal'],
+            darkness:['endstone','725388','crystal'],
+            divine:['calcite','c6a555','crystal'],
+            earth_gem:['deep','b08a59','gem'],
+            fire_gem:['stone','b95034','gem'],
+            infernal_titanium:['nether','b65a3c','metal'],
+            lava_gem:['nether','de7942','gem'],
+            living_alloy:['stone','719650','metal'],
+            mana:['stone','a074bd','crystal'],
+            meteoric_iron:['deep','a9a5a2','metal'],
+            neutron_alloy:['deep','539697','metal'],
+            solarite:['nether','d18c35','metal'],
+            spirit_gem:['nether','86b9c4','gem'],
+            starsteel:['calcite','7398b4','metal'],
+            thunder_gem:['stone','c0a448','gem'],
+            voidstone:['deep','80679b','crystal'],
+            water_gem:['stone','4c8bbc','gem'],
+            wind_gem:['deep','76ad94','gem'],
+            wither_gem:['nether','a9a15f','gem']
+        ]
+        def variants=[
+            metal:[['.12.','1232','2331','.21.'],['.11.','123.','2332','.21.'],['.12','123','21.']],
+            gem:[['.12.','1232','.321','..1.'],['.1.','123','.21'],['.12','132','21.']],
+            crystal:[['..2.','.232','1232','.21.'],['.2.','132','21.'],['.1','132','.21']]
+        ]
+        def hostSeeds=[stone:2,deep:3,nether:4,ice:5,calcite:6,endstone:7]
+        def anchors=[[1,2],[9,1],[6,7],[1,10],[11,10]]
+        int serial=0
+        ores.each{ id,spec ->
+            int seed=++serial
+            def img=substrate(spec[0],hostSeeds[spec[0]])
+            int c=rgb(spec[1])
+            def colors=[0,mix(c,0x161318,0.49),c,mix(c,0xf4e7d0,0.46)]
+            anchors.eachWithIndex{ xy,i ->
+                int ox=xy[0]+hash(i,seed,3)%2,oy=xy[1]+hash(i,seed,7)%2
+                def rows=variants[spec[2]][hash(i,seed,12)%3]
+                rows.eachWithIndex{ row,y ->
+                    for(int x=0;x<row.length();x++){
+                        String token=row.substring(x,x+1)
+                        if(token!='.'&&ox+x<16&&oy+y<16)img.setRGB(ox+x,oy+y,opaque(colors[Integer.parseInt(token)]))
+                    }
+                }
+            }
+            save(img,'block/'+id+'_ore')
+        }
+        [namek_stone:'namek',namek_turf:'turf',pale_sand:'sand',pale_sandstone:'sandstone'].each{ id,type ->
+            def img=substrate(type,9)
+            if(id=='pale_sandstone'){
+                for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+                    if(y==0||y==12||((y<12?x+4:x)%12==0&&y!=11))img.setRGB(x,y,opaque(0xa6a1af))
+                }
+            }
+            save(img,'block/'+id)
+        }
+        def ingot=['..............','......OOOOOO..','....OOHHHMMO..','..OOHLLLLMMO..','.OHHLLLLMMMSO.','OHLLLLMMMSOO..','OMMMMMMSSO....','.OSSSSSOO.....','..OOOOO.......']
+        def shard=['.......O......','......OHO.....','.....OHLO.....','....OHLLO.....','...OHLLMO.....','..OHLLMMO.....','.OHLLMMSO.....','OHLLMSSO......','.OMSSOO.......','..OOO.........']
+        def raw=['..............','.....OO.......','...OOHLOO.....','..OHLLLLMO....','.OHLLLMMMSO...','.OLMMHLMMMSO..','..OLMMMSMSSO..','...OMMSSSOO...','....OOOOO.....']
+        def material={String id,String hue,String kind ->
+            def img=image()
+            int c=rgb(hue)
+            def pal=[O:mix(c,0x1d191e,0.79),H:mix(c,0xfff5dd,0.66),L:mix(c,0xfff5dd,0.24),M:c,S:mix(c,0x1d191e,0.46)]
+            def rows=kind=='metal'?ingot:kind=='crystal'?shard:raw
+            int top=Math.floorDiv(16-rows.size(),2)
+            rows.eachWithIndex{ row,y ->
+                for(int x=0;x<row.length();x++){
+                    String token=row.substring(x,x+1)
+                    if(pal.containsKey(token))img.setRGB(x+1,y+top,opaque(pal[token]))
+                }
+            }
+            save(img,'item/'+id)
+        }
+        ['astral_quartz','cryosteel','infernal_titanium','living_alloy','meteoric_iron','neutron_alloy','solarite','starsteel','voidstone'].each{ id ->
+            material(id,ores[id][1],id=='voidstone'?'raw':ores[id][2])
+        }
+        material('divine_fragment',ores.divine[1],'crystal')
+    }
+}
+// processResources is the sole consumer of this named overlay. Copy after the ordinary
+// source resource pass so legacy source PNGs cannot shadow the generated replacements.
+tasks.named('processResources'){
+    dependsOn physicalArt
+    inputs.dir(physicalRoot)
+    doLast {
+        project.copy {
+            from physicalRoot.get().asFile
+            into destinationDir
+        }
+    }
+}
