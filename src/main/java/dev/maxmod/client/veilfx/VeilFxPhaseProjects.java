@@ -57,6 +57,7 @@ public final class VeilFxPhaseProjects {
         }
     }
     static boolean supportsAttachment(Phase phase,Node node){
+        if(node.renderer().nativeLimb())return VeilFxNativeImpactLayers.jetLimbs(phase)&&node.attachment().limb()&&VeilFxNativeImpactLayers.supports(phase,node.renderer());
         if(node.attachment()==Attachment.WORLD)return true;
         if(node.renderer().nativeHeld())return VeilFxNativeImpactLayers.held(phase)&&node.attachment()==VeilFxNativeImpactLayers.heldAttachment(phase);
         if(node.renderer().nativeImpact())return node.renderer().nativeHand()&&(VeilFxNativeImpactLayers.hand(phase)||VeilFxNativeImpactLayers.windHand(phase))&&(node.attachment()==Attachment.MAIN_HAND||node.attachment()==Attachment.OFF_HAND);
@@ -73,6 +74,8 @@ public final class VeilFxPhaseProjects {
             var sample=heldSample(game.player.getId(),liveHeldVisual(game.player.getId(),effect,game.level.getGameTime()));
             if(sample!=null&&sample.project().graph().nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD&&!n.renderer().nativeImpact()))return true;
         }
+        var jet=jetLimbSample(game.player.getId());
+        if(jet!=null&&jet.project().graph().nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD&&!n.renderer().nativeImpact()))return true;
         var wind=windHandSample(game.player.getId());
         if(wind!=null&&wind.project().graph().nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD&&!n.renderer().nativeImpact()))return true;
         var pose=dev.maxmod.client.MagicClient.pose(game.player.getId());
@@ -279,7 +282,7 @@ public final class VeilFxPhaseProjects {
         if(game.level==null||game.player==null||game.getSingleplayerServer()==null)return List.of();
         var p=game.player;var draft=preview();var out=new ArrayList<VeilFxRuntime.Frame>();
         if(draft!=null){
-            if(draft.phase==Phase.FIST_STARTUP||draft.phase==Phase.FIST_COATING||VeilFxNativeImpactLayers.windHand(draft.phase)||VeilFxNativeImpactLayers.held(draft.phase)){
+            if(draft.phase==Phase.FIST_STARTUP||draft.phase==Phase.FIST_COATING||VeilFxNativeImpactLayers.windHand(draft.phase)||VeilFxNativeImpactLayers.jetLimbs(draft.phase)||VeilFxNativeImpactLayers.held(draft.phase)){
                 var f=frame(draft.phase,draft.project,p.getPosition((float)partial),draft.age);
                 if(f!=null)out.add(f);
             }
@@ -301,6 +304,8 @@ public final class VeilFxPhaseProjects {
             var f=frame(Phase.FIST_COATING,load(Phase.FIST_COATING),p.getPosition((float)partial),(tick+partial)%Phase.FIST_COATING.duration);
             if(f!=null)out.add(f);
         }
+        var jet=jetLimbSample(p.getId());
+        if(jet!=null){var f=frame(jet.phase(),jet.project(),p.getPosition((float)partial),jet.normalized()*jet.phase().duration);if(f!=null)out.add(f);}
         var wind=windHandSample(p.getId());
         if(wind!=null){var f=frame(wind.phase(),wind.project(),p.getPosition((float)partial),wind.normalized()*wind.phase().duration);if(f!=null)out.add(f);}
         return List.copyOf(out);
@@ -331,6 +336,16 @@ public final class VeilFxPhaseProjects {
         var pose=dev.maxmod.client.MagicClient.pose(owner);double tick=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         if(pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START){double age=tick-pose.start();if(age>=0&&age<Phase.FIST_STARTUP.duration)return new HandSample(Phase.FIST_STARTUP,load(Phase.FIST_STARTUP),age/Phase.FIST_STARTUP.duration);}
         return new HandSample(Phase.FIST_COATING,load(Phase.FIST_COATING),(tick%Phase.FIST_COATING.duration)/Phase.FIST_COATING.duration);
+    }
+    public static HandSample jetLimbSample(int owner){
+        var game=Minecraft.getInstance();
+        if(game.player==null||game.level==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return null;
+        var d=previewForOwner(owner);
+        if(d!=null)return VeilFxNativeImpactLayers.jetLimbs(d.phase())?new HandSample(d.phase(),d.project(),d.project().graph().normalizedAge(d.age())):null;
+        var phase=dev.maxmod.client.DivergentFistLayer.jetLimbPhase(owner,game.level.getGameTime());
+        if(phase==null)return null;
+        double tick=game.level.getGameTime()+game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        return new HandSample(phase,load(phase),(tick%phase.duration)/phase.duration);
     }
     public static HandSample windHandSample(int owner){
         var game=Minecraft.getInstance();
@@ -388,7 +403,7 @@ public final class VeilFxPhaseProjects {
         var game=Minecraft.getInstance();return frame(phase,project,at,age,game.player==null?null:game.player.getUUID());
     }
     public static VeilFxRuntime.Frame frameForVisual(Phase phase,Project project,MagicNetwork.Visual visual,double age){
-        if(VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.windHand(phase))return null; // emitted once via avatarFrames
+        if(VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase))return null; // emitted once via avatarFrames
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
         var d=preview();var entity=d!=null&&d.visual()==visual?game.player:game.level.getEntity(visual.source());
         return frame(phase,project,visual.start(),VeilFxMoveProfiles.authoredAge(visual,phase,age),entity==null?null:entity.getUUID());
