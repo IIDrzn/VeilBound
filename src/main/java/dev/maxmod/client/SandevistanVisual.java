@@ -43,7 +43,7 @@ public final class SandevistanVisual {
     public static boolean skipEntity(Entity e){
         var game=Minecraft.getInstance();
         if(game.level==null||e instanceof Player||e.isPassenger()||e.isVehicle()||e.isRemoved()||game.level.getGameTime()%Sandevistan.DIVISOR==0)return false;
-        for(var p:game.level.players())if(active(p)&&p.distanceToSqr(e)<=Sandevistan.RADIUS*Sandevistan.RADIUS)return true;
+        for(var p:game.level.players())if(p.isAlive()&&Accessories.sandevistanActive(p)&&p.distanceToSqr(e)<=Sandevistan.RADIUS*Sandevistan.RADIUS)return true;
         return false;
     }
     private static void reset(ClientLevel current){if(level!=current){level=current;HISTORY.clear();camera=null;}}
