@@ -134,7 +134,7 @@ public final class SpellVisuals {
         if (visual.effect() == MagicNetwork.Effect.QUINCY_BOW && level != null
                 && (level.getEntity(visual.source()) instanceof net.minecraft.world.entity.player.Player
                 ||level.getEntity(visual.source()) instanceof dev.maxmod.QuincyAscendant)) {
-            QuincyBowLayer.update(visual.source(), now, visual.scale());
+            QuincyBowLayer.update(visual.source(),now,visual);
             return;
         }
         if (visual.effect() == MagicNetwork.Effect.ZANPAKUTO_MEDITATION && visual.scale() < 0) {
@@ -569,22 +569,21 @@ public final class SpellVisuals {
         return 0;
     }
 
+    public static MagicNetwork.Visual chidoriVisual(int entityId,long tick){
+        for(var active:EFFECTS)if(active.effect().effect()==MagicNetwork.Effect.CHIDORI_CHARGE&&active.effect().source()==entityId&&tick-active.updatedAt()<active.lifetime())return active.effect();
+        return null;
+    }
     static float chidoriCharge(int entityId, long tick) {
-        for (var active : EFFECTS) {
-            var visual = active.effect();
-            if (visual.effect() == MagicNetwork.Effect.CHIDORI_CHARGE && visual.source() == entityId
-                    && tick - active.updatedAt() < active.lifetime()) {
-                return visual.scale();
-            }
-        }
-        return 0;
+        var visual=dev.maxmod.client.veilfx.VeilFxPhaseProjects.heldVisual(entityId,MagicNetwork.Effect.CHIDORI_CHARGE,chidoriVisual(entityId,tick));
+        return visual==null?0:visual.scale();
     }
 
-    static void chidoriHand(PoseStack.Pose pose, SpellSurfaces.Writer out, float radius, float time) {
+    static void chidoriHand(PoseStack.Pose pose,SpellSurfaces.Writer out,float radius,float time){chidoriHand(pose,out,radius,time,7);}
+    static void chidoriHand(PoseStack.Pose pose, SpellSurfaces.Writer out, float radius, float time,int mask) {
         boolean awakened = radius < 0;
         radius = Math.abs(radius);
-        solidOrb(pose, out, Vec3.ZERO, radius * .72, false, 0xffe9fcff);
-        for (int i = 0; i < 6; i++) {
+        if((mask&1)!=0)solidOrb(pose,out,Vec3.ZERO,radius*.72,false,0xffe9fcff);
+        for (int i = 0; (mask&2)!=0&&i < 6; i++) {
             double angle = i * 2.4 + time * .31;
             Vec3 direction = new Vec3(Math.cos(angle), Math.sin(angle * 1.7) * .70, Math.sin(angle)).normalize();
             Vec3 branch = direction.scale(radius * (1.4 + i % 3 * .33));
@@ -593,7 +592,7 @@ public final class SpellVisuals {
             arcBolt(pose, out, branch.scale(.77), branch.add(perpendicular(direction).scale(radius * .51)),
                     time + i, radius * .17, radius * .075, 0x83d1ff, .86f);
         }
-        if (awakened) {
+        if (awakened&&(mask&4)!=0) {
             for (int i = 0; i < 4; i++) {
                 Vec3 previous = Vec3.ZERO;
                 for (int segment = 1; segment <= 6; segment++) {
