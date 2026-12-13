@@ -2865,7 +2865,7 @@ public final class SpellVisuals {
             case ZANPAKUTO_AWAKENING -> zanpakutoAwakening(pose, out, start, forward, side, up, time, visual.scale());
             case ZANPAKUTO_MEDITATION -> meditation(pose, out, start, time);
             case GETSUGA_ARC -> getsugaArc(pose, out, start, end, forward, side, up, time, fade, visual.scale());
-            case GETSUGA_WAVE -> dramaticGetsuga(pose,out,start,end,forward,side,up,time,fade,visual.scale());
+            case GETSUGA_WAVE -> dramaticGetsuga(pose,out,start,end,forward,side,up,time,fade,visual.scale(),mask);
             case PROJECTILE_CONTACT -> projectileContact(pose, out, start, forward, side, up, time, fade, visual.scale());
             case CLASH_LINK -> {
                 double r=Math.max(.12,Math.abs(visual.scale()));
@@ -3131,7 +3131,7 @@ public final class SpellVisuals {
     }
 
     private static void dramaticGetsuga(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start, Vec3 end,
-            Vec3 forward, Vec3 side, Vec3 up, float time, float fade, float profile) {
+            Vec3 forward, Vec3 side, Vec3 up, float time, float fade, float profile,int mask) {
         boolean full = profile >= 1000;
         int band = (int)((profile - (full ? 1000 : 0)) / 100);
         boolean encoded = band >= 1 && band <= 3;
@@ -3172,7 +3172,8 @@ public final class SpellVisuals {
                         .add(forward.scale(Math.cos(angle) * thickness));
             }
             if (previous != null) {
-                for (int k = 0; k < faces; k++) {
+                if((mask&1)!=0)pickCore(out);
+                for (int k = 0; (mask&1)!=0&&k < faces; k++) {
                     int next = (k + 1) % faces;
                     int color = shade(body, fade);
                     vertex(pose,out,previous[k],color); vertex(pose,out,previous[next],color);
@@ -3180,7 +3181,8 @@ public final class SpellVisuals {
                 }
                 // Rim along both transverse silhouettes, plus the crescent's trailing seam.
                 // The face itself stays black; no bright additive core or white center line.
-                for (int k : new int[]{3, 6, 9}) {
+                if((mask&2)!=0)pickDetail(out);
+                if((mask&2)!=0)for (int k : new int[]{3, 6, 9}) {
                     double rim = (.040 + .022 * taper) * scale;
                     tubeStroke(pose,out,previous[k],section[k],rim*2.5,rim*2.5,shade(edge,fade*.29f));
                     tubeStroke(pose,out,previous[k],section[k],rim,rim,shade(edge,fade));
@@ -3190,7 +3192,8 @@ public final class SpellVisuals {
             previous = section;
         }
         // Ragged tapering wakes behind the blade, with bounded geometry cost.
-        for(int i=0;i<(full?18:8);i++) {
+        if((mask&4)!=0)pickAccent(out);
+        for(int i=0;(mask&4)!=0&&i<(full?18:8);i++) {
             double t = 2d*i/(full?17:7)-1;
             double taper = Math.max(0, 1-t*t);
             Vec3 at = center.add(blade.scale(t*halfHeight*.92))
@@ -3199,7 +3202,7 @@ public final class SpellVisuals {
                     .add(cross.scale(Math.sin(t*13+time*.22)*halfHeight*.12));
             tubeStroke(pose,out,at,tail,.035*scale,.003,shade(edge,fade*.48f));
         }
-        if (flight >= .95 && time < (full ? 29 : 20)) {
+        if ((mask&4)!=0&&flight >= .95 && time < (full ? 29 : 20)) {
             double radius = halfHeight * (.42 + .035 * Math.max(0,time-(full?19:11)));
             ring(pose,out,end,side,up,forward,radius,shade(edge,fade*.55f));
         }
