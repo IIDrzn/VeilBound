@@ -160,7 +160,12 @@ public final class VeilFxMoveProfiles {
         JET_STREAM_STANDARD(Spell.JET_STREAM,"Standard currents",MagicNetwork.Effect.JET_STREAM_CURRENT,1,60,true),
         JET_STREAM_ADVANCED(Spell.JET_STREAM,"Tempest currents",MagicNetwork.Effect.JET_STREAM_CURRENT,-1,60,true),
         JET_STREAM_TRAIL(Spell.JET_STREAM,"Trailing air ring",MagicNetwork.Effect.WIND_STEP,.75f,13,false),
-        UPDRAFT_COLUMN(Spell.UPDRAFT,"Air column artwork",MagicNetwork.Effect.WIND_UPDRAFT,1.5f,18,false);
+        UPDRAFT_COLUMN(Spell.UPDRAFT,"Air column artwork",MagicNetwork.Effect.WIND_UPDRAFT,1.5f,18,false),
+        SPATIAL_FOLD_APERTURES(Spell.SPATIAL_FOLD,"Departure and arrival",MagicNetwork.Effect.SPATIAL_FOLD,1,18,false),
+        RIFT_ANCHOR_MARK(Spell.RIFT_ANCHOR,"Anchor seal",MagicNetwork.Effect.SPATIAL_ANCHOR,1,32,false),
+        SPATIAL_SHEAR_RELEASE(Spell.SPATIAL_SHEAR,"Spatial tear",MagicNetwork.Effect.SPATIAL_SHEAR,1,20,false),
+        RIFT_GATE_OPEN(Spell.RIFT_GATE,"Open aperture",MagicNetwork.Effect.SPATIAL_GATE,1,120,false),
+        RIFT_GATE_ARRIVAL(Spell.RIFT_GATE,"Arrival aperture",MagicNetwork.Effect.SPATIAL_FOLD,1,18,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -239,6 +244,9 @@ public final class VeilFxMoveProfiles {
             case TEMPEST_SECONDARY->effect==MagicNetwork.Effect.WIND_PRESSURE_SPHERE&&Float.isFinite(scale)&&scale>0?Phase.TEMPEST_SECONDARY:null;
             case SOUNDWAVE_DISRUPTION->effect==MagicNetwork.Effect.WIND_PRESSURE_SPHERE&&Float.isFinite(scale)&&scale>0?Phase.SOUNDWAVE_PULSE:null;
             case JET_STREAM_TRAIL->effect==MagicNetwork.Effect.WIND_STEP&&Float.isFinite(scale)&&scale>0?Phase.JET_STREAM_TRAIL:null;
+            case SPATIAL_FOLD->effect==MagicNetwork.Effect.SPATIAL_FOLD&&scale==1?Phase.SPATIAL_FOLD_APERTURES:null;
+            case RIFT_GATE_ARRIVAL->effect==MagicNetwork.Effect.SPATIAL_FOLD&&scale==1?Phase.RIFT_GATE_ARRIVAL:null;
+            case RIFT_GATE_OPEN->effect==MagicNetwork.Effect.SPATIAL_GATE&&scale==1?Phase.RIFT_GATE_OPEN:null;
             case NONE->null;
         };
     }
@@ -265,6 +273,9 @@ public final class VeilFxMoveProfiles {
             case TEMPEST_SECONDARY->MagicNetwork.VisualOrigin.TEMPEST_SECONDARY;
             case SOUNDWAVE_PULSE->MagicNetwork.VisualOrigin.SOUNDWAVE_DISRUPTION;
             case JET_STREAM_TRAIL->MagicNetwork.VisualOrigin.JET_STREAM_TRAIL;
+            case SPATIAL_FOLD_APERTURES->MagicNetwork.VisualOrigin.SPATIAL_FOLD;
+            case RIFT_GATE_ARRIVAL->MagicNetwork.VisualOrigin.RIFT_GATE_ARRIVAL;
+            case RIFT_GATE_OPEN->MagicNetwork.VisualOrigin.RIFT_GATE_OPEN;
             default->MagicNetwork.VisualOrigin.NONE;
         };
     }
@@ -282,8 +293,10 @@ public final class VeilFxMoveProfiles {
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
-            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE -> {return null;}
+            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE -> {return null;}
             case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
+            case SPATIAL_ANCHOR -> {return scale==1?Phase.RIFT_ANCHOR_MARK:null;}
+            case SPATIAL_SHEAR -> {return scale==1?Phase.SPATIAL_SHEAR_RELEASE:null;}
             case JET_STREAM_CURRENT -> {return !Float.isFinite(scale)||scale==0?null:scale<0?Phase.JET_STREAM_ADVANCED:Phase.JET_STREAM_STANDARD;}
             case WIND_UPDRAFT -> {return Float.isFinite(scale)&&scale>0?Phase.UPDRAFT_COLUMN:null;}
             case WIND_BARRIER -> {return !Float.isFinite(scale)||scale==0?null:scale<0?Phase.AIR_BARRIER_SHELL:Phase.AIR_BARRIER_FRONT;}
@@ -424,6 +437,11 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
+            case SPATIAL_FOLD_APERTURES -> {start=feet;end=feet.add(facing.scale(7));}
+            case RIFT_GATE_ARRIVAL -> {start=feet;end=feet.add(facing.scale(.02));}
+            case RIFT_ANCHOR_MARK -> {start=feet;end=feet.add(0,2,0);}
+            case SPATIAL_SHEAR_RELEASE -> {start=p.getEyePosition().add(facing.scale(.2));end=start.add(facing.scale(12));}
+            case RIFT_GATE_OPEN -> {start=feet.add(facing.scale(2));end=start.add(facing);}
             case COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,SOUNDWAVE_PULSE -> {
                 start=feet.add(0,p.getBbHeight()*.5,0);end=start.add(0,1,0);
                 float progress=Math.clamp(age/phase.duration,0,1);
@@ -505,7 +523,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY->true;default->false;};
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
