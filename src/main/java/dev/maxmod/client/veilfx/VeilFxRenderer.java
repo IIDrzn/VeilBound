@@ -48,7 +48,7 @@ public final class VeilFxRenderer {
 
     public static void extractMoveFrames(ExtractLevelRenderStateEvent event,List<VeilFxRuntime.Frame> frames){
         var game=Minecraft.getInstance();
-        if(game.level!=null){var attached=frames.stream().filter(f->f.start().owner()!=null&&f.graph().nodes().stream().anyMatch(n->n.enabled()&&!n.renderer().nativeImpact()&&(n.attachment()==Attachment.MAIN_HAND||n.attachment()==Attachment.OFF_HAND||n.attachment()==Attachment.HEAD))).toList();moveAttachments=new AttachmentFrame(game.level,game.level.getGameTime(),attached);}
+        if(game.level!=null){var attached=frames.stream().filter(f->f.start().owner()!=null&&f.graph().nodes().stream().anyMatch(n->n.enabled()&&!n.renderer().nativeImpact()&&(n.attachment()==Attachment.MAIN_HAND||n.attachment()==Attachment.OFF_HAND||n.attachment()==Attachment.HEAD||n.attachment().limb()))).toList();moveAttachments=new AttachmentFrame(game.level,game.level.getGameTime(),attached);}
         collect(event,frames,MOVE_FRAME);
     }
     private static void collect(ExtractLevelRenderStateEvent event,List<VeilFxRuntime.Frame> frames,ContextKey<Frame> key){
@@ -170,6 +170,7 @@ public final class VeilFxRenderer {
                 var cube=part.getRandomCube(ARM_CUBE);
                 stack.translate((cube.minX+cube.maxX)/32d,cube.maxY/16d,(cube.minZ+cube.maxZ)/32d);
             }
+            if(attachment.limb())stack.translate(0,.53,0);
             submitPosed(stack,collector,ownerId,attachment,true);
         }finally{stack.popPose();}
     }
