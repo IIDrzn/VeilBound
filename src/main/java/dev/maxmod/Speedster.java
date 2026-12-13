@@ -83,9 +83,9 @@ public final class Speedster {
         return CombatControls.valid(p)&&!HeavenlyRestriction.active(p)&&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p);
     }
     private static boolean target(ServerPlayer p,LivingEntity t){return t!=null&&t.isAlive()&&t.level()==p.level()&&AdvancedMagic.canHit(p,t)&&p.hasLineOfSight(t);}
-    private static void arc(ServerPlayer p,Vec3 a,Vec3 b){
+    private static void arc(ServerPlayer p,MagicNetwork.VisualOrigin origin,Vec3 a,Vec3 b){
         if(a.distanceToSqr(b)<.002)return;
-        MagicNetwork.effect(p,MagicNetwork.Effect.SPEEDSTER_ARC,a,b,FormColors.get(p,Spell.SPEED_BARRAGE)+1);
+        MagicNetwork.studioEffect(p,MagicNetwork.Effect.SPEEDSTER_ARC,a,b,FormColors.get(p,Spell.SPEED_BARRAGE)+1,origin,-1);
     }
     private static void dust(ServerPlayer p,Vec3 at,int count,double spread){
         p.level().sendParticles(new DustParticleOptions(color(p),.8f),at.x,at.y,at.z,count,spread,spread,spread,.02);
@@ -103,7 +103,7 @@ public final class Speedster {
             case FLASH_TIME -> {
                 if(flashActive(p))return false;
                 FLASHES.put(p,new Flash(p.level(),p.level().getGameTime()+FLASH_TICKS));
-                syncVisual(p);aura(p);Spellbook.practice(p,spell);return true;
+                syncVisual(p);aura(p,false);Spellbook.practice(p,spell);return true;
             }
             case SPEED_BARRAGE,INFINITE_MASS_PUNCH -> {
                 var t=ElementalMagic.aimed(p,spell==Spell.SPEED_BARRAGE?4:16);
@@ -126,7 +126,7 @@ public final class Speedster {
             double k=Math.clamp(t.getBoundingBox().getCenter().subtract(start).dot(off)/off.lengthSqr(),0,1);
             if(t.getBoundingBox().inflate(.55).contains(start.lerp(end,k)))hit(p,a,t,4);
         }
-        arc(p,start,end);CombatControls.completeAdvanced(p,Spell.SPEED_DODGE,off);
+        arc(p,MagicNetwork.VisualOrigin.SPEED_DODGE_TRAIL,start,end);CombatControls.completeAdvanced(p,Spell.SPEED_DODGE,off);
         return true;
     }
     private static boolean flashActive(ServerPlayer p){
@@ -145,21 +145,21 @@ public final class Speedster {
     static void syncVisual(ServerPlayer p){
         Accessories.syncSpeedster(p,(flashActive(p)?1:0)|(DisciplineAwakening.active(p,Spell.GOD_OF_SPEED)?2:0),color(p));
     }
-    static void aura(ServerPlayer p){
+    static void aura(ServerPlayer p,boolean god){
         Vec3 center=p.position().add(0,.8,0);
         double a=p.level().getGameTime()*.85;
         for(int i=0;i<3;i++){
             double t=a+i*Math.TAU/3;
             Vec3 from=center.add(Math.cos(t)*.55,-.65,Math.sin(t)*.55);
-            arc(p,from,center.add(Math.cos(t+1.7)*.7,.9,Math.sin(t+1.7)*.7));
+            arc(p,god?MagicNetwork.VisualOrigin.SPEED_GOD_AURA:MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,from,center.add(Math.cos(t+1.7)*.7,.9,Math.sin(t+1.7)*.7));
         }
         Vec3 trail=p.getDeltaMovement().scale(-2);
-        if(trail.lengthSqr()>.02)arc(p,center,center.add(trail));
+        if(trail.lengthSqr()>.02)arc(p,god?MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL:MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,center,center.add(trail));
     }
     static void tick(ServerPlayer p){
         if(!flashActive(p))FLASHES.remove(p);
         syncVisual(p);
-        if(flashActive(p)&&p.tickCount%5==0)aura(p);
+        if(flashActive(p)&&p.tickCount%5==0)aura(p,false);
         Action a=ACTIONS.get(p);if(a==null)return;
         if(!valid(p)||p.level()!=a.level||!Spellbook.equipped(p,a.spell)){ACTIONS.remove(p);return;}
         long age=p.level().getGameTime()-a.start;
@@ -171,7 +171,7 @@ public final class Speedster {
                 if(age%2==0){
                     Vec3 side=p.getLookAngle().cross(new Vec3(0,1,0)).normalize().scale(age%4==0?.38:-.38);
                     Vec3 fist=center.add(side).add(p.getLookAngle().scale(.45));
-                    arc(p,center.add(side),fist);arc(p,fist,a.target.getBoundingBox().getCenter());
+                    arc(p,MagicNetwork.VisualOrigin.SPEED_BARRAGE_COATING,center.add(side),fist);arc(p,MagicNetwork.VisualOrigin.SPEED_BARRAGE_CONTACT,fist,a.target.getBoundingBox().getCenter());
                     if(age%10==0)hit(p,a,a.target,3);
                     p.swing(age%4==0?net.minecraft.world.InteractionHand.MAIN_HAND:net.minecraft.world.InteractionHand.OFF_HAND);
                 }
@@ -182,7 +182,7 @@ public final class Speedster {
                 Vec3 next=a.cursor.add(a.direction.scale(1.6));
                 var trace=p.level().clip(new net.minecraft.world.level.ClipContext(a.cursor,next,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
                 if(trace.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK)next=trace.getLocation();
-                arc(p,a.cursor,next);
+                arc(p,MagicNetwork.VisualOrigin.SPEED_THROW_FLIGHT,a.cursor,next);
                 var end=next;
                 var t=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(a.cursor,end).inflate(.55),e->e!=p&&AdvancedMagic.canHit(p,e)&&e.getBoundingBox().inflate(.3).clip(a.cursor,end).isPresent()).stream().min(Comparator.comparingDouble(e->e.distanceToSqr(a.cursor))).orElse(null);
                 if(t!=null){hit(p,a,t,8);ACTIONS.remove(p);}else if(trace.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK)ACTIONS.remove(p);
@@ -195,7 +195,7 @@ public final class Speedster {
                     Vec3 hand=center.add(side.scale(sign*.48));
                     double angle=age*1.3+sign;
                     Vec3 ring=hand.add(f.scale(2)).add(side.scale(Math.cos(angle)*.7)).add(0,Math.sin(angle)*.7,0);
-                    arc(p,hand,ring);
+                    arc(p,MagicNetwork.VisualOrigin.SPEED_VORTEX_CURRENT,hand,ring);
                     dust(p,ring,3,.1);
                 }
                 for(var t:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(5),e->e!=p&&AdvancedMagic.canHit(p,e)&&p.hasLineOfSight(e))){
@@ -210,14 +210,14 @@ public final class Speedster {
                     double angle=age*Math.TAU/12;
                     Vec3 desired=a.origin.add(Math.cos(angle)*2.3,0,Math.sin(angle)*2.3);
                     Vec3 delta=desired.subtract(p.position());Vec3 step=AdvancedMagic.stepOffset(p,delta.normalize(),Math.min(1.3,delta.length()));
-                    if(step.lengthSqr()>.01&&CombatControls.approve(p,p.position().add(step))){Vec3 from=p.position();p.teleportTo(from.x+step.x,from.y+step.y,from.z+step.z);arc(p,from.add(0,.7,0),p.position().add(0,.7,0));}
+                    if(step.lengthSqr()>.01&&CombatControls.approve(p,p.position().add(step))){Vec3 from=p.position();p.teleportTo(from.x+step.x,from.y+step.y,from.z+step.z);arc(p,MagicNetwork.VisualOrigin.SPEED_TORNADO_CIRCUIT,from.add(0,.7,0),p.position().add(0,.7,0));}
                 }
                 double growth=Math.min(1,age/24d);
                 for(int i=0;i<4;i++){
                     double angle=age*.6+i*Math.TAU/4;
                     Vec3 b=a.origin.add(Math.cos(angle)*2.4*growth,.25+i*growth,Math.sin(angle)*2.4*growth);
                     Vec3 c=a.origin.add(Math.cos(angle+.6)*2.8*growth,.75+i*growth,Math.sin(angle+.6)*2.8*growth);
-                    arc(p,b,c);dust(p,c,2,.2);
+                    arc(p,MagicNetwork.VisualOrigin.SPEED_TORNADO_FUNNEL,b,c);dust(p,c,2,.2);
                 }
                 if(age>=24&&age%10==0)for(var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(a.origin,a.origin.add(0,5,0)).inflate(3),e->AdvancedMagic.canHit(p,e))){
                     hit(p,a,t,4);Vec3 d=t.position().subtract(a.origin).normalize();t.push(d.x*.18,.25,d.z*.18);
@@ -229,15 +229,15 @@ public final class Speedster {
                     double angle=age*Math.TAU/12;
                     Vec3 start=a.origin.add(Math.cos(angle)*9,1.1,Math.sin(angle)*9);
                     Vec3 end=a.origin.add(Math.cos(angle+1.5)*9,1.1,Math.sin(angle+1.5)*9);
-                    arc(p,start,end);arc(p,center,start);
+                    arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_CIRCUIT,start,end);arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_CIRCUIT,center,start);
                 }
                 if(age>=36){
                     Vec3 delta=a.target.position().subtract(p.position());
                     double distance=Math.min(16,Math.max(0,delta.length()-1.5));
                     Vec3 step=AdvancedMagic.stepOffset(p,delta.normalize(),distance);
                     Vec3 to=p.position().add(step);
-                    if(CombatControls.approve(p,to)){Vec3 old=p.position();p.teleportTo(to.x,to.y,to.z);arc(p,old.add(0,.8,0),to.add(0,.8,0));}
-                    if(p.distanceToSqr(a.target)<=9){hit(p,a,a.target,26);arc(p,p.getEyePosition(),a.target.getBoundingBox().getCenter());p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);dust(p,a.target.position().add(0,1,0),20,.7);}
+                    if(CombatControls.approve(p,to)){Vec3 old=p.position();p.teleportTo(to.x,to.y,to.z);arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_RETURN,old.add(0,.8,0),to.add(0,.8,0));}
+                    if(p.distanceToSqr(a.target)<=9){hit(p,a,a.target,26);arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_CONTACT,p.getEyePosition(),a.target.getBoundingBox().getCenter());p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);dust(p,a.target.position().add(0,1,0),20,.7);}
                     ACTIONS.remove(p);
                 }
             }
