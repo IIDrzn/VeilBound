@@ -478,6 +478,36 @@ public final class VeilFxFoundationTest {
         check(VeilFxPhaseProjects.motionForCast(Spell.SPATIAL_SHEAR,MagicNetwork.CastPhase.START,null)==Phase.SPATIAL_SHEAR_RELEASE,"native shear motion");
         check(VeilFxPhaseProjects.nativeCastPhase(Phase.RIFT_GATE_ARRIVAL)==null&&VeilFxPhaseProjects.nativeCastPhase(Phase.RIFT_GATE_OPEN)==null,"arrival and long gate visual do not replay opening pose");
         check(VeilFxPhaseProjects.nativeCastPhase(Phase.MEGA_TORNADO_CHARGE)==null&&VeilFxPhaseProjects.nativeCastPhase(Phase.TORNADO_TRAVEL)==null,"long funnel effects remain separate from initial cast motion");
+        var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
+        for(var ocean:oceanPhases){
+            var origin=VeilFxMoveProfiles.origin(ocean);
+            var graph=VeilFxPhaseProjects.empty(ocean).graph();
+            var renderer=ocean.effect==MagicNetwork.Effect.OCEAN_COLLAPSE_VAPOR?Renderer.NATIVE_PASS_STEAM_MATERIAL:Renderer.NATIVE_PASS_WATER_MATERIAL;
+            for(float size:new float[]{.1f,3,45}){
+                float scale=Math.copySign(size,ocean.sampleScale);
+                check(VeilFxMoveProfiles.taggedPhase(ocean.effect,scale,origin)==ocean,"ocean form and stage independent of size "+ocean);
+            }
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,0,origin)==null,"reject mismatched ocean packet");
+            check(VeilFxNativeImpactLayers.defaults(ocean).size()==1&&VeilFxNativeImpactLayers.supports(ocean,renderer),"actual ocean material "+ocean);
+            var removed=VeilFxGraphEdits.removeNode(graph,1);
+            check(!VeilFxNativeImpactLayers.unmodified(removed,ocean),"material deletion uses authored draw");
+            check(VeilFxNativeImpactLayers.unmodified(VeilFxNativeImpactLayers.add(removed,renderer),ocean),"restore original ocean material");
+        }
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.OCEAN_COLLAPSE_VAPOR,-1,MagicNetwork.VisualOrigin.OCEAN_GATHER)==null,"invalid vapor sign");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.OCEAN_COLLAPSE_VAPOR,1,MagicNetwork.VisualOrigin.OCEAN_AFTERMATH)==null,"vapor has cloud not liquid aftermath");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.OCEAN_COLLAPSE_WATER,0,MagicNetwork.VisualOrigin.OCEAN_AFTERMATH)==Phase.OCEAN_LIQUID_AFTERMATH,"last liquid aftermath packet remains attributed");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,0,MagicNetwork.VisualOrigin.OCEAN_CLOUD)==Phase.OCEAN_AFTER_CLOUD,"last aftermath cloud remains attributed");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,0,MagicNetwork.VisualOrigin.STEAM_SPLIT)==Phase.STEAM_SPLIT_STREAM,"original zero-scale steam stream");
+        for(var pressure:List.of(Phase.PRESSURE_CONTRACTION,Phase.PRESSURE_EXPANSION,Phase.OCEAN_AFTER_CLOUD)){
+            var graph=VeilFxPhaseProjects.empty(pressure).graph();
+            check(VeilFxNativeImpactLayers.defaults(pressure).size()==2,"steam material plus existing artwork");
+            for(var part:VeilFxNativeImpactLayers.defaults(pressure)){
+                var isolated=VeilFxGraphEdits.isolate(graph,part.id());
+                check(!VeilFxNativeImpactLayers.unmodified(isolated,pressure),"independent steam artwork and material");
+                check(isolated.nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1,"steam solo");
+                check(!VeilFxNativeImpactLayers.extraBloom(pressure,part.renderer()),"no invented native HDR");
+            }
+        }
         int windMaterialCount=0;
         for(var windMaterialPhase:Phase.values())if(VeilFxNativeImpactLayers.windMaterial(windMaterialPhase)){
             windMaterialCount++;
