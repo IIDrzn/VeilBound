@@ -104,7 +104,25 @@ final class BindingVow {
         if(values[slot*2]==-1){generate(p,false);open(p);return;}
         VowKind k=VowKind.byIndex(values[slot*2]);Spell chosen=Spell.byIndex(values[slot*2+1]);
         if(k==null||!k.allows(chosen)||!Spellbook.knows(p,chosen))return;
-        if(k==VowKind.HEAVENLY_RESTRICTION&&(ClosedDomains.locked(p)||ClosedDomains.forming(p)||CombatClashes.busy(p)||TemporalMagic.frozen(p)||DimensionalGates.simulated(p)))return;
+        if(k==VowKind.HEAVENLY_RESTRICTION&&!restrictionSafe(p))return;
+        accept(p,k,chosen);
+    }
+    private static boolean restrictionSafe(ServerPlayer p){
+        return p.isAlive()&&!p.isSpectator()&&!Fullbring.sealed(p)&&!TemporalMagic.locked(p)&&!TemporalMagic.frozen(p)
+                &&!ClosedDomains.locked(p)&&!ClosedDomains.forming(p)&&!ClosedDomains.containsPoint(p.level(),p.position())
+                &&!CombatClashes.busy(p)&&!DimensionalGates.simulated(p)&&!UtilityMagic.combatTagged(p)&&!CurtainVeils.noMagic(p);
+    }
+    /** Operator grant uses the same state transition as the ritual, not a raw NBT toggle. */
+    static boolean grantRestriction(ServerPlayer p){
+        if(active(p)||!restrictionSafe(p))return false;
+        if(!StarterQuest.allowed(p))StarterQuest.developerUnlock(p);
+        accept(p,VowKind.HEAVENLY_RESTRICTION,Spell.HR_PRESSURE_STRIKE);
+        return true;
+    }
+    static boolean revokeRestriction(ServerPlayer p){
+        return has(p,VowKind.HEAVENLY_RESTRICTION)&&cleanse(p);
+    }
+    private static void accept(ServerPlayer p,VowKind k,Spell chosen){
         var tag=data(p);tag.putString(SPELL_KEY,k==VowKind.HEAVENLY_RESTRICTION?Spell.HR_PRESSURE_STRIKE.id:chosen.id);tag.putString(KIND_KEY,k.name());tag.remove(OFFERS);tag.remove(NONCE);save(p,tag);
         MatrixRecords.event(p,MatrixRecords.Kind.VOW,k==VowKind.HEAVENLY_RESTRICTION?Spell.HR_PRESSURE_STRIKE.id:chosen.id,k.ordinal()+1);
         if(k==VowKind.HEAVENLY_RESTRICTION)HeavenlyRestriction.enter(p);

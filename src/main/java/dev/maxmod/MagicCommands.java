@@ -168,12 +168,35 @@ final class MagicCommands {
         root.then(kagune);
         root.then(DimensionalGates.commands());
         root.then(StarterQuest.commands());
+        root.then(restrictionCommands("heavenlyrestriction"));
         root.then(DragonWishes.commands());
         root.then(Commands.literal("spatial").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException()))
                 .then(Commands.literal("anchors").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("select").then(Commands.argument("slot",IntegerArgumentType.integer(1,SpatialMagic.ANCHOR_COUNT))
                     .executes(ctx->SpatialMagic.select(ctx.getSource().getPlayerOrException(),IntegerArgumentType.getInteger(ctx,"slot")-1)?1:0))));
-        var weather=Commands.literal("weather")
+        root.then(weatherCommands("weather",false));
+        event.getDispatcher().register(root);
+        event.getDispatcher().register(restrictionCommands("heavenlyrestriction"));
+        event.getDispatcher().register(weatherCommands("weathers",true));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> restrictionCommands(String name){
+        var root=Commands.literal(name).requires(s->Commands.LEVEL_GAMEMASTERS.check(s.permissions()));
+        for(boolean give:new boolean[]{true,false})root.then(Commands.literal(give?"give":"remove")
+                .then(Commands.argument("player",EntityArgument.player()).executes(ctx->{
+                    ServerPlayer p=EntityArgument.getPlayer(ctx,"player");
+                    boolean ok=give?BindingVow.grantRestriction(p):BindingVow.revokeRestriction(p);
+                    if(!ok){ctx.getSource().sendFailure(Component.literal(give?"Cannot grant: target has an existing vow or is in an incompatible state.":"Cannot remove: target has no Heavenly Restriction or is in an incompatible state."));return 0;}
+                    ctx.getSource().sendSuccess(()->Component.literal("Heavenly Restriction "+(give?"granted to ":"removed from ")+p.getGameProfile().name()),true);return 1;
+                })));
+        root.then(Commands.literal("status").then(Commands.argument("player",EntityArgument.player()).executes(ctx->{
+            var p=EntityArgument.getPlayer(ctx,"player");ctx.getSource().sendSuccess(()->Component.literal(p.getGameProfile().name()+": "+(HeavenlyRestriction.active(p)?"Heavenly Restriction active":"Heavenly Restriction inactive")),false);return 1;
+        })));
+        return root;
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> weatherCommands(String name,boolean direct){
+        var weather=Commands.literal(name)
             .executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.report(p)),false);return 1;})
             .then(Commands.literal("forecast").executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.forecast(p)),false);return 1;}));
         weather.then(Commands.literal("survey").executes(ctx->{var p=ctx.getSource().getPlayerOrException();for(String line:SupernaturalWeather.survey(p))ctx.getSource().sendSuccess(()->Component.literal(line),false);return 1;}));
@@ -194,8 +217,21 @@ final class MagicCommands {
         weather.then(weatherPreview).then(Commands.literal("clearpreview").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions())).executes(ctx->{SupernaturalWeather.clear(ctx.getSource().getPlayerOrException());return 1;}));
         var enableWeather=Commands.literal("enabled").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
         for(boolean enabled:new boolean[]{true,false})enableWeather.then(Commands.literal(Boolean.toString(enabled)).executes(ctx->{SupernaturalWeather.setEnabled(ctx.getSource().getLevel(),enabled);ctx.getSource().sendSuccess(()->Component.literal("Supernatural weather enabled: "+enabled),true);return 1;}));
-        root.then(weather.then(enableWeather));
-        event.getDispatcher().register(root);
+        weather.then(enableWeather);
+        weather.then(Commands.literal("list").executes(ctx->{
+            var p=ctx.getSource().getPlayerOrException();String dimension=SupernaturalWeather.dimension(p.level());
+            for(var kind:WeatherCycle.Kind.values())ctx.getSource().sendSuccess(()->Component.literal(kind.id()+" · "+kind.label+(kind.supports(dimension)?" [available here]":" [other dimension]")),false);
+            return WeatherCycle.Kind.values().length;
+        }));
+        if(direct){
+            for(var kind:WeatherCycle.Kind.values())weather.then(Commands.literal(kind.id()).requires(s->Commands.LEVEL_GAMEMASTERS.check(s.permissions())).executes(ctx->{
+                var p=ctx.getSource().getPlayerOrException();
+                if(!SupernaturalWeather.enabled(p.level())||!kind.supports(SupernaturalWeather.dimension(p.level()))){ctx.getSource().sendFailure(Component.literal("Enable supernatural weather and use a supported dimension."));return 0;}
+                SupernaturalWeather.preview(p,kind);ctx.getSource().sendSuccess(()->Component.literal("Regional cosmetic preview: "+kind.label+" (no gameplay rewards)"),false);return 1;
+            }));
+            weather.then(Commands.literal("clear").requires(s->Commands.LEVEL_GAMEMASTERS.check(s.permissions())).executes(ctx->{SupernaturalWeather.clear(ctx.getSource().getPlayerOrException());return 1;}));
+        }
+        return weather;
     }
 
     private static int mastery(com.mojang.brigadier.context.CommandContext<CommandSourceStack> context,
