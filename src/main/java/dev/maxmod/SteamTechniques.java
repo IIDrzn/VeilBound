@@ -60,12 +60,12 @@ public final class SteamTechniques {
                 if (age >= WaterBalance.SPLIT_ROTATION.get() || !Spellbook.equipped(player, spell)) yield false;
                 Vec3 torso = player.position().add(0, player.getBbHeight() * .78, 0);
                 Vec3 aim = Vec3.directionFromRotation(0, player.getYRot() + 90 + 360f * age / rotationTicks());
-                beam(player, cast, torso.add(aim.scale(.67 * player.getScale())), aim, age);
-                beam(player, cast, torso.subtract(aim.scale(.67 * player.getScale())), aim.scale(-1), age);
+                beam(player, cast, torso.add(aim.scale(.67 * player.getScale())), aim, age, MagicNetwork.VisualOrigin.STEAM_SPLIT);
+                beam(player, cast, torso.subtract(aim.scale(.67 * player.getScale())), aim.scale(-1), age, MagicNetwork.VisualOrigin.STEAM_SPLIT_OPPOSITE);
                 if (awakened) {
                     Vec3 cross = aim.yRot((float) (Math.PI / 2));
-                    beam(player, cast, torso, cross, age);
-                    beam(player, cast, torso, cross.scale(-1), age);
+                    beam(player, cast, torso, cross, age, MagicNetwork.VisualOrigin.STEAM_SPLIT_CROSS_A);
+                    beam(player, cast, torso, cross.scale(-1), age, MagicNetwork.VisualOrigin.STEAM_SPLIT_CROSS_B);
                 }
                 yield true;
             }
@@ -165,9 +165,9 @@ public final class SteamTechniques {
                 }
     }
 
-    private static void beam(ServerPlayer player, Cast cast, Vec3 from, Vec3 aim, long age) {
+    private static void beam(ServerPlayer player, Cast cast, Vec3 from, Vec3 aim, long age, MagicNetwork.VisualOrigin origin) {
         Vec3 end = AdvancedMagic.traceAttack(player, from, from.add(aim.scale(AccessoryRolls.range(player, 24))));
-        if (age % 2 == 0) MagicNetwork.studioEffect(player, MagicNetwork.Effect.STEAM, from, end, 0, MagicNetwork.VisualOrigin.STEAM_SPLIT, age/(float)rotationTicks());
+        if (age % 2 == 0) MagicNetwork.studioEffect(player, MagicNetwork.Effect.STEAM, from, end, 0, origin, age/(float)rotationTicks());
         for (LivingEntity target : cast.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(from, end).inflate(.6), victim -> AdvancedMagic.canHit(player, victim))) {
             AABB box = target.getBoundingBox().inflate(.3);

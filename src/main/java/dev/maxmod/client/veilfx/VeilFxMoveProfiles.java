@@ -177,7 +177,7 @@ public final class VeilFxMoveProfiles {
         UPDRAFT_CAST(Spell.UPDRAFT,"Cast animation",MagicNetwork.Effect.WIND_UPDRAFT,1,17,false),
         RIFT_ANCHOR_CAST(Spell.RIFT_ANCHOR,"Cast animation",MagicNetwork.Effect.SPATIAL_ANCHOR,1,28,false),
         RIFT_GATE_CAST(Spell.RIFT_GATE,"Opening animation",MagicNetwork.Effect.SPATIAL_GATE,1,28,false),
-        STEAM_SPLIT_STREAM(Spell.STEAM_SPLIT,"Rotating steam streams",MagicNetwork.Effect.STEAM,0,40,false),
+        STEAM_SPLIT_STREAM(Spell.STEAM_SPLIT,"Primary rotating stream",MagicNetwork.Effect.STEAM,0,40,false),
         PRESSURE_CONTRACTION(Spell.PRESSURE_RELEASE,"Pressure contraction",MagicNetwork.Effect.STEAM_PRESSURE,-.8f,6,false),
         PRESSURE_EXPANSION(Spell.PRESSURE_RELEASE,"Pressure expansion",MagicNetwork.Effect.STEAM_PRESSURE,7,14,false),
         OCEAN_ORDINARY_GATHER(Spell.OCEANIC_COLLAPSE,"Water gather",MagicNetwork.Effect.OCEAN_COLLAPSE_WATER,5,30,false),
@@ -191,7 +191,10 @@ public final class VeilFxMoveProfiles {
         OCEAN_VAPOR_RELEASE(Spell.OCEANIC_COLLAPSE,"Vapor release",MagicNetwork.Effect.OCEAN_COLLAPSE_VAPOR,10,25,false),
         OCEAN_LIQUID_AFTERMATH(Spell.OCEANIC_COLLAPSE,"Liquid aftermath",MagicNetwork.Effect.OCEAN_COLLAPSE_WATER,-6,240,false),
         OCEAN_AFTER_CLOUD(Spell.OCEANIC_COLLAPSE,"Liquid aftermath cloud",MagicNetwork.Effect.STEAM_CLOUD,8,240,false),
-        OCEAN_VAPOR_AFTER_CLOUD(Spell.OCEANIC_COLLAPSE,"Vapor aftermath cloud",MagicNetwork.Effect.STEAM_CLOUD,9,240,false);
+        OCEAN_VAPOR_AFTER_CLOUD(Spell.OCEANIC_COLLAPSE,"Vapor aftermath cloud",MagicNetwork.Effect.STEAM_CLOUD,9,240,false),
+        STEAM_SPLIT_OPPOSITE(Spell.STEAM_SPLIT,"Opposite rotating stream",MagicNetwork.Effect.STEAM,0,40,false),
+        STEAM_SPLIT_CROSS_A(Spell.STEAM_SPLIT,"Awakened cross stream A",MagicNetwork.Effect.STEAM,0,40,false),
+        STEAM_SPLIT_CROSS_B(Spell.STEAM_SPLIT,"Awakened cross stream B",MagicNetwork.Effect.STEAM,0,40,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -278,7 +281,7 @@ public final class VeilFxMoveProfiles {
             case SPATIAL_FOLD->effect==MagicNetwork.Effect.SPATIAL_FOLD&&scale==1?Phase.SPATIAL_FOLD_APERTURES:null;
             case RIFT_GATE_ARRIVAL->effect==MagicNetwork.Effect.SPATIAL_FOLD&&scale==1?Phase.RIFT_GATE_ARRIVAL:null;
             case RIFT_GATE_OPEN->effect==MagicNetwork.Effect.SPATIAL_GATE&&scale==1?Phase.RIFT_GATE_OPEN:null;
-            case STEAM_SPLIT->effect==MagicNetwork.Effect.STEAM&&scale==0?Phase.STEAM_SPLIT_STREAM:null;
+            case STEAM_SPLIT,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B->effect==MagicNetwork.Effect.STEAM&&scale==0?switch(origin){case STEAM_SPLIT->Phase.STEAM_SPLIT_STREAM;case STEAM_SPLIT_OPPOSITE->Phase.STEAM_SPLIT_OPPOSITE;case STEAM_SPLIT_CROSS_A->Phase.STEAM_SPLIT_CROSS_A;case STEAM_SPLIT_CROSS_B->Phase.STEAM_SPLIT_CROSS_B;default->null;}:null;
             case PRESSURE_RELEASE->effect!=MagicNetwork.Effect.STEAM_PRESSURE||!Float.isFinite(scale)||scale==0?null:scale<0?Phase.PRESSURE_CONTRACTION:Phase.PRESSURE_EXPANSION;
             case OCEAN_GATHER,OCEAN_COMPRESS,OCEAN_RELEASE,OCEAN_AFTERMATH->oceanPhase(effect,scale,origin);
             case OCEAN_CLOUD,OCEAN_VAPOR_CLOUD->effect==MagicNetwork.Effect.STEAM_CLOUD&&Float.isFinite(scale)&&scale>=0?(origin==MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD?Phase.OCEAN_VAPOR_AFTER_CLOUD:Phase.OCEAN_AFTER_CLOUD):null;
@@ -326,6 +329,9 @@ public final class VeilFxMoveProfiles {
             case RIFT_GATE_ARRIVAL->MagicNetwork.VisualOrigin.RIFT_GATE_ARRIVAL;
             case RIFT_GATE_OPEN->MagicNetwork.VisualOrigin.RIFT_GATE_OPEN;
             case STEAM_SPLIT_STREAM->MagicNetwork.VisualOrigin.STEAM_SPLIT;
+            case STEAM_SPLIT_OPPOSITE->MagicNetwork.VisualOrigin.STEAM_SPLIT_OPPOSITE;
+            case STEAM_SPLIT_CROSS_A->MagicNetwork.VisualOrigin.STEAM_SPLIT_CROSS_A;
+            case STEAM_SPLIT_CROSS_B->MagicNetwork.VisualOrigin.STEAM_SPLIT_CROSS_B;
             case PRESSURE_CONTRACTION,PRESSURE_EXPANSION->MagicNetwork.VisualOrigin.PRESSURE_RELEASE;
             case OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER->MagicNetwork.VisualOrigin.OCEAN_GATHER;
             case OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS->MagicNetwork.VisualOrigin.OCEAN_COMPRESS;
@@ -440,7 +446,8 @@ public final class VeilFxMoveProfiles {
             saved=java.util.Map.copyOf(next);
         }catch(IOException|RuntimeException ex){LogUtils.getLogger().warn("VeilFX visual profiles could not load",ex);}
     }
-    public static Style saved(Phase phase){var applied=VeilFxWorkspaceStore.entry(phase);if(applied!=null)return applied.style();load();return saved.getOrDefault(phase,phase==Phase.OCEAN_VAPOR_AFTER_CLOUD?saved(Phase.OCEAN_AFTER_CLOUD):Style.DEFAULT);}
+    static Phase inheritedPhase(Phase phase){return switch(phase){case OCEAN_VAPOR_AFTER_CLOUD->Phase.OCEAN_AFTER_CLOUD;case STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B->Phase.STEAM_SPLIT_STREAM;default->null;};}
+    public static Style saved(Phase phase){var applied=VeilFxWorkspaceStore.entry(phase);if(applied!=null)return applied.style();load();var local=saved.get(phase);if(local!=null)return local;var parent=inheritedPhase(phase);return parent==null?Style.DEFAULT:saved(parent);}
     public static boolean save(Phase phase,Style style){
         if(!VeilFxClient.studioAllowed())return false;
         return VeilFxWorkspaceStore.save(java.util.Map.of(phase,new VeilFxWorkspaceStore.Entry(VeilFxPhaseProjects.load(phase),style)));
@@ -494,7 +501,14 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
-            case STEAM_SPLIT_STREAM -> {start=feet.add(0,p.getBbHeight()*.78,0);end=start.add(facing.yRot((float)(age/phase.duration*Math.TAU)).scale(12));}
+            case STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B -> {
+                Vec3 torso=feet.add(0,p.getBbHeight()*.78,0);
+                Vec3 aim=Vec3.directionFromRotation(0,p.getYRot()+90+360f*age/phase.duration);
+                if(phase==Phase.STEAM_SPLIT_OPPOSITE)aim=aim.scale(-1);
+                if(phase==Phase.STEAM_SPLIT_CROSS_A||phase==Phase.STEAM_SPLIT_CROSS_B){aim=aim.yRot((float)(Math.PI/2));if(phase==Phase.STEAM_SPLIT_CROSS_B)aim=aim.scale(-1);start=torso;}
+                else start=torso.add(aim.scale(.67*p.getScale()));
+                end=start.add(aim.scale(12));
+            }
             case PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD -> {
                 start=feet.add(0,p.getBbHeight()*.5,0);end=start.add(0,1,0);
                 float t=Math.clamp(age/phase.duration,0,1);
@@ -594,7 +608,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,STEAM_SPLIT_STREAM,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}

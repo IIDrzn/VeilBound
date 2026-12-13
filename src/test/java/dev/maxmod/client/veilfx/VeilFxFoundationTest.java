@@ -498,11 +498,25 @@ public final class VeilFxFoundationTest {
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.OCEAN_COLLAPSE_WATER,0,MagicNetwork.VisualOrigin.OCEAN_AFTERMATH)==Phase.OCEAN_LIQUID_AFTERMATH,"last liquid aftermath packet remains attributed");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,0,MagicNetwork.VisualOrigin.OCEAN_CLOUD)==Phase.OCEAN_AFTER_CLOUD,"last aftermath cloud remains attributed");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,0,MagicNetwork.VisualOrigin.STEAM_SPLIT)==Phase.STEAM_SPLIT_STREAM,"original zero-scale steam stream");
+        for(var stream:List.of(Phase.STEAM_SPLIT_OPPOSITE,Phase.STEAM_SPLIT_CROSS_A,Phase.STEAM_SPLIT_CROSS_B)){
+            var origin=VeilFxMoveProfiles.origin(stream);
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,0,origin)==stream,"independent steam stream identity");
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,1,origin)==null,"nonzero stream scale rejected");
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,0,origin)==null,"unrelated steam effect rejected");
+            check(VeilFxMoveProfiles.inheritedPhase(stream)==Phase.STEAM_SPLIT_STREAM,"shared legacy stream fallback");
+            var original=VeilFxPhaseProjects.empty(Phase.STEAM_SPLIT_STREAM);
+            var inherited=VeilFxPhaseProjects.inheritProject(stream,original);
+            VeilFxPhaseProjects.validateStructure(stream,inherited);
+            check(inherited.graph().nodes().equals(original.graph().nodes()),"legacy material retained");
+            check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.STEAM,0,origin,.5f,stream,0)==20,"normalized stream clock");
+            var removed=VeilFxGraphEdits.removeNode(inherited.graph(),1);
+            check(original.graph().nodes().size()==2&&removed.nodes().size()==1,"editing one stream does not mutate primary graph");
+        }
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,0,MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD)==Phase.OCEAN_VAPOR_AFTER_CLOUD,"zero-radius vapor cloud retains identity");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM_CLOUD,7,MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD)==Phase.OCEAN_VAPOR_AFTER_CLOUD,"vapor identity is independent of radius");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,7,MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD)==null,"vapor cloud rejects mismatched effect");
         check(VeilFxMoveProfiles.origin(Phase.OCEAN_VAPOR_AFTER_CLOUD)==MagicNetwork.VisualOrigin.OCEAN_VAPOR_CLOUD,"vapor preview origin");
-        var inheritedCloud=VeilFxPhaseProjects.inheritCloud(VeilFxPhaseProjects.empty(Phase.OCEAN_AFTER_CLOUD));
+        var inheritedCloud=VeilFxPhaseProjects.inheritProject(Phase.OCEAN_VAPOR_AFTER_CLOUD,VeilFxPhaseProjects.empty(Phase.OCEAN_AFTER_CLOUD));
         VeilFxPhaseProjects.validateStructure(Phase.OCEAN_VAPOR_AFTER_CLOUD,inheritedCloud);
         check(inheritedCloud.graph().nodes().equals(VeilFxPhaseProjects.empty(Phase.OCEAN_AFTER_CLOUD).graph().nodes()),"legacy cloud nodes survive inheritance");
         for(var pressure:List.of(Phase.PRESSURE_CONTRACTION,Phase.PRESSURE_EXPANSION,Phase.OCEAN_AFTER_CLOUD,Phase.OCEAN_VAPOR_AFTER_CLOUD)){

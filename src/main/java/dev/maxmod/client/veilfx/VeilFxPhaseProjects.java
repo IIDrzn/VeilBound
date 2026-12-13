@@ -100,14 +100,14 @@ public final class VeilFxPhaseProjects {
         }
         var local=SAVED.get(p);
         if(local!=null)return local;
-        // Old shared cloud projects remain the fallback until a dedicated vapor project is saved.
-        if(p==Phase.OCEAN_VAPOR_AFTER_CLOUD)return inheritCloud(load(Phase.OCEAN_AFTER_CLOUD));
+        // Previously shared projects remain the fallback until a dedicated project is saved.
+        var parent=VeilFxMoveProfiles.inheritedPhase(p);
+        if(parent!=null)return inheritProject(p,load(parent));
         return SAVED.computeIfAbsent(p,VeilFxPhaseProjects::empty);
     }
-    static Project inheritCloud(Project shared){
+    static Project inheritProject(Phase phase,Project shared){
         var graph=shared.graph();
-        var vapor=Phase.OCEAN_VAPOR_AFTER_CLOUD;
-        return new Project(new VeilFxGraph(id(vapor),graph.schemaVersion(),vapor.duration,vapor.aura,graph.nodes()),shared.animation(),shared.originalVisible());
+        return new Project(new VeilFxGraph(id(phase),graph.schemaVersion(),phase.duration,phase.aura,graph.nodes()),shared.animation(),shared.originalVisible());
     }
     public static boolean save(Phase p,Project project){
         if(!VeilFxClient.studioAllowed())return false;
