@@ -1361,10 +1361,10 @@ public final class SpellVisuals {
                         double radius = Math.abs(visual.scale());
                         if (stage > 2) radius *= Math.clamp((age / stage - .23) / .6, .04, 1);
                         if (stage < 0) radius *= .65 + .35 * fade;
-                        if (!layeredDomain || stage != 1)
+                        if (stage!=2&&(!layeredDomain || stage != 1))
                             DomainVisuals.shell(pose, vertices, visual.start().subtract(frame.camera()), radius,
                                     visual.scale() < 0, fade * (stage > 2 ? .75f : 1), age, layeredDomain);
-                        if (visual.scale() < 0 && stage <= 2)
+                        if (visual.scale() < 0 && stage < 2)
                             DomainVisuals.shrineFloor(pose, vertices, visual.start().subtract(frame.camera()),
                                     radius, fade, layeredDomain, incompleteShrine(visual));
                     }
@@ -1372,7 +1372,7 @@ public final class SpellVisuals {
         var shrines = domains.stream().filter(active -> active.effect().scale() < 0).toList();
         for (Active active : shrines) {
             var visual = active.effect();
-            if (visual.end().y - visual.start().y != 1) continue;
+            if (visual.end().y - visual.start().y != 1 && visual.end().y - visual.start().y != 2) continue;
             event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), ShrineModel.SOLID,
                     (pose, vertices) -> {
                         Vec3 offset = new Vec3(visual.end().x - visual.start().x, 0, visual.end().z - visual.start().z);
@@ -1393,8 +1393,8 @@ public final class SpellVisuals {
                         Vec3 base = visual.start().add(offset).add(0, -dev.maxmod.ClosedDomains.FLOOR_OFFSET, 0).subtract(frame.camera());
                         Vec3 facing = offset.normalize().scale(-1);
                         float visibility = opacity(active, fresh);
-                        if(stage!=1){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}
-                        if (stage <= 2 && visual.start().distanceToSqr(frame.camera()) < visual.scale() * visual.scale())
+                        if(stage!=1&&stage!=2){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}
+                        if (stage < 2 && visual.start().distanceToSqr(frame.camera()) < visual.scale() * visual.scale())
                             {if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base.add(0,-.035,0),facing,-.65f,visibility*.32f);else ShrineModel.draw(pose, vertices, base.add(0, -.035, 0), facing, -.65f, visibility * .32f);}
                     }
                 });

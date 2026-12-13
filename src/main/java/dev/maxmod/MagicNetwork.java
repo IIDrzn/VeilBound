@@ -352,7 +352,7 @@ public final class MagicNetwork {
         static final Type<Input> TYPE = MagicNetwork.type("input");
         static final StreamCodec<FriendlyByteBuf, Input> CODEC = StreamCodec.of(
                 (buffer, input) -> buffer.writeByte(input.slot).writeVarInt(input.spell).writeByte(input.controls),
-                buffer -> new Input(buffer.readByte(), buffer.readVarInt(), buffer.readUnsignedByte() & 15));
+                buffer -> new Input(buffer.readByte(), buffer.readVarInt(), buffer.readUnsignedByte() & 31));
 
         @Override public Type<Input> type() { return TYPE; }
     }

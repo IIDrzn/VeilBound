@@ -36,11 +36,30 @@ public final class ClosedDomains {
                 BUILDER.defineInRange(key + "cooldownSeconds", cooldown, 1, 900));
     }
     private static final java.util.concurrent.atomic.AtomicInteger CAST_IDS = new java.util.concurrent.atomic.AtomicInteger(-1);
+    private enum Authority {
+        NORMAL, EXPANSION, CONCENTRATION, OPEN, SEALED, FURNACE;
+        static Authority select(boolean supreme,int controls){
+            if(!supreme)return NORMAL;
+            if((controls&16)==0)return EXPANSION;
+            if((controls&4)!=0)return OPEN;
+            if((controls&8)!=0)return SEALED;
+            if((controls&2)!=0)return FURNACE;
+            return CONCENTRATION;
+        }
+        int radiusMultiplier(){return this==EXPANSION||this==OPEN||this==FURNACE?4:2;}
+    }
+    private static final class FurnaceFuel {
+        int pulses;long last=Long.MIN_VALUE;boolean spent;
+        void credit(long now){if(!spent&&last!=now){last=now;pulses=Math.min(6,pulses+1);}}
+        boolean consume(){if(spent||pulses<6)return false;spent=true;return true;}
+    }
     private record Formation(ServerLevel level, Spell spell, long start, int duration, int radius,
-                             Vec3 origin, Vec3 shrineOffset, int castId, boolean supreme, boolean chanted, boolean concentrated) {}
+                             Vec3 origin, Vec3 shrineOffset, int castId, boolean supreme, boolean chanted, Authority authority) {}
     private record Active(ServerLevel level, Spell spell, DomainSphere sphere, long start, long ends,
                           float damage, int pulseTicks, Map<LivingEntity, Vec3> captured, Vec3 shrineOffset,
-                          int castId, DomainTerrain terrain, Map<java.util.UUID, Float> pvpSpent, boolean supreme) {}
+                          int castId, DomainTerrain terrain, Map<java.util.UUID, Float> pvpSpent, boolean supreme, Authority authority, FurnaceFuel fuel) {
+        boolean open(){return authority==Authority.OPEN;}
+    }
     private static final Map<ServerPlayer, Formation> FORMING = new HashMap<>();
     private static final Map<ServerPlayer, Active> ACTIVE = new HashMap<>();
 
@@ -67,19 +86,19 @@ public final class ClosedDomains {
         return true;
     }
 
-    static void begin(ServerPlayer player, Spell spell) {begin(player,spell,false);}
-    static void begin(ServerPlayer player, Spell spell, boolean alternate) {
+    static void begin(ServerPlayer player, Spell spell) {begin(player,spell,0);}
+    static void begin(ServerPlayer player, Spell spell, int controls) {
         if (FORMING.containsKey(player) || ACTIVE.containsKey(player)) return;
         int ticks = FORMATION_TICKS.get();
         boolean supreme=spell==Spell.SHRINE_DOMAIN&&HeianSupreme.active(player);
         Vec3 offset = spell == Spell.SHRINE_DOMAIN ? Vec3.directionFromRotation(0, player.getYRot()).scale(supreme?-6.4:-3.2) : Vec3.ZERO;
         Vec3 at = player.getBoundingBox().getCenter();
         int castId = CAST_IDS.decrementAndGet();
-        boolean concentrated=supreme&&alternate;
-        int radius = balance(player, spell).radius.get() * (supreme&&!concentrated?4:2);
-        if(supreme)player.sendSystemMessage(net.minecraft.network.chat.Component.literal(concentrated?"Shrine Authority · Concentration":"Shrine Authority · Expansion"),true);
+        Authority authority=Authority.select(supreme,controls|(player.isShiftKeyDown()?16:0));
+        int radius = balance(player, spell).radius.get() * authority.radiusMultiplier();
+        if(supreme)player.sendSystemMessage(Component.literal("Shrine Authority · "+authority.name()),true);
         boolean chanted=supreme&&HeianSupreme.consumeChant(player);
-        Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId,supreme,chanted,concentrated);
+        Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId,supreme,chanted,authority);
         FORMING.put(player, formation);
         showFormation(formation, 0);
         MagicNetwork.effect(player, MagicNetwork.Effect.DOMAIN_GATHER, at, at.add(0, Math.max(1, ticks * .31), 0),
@@ -118,12 +137,19 @@ public final class ClosedDomains {
                 && entry.getValue().captured.containsKey(entity));
     }
 
+    static boolean consumeFurnaceFuel(ServerPlayer p){
+        Active a=ACTIVE.get(p);
+        if(!HeianSupreme.active(p)||a==null||a.level!=p.level()||a.authority!=Authority.FURNACE||p.level().getGameTime()>=a.ends||!a.sphere.contains(p.getBoundingBox().getCenter())||!a.fuel.consume())return false;
+        p.sendSystemMessage(Component.literal("Shrine Authority · Furnace empowered"),true);
+        return true;
+    }
+
     static boolean containsPoint(ServerLevel level,Vec3 at){return ACTIVE.values().stream().anyMatch(active->active.level==level&&active.sphere.contains(at));}
 
     static Vec3 barrier(ServerLevel level, Vec3 from, Vec3 to) {
         double first = Double.POSITIVE_INFINITY;
         for (Active active : ACTIVE.values())
-            if (active.level == level) first = Math.min(first, active.sphere.crossing(from, to));
+            if (active.level == level&&!active.open()) first = Math.min(first, active.sphere.crossing(from, to));
         return Double.isFinite(first) ? from.lerp(to, first) : null;
     }
 
@@ -167,6 +193,7 @@ public final class ClosedDomains {
         boolean changesLevel = destination != null && destination != level;
         for (var entry : ACTIVE.entrySet()) {
             Active domain = entry.getValue();
+            if(domain.open())continue;
             boolean captured = domain.level == level && domain.captured.containsKey(entity);
             boolean combatant = eligible(entry.getKey(), entity);
             boolean blocked = changesLevel
@@ -180,7 +207,7 @@ public final class ClosedDomains {
     }
 
     static void travel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
-        if (ACTIVE.values().stream().anyMatch(domain -> domain.captured.containsKey(event.getEntity())))
+        if (ACTIVE.values().stream().anyMatch(domain -> !domain.open()&&domain.captured.containsKey(event.getEntity())))
             event.setCanceled(true);
     }
 
@@ -214,7 +241,7 @@ public final class ClosedDomains {
         Vec3 from = before.add(offset), to = entity.getBoundingBox().getCenter();
         for (var entry : ACTIVE.entrySet()) {
             Active domain = entry.getValue();
-            if (domain.level != level) continue;
+            if (domain.level != level||domain.open()) continue;
             if (domain.captured.containsKey(entity)) {
                 if (raiseToFloor(level, entity, domain.sphere)) continue;
                 if (!domain.sphere.contains(to)) {
@@ -280,7 +307,7 @@ public final class ClosedDomains {
 
     public static double collisionFloor(LivingEntity entity, Vec3 motion) {
         for (Active domain : ACTIVE.values()) {
-            if (domain.level != entity.level() || !domain.captured.containsKey(entity)) continue;
+            if (domain.level != entity.level() || domain.open() || !domain.captured.containsKey(entity)) continue;
             if (domain.sphere.contains(entity.getBoundingBox().getCenter().add(motion.x, 0, motion.z)))
                 return domain.sphere.center().y - FLOOR_OFFSET;
         }
@@ -321,9 +348,11 @@ public final class ClosedDomains {
                 captured.put(target, target.position());
             }
             captured.put(owner, owner.position());
-            long ends = now + (cast.spell == Spell.INFINITE_VOID ? balance.voidSeconds.get() : balance.shrineSeconds.get()) * 20L;
-            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.supreme?2.4f:1f)*(cast.chanted?HeianSupreme.CHANT_POWER:1f),
-                    cast.concentrated?Math.max(5,SHRINE_PULSE_TICKS.get()/2):SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, new DomainTerrain(owner, sphere), new HashMap<>(),cast.supreme);
+            long duration=(cast.spell == Spell.INFINITE_VOID ? balance.voidSeconds.get() : balance.shrineSeconds.get()) * 20L;
+            if(cast.authority==Authority.SEALED)duration=duration*3/2;
+            long ends=now+duration;
+            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.supreme?2.4f:1f)*(cast.chanted?HeianSupreme.CHANT_POWER:1f)*(cast.authority==Authority.FURNACE?.75f:1f),
+                    cast.authority==Authority.CONCENTRATION?Math.max(5,SHRINE_PULSE_TICKS.get()/2):SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, cast.authority==Authority.OPEN?null:new DomainTerrain(owner, sphere), new HashMap<>(),cast.supreme,cast.authority,new FurnaceFuel());
             ACTIVE.put(owner, domain);
             show(owner, domain, false);
             level.playSound(null, net.minecraft.core.BlockPos.containing(center),
@@ -352,8 +381,14 @@ public final class ClosedDomains {
                 continue;
             }
             if ((now - domain.start) % 12 == 0 && now != domain.start) show(owner, domain, false);
-            domain.terrain.clear(owner, domain.ends);
+            if(domain.terrain!=null)domain.terrain.clear(owner, domain.ends);
             int pulseTicks = domain.pulseTicks;
+            if(domain.open()){
+                if((now-domain.start)%pulseTicks!=0)continue;
+                domain.captured.clear();
+                for(var target:ElementalMagic.victims(owner,domain.sphere.center(),domain.sphere.radius()))
+                    if(eligible(owner,target)&&domain.sphere.contains(target.getBoundingBox().getCenter()))domain.captured.put(target,target.position());
+            }
             for (var occupant : List.copyOf(domain.captured.entrySet())) {
                 var target = occupant.getKey();
                 if (!target.isAlive() || target.level() != level || target != owner && !AdvancedMagic.canHit(owner, target)) {
@@ -363,9 +398,11 @@ public final class ClosedDomains {
                     continue;
                 }
                 Vec3 previous = occupant.getValue();
-                raiseToFloor(level, target, domain.sphere);
-                if (domain.sphere.contains(target.getBoundingBox().getCenter())) domain.captured.put(target, target.position());
-                else returnToSide(level, target, domain.sphere, previous, true);
+                if(!domain.open()){
+                    raiseToFloor(level, target, domain.sphere);
+                    if (domain.sphere.contains(target.getBoundingBox().getCenter())) domain.captured.put(target, target.position());
+                    else returnToSide(level, target, domain.sphere, previous, true);
+                }
                 if (target == owner) continue;
                 if (domain.spell == Spell.INFINITE_VOID) {
                     var velocity = target.getDeltaMovement();
@@ -395,6 +432,10 @@ public final class ClosedDomains {
                     boolean damaged = target.hurtServer(level,
                             AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, owner, origin), power);
                     if (damaged) {
+                        if(domain.authority==Authority.FURNACE){
+                            int before=domain.fuel.pulses;domain.fuel.credit(now);
+                            if(before<6&&domain.fuel.pulses==6)owner.sendSystemMessage(Component.literal("Shrine Authority · Furnace ready"),true);
+                        }
                         if (target instanceof ServerPlayer) domain.pvpSpent.merge(target.getUUID(), power, Float::sum);
                         if (supreme && HeianSupreme.active(owner) && target instanceof net.minecraft.world.entity.monster.Enemy)
                             Spellbook.practice(owner, Spell.HEIAN_ERA);
@@ -424,7 +465,7 @@ public final class ClosedDomains {
     }
 
     private static void show(ServerPlayer owner, Active domain, boolean ending) {
-        if (ending) domain.terrain.release();
+        if (ending&&domain.terrain!=null) domain.terrain.release();
         if (ending && domain.spell == Spell.INFINITE_VOID)
             for (LivingEntity entity : domain.captured.keySet())
                 if (entity instanceof ServerPlayer rival && rival != owner) sendVoid(rival, 0);
@@ -433,10 +474,11 @@ public final class ClosedDomains {
                 domain.spell == Spell.SHRINE_DOMAIN ? net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_BREAK
                         : net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE,
                 net.minecraft.sounds.SoundSource.PLAYERS, .85f, .76f);
+        if(ending&&domain.open()){MagicNetwork.domainVisual(domain.level,at,at,domain.castId,0,0);return;}
         float radius = (float) domain.sphere.radius();
         float profile = domain.spell == Spell.SHRINE_DOMAIN ? -radius : radius;
         MagicNetwork.domainVisual(domain.level, at,
-                at.add(domain.shrineOffset).add(0, ending ? -DISSIPATION_TICKS.get() : 1, 0), domain.castId, profile,
+                at.add(domain.shrineOffset).add(0, ending ? -DISSIPATION_TICKS.get() : domain.open()?2:1, 0), domain.castId, profile,
                 ending ? 0 : (int) (domain.level.getGameTime() - domain.start));
     }
 

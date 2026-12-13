@@ -386,7 +386,7 @@ final class MagicCasting {
         if (session.pending != null || onCooldown && !noCooldowns && !ringFollowup && !hollowFollowup && !bankaiFollowup) return;
         if (spell == Spell.KAGUNE_DRAGON && !KaguneCombat.canBeginDragon(player)) return;
         if (ClosedDomains.isDomain(spell)) {
-            ClosedDomains.begin(player, spell, (controls&16)!=0||player.isShiftKeyDown());
+            ClosedDomains.begin(player, spell, controls);
             return;
         }
         int bloodCost = BloodVitality.cost(player, spell);
