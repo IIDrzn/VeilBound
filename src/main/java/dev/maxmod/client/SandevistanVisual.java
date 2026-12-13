@@ -28,7 +28,9 @@ import org.joml.Vector3f;
 /** Cosmetic, bounded history of the six actual posed model cuboids. */
 @EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
 public final class SandevistanVisual {
-    private static final int LIFE=24, MAX_GHOSTS=26;
+    private static final int LIFE=24, MAX_GHOSTS=26, SPEED_LIFE=5, SPEED_GHOSTS=2;
+    private static boolean speedGhost(Player p){return Accessories.speedsterFlags(p)!=0&&!Accessories.sandevistanActive(p);}
+    private static int life(Ghost g){return g.color()<0?LIFE:SPEED_LIFE;}
     private static final double SAMPLE_INTERVAL=.8, MIN_TRAVEL_SQUARED=.0121, MIN_POSE_CHANGE_SQUARED=.0064;
     private static final int[][] FACES={{0,1,2,3},{4,7,6,5},{0,4,5,1},{3,2,6,7},{0,3,7,4},{1,5,6,2}};
     private record Ghost(double tick,Vec3 feet,List<List<Vec3>> boxes,int color){}
@@ -68,14 +70,17 @@ public final class SandevistanVisual {
     }
     private static void append(Player p,double tick,Vec3 feet,List<List<Vec3>> boxes){
         var q=HISTORY.computeIfAbsent(p.getUUID(),u->new ArrayDeque<>());
+        boolean speed=speedGhost(p);
         Ghost prev=q.peekLast();
+        if(prev!=null&&(prev.color()>=0)!=speed){q.clear();prev=null;}
         if(prev!=null){
             double elapsed=tick-prev.tick();
-            if(elapsed<SAMPLE_INTERVAL)return;
+            if(elapsed<(speed?3:SAMPLE_INTERVAL))return;
             double travel=feet.distanceToSqr(prev.feet());
             if(travel>64){q.clear();} // Never bridge a teleport.
+            else if(speed&&travel<.36)return;
             else if(travel<MIN_TRAVEL_SQUARED&&poseChange(prev,feet,boxes)<MIN_POSE_CHANGE_SQUARED)return;
-            else if(travel>.32*.32&&elapsed<4&&prev.boxes().size()==boxes.size()){
+            else if(!speed&&travel>.32*.32&&elapsed<4&&prev.boxes().size()==boxes.size()){
                 int between=Math.min(5,Math.max(0,(int)Math.ceil(Math.sqrt(travel)/.28)-1));
                 for(int n=1;n<=between;n++){
                     double t=n/(double)(between+1);
@@ -89,8 +94,8 @@ public final class SandevistanVisual {
                 }
             }
         }
-        q.addLast(new Ghost(tick,feet,List.copyOf(boxes),Accessories.speedsterFlags(p)!=0?Accessories.speedsterColor(p):-1));
-        while(q.size()>MAX_GHOSTS)q.removeFirst();
+        q.addLast(new Ghost(tick,feet,List.copyOf(boxes),speed?Accessories.speedsterColor(p):-1));
+        while(q.size()>(speed?SPEED_GHOSTS:MAX_GHOSTS))q.removeFirst();
     }
     /** Capture the original avatar model after animation, not a trail of upright clones. */
     static void capture(PoseStack stack,PlayerModel model,AvatarRenderState state,Player player){
@@ -139,7 +144,7 @@ public final class SandevistanVisual {
         var activeIds=new HashSet<UUID>();
         for(var p:level.players())if(active(p))activeIds.add(p.getUUID());
         HISTORY.entrySet().removeIf(entry->{
-            entry.getValue().removeIf(g->tick-g.tick()>=LIFE);
+            entry.getValue().removeIf(g->tick-g.tick()>=life(g));
             return !activeIds.contains(entry.getKey())||entry.getValue().isEmpty();
         });
         if(game.player!=null&&active(game.player)&&game.options.getCameraType().isFirstPerson())firstPerson(game.player,tick);
@@ -151,7 +156,7 @@ public final class SandevistanVisual {
         camera=event.getCamera().position();
         double tick=level.getGameTime()+event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var visible=new ArrayList<Ghost>();
-        for(var q:HISTORY.values())for(Ghost g:q)if(tick-g.tick()>=.65&&tick-g.tick()<LIFE&&g.feet().distanceToSqr(camera)<96*96)visible.add(g);
+        for(var q:HISTORY.values())for(Ghost g:q)if(tick-g.tick()>=.65&&tick-g.tick()<life(g)&&g.feet().distanceToSqr(camera)<96*96)visible.add(g);
         visible.sort(Comparator.comparingDouble((Ghost g)->g.feet().distanceToSqr(camera)).reversed());
         if(!visible.isEmpty())event.getRenderState().setRenderData(KEY,new Frame(camera,tick,List.copyOf(visible)));
     }
@@ -163,9 +168,9 @@ public final class SandevistanVisual {
             var writer=new SpellSurfaces.Writer(pose,out,0);
             writer.suppressPicking();
             for(Ghost g:f.ghosts()){
-                double age=Math.clamp((f.tick()-g.tick())/LIFE,0,1);
+                double age=Math.clamp((f.tick()-g.tick())/life(g),0,1);
                 // Dense, nearly solid newest poses; older copies shift toward cyan and dissolve.
-                int alpha=(int)(232*Math.pow(1-age,.65));
+                int alpha=(int)((g.color()<0?232:80)*Math.pow(1-age,g.color()<0?.65:1.4));
                 int[] near={0x429dff,0x2066ce,0x57c7ff,0x1449a5,0x277ae4,0x328ded};
                 int[] far={0x40e6df,0x178aaf,0x9af9f3,0x1a7597,0x35cddc,0x2ca5bd};
                 for(var b:g.boxes())for(int i=0;i<FACES.length;i++){
