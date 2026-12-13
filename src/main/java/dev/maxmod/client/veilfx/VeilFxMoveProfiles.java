@@ -165,7 +165,8 @@ public final class VeilFxMoveProfiles {
         RIFT_ANCHOR_MARK(Spell.RIFT_ANCHOR,"Anchor seal",MagicNetwork.Effect.SPATIAL_ANCHOR,1,32,false),
         SPATIAL_SHEAR_RELEASE(Spell.SPATIAL_SHEAR,"Spatial tear",MagicNetwork.Effect.SPATIAL_SHEAR,1,20,false),
         RIFT_GATE_OPEN(Spell.RIFT_GATE,"Open aperture",MagicNetwork.Effect.SPATIAL_GATE,1,120,false),
-        RIFT_GATE_ARRIVAL(Spell.RIFT_GATE,"Arrival aperture",MagicNetwork.Effect.SPATIAL_FOLD,1,18,false);
+        RIFT_GATE_ARRIVAL(Spell.RIFT_GATE,"Arrival aperture",MagicNetwork.Effect.SPATIAL_FOLD,1,18,false),
+        AIR_FIST_COATING(Spell.AIR_FIST,"Hand currents",MagicNetwork.Effect.WIND_FISTS,1,60,true);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -529,7 +530,7 @@ public final class VeilFxMoveProfiles {
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
     public static Preview preview(){
         Preview sample=preview;
-        return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS&&!VeilFxNativeImpactLayers.held(phase(sample.visual))?sample:null;
+        return VeilFxClient.studioAllowed()&&sample!=null&&sample.visual.effect()!=MagicNetwork.Effect.DIVERGENT_HANDS&&sample.visual.effect()!=MagicNetwork.Effect.WIND_FISTS&&!VeilFxNativeImpactLayers.held(phase(sample.visual))?sample:null;
     }
     public static boolean handPreview(int owner){
         var game=Minecraft.getInstance();var sample=preview;
