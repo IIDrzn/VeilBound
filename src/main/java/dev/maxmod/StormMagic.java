@@ -177,7 +177,7 @@ final class StormMagic {
                 double handSide = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? .33 : -.33;
                 Vec3 hand = player.position().add(0, 1.02, 0).add(look.scale(.61))
                         .add(Vec3.directionFromRotation(0, player.getYRot()).cross(new Vec3(0, 1, 0)).scale(handSide));
-                MagicNetwork.effect(player, MagicNetwork.Effect.CHIDORI_CHARGE, hand, hand.add(look), charge.chidoriVisual(progress));
+                MagicNetwork.studioEffect(player,MagicNetwork.Effect.CHIDORI_CHARGE,hand,hand.add(look),charge.chidoriVisual(progress),MagicNetwork.VisualOrigin.NONE,progress);
             } else if (charge.spell == Spell.RAIGO) {
                 Vec3 at = player.position().add(0, 4.4 + progress * 4.1, 0);
                 MagicNetwork.effect(player, MagicNetwork.Effect.RAIGO_ORB, at, at.add(0, 1, 0), (.6f + progress * 5.2f) * charge.raigoSize());
@@ -203,8 +203,7 @@ final class StormMagic {
             charge.level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.PLAYERS, 1, 1.3f);
         }
         Vec3 from = player.position();
-        MagicNetwork.effect(player, MagicNetwork.Effect.CHIDORI_CHARGE, from.add(0, 1.02, 0),
-                from.add(charge.rush).add(0, 1.02, 0), charge.chidoriVisual(1));
+        MagicNetwork.studioEffect(player,MagicNetwork.Effect.CHIDORI_CHARGE,from.add(0,1.02,0),from.add(charge.rush).add(0,1.02,0),charge.chidoriVisual(1),MagicNetwork.VisualOrigin.NONE,1);
         Vec3 offset = AdvancedMagic.stepOffset(player, charge.rush, 1.65);
         Vec3 start = from.add(0, 1.08, 0);
         Vec3 end = AdvancedMagic.traceAttack(player, start, start.add(charge.rush.scale(offset.length() + 1.35)));
