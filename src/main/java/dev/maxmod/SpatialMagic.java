@@ -67,7 +67,7 @@ final class SpatialMagic {
     }
     static void clear(ServerPlayer p){Gate g=GATES.remove(p);if(g!=null)MagicNetwork.effect(g.level,MagicNetwork.Effect.SPATIAL_GATE,g.feet,g.feet.add(g.facing),p.getId(),0);}
     private static void portal(ServerPlayer p,Gate gate){
-        MagicNetwork.effect(p,MagicNetwork.Effect.SPATIAL_GATE,gate.feet,gate.feet.add(gate.facing),1);
+        MagicNetwork.studioEffect(p,MagicNetwork.Effect.SPATIAL_GATE,gate.feet,gate.feet.add(gate.facing),1,MagicNetwork.VisualOrigin.RIFT_GATE_OPEN,Math.clamp((p.level().getGameTime()-gate.begins)/120f,0,1));
     }
     static void tick(ServerPlayer p){
         Gate gate=GATES.get(p);if(gate==null)return;
@@ -90,7 +90,7 @@ final class SpatialMagic {
         if(!p.teleportTo(to,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){tell(p,"Rift travel was blocked.");return;}
         p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
         mark(p,from,oldFeet);
-        MagicNetwork.effect(to,MagicNetwork.Effect.SPATIAL_FOLD,at,at.add(Vec3.directionFromRotation(0,p.getYRot()).scale(.02)),p.getId(),1);
+        MagicNetwork.studioEffect(to,MagicNetwork.Effect.SPATIAL_FOLD,at,at.add(Vec3.directionFromRotation(0,p.getYRot()).scale(.02)),p.getId(),1,MagicNetwork.VisualOrigin.RIFT_GATE_ARRIVAL,-1);
         to.playSound(null,feet,SoundEvents.END_PORTAL_SPAWN,SoundSource.PLAYERS,.7f,1.3f);
         Spellbook.practice(p,Spell.RIFT_GATE);
         tell(p,"Rift crossed. Your departure point is now the return anchor.");
@@ -127,7 +127,7 @@ final class SpatialMagic {
             }
             if(landing==null){tell(p,"No safe landing within sight.");return false;}
             p.teleportTo(landing.x,landing.y,landing.z);p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
-            MagicNetwork.effect(p,MagicNetwork.Effect.SPATIAL_FOLD,start,landing,1);
+            MagicNetwork.studioEffect(p,MagicNetwork.Effect.SPATIAL_FOLD,start,landing,1,MagicNetwork.VisualOrigin.SPATIAL_FOLD,-1);
             Spellbook.practice(p,s);
         }else{
             if(!travelAllowed(p)||!publicDimension(level)||!p.onGround()){tell(p,"Anchor travel requires safe ground in the Overworld, Nether or End, outside combat.");return false;}
