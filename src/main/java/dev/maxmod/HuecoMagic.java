@@ -232,15 +232,20 @@ final class HuecoMagic {
 
     static void fire(ServerPlayer player, Spell spell) { fire(player, spell, false); }
 
+    private static MagicNetwork.VisualOrigin dobleOrigin(HollowProgression.Profile profile){
+        return switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.CERO_DOBLE;case SUDO->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;case VASTO->MagicNetwork.VisualOrigin.DOBLE_REBIRTH;};
+    }
+
     static void dobleCharge(ServerPlayer player, int elapsed, int windup) {
         if (elapsed % 2 != 0) return;
         double progress = Math.clamp((elapsed - 6d) / (windup - 6), 0, 1);
         Vec3 aim = Vec3.directionFromRotation(0, player.getYRot());
         Vec3 side = new Vec3(aim.z, 0, -aim.x);
-        double radius = .10 + .35 * progress;
+        var origin=dobleOrigin(HollowProgression.profile(player));
+        double radius = (.10 + .35 * progress)*origin.dobleChargeScale();
         for (int hand : new int[]{-1, 1}) {
             Vec3 center = dobleHand(player, aim, side, hand, progress);
-            MagicNetwork.studioEffect(player,MagicNetwork.Effect.CERO_CHARGE,center,center.add(radius,0,0),hand,MagicNetwork.VisualOrigin.CERO_DOBLE,(float)Math.clamp(elapsed/(double)Math.max(1,windup),0,1));
+            MagicNetwork.studioEffect(player,MagicNetwork.Effect.CERO_CHARGE,center,center.add(radius,0,0),hand,origin,(float)Math.clamp(elapsed/(double)Math.max(1,windup),0,1));
         }
     }
 
@@ -273,7 +278,8 @@ final class HuecoMagic {
             if (FracturedTerrain.beam(player, shoulders, origin, 0).end().distanceToSqr(origin) > .01) continue;
             fireBeam(player, Spell.CERO_DOBLE, origin, direction,
                     (float) profile.modifier(DOBLE_DAMAGE), hitIds,
-                    hand * (float) profile.modifier(CERO_WIDTH), time % 5 == 0 ? 2 : 0);
+                    hand * (float) profile.modifier(CERO_WIDTH), time % 5 == 0 ? 2 : 0,
+                    time/(float)Math.max(1,duration-1));
         }
         if (time == 0)
             player.level().playSound(null, player.blockPosition(), MaxMod.CERO_RELEASE_SOUND.get(),
@@ -313,16 +319,20 @@ final class HuecoMagic {
 
     private static void fireBeam(ServerPlayer player, Spell spell, Vec3 start, Vec3 aim, float power,
                                  java.util.Set<Integer> hitIds, float visualScale, int terrainBudget) {
+        fireBeam(player,spell,start,aim,power,hitIds,visualScale,terrainBudget,-1);
+    }
+    private static void fireBeam(ServerPlayer player, Spell spell, Vec3 start, Vec3 aim, float power,
+                                 java.util.Set<Integer> hitIds, float visualScale, int terrainBudget,float sweepProgress) {
         double range=AccessoryRolls.range(player,spell==Spell.KI_BLAST?18+Spellbook.rank(player,spell)*2:power<1?22:27);
         double width=(spell==Spell.KI_BLAST?.19+Spellbook.rank(player,spell)*.015:.40)*(spell==Spell.KI_BLAST?1:HollowProgression.technique(player,CERO_WIDTH));
         float base=switch(spell){case CERO->16;case CERO_DOBLE->11;case KI_BLAST->8;default->0;};
         Vec3 desired=start.add(aim.scale(range));
         var profile = HollowProgression.profile(player);
         CombatClashes.beam(player,spell,start,desired,width,base*power,(spell==Spell.CERO&&power>=1||spell==Spell.CERO_DOBLE&&visualScale==0),
-                ()->releaseBeam(player,spell,start,desired,power,hitIds,visualScale,terrainBudget,width,profile));
+                ()->releaseBeam(player,spell,start,desired,power,hitIds,visualScale,terrainBudget,width,profile,sweepProgress));
     }
     private static void releaseBeam(ServerPlayer player,Spell spell,Vec3 start,Vec3 desired,float power,
-                                    java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,double width,HollowProgression.Profile profile){
+                                    java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,double width,HollowProgression.Profile profile,float sweepProgress){
         var level=player.level();
         Vec3 end=FracturedTerrain.beam(player,start,desired,terrainBudget).end();
         float mobDamage = switch (spell) {
@@ -361,6 +371,8 @@ final class HuecoMagic {
         };
         if (spell == Spell.CERO && profile == HollowProgression.Profile.SUDO) {
             MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, start, stop, -visualScale);
+        } else if(spell==Spell.CERO_DOBLE&&sweepProgress>=0&&profile!=HollowProgression.Profile.ORDINARY){
+            MagicNetwork.studioEffect(player,effect,start,stop,Math.copySign((float)width,visualScale),dobleOrigin(profile),sweepProgress);
         } else MagicNetwork.effect(player, effect, start, stop, visualScale);
         if (spell == Spell.CERO) HollowReiatsu.release(player, HollowReiatsu.Beat.CERO, start, stop);
         if (spell == Spell.CERO && (hit != null || stop.distanceToSqr(desired) > .04))

@@ -1393,6 +1393,16 @@ public final class VeilFxFoundationTest {
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.GRAN_CHARGE,.5f)==Phase.GRAN_CHARGE
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.GRAN_CERO,5f)==Phase.GRAN_RELEASE,
                 "Ordinary Gran Rey profile remains unchanged");
+        var doblePhases=List.of(Phase.DOBLE_INCOMPLETE_RIGHT_CHARGE,Phase.DOBLE_INCOMPLETE_LEFT_CHARGE,Phase.DOBLE_PRIMAL_RIGHT_CHARGE,Phase.DOBLE_PRIMAL_LEFT_CHARGE,Phase.DOBLE_INCOMPLETE_RIGHT_SWEEP,Phase.DOBLE_INCOMPLETE_LEFT_SWEEP,Phase.DOBLE_PRIMAL_RIGHT_SWEEP,Phase.DOBLE_PRIMAL_LEFT_SWEEP);
+        for(var phase:doblePhases){
+            var origin=phase.name().contains("PRIMAL")?MagicNetwork.VisualOrigin.DOBLE_REBIRTH:MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;
+            check(VeilFxMoveProfiles.taggedPhase(phase.effect,phase.scale,origin)==phase,
+                    "Transformed Doble routes distinct hand and form: "+phase);
+            check(VeilFxNativeImpactLayers.defaults(phase).size()==(phase.effect==MagicNetwork.Effect.CERO_CHARGE?3:4),
+                    "Transformed Doble exposes charge or sweep geometry and depth");
+        }
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO_DOBLE,0,MagicNetwork.VisualOrigin.DOBLE_REBIRTH)==null,
+                "Transformed sweep does not alias ordinary burst");
         var hollowContacts = List.of(Phase.BALA_INCOMPLETE_MUZZLE,
                 Phase.BALA_PRIMAL_MUZZLE,
                 Phase.BALA_INCOMPLETE_CONTACT,

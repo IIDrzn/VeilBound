@@ -110,6 +110,7 @@ final class AnimeArtVisuals {
     static float supportWeight(MagicNetwork.Visual visual,Vec3 start,Vec3 end,float age,float fade){
         var e=visual.effect();
         if(visual.origin().transformedGran()&&(e==MagicNetwork.Effect.GRAN_CERO||e==MagicNetwork.Effect.GRAN_CHARGE))return 1;
+        if(visual.origin().transformedDoble()&&(e==MagicNetwork.Effect.CERO_DOBLE||e==MagicNetwork.Effect.CERO_CHARGE))return 1;
         if(e==MagicNetwork.Effect.BALA && (visual.origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE
                 || visual.origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH)) return 1;
          if(adaptiveBeam(e))return beamVolumeWeight(start,start.lerp(end,beamReach(e,visual.scale(),age)));
@@ -499,6 +500,7 @@ final class AnimeArtVisuals {
                     tint(0xff3045,fade*dev.maxmod.CurseBalance.flashIntensity()*(1-clamp(age/21d,0,1)*.60)),FLASH);
             case KI_CHARGE,SPIRIT_ORB,CERO_CHARGE,GRAN_CHARGE,SPECIAL_CHARGE,DISK_CHARGE,KI_DISK,HOLLOW_PURPLE_CHARGE,CROSS_CHARGE -> {
                 if(v.effect()==MagicNetwork.Effect.GRAN_CHARGE&&v.origin().transformedGran())break;
+                if(v.effect()==MagicNetwork.Effect.CERO_CHARGE&&v.origin().transformedDoble())break;
                 Vec3 forward=end.subtract(start).normalize(),right=side(forward),up=forward.cross(right).normalize();
                 if(v.effect()==MagicNetwork.Effect.HOLLOW_PURPLE_CHARGE){
                     // Preserve separate Blue/Red and the authored merge timing.

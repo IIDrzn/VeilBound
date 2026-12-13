@@ -389,7 +389,15 @@ public final class VeilFxMoveProfiles {
         GRAN_INCOMPLETE_CHARGE(Spell.GRAN_REY_CERO,"Incomplete Vasto · compression",MagicNetwork.Effect.GRAN_CHARGE,1,Spell.GRAN_REY_WINDUP,false),
         GRAN_PRIMAL_CHARGE(Spell.GRAN_REY_CERO,"Rebirth · compression",MagicNetwork.Effect.GRAN_CHARGE,1,Spell.GRAN_REY_WINDUP,false),
         GRAN_INCOMPLETE_RELEASE(Spell.GRAN_REY_CERO,"Incomplete Vasto · spiral beam",MagicNetwork.Effect.GRAN_CERO,5.65f,34,false),
-        GRAN_PRIMAL_RELEASE(Spell.GRAN_REY_CERO,"Rebirth · spiral beam",MagicNetwork.Effect.GRAN_CERO,8.06f,34,false);
+        GRAN_PRIMAL_RELEASE(Spell.GRAN_REY_CERO,"Rebirth · spiral beam",MagicNetwork.Effect.GRAN_CERO,8.06f,34,false),
+        DOBLE_INCOMPLETE_RIGHT_CHARGE(Spell.CERO_DOBLE,"Incomplete · right charge",MagicNetwork.Effect.CERO_CHARGE,1,30,false),
+        DOBLE_INCOMPLETE_LEFT_CHARGE(Spell.CERO_DOBLE,"Incomplete · left charge",MagicNetwork.Effect.CERO_CHARGE,-1,30,false),
+        DOBLE_PRIMAL_RIGHT_CHARGE(Spell.CERO_DOBLE,"Rebirth · right charge",MagicNetwork.Effect.CERO_CHARGE,1,30,false),
+        DOBLE_PRIMAL_LEFT_CHARGE(Spell.CERO_DOBLE,"Rebirth · left charge",MagicNetwork.Effect.CERO_CHARGE,-1,30,false),
+        DOBLE_INCOMPLETE_RIGHT_SWEEP(Spell.CERO_DOBLE,"Incomplete · right sweep",MagicNetwork.Effect.CERO_DOBLE,.6f,40,false),
+        DOBLE_INCOMPLETE_LEFT_SWEEP(Spell.CERO_DOBLE,"Incomplete · left sweep",MagicNetwork.Effect.CERO_DOBLE,-.6f,40,false),
+        DOBLE_PRIMAL_RIGHT_SWEEP(Spell.CERO_DOBLE,"Rebirth · right sweep",MagicNetwork.Effect.CERO_DOBLE,.8f,40,false),
+        DOBLE_PRIMAL_LEFT_SWEEP(Spell.CERO_DOBLE,"Rebirth · left sweep",MagicNetwork.Effect.CERO_DOBLE,-.8f,40,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -503,6 +511,10 @@ public final class VeilFxMoveProfiles {
             case KAMEHAMEHA_QUICK->switch(effect){case KI_CHARGE->Phase.QUICK_KAME_CHARGE;case KI_BEAM->Phase.QUICK_KAME_RELEASE;case SWEEP_BEAM->Phase.QUICK_KAME_CHANNEL;default->null;};
             case DESTRUCTO_DISC->switch(effect){case DISK_CHARGE->Phase.DISC_CHARGE;case KI_DISK->Phase.DISC_FLIGHT;default->null;};
             case DESTRUCTO_DISC_QUICK->switch(effect){case DISK_CHARGE->Phase.QUICK_DISC_CHARGE;case KI_DISK->Phase.QUICK_DISC_FLIGHT;default->null;};
+            case DOBLE_INCOMPLETE,DOBLE_REBIRTH->!Float.isFinite(scale)||scale==0?null:switch(effect){
+                case CERO_CHARGE->Math.abs(scale)!=1?null:origin==MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE?(scale>0?Phase.DOBLE_INCOMPLETE_RIGHT_CHARGE:Phase.DOBLE_INCOMPLETE_LEFT_CHARGE):(scale>0?Phase.DOBLE_PRIMAL_RIGHT_CHARGE:Phase.DOBLE_PRIMAL_LEFT_CHARGE);
+                case CERO_DOBLE->origin==MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE?(scale>0?Phase.DOBLE_INCOMPLETE_RIGHT_SWEEP:Phase.DOBLE_INCOMPLETE_LEFT_SWEEP):(scale>0?Phase.DOBLE_PRIMAL_RIGHT_SWEEP:Phase.DOBLE_PRIMAL_LEFT_SWEEP);
+                default->null;};
             case GRAN_INCOMPLETE,GRAN_REBIRTH->switch(effect){
                 case GRAN_CHARGE->Float.isFinite(scale)&&scale>=0&&scale<=1?(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_CHARGE:Phase.GRAN_PRIMAL_CHARGE):null;
                 case GRAN_CERO->Float.isFinite(scale)&&scale>0?(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_RELEASE:Phase.GRAN_PRIMAL_RELEASE):null;
@@ -623,6 +635,8 @@ public final class VeilFxMoveProfiles {
             case QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
             case DISC_CHARGE,DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC;
             case QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC_QUICK;
+            case DOBLE_INCOMPLETE_RIGHT_CHARGE,DOBLE_INCOMPLETE_LEFT_CHARGE,DOBLE_INCOMPLETE_RIGHT_SWEEP,DOBLE_INCOMPLETE_LEFT_SWEEP->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;
+            case DOBLE_PRIMAL_RIGHT_CHARGE,DOBLE_PRIMAL_LEFT_CHARGE,DOBLE_PRIMAL_RIGHT_SWEEP,DOBLE_PRIMAL_LEFT_SWEEP->MagicNetwork.VisualOrigin.DOBLE_REBIRTH;
             case GRAN_INCOMPLETE_CHARGE,GRAN_INCOMPLETE_RELEASE->MagicNetwork.VisualOrigin.GRAN_INCOMPLETE;
             case GRAN_PRIMAL_CHARGE,GRAN_PRIMAL_RELEASE->MagicNetwork.VisualOrigin.GRAN_REBIRTH;
             case BALA_INCOMPLETE_FLIGHT->MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
@@ -942,6 +956,21 @@ public final class VeilFxMoveProfiles {
                 start=feet.add(0,p.getBbHeight()+.78,0);end=start.add(radius,0,0);scale=(float)radius;
             }
             case DISC_FLIGHT,QUICK_DISC_FLIGHT -> end=start.add(facing.scale(1.9));
+            case DOBLE_INCOMPLETE_RIGHT_CHARGE,DOBLE_INCOMPLETE_LEFT_CHARGE,DOBLE_PRIMAL_RIGHT_CHARGE,DOBLE_PRIMAL_LEFT_CHARGE -> {
+                double progress=Math.clamp((age-6)/Math.max(1,phase.duration-6),0,1);
+                Vec3 side=new Vec3(facing.z,0,-facing.x);
+                start=feet.add(0,p.getBbHeight()*(.64+.11*progress),0)
+                        .add(facing.scale((.32+.34*progress)*p.getScale()))
+                        .add(side.scale(Math.signum(scale)*(.46-.11*progress)*p.getScale()));
+                end=start.add((.10+.35*progress)*origin(phase).dobleChargeScale(),0,0);
+            }
+            case DOBLE_INCOMPLETE_RIGHT_SWEEP,DOBLE_INCOMPLETE_LEFT_SWEEP,DOBLE_PRIMAL_RIGHT_SWEEP,DOBLE_PRIMAL_LEFT_SWEEP -> {
+                double angle=age/Math.max(1,phase.duration-1)*Math.TAU;
+                Vec3 heading=facing.yRot((float)angle);
+                Vec3 side=new Vec3(heading.z,0,-heading.x).scale(Math.signum(scale));
+                start=feet.add(0,p.getBbHeight()*.77,0).add(side.scale(p.getBbWidth()*1.36));
+                end=start.add(side.scale(27));
+            }
             case CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED -> {
                 double progress=Math.clamp(age/phase.duration,0,1),radius=.16+progress*.39;
                 if(phase==Phase.DOBLE_CHARGE_ORANGE||phase==Phase.DOBLE_CHARGE_RED){
@@ -1115,7 +1144,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
-        boolean fresh=phase.aura||phase.effect==MagicNetwork.Effect.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,FIREBALL_BLACK_CHARGE,LAVA_THROW_CHARGE,NOVA_CHARGE,NOVA_BLACK_CHARGE,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,TIDAL_WAVE_ORDINARY,TIDAL_WAVE_LIQUID,TIDAL_WAVE_VAPOR,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
+        boolean fresh=phase.aura||origin(phase).transformedDoble()||phase.effect==MagicNetwork.Effect.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,FIREBALL_BLACK_CHARGE,LAVA_THROW_CHARGE,NOVA_CHARGE,NOVA_BLACK_CHARGE,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,TIDAL_WAVE_ORDINARY,TIDAL_WAVE_LIQUID,TIDAL_WAVE_VAPOR,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}

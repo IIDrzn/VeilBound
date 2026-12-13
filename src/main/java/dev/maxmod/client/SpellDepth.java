@@ -136,6 +136,7 @@ final class SpellDepth {
         boolean ki = effect.effect() == MagicNetwork.Effect.KI_BEAM || effect.effect() == MagicNetwork.Effect.SWEEP_BEAM;
         boolean dual = effect.effect() == MagicNetwork.Effect.CERO_DOBLE;
         boolean sustained = dual && effect.scale() != 0;
+        boolean hollowDoble=dual&&effect.origin().transformedDoble();
         double reach = AnimeArtVisuals.adaptiveBeam(effect.effect()) ?
                 AnimeArtVisuals.beamReach(effect.effect(),effect.scale(),age) : whip || sustained ? 1 : .27 + age * .56;
         reach = Math.clamp(reach, 0, 1);
@@ -145,7 +146,7 @@ final class SpellDepth {
             return;
         }
 
-        double width = gran ? net.minecraft.util.Mth.lerp(reach, .35, Math.max(.35, effect.scale()))
+        double width = hollowDoble?Math.abs(effect.scale())*Math.sqrt(fade):gran ? net.minecraft.util.Mth.lerp(reach, .35, Math.max(.35, effect.scale()))
                 : (ki ? (effect.scale() > 0 ? effect.scale() : 1.12)
                 : .58 * Math.max(1, Math.abs(effect.scale()))) * Math.sqrt(fade);
         DoubleUnaryOperator shape = t -> gran ? SpellVisuals.granRadius(width, t)
@@ -163,7 +164,7 @@ final class SpellDepth {
                 color(0xffffff, Math.min(1f, fade * 1.85f) * (AnimeArtVisuals.adaptiveBeam(effect.effect())?support:(support<1?.55f:1))), 0, 2);
         if (!ki) {
             cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .73,
-                    color(gran ? (hollowGran?0x35071d:0x24598f) : dual && effect.scale() >= 0 ? 0x8d310e : 0x66102b, fade * .83f * support),
+                    color(hollowDoble?0x31071d:gran ? (hollowGran?0x35071d:0x24598f) : dual && effect.scale() >= 0 ? 0x8d310e : 0x66102b, fade * .83f * support),
                     -age * .29f, 0);
             cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * 1.45,
                     color(hue, fade * .23f * support), age * .23f, 0);
