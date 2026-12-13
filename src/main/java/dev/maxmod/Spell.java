@@ -327,8 +327,8 @@ public enum Spell {
     VORTEX("speed_vortex",0xffdb43,Tier.A,Category.UTILITY,260,"Generate twin outward wind currents with spinning hands."),
     FLASH_TIME("flash_time",0xffdb43,Tier.A,Category.UTILITY,340,"Slow nearby time for five seconds. Shares Time Slow recovery."),
     TORNADO_SUMMON("tornado_summon",0xffdb43,Tier.A,Category.COMBAT,400,"Generate a tornado through rapid circular motion."),
-    INFINITE_MASS_PUNCH("infinite_mass_punch",0xffdb43,Tier.S,Category.ULTIMATES,900,"Simulate world circuits before releasing a concentrated impact."),
-    GOD_OF_SPEED("god_of_speed",0xffdb43,Tier.SS,Category.FORMS,4800,"A pure mobility transformation with personalized lightning.");
+    INFINITE_MASS_PUNCH("infinite_mass_punch",0xffdb43,Tier.S,Category.ULTIMATES,900,"Physically run repeated lightning circuits before dashing into a concentrated impact."),
+    GOD_OF_SPEED("god_of_speed",0xffdb43,Tier.SS,Category.FORMS,4800,"Build five Speedforce tiers by sprinting; each adds 30% compounded speed. Stopping or casting drains the bar. Full charge empowers the next Speedster technique to SS.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
