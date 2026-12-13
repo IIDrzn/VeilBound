@@ -22,6 +22,20 @@ public final class VeilFxViewportMath {
         public double v1(){return toSource(x+width,y+height).y()/sourceHeight;}
         public double visibleFraction(){return Math.min(width/(sourceWidth*scale()),height/(sourceHeight*scale()));}
     }
+    /** Bounding sphere distance for the narrower of the two visible angular half extents.
+     * Margin is measured in the panel, not the uncropped world framebuffer. */
+    public static double frameDistance(double radius,double fov,FrameRect rect,double margin){
+        if(!Double.isFinite(radius)||radius<0||!Double.isFinite(fov)||fov<=0||fov>=180||!Double.isFinite(margin)||margin<=0||margin>1)throw new IllegalArgumentException("Invalid framing");
+        double tangent=Math.tan(Math.toRadians(fov*.5));
+        double visibleHalf=Math.min(rect.width(),rect.height())/(rect.sourceHeight()*rect.scale());
+        double halfAngle=Math.atan(tangent*visibleHalf*margin);
+        return radius/Math.sin(halfAngle);
+    }
+    /** World units per GUI pixel at the camera's focus plane. */
+    public static double panUnits(double distance,double fov,FrameRect rect){
+        if(!Double.isFinite(distance)||distance<=0||!Double.isFinite(fov)||fov<=0||fov>=180)throw new IllegalArgumentException("Invalid pan");
+        return 2*distance*Math.tan(Math.toRadians(fov*.5))/(rect.sourceHeight()*rect.scale());
+    }
     public static Point project(V world,V eye,V right,V up,V forward,double verticalFov,int width,int height){
         if(width<1||height<1||!Double.isFinite(verticalFov)||verticalFov<=0||verticalFov>=180)return null;
         V relative=world.sub(eye);double depth=relative.dot(forward);
