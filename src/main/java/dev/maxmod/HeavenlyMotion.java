@@ -95,7 +95,9 @@ final class HeavenlyMotion {
                     Vec3 offset=AdvancedMagic.stepOffset(p,flat.normalize(),Math.min(4,flat.length()-1.6));
                     Vec3 to=feet.add(offset);
                     if(offset.lengthSqr()<.25||!CombatControls.approve(p,to)||to.distanceToSqr(target.position())>9)return false;
+                    boolean grounded=p.onGround();
                     p.teleportTo(to.x,to.y,to.z);
+                    HeavenlySupreme.displacement(p,feet,to,grounded);
                     MagicNetwork.effect(p,MagicNetwork.Effect.HR_FLASH,feet.add(0,.7,0),to.add(0,.7,0),.7f);
                 }
                 if(p.distanceToSqr(target)>9)return false;

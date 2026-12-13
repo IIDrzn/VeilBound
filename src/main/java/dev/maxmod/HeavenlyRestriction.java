@@ -104,7 +104,9 @@ public final class HeavenlyRestriction {
             Vec3 end=feet.add(offset);
             if(offset.lengthSqr()<.25||!CombatControls.approve(p,end))return false;
             HeavenlyMotion.cancelAction(p);
+            boolean grounded=p.onGround();
             p.teleportTo(end.x,end.y,end.z);
+            HeavenlySupreme.displacement(p,feet,end,grounded);
             CombatControls.completeAdvanced(p,s,offset);
             HeavenlyReflexes.arm(p);
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_STEP,feet,end,1);

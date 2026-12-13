@@ -377,7 +377,12 @@ public final class VeilFxFoundationTest {
             var origin=VeilFxMoveProfiles.origin(phase);
             check((origin==MagicNetwork.VisualOrigin.NONE?VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale):VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin))==phase,"distinct native pass mapping "+phase);
             if(origin!=MagicNetwork.VisualOrigin.NONE){
-                check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==null,"untagged shared effect remains unbound "+phase);
+                if(VeilFxMoveProfiles.heavenlySupreme(phase)){
+                    var ordinary=VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale);
+                    check(ordinary!=null&&ordinary!=phase&&ordinary.spell==phase.spell,"untagged physical effect selects ordinary counterpart "+phase);
+                    check(VeilFxMoveProfiles.taggedPhase(phase.effect,Float.NaN,origin)==null,"invalid SSS scale");
+                    check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,phase.sampleScale,origin)==null,"unrelated effect cannot select SSS phase");
+                }else check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==null,"untagged shared effect remains unbound "+phase);
                 check(Math.abs(VeilFxMoveProfiles.authoredAge(phase.effect,phase.sampleScale,origin,.25f,phase,0)-phase.duration*.25)<1e-8,"tagged authored clock "+phase);
             }
             var p=VeilFxPhaseProjects.empty(phase);

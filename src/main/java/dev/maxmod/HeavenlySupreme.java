@@ -53,7 +53,8 @@ final class HeavenlySupreme {
         State s=new State(p);STATES.put(p,s);modifiers(p,true);
         Vec3 at=p.position();
         MagicNetwork.effect(p,MagicNetwork.Effect.HR_ABSOLUTE_RISE,at,at.add(0,3,0),6);
-        crack(p,s,BlockPos.containing(at.add(0,-.15,0)),s.level.getGameTime());
+        footprint(p,s,at,Vec3.ZERO,s.level.getGameTime(),true);
+        p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK,net.minecraft.sounds.SoundSource.PLAYERS,1.1f,.55f);
         MagicNetwork.physicalForm(p,DURATION);
         p.sendSystemMessage(Component.literal("Absolute Physique · SSS · 30s"),true);
         Spellbook.practice(p,Spell.HR_ABSOLUTE_PHYSIQUE);return true;
@@ -94,7 +95,14 @@ final class HeavenlySupreme {
         if(now%20==0)MagicNetwork.physicalForm(p,remaining(p));
         Vec3 at=p.position(),from=s.last;double traveled=at.subtract(from).horizontalDistance();
         s.last=at;
-        if(!p.onGround()||p.isPassenger()||p.getAbilities().flying||traveled>4){
+        if(p.isPassenger()||p.getAbilities().flying||p.isFallFlying()){
+            s.strideCarry=0;s.wasGrounded=false;return;
+        }
+        if(traveled>4){
+            // External teleports must not fabricate a trail or a landing.
+            s.strideCarry=0;s.wasGrounded=p.onGround();return;
+        }
+        if(!p.onGround()){
             s.strideCarry=0;s.wasGrounded=false;return;
         }
         if(!s.wasGrounded){
@@ -113,6 +121,16 @@ final class HeavenlySupreme {
         }
         s.strideCarry=(s.strideCarry+traveled)%STRIDE;
     }
+    /** Explicit physical displacement samples only its two contact points, not the skipped path. */
+    static void displacement(ServerPlayer p,Vec3 from,Vec3 to,boolean grounded){
+        State s=STATES.get(p);if(s==null||!active(p))return;
+        s.last=to;s.strideCarry=0;s.wasGrounded=grounded;
+        if(!grounded||p.isPassenger()||p.isFallFlying()||p.getAbilities().flying)return;
+        Vec3 dir=to.subtract(from).multiply(1,0,1).normalize();
+        long now=s.level.getGameTime();
+        footprint(p,s,from,dir,now,false);
+        footprint(p,s,to,dir,now,true);
+    }
     private static void footprint(ServerPlayer p,State s,Vec3 center,Vec3 dir,long now,boolean landing){
         Vec3 side=new Vec3(-dir.z,0,dir.x).scale(s.leftFoot?.19:-.19);
         s.leftFoot=!s.leftFoot;
@@ -127,5 +145,6 @@ final class HeavenlySupreme {
                 crack(p,s,floor.getBlockPos().offset((int)d.x,0,(int)d.z),now);
         }
         MagicNetwork.effect(p,MagicNetwork.Effect.HR_ABSOLUTE_STEP,contact,contact.add(0,.5,0),landing?2.6f:1.65f);
+        if(landing)s.level.playSound(null,floor.getBlockPos(),net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK,net.minecraft.sounds.SoundSource.PLAYERS,.65f,.65f);
     }
 }

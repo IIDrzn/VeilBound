@@ -367,7 +367,7 @@ public final class VeilFxMoveProfiles {
             case NOVA_FLIGHT->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&Math.abs(scale)==4?(scale<0?Phase.NOVA_BLACK_FLIGHT:Phase.NOVA_FLIGHT):null;
             case NOVA_IMPACT->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_IMPACT:Phase.NOVA_IMPACT):null;
             case NOVA_RING->effect==MagicNetwork.Effect.NOVA_RING&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_RING:Phase.NOVA_AWAKENED_RING):null;
-            case HR_ABSOLUTE->switch(effect){
+            case HR_ABSOLUTE->!Float.isFinite(scale)||scale<=0?null:switch(effect){
                 case HR_PRESSURE->Phase.HR_SSS_PRESSURE_RELEASE;
                 case HR_STEP->Phase.HR_SSS_STEP_RELEASE;
                 case HR_BRACE->Phase.HR_SSS_BRACE_RELEASE;
@@ -522,7 +522,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         for(Phase p:Phase.values()){
-            if(p==Phase.FIST_STARTUP||castOnly(p)||effect!=p.effect)continue;
+            if(p==Phase.FIST_STARTUP||castOnly(p)||heavenlySupreme(p)||effect!=p.effect)continue;
             if(effect!=MagicNetwork.Effect.DIVERGENT_HIT)return p;
             return scale==0?null:scale<0?Phase.FIST_CRIMSON:scale>=10?Phase.FIST_PENDING:scale<1?Phase.FIST_INITIAL:Phase.FIST_DELAYED;
         }

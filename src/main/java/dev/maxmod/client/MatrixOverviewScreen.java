@@ -73,7 +73,9 @@ final class MatrixOverviewScreen extends MatrixScreen {
                 boolean locked=i==5&&stage<3||i==6&&stage<4||i==7&&!MagicClient.knows(Spell.HR_BURST_STEP);
                 g.text(font,bonuses[i],x0,top+113+i*10+Math.round(extraHeight()*(88+i*10)/171f),locked?MUTED:0xffd7dce1,false);
             }
-            g.text(font,"Magic mastery preserved",x0,top+196+extraHeight(),MUTED,false);
+            int absolute=MagicClient.absoluteTicks();
+            String supreme=absolute>0?"SSS form · "+((absolute+19)/20)+"s":MagicClient.knows(Spell.HR_ABSOLUTE_PHYSIQUE)?"SSS form · unlocked":"SSS form · locked";
+            g.text(font,supreme,x0,top+196+extraHeight(),absolute>0?0xffe0e5e8:MUTED,false);
             return;
         }
         var origin=dev.maxmod.OriginPath.byIndex(MagicClient.chosenOrigin);
