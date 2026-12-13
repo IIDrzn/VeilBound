@@ -24,7 +24,10 @@ public final class VeilFxRigCapture {
     private static volatile Frame latest;
     private static volatile Map<Joint,Bone> kagune=Map.of();
     public static Map<Joint,Bone> kagune(){return kagune;}
-    public static void clear(){latest=null;kagune=Map.of();}
+    private record HeldAnchor(VeilFxMoveProfiles.Phase phase,float age,Attachment attachment,Pose pose){}
+    private static volatile HeldAnchor heldAnchor;
+    public static void clear(){latest=null;kagune=Map.of();heldAnchor=null;}
+    public static Pose heldAt(VeilFxMoveProfiles.Phase phase,float age,Attachment attachment){var h=heldAnchor;return h!=null&&h.phase()==phase&&Math.abs(h.age()-age)<.001f&&h.attachment()==attachment?h.pose():null;}
     public static Frame at(VeilFxMoveProfiles.Phase phase,float age){
         Frame f=latest;return f!=null&&f.phase()==phase&&Math.abs(f.age()-age)<.001f?f:null;
     }
@@ -41,12 +44,13 @@ public final class VeilFxRigCapture {
     }
     /** Record the actual hand effect anchor after its grip translation and aim rotation. */
     public static void captureHeld(PoseStack stack,int owner,Attachment attachment){
-        var d=VeilFxPhaseProjects.previewForOwner(owner);var view=VeilFxStudioCamera.rendered();var f=latest;
-        if(d==null||view==null||f==null||f.phase()!=d.phase()||Math.abs(f.age()-d.age())>.001f||!VeilFxNativeImpactLayers.held(d.phase())||attachment!=VeilFxNativeImpactLayers.heldAttachment(d.phase()))return;
+        var d=VeilFxPhaseProjects.previewForOwner(owner);var view=VeilFxStudioCamera.rendered();
+        if(d==null||view==null||!VeilFxNativeImpactLayers.held(d.phase())||attachment!=VeilFxNativeImpactLayers.heldAttachment(d.phase()))return;
+        var player=Minecraft.getInstance().player;if(player==null)return;
         V camera=new V(view.position().x,view.position().y,view.position().z);
-        var anchor=pose(stack.last().pose(),camera);if(anchor.origin().sub(f.model().origin()).lengthSquared()>16)return;
-        var attachments=new EnumMap<Attachment,Pose>(Attachment.class);attachments.putAll(f.attachments());attachments.put(attachment,anchor);
-        latest=new Frame(f.phase(),f.age(),f.model(),f.bones(),attachments);
+        var anchor=pose(stack.last().pose(),camera);
+        var feet=player.position();if(anchor.origin().sub(new V(feet.x,feet.y,feet.z)).lengthSquared()>16)return;
+        heldAnchor=new HeldAnchor(d.phase(),d.age(),attachment,anchor);
     }
     public static void capture(PoseStack stack,PlayerModel model,AvatarRenderState state){
         var draft=VeilFxPhaseProjects.previewForOwner(state.id);var view=VeilFxStudioCamera.rendered();
