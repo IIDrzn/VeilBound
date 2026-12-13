@@ -1,6 +1,6 @@
 # Hollow overhaul checkpoint — 0.75.73
 
-Status: Phase 4 in progress. Phase 5 foundation verification is open. True Vasto Lorde remains the gated Phase 6.
+Status: Phase 4 implemented; Phase 5 automated foundation passed at 06d78d8; manual gameplay/visual acceptance remains open. Additional targeted source fixes below await CI. True Vasto Lorde remains the next gated Phase 6.
 
 | Phase | Current implementation |
 | --- | --- |
@@ -37,3 +37,11 @@ The next implementation step is to bind authored form-specific effects to the ex
 - Cero and Point Blank Cero: retained existing Cero and horn-charge projects, aligned the Incomplete visible release with its forward charge focus without changing gameplay collision, added curved crimson shell currents and selective core/ring emission replay. Rebirth horn Cero sends a transformed contact at blocked endpoints. Point Blank now carries independent form tags while preserving the ordinary -6 lifecycle, uses distinct short compressed 3D beams with separate core, shell and pressure-ring projects, and preserves existing damage/finisher logic. Added two Studio phases and regression assertions. No runtime or visual quality claim.
 
 - Persistent Hierro and Garganta Studio integration: three form-specific model-attached armor phases with separate original plate/edge nodes, normalized live guard lifetime and player-model preview; three real Garganta block-renderer aperture phases (opening, stable, closing) with independently scoped outer/inner GLSL lens geometry, using the same live renderer for Studio preview. No teleport or guard gameplay changes. Synthetic client-only origins are appended and do not alias old payloads. This is source implementation; build, native picking, in-game visual checks and gate lifecycle tests remain open.
+
+## Phase 5 — automated foundation and targeted follow-up
+
+GitHub Actions run 49171650363 at 06d78d847dd48b293695c94c37b4a7567a3dfde7 completed successfully on December 13, 2026. Logs confirm compileJava, jar, celestialPackageCheck, compileTestJava, heianChainTest, sandevistanTest, shrineVisualStageTest, slotProgressionTest, weatherCycleTest and veilFxTest; BUILD SUCCESSFUL. This is a CI-packaged artifact, not evidence of a local Minecraft launch or an uploaded downloadable JAR. The 0.75.73 development client smoke remains the earlier manual checkpoint. Updated all affected skill evidence rows in BALANCE_REGISTRY.csv; Excel export still outstanding.
+
+Follow-up source changes: cancel pending Bala releases if the mask, equipped ability or magic/control eligibility changes; render transformed Bala core/trail and transformed Gran/Doble depth core in selective baseline emission passes without emitting their dark shells. Existing native layer controls remain scoped. Latest CI and in-game shader/brightness/picking acceptance pending. Do not claim the visual floor from compilation alone.
+
+Next: complete remaining targeted checks, then implement approved SSS True Vasto Lorde from the current Codex-ready specification, not the obsolete defeat-triggered True Vasto label. Exact eleven Supreme technique definitions and wish/instinct mechanics must be recovered before adding new gameplay IDs.

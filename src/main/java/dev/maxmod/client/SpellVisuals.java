@@ -1487,6 +1487,7 @@ public final class SpellVisuals {
         var hollow = frame.effects().stream().filter(effect -> switch (effect.effect().effect()) {
             case HOLLOW_PRESSURE, HOLLOW_MELEE, REBIRTH_AURA, VASTO_CERO, VASTO_CERO_CHARGE -> true;
             case CERO -> effect.effect().origin().transformedPointBlank();
+            case BALA -> effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE||effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH;
             default -> false;
         }).toList();
         if (!hollow.isEmpty() && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy()) {
@@ -1501,7 +1502,18 @@ public final class SpellVisuals {
                                 var writer = new SpellSurfaces.Writer(pose, vertices, age * .023f);
                                 if (visual.effect() == MagicNetwork.Effect.REBIRTH_AURA)
                                     HollowPressureVisual.aura(writer, visual, start, end, age, fade, true);
-                                else if(visual.effect()==MagicNetwork.Effect.VASTO_CERO||visual.effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE||visual.origin().transformedPointBlank()){
+                                else if(visual.effect()==MagicNetwork.Effect.BALA){
+                                    Vec3 axis=end.subtract(start).normalize();if(axis.lengthSqr()<.001)continue;
+                                    Vec3 side=Y.cross(axis).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
+                                    Vec3 up=axis.cross(side).normalize();
+                                    Vec3 at=start.lerp(end,visual.source()==-1?Mth.clamp(age/4,0,1):Mth.clamp((1-fade)*8,0,1));
+                                    double radius=visual.scale()<=0?.23:visual.scale();
+                                    writer.suppressPicking();writer.moveStyle(visual,start);
+                                    VeilFxNativeDraw.draw(writer,visual,start,side,up,axis,age,new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE,dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT},mask->{
+                                        if((mask&1)!=0)solidOrb(pose,writer,at,radius*.63,false,shade(0xffa0a7,fade));
+                                        if((mask&2)!=0)tubeStroke(pose,writer,at.subtract(axis.scale(radius*5.4)),at,radius*.045,radius*.25,shade(0xff4254,fade*.8f));
+                                    });
+                                }else if(visual.effect()==MagicNetwork.Effect.VASTO_CERO||visual.effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE||visual.origin().transformedPointBlank()){
                                     Vec3 axis=end.subtract(start).normalize();
                                     if(axis.lengthSqr()<.001)continue;
                                     Vec3 side=Y.cross(axis).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);

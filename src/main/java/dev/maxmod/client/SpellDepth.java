@@ -51,6 +51,15 @@ final class SpellDepth {
                 }
             });
         }
+        var hollowBeams=flows.stream().filter(s->s.effect().effect()==MagicNetwork.Effect.GRAN_CERO&&s.effect().origin().transformedGran()
+                ||s.effect().effect()==MagicNetwork.Effect.CERO_DOBLE&&s.effect().origin().transformedDoble()).toList();
+        if(!hollowBeams.isEmpty()&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+            SpellGeometry.submitEmission(collector,stack,PortalMaterials.depthEmission(),(pose,out)->{
+                for(var s:hollowBeams){
+                    Vec3 start=s.effect().start().subtract(camera),end=s.effect().end().subtract(camera);
+                    VeilFxNativeDraw.raw(s.effect(),start,end,s.age(),DEPTH,()->hollowCore(pose,out,s,start,end));
+                }
+            });
         var rebirths = effects.stream().filter(surface -> VastoAwakeningVisual.supports(surface.effect().effect())).toList();
         if (!rebirths.isEmpty()) {
             SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, out) -> {
@@ -174,6 +183,20 @@ final class SpellDepth {
                 color(plasma, Math.min(.92f, fade * 1.24f) * support), age * .24f, 0);
         cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * (1.08 + .05 * Math.sin(t * 19 - age * .54)),
                 color(hue, fade * .63f * support), age * .42f, 0);
+    }
+
+    private static void hollowCore(PoseStack.Pose pose,VertexConsumer out,SpellMaterials.Surface surface,Vec3 start,Vec3 end){
+        if(start.distanceToSqr(end)<.001||surface.opacity()<.015)return;
+        var v=surface.effect();
+        boolean gran=v.effect()==MagicNetwork.Effect.GRAN_CERO;
+        double reach=AnimeArtVisuals.beamReach(v.effect(),v.scale(),surface.age());
+        Vec3 tip=start.lerp(end,Math.clamp(reach,0,1));
+        if(start.distanceToSqr(tip)<.001)return;
+        float fade=surface.opacity();
+        double width=gran?net.minecraft.util.Mth.lerp(reach,.35,Math.max(.35,v.scale())):Math.abs(v.scale())*Math.sqrt(fade);
+        DoubleUnaryOperator shape=t->gran?SpellVisuals.granRadius(width,t):width*(.31+.69*Math.min(1,t*4))*roundedTip(t);
+        int sides=Math.max(8,dev.maxmod.HollowBalance.beamSides()/2);
+        cylinder(pose,out,start,tip,sides,t->shape.applyAsDouble(t)*.52,color(0xffffff,Math.min(1,fade*1.85f)),0,2);
     }
 
     private static double roundedTip(double t) {

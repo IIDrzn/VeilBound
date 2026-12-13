@@ -68,6 +68,7 @@ final class HeavyKi {
         final java.util.UUID owner;
         final int entityId;
         final HollowProgression.Profile profile;
+        final boolean masked;
         final List<Shot> shots = new ArrayList<>(3);
         int next;
         long nextTick;
@@ -77,6 +78,7 @@ final class HeavyKi {
             owner = player.getUUID();
             entityId = player.getId();
             this.profile = profile;
+            this.masked=HollowMagic.active(player);
             int count = profile == HollowProgression.Profile.ORDINARY ? 1 : 3;
             float damage = (float) (12 * HollowProgression.technique(player,HollowBalance.Stat.BALA_DAMAGE) / count);
             var budget = new PvPBalance.Cast(Spell.BALA);
@@ -123,7 +125,8 @@ final class HeavyKi {
         pending.removeIf(volley -> {
             if (!(level.getEntity(volley.entityId) instanceof ServerPlayer player)
                     || !player.getUUID().equals(volley.owner) || !player.isAlive() || player.isSpectator()
-                    || HollowProgression.profile(player) != volley.profile) return true;
+                    || HollowProgression.profile(player) != volley.profile || HollowMagic.active(player)!=volley.masked
+                    || !Spellbook.equipped(player,Spell.BALA) || !CombatControls.valid(player) || CurtainVeils.noMagic(player)) return true;
             if (TemporalMagic.frozen(player) || level.getGameTime() < volley.nextTick) return false;
             return !volley.launch(player);
         });
