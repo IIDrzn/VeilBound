@@ -352,7 +352,7 @@ final class MagicCasting {
             return;
         }
         if(Speedster.shared(spell)&&Speedster.sharedRemaining(player)>0&&!noCooldowns)return;
-        boolean onCooldown = spell==Spell.RIFT_GATE?SpatialMagic.recovery(player)>0:ClosedDomains.isDomain(spell)
+        boolean onCooldown = Speedster.shared(spell)?Speedster.sharedRemaining(player)>0:spell==Spell.RIFT_GATE?SpatialMagic.recovery(player)>0:ClosedDomains.isDomain(spell)
                 ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()] || FormRecovery.remaining(player,spell)>0;
         boolean ringFollowup = onCooldown && ringReserve(player,spell);
         boolean hollowSonido = spell == Spell.SONIDO && HollowProgression.profile(player) != HollowProgression.Profile.ORDINARY;
@@ -888,6 +888,7 @@ final class MagicCasting {
     }
 
     private static void syncAccessoryCooldown(ServerPlayer player, Spell spell) {
+        if(Speedster.shared(spell)){Speedster.syncRecovery(player);return;}
         if (!Spellbook.accessoryCooldownEligible(spell) || Spellbook.noCooldowns(player)) return;
         // Existing dash reserve logic owns dash cooldown presentation.
         if (spell.movementDash()) return;
@@ -999,6 +1000,7 @@ final class MagicCasting {
     }
 
     static void refundAccessoryCooldown(ServerPlayer player, Spell spell, int ticks) {
+        if(Speedster.shared(spell)){if(ticks>0)Speedster.reduceShared(player,ticks,true);return;}
         Session session = SESSIONS.get(player);
         if (session == null || ticks <= 0 || accessoryCooldownRemaining(player, spell) <= 0) return;
         long now = player.level().getGameTime();
@@ -1606,6 +1608,7 @@ final class MagicCasting {
     }
 
     private static void hastenCooldowns(ServerPlayer player, long now) {
+        Speedster.reduceShared(player,5,false);
         var session = SESSIONS.get(player);
         if (session == null) return;
         for (int i = 0; i < session.readyAt.length; i++)
