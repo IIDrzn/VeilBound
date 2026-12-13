@@ -72,6 +72,7 @@ public final class VeilFxRigCapture {
             double x=(cube.minX+cube.maxX)/32d,y=j==Joint.HEAD?cube.minY/16d:cube.maxY/16d,z=(cube.minZ+cube.maxZ)/32d;
             V tip=p.point(new V(x,y,z));bones.put(j,new Bone(p,tip));
             if(j==Joint.HEAD)attachments.put(Attachment.HEAD,p);
+            if(j==Joint.RIGHT_ARM||j==Joint.LEFT_ARM||j==Joint.RIGHT_LEG||j==Joint.LEFT_LEG)attachments.put(Attachment.valueOf(j.name()),new Pose(p.point(new V(0,.53,0)),p.right(),p.up(),p.forward()));
             if(j==Joint.RIGHT_ARM||j==Joint.LEFT_ARM){
                 Attachment a=(j==Joint.RIGHT_ARM)==rightMain?Attachment.MAIN_HAND:Attachment.OFF_HAND;
                 attachments.put(a,new Pose(tip,p.right(),p.up(),p.forward()));
