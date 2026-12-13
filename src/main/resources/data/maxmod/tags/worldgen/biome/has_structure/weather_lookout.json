@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:forest",
+    "minecraft:birch_forest",
+    "minecraft:taiga",
+    "minecraft:windswept_hills",
+    "minecraft:meadow",
+    "minecraft:savanna",
+    "minecraft:snowy_plains",
+    "maxmod:pyron",
+    "maxmod:cryonis",
+    "maxmod:verdantis",
+    "maxmod:mechanos",
+    "maxmod:aetherion"
+  ]
+}

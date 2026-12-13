@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "maxmod:weather_lookout",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 16,
+    "salt": 8317481,
+    "spread_type": "linear"
+  }
+}
