@@ -24,13 +24,54 @@ public final class Speedster {
     private static final Map<ServerPlayer,Action> ACTIONS=new WeakHashMap<>();
     private static final Map<ServerPlayer,Flash> FLASHES=new WeakHashMap<>();
     private record Flash(ServerLevel level,long end){}
+    public static final int TICKS_PER_TIER=20, MAX_SPEEDFORCE=5*TICKS_PER_TIER;
+    private static final net.minecraft.resources.Identifier SPEEDFORCE_MOD=MaxMod.id("speedforce");
+    private static final Map<ServerPlayer,Run> RUNS=new WeakHashMap<>();
+    private static final class Run {
+        final ServerLevel level; Vec3 last; int charge;
+        Run(ServerPlayer p){level=p.level();last=p.position();}
+    }
+    public static int speedforceTier(int charge){return Math.clamp(charge/TICKS_PER_TIER,0,5);}
+    public static double speedforceMultiplier(int tier){return Math.pow(1.3,Math.clamp(tier,0,5));}
+    private static boolean full(ServerPlayer p){Run r=RUNS.get(p);return r!=null&&r.level==p.level()&&r.charge>=MAX_SPEEDFORCE&&DisciplineAwakening.active(p,Spell.GOD_OF_SPEED);}
+    private static void applyCharge(ServerPlayer p,int charge){
+        Accessories.syncSpeedforce(p,charge);
+        var attr=p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if(attr==null)return;
+        double amount=speedforceMultiplier(speedforceTier(charge))-1;
+        var old=attr.getModifier(SPEEDFORCE_MOD);
+        if(amount==0){if(old!=null)attr.removeModifier(SPEEDFORCE_MOD);}
+        else if(old==null||Math.abs(old.amount()-amount)>1e-6)attr.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEEDFORCE_MOD,amount,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+    static void resetCharge(ServerPlayer p){
+        RUNS.remove(p);applyCharge(p,0);
+    }
+    private static void tickCharge(ServerPlayer p){
+        if(!valid(p)||!DisciplineAwakening.active(p,Spell.GOD_OF_SPEED)||p.isPassenger()||p.isFallFlying()||p.isSwimming()||TemporalMagic.frozen(p)){
+            resetCharge(p);return;
+        }
+        Run r=RUNS.get(p);
+        if(r==null||r.level!=p.level()){r=new Run(p);RUNS.put(p,r);applyCharge(p,0);return;}
+        Vec3 movement=p.position().subtract(r.last);r.last=p.position();
+        if(ACTIONS.containsKey(p)||!p.isSprinting()||movement.horizontalDistanceSqr()<.0025||movement.horizontalDistanceSqr()>64){
+            if(r.charge!=0){r.charge=0;applyCharge(p,0);}return;
+        }
+        int old=speedforceTier(r.charge);
+        if(r.charge<MAX_SPEEDFORCE){r.charge++;applyCharge(p,r.charge);}
+        int tier=speedforceTier(r.charge);
+        if(tier>old){
+            Vec3 feet=p.position();
+            MagicNetwork.effect(p,MagicNetwork.Effect.HR_ABSOLUTE_STEP,feet,feet.add(0,.5,0),1.1f+tier*.48f);
+            aura(p,true);
+        }
+    }
     private static final class Action {
         final Spell spell; final ServerLevel level; final long start;
         final Vec3 origin, direction; final LivingEntity target; final PvPBalance.Cast budget;
-        Vec3 cursor; boolean credited;
+        Vec3 cursor; boolean credited; final boolean empowered;
         Action(ServerPlayer p,Spell s,LivingEntity t){
             spell=s;level=p.level();start=level.getGameTime();origin=p.position();direction=p.getLookAngle();
-            target=t;budget=new PvPBalance.Cast(s);cursor=p.getEyePosition();
+            target=t;empowered=full(p);budget=new PvPBalance.Cast(empowered?Spell.Tier.SS:s.tier);cursor=p.getEyePosition();
         }
     }
     private Speedster(){}
@@ -93,7 +134,7 @@ public final class Speedster {
     }
     private static void hit(ServerPlayer p,Action a,LivingEntity t,float damage){
         if(!target(p,t))return;
-        if(a.budget.hit(p.level(),t,p.damageSources().playerAttack(p),a.spell.damage(p,damage,t))&&t instanceof Enemy&&!a.credited){
+        if(a.budget.hit(p.level(),t,p.damageSources().playerAttack(p),a.spell.speedforceDamage(p,damage,t,a.empowered))&&t instanceof Enemy&&!a.credited){
             a.credited=true;Spellbook.practice(p,a.spell);
             if(DisciplineAwakening.active(p,Spell.GOD_OF_SPEED))Spellbook.practice(p,Spell.GOD_OF_SPEED);
         }
@@ -103,25 +144,26 @@ public final class Speedster {
         switch(spell){
             case FLASH_TIME -> {
                 if(flashActive(p))return false;
-                FLASHES.put(p,new Flash(p.level(),p.level().getGameTime()+FLASH_TICKS));
+                boolean empowered=full(p);resetCharge(p);
+                FLASHES.put(p,new Flash(p.level(),p.level().getGameTime()+FLASH_TICKS*(empowered?2:1)));
                 syncVisual(p);aura(p,false);Spellbook.practice(p,spell);return true;
             }
             case SPEED_BARRAGE,INFINITE_MASS_PUNCH -> {
                 var t=ElementalMagic.aimed(p,spell==Spell.SPEED_BARRAGE?4:16);
                 if(!target(p,t))return false;
-                ACTIONS.put(p,new Action(p,spell,t));return true;
+                ACTIONS.put(p,new Action(p,spell,t));resetCharge(p);return true;
             }
-            case LIGHTNING_THROW,VORTEX,TORNADO_SUMMON -> {ACTIONS.put(p,new Action(p,spell,null));return true;}
+            case LIGHTNING_THROW,VORTEX,TORNADO_SUMMON -> {ACTIONS.put(p,new Action(p,spell,null));resetCharge(p);return true;}
             default -> {return false;}
         }
     }
     static boolean dodge(ServerPlayer p,Vec3 direction){
         if(!valid(p)||ACTIONS.containsKey(p)||direction.lengthSqr()<.01)return false;
-        Vec3 from=p.position(),off=AdvancedMagic.stepOffset(p,direction.normalize(),4+rank(p,Spell.SPEED_DODGE)*.8);
+        Vec3 from=p.position(),off=AdvancedMagic.stepOffset(p,direction.normalize(),(4+rank(p,Spell.SPEED_DODGE)*.8)*(full(p)?1.75:1));
         Vec3 to=from.add(off);
         if(off.lengthSqr()<.16||!CombatControls.approve(p,to))return false;
+        var a=new Action(p,Spell.SPEED_DODGE,null);resetCharge(p);
         p.teleportTo(to.x,to.y,to.z);
-        var a=new Action(p,Spell.SPEED_DODGE,null);
         Vec3 start=from.add(0,.85,0),end=to.add(0,.85,0);
         for(var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(start,end).inflate(1),e->e!=p&&AdvancedMagic.canHit(p,e))){
             double k=Math.clamp(t.getBoundingBox().getCenter().subtract(start).dot(off)/off.lengthSqr(),0,1);
@@ -149,15 +191,18 @@ public final class Speedster {
     static void aura(ServerPlayer p,boolean god){
         Vec3 center=p.position().add(0,.8,0);
         double a=p.level().getGameTime()*.85;
-        for(int i=0;i<3;i++){
-            double t=a+i*Math.TAU/3;
-            Vec3 from=center.add(Math.cos(t)*.55,-.65,Math.sin(t)*.55);
-            arc(p,god?MagicNetwork.VisualOrigin.SPEED_GOD_AURA:MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,from,center.add(Math.cos(t+1.7)*.7,.9,Math.sin(t+1.7)*.7));
+        int count=god?3+speedforceTier(Accessories.speedforce(p))*2:3;
+        double intensity=god?1+speedforceTier(Accessories.speedforce(p))*.12:1;
+        for(int i=0;i<count;i++){
+            double t=a+i*Math.TAU/count;
+            Vec3 from=center.add(Math.cos(t)*.55*intensity,-.65,Math.sin(t)*.55*intensity);
+            arc(p,god?MagicNetwork.VisualOrigin.SPEED_GOD_AURA:MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,from,center.add(Math.cos(t+1.7)*.7*intensity,.9,Math.sin(t+1.7)*.7*intensity));
         }
-        Vec3 trail=p.getDeltaMovement().scale(-2);
+        Vec3 trail=p.getDeltaMovement().scale(-2*intensity);
         if(trail.lengthSqr()>.02)arc(p,god?MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL:MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,center,center.add(trail));
     }
     static void tick(ServerPlayer p){
+        tickCharge(p);
         if(!flashActive(p))FLASHES.remove(p);
         syncVisual(p);
         if(flashActive(p)&&p.tickCount%5==0)aura(p,false);
@@ -167,21 +212,21 @@ public final class Speedster {
         Vec3 center=p.position().add(0,.9,0);
         switch(a.spell){
             case SPEED_BARRAGE -> {
-                int duration=20+rank(p,a.spell)*4;
+                int duration=20+rank(p,a.spell)*4+(a.empowered?12:0);
                 if(age>=duration||!target(p,a.target)||p.distanceToSqr(a.target)>25){ACTIONS.remove(p);return;}
                 if(age%2==0){
                     Vec3 side=p.getLookAngle().cross(new Vec3(0,1,0)).normalize().scale(age%4==0?.38:-.38);
                     Vec3 fist=center.add(side).add(p.getLookAngle().scale(.45));
                     arc(p,MagicNetwork.VisualOrigin.SPEED_BARRAGE_COATING,center.add(side),fist);arc(p,MagicNetwork.VisualOrigin.SPEED_BARRAGE_CONTACT,fist,a.target.getBoundingBox().getCenter());
-                    if(age%10==0)hit(p,a,a.target,3);
+                    if(age%(a.empowered?6:10)==0)hit(p,a,a.target,3);
                     p.swing(age%4==0?net.minecraft.world.InteractionHand.MAIN_HAND:net.minecraft.world.InteractionHand.OFF_HAND);
                 }
                 if(age==duration-1){hit(p,a,a.target,4);var push=a.target.position().subtract(p.position()).normalize();a.target.push(push.x*.8,.18,push.z*.8);}
             }
             case LIGHTNING_THROW -> {
                 if(age<5){arc(p,MagicNetwork.VisualOrigin.SPEED_THROW_FLIGHT,p.getEyePosition().add(0,-.35,0),p.getEyePosition().add(a.direction.scale(.7)));a.cursor=p.getEyePosition();return;}
-                if(age>19){ACTIONS.remove(p);return;}
-                Vec3 next=a.cursor.add(a.direction.scale(1.6));
+                if(age>(a.empowered?25:19)){ACTIONS.remove(p);return;}
+                Vec3 next=a.cursor.add(a.direction.scale(a.empowered?2.4:1.6));
                 var trace=p.level().clip(new net.minecraft.world.level.ClipContext(a.cursor,next,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
                 if(trace.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK)next=trace.getLocation();
                 arc(p,MagicNetwork.VisualOrigin.SPEED_THROW_FLIGHT,a.cursor,next);
@@ -191,7 +236,8 @@ public final class Speedster {
                 a.cursor=next;
             }
             case VORTEX -> {
-                if(age>=36){ACTIONS.remove(p);return;}
+                if(age>=(a.empowered?54:36)){ACTIONS.remove(p);return;}
+                double reach=a.empowered?8:5,force=a.empowered?1.8:1;
                 Vec3 f=p.getLookAngle(),side=f.cross(new Vec3(0,1,0)).normalize();
                 for(int sign:new int[]{-1,1}){
                     Vec3 hand=center.add(side.scale(sign*.48));
@@ -200,46 +246,55 @@ public final class Speedster {
                     arc(p,MagicNetwork.VisualOrigin.SPEED_VORTEX_CURRENT,hand,ring);
                     dust(p,ring,3,.1);
                 }
-                for(var projectile:p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,p.getBoundingBox().inflate(5),e->e.getOwner()!=p&&p.hasLineOfSight(e))){
-                    Vec3 d=projectile.position().subtract(p.position());if(d.lengthSqr()>25||d.normalize().dot(f)<.25)continue;
-                    if(projectile.getDeltaMovement().dot(d)<0){projectile.setDeltaMovement(d.normalize().scale(Math.max(.45,projectile.getDeltaMovement().length())).add(0,.12,0));projectile.hurtMarked=true;}
+                for(var projectile:p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,p.getBoundingBox().inflate(reach),e->e.getOwner()!=p&&p.hasLineOfSight(e))){
+                    Vec3 d=projectile.position().subtract(p.position());if(d.lengthSqr()>reach*reach||d.normalize().dot(f)<.25)continue;
+                    if(projectile.getDeltaMovement().dot(d)<0){projectile.setDeltaMovement(d.normalize().scale(Math.max(.45*force,projectile.getDeltaMovement().length())).add(0,.12,0));projectile.hurtMarked=true;}
                 }
-                for(var t:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(5),e->e!=p&&AdvancedMagic.canHit(p,e)&&p.hasLineOfSight(e))){
-                    Vec3 d=t.position().subtract(p.position());if(d.lengthSqr()>25||d.normalize().dot(f)<.25)continue;
-                    t.push(d.normalize().x*.25,.08,d.normalize().z*.25);
+                for(var t:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(reach),e->e!=p&&AdvancedMagic.canHit(p,e)&&p.hasLineOfSight(e))){
+                    Vec3 d=t.position().subtract(p.position());if(d.lengthSqr()>reach*reach||d.normalize().dot(f)<.25)continue;
+                    t.push(d.normalize().x*.25*force,.08*force,d.normalize().z*.25*force);
                     if(t instanceof Enemy&&!a.credited){a.credited=true;Spellbook.practice(p,a.spell);}
                 }
             }
             case TORNADO_SUMMON -> {
-                if(age>=70){ACTIONS.remove(p);return;}
+                if(age>=(a.empowered?100:70)){ACTIONS.remove(p);return;}
                 if(age<24){
                     double angle=age*Math.TAU/12;
                     Vec3 desired=a.origin.add(Math.cos(angle)*2.3,0,Math.sin(angle)*2.3);
                     Vec3 delta=desired.subtract(p.position());Vec3 step=AdvancedMagic.stepOffset(p,delta.normalize(),Math.min(1.3,delta.length()));
                     if(step.lengthSqr()>.01&&CombatControls.approve(p,p.position().add(step))){Vec3 from=p.position();p.teleportTo(from.x+step.x,from.y+step.y,from.z+step.z);arc(p,MagicNetwork.VisualOrigin.SPEED_TORNADO_CIRCUIT,from.add(0,.7,0),p.position().add(0,.7,0));}
                 }
-                double growth=Math.min(1,age/24d);
+                double growth=Math.min(1,age/24d)*(a.empowered?1.5:1);
                 for(int i=0;i<4;i++){
                     double angle=age*.6+i*Math.TAU/4;
                     Vec3 b=a.origin.add(Math.cos(angle)*2.4*growth,.25+i*growth,Math.sin(angle)*2.4*growth);
                     Vec3 c=a.origin.add(Math.cos(angle+.6)*2.8*growth,.75+i*growth,Math.sin(angle+.6)*2.8*growth);
                     arc(p,MagicNetwork.VisualOrigin.SPEED_TORNADO_FUNNEL,b,c);dust(p,c,2,.2);
                 }
-                if(age>=24&&age%10==0)for(var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(a.origin,a.origin.add(0,5,0)).inflate(3),e->AdvancedMagic.canHit(p,e))){
+                if(age>=24&&age%10==0)for(var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(a.origin,a.origin.add(0,5,0)).inflate(a.empowered?4.5:3),e->AdvancedMagic.canHit(p,e))){
                     hit(p,a,t,4);Vec3 d=t.position().subtract(a.origin).normalize();t.push(d.x*.18,.25,d.z*.18);
                 }
             }
             case INFINITE_MASS_PUNCH -> {
-                if(!target(p,a.target)||p.distanceToSqr(a.target)>24*24||age>48){ACTIONS.remove(p);return;}
-                if(age<36&&age%3==0){
-                    double angle=age*Math.TAU/12;
-                    Vec3 start=a.origin.add(Math.cos(angle)*9,1.1,Math.sin(angle)*9);
-                    Vec3 end=a.origin.add(Math.cos(angle+1.5)*9,1.1,Math.sin(angle+1.5)*9);
-                    arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_CIRCUIT,start,end);arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_CIRCUIT,center,start);
+                if(a.target==null||!a.target.isAlive()||a.target.level()!=p.level()||a.origin.distanceToSqr(a.target.position())>24*24||age>48){ACTIONS.remove(p);return;}
+                if(age<36){
+                    double radius=a.empowered?4.5:3.2;
+                    double angle=(age+1)*Math.TAU/12;
+                    Vec3 desired=a.origin.add(Math.sin(angle)*radius,0,(Math.cos(angle)-1)*radius);
+                    Vec3 from=p.position(),delta=desired.subtract(from).multiply(1,0,1);
+                    if(delta.lengthSqr()>.01){
+                        Vec3 step=AdvancedMagic.stepOffset(p,delta.normalize(),Math.min(a.empowered?2.6:1.9,delta.length()));
+                        Vec3 to=from.add(step);
+                        if(step.lengthSqr()>.01&&CombatControls.approve(p,to)){
+                            p.teleportTo(to.x,to.y,to.z);
+                            arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_CIRCUIT,from.add(0,.85,0),to.add(0,.85,0));
+                        }
+                    }
                 }
                 if(age>=36){
+                    if(!target(p,a.target)){ACTIONS.remove(p);return;}
                     Vec3 delta=a.target.position().subtract(p.position());
-                    double distance=Math.min(16,Math.max(0,delta.length()-1.5));
+                    double distance=Math.min(a.empowered?24:16,Math.max(0,delta.length()-1.5));
                     Vec3 step=AdvancedMagic.stepOffset(p,delta.normalize(),distance);
                     Vec3 to=p.position().add(step);
                     if(CombatControls.approve(p,to)){Vec3 old=p.position();p.teleportTo(to.x,to.y,to.z);arc(p,MagicNetwork.VisualOrigin.SPEED_MASS_RETURN,old.add(0,.8,0),to.add(0,.8,0));}
@@ -250,7 +305,7 @@ public final class Speedster {
             default -> ACTIONS.remove(p);
         }
     }
-    static void clear(ServerPlayer p){ACTIONS.remove(p);FLASHES.remove(p);Accessories.syncSpeedster(p,0,color(p));}
+    static void clear(ServerPlayer p){ACTIONS.remove(p);FLASHES.remove(p);resetCharge(p);Accessories.syncSpeedster(p,0,color(p));}
     @SubscribeEvent public static void cloneState(PlayerEvent.Clone e){if(e.getOriginal() instanceof ServerPlayer old&&e.getEntity() instanceof ServerPlayer p){var source=ExtrasData.get(old);var destination=ExtrasData.get(p);destination.putInt(Spell.SPEED_BARRAGE.id+"_color",FormColors.get(old,Spell.SPEED_BARRAGE));destination.putLong(TIME_READY,source.getLongOr(TIME_READY,0));}}
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)clear(p);}
 }
