@@ -2135,6 +2135,19 @@ public final class MagicClient {
             graphics.fill(x, y + 22, x + w, y + 25, 0xb52b1920);
             graphics.fill(x, y + 22, x + w * sanity / 100, y + 25, 0xffc94b6c);
         }
+        if(!restricted()&&(dev.maxmod.Accessories.speedsterFlags(game.player)&2)!=0){
+            int charge=Math.clamp(dev.maxmod.Accessories.speedforce(game.player),0,dev.maxmod.Speedster.MAX_SPEEDFORCE);
+            int tier=dev.maxmod.Speedster.speedforceTier(charge),rgb=dev.maxmod.Accessories.speedsterColor(game.player);
+            int accent=0xff000000|rgb,cx=graphics.guiWidth()/2,w=150,y=48,x=cx-w/2;
+            graphics.fill(x-4,y-3,x+w+4,y+26,0xd9131824);
+            graphics.centeredText(game.font, tier==5?"SPEEDFORCE · SS READY":"SPEEDFORCE · "+tier+"/5",cx,y,accent);
+            for(int i=0;i<5;i++){
+                int left=x+i*30,fill=Math.clamp(charge-i*dev.maxmod.Speedster.TICKS_PER_TIER,0,dev.maxmod.Speedster.TICKS_PER_TIER);
+                graphics.fill(left,y+12,left+27,y+18,0xff343d50);
+                if(fill>0)graphics.fill(left,y+12,left+27*fill/dev.maxmod.Speedster.TICKS_PER_TIER,y+18,accent);
+            }
+            graphics.centeredText(game.font,String.format(java.util.Locale.ROOT,"×%.2f RUN SPEED",dev.maxmod.Speedster.speedforceMultiplier(tier)),cx,y+20,0xffe0e5ec);
+        }
         drawLock(graphics, game);
         int absolute=absoluteTicks();
         if(absolute>0){
