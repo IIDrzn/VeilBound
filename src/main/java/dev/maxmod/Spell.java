@@ -330,7 +330,7 @@ public enum Spell {
     INFINITE_MASS_PUNCH("infinite_mass_punch",0xffdb43,Tier.S,Category.ULTIMATES,900,"Physically run repeated lightning circuits before dashing into a concentrated impact."),
     GOD_OF_SPEED("god_of_speed",0xffdb43,Tier.SS,Category.FORMS,4800,"Build five Speedforce tiers by sprinting; each adds 30% compounded speed. Stopping or casting drains the bar. Full charge empowers the next Speedster technique to SS."),
     REFINED_KAGUNE("refined_kagune",0xb92d53,Tier.SS,Category.FORMS,4800,"Manifest heavy claws or long, fast tendrils. Sneak-cast to enter or switch stances."),
-    KAGUNE_DRAGON("kagune_dragon",0xde405d,Tier.SSS,Category.FORMS,36000,"Awaken with a tunneling Dragon attack, then wield a defensive carapace or an offensive blade. Sneak-cast to switch stances."),
+    KAGUNE_DRAGON("kagune_dragon",0xde405d,Tier.SSS,Category.FORMS,36000,"Awaken with a tunneling Dragon attack. Sneak-cast to switch between Multi Sword Form and Sword Form."),
     KAGUNE_BARRAGE("kagune_barrage",0xe54870,Tier.A,Category.COMBAT,160,"Unleash a rush, sweep, spike field, or precise jab depending on your active Kagune.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;

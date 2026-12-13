@@ -86,4 +86,28 @@ public final class KaguneMotion {
         rightLeg.xRot = mix(rightLeg.xRot, -.40f, weight);
         leftLeg.xRot = mix(leftLeg.xRot, .48f, weight);
     }
+
+    static final int COMBINED_REVEAL_TICKS = 24;
+
+    public static void combinedCentipede(float age, boolean grounded, ModelPart body, ModelPart head,
+                                         ModelPart right, ModelPart left, ModelPart rightLeg, ModelPart leftLeg) {
+        float open = ease((age - 3) / 8);
+        float weight = ease(age / 4) * (1 - ease((age - 13) / (COMBINED_REVEAL_TICKS - 13)));
+        body.xRot = mix(body.xRot, mix(.25f, -.33f, open), weight);
+        body.zRot = mix(body.zRot, -.08f * open, weight);
+        head.xRot = mix(head.xRot, mix(.29f, -.30f, open), weight);
+        right.xRot = mix(right.xRot, mix(-.30f, .39f, open), weight);
+        left.xRot = mix(left.xRot, mix(-.33f, .41f, open), weight);
+        right.zRot = mix(right.zRot, .15f + .52f * open, weight);
+        left.zRot = mix(left.zRot, -.15f - .52f * open, weight);
+        if (grounded) {
+            rightLeg.xRot = mix(rightLeg.xRot, -.35f, weight);
+            leftLeg.xRot = mix(leftLeg.xRot, .34f, weight);
+            rightLeg.zRot = mix(rightLeg.zRot, .22f, weight);
+            leftLeg.zRot = mix(leftLeg.zRot, -.24f, weight);
+        } else {
+            rightLeg.xRot = mix(rightLeg.xRot, -.70f, weight);
+            leftLeg.xRot = mix(leftLeg.xRot, -.46f, weight);
+        }
+    }
 }

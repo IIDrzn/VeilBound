@@ -87,6 +87,12 @@ abstract class GuardHandMixin {
     private void veilBound$guardHandEnd(AbstractClientPlayer player,float partial,float pitch,
             InteractionHand hand,float attack,ItemStack item,float equip,PoseStack pose,
             SubmitNodeCollector collector,int light,CallbackInfo ci){
+        // Normal held items omit the native player arm; submit it so the form still has its bone attachment.
+        if (hand == InteractionHand.MAIN_HAND && !item.isEmpty() && !item.is(Items.FILLED_MAP)
+                && !player.isInvisible() && !player.isSpectator() && !player.isUsingItem()
+                && dev.maxmod.client.KaguneModels.showsArmSword(player.getId())) {
+            renderPlayerArm(pose, collector, light, equip, attack, player.getMainArm());
+        }
         pose.popPose();
     }
 

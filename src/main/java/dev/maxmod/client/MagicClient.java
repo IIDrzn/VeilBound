@@ -1911,6 +1911,15 @@ public final class MagicClient {
         return KaguneMotion.poseWeight(form.anatomy(),age,false);
     }
 
+    public static float combinedCentipedeAge(int entity, float partial) {
+        var level = Minecraft.getInstance().level;
+        TendrilPose form = tendrils(entity);
+        if (level == null || form == null || !form.evolved() || form.stage() != 3) return -1;
+        if (form.priorStage() == 0 && KagunePreviewScreen.current(entity) == null) return -1;
+        float age = level.getGameTime() - form.stageAt() + partial;
+        return age >= 0 && age < KaguneMotion.COMBINED_REVEAL_TICKS ? age : -1;
+    }
+
     public static float kaguneRetract(int entity, float partial) {
         var level = Minecraft.getInstance().level;
         TendrilPose form = retractingTendrils(entity);
@@ -1976,6 +1985,11 @@ public final class MagicClient {
         }
         if(f.water())return null;
         double age=now-f.formedAt()+partial, duration=KaguneMotion.duration(f.anatomy());
+        if (f.evolved() && f.stage() == 3 && f.priorStage() > 0) {
+            double combined = now - f.stageAt() + partial;
+            if (combined >= 0 && combined < KaguneMotion.COMBINED_REVEAL_TICKS)
+                return new KagunePoseSample(f.anatomy(), KaguneProfiles.PosePhase.SUMMON, combined / duration);
+        }
         if(age<duration)return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.SUMMON,Math.clamp(age/duration,0,1));
         double motionAge=now-f.motionAt()+partial;
         int motionDuration=switch(f.motion()){case STRIKE -> 12; case BARRAGE -> 6; case SWIPE, SLAM, PILLAR, PIERCER -> 17;default->0;};

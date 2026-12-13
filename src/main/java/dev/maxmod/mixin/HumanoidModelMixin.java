@@ -154,6 +154,12 @@ abstract class HumanoidModelMixin {
         boolean normalKagunePose = pose == null || pose.spell() == Spell.BLOOD_TENDRILS || pose.spell() == Spell.CENTIPEDE
                 || pose.spell() == Spell.REFINED_KAGUNE || pose.spell() == Spell.KAGUNE_DRAGON;
         if (studio == null && normalKagunePose) {
+            float combined = MagicClient.combinedCentipedeAge(avatar.id, avatar.partialTick);
+            if (combined >= 0 && !player.isPassenger()) {
+                dev.maxmod.client.KaguneMotion.combinedCentipede(combined, player.onGround(),
+                        body, head, rightArm, leftArm, rightLeg, leftLeg);
+                return;
+            }
             int anatomy = MagicClient.kaguneAnatomy(avatar.id);
             float summon = MagicClient.kaguneSummon(avatar.id, avatar.partialTick);
             float retract = MagicClient.kaguneRetract(avatar.id, avatar.partialTick);

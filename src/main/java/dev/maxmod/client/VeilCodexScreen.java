@@ -376,7 +376,7 @@ final class VeilCodexScreen extends MatrixScreen {
                 case CRIMSON_BLOOM -> "Recipe uses a Slicing Exorcism fragment, a Blood Gem, a Spirit Gem, and a ghast tear. Requires Crimson Binding and Blood Beam M3.";
                 case CENTIPEDE -> "Earn it from the Centipede Nest trial at Blood Tendrils M4. Starts with one tail. At M3, a second appears at 60% sanity. At M5, four blood tendrils join both tails at 25%.";
                 case REFINED_KAGUNE -> "Unlock at Centipede M5. Sneak-cast to switch stances. Claws hit hard nearby. Long tendrils strike quickly, and sneak + attack raises an aimed ground spike. Alternate Impale arms a tunneling trap.";
-                case KAGUNE_DRAGON -> "At Refined Kagune M5, wish for Dragon from Super Shenron. The awakening rush tunnels forward. Sneak-cast after emergence to switch between guard and blade.";
+                case KAGUNE_DRAGON -> "At Refined Kagune M5, wish for Dragon from Super Shenron. The awakening rush tunnels forward. Sneak-cast after emergence to switch between Multi Sword Form and Sword Form.";
                 case KAGUNE_BARRAGE -> "Unlock with Blood Tendrils. Rapid lashes in Blood Tendrils, a broad Centipede sweep, a heavy claw sweep, rising spikes in long-tendril stance, a guard sweep, or a blade jab in Dragon.";
                 case KAGUNE_IMPALE -> "Technique variants depend on your active Kagune. Alternate Impale uses the long-tendril stance to arm a trap.";
                 case KAGUNE_VAULT -> "Uses the active appendage and stance for movement. Centipede pounces.";

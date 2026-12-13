@@ -6,8 +6,8 @@ public final class KaguneAnatomy {
     public static String name(int id) {
         return switch(id) {
             case 1 -> "Rinkaku"; case 2 -> "Awakened Rinkaku"; case 3 -> "Partial Centipede";
-            case 4 -> "Centipede"; case 5 -> "Complete Centipede"; case 6 -> "Black Reaper";
-            case 7 -> "One-Eyed King"; case 8 -> "Post-Dragon"; default -> "Automatic";
+            case 4 -> "Centipede"; case 5 -> "Complete Centipede"; case 6 -> "Refined Claw Form";
+            case 7 -> "Multi Sword Form"; case 8 -> "Sword Form"; default -> "Automatic";
         };
     }
     public static int limbs(int id) {

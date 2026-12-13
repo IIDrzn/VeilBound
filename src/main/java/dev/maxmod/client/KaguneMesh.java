@@ -65,15 +65,30 @@ final class KaguneMesh {
         Vec3 delta = end.subtract(start);
         if (delta.lengthSqr() < .00001 || width <= 0 || height <= 0) return;
         Basis frame = Basis.along(delta);
-        Vec3[] from = ring(start, frame, width, height);
-        Vec3[] to = ring(end, frame, tipWidth, tipHeight);
+        prism(start, end, frame, ring(start, frame, width, height), ring(end, frame, tipWidth, tipHeight), tile, tile);
+    }
+
+    /** Diamond section gives each blade a dark ridge and a separate sharpened facet. */
+    void keel(Vec3 start, Vec3 end, Basis frame, double width, double depth,
+              double tipWidth, double tipDepth, int ridge, int bevel) {
+        if (start.distanceToSqr(end) < .00001 || width <= 0 || depth <= 0) return;
+        prism(start, end, frame, diamond(start, frame, width, depth),
+                diamond(end, frame, tipWidth, tipDepth), ridge, bevel);
+    }
+
+    private void prism(Vec3 start, Vec3 end, Basis frame, Vec3[] from, Vec3[] to, int ridge, int bevel) {
         for (int i = 0; i < from.length; i++) {
             int j = (i + 1) % from.length;
             Vec3 outside = from[i].add(from[j]).scale(.5).subtract(start);
-            face(from[i], from[j], to[j], to[i], outside, tile, light);
+            face(from[i], from[j], to[j], to[i], outside, (i & 1) == 0 ? ridge : bevel, light);
         }
-        face(from[0], from[1], from[2], from[3], frame.length.scale(-1), tile, light);
-        face(to[0], to[1], to[2], to[3], frame.length, tile, light);
+        face(from[0], from[1], from[2], from[3], frame.length.scale(-1), ridge, light);
+        face(to[0], to[1], to[2], to[3], frame.length, ridge, light);
+    }
+
+    private static Vec3[] diamond(Vec3 at, Basis frame, double width, double depth) {
+        return new Vec3[]{ frame.point(at, -width, 0, 0), frame.point(at, 0, -depth, 0),
+                frame.point(at, width, 0, 0), frame.point(at, 0, depth, 0) };
     }
 
     void plate(Vec3 start, Vec3 end, double width, double height, int tile) {
