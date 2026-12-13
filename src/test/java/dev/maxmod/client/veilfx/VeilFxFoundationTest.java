@@ -243,7 +243,7 @@ public final class VeilFxFoundationTest {
             var windGraph=windProject.graph();
             check(VeilFxMoveProfiles.phase(windPhase.effect,windPhase.sampleScale)==windPhase,"wind phase dispatch "+windPhase);
             check(VeilFxNativeImpactLayers.unmodified(windGraph,windPhase),"wind inherited geometry "+windPhase);
-            check(windGraph.nodes().stream().filter(n->n.renderer().nativePass()).count()==2,"two original wind components "+windPhase);
+            check(windGraph.nodes().stream().filter(n->n.renderer().nativePass()).count()==3,"two original wind components plus material "+windPhase);
             for(var part:windGraph.nodes().stream().filter(n->n.renderer().nativePass()).toList()){
                 var solo=VeilFxGraphEdits.isolate(windGraph,part.id());
                 check(!VeilFxNativeImpactLayers.unmodified(solo,windPhase),"wind component independent "+part.id());
@@ -275,7 +275,7 @@ public final class VeilFxFoundationTest {
             check(VeilFxMoveProfiles.taggedPhase(contact.effect,1,tag)==contact,"shared wind contact/step identity "+contact);
             var graph=VeilFxPhaseProjects.empty(contact).graph();
             long count=graph.nodes().stream().filter(n->n.renderer().nativePass()).count();
-            check(count==(contact.effect==MagicNetwork.Effect.WIND_GUST?3:1),"contact and foot ring native group count");
+            check(count==(contact.effect==MagicNetwork.Effect.WIND_GUST?4:2),"contact and foot ring native group count");
             check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,tag)==null,"contact cannot drive funnel");
         }
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,MagicNetwork.VisualOrigin.NONE)==null,"legacy wind remains unbound");
@@ -285,7 +285,7 @@ public final class VeilFxFoundationTest {
             check(VeilFxMoveProfiles.taggedPhase(pressurePhase.effect,pressurePhase.sampleScale,tag)==pressurePhase,"pressure provenance "+pressurePhase);
             check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,tag)==null,"pressure cannot affect funnel");
             check(VeilFxMoveProfiles.taggedPhase(pressurePhase.effect,0,tag)==null,"zero pressure is not a phase");
-            check(graph.nodes().stream().filter(n->n.renderer().nativePass()).count()==4,"three native pressure bands plus art");
+            check(graph.nodes().stream().filter(n->n.renderer().nativePass()).count()==5,"three native pressure bands plus art and material");
             for(var part:graph.nodes().stream().filter(n->n.renderer().nativePass()).toList()){
                 var solo=VeilFxGraphEdits.isolate(graph,part.id());
                 check(!VeilFxNativeImpactLayers.unmodified(solo,pressurePhase),"pressure band solo "+part.id());
@@ -298,7 +298,7 @@ public final class VeilFxFoundationTest {
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,2)==Phase.JET_STREAM_STANDARD&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,-2)==Phase.JET_STREAM_ADVANCED,"Jet Stream form selection by sign");
         check(VeilFxPhaseProjects.empty(Phase.JET_STREAM_STANDARD).graph().nodes().stream().filter(n->n.renderer().nativePass()).count()==1,"standard current has one native layer");
         check(VeilFxPhaseProjects.empty(Phase.JET_STREAM_ADVANCED).graph().nodes().stream().filter(n->n.renderer().nativePass()).count()==2,"advanced current has two native layers");
-        check(VeilFxNativeImpactLayers.defaults(Phase.UPDRAFT_COLUMN).size()==1&&VeilFxNativeImpactLayers.supports(Phase.UPDRAFT_COLUMN,Renderer.NATIVE_PASS_ART),"Updraft binds actual artwork only");
+        check(VeilFxNativeImpactLayers.defaults(Phase.UPDRAFT_COLUMN).size()==2&&VeilFxNativeImpactLayers.supports(Phase.UPDRAFT_COLUMN,Renderer.NATIVE_PASS_ART)&&VeilFxNativeImpactLayers.windMaterial(Phase.UPDRAFT_COLUMN),"Updraft binds artwork and actual wind material");
         for(var spatialPhase:List.of(Phase.SPATIAL_FOLD_APERTURES,Phase.RIFT_ANCHOR_MARK,Phase.SPATIAL_SHEAR_RELEASE,Phase.RIFT_GATE_OPEN,Phase.RIFT_GATE_ARRIVAL)){
             var project=VeilFxPhaseProjects.empty(spatialPhase);
             var graph=project.graph();
@@ -403,6 +403,25 @@ public final class VeilFxFoundationTest {
             var restored=VeilFxNativeImpactLayers.migrateShader(noSpatial,shaderPhase);
             check(restored.nodes().stream().noneMatch(n->n.renderer()==Renderer.NATIVE_PASS_SPATIAL),"shader migration does not restore deleted spatial nodes");
         }
+        int windMaterialCount=0;
+        for(var windMaterialPhase:Phase.values())if(VeilFxNativeImpactLayers.windMaterial(windMaterialPhase)){
+            windMaterialCount++;
+            var freshWind=VeilFxPhaseProjects.empty(windMaterialPhase);var graphWind=freshWind.graph();
+            int index=graphWind.nodes().size()-1;var material=graphWind.nodes().get(index);
+            check(material.renderer()==Renderer.NATIVE_PASS_WIND_MATERIAL,"wind material in "+windMaterialPhase);
+            check(VeilFxNativeImpactLayers.supports(windMaterialPhase,material.renderer())&&!VeilFxNativeImpactLayers.extraBloom(windMaterialPhase,material.renderer()),"wind native material has no HDR claim");
+            var solo=VeilFxGraphEdits.isolate(graphWind,material.id());
+            check(!VeilFxNativeImpactLayers.unmodified(solo,windMaterialPhase)&&solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1,"wind material isolation");
+            var removed=VeilFxGraphEdits.removeNode(graphWind,index);
+            var oldWind=new VeilFxPhaseProjects.Project(removed,freshWind.animation(),false);
+            var schema8=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(windMaterialPhase,oldWind)).getAsJsonObject();
+            schema8.addProperty("schema",8);
+            var upgraded=VeilFxPhaseProjects.decode(windMaterialPhase,schema8.toString());
+            VeilFxPhaseProjects.validateStructure(windMaterialPhase,upgraded);
+            check(upgraded.graph().equals(graphWind)&&!upgraded.originalVisible(),"schema 8 restores formerly implicit wind material only");
+            check(VeilFxPhaseProjects.decode(windMaterialPhase,VeilFxPhaseProjects.encode(windMaterialPhase,oldWind)).equals(oldWind),"schema 9 preserves deliberate wind deletion");
+        }
+        check(windMaterialCount==19,"wind material coverage");
         var depthPhase=Phase.KAME_RELEASE;
         check(VeilFxNativeImpactLayers.extraBloom(depthPhase,Renderer.NATIVE_PASS_DEPTH)&&!VeilFxNativeImpactLayers.extraBloom(depthPhase,Renderer.NATIVE_PASS_ART),"only implemented native material routes expose extra glow");
         int overlayProbe=VeilFxLegacyEmission.overlay(0x000a0000,3.25);
