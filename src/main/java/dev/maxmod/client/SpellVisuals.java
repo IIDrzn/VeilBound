@@ -1485,7 +1485,8 @@ public final class SpellVisuals {
             });
         }
         var hollow = frame.effects().stream().filter(effect -> switch (effect.effect().effect()) {
-            case HOLLOW_PRESSURE, HOLLOW_MELEE, REBIRTH_AURA -> true;
+            case HOLLOW_PRESSURE, HOLLOW_MELEE, REBIRTH_AURA, VASTO_CERO, VASTO_CERO_CHARGE -> true;
+            case CERO -> effect.effect().origin().transformedPointBlank();
             default -> false;
         }).toList();
         if (!hollow.isEmpty() && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy()) {
@@ -1500,7 +1501,16 @@ public final class SpellVisuals {
                                 var writer = new SpellSurfaces.Writer(pose, vertices, age * .023f);
                                 if (visual.effect() == MagicNetwork.Effect.REBIRTH_AURA)
                                     HollowPressureVisual.aura(writer, visual, start, end, age, fade, true);
-                                else HollowPressureVisual.draw(writer, visual, start, end, age, fade, true);
+                                else if(visual.effect()==MagicNetwork.Effect.VASTO_CERO||visual.effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE||visual.origin().transformedPointBlank()){
+                                    Vec3 axis=end.subtract(start).normalize();
+                                    if(axis.lengthSqr()<.001)continue;
+                                    Vec3 side=Y.cross(axis).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
+                                    Vec3 up=axis.cross(side).normalize();
+                                    writer.suppressPicking();writer.moveStyle(visual,start);
+                                    if(visual.origin().transformedPointBlank())VastoCeroVisual.pointBlank(writer,visual,start,end,axis,side,up,age,true);
+                                    else if(visual.effect()==MagicNetwork.Effect.VASTO_CERO)VastoCeroVisual.beam(writer,visual,start,end,axis,side,up,age,visual.scale(),true);
+                                    else VastoCeroVisual.charge(writer,visual,start,axis,side,up,age,visual.scale(),true);
+                                }else HollowPressureVisual.draw(writer, visual, start, end, age, fade, true);
                             }
                         });
         }
@@ -1886,7 +1896,9 @@ public final class SpellVisuals {
                 }
             }
             case CERO, CERO_DOBLE, KI_BEAM, SWEEP_BEAM -> {
-                if(visual.effect()==MagicNetwork.Effect.CERO_DOBLE&&visual.origin().transformedDoble())
+                if(visual.effect()==MagicNetwork.Effect.CERO&&visual.origin().transformedPointBlank())
+                    VastoCeroVisual.pointBlank(out,visual,start,end,forward,side,up,time,false);
+                else if(visual.effect()==MagicNetwork.Effect.CERO_DOBLE&&visual.origin().transformedDoble())
                     transformedDoble(pose,out,visual,start,end,forward,side,up,time,fade,mask);
                 else cero(pose,out,start,end,forward,side,up,time,fade,visual.effect(),visual.scale(),mask);
             }

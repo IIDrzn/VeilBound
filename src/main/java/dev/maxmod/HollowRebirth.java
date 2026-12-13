@@ -331,6 +331,7 @@ public final class HollowRebirth {
             Vec3 end = FracturedTerrain.beam(player, start, desired, 33).end();
             hitLine(player, start, end, 3.45, 46, 6, new java.util.HashSet<>());
             MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, start, end, 3.8f);
+            if(end.distanceToSqr(desired)>.04)HollowReiatsu.techniqueDetail(player,HollowProgression.Profile.VASTO,HollowReiatsu.Beat.CERO_CONTACT,end,end.add(look));
             form.level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.65f, .66f);
         });
     }

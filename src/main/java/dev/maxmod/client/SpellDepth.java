@@ -127,6 +127,7 @@ final class SpellDepth {
     private static void beam(PoseStack.Pose pose, VertexConsumer out, SpellMaterials.Surface surface, Vec3 start, Vec3 end) {
         if (start.distanceToSqr(end) < .001 || surface.opacity() < .015) return;
         var effect = surface.effect();
+        if(effect.origin().transformedPointBlank())return;
         float age = surface.age(), fade = surface.opacity();
         float support = AnimeArtVisuals.supportWeight(effect,start,end,age,fade);
         if(AnimeArtVisuals.adaptiveBeam(effect.effect())&&support<=.002f)return;

@@ -397,7 +397,9 @@ public final class VeilFxMoveProfiles {
         DOBLE_INCOMPLETE_RIGHT_SWEEP(Spell.CERO_DOBLE,"Incomplete · right sweep",MagicNetwork.Effect.CERO_DOBLE,.6f,40,false),
         DOBLE_INCOMPLETE_LEFT_SWEEP(Spell.CERO_DOBLE,"Incomplete · left sweep",MagicNetwork.Effect.CERO_DOBLE,-.6f,40,false),
         DOBLE_PRIMAL_RIGHT_SWEEP(Spell.CERO_DOBLE,"Rebirth · right sweep",MagicNetwork.Effect.CERO_DOBLE,.8f,40,false),
-        DOBLE_PRIMAL_LEFT_SWEEP(Spell.CERO_DOBLE,"Rebirth · left sweep",MagicNetwork.Effect.CERO_DOBLE,-.8f,40,false);
+        DOBLE_PRIMAL_LEFT_SWEEP(Spell.CERO_DOBLE,"Rebirth · left sweep",MagicNetwork.Effect.CERO_DOBLE,-.8f,40,false),
+        POINT_BLANK_INCOMPLETE_BEAM(Spell.POINT_BLANK_CERO,"Incomplete · compressed beam",MagicNetwork.Effect.CERO,-6,14,false),
+        POINT_BLANK_PRIMAL_BEAM(Spell.POINT_BLANK_CERO,"Rebirth · compressed beam",MagicNetwork.Effect.CERO,-6,14,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -511,6 +513,7 @@ public final class VeilFxMoveProfiles {
             case KAMEHAMEHA_QUICK->switch(effect){case KI_CHARGE->Phase.QUICK_KAME_CHARGE;case KI_BEAM->Phase.QUICK_KAME_RELEASE;case SWEEP_BEAM->Phase.QUICK_KAME_CHANNEL;default->null;};
             case DESTRUCTO_DISC->switch(effect){case DISK_CHARGE->Phase.DISC_CHARGE;case KI_DISK->Phase.DISC_FLIGHT;default->null;};
             case DESTRUCTO_DISC_QUICK->switch(effect){case DISK_CHARGE->Phase.QUICK_DISC_CHARGE;case KI_DISK->Phase.QUICK_DISC_FLIGHT;default->null;};
+            case POINT_BLANK_INCOMPLETE,POINT_BLANK_REBIRTH->effect==MagicNetwork.Effect.CERO&&scale==-6?(origin==MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE?Phase.POINT_BLANK_INCOMPLETE_BEAM:Phase.POINT_BLANK_PRIMAL_BEAM):null;
             case DOBLE_INCOMPLETE,DOBLE_REBIRTH->!Float.isFinite(scale)||scale==0?null:switch(effect){
                 case CERO_CHARGE->Math.abs(scale)!=1?null:origin==MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE?(scale>0?Phase.DOBLE_INCOMPLETE_RIGHT_CHARGE:Phase.DOBLE_INCOMPLETE_LEFT_CHARGE):(scale>0?Phase.DOBLE_PRIMAL_RIGHT_CHARGE:Phase.DOBLE_PRIMAL_LEFT_CHARGE);
                 case CERO_DOBLE->origin==MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE?(scale>0?Phase.DOBLE_INCOMPLETE_RIGHT_SWEEP:Phase.DOBLE_INCOMPLETE_LEFT_SWEEP):(scale>0?Phase.DOBLE_PRIMAL_RIGHT_SWEEP:Phase.DOBLE_PRIMAL_LEFT_SWEEP);
@@ -635,6 +638,8 @@ public final class VeilFxMoveProfiles {
             case QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
             case DISC_CHARGE,DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC;
             case QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC_QUICK;
+            case POINT_BLANK_INCOMPLETE_BEAM->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;
+            case POINT_BLANK_PRIMAL_BEAM->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;
             case DOBLE_INCOMPLETE_RIGHT_CHARGE,DOBLE_INCOMPLETE_LEFT_CHARGE,DOBLE_INCOMPLETE_RIGHT_SWEEP,DOBLE_INCOMPLETE_LEFT_SWEEP->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;
             case DOBLE_PRIMAL_RIGHT_CHARGE,DOBLE_PRIMAL_LEFT_CHARGE,DOBLE_PRIMAL_RIGHT_SWEEP,DOBLE_PRIMAL_LEFT_SWEEP->MagicNetwork.VisualOrigin.DOBLE_REBIRTH;
             case GRAN_INCOMPLETE_CHARGE,GRAN_INCOMPLETE_RELEASE->MagicNetwork.VisualOrigin.GRAN_INCOMPLETE;
@@ -945,6 +950,11 @@ public final class VeilFxMoveProfiles {
             case GRAN_INCOMPLETE_RELEASE, GRAN_PRIMAL_RELEASE -> end = start.add(facing.scale(18));
             case VASTO_RELEASE, SUDO_CERO_RELEASE, GRAN_RELEASE, SPECIAL_RELEASE,CERO_RELEASE,DOBLE_RELEASE,DOBLE_ORANGE,DOBLE_RED,BLOOD_BEAM -> end = start.add(facing.scale(18));
             case CERO_POINT_BLANK -> end=start.add(facing.scale(2.5));
+            case POINT_BLANK_INCOMPLETE_BEAM,POINT_BLANK_PRIMAL_BEAM -> {
+                Vec3 side=new Vec3(0,1,0).cross(facing).normalize();
+                start=p.getEyePosition().add(0,-.3,0).add(side.scale(p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?.3:-.3));
+                end=start.add(facing.scale(4.5));
+            }
             case KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL -> end=start.add(facing.scale(24));
             case KAME_CHARGE,QUICK_KAME_CHARGE -> {
                 double progress=Math.clamp(age/phase.duration,0,1),radius=phase==Phase.KAME_CHARGE?.16+progress*.5:.13+progress*.15;

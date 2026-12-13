@@ -91,12 +91,16 @@ final class MeleeTechniques {
             at=obstruction.getType()==net.minecraft.world.phys.HitResult.Type.MISS?end:obstruction.getLocation();
         }
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
-        MagicNetwork.effect(p,effect,muzzle,at,m.spell==Spell.POINT_BLANK_CERO?-6:1);
+        var profile=HollowProgression.profile(p);
+        if(m.spell==Spell.POINT_BLANK_CERO){
+            var origin=switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.NONE;case SUDO->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;case VASTO->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;};
+            MagicNetwork.studioEffect(p,effect,muzzle,at,-6,origin,-1);
+        }else MagicNetwork.effect(p,effect,muzzle,at,1);
         if(m.spell==Spell.POINT_BLANK_CERO)p.level().playSound(null,p.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1f,1f);
         if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);
         if(hit(p,m.spell,m.target,amount,"air_knockback")){
             if (m.spell == Spell.POINT_BLANK_CERO)
-                HollowReiatsu.techniqueDetail(p,HollowProgression.profile(p),HollowReiatsu.Beat.POINT_BLANK,m.target.getBoundingBox().getCenter(),at);
+                HollowReiatsu.techniqueDetail(p,profile,HollowReiatsu.Beat.POINT_BLANK,m.target.getBoundingBox().getCenter(),at);
             FightingStyles.techniqueCombo(p,m.target,false);Spellbook.practice(p,m.spell);
         }
         MOVES.remove(p);

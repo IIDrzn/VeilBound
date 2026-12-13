@@ -109,6 +109,7 @@ final class AnimeArtVisuals {
     }
     static float supportWeight(MagicNetwork.Visual visual,Vec3 start,Vec3 end,float age,float fade){
         var e=visual.effect();
+        if(e==MagicNetwork.Effect.CERO&&visual.origin().transformedPointBlank())return 1;
         if(visual.origin().transformedGran()&&(e==MagicNetwork.Effect.GRAN_CERO||e==MagicNetwork.Effect.GRAN_CHARGE))return 1;
         if(visual.origin().transformedDoble()&&(e==MagicNetwork.Effect.CERO_DOBLE||e==MagicNetwork.Effect.CERO_CHARGE))return 1;
         if(e==MagicNetwork.Effect.BALA && (visual.origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE

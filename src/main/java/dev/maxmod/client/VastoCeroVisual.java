@@ -17,7 +17,10 @@ final class VastoCeroVisual {
     private VastoCeroVisual() {}
 
     static void charge(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 center,Vec3 axis,Vec3 side,Vec3 up,float time,float signedCharge){
-        VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->charge(out,center,axis,side,up,time,signedCharge,mask));
+        charge(out,visual,center,axis,side,up,time,signedCharge,false);
+    }
+    static void charge(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 center,Vec3 axis,Vec3 side,Vec3 up,float time,float signedCharge,boolean emissionOnly){
+        VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->charge(out,center,axis,side,up,time,signedCharge,emissionOnly?mask&5:mask));
     }
     private static void charge(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
                        float time, float signedCharge,int mask) {
@@ -113,7 +116,10 @@ final class VastoCeroVisual {
     }
 
     static void beam(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,Vec3 forward,Vec3 side,Vec3 up,float time,float signedWidth){
-        VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->beam(out,from,to,forward,side,up,time,signedWidth,mask));
+        beam(out,visual,from,to,forward,side,up,time,signedWidth,false);
+    }
+    static void beam(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,Vec3 forward,Vec3 side,Vec3 up,float time,float signedWidth,boolean emissionOnly){
+        VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->beam(out,from,to,forward,side,up,time,signedWidth,emissionOnly?mask&5:mask));
     }
     private static void beam(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side, Vec3 up,
                      float time, float signedWidth,int mask) {
@@ -138,9 +144,28 @@ final class VastoCeroVisual {
                 Vec3 d = radial(side, up, theta), e = radial(side, up, next);
                 if((mask&1)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_CORE);shell(out, p, q, d, e, ra * .71, rb * .71, color(WHITE, alpha));}
                 double surge = .98 + .10 * Math.sin(time * .88 - a * 19 + theta * 3) + .06 * Math.sin(theta * 7);
-                if((mask&2)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_SHELL);shell(out, p, q, d, e, ra * surge, rb * surge, color(RED, alpha * .30));}
+                if((mask&2)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_SHELL);shell(out,p,q,d,e,ra*surge,rb*surge,color(0x260619,alpha*.68));
+                    shell(out,p,q,d,e,ra*(surge+.045),rb*(surge+.045),color(RED,alpha*.23));}
                 if ((mask&2)!=0&&(k + (int) (time * .29 - a * 11)) % 6 == 0) {
                     shell(out, p, q, d, e, ra * (surge + .033), rb * (surge + .029), color(HOT, alpha * .36));
+                }
+            }
+        }
+        if((mask&2)!=0){
+            out.pickPrimitive(NATIVE_VASTO_BEAM_SHELL);
+            int streams=partial?3:5;
+            for(int i=0;i<streams;i++){
+                Vec3 previous=null;
+                for(int j=0;j<=sections*2;j++){
+                    double t=j/(sections*2d),angle=t*Math.TAU*2.7-time*.36+i*Math.TAU/streams;
+                    Vec3 radial=radial(side,up,angle);
+                    Vec3 point=start.lerp(end,t).add(radial.scale(tube*envelope(t)*1.12));
+                    if(previous!=null){
+                        double w=tube*(.025+.025*Math.sin(Math.PI*t));
+                        strand(out,previous,point,radial,w*2,w*1.8,color(INK_RED,alpha*.85),color(INK_RED,alpha*.72));
+                        strand(out,previous,point,radial,w,w*.65,color(HOT,alpha*.86),color(RED,alpha*.8));
+                    }
+                    previous=point;
                 }
             }
         }
@@ -158,6 +183,47 @@ final class VastoCeroVisual {
                 strand(out, p, q, forward, width, width, color(HOT, alpha * .47), color(RED, alpha * .46));
             }
         }
+    }
+
+    static void pointBlank(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,
+                           Vec3 forward,Vec3 side,Vec3 up,float time,boolean emissionOnly){
+        boolean primal=visual.origin()==MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;
+        VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,
+                new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->{
+            if(emissionOnly)mask &= 5;
+            double reach=smooth((time+1)/3.0),rear=smooth((time-3)/9.0);
+            double alpha=1-smooth((time-5)/9.0);
+            if(rear>=reach||from.distanceToSqr(to)<.001||alpha<=0)return;
+            Vec3 start=from.lerp(to,rear),end=from.lerp(to,reach);
+            double radius=(primal?.34:.24)*(1-.65*smooth((time-4)/9));
+            for(int j=0;j<12&&(mask&3)!=0;j++){
+                double a=j/12d,b=(j+1)/12d;
+                Vec3 p=start.lerp(end,a),q=start.lerp(end,b);
+                double ra=radius*envelope(a),rb=radius*envelope(b);
+                for(int k=0;k<RING;k++){
+                    double angle=k*Math.TAU/RING,next=(k+1)*Math.TAU/RING;
+                    Vec3 d=radial(side,up,angle),e=radial(side,up,next);
+                    if((mask&1)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_CORE);shell(out,p,q,d,e,ra*.58,rb*.58,color(WHITE,alpha));}
+                    if((mask&2)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_SHELL);
+                        shell(out,p,q,d,e,ra,rb,color(0x240619,alpha*.83));
+                        if((j+k)%4==0)shell(out,p,q,d,e,ra*1.09,rb*1.09,color(HOT,alpha*.72));
+                    }
+                }
+            }
+            if((mask&4)!=0){
+                out.pickPrimitive(NATIVE_VASTO_BEAM_RINGS);
+                for(int i=0;i<(primal?4:2);i++){
+                    double t=(i*.24+time*.12)%1;
+                    Vec3 center=start.lerp(end,t);
+                    double r=radius*(1.2+.8*t);
+                    for(int k=0;k<RING;k++){
+                        Vec3 a=center.add(radial(side,up,k*Math.TAU/RING).scale(r));
+                        Vec3 b=center.add(radial(side,up,(k+1)*Math.TAU/RING).scale(r));
+                        strand(out,a,b,forward,r*.075,r*.075,color(HOT,alpha*.73),color(RED,alpha*.6));
+                    }
+                }
+            }
+        });
     }
 
     private static double envelope(double t) {

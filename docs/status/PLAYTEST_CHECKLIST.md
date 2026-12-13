@@ -816,3 +816,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] HOL-73-08 — Unbuilt: compare normal Gran Rey blue charge/beam with Incomplete and Rebirth crimson variants. Check hand attachment in both camera perspectives, spiral dimensions and endpoint, cast cancellation, retained health cost and independent F9 charge/release layers. Inspect dark ink and depth core against Divergent Fist; verify emissive/bloom behavior rather than assuming it.
 
 - [ ] HOL-73-09 — Unbuilt: compare ordinary two-shot Doble with transformed charge + full rotation. Inspect both hand origins, distinct colors, continuous rotation, wall occlusion, one shared hit set and cleanup after interrupt/form exit. Check eight F9 phases and resolved beam width, shader appearance and emissivity.
+
+- [ ] HOL-73-10 — Unbuilt: compare Cero and Point Blank in normal and transformed forms; check charge/release alignment, short beam endpoint and target-contact anchor, dark shell versus emissive core and rings, no old blue/artwork overlay, F9 layer visibility, interrupted cast cleanup, and autonomous Rebirth horn Cero against hostile mobs. No cinematic changes.

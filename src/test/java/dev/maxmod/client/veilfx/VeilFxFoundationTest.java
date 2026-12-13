@@ -1403,6 +1403,13 @@ public final class VeilFxFoundationTest {
         }
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO_DOBLE,0,MagicNetwork.VisualOrigin.DOBLE_REBIRTH)==null,
                 "Transformed sweep does not alias ordinary burst");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO,-6,MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE)==Phase.POINT_BLANK_INCOMPLETE_BEAM
+                && VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO,-6,MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH)==Phase.POINT_BLANK_PRIMAL_BEAM
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.CERO,-6)==Phase.CERO_POINT_BLANK,
+                "Point Blank retains ordinary and separate transformed release profiles");
+        for(var phase:List.of(Phase.POINT_BLANK_INCOMPLETE_BEAM,Phase.POINT_BLANK_PRIMAL_BEAM))
+            check(VeilFxNativeImpactLayers.defaults(phase).size()==3&&phase.spell==Spell.POINT_BLANK_CERO
+                    &&VeilFxNativeImpactLayers.vasto(phase),"Point Blank uses actual native core, shell and ring layers");
         var hollowContacts = List.of(Phase.BALA_INCOMPLETE_MUZZLE,
                 Phase.BALA_PRIMAL_MUZZLE,
                 Phase.BALA_INCOMPLETE_CONTACT,

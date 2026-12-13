@@ -370,7 +370,9 @@ final class HuecoMagic {
             default -> MagicNetwork.Effect.CERO;
         };
         if (spell == Spell.CERO && profile == HollowProgression.Profile.SUDO) {
-            MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, start, stop, -visualScale);
+            // Keep the damage path unchanged; align the rendered release with the forward charge focus.
+            Vec3 muzzle=start.lerp(stop,Math.min(.8,1/Math.max(.01,start.distanceTo(stop))));
+            MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, muzzle, stop, -visualScale);
         } else if(spell==Spell.CERO_DOBLE&&sweepProgress>=0&&profile!=HollowProgression.Profile.ORDINARY){
             MagicNetwork.studioEffect(player,effect,start,stop,Math.copySign((float)width,visualScale),dobleOrigin(profile),sweepProgress);
         } else MagicNetwork.effect(player, effect, start, stop, visualScale);

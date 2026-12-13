@@ -135,7 +135,8 @@ enum SpellSurfaces {
                     FULLBRING_KICK -> WHITE;
             case DANKU_WALL, QUINCY_BOW, QUINCY_ARROW, QUINCY_RAIN, QUINCY_BLUT, QUINCY_MARK, QUINCY_ASCENSION,
                     QUINCY_RISE, REISHI_STEP, VOLLSTANDIG_WINGS, BLUT_VEINS, BADGE_PARRY, FULLBRING_ARMOR, BRINGER_LIGHT,
-                    CROSS_CHARGE, CROSS_FANG, BALA, CERO -> CRYSTAL;
+                    CROSS_CHARGE, CROSS_FANG, BALA -> CRYSTAL;
+            case CERO -> visual.origin().transformedPointBlank()?FULLBRING_INK:CRYSTAL;
             case CERO_DOBLE -> visual.origin().transformedDoble()?FULLBRING_INK:CRYSTAL;
             case GRAN_CERO -> visual.origin().transformedGran()?FULLBRING_INK:CRYSTAL;
             case GRAN_CHARGE -> visual.origin().transformedGran()?FULLBRING_INK:GRAN_REY_CHARGE;
