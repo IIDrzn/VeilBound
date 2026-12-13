@@ -17,3 +17,10 @@ jobs:
           java-version: '25'
       - name: Compile Veilbound and check VeilFX foundation
         run: bash ./gradlew --no-daemon veilFxTest
+      - name: Upload tested development JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: veilbound-development-${{ github.sha }}
+          path: build/libs/veil-bound-26.2-*.jar
+          if-no-files-found: error
+          retention-days: 14

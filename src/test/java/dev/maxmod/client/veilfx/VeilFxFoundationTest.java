@@ -1411,6 +1411,10 @@ public final class VeilFxFoundationTest {
                     "Transformed Doble routes distinct hand and form: "+phase);
             check(VeilFxNativeImpactLayers.defaults(phase).size()==(phase.effect==MagicNetwork.Effect.CERO_CHARGE?3:4),
                     "Transformed Doble exposes charge or sweep geometry and depth");
+            var cast=phase.effect==MagicNetwork.Effect.CERO_CHARGE?MagicNetwork.CastPhase.CHARGE:MagicNetwork.CastPhase.CHANNEL;
+            check(VeilFxPhaseProjects.nativeCastPhase(phase)==cast&&VeilFxPhaseProjects.motionForCast(Spell.CERO_DOBLE,cast,phase)==phase,
+                    "Transformed Doble clip is driven by actual charge/channel phase "+phase);
+            check(VeilFxPhaseProjects.motionForCast(Spell.CERO_DOBLE,cast,null)!=phase,"Do not infer a hand variant without a visual");
         }
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO_DOBLE,0,MagicNetwork.VisualOrigin.DOBLE_REBIRTH)==null,
                 "Transformed sweep does not alias ordinary burst");
@@ -1421,6 +1425,11 @@ public final class VeilFxFoundationTest {
         for(var phase:List.of(Phase.POINT_BLANK_INCOMPLETE_BEAM,Phase.POINT_BLANK_PRIMAL_BEAM))
             check(VeilFxNativeImpactLayers.defaults(phase).size()==3&&phase.spell==Spell.POINT_BLANK_CERO
                     &&VeilFxNativeImpactLayers.vasto(phase),"Point Blank uses actual native core, shell and ring layers");
+        check(VeilFxMoveProfiles.phases(Spell.POINT_BLANK_CERO).containsAll(List.of(Phase.CERO_POINT_BLANK,Phase.POINT_BLANK_INCOMPLETE_BEAM,Phase.POINT_BLANK_PRIMAL_BEAM)),
+                "All Point Blank releases appear under their actual technique");
+        check(VeilFxPhaseProjects.motionForCast(Spell.POINT_BLANK_CERO,MagicNetwork.CastPhase.RELEASE,null)==Phase.CERO_POINT_BLANK
+                &&VeilFxPhaseProjects.motionForCast(Spell.POINT_BLANK_CERO,MagicNetwork.CastPhase.RELEASE,Phase.POINT_BLANK_PRIMAL_BEAM)==Phase.POINT_BLANK_PRIMAL_BEAM,
+                "Point Blank selects the observed form clip and preserves ordinary fallback");
         for(var phase:List.of(Phase.HIERRO_PLATE_ORDINARY,Phase.HIERRO_PLATE_INCOMPLETE,Phase.HIERRO_PLATE_PRIMAL,
                 Phase.GARGANTA_APERTURE_OPEN,Phase.GARGANTA_APERTURE_STABLE,Phase.GARGANTA_APERTURE_CLOSE)){
             var origin=VeilFxMoveProfiles.origin(phase);

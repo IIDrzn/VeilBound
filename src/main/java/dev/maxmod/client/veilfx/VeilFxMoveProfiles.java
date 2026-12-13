@@ -83,7 +83,7 @@ public final class VeilFxMoveProfiles {
         BLACK_BEAM_BASE(Spell.BLACK_KAMEHAMEHA,"Base beam",MagicNetwork.Effect.BLACK_KI_BEAM,-1,24,false),
         BLACK_BEAM_ROSE(Spell.BLACK_KAMEHAMEHA,"Rosé beam",MagicNetwork.Effect.BLACK_KI_BEAM,1.4f,24,false),
         CERO_RELEASE(Spell.CERO,"Standard beam",MagicNetwork.Effect.CERO,1,21,false),
-        CERO_POINT_BLANK(Spell.CERO,"Point-blank beam",MagicNetwork.Effect.CERO,-6,14,false),
+        CERO_POINT_BLANK(Spell.POINT_BLANK_CERO,"Point-blank beam",MagicNetwork.Effect.CERO,-6,14,false),
         DOBLE_RELEASE(Spell.CERO_DOBLE,"Release burst",MagicNetwork.Effect.CERO_DOBLE,0,21,false),
         DOBLE_ORANGE(Spell.CERO_DOBLE,"Orange sustained beam",MagicNetwork.Effect.CERO_DOBLE,1,4,false),
         DOBLE_RED(Spell.CERO_DOBLE,"Red sustained beam",MagicNetwork.Effect.CERO_DOBLE,-1,4,false),
@@ -1172,7 +1172,7 @@ public final class VeilFxMoveProfiles {
             }
             default -> {}
         }
-        var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
+        var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),origin(phase).transformedDoble()?Math.clamp(age/Math.max(1,phase.duration-1),0,1):-1);
         boolean fresh=phase.aura||origin(phase).transformedDoble()||phase.effect==MagicNetwork.Effect.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,FIREBALL_BLACK_CHARGE,LAVA_THROW_CHARGE,NOVA_CHARGE,NOVA_BLACK_CHARGE,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,TIDAL_WAVE_ORDINARY,TIDAL_WAVE_LIQUID,TIDAL_WAVE_VAPOR,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }

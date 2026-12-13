@@ -238,7 +238,7 @@ final class HuecoMagic {
 
     static void dobleCharge(ServerPlayer player, int elapsed, int windup) {
         if (elapsed % 2 != 0) return;
-        double progress = Math.clamp((elapsed - 6d) / (windup - 6), 0, 1);
+        double progress = Math.clamp((elapsed - 6d) / Math.max(1,windup - 6), 0, 1);
         Vec3 aim = Vec3.directionFromRotation(0, player.getYRot());
         Vec3 side = new Vec3(aim.z, 0, -aim.x);
         var origin=dobleOrigin(HollowProgression.profile(player));

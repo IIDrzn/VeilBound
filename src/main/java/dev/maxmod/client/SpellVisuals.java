@@ -888,11 +888,20 @@ public final class SpellVisuals {
         var game=Minecraft.getInstance();if(game.level==null||pose==null)return null;
         long tick=game.level.getGameTime(),latest=Long.MIN_VALUE;
         MagicNetwork.Visual found=null;
+        // A simultaneous paired beam has one player skeleton. Use the main-hand clip
+        // deterministically instead of letting the last packet choose the animation.
+        int preferredHand=1;
+        if(game.level.getEntity(entity) instanceof net.minecraft.world.entity.LivingEntity wearer)
+            preferredHand=wearer.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1;
         for(Active active:EFFECTS){
             if(active.effect().source()!=entity||active.updatedAt()<pose.start()-2||tick-active.updatedAt()>=active.lifetime())continue;
             var p=dev.maxmod.client.veilfx.VeilFxMoveProfiles.phase(active.effect());
             if(p==null||p.spell!=pose.spell()||dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativeCastPhase(p)!=pose.phase())continue;
-            if(active.updatedAt()>=latest){latest=active.updatedAt();found=active.effect();}
+            var candidate=active.effect();
+            boolean paired=found!=null&&candidate.origin().transformedDoble()&&found.origin()==candidate.origin()&&found.effect()==candidate.effect();
+            if(paired&&Math.signum(found.scale())==preferredHand&&Math.signum(candidate.scale())!=preferredHand)continue;
+            if(paired&&Math.signum(candidate.scale())==preferredHand&&Math.signum(found.scale())!=preferredHand
+                    ||active.updatedAt()>=latest){latest=active.updatedAt();found=candidate;}
         }
         return found;
     }
