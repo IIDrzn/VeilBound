@@ -681,7 +681,7 @@ public final class VeilFxMoveProfiles {
             case FIREBALL_CHARGE_POSE,FIREBALL_BLACK_CHARGE -> {
                 Vec3 look=p.getLookAngle();double side=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?.44:-.44;
                 Vec3 focus=p.getEyePosition().add(look.scale(.95)).add(look.cross(new Vec3(0,1,0)).normalize().scale(side)).add(0,-.25,0);
-                start=focus.add(0,-.25,0);end=focus.add(0,.35,0);
+                start=phase==Phase.FIREBALL_CHARGE_POSE?focus:focus.add(0,-.25,0);end=focus.add(0,.35,0);
             }
             case FIREBALL_IMPACT,BLACK_FIREBALL_IMPACT,ROCK_THROW_IMPACT,LAVA_THROW_IMPACT,EARTH_CARVE_OPEN,LAVA_CARVE_OPEN,EARTH_PRISON_OPEN,LAVA_PRISON_OPEN -> {start=feet.add(facing.scale(5));end=start.add(0,1,0);}
             case LAVA_FLOOR_OPEN,VOLCANIC_FLOOR_OPEN -> {start=feet;end=start.add(0,1,0);}

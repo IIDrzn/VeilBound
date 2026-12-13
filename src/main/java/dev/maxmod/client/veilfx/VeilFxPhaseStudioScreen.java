@@ -580,7 +580,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
                 slider("Dust size multiplier",y+42,.25,2,look.thickness(1),v->nativeLook(3,v));
                 btn(look.rgb()<0?"Dust tint: original":"Dust tint: #"+String.format(Locale.ROOT,"%06X",look.rgb()),rx+4,y+63,right-8,18,this::openColor);
             }
-            btn("Restore vanilla settings",rx+4,y+84,right-8,18,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
+            btn("Reset particle material settings",rx+4,y+84,right-8,18,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
             btn("Preview: approximate sprites",rx+4,y+105,right-8,18,()->{status="Native Minecraft particles are spawned during actual ordinary Fireball charging.";});return;
         }
         boolean hand=n.renderer().nativeHand();
