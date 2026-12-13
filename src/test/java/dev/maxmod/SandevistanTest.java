@@ -10,6 +10,8 @@ public final class SandevistanTest {
         require(!SandevistanTiming.crossed(9,12,20),"healing is not trigger");
         require(!SandevistanTiming.crossed(1,1,Float.NaN),"invalid max");
         require(SandevistanTiming.DURATION==200,"ten seconds");
+        require(SandevistanTiming.readyAt(1000,500)==1700,"25-second recovery begins after 10-second activation");
+        require(SandevistanTiming.readyAt(1000,500)-(1000+SandevistanTiming.DURATION)==500,"500 recovery ticks");
         int allowed=0;
         for(long t=0;t<SandevistanTiming.DURATION;t++){
             int delay=SandevistanTiming.delay(t);
