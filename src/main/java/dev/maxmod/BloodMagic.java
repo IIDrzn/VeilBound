@@ -74,6 +74,7 @@ final class BloodMagic {
         long guardUntil;
         long jumpedAt;
         long nextStrike;
+        long nextSecondary;
         int lastAppendage = -1;
         boolean guarding;
         boolean airUsed;
@@ -244,6 +245,7 @@ final class BloodMagic {
         form.readyAt += delta;
         form.formedAt += delta;
         if (form.nextStrike != 0) form.nextStrike += delta;
+        if (form.nextSecondary != 0) form.nextSecondary += delta;
         if (form.jumpedAt != 0) form.jumpedAt += delta;
         if (form.nextStance != 0) form.nextStance += delta;
         if (form.pressureUntil != 0) form.pressureUntil += delta;
@@ -291,7 +293,8 @@ final class BloodMagic {
             sound(player, MaxMod.KAGUNE_SHELL_SOUND.get(), .48f, kagunePitch(form) * 1.30f);
         if (form.airUsed && player.onGround() && now - form.jumpedAt >= 6) form.airUsed = false;
         if (form.guarding && (now >= form.guardUntil || player.isSleeping())) guard(player, false);
-        if (form.alternate && now >= form.readyAt) stride(player, form);
+        if ((form.alternate || form.shape.extendedMovement(form.stage)) && now >= form.readyAt && !KaguneCombat.secondaryBusy(player)) stride(player, form);
+        else if (form.striding || form.climbing) { form.striding = false; form.climbing = false; publish(player, form, MagicNetwork.TendrilMotion.NONE); }
         tickSanity(player, form, now);
     }
 
@@ -355,7 +358,7 @@ final class BloodMagic {
         var inputs = player.getLastClientInput();
         boolean support = false;
         boolean climbing = false;
-        if (inputs.jump() && !player.isPassenger() && !player.isInWater() && !player.isInLava()
+        if (inputs.jump() && CombatControls.valid(player) && !CurtainVeils.noMagic(player) && !Fullbring.sealed(player) && !player.isPassenger() && !player.isInWater() && !player.isInLava()
                 && !player.isFallFlying() && !player.getAbilities().flying && !player.isSleeping()) {
             Vec3 feet = player.position();
             Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
@@ -375,10 +378,20 @@ final class BloodMagic {
             var wall = AdvancedMagic.traceBlock(player, front, front.add(direction.scale(1.40)));
             climbing = direction.lengthSqr() > 0 && wall.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
                     && wall.getDirection().getAxis().isHorizontal() && form.level.hasChunkAt(wall.getBlockPos());
-            support |= climbing;
+            // Extended walking may also suspend the avatar from a nearby overhead surface.
+            var ceiling = AdvancedMagic.traceBlock(player, feet.add(0, 1.55, 0), feet.add(0, 5.0, 0));
+            boolean overhead = ceiling.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                    && ceiling.getDirection() == net.minecraft.core.Direction.DOWN && form.level.hasChunkAt(ceiling.getBlockPos());
+            support |= climbing || overhead;
             if (support) {
                 Vec3 stride = direction.scale(form.guarding ? .12 : climbing ? .20 : form.spell == Spell.CENTIPEDE ? .61 : .47);
-                player.setDeltaMovement(stride.x, climbing ? (form.guarding ? .19 : form.spell == Spell.CENTIPEDE ? .56 : .42) : ground, stride.z);
+                double vertical = climbing ? (inputs.shift() ? -.28 : form.guarding ? .19 : .42)
+                        : overhead ? Math.clamp((ceiling.getLocation().y - 2.8 - feet.y) * .35, -.30, .40) : ground;
+                Vec3 from = player.position(), to = from.add(stride.x, vertical, stride.z);
+                if (ClosedDomains.barrier(form.level, from, to) != null || CurtainVeils.deniesMovement(form.level, from, to)) {
+                    stride = Vec3.ZERO; vertical = 0;
+                }
+                player.setDeltaMovement(stride.x, vertical, stride.z);
                 player.resetFallDistance();
                 player.hurtMarked = true;
                 LANDINGS.put(player, new Jump(form.level, form.level.getGameTime()));
@@ -394,7 +407,7 @@ final class BloodMagic {
     static void jump(ServerPlayer player) {
         Form form = form(player);
         if (form == null || form.shape == KaguneForm.DRAGON_BURROW || form.alternate || form.airUsed
-                || player.onGround() || player.isPassenger() || player.isSleeping()
+                || form.shape.extendedMovement(form.stage) || player.onGround() || player.isPassenger() || player.isSleeping()
                 || player.isInWater() || player.isInLava() || player.isFallFlying() || player.getAbilities().flying
                 || player.onClimbable() || LANDINGS.containsKey(player) || form.level.getGameTime() < form.readyAt) return;
         form.airUsed = true;
@@ -438,7 +451,8 @@ final class BloodMagic {
         if(!CombatControls.valid(player)||CombatControls.guarding(player)||MeleeTechniques.busy(player)
             ||!MagicCasting.relicAvailable(player)||CurtainVeils.noMagic(player))return;
         Form form = form(player);
-        if (form == null || form.shape == KaguneForm.DRAGON_BURROW || !reserveStrike(form)) return;
+        if (form == null || form.shape == KaguneForm.DRAGON_BURROW || KaguneCombat.secondaryBusy(player) || !reserveStrike(form)) return;
+        if (player.isShiftKeyDown() && KaguneCombat.launcherForm(form.shape, form.stage)) { KaguneCombat.uppercut(player); return; }
         if (form.shape == KaguneForm.CENTIPEDE) {
             centipedeStrike(player, form);
             return;
@@ -466,6 +480,20 @@ final class BloodMagic {
                 CombatFlow.landed(player,living,"light",8);
                 recordStrike(player, living);
             }
+        }
+    }
+
+    static void secondary(ServerPlayer player) {
+        Form form = form(player);
+        if (form == null || !form.shape.usesSecondary() || !ready(player) || form.guarding
+                || !player.getMainHandItem().isEmpty() || !CombatControls.valid(player)
+                || CombatControls.guarding(player) || CurtainVeils.noMagic(player)
+                || KaguneCombat.secondaryBusy(player)) return;
+        long now = form.level.getGameTime();
+        if (now < Math.max(form.nextSecondary, form.nextStrike)) return;
+        if (KaguneCombat.secondary(player, form.shape, form.stage)) {
+            form.nextSecondary = now + (form.shape.dragon() ? 60 : form.shape == KaguneForm.REFINED_TENDRIL ? 30 : 35);
+            form.nextStrike = now + 10;
         }
     }
 

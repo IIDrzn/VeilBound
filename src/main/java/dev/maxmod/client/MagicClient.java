@@ -323,6 +323,15 @@ public final class MagicClient {
         if(event.isUseItem()&&game.level.dimension()==dev.maxmod.SpacePlanets.LEVEL&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND&&game.player.getMainHandItem().isEmpty()){
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.PlanetClick());event.setCanceled(true);event.setSwingHand(true);return;
         }
+        var kagune = TENDRILS.get(game.player.getId());
+        if (event.isUseItem() && kagune != null && kagune.shape().usesSecondary()
+                && game.player.getMainHandItem().isEmpty()) {
+            if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && !BLOCK.isDown()
+                    && !hitstunned(game.player.getId())) send(MagicNetwork.Control.KAGUNE_SECONDARY);
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
         if(event.isAttack()&&BLOCK.isDown()){event.setCanceled(true);event.setSwingHand(false);return;}
         if(event.isAttack()){
             var route=specialAttack(game);
@@ -607,11 +616,12 @@ public final class MagicClient {
         boolean exitBat = batControls && bat && jumping && game.options.keyShift.isDown();
         if (exitBat && !exitBatHeld) send(MagicNetwork.Control.EXIT_BAT);
         else if (!bat && jumping && !jumpHeld && !game.player.onGround()
-                && (batControls || wingControls || controls && !TENDRILS.get(game.player.getId()).alternate()))
+                && (batControls || wingControls || controls && !TENDRILS.get(game.player.getId()).alternate()
+                && !TENDRILS.get(game.player.getId()).shape().extendedMovement(TENDRILS.get(game.player.getId()).stage())))
             send(MagicNetwork.Control.JUMP);
         exitBatHeld = exitBat;
         jumpHeld = jumping;
-        boolean guarding = controls && (game.options.keyUse.isDown()||BLOCK.isDown());
+        boolean guarding = controls && (BLOCK.isDown() || TENDRILS.get(game.player.getId()).water() && game.options.keyUse.isDown());
         if (guarding != guardSent || guarding && now >= refreshGuardAt) {
             send(guarding ? MagicNetwork.Control.GUARD : MagicNetwork.Control.LOWER_GUARD);
             guardSent = guarding;
@@ -1974,7 +1984,7 @@ public final class MagicClient {
         var form = tendrils(id);
         if (level == null || form == null || form.shape() != dev.maxmod.KaguneForm.DRAGON_BLADE) return -1;
         if (form.motion() != MagicNetwork.TendrilMotion.PIERCER && form.motion() != MagicNetwork.TendrilMotion.SWIPE) return -1;
-        int duration = form.motion() == MagicNetwork.TendrilMotion.SWIPE ? KaguneMotion.SWORD_SWING_TICKS : KaguneMotion.SWORD_THRUST_TICKS;
+        int duration = form.motion() == MagicNetwork.TendrilMotion.SWIPE && form.limb() != -2 ? KaguneMotion.SWORD_SWING_TICKS : KaguneMotion.SWORD_THRUST_TICKS;
         float progress = (level.getGameTime() - form.motionAt() + partial) / duration;
         return progress >= 0 && progress <= 1 ? progress : -1;
     }

@@ -78,6 +78,13 @@ public enum KaguneForm {
         };
     }
 
+    public boolean extendedMovement(int stage) {
+        return this == REFINED_TENDRIL || this == CENTIPEDE && stage == 3
+                || this == BLOOD && (stage == BLOOD_LARGE || stage == BLOOD_FRAYED);
+    }
+
+    public boolean usesSecondary() { return this != WATER && this != DRAGON_BURROW; }
+
     public static int nextLimb(int previous, int count) {
         return Math.floorMod(previous + 1, Math.max(1, count));
     }

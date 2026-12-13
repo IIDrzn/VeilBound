@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("124");
+        var registrar = event.registrar("125");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -185,7 +185,7 @@ public final class MagicNetwork {
             if (GravityMagic.infinity(player) && input.control() != Control.LOCK) return;
             if (input.control() != Control.LOCK && input.control() != Control.EXIT_BAT && CurtainVeils.noMagic(player)) return;
             if(switch(input.control()){
-                case BANKAI_SWING,SUSANOO_SWING,VASTO_SWING,VASTO_CERO,LASH,SWORD_SWING,SCYTHE_SWING -> true;
+                case BANKAI_SWING,SUSANOO_SWING,VASTO_SWING,VASTO_CERO,LASH,SWORD_SWING,SCYTHE_SWING,KAGUNE_SECONDARY -> true;
                 default -> false;
             }&&(!CombatControls.valid(player)||CombatControls.guarding(player)||MeleeTechniques.busy(player)||!MagicCasting.relicAvailable(player)))return;
             switch (input.control()) {
@@ -208,6 +208,7 @@ public final class MagicNetwork {
                 case GUARD -> BloodMagic.guard(player, true);
                 case LOWER_GUARD -> BloodMagic.guard(player, false);
                 case LASH -> BloodMagic.lash(player);
+                case KAGUNE_SECONDARY -> BloodMagic.secondary(player);
                 case SWORD_SWING -> {
                     HollowMagic.swing(player);
                     Fullbring.swing(player);
@@ -574,7 +575,7 @@ public final class MagicNetwork {
     }
 
     public enum Control { LOCK, JUMP, GUARD, LOWER_GUARD, LASH, SWORD_SWING, VASTO_SWING, VASTO_CERO, INSTINCT_STEP, EXIT_BAT,
-        KAMUI_TARGET, SUSANOO_SWING, PENDANT_DRAW, BANKAI_SWING, BANKAI_ALTERNATE, SCYTHE_SWING }
+        KAMUI_TARGET, SUSANOO_SWING, PENDANT_DRAW, BANKAI_SWING, BANKAI_ALTERNATE, SCYTHE_SWING, KAGUNE_SECONDARY }
 
     public record PhaseStatus(boolean phasing, boolean susanoo, boolean floorSupport) implements CustomPacketPayload {
         public PhaseStatus(boolean phasing) { this(phasing, false, true); }
