@@ -305,7 +305,8 @@ final class MagicCasting {
         if (spell == Spell.RECALL && session.pending == null && UtilityMagic.returnIfArmed(player)) return;
         if (BloodMagic.activeSpell(player) == spell) {
             if (alternate && (spell == Spell.REFINED_KAGUNE || spell == Spell.KAGUNE_DRAGON)) {
-                BloodMagic.switchStance(player, spell);
+                if(spell==Spell.KAGUNE_DRAGON&&Spellbook.alternate(player,slot)&&((controls&16)!=0||player.isShiftKeyDown()))KaguneCombat.collective(player);
+                else BloodMagic.switchStance(player, spell);
             } else {
                 BloodMagic.end(player);
             }

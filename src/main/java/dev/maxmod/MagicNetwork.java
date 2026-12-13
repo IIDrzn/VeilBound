@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("127");
+        var registrar = event.registrar("128");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -775,17 +775,19 @@ public final class MagicNetwork {
         @Override public Type<LockedTarget> type() { return TYPE; }
     }
 
-    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM, BARRAGE, POUNCE, MANIFEST, PILLAR, PIERCER, GRAB, BLADE_SHOT, INSTABILITY, CLAW_COMBO, REFINED_WHIP }
+    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM, BARRAGE, POUNCE, MANIFEST, PILLAR, PIERCER, GRAB, BLADE_SHOT, INSTABILITY, CLAW_COMBO, REFINED_WHIP, REFINE_MORPH, REFINE_CONVERGE }
 
     public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
                            float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing,
-                           boolean water, KaguneForm shape, int stage, int sanity, int age)
+                           boolean water, KaguneForm shape, int stage, int sanity, int age,int resource)
             implements CustomPacketPayload {
         public Tendrils {
             stage = Math.clamp(stage, 1, 8);
             sanity = Math.clamp(sanity, 0, KaguneForm.MAX_SANITY);
             age = Math.max(0, age);
+            resource=Math.clamp(resource,0,shape.refined()?4:shape.dragon()?8:0);
         }
+        public Tendrils(int entityId,int ticksLeft,boolean guarding,TendrilMotion motion,int limb,float reach,boolean evolved,boolean alternate,boolean striding,boolean climbing,boolean water,KaguneForm shape,int stage,int sanity,int age){this(entityId,ticksLeft,guarding,motion,limb,reach,evolved,alternate,striding,climbing,water,shape,stage,sanity,age,0);}
         public int anatomy() { return shape.legacyAnatomy(stage); }
         public int mentalDrain() { return KaguneForm.MAX_SANITY - sanity; }
         static final Type<Tendrils> TYPE = MagicNetwork.type("tendrils");
@@ -793,11 +795,11 @@ public final class MagicNetwork {
                 (buffer, state) -> buffer.writeVarInt(state.entityId).writeVarInt(state.ticksLeft)
                         .writeBoolean(state.guarding).writeEnum(state.motion).writeVarInt(state.limb).writeFloat(state.reach)
                         .writeBoolean(state.evolved).writeBoolean(state.alternate).writeBoolean(state.striding).writeBoolean(state.climbing)
-                        .writeBoolean(state.water).writeEnum(state.shape).writeByte(state.stage).writeByte(state.sanity).writeVarInt(state.age),
+                        .writeBoolean(state.water).writeEnum(state.shape).writeByte(state.stage).writeByte(state.sanity).writeVarInt(state.age).writeByte(state.resource),
                 buffer -> new Tendrils(buffer.readVarInt(), buffer.readVarInt(),
                         buffer.readBoolean(), buffer.readEnum(TendrilMotion.class), buffer.readVarInt(), buffer.readFloat(),
                         buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
-                        buffer.readEnum(KaguneForm.class), buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readVarInt()));
+                        buffer.readEnum(KaguneForm.class), buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readVarInt(),buffer.readUnsignedByte()));
 
         @Override public Type<Tendrils> type() { return TYPE; }
     }

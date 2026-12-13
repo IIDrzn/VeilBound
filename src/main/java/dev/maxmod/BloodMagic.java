@@ -76,6 +76,9 @@ final class BloodMagic {
         long jumpedAt;
         long nextStrike;
         long nextSecondary;
+        int refinement;
+        long guardRaised=-100,lastRefine=-100,lastRefinedHit=-100;
+        boolean switchReward;
         long dodgeUntil;
         int lastAppendage = -1;
         boolean guarding;
@@ -183,6 +186,27 @@ final class BloodMagic {
         return true;
     }
 
+    static int refinement(ServerPlayer p){Form f=form(p);return f!=null&&f.shape.refined()?f.refinement:0;}
+    static boolean refinedFull(ServerPlayer p){return refinement(p)==4;}
+    static int resource(ServerPlayer p){Form f=form(p);return f==null?0:f.shape.refined()?f.refinement:f.shape.dragon()?KaguneCombat.nodeCount(p):0;}
+    static void refine(ServerPlayer p){
+        Form f=form(p);if(f==null||!f.shape.refined())return;
+        long now=f.level.getGameTime();
+        if(now-f.lastRefine<5||f.refinement>=4)return;
+        f.lastRefine=now;f.refinement++;refreshResource(p);
+    }
+    static void refinedHit(ServerPlayer p,String reaction){
+        Form f=form(p);if(f==null||!f.shape.refined())return;
+        long now=f.level.getGameTime();
+        if(f.switchReward){f.switchReward=false;if(now-f.lastRefinedHit<=35)refine(p);}
+        f.lastRefinedHit=now;
+        if("heavy".equals(reaction)||"air_knockback".equals(reaction))refine(p);
+    }
+    static boolean spendRefinement(ServerPlayer p){
+        Form f=form(p);if(f==null||!refinedFull(p))return false;
+        f.refinement=0;refreshResource(p);return true;
+    }
+    static void refreshResource(ServerPlayer p){Form f=form(p);if(f!=null)publish(p,f,MagicNetwork.TendrilMotion.NONE);}
     static boolean switchStance(ServerPlayer player, Spell spell) {
         Form current = form(player);
         if (current == null || current.spell != spell || !ready(player) || !CombatControls.valid(player)
@@ -196,9 +220,14 @@ final class BloodMagic {
         };
         if (next == current.shape) return false;
         current.nextStance = current.level.getGameTime() + STANCE_SWITCH_TICKS;
+        if(current.shape.refined()){
+            current.switchReward=current.level.getGameTime()-current.lastRefinedHit<=25;
+            current.nextStrike=Math.min(current.nextStrike,current.level.getGameTime()+3);
+            KaguneCombat.cancelForDodge(player);
+        }
         current.shape = next;
         current.lastAppendage = -1;
-        publish(player, current, MagicNetwork.TendrilMotion.MANIFEST);
+        publish(player,current,next.refined()?MagicNetwork.TendrilMotion.REFINE_MORPH:MagicNetwork.TendrilMotion.MANIFEST);
         sound(player, MaxMod.KAGUNE_SHELL_SOUND.get(), .55f, kagunePitch(current));
         return true;
     }
@@ -501,6 +530,7 @@ final class BloodMagic {
         if (raised) form.guardUntil = form.level.getGameTime() + GUARD_TIMEOUT;
         if (form.guarding == raised) return;
         form.guarding = raised;
+        if(raised)form.guardRaised=form.level.getGameTime();
         publish(player, form, MagicNetwork.TendrilMotion.NONE);
     }
 
@@ -573,7 +603,7 @@ final class BloodMagic {
             case WATER -> form.waterProfile == PrimordialTide.Profile.VAPOR ? 4 : 7;
             default -> 7;
         };
-        form.nextStrike = now + cooldown;
+        form.nextStrike = now + (form.shape.refined()?KaguneMastery.recovery(cooldown,form.refinement):cooldown);
         return true;
     }
 
@@ -696,7 +726,9 @@ final class BloodMagic {
             Vec3 contact = start.lerp(finish, before / (before - behind)).subtract(shield);
             if (Math.abs(contact.dot(facing.cross(new Vec3(0, 1, 0)))) > 3.2 || Math.abs(contact.y) > 1.65) return false;
         }
-        event.setAmount(event.getAmount() * 0.25f);
+        boolean perfect=form.shape.refined()&&form.level.getGameTime()-form.guardRaised<=4;
+        event.setAmount(event.getAmount()*(perfect?.15f:.25f));
+        if(perfect&&player==target&&source.getEntity() instanceof LivingEntity enemy&&AdvancedMagic.canHit(player,enemy)){form.guardRaised=-100;refine(player);}
         if (form.spell == Spell.BLOOD_TENDRILS && source.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)
             Spellbook.practice(player, form.spell);
         dust(form.level, player.getBoundingBox().getCenter().add(facing.scale(0.65)), form.water() ? 0x68d9ff : BRIGHT_RED, 1.05f, 11, 0.24);
@@ -746,7 +778,7 @@ final class BloodMagic {
         return new MagicNetwork.Tendrils(player.getId(), ticks, active && form.guarding, motion, limb, reach,
                 centipede, alternate, active && form.striding, active && form.climbing, form.water(),
                 form.shape, form.stage, form.sanity,
-                (int) Math.clamp(form.level.getGameTime() - form.formedAt, 0, Integer.MAX_VALUE));
+                (int) Math.clamp(form.level.getGameTime() - form.formedAt, 0, Integer.MAX_VALUE),active?resource(player):0);
     }
 
     static void gatherBeam(ServerPlayer caster) {

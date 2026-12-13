@@ -204,6 +204,7 @@ final class CombatControls {
         else spendBasic(p,s,now,ticks);
         s.dodgeSuccess=now;
         publishDodgeVector(p,spell,CombatFlow.pursuitDirection(p),p.getYRot());
+        BloodMagic.refine(p);
         CombatMastery.dodge(p);
         if(s.guardPublished)publish(p,s,false);
     }

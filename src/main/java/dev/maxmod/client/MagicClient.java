@@ -52,6 +52,8 @@ public final class MagicClient {
 
     private static final Map<Integer, Pose> POSES = new HashMap<>();
     private static final Map<Integer, TendrilPose> TENDRILS = new HashMap<>();
+    private static final Map<Integer,Integer> KAGUNE_RESOURCE=new HashMap<>();
+    public static int kaguneResource(int owner){return KAGUNE_RESOURCE.getOrDefault(owner,0);}
     private static final Map<Integer, TendrilPose> RETRACTING_TENDRILS = new HashMap<>();
     private static final boolean[] CAST_HELD = new boolean[Spell.SLOT_COUNT];
     private static final boolean[] FULLBRING_BLAST_HELD=new boolean[Spell.SLOT_COUNT];
@@ -1066,7 +1068,7 @@ public final class MagicClient {
         instinct = false; legendary = false;
         POSES.clear();
         CLASH_POSES.clear();
-        TENDRILS.clear();
+        TENDRILS.clear();KAGUNE_RESOURCE.clear();
         RETRACTING_TENDRILS.clear();
         SAIYAN.clear();
         MANTLES.clear();MANTLE_STARTS.clear();
@@ -1745,6 +1747,7 @@ public final class MagicClient {
         if (game.level == null) return;
         long now = game.level.getGameTime();
         if (form.ticksLeft() <= 0) {
+            KAGUNE_RESOURCE.remove(form.entityId());
             TendrilPose old = TENDRILS.remove(form.entityId());
             if (old != null && !old.water() && old.shape() != dev.maxmod.KaguneForm.DRAGON_BURROW) RETRACTING_TENDRILS.put(form.entityId(),
                     new TendrilPose(now + 12, false, now - 4, MagicNetwork.TendrilMotion.NONE, now,
@@ -1756,6 +1759,7 @@ public final class MagicClient {
             }
             return;
         }
+        KAGUNE_RESOURCE.put(form.entityId(),form.resource());
         RETRACTING_TENDRILS.remove(form.entityId());
         TendrilPose old = TENDRILS.get(form.entityId());
         long guardChanged = old == null ? now - 4 : old.guarding() == form.guarding() ? old.guardChanged() : now;
@@ -2174,7 +2178,7 @@ public final class MagicClient {
         var local=Minecraft.getInstance().player;
         var kagune=local==null?null:tendrils(local.getId());
         var variant=kagune==null?null:dev.maxmod.KaguneTechnique.of(kagune.shape(),kagune.stage());
-        if(variant!=null&&dev.maxmod.KaguneTechnique.slot(spell)>=0)return net.minecraft.network.chat.Component.literal(variant.name(spell));
+        if(variant!=null&&dev.maxmod.KaguneTechnique.slot(spell)>=0)return net.minecraft.network.chat.Component.literal(variant.shape.refined()&&kaguneResource(local.getId())==4?dev.maxmod.KaguneMastery.enhanced(variant,spell):variant.name(spell));
         if(local!=null&&heian(local.getId())>=2){String name=switch(spell){case DISMANTLE->"World Cutting Slash";case CLEAVE->"Cataclysmic Cleave";case FUGA->"Divine Furnace";case SHRINE_DOMAIN->"Incomplete Malevolent Shrine";default->null;};if(name!=null)return net.minecraft.network.chat.Component.literal(name);}
         if(spell.gumGum()){
             var status=localGum();int g=status==null?1:Math.clamp(status.gear(),1,4);
@@ -2197,7 +2201,7 @@ public final class MagicClient {
         var local=Minecraft.getInstance().player;
         var kagune=local==null?null:tendrils(local.getId());
         var variant=kagune==null?null:dev.maxmod.KaguneTechnique.of(kagune.shape(),kagune.stage());
-        if(variant!=null&&dev.maxmod.KaguneTechnique.slot(spell)>=0)return variant.description(spell);
+        if(variant!=null&&dev.maxmod.KaguneTechnique.slot(spell)>=0)return variant.description(spell)+(variant.shape.refined()&&kaguneResource(local.getId())==4?" · Enhanced; consumes four Refinement segments.":"");
         if(spell.gumGum()){
             var status=localGum();int n=status==null?0:status.training(),unlocked=status==null?0:status.unlocked();
             if(spell==Spell.GUM_GEARS)return spell.description+" | Gear "+unlocked+" unlocked. Gear Third: form M2 (15); Fourth: form M3 (50). Train with your highest unlocked gear against hostile mobs.";
