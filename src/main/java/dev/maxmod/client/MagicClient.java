@@ -1086,7 +1086,7 @@ public final class MagicClient {
     static int formColor(Spell spell) { return FORM_COLORS.getOrDefault(spell, 0); }
 
     static void cycleFormColor(Spell spell) {
-        int color = dev.maxmod.FormColors.next(formColor(spell));
+        int color = dev.maxmod.FormColors.next(spell,formColor(spell));
         FORM_COLORS.put(spell, color);
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.FormColorChoice(spell.ordinal(), color));
     }
