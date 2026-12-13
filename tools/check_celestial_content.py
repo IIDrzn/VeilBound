@@ -164,6 +164,22 @@ def main():
         base = ROOT / "build/generated/celestialCreatureResources/assets/maxmod/textures/entity/celestial"
         for id in all_mobs + [p + "_envoy" for p in PLANETS]:
             png(base / (id + ".png"), 128, 64)
+    weather_id = "weather_lookout"
+    lookout = resource("worldgen/structure", "maxmod:" + weather_id)
+    assert lookout["start_pool"] == "maxmod:" + weather_id
+    pool = resource("worldgen/template_pool", "maxmod:" + weather_id)
+    assert pool["elements"][0]["element"]["location"] == "maxmod:" + weather_id
+    resource("worldgen/structure_set", "maxmod:" + weather_id)
+    resource("tags/worldgen/biome", lookout["biomes"][1:])
+    assert resource("tags/worldgen/structure", "maxmod:weather_lookouts")["values"] == ["maxmod:" + weather_id]
+    nbt = template(D / "structure/weather_lookout.nbt")
+    assert nbt["size"] == [19, 14, 19]
+    assert any(b.get("nbt", {}).get("LootTable") == "maxmod:chests/weather_lookout" for b in nbt["blocks"])
+    loot = resource("loot_table/chests", "maxmod:weather_lookout")
+    assert any(e.get("name") == "maxmod:weather_journal" for p in loot["pools"] for e in p["entries"])
+    resource("recipe", "maxmod:weather_journal")
+    read(A / "items/weather_journal.json")
+    png(A / "textures/item/weather_journal.png", 16, 16)
     if "--jar" in sys.argv:
         jar_path = Path(sys.argv[sys.argv.index("--jar") + 1])
         with zipfile.ZipFile(jar_path) as jar:
@@ -188,10 +204,12 @@ def main():
             for cls in ("CelestialSignatureVisual", "CelestialSignatureMaterials"):
                 assert f"dev/maxmod/client/{cls}.class" in names
             assert "assets/maxmod/shaders/core/celestial_signature.fsh" in names
-            for cls in ("WeatherCycle", "SupernaturalWeather"):
+            for cls in ("WeatherCycle", "SupernaturalWeather", "WeatherProfile", "WeatherGameplay", "WeatherResearch", "WeatherEncounters", "WeatherJournalItem"):
                 assert f"dev/maxmod/{cls}.class" in names
             assert "dev/maxmod/client/RegionalWeatherVisual.class" in names
             assert "assets/maxmod/shaders/core/regional_weather.fsh" in names
+            assert "data/maxmod/structure/weather_lookout.nbt" in names
+            assert "assets/maxmod/textures/item/weather_journal.png" in names
             for ext in ("vsh", "fsh"):
                 assert f"assets/maxmod/shaders/core/orbital_material.{ext}" in names
         print(f"Packaged celestial content verified: {jar_path} ({jar_path.stat().st_size} bytes)")

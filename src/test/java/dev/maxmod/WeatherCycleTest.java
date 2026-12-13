@@ -23,6 +23,11 @@ public final class WeatherCycleTest {
             }
         }
         require(active>0,"nonempty schedule");require(WeatherCycle.scheduled(1L,"kamui",r,0)==null,"private realm excluded");
+        for(var kind:WeatherCycle.Kind.values()){
+            var p=WeatherProfile.of(kind);
+            require(Math.abs(p.move())<=.10&&Math.abs(p.mining())<=.10&&Math.abs(p.gravity())<=.10&&Math.abs(p.fall())<=.10&&p.luck()>=0&&p.luck()<=.35,"bounded exposure");
+            require(!p.sample().isBlank()&&!p.description().isBlank(),"sample profile");
+        }
         System.out.println("WeatherCycleTest passed: regional boundaries, deterministic windows, lifecycle and dimension eligibility");
     }
     private static void require(boolean ok,String message){if(!ok)throw new AssertionError(message);}

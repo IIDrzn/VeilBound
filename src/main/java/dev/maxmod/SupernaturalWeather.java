@@ -97,7 +97,7 @@ final class SupernaturalWeather {
         String old=LAST.put(p,key);
         if(!key.equals(old)&&(!key.isEmpty()||old!=null&&!old.isEmpty()))p.sendSystemMessage(Component.literal(report(p)),true);
         int mode=visualMode(p);
-        boolean exposed=l.dimension()==SpacePlanets.LEVEL||l.canSeeSky(p.blockPosition());
+        boolean exposed=l.canSeeSky(p.blockPosition());
         double strength=event==null||!exposed?0:event.strength(now)*event.region().edge(p.getX(),p.getZ());
         boolean render=event!=null&&mode>0&&strength>.005;
         boolean prior=Boolean.TRUE.equals(VISUAL_ACTIVE.put(p,render));
