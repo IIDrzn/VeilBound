@@ -850,7 +850,7 @@ public final class SpellVisuals {
         boolean studio(Active active){return preview!=null&&preview.visual()==active.effect();}
         float age(Active active){return studio(active)?preview.age():tick-active.startedAt()+partial;}
         float fresh(Active active){return studio(active)?preview.aura()?0:preview.age():tick-active.updatedAt()+partial;}
-        long clock(Active active){if(!studio(active))return tick%24000;return switch(active.effect().effect()){case WIND_BARRIER,WIND_HEAD,MEGA_WIND_CHARGE,WIND_FUNNEL->(long)preview.age();default->0;};}
+        long clock(Active active){if(!studio(active))return tick%24000;return switch(active.effect().effect()){case WIND_BARRIER,WIND_HEAD,MEGA_WIND_CHARGE,WIND_FUNNEL,WIND_PRESSURE_SPHERE,JET_STREAM_CURRENT->(long)preview.age();default->0;};}
     }
     private static final ContextKey<Frame> FRAME = new ContextKey<>(MaxMod.id("spell_visuals"));
 
@@ -3731,6 +3731,7 @@ public final class SpellVisuals {
             boolean advanced = visual.scale() < 0;
             double size = Math.abs(visual.scale());
             for (int layer = 0; layer < (advanced ? 2 : 1); layer++) {
+                if((mask&(1<<layer))==0)continue;
                 Vec3 previous = null;
                 for (int step = 0; step <= 30; step++) {
                     double t = step / 30.0;
@@ -3784,6 +3785,7 @@ public final class SpellVisuals {
         } else if (visual.effect() == MagicNetwork.Effect.WIND_PRESSURE_SPHERE) {
             double radius = Math.abs(visual.scale());
             for (int layer = 0; layer < 3; layer++) {
+                if((mask&(1<<layer))==0)continue;
                 for (int band = 0; band < 7; band++) {
                     double angle = band * 2.399963 + tick * (.08 + layer * .035) * (layer == 1 ? -1 : 1);
                     Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
