@@ -74,6 +74,23 @@ public final class VeilFxFoundationTest {
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.KI_BEAM,1,MagicNetwork.VisualOrigin.KAMEHAMEHA)==Phase.KAME_RELEASE&&VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.KI_BEAM,1,MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK)==Phase.QUICK_KAME_RELEASE,"identical radius does not conflate Ki beam variants");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPIRIT_ORB,0,MagicNetwork.VisualOrigin.SPIRIT_CHARGE)==Phase.SPIRIT_CHARGE&&VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPIRIT_ORB,0,MagicNetwork.VisualOrigin.SPIRIT_FLIGHT)==Phase.SPIRIT_FLIGHT,"Spirit Ball provenance independent of synthetic entity ID");
         check(MagicNetwork.VisualOrigin.sanitizeProgress(Float.NaN)==-1&&VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.KI_CHARGE,1,MagicNetwork.VisualOrigin.KAMEHAMEHA,Float.NaN,Phase.KAME_CHARGE,12)==12,"invalid progress falls back to original clock");
+        for(float radius:new float[]{.5f,1.7f,7.5f,10f}){
+            check(VeilFxMoveProfiles.getsugaPhase(100+radius)==Phase.GETSUGA_SHIKAI&&VeilFxMoveProfiles.getsugaPhase(200+radius)==Phase.GETSUGA_BANKAI&&VeilFxMoveProfiles.getsugaPhase(300+radius)==Phase.GETSUGA_DANGAI,"Getsuga forms independent of size");
+            check(VeilFxMoveProfiles.getsugaPhase(1100+radius)==Phase.FULL_GETSUGA_SHIKAI&&VeilFxMoveProfiles.getsugaPhase(1200+radius)==Phase.FULL_GETSUGA_BANKAI&&VeilFxMoveProfiles.getsugaPhase(1300+radius)==Phase.FULL_GETSUGA_DANGAI,"full-power Getsuga form bands");
+        }
+        for(float invalidProfile:new float[]{0,1,-9,100,400,1000,1400,Float.NaN,Float.POSITIVE_INFINITY})
+            check(VeilFxMoveProfiles.getsugaPhase(invalidProfile)==null,"unencoded or invalid Getsuga profile remains original");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.QUINCY_ARROW,.65f)==Phase.QUINCY_ARROW_LIGHT&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.QUINCY_ARROW,1.2f)==Phase.QUINCY_ARROW_HEAVY&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.QUINCY_ARROW,1)==null,"explicit arrow variants");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REVERSE_HEAL,-.7f)==Phase.REVERSE_SELF&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.REVERSE_HEAL,.7f)==Phase.REVERSE_LINK&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.REVERSE_HEAL,1.4f)==Phase.REVERSE_PULSE&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.REVERSE_HEAL,0)==null,"explicit reverse healing variants");
+        var barrierGraph=VeilFxPhaseProjects.empty(Phase.DANKU_BARRIER).graph();
+        check(barrierGraph.looping()&&Math.abs(barrierGraph.normalizedAge(65)-barrierGraph.normalizedAge(5))<1e-8,"sustained barrier authored timeline loops beyond first refresh cycle");
+        for(var p:List.of(Phase.GETSUGA_SHIKAI,Phase.GETSUGA_BANKAI,Phase.GETSUGA_DANGAI,Phase.FULL_GETSUGA_SHIKAI,Phase.FULL_GETSUGA_BANKAI,Phase.FULL_GETSUGA_DANGAI,Phase.QUINCY_ARROW_LIGHT,Phase.QUINCY_ARROW_HEAVY,Phase.REISHI_GLIDE,Phase.DANKU_BARRIER,Phase.CHIDORI_CONTACT,Phase.REVERSE_PULSE)){
+            var originalGraph=VeilFxPhaseProjects.empty(p).graph();
+            for(var part:originalGraph.nodes().stream().filter(n->n.renderer().nativePass()).toList()){
+                var solo=VeilFxGraphEdits.isolate(originalGraph,part.id());
+                check(solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1&&!VeilFxNativeImpactLayers.unmodified(solo,p),"native component isolated "+p+" "+part.id());
+            }
+        }
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
             var origin=VeilFxMoveProfiles.origin(phase);
             check((origin==MagicNetwork.VisualOrigin.NONE?VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale):VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin))==phase,"distinct native pass mapping "+phase);
