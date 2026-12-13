@@ -303,6 +303,20 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             ringXY(out,0,.52,-.17,.048,.009,0xff8158b1,10);
             box(out,-.009,.47,-.176,.009,.565,-.159,0xffd1b2f1);
         });
+        if(worn(player.id,Accessories.SANDEVISTAN))geometry(bends,stack,collector,model.body,light,out->{
+            // Dorsal implant: segmented dark alloy, inset graphite rails and green indicator bars.
+            box(out,-.045,-.018,.128,.045,.69,.196,0xff293239);
+            box(out,-.065,-.035,.139,.065,.09,.222,0xff434e55);
+            box(out,-.022,-.024,.222,.022,.046,.235,0xff77dc40);
+            for(int i=0;i<6;i++){
+                double y=.105+i*.092,w=i<3?.066:.052;
+                box(out,-w,y,.144,w,y+.072,.233,0xff172027);
+                box(out,-w-.028,y+.014,.134,-w,y+.055,.197,0xff525e65);
+                box(out,w,y+.014,.134,w+.028,y+.055,.197,0xff525e65);
+                box(out,-.025,y+.020,.234,.025,y+.037,.243,dev.maxmod.Accessories.sandevistanActive(wearer)?0xff8dff46:0xff426a38);
+            }
+        });
+        SandevistanVisual.capture(stack,model,player,wearer);
         if (worn(player.id, Accessories.PENDANT)) arm(bends, stack, collector, mainArm, right, mainSleeve, light, Accessories.PENDANT);
         if (worn(player.id, Accessories.SPEEDSTER)) arm(bends, stack, collector, mainArm, right, mainSleeve, light, Accessories.SPEEDSTER);
         if (worn(player.id, Accessories.ANKLET)) geometry(bends, stack, collector, model.leftLeg, light, out -> {
