@@ -98,6 +98,7 @@ public final class KagunePreviewScreen extends Screen {
     boolean moving(){return mode==Mode.MOVE;}
     boolean originalMesh(){return originalMesh;}
     private String formName(){
+        if (stage <= 2 && sanity == 0) return "Eight Tendrils";
         return stage == 6 && longTendrils ? "Refined Long Tendril Form" : KaguneAnatomy.name(stage);
     }
     public static boolean impalePreview(int owner){var p=current(owner);return p!=null&&p.mode==Mode.IMPALE;}
@@ -116,6 +117,11 @@ public final class KagunePreviewScreen extends Screen {
             default -> MagicNetwork.TendrilMotion.NONE;
         };
         long formed=now-(mode==Mode.SUMMON?age:KaguneMotion.duration(stage)+5);
+        if (stage <= 2 && sanity == 0) {
+            return new MagicClient.TendrilPose(retract ? now + 12 - age : now + 100, guarding,
+                    guarding ? now - age : now - 4, motion, now - age, limb, 3.5f, formed, false, moving(),
+                    false, dev.maxmod.KaguneForm.BLOOD, 8, 0, 0, formed, 2, drain, drain, now);
+        }
         if (stage == 6 && longTendrils) {
             return new MagicClient.TendrilPose(retract ? now + 12 - age : now + 100, guarding,
                     guarding ? now - age : now - 4, motion, now - age, limb, 3.5f, formed, false, moving(),
@@ -153,7 +159,7 @@ public final class KagunePreviewScreen extends Screen {
             if (stage == 6) btn(longTendrils ? "Show claw form" : "Show long tendrils",r,170,w,()->{
                 longTendrils=!longTendrils;splineHandles=List.of();rebuildWidgets();
             });
-            if (stage >= 6 && !(stage == 6 && longTendrils)) {
+            if (stage != 6 || !longTendrils) {
                 int row = stage == 6 ? 190 : 170;
                 btn(originalMesh ? "Show revised mesh" : "Show legacy mesh",r,row,w,()->{
                     originalMesh=!originalMesh;splineHandles=List.of();rebuildWidgets();

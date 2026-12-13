@@ -49,6 +49,16 @@ abstract class GuardHandMixin {
         HumanoidArm arm=hand==InteractionHand.MAIN_HAND?player.getMainArm():
                 player.getMainArm()==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT;
         if(w>0)veilBound$guardTransform(pose,arm,item.isEmpty(),w);
+        if (hand == InteractionHand.MAIN_HAND && !player.isUsingItem() && !item.is(Items.FILLED_MAP)
+                && dev.maxmod.client.KaguneModels.showsArmSword(player.getId())) {
+            float thrust = MagicClient.kaguneSwordThrust(player.getId(), partial);
+            var slash = dev.maxmod.client.KaguneMotion.swordAngles(attack > .001f ? attack : thrust,
+                    thrust >= 0 && attack <= .001f, 0);
+            float sign = arm == HumanoidArm.RIGHT ? 1 : -1;
+            pose.translate(sign * (.12f - .18f * slash.lunge()), .062f * slash.lunge(), -.17f * slash.lunge());
+            pose.mulPose(Axis.YP.rotationDegrees(sign * (-12f + 54f * slash.torsoTurn())));
+            pose.mulPose(Axis.XP.rotationDegrees(-16f * slash.lunge()));
+        }
         var bloodEdge=MagicClient.pose(player.getId());
         if(hand==InteractionHand.MAIN_HAND&&bloodEdge!=null&&bloodEdge.spell()==dev.maxmod.Spell.CRIMSON_EDGE
                 &&!player.isUsingItem()&&!player.isPassenger()&&!player.isFallFlying()){

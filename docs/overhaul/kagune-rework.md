@@ -22,6 +22,16 @@ This revision replaces anatomy selection and Advanced Control in gameplay. The e
 - Multi Sword Form uses three pairs of back-mounted swords with faceted crossguards. Sword Form joins the torso and actual dominant arm transforms to carry a cuff and an oversized blade. The same cuff and blade render on the native first-person arm outside the map and item-use poses.
 - The renderer reuses the native Kagune and VeilFX material paths, with an original eight-tile chitin atlas and separate emissive channels. Existing custom art profiles retain their legacy layered renderer, also available for comparison in Studio for the advanced forms. Playtest KAGUNE-06–09 for visual approval. The catalog CSV is current and the workbook export is outstanding.
 
+### 0.75.45 playtest corrections
+
+**IMPLEMENTED — AWAITING USER TESTING.** Gradle assembly, the VeilFX foundation checks including Sword Form pose sampling, and packaged-resource checks passed. The development JAR is `build/libs/veil-bound-26.2-0.75.45.jar`. Next check the actual swing clearance, silhouette and texture in-game.
+
+- Refined Claw Form manifests a single large three-taloned claw on the dominant side. It curls on strikes and follows the existing guard and vault poses.
+- Centipede has a wider forward hook, overlapping beveled plates, smaller paired legs, and a solid terminal stinger. The shell uses the same 16px material tiles as Refined and Dragon, with separate animated seams. The segmented mesh follows the active limb paths through guard, Vault and Impale. Imported shell textures retain the layered compatibility renderer.
+- The default flesh map has a 32px fiber pattern with deep maroon folds and scarlet highlights. Blood Tendrils at zero sanity have eight independently posed, thinner limbs and three animated tapered strands per limb. Studio can preview the eight-tendril state by setting the Rinkaku sanity slider to zero.
+- Sword Form builds the blade along the forearm axis and holds the arm sideways. The native rig uses a windup, slash or thrust, and recovery. First person applies the same motion envelope to the held-item and arm transforms. Damage, timing, progression, network messages and the Multi Sword Form geometry remain unchanged.
+- Runtime visual review for this revision is tracked in KAGUNE-10–12. The CSV includes the revised techniques. Excel export remains outstanding.
+
 The entries below record the earlier implementation and visual-authoring history.
 
 This specification supersedes the appendage-count and M5 visual-exemption portions of the older Blood overhaul. It does not replace Blood Vitality or introduce universal energy.

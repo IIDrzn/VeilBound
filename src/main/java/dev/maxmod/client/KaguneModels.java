@@ -43,7 +43,7 @@ public final class KaguneModels {
         Vec3[][] limbs = switch (form.shape()) {
             case DRAGON_BLADE -> new Vec3[][]{backToArm(model.body, arm, left)};
             case DRAGON_GUARD -> new Vec3[6][];
-            default -> new Vec3[2][];
+            default -> new Vec3[1][];
         };
         float[] growths = new float[limbs.length];
         for (int i = 0; i < limbs.length; i++) {
@@ -51,7 +51,7 @@ public final class KaguneModels {
             if (form.shape() == KaguneForm.DRAGON_GUARD) {
                 limbs[i] = swordFan(side, i / 2, tick, guard, hit, reach, spring, dodge);
             } else if (form.shape() == KaguneForm.REFINED_CLAW) {
-                limbs[i] = clawArm(side, tick, guard, hit, reach, spring, dodge);
+                limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge);
             }
             Vec3 attachedEnd = limbs[i][5];
             edit(limbs[i], profile.at(i));
@@ -83,10 +83,10 @@ public final class KaguneModels {
                                 (1.54 - i / 2 * .19) * open, .26 * open * width, material.aspect());
                     }
                     case REFINED_CLAW -> {
-                        tendon(mesh, path, .21 * open * width, material, limb, 5);
-                        var talons = profile.at(i + 2);
-                        claw(mesh, path[5], path[5].subtract(path[4]), open * width * talons.width(),
-                                open * talons.length(), tick + i * 7, hit, material.aspect());
+                        tendon(mesh, path, .235 * open * width, material, limb, 5);
+                        var talons = profile.at(2);
+                        claw(mesh, path[5], path[5].subtract(path[4]), 1.65 * open * width * talons.width(),
+                                1.65 * open * talons.length(), tick, hit, material.aspect());
                     }
                     case DRAGON_BLADE -> tendon(mesh, path, .235 * open * width, material, limb, 5);
                 }
@@ -106,7 +106,7 @@ public final class KaguneModels {
                 }
                 double radius = switch (form.shape()) {
                     case DRAGON_GUARD -> .12;
-                    case REFINED_CLAW -> .21;
+                    case REFINED_CLAW -> .235;
                     default -> .235;
                 };
                 int end = form.shape() == KaguneForm.DRAGON_GUARD ? 4 : 5;
@@ -127,7 +127,7 @@ public final class KaguneModels {
         if (form.shape() == KaguneForm.DRAGON_BLADE) {
             stack.pushPose();
             arm.translateAndRotate(stack);
-            if (growths[0] >= .015f) submitArmSword(stack, collector, light, profile, left, growths[0], hit, tick);
+            if (growths[0] >= .015f) submitArmSword(stack, collector, light, profile, growths[0], tick);
             stack.popPose();
         }
     }
@@ -141,20 +141,21 @@ public final class KaguneModels {
         var profile = KaguneProfiles.render(player.getId(), form.anatomy());
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), KaguneMesh.SOLID, (pose, output) -> {
             var mesh = new KaguneMesh(pose, output, event.getPackedLight(), profile.material());
-            for (int side = -1; side <= 1; side += 2) {
-                if (shape == KaguneForm.DRAGON_GUARD) {
+            if (shape == KaguneForm.DRAGON_GUARD) {
+                for (int side = -1; side <= 1; side += 2) {
                     for (int rank = 0; rank < 3; rank++) {
                         double x = side * (.69 + rank * .21 + .72 * (1 - amount));
                         crossSword(mesh, new Vec3(x, .21 - rank * .17, -1.15 + rank * .13),
                                 new Vec3(side * (.28 + rank * .22), -1, -.12),
                                 (.85 - rank * .13) * amount, .13 * amount, 1);
                     }
-                } else {
-                    Vec3 shoulder = new Vec3(side * .93, -.44, -.62);
-                    Vec3 wrist = new Vec3(side * (.55 + .35 * (1 - amount)), -.19, -1.18);
-                    mesh.plate(shoulder, wrist, .15 * amount, .10 * amount, KaguneMesh.CARAPACE);
-                    claw(mesh, wrist, new Vec3(-side * .35, .19, -.69), .75 * amount, .68 * amount, 0, 0, 1);
                 }
+            } else {
+                int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+                Vec3 shoulder = new Vec3(side * 1.19, -.52, -.67);
+                Vec3 wrist = new Vec3(side * (.82 + .38 * (1 - amount)), -.08, -1.40);
+                mesh.plate(shoulder, wrist, .21 * amount, .16 * amount, KaguneMesh.CARAPACE);
+                claw(mesh, wrist, new Vec3(-side * .38, .21, -.69), 1.08 * amount, 1.12 * amount, 0, 0, 1);
             }
         });
     }
@@ -175,8 +176,7 @@ public final class KaguneModels {
         float tick = game.level.getGameTime() % 24_000 + partial;
         stack.pushPose();
         arm.translateAndRotate(stack);
-        submitArmSword(stack, collector, light, profile, left, open,
-                pulse(game.level.getGameTime() - form.motionAt() + partial, form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.NONE ? 0 : 8), tick);
+        submitArmSword(stack, collector, light, profile, open, tick);
         stack.popPose();
     }
 
@@ -205,10 +205,10 @@ public final class KaguneModels {
     private static Vec3[] clawArm(int side, float tick, double guard, double hit, double reach,
                                   double spring, MagicClient.DirectionalDodge dodge) {
         double sway = Math.sin(tick * .14 + side) * .13;
-        Vec3 root = new Vec3(side * .18, .56, .16);
-        Vec3[] path = {root, new Vec3(side * .42, .43, .65), new Vec3(side * .78, -.26, .84),
-                new Vec3(side * 1.28, -.79, .55), new Vec3(side * 1.63, -.72 + sway, .03),
-                new Vec3(side * 1.66, -.22 + sway, -.34)};
+        Vec3 root = new Vec3(side * .06, .62, .17);
+        Vec3[] path = {root, new Vec3(side * .49, .65, .63), new Vec3(side * 1.02, .10, .95),
+                new Vec3(side * 1.52, -.67, .81), new Vec3(side * 1.98, -.98 + sway, .24),
+                new Vec3(side * 2.00, -.55 + sway, -.42)};
         for (int i = 1; i < path.length; i++) {
             double t = i / 5d;
             Vec3 strike = root.add(side * (1.23 * Math.sin(t * 2.45) + .18 * t), -.52 * Math.sin(t * 2.22),
@@ -235,7 +235,7 @@ public final class KaguneModels {
         int side = left ? 1 : -1;
         Vec3 shoulder = transform(modelToBody, new Vec3(side * .12, .12, .09));
         Vec3 elbow = transform(modelToBody, new Vec3(side * .12, .37, .095));
-        Vec3 wrist = transform(modelToBody, new Vec3(side * .02, .57, .115));
+        Vec3 wrist = transform(modelToBody, new Vec3(side * .01, .56, .14));
         return new Vec3[]{ new Vec3(side * .06, .39, .17), new Vec3(side * .24, .21, .40),
                 shoulder.add(side * .12, -.09, .17), shoulder, elbow, wrist };
     }
@@ -281,23 +281,24 @@ public final class KaguneModels {
     private static void claw(KaguneMesh mesh, Vec3 palm, Vec3 direction, double width, double length,
                              float tick, double hit, double aspect) {
         var frame = KaguneMesh.Basis.along(direction);
-        mesh.plate(frame.point(palm, 0, 0, -.22 * length), frame.point(palm, 0, 0, .20 * length),
-                .27 * width, .16 * width * aspect, KaguneMesh.CREST);
+        mesh.taper(frame.point(palm, 0, 0, -.24 * length), palm,
+                .140 * width, .115 * width, .34 * width, .177 * width * aspect, KaguneMesh.CREST);
+        mesh.keel(palm, frame.point(palm, 0, 0, .22 * length), frame,
+                .34 * width, .18 * width * aspect, .288 * width, .14 * width * aspect,
+                KaguneMesh.CARAPACE, KaguneMesh.CREST);
         for (int finger = -1; finger <= 1; finger++) {
             double curl = .11 + .045 * Math.sin(tick * .25 + finger) + .19 * hit;
-            Vec3 joint = frame.point(palm, finger * .18 * width, .045 * width, .12 * length);
-            Vec3 knuckle = frame.point(joint, finger * .10 * width, .11 * length, (.29 - .058 * Math.abs(finger)) * length);
+            Vec3 joint = frame.point(palm, finger * .202 * width, .045 * width, .15 * length);
+            Vec3 knuckle = frame.point(joint, finger * .14 * width, .13 * length, (.39 - .075 * Math.abs(finger)) * length);
             Vec3 hook = frame.point(knuckle, -finger * .02 * width, -curl * length, .22 * length);
-            Vec3 tip = frame.point(hook, -finger * .06 * width, -.23 * length, -.052 * length);
+            Vec3 tip = frame.point(hook, -finger * .08 * width, -.27 * length, -.12 * length);
             mesh.taper(joint, knuckle, .093 * width, .088 * width, .077 * width, .058 * width, KaguneMesh.CARAPACE);
             mesh.taper(knuckle, hook, .077 * width, .058 * width, .052 * width, .034 * width, KaguneMesh.CREST);
             mesh.taper(hook, tip, .052 * width, .034 * width, .002, .002, KaguneMesh.BLADE);
         }
-        Vec3 thumb = frame.point(palm, -.255 * width, -.07 * width, -.01 * length);
-        Vec3 hinge = frame.point(thumb, -.12 * width, -.16 * length, .24 * length);
-        mesh.taper(thumb, hinge, .092 * width, .070 * width, .046 * width, .038 * width, KaguneMesh.CREST);
-        mesh.taper(hinge, frame.point(hinge, .11 * width, .038 * length, .13 * length),
-                .046 * width, .038 * width, .003, .003, KaguneMesh.STINGER);
+        Vec3 heel = frame.point(palm, -.22 * width, .062 * width, -.10 * length);
+        mesh.taper(heel, frame.point(heel, -.23 * width, .07 * width, -.14 * length),
+                .12 * width, .080 * width, .009, .006, KaguneMesh.CREST);
     }
 
     private static void backArmor(KaguneMesh mesh, double growth, boolean fan) {
@@ -339,23 +340,42 @@ public final class KaguneModels {
     }
 
     private static void submitArmSword(PoseStack stack, SubmitNodeCollector collector, int light,
-                                       KaguneProfiles.Profile profile, boolean left, float growth, double hit, float tick) {
-        int side = left ? 1 : -1;
+                                       KaguneProfiles.Profile profile, float growth, float tick) {
         var material = profile.material();
         var limb = profile.at(0);
-        Vec3 cuff = new Vec3(side * .016, .64, -.025);
-        Vec3 axis = new Vec3(side * .31, .23, -.92).normalize();
-        double length = (2.30 + .43 * hit) * growth * limb.length();
-        double width = .295 * growth * limb.width();
+        Vec3 cuff = new Vec3(0, .66, -.018);
+        Vec3 axis = KaguneMesh.UP;
+        double length = 2.48 * growth * limb.length();
+        double width = .31 * growth * limb.width();
+        double depth = width * .39 * material.aspect();
+        var frame = bladeFrame(axis);
         collector.submitCustomGeometry(stack, KaguneMesh.SOLID, (pose, output) -> {
             var mesh = new KaguneMesh(pose, output, light, material);
             for (int plate = 0; plate < 4; plate++) {
-                double y = .115 + plate * .117;
-                double size = (.20 + plate * .013) * growth;
-                mesh.plate(new Vec3(side * .008, y, .01), new Vec3(side * .014, y + .175 * growth, -.022),
-                        size, size * .96, plate == 3 ? KaguneMesh.CREST : KaguneMesh.CARAPACE);
+                double y = .055 + plate * .143;
+                double size = (.205 + plate * .02) * growth;
+                Vec3 root = new Vec3(0, y, .013);
+                mesh.plate(root, root.add(0, .215 * growth, 0),
+                        size, size * .91, plate == 3 ? KaguneMesh.CREST : KaguneMesh.CARAPACE);
+                Vec3 fin = root.add(0, .10 * growth, size * .64);
+                mesh.keel(fin, fin.add(0, -.16 * growth, size * .69), frame,
+                        size * .65, size * .35, size * .035, size * .025,
+                        KaguneMesh.CARAPACE, KaguneMesh.CREST);
             }
-            crossSword(mesh, cuff, axis, length, width, material.aspect());
+            Vec3 shoulder = cuff.add(0, length * .22, 0);
+            mesh.keel(cuff, shoulder, frame, width, depth, width * .65, depth * .76,
+                    KaguneMesh.CARAPACE, KaguneMesh.CREST);
+            mesh.keel(shoulder, cuff.add(0, length, 0), frame, width * .65, depth * .76, .002, .002,
+                    KaguneMesh.BLADE, KaguneMesh.CREST);
+            for (int side = -1; side <= 1; side += 2) {
+                var guardFrame = new KaguneMesh.Basis(frame.up(), frame.length(), frame.side().scale(side));
+                Vec3 crossbar = frame.point(cuff, width * 1.04 * side, 0, .029 * length);
+                Vec3 tip = frame.point(cuff, width * (side > 0 ? 2.27 : 1.77) * side, 0, -.11 * length);
+                mesh.keel(cuff, crossbar, guardFrame, width * .44, width * .45, width * .33, width * .22,
+                        KaguneMesh.CARAPACE, KaguneMesh.CREST);
+                mesh.keel(crossbar, tip, guardFrame, width * .33, width * .22, .003, .002,
+                        KaguneMesh.BLADE, KaguneMesh.CREST);
+            }
         });
         submitChannels(collector, stack, material, tick, (writer, emission, intensity) ->
                 swordChannels(writer, cuff, axis, length, width, material.aspect(), tick, growth, emission, intensity));
@@ -377,11 +397,11 @@ public final class KaguneModels {
     }
 
     @FunctionalInterface
-    private interface ChannelGeometry {
+    interface ChannelGeometry {
         void draw(SpellSurfaces.Writer writer, boolean emission, float intensity);
     }
 
-    private static void submitChannels(SubmitNodeCollector collector, PoseStack stack, KaguneProfiles.Material material,
+    static void submitChannels(SubmitNodeCollector collector, PoseStack stack, KaguneProfiles.Material material,
                                        float tick, ChannelGeometry channels) {
         float intensity = material.glow(true);
         if (intensity <= 0) return;
@@ -398,7 +418,7 @@ public final class KaguneModels {
         });
     }
 
-    private static void filament(SpellSurfaces.Writer writer, Vec3 from, Vec3 to, Vec3 normal,
+    static void filament(SpellSurfaces.Writer writer, Vec3 from, Vec3 to, Vec3 normal,
                                  double width, float tick, float growth, boolean emission, float intensity) {
         Vec3 axis = to.subtract(from).normalize();
         if (axis.lengthSqr() < .01) return;

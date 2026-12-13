@@ -1150,6 +1150,11 @@ void main() {
 #elif defined(KAGUNE_FLESH) || defined(KAGUNE_CHITIN) || defined(KAGUNE_MASK)
     // Continuous surface coordinates, with wrapped azimuth and independently moving subsurface layers.
     vec2 uv = surfaceUV;
+#ifdef KAGUNE_FLESH
+    // The native flesh map carries authored albedo. Imported maps retain their scalar grain controls.
+    bool fiberArt = uv.y >= 128.0;
+    if (fiberArt) uv.y -= 128.0;
+#endif
     float emissionGain = 1.0;
 #ifndef KAGUNE_MASK
     float band = floor((uv.x + .001) * .5);
@@ -1184,8 +1189,15 @@ void main() {
     pigment = baseTint*(.68+.22*grain+.10*facing);
     luminous = vec3(0.);
 #else
-    pigment = baseTint*(.43+.20*grain+.30*facing);
-    pigment += baseTint*.15*pow(max(0.,cos(az*3.+uv.y*.55)),6.);
+    if (fiberArt) {
+        vec3 tint = clamp(baseTint / vec3(.69,.19,.28), vec3(0.04), vec3(2.1));
+        float fold = .74 + .25 * pow(max(0.0, cos(az * 3.0 + uv.y * .62)), 2.0);
+        pigment = map * tint * fold * (.78 + .22 * facing);
+        luminous *= .52 + .40 * smoothstep(.19,.68,map.r);
+    } else {
+        pigment = baseTint*(.43+.20*grain+.30*facing);
+        pigment += baseTint*.15*pow(max(0.,cos(az*3.+uv.y*.55)),6.);
+    }
 #endif
 #ifdef VEILFX_LEGACY_EMISSION
     vec4 color=vec4(luminous,1.);

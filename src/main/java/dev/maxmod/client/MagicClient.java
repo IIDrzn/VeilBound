@@ -1965,6 +1965,14 @@ public final class MagicClient {
         float t=Math.clamp((level.getGameTime()-f.motionAt()+partial)/17f,0,1);
         return (float)Math.sin(Math.PI*t);
     }
+    public static float kaguneSwordThrust(int id, float partial) {
+        var level = Minecraft.getInstance().level;
+        var form = tendrils(id);
+        if (level == null || form == null || form.shape() != dev.maxmod.KaguneForm.DRAGON_BLADE) return -1;
+        if (form.motion() != MagicNetwork.TendrilMotion.PIERCER && form.motion() != MagicNetwork.TendrilMotion.SWIPE) return -1;
+        float progress = (level.getGameTime() - form.motionAt() + partial) / KaguneMotion.SWORD_THRUST_TICKS;
+        return progress >= 0 && progress <= 1 ? progress : -1;
+    }
     public record KagunePoseSample(int stage,KaguneProfiles.PosePhase phase,double normalized){}
     public static KagunePoseSample kagunePoseSample(int id,float partial,float speed){
         var preview=KagunePreviewScreen.current(id);
@@ -1991,6 +1999,8 @@ public final class MagicClient {
                 return new KagunePoseSample(f.anatomy(), KaguneProfiles.PosePhase.SUMMON, combined / duration);
         }
         if(age<duration)return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.SUMMON,Math.clamp(age/duration,0,1));
+        float bladeThrust = kaguneSwordThrust(id, partial);
+        if (bladeThrust >= 0) return new KagunePoseSample(f.anatomy(), KaguneProfiles.PosePhase.STRIKE, bladeThrust);
         double motionAge=now-f.motionAt()+partial;
         int motionDuration=switch(f.motion()){case STRIKE -> 12; case BARRAGE -> 6; case SWIPE, SLAM, PILLAR, PIERCER -> 17;default->0;};
         if(motionDuration>0&&motionAge>=0&&motionAge<motionDuration)

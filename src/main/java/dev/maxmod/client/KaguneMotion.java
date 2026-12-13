@@ -110,4 +110,30 @@ public final class KaguneMotion {
             leftLeg.xRot = mix(leftLeg.xRot, -.46f, weight);
         }
     }
+
+    public static final int SWORD_THRUST_TICKS = 15;
+
+    public record SwordAngles(float pitch, float roll, float torsoTurn, float lunge) {}
+
+    /** The blade runs along local +Y. Keep that axis roughly horizontal through the entire sweep. */
+    public static SwordAngles swordAngles(float swing, boolean thrust, float step) {
+        float t = Math.clamp(swing, 0, 1);
+        float coil = ease(t / .21f) * (1 - ease((t - .21f) / .26f));
+        float release = ease((t - .20f) / .36f) * (1 - ease((t - .60f) / .40f));
+        float pitch = -.19f + .63f * coil - (thrust ? 1.35f : 1.10f) * release + step * .045f;
+        float roll = 1.62f + .22f * coil - .075f * release;
+        return new SwordAngles(pitch, roll, -.23f * coil + .43f * release, release);
+    }
+
+    public static void swordArm(float swing, boolean thrust, float walk, boolean rightHand,
+                                ModelPart torso, ModelPart weaponArm, ModelPart freeArm) {
+        SwordAngles pose = swordAngles(swing, thrust, walk);
+        float sign = rightHand ? 1 : -1;
+        weaponArm.xRot = pose.pitch();
+        weaponArm.yRot = 0;
+        weaponArm.zRot = sign * pose.roll();
+        torso.yRot += sign * pose.torsoTurn();
+        freeArm.xRot = mix(freeArm.xRot, .30f, pose.lunge() * .60f);
+        freeArm.zRot -= sign * pose.lunge() * .17f;
+    }
 }

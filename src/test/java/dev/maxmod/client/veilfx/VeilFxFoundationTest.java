@@ -1219,6 +1219,19 @@ public final class VeilFxFoundationTest {
         check(TechniqueProgression.forSpell(Spell.KAGUNE_DRAGON).requirements()
                 .equals(List.of(new TechniqueProgression.Requirement(Spell.REFINED_KAGUNE, Spell.REFINED_KAGUNE.perfectedGoal()))),
                 "Dragon wish prerequisite matches Refined Kagune mastery");
+        for (boolean thrust : new boolean[]{false, true}) {
+            for (int sample = 0; sample <= 100; sample++) {
+                var pose = dev.maxmod.client.KaguneMotion.swordAngles(sample / 100f, thrust, 1);
+                // With the blade along the arm, a strong downward axis would drive the tip into the ground.
+                check(Math.cos(pose.pitch()) * Math.cos(pose.roll()) < .07, "Sword stays above a steep drop throughout the slash");
+            }
+            var rest = dev.maxmod.client.KaguneMotion.swordAngles(0, thrust, 0);
+            var coil = dev.maxmod.client.KaguneMotion.swordAngles(.21f, thrust, 0);
+            var release = dev.maxmod.client.KaguneMotion.swordAngles(.60f, thrust, 0);
+            check(coil.pitch() > rest.pitch() && release.pitch() < rest.pitch()
+                    && dev.maxmod.client.KaguneMotion.swordAngles(1, thrust, 0).equals(rest),
+                    "Sword coils, releases forward and returns to its outward stance");
+        }
     }
 
     private static void checkVastoPhases() {

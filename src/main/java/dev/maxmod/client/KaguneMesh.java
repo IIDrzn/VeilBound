@@ -99,6 +99,30 @@ final class KaguneMesh {
         taper(bevel, end, width, height, width * .65, height * .57, tile);
     }
 
+    /** A solid, beveled ring of chitin with a plated crown and dark underside. */
+    void shellBand(Vec3 start, Vec3 end, Basis frame, double width, double height,
+                   double tipWidth, double tipHeight, boolean crest) {
+        if (start.distanceToSqr(end) < .00001 || width <= 0 || height <= 0) return;
+        Vec3[] from = shellRing(start, frame, width, height);
+        Vec3[] to = shellRing(end, frame, tipWidth, tipHeight);
+        for (int i = 0; i < from.length; i++) {
+            int next = (i + 1) % from.length;
+            Vec3 outside = from[i].lerp(from[next], .5).subtract(start);
+            int tile = i >= 3 ? UNDERPLATE : crest && i != 1 ? CREST : CARAPACE;
+            face(from[i], from[next], to[next], to[i], outside, tile, light);
+            face(from[next], from[i], start, start, frame.length.scale(-1), JOINT, light);
+            face(to[i], to[next], end, end, frame.length, JOINT, light);
+        }
+    }
+
+    private static Vec3[] shellRing(Vec3 at, Basis frame, double width, double height) {
+        return new Vec3[]{
+                frame.point(at, -width, 0, 0), frame.point(at, -.62 * width, .91 * height, 0),
+                frame.point(at, .62 * width, .91 * height, 0), frame.point(at, width, 0, 0),
+                frame.point(at, .57 * width, -.61 * height, 0), frame.point(at, -.57 * width, -.61 * height, 0)
+        };
+    }
+
     void eye(Basis frame, Vec3 center, double side, double size) {
         Vec3 a = frame.point(center, 0, -size, -size);
         Vec3 b = frame.point(center, 0, size, -size);

@@ -41,6 +41,7 @@ abstract class HumanoidModelMixin {
                 ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0)return;
         var kaguneDodge=MagicClient.directionalDodge(avatar.id,avatar.partialTick);
         if(kaguneDodge!=null){
+            if (kaguneDodge.spell() == Spell.KAGUNE_VAULT.ordinal()) veilbound$swordArm(avatar);
             if(kaguneDodge.spell()==Spell.KAGUNE_VAULT.ordinal())dev.maxmod.client.KagunePlayerTracks.apply(avatar.id,avatar.partialTick,avatar.walkAnimationSpeed,head,body,rightArm,leftArm,rightLeg,leftLeg);
             return;
         }
@@ -58,8 +59,20 @@ abstract class HumanoidModelMixin {
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
         if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
         var activePose=MagicClient.pose(avatar.id);
-        if(dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)||activePose==null||activePose.spell()==Spell.BLOOD_TENDRILS||activePose.spell()==Spell.CENTIPEDE||activePose.spell()==Spell.KAGUNE_IMPALE)
+        veilbound$swordArm(avatar);
+        if(dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)||activePose==null||activePose.spell()==Spell.BLOOD_TENDRILS||activePose.spell()==Spell.CENTIPEDE||activePose.spell()==Spell.KAGUNE_IMPALE
+                ||activePose.spell()==Spell.REFINED_KAGUNE||activePose.spell()==Spell.KAGUNE_DRAGON)
             dev.maxmod.client.KagunePlayerTracks.apply(avatar.id,avatar.partialTick,avatar.walkAnimationSpeed,head,body,rightArm,leftArm,rightLeg,leftLeg);
+    }
+
+    private void veilbound$swordArm(AvatarRenderState avatar) {
+        if (!dev.maxmod.client.KaguneModels.showsArmSword(avatar.id)) return;
+        float thrust = MagicClient.kaguneSwordThrust(avatar.id, avatar.partialTick);
+        boolean right = avatar.mainArm == HumanoidArm.RIGHT;
+        float swing = avatar.attackTime > .001f ? avatar.attackTime : thrust;
+        float stride = (float) Math.sin(avatar.walkAnimationPos) * Math.clamp(avatar.walkAnimationSpeed, 0, 1);
+        dev.maxmod.client.KaguneMotion.swordArm(swing, thrust >= 0 && avatar.attackTime <= .001f,
+                stride, right, body, right ? rightArm : leftArm, right ? leftArm : rightArm);
     }
 
     private void maxmod$abilityPose(net.minecraft.client.renderer.entity.state.HumanoidRenderState state) {
