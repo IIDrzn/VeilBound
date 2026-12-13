@@ -107,7 +107,21 @@ public final class VeilFxMoveProfiles {
         DOBLE_CHARGE_ORANGE(Spell.CERO_DOBLE,"Orange hand charge",MagicNetwork.Effect.CERO_CHARGE,1,22,false),
         DOBLE_CHARGE_RED(Spell.CERO_DOBLE,"Red hand charge",MagicNetwork.Effect.CERO_CHARGE,-1,22,false),
         SPIRIT_CHARGE(Spell.SPIRIT_BALL,"Overhead charge",MagicNetwork.Effect.SPIRIT_ORB,0,Spell.SPIRIT_CHARGE_TICKS,false),
-        SPIRIT_FLIGHT(Spell.SPIRIT_BALL,"Traveling sphere",MagicNetwork.Effect.SPIRIT_ORB,0,65,false);
+        SPIRIT_FLIGHT(Spell.SPIRIT_BALL,"Traveling sphere",MagicNetwork.Effect.SPIRIT_ORB,0,65,false),
+        GETSUGA_SHIKAI(Spell.GETSUGA_TENSHO,"Shikai crescent",MagicNetwork.Effect.GETSUGA_WAVE,101,23,false),
+        GETSUGA_BANKAI(Spell.GETSUGA_TENSHO,"Bankai crescent",MagicNetwork.Effect.GETSUGA_WAVE,201.45f,23,false),
+        GETSUGA_DANGAI(Spell.GETSUGA_TENSHO,"Dangai crescent",MagicNetwork.Effect.GETSUGA_WAVE,301.75f,23,false),
+        FULL_GETSUGA_SHIKAI(Spell.FULL_POWER_GETSUGA,"Shikai full-power wave",MagicNetwork.Effect.GETSUGA_WAVE,1103,34,false),
+        FULL_GETSUGA_BANKAI(Spell.FULL_POWER_GETSUGA,"Bankai full-power wave",MagicNetwork.Effect.GETSUGA_WAVE,1203.55f,34,false),
+        FULL_GETSUGA_DANGAI(Spell.FULL_POWER_GETSUGA,"Dangai full-power wave",MagicNetwork.Effect.GETSUGA_WAVE,1304.25f,34,false),
+        QUINCY_ARROW_LIGHT(Spell.HEILIG_BOGEN,"Light arrow",MagicNetwork.Effect.QUINCY_ARROW,.65f,15,false),
+        QUINCY_ARROW_HEAVY(Spell.HEILIG_BOGEN,"Strong arrow",MagicNetwork.Effect.QUINCY_ARROW,1.2f,15,false),
+        REISHI_GLIDE(Spell.HIRENKYAKU,"Glide trail",MagicNetwork.Effect.REISHI_STEP,0,15,false),
+        DANKU_BARRIER(Spell.DANKU,"Barrier",MagicNetwork.Effect.DANKU_WALL,0,60,true),
+        CHIDORI_CONTACT(Spell.CHIDORI,"Thrust and contact",MagicNetwork.Effect.CHIDORI_THRUST,1.45f,15,false),
+        REVERSE_SELF(Spell.REVERSE_CURSED_TECHNIQUE,"Self-healing current",MagicNetwork.Effect.REVERSE_HEAL,-.7f,7,false),
+        REVERSE_LINK(Spell.REVERSE_CURSED_TECHNIQUE,"Linked healing current",MagicNetwork.Effect.REVERSE_HEAL,.7f,7,false),
+        REVERSE_PULSE(Spell.REVERSE_CURSED_TECHNIQUE,"Healing pulse",MagicNetwork.Effect.REVERSE_HEAL,1.4f,14,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -202,6 +216,9 @@ public final class VeilFxMoveProfiles {
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
             case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB -> {return null;}
+            case GETSUGA_WAVE -> {return getsugaPhase(scale);}
+            case QUINCY_ARROW -> {return scale==.65f?Phase.QUINCY_ARROW_LIGHT:scale==1.2f?Phase.QUINCY_ARROW_HEAVY:null;}
+            case REVERSE_HEAL -> {return scale==-.7f?Phase.REVERSE_SELF:scale==.7f?Phase.REVERSE_LINK:scale==1.4f?Phase.REVERSE_PULSE:null;}
             case CERO -> {return scale==-6?Phase.CERO_POINT_BLANK:Phase.CERO_RELEASE;}
             case CERO_DOBLE -> {return scale==0?Phase.DOBLE_RELEASE:scale<0?Phase.DOBLE_RED:Phase.DOBLE_ORANGE;}
             case REBIRTH_RITUAL -> { return scale < 0 ? Phase.SUDO_CHARGE : Phase.VASTO_RITUAL; }
@@ -231,6 +248,21 @@ public final class VeilFxMoveProfiles {
             return scale==0?null:scale<0?Phase.FIST_CRIMSON:scale>=10?Phase.FIST_PENDING:scale<1?Phase.FIST_INITIAL:Phase.FIST_DELAYED;
         }
         return null;
+    }
+    /** Match the authoritative encoded form bands. Legacy unencoded effects keep their original renderer. */
+    static Phase getsugaPhase(float profile){
+        if(!Float.isFinite(profile)||profile<100)return null;
+        boolean full=profile>=1000;
+        float encoded=profile-(full?1000:0);
+        int band=(int)(encoded/100);
+        float radius=encoded-band*100;
+        if(radius<=0||radius>=100)return null;
+        return switch(band){
+            case 1->full?Phase.FULL_GETSUGA_SHIKAI:Phase.GETSUGA_SHIKAI;
+            case 2->full?Phase.FULL_GETSUGA_BANKAI:Phase.GETSUGA_BANKAI;
+            case 3->full?Phase.FULL_GETSUGA_DANGAI:Phase.GETSUGA_DANGAI;
+            default->null;
+        };
     }
     private static Path file(){return Minecraft.getInstance().gameDirectory.toPath().resolve("config/veilfx-move-visuals.properties");}
     private static synchronized void load(){
@@ -306,7 +338,14 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
-            case SONIDO_STEP -> {start=feet;end=feet.add(facing.scale(6));}
+            case SONIDO_STEP,REISHI_GLIDE -> {start=feet;end=feet.add(facing.scale(6));}
+            case GETSUGA_SHIKAI,GETSUGA_BANKAI,GETSUGA_DANGAI -> end=start.add(facing.scale(22));
+            case FULL_GETSUGA_SHIKAI,FULL_GETSUGA_BANKAI,FULL_GETSUGA_DANGAI -> end=start.add(facing.scale(40));
+            case QUINCY_ARROW_LIGHT,QUINCY_ARROW_HEAVY -> {start=p.getEyePosition().add(facing.scale(.35));end=start.add(facing.scale(18));}
+            case DANKU_BARRIER -> {start=p.getEyePosition().add(facing.scale(1.65)).add(0,-.15,0);end=start.add(facing);}
+            case CHIDORI_CONTACT -> end=start.add(facing.scale(3));
+            case REVERSE_SELF,REVERSE_PULSE -> {start=feet.add(0,p.getBbHeight()*.5,0);end=start.add(0,.75,0);}
+            case REVERSE_LINK -> {start=feet.add(0,p.getBbHeight()*.5,0);end=start.add(facing.scale(5));}
             case TRANSMISSION_ECHO -> {start=feet;end=feet.add(facing.scale(1));}
             case GRAN_CHARGE -> {
                 float progress=Math.clamp(age/phase.duration,.01f,1);
