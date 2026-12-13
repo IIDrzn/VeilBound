@@ -377,7 +377,12 @@ public final class VeilFxFoundationTest {
         check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
             var origin=VeilFxMoveProfiles.origin(phase);
-            check((origin==MagicNetwork.VisualOrigin.NONE?VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale):VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin))==phase,"distinct native pass mapping "+phase);
+            if(phase.effect==MagicNetwork.Effect.CLOSED_DOMAIN){
+                var center=new net.minecraft.world.phys.Vec3(12,64.9,18);
+                var visual=new MagicNetwork.Visual(phase.effect,center,center.add(0,VeilFxMoveProfiles.shrineSampleStage(phase),-6.4),-1,phase.sampleScale);
+                check(VeilFxMoveProfiles.phase(visual)==phase,"full Shrine frame mapping "+phase);
+                check(VeilFxMoveProfiles.phase(new MagicNetwork.Visual(phase.effect,center,center.add(0,1,-3.2),-1,phase.sampleScale))==null,"ordinary Shrine stays unbound");
+            }else check((origin==MagicNetwork.VisualOrigin.NONE?VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale):VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin))==phase,"distinct native pass mapping "+phase);
             if(origin!=MagicNetwork.VisualOrigin.NONE){
                 if(VeilFxMoveProfiles.heavenlySupreme(phase)){
                     var ordinary=VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale);

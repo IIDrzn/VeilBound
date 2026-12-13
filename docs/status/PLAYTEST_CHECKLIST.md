@@ -776,3 +776,9 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 
 ### Heian Shrine lifecycle regression — 0.75.67
 - [ ] HEIAN-STUDIO-03: F9 Shrine formation (closed/open) and closed dissipation; scrub and edit existing shell/model/floor/cut layers as applicable. Open formation has no shell or tilted enclosure arcs, still raises the Shrine model, cancels immediately on interruption and ends immediately as before. Configured formation/dissipation durations map to normalized authored time. Verify closed Supreme interior detection, original ordinary Shrine/Infinite Void, and all five active modes after transitioning.
+
+
+### Dragon stance animation alignment and Heian CI repair — 0.75.68
+- [ ] DRAGON-SWEEP-01: In Multi Sword, M1 all six blades sweep in unison, with separate roots and fan offsets; left/reverse/heavy phases, first and third person, left/right handed, misses, repeated attacks and guard release. Individual Blade Dominion projectiles and targeted convergence remain unchanged. Check clipping on recovery.
+- [ ] DRAGON-SWEEP-02: Sword Form attached arm blade follows the same alternating sweep clock; compare Claw, left/right-handed, native combo reset, special thrust and four-phase barrage. Verify unchanged reach/damage/cooldown, no double motion cue on basic sword M1. Check transitions and first-person arm attachment.
+- [ ] HEIAN-REG-02: Native pass regression distinguishes all eight Shrine phases using full frame stage + offset, not shared radius alone. Run veilFxTest and confirm ordinary Shrine unbound.

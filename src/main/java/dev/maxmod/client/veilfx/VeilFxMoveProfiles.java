@@ -412,6 +412,16 @@ public final class VeilFxMoveProfiles {
         if (spell == Spell.SUDO_VASTO_LORDE) return List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE);
         return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();
     }
+    /** The CLOSED_DOMAIN phase is encoded in the full visual, not its radius. */
+    static double shrineSampleStage(Phase phase){
+        return switch(phase){
+            case HEIAN_SHRINE_EXPANSION->1.125;case HEIAN_SHRINE_CONCENTRATION->1.25;
+            case HEIAN_SHRINE_SEALED->1.375;case HEIAN_SHRINE_FURNACE->1.4375;case HEIAN_SHRINE_OPEN->2;
+            case HEIAN_SHRINE_FORM->dev.maxmod.ShrineVisualStage.formation(phase.duration,false);
+            case HEIAN_SHRINE_OPEN_FORM->dev.maxmod.ShrineVisualStage.formation(phase.duration,true);
+            case HEIAN_SHRINE_END->-phase.duration;default->throw new IllegalArgumentException("Not a Shrine phase");
+        };
+    }
     public static Phase phase(MagicNetwork.Visual v){
         if(v.effect()==MagicNetwork.Effect.CLOSED_DOMAIN&&v.scale()<0){
             double stage=v.end().y-v.start().y;
@@ -936,13 +946,13 @@ public final class VeilFxMoveProfiles {
                 scale=Math.copySign(Math.max(.001f,age/phase.duration),phase.sampleScale);
             }
             case HEIAN_SHRINE_EXPANSION,HEIAN_SHRINE_CONCENTRATION,HEIAN_SHRINE_SEALED,HEIAN_SHRINE_FURNACE,HEIAN_SHRINE_OPEN -> {
-                double stage=switch(phase){case HEIAN_SHRINE_EXPANSION->1.125;case HEIAN_SHRINE_CONCENTRATION->1.25;case HEIAN_SHRINE_SEALED->1.375;case HEIAN_SHRINE_FURNACE->1.4375;default->2;};
+                double stage=shrineSampleStage(phase);
                 start=feet.add(0,dev.maxmod.ClosedDomains.FLOOR_OFFSET,0);
                 end=start.add(facing.scale(-6.4)).add(0,stage,0);
             }
             case HEIAN_SHRINE_FORM,HEIAN_SHRINE_OPEN_FORM,HEIAN_SHRINE_END -> {
                 start=feet.add(0,dev.maxmod.ClosedDomains.FLOOR_OFFSET,0);
-                double stage=phase==Phase.HEIAN_SHRINE_END?-phase.duration:dev.maxmod.ShrineVisualStage.formation(phase.duration,phase==Phase.HEIAN_SHRINE_OPEN_FORM);
+                double stage=shrineSampleStage(phase);
                 end=start.add(facing.scale(-6.4)).add(0,stage,0);
             }
             case HEIAN_INCARNATION -> {start=feet;end=start.add(0,96,0);}

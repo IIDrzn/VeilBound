@@ -53,15 +53,35 @@ public final class KaguneModels {
         for (int i = 0; i < limbs.length; i++) {
             int side = i % 2 == 0 ? -1 : 1;
             if (form.shape() == KaguneForm.DRAGON_GUARD) {
-                // M1 is exactly one sword per accepted attack. Barrage retains a six-sword sequence.
+                // M1 sweeps the complete six-blade fan. Individually timed ranged shots remain separate.
                 double individual = 0;
                 if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SWIPE)
-                    individual = i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
+                    individual = KaguneMotion.strikePulse(motionAge, 16f);
                 else if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.BARRAGE)
                     individual = KaguneMotion.strikePulse(KaguneMotion.staggerAge(motionAge, i, form.limb(), 6, 7f), 7f);
                 else if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER)
                     individual = form.limb()==-2?KaguneMotion.strikePulse(motionAge-i*.65f,14):i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
                 limbs[i] = swordFan(side, i / 2, tick, guard, individual, reach, spring, dodge);
+                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.SWIPE&&motionAge>=0&&motionAge<16){
+                    // All six roots remain fixed to the back. The blade tips share the
+                    // Claw sweep clock with small radial/height offsets to retain the fan.
+                    float angle=KaguneMotion.clawSweepAngle(form.limb(),motionAge)*(left?-1:1);
+                    double weight=KaguneMotion.sweepWeight(motionAge);
+                    int rank=i/2,step=Math.floorMod(form.limb(),3);
+                    Vec3 radial=new Vec3(Math.sin(angle+side*(.12+rank*.055)),0,-Math.cos(angle+side*(.12+rank*.055)));
+                    Vec3 tangent=new Vec3(-radial.z,0,radial.x);
+                    double radius=Math.min(3.8,reach*.85)-rank*.20;
+                    Vec3 root=limbs[i][0];
+                    Vec3 crown=root.add(radial.scale(radius-.72)).add(tangent.scale(side*(.28+rank*.16)))
+                            .add(0,(step==2?-.80+1.1*KaguneMotion.ease(motionAge/9):-.35)+rank*.26,0);
+                    Vec3 tip=crown.add(radial.scale(.48)).add(0,step==2?.17:0,0);
+                    for(int j=1;j<5;j++){
+                        double t=j/4d;
+                        Vec3 swept=root.lerp(crown,t).add(side*.43*Math.sin(Math.PI*t),-.38*Math.sin(Math.PI*t),.44*Math.sin(Math.PI*t));
+                        limbs[i][j]=limbs[i][j].lerp(swept,weight);
+                    }
+                    limbs[i][5]=limbs[i][5].lerp(tip,weight);
+                }
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.BLADE_SHOT&&form.limb()==i&&motionAge<7){
                     Vec3 muzzle=dev.maxmod.KaguneAnchors.bladeMuzzle(i);
                     limbs[i][4]=muzzle.add(0,0,.32);limbs[i][5]=muzzle;

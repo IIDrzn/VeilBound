@@ -448,12 +448,7 @@ final class KaguneCombat {
             case REFINED_TENDRIL -> refinedAttack(player,attack,(player.isShiftKeyDown()?10:12)*reach,
                     player.isShiftKeyDown()?12:6,player.isShiftKeyDown(),false);
             case DRAGON_GUARD -> sweep(player, attack, 4.5, .12, 9, false, MagicNetwork.TendrilMotion.SWIPE);
-            case DRAGON_BLADE -> {
-                int step=FightingStyles.nativeComboHits(player);
-                boolean landed=sweep(player,attack,7.2,.12,14,false,MagicNetwork.TendrilMotion.SWIPE);
-                BloodMagic.motion(player,MagicNetwork.TendrilMotion.SWIPE,step,7.2f);
-                yield landed;
-            }
+            case DRAGON_BLADE -> sweep(player,attack,7.2,.12,14,false,MagicNetwork.TendrilMotion.SWIPE);
             default -> false;
         };
     }
@@ -660,9 +655,9 @@ final class KaguneCombat {
             }
         }
         KaguneForm shape=BloodMagic.shape(player);
-        int limb = attack.trainForm && shape == KaguneForm.DRAGON_GUARD ? BloodMagic.nextAppendage(player, 6)
-                : shape == KaguneForm.CENTIPEDE ? BloodMagic.nextAppendage(player,BloodMagic.stage(player)==1?1:2)
-                : shape==KaguneForm.REFINED_CLAW&&attack.basicCombo?clawStep:0;
+        int limb = attack.basicCombo&&(shape.dragon()||shape==KaguneForm.REFINED_CLAW)?clawStep
+                : attack.trainForm && shape == KaguneForm.DRAGON_GUARD ? BloodMagic.nextAppendage(player, 6)
+                : shape == KaguneForm.CENTIPEDE ? BloodMagic.nextAppendage(player,BloodMagic.stage(player)==1?1:2):0;
         BloodMagic.motion(player, motion, limb, (float) reach);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, .76f, heavy ? .68f : .95f);
@@ -828,7 +823,7 @@ final class KaguneCombat {
                 }else{
                     sweep(player,attack,reach,v==KaguneTechnique.FRAYED||slam?-1:.05,damage,last,
                             slam?MagicNetwork.TendrilMotion.SLAM:rise?MagicNetwork.TendrilMotion.PIERCER:MagicNetwork.TendrilMotion.SWIPE);
-                    int limb=slam?-2:rise?-3:v==KaguneTechnique.CENTIPEDE_III?i/3%2:i%v.limbs;
+                    int limb=slam?-2:rise?-3:v==KaguneTechnique.SWORD?i%3:v==KaguneTechnique.CENTIPEDE_III?i/3%2:i%v.limbs;
                     BloodMagic.motion(player,slam?MagicNetwork.TendrilMotion.SLAM:rise?MagicNetwork.TendrilMotion.PIERCER:MagicNetwork.TendrilMotion.SWIPE,limb,(float)reach);
                 }
                 if(slam)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(reach)));

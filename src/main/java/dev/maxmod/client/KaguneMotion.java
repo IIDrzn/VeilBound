@@ -41,6 +41,7 @@ public final class KaguneMotion {
         float t=ease((age-1)/8f);
         return switch(Math.floorMod(step,3)){case 0->-1.12f+2.24f*t;case 1->1.12f-2.24f*t;default->-1.12f+2.24f*t;};
     }
+    public static float sweepWeight(float age){return ease((age+2)/3)*(1-ease((age-10)/6));}
     private static float mix(float a,float b,float t){return Mth.lerp(t,a,b);}
     public static void pose(int stage,float age,boolean retract,float drain,boolean grounded,
                             ModelPart body,ModelPart head,ModelPart right,ModelPart left,ModelPart rleg,ModelPart lleg){
@@ -131,7 +132,7 @@ public final class KaguneMotion {
     }
 
     public static final int SWORD_THRUST_TICKS = 15;
-    public static final int SWORD_SWING_TICKS = 12;
+    public static final int SWORD_SWING_TICKS = 16;
 
     public record SwordAngles(float pitch, float roll, float torsoTurn, float lunge) {}
 
@@ -146,15 +147,15 @@ public final class KaguneMotion {
     }
 
     public static void comboSword(float swing,int step,boolean rightHand,ModelPart torso,ModelPart weaponArm,ModelPart freeArm){
-        float t=Math.clamp(swing,0,1),sign=rightHand?1:-1;
-        float wind=ease(t/.20f),strike=ease((t-.20f)/.38f),back=ease((t-.64f)/.36f);
-        float reverse=step==1?-1:1;
-        float yaw=(-1.05f*wind+2.40f*strike)*(1-back)*reverse;
-        float pitch=(step==2?-2.35f:-.90f)*wind*(1-strike)+(step==2?.65f:-.65f)*strike*(1-back);
-        weaponArm.xRot=pitch;weaponArm.yRot=sign*yaw;
-        weaponArm.zRot=sign*(1.24f+(step==2?-.95f:.28f)*wind*(1-strike)-.92f*strike*(1-back));
-        torso.yRot=sign*yaw*.55f;torso.xRot=.18f*strike*(1-back);
-        freeArm.xRot=-.38f*wind*(1-back);
+        float age=Math.clamp(swing,0,1)*16,sign=rightHand?1:-1;
+        int phase=Math.floorMod(step,3);
+        float weight=sweepWeight(age),angle=clawSweepAngle(phase,age)*sign;
+        float drive=ease(age/9);
+        weaponArm.xRot=mix(0,phase==2?(-2.05f+2.65f*drive):-.95f,weight);
+        weaponArm.yRot=angle*weight;
+        weaponArm.zRot=sign*mix(1.24f,phase==2?.32f:.52f,weight);
+        torso.yRot=angle*.45f*weight;torso.xRot=(phase==2?.28f:.12f)*drive*weight;
+        freeArm.xRot=-.28f*weight;
     }
     public static void swordArm(float swing, boolean thrust, float walk, boolean rightHand,
                                 ModelPart torso, ModelPart weaponArm, ModelPart freeArm) {
