@@ -812,7 +812,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             formClocks.add(form.ordinal());formClocks.add(active?0:FormRecovery.remaining(player,form));
         }
         PacketDistributor.sendToPlayer(player,new MagicNetwork.CooldownClock(formClocks.toIntArray()));
-        for (Spell form : new Spell[]{Spell.SUSANO_FORM, Spell.VOLLSTANDIG})
+        for (Spell form : new Spell[]{Spell.SUSANO_FORM, Spell.VOLLSTANDIG,Spell.SPEED_BARRAGE})
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new MagicNetwork.FormColor(form.ordinal(), FormColors.get(player, form)));
         CompoundTag book = data(player);
@@ -828,6 +828,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         WindProgression.unlockAutomatic(player, book);
         IceMagic.unlock(player,book);
         SpatialMagic.unlock(player,book);
+        Speedster.unlock(player,book);
         OriginPath.rewardQuests(player,book);
         WaterProgression.unlockPassives(player, book);
         EarthProgression.unlockPassive(player, book);
@@ -884,6 +885,8 @@ static int cooldown(ServerPlayer player, Spell spell) {
                 "", "", trialMask(player), RitualDiscovery.discoveries(player),
                 DisciplineStages.snapshot(player, book), enabledPassives, Dangai.hudTicks(player), Dangai.restorationPending(player)));
         CombatControls.sync(player);
+        Speedster.syncRecovery(player);
+        Speedster.syncVisual(player);
         SpatialMagic.syncRecovery(player);
         OriginPath.sync(player);
         MatrixRecords.progression(player, learned, mastery);
