@@ -34,7 +34,7 @@ final class HeavenlyAirVisual {
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade,int mask){
         Vec3 up=new Vec3(0,1,0),horizontal=new Vec3(1,0,0),depth=new Vec3(0,0,1);
         // The authoritative form tag, never a guessed radius, enables the additional pressure shell.
-        if(v.origin()==MagicNetwork.VisualOrigin.HR_ABSOLUTE&&(mask&1)!=0){
+        if(v.origin()==MagicNetwork.VisualOrigin.HR_ABSOLUTE&&(mask&4)!=0){
             Vec3 axis=end.subtract(start).normalize();
             if(axis.lengthSqr()<.01)axis=up;
             Vec3 side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;

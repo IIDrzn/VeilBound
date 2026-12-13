@@ -238,7 +238,19 @@ public final class VeilFxMoveProfiles {
         NOVA_BLACK_RING(Spell.SUPER_NOVA,"Black-flame expanding front",MagicNetwork.Effect.NOVA_RING,-12,40,false),
         FIREBALL_CHARGE_POSE(Spell.FIREBALL,"Charge animation & ordinary particles",MagicNetwork.Effect.BLACK_BURN,1,24,false),
         FIREBALL_RELEASE_POSE(Spell.FIREBALL,"Release animation",MagicNetwork.Effect.FIREBALL_SHELL,1,17,false),
-        NOVA_RELEASE_POSE(Spell.SUPER_NOVA,"Release animation",MagicNetwork.Effect.ELEMENTAL_ORB,4,17,false);
+        NOVA_RELEASE_POSE(Spell.SUPER_NOVA,"Release animation",MagicNetwork.Effect.ELEMENTAL_ORB,4,17,false),
+        HR_SSS_PRESSURE_RELEASE(Spell.HR_PRESSURE_STRIKE,"SSS · Pressure fronts",MagicNetwork.Effect.HR_PRESSURE,2.185f,14,false),
+        HR_SSS_STEP_RELEASE(Spell.HR_BURST_STEP,"SSS · Air displacement",MagicNetwork.Effect.HR_STEP,1.900f,14,false),
+        HR_SSS_BRACE_RELEASE(Spell.HR_IRON_STANCE,"SSS · Ground air ring",MagicNetwork.Effect.HR_BRACE,1.900f,14,false),
+        HR_SSS_SKYBREAK_RELEASE(Spell.HR_SKYBREAK,"SSS · Expanding shockwaves",MagicNetwork.Effect.HR_SHOCKWAVE,9.500f,26,false),
+        HR_SSS_RISING_RELEASE(Spell.HR_RISING_IMPACT,"SSS · Ascending air fronts",MagicNetwork.Effect.HR_RISING,1.615f,16,false),
+        HR_SSS_CANNON_RELEASE(Spell.HR_AIR_CANNON,"SSS · Concentrated pressure corridor",MagicNetwork.Effect.HR_CANNON,1.615f,22,false),
+        HR_SSS_COUNTER_RELEASE(Spell.HR_COUNTER_STANCE,"SSS · Counter air rings",MagicNetwork.Effect.HR_COUNTER,1.900f,16,false),
+        HR_SSS_FLASH_RELEASE(Spell.HR_FLASH_ASSAULT,"SSS · Air contact and displacement",MagicNetwork.Effect.HR_FLASH,2.090f,14,false),
+        HR_SSS_METEOR_DIVE(Spell.HR_METEOR_CRASH,"SSS · Descending air fronts",MagicNetwork.Effect.HR_METEOR_DIVE,1.520f,14,false),
+        HR_SSS_METEOR_LANDING(Spell.HR_METEOR_CRASH,"SSS · Ground contact shockwave",MagicNetwork.Effect.HR_METEOR_IMPACT,7.980f,26,false),
+        HR_SSS_WALL_RELEASE(Spell.HR_WALL_KICK,"SSS · Wall contact and rebound",MagicNetwork.Effect.HR_WALL,1.520f,14,false),
+        HR_SSS_RUPTURE_RELEASE(Spell.HR_GROUND_RUPTURE,"SSS · Ground pressure corridor",MagicNetwork.Effect.HR_RUPTURE,2.660f,26,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -246,6 +258,7 @@ public final class VeilFxMoveProfiles {
         }
     }
     /** Cast-only tracks are driven by the native cast clock, never the associated visual packet. */
+    public static boolean heavenlySupreme(Phase phase){return phase!=null&&switch(phase){case HR_SSS_PRESSURE_RELEASE,HR_SSS_STEP_RELEASE,HR_SSS_BRACE_RELEASE,HR_SSS_SKYBREAK_RELEASE,HR_SSS_RISING_RELEASE,HR_SSS_CANNON_RELEASE,HR_SSS_COUNTER_RELEASE,HR_SSS_FLASH_RELEASE,HR_SSS_METEOR_DIVE,HR_SSS_METEOR_LANDING,HR_SSS_WALL_RELEASE,HR_SSS_RUPTURE_RELEASE->true;default->false;};}
     public static boolean castOnly(Phase phase){return phase!=null&&switch(phase){
         case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST,FIREBALL_CHARGE_POSE,FIREBALL_RELEASE_POSE,NOVA_RELEASE_POSE->true;
         default->false;
@@ -355,7 +368,19 @@ public final class VeilFxMoveProfiles {
             case NOVA_IMPACT->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_IMPACT:Phase.NOVA_IMPACT):null;
             case NOVA_RING->effect==MagicNetwork.Effect.NOVA_RING&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_RING:Phase.NOVA_AWAKENED_RING):null;
             case HR_ABSOLUTE->switch(effect){
-                case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE,HR_RISING,HR_CANNON,HR_COUNTER,HR_FLASH,HR_METEOR_DIVE,HR_METEOR_IMPACT,HR_WALL,HR_RUPTURE,HR_LIMIT->phase(effect,scale);
+                case HR_PRESSURE->Phase.HR_SSS_PRESSURE_RELEASE;
+                case HR_STEP->Phase.HR_SSS_STEP_RELEASE;
+                case HR_BRACE->Phase.HR_SSS_BRACE_RELEASE;
+                case HR_SHOCKWAVE->Phase.HR_SSS_SKYBREAK_RELEASE;
+                case HR_RISING->Phase.HR_SSS_RISING_RELEASE;
+                case HR_CANNON->Phase.HR_SSS_CANNON_RELEASE;
+                case HR_COUNTER->Phase.HR_SSS_COUNTER_RELEASE;
+                case HR_FLASH->Phase.HR_SSS_FLASH_RELEASE;
+                case HR_METEOR_DIVE->Phase.HR_SSS_METEOR_DIVE;
+                case HR_METEOR_IMPACT->Phase.HR_SSS_METEOR_LANDING;
+                case HR_WALL->Phase.HR_SSS_WALL_RELEASE;
+                case HR_RUPTURE->Phase.HR_SSS_RUPTURE_RELEASE;
+                case HR_LIMIT->phase(effect,scale);
                 default->null;
             };
             case NONE->null;
@@ -376,6 +401,7 @@ public final class VeilFxMoveProfiles {
         };
     }
     static MagicNetwork.VisualOrigin origin(Phase phase){
+        if(heavenlySupreme(phase))return MagicNetwork.VisualOrigin.HR_ABSOLUTE;
         return switch(phase){
             case KAME_CHARGE,KAME_RELEASE,KAME_SWEEP->MagicNetwork.VisualOrigin.KAMEHAMEHA;
             case QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
@@ -666,18 +692,18 @@ public final class VeilFxMoveProfiles {
             case AIR_BARRIER_FRONT,AIR_BARRIER_SHELL -> {start=feet.add(0,p.getBbHeight()*.58,0);if(phase==Phase.AIR_BARRIER_FRONT)start=start.add(facing.scale(p.getScale()*.87));end=start.add(facing);}
             case AIR_VORTEX_HEAD -> {start=p.getEyePosition().add(facing.scale(3)).add(0,-.28,0);end=start.add(0,.86,0);}
             case MEGA_TORNADO_CHARGE -> {start=feet.add(facing.scale(2));end=start.add(0,5,0);scale=Math.clamp(age/phase.duration,0,1);}
-            case HR_PRESSURE_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(5));}
-            case HR_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(3.5));}
-            case HR_BRACE_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
-            case HR_SKYBREAK_RELEASE -> {start=feet;end=start.add(0,1,0);}
-            case HR_RISING_RELEASE -> {start=feet.add(facing.scale(1.8)).add(0,.8,0);end=start.add(0,2.4,0);}
-            case HR_CANNON_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(14));}
-            case HR_ABSOLUTE_RISE,HR_ABSOLUTE_STEP,HR_COUNTER_RELEASE,HR_LIMIT_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
-            case HR_FLASH_RELEASE -> {start=p.getEyePosition();end=start.add(facing.scale(2.3));}
-            case HR_METEOR_DIVE -> {start=feet.add(0,1.8,0);end=feet.add(0,-1.6,0);}
-            case HR_METEOR_LANDING -> {start=feet;end=start.add(0,1,0);}
-            case HR_WALL_RELEASE -> {start=feet.add(facing.scale(.7)).add(0,.8,0);end=feet.subtract(facing.scale(1.3)).add(0,1.9,0);}
-            case HR_RUPTURE_RELEASE -> {start=feet.add(0,.18,0);end=start.add(facing.multiply(1,0,1).normalize().scale(7));}
+            case HR_PRESSURE_RELEASE,HR_SSS_PRESSURE_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(5));}
+            case HR_STEP_RELEASE,HR_SSS_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(3.5));}
+            case HR_BRACE_RELEASE,HR_SSS_BRACE_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
+            case HR_SKYBREAK_RELEASE,HR_SSS_SKYBREAK_RELEASE -> {start=feet;end=start.add(0,1,0);}
+            case HR_RISING_RELEASE,HR_SSS_RISING_RELEASE -> {start=feet.add(facing.scale(1.8)).add(0,.8,0);end=start.add(0,2.4,0);}
+            case HR_CANNON_RELEASE,HR_SSS_CANNON_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(14));}
+            case HR_ABSOLUTE_RISE,HR_ABSOLUTE_STEP,HR_COUNTER_RELEASE,HR_SSS_COUNTER_RELEASE,HR_LIMIT_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
+            case HR_FLASH_RELEASE,HR_SSS_FLASH_RELEASE -> {start=p.getEyePosition();end=start.add(facing.scale(2.3));}
+            case HR_METEOR_DIVE,HR_SSS_METEOR_DIVE -> {start=feet.add(0,1.8,0);end=feet.add(0,-1.6,0);}
+            case HR_METEOR_LANDING,HR_SSS_METEOR_LANDING -> {start=feet;end=start.add(0,1,0);}
+            case HR_WALL_RELEASE,HR_SSS_WALL_RELEASE -> {start=feet.add(facing.scale(.7)).add(0,.8,0);end=feet.subtract(facing.scale(1.3)).add(0,1.9,0);}
+            case HR_RUPTURE_RELEASE,HR_SSS_RUPTURE_RELEASE -> {start=feet.add(0,.18,0);end=start.add(facing.multiply(1,0,1).normalize().scale(7));}
             case FIREBALL_CHARGE_POSE,FIREBALL_BLACK_CHARGE -> {
                 Vec3 look=p.getLookAngle();double side=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?.44:-.44;
                 Vec3 focus=p.getEyePosition().add(look.scale(.95)).add(look.cross(new Vec3(0,1,0)).normalize().scale(side)).add(0,-.25,0);

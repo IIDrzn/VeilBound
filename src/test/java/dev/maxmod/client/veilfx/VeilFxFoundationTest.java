@@ -277,6 +277,22 @@ public final class VeilFxFoundationTest {
             }
             check(VeilFxPhaseProjects.decode(airPhase,VeilFxPhaseProjects.encode(airPhase,air)).equals(air),"air project roundtrip "+airPhase);
         }
+        for(var phase:List.of(Phase.HR_SSS_PRESSURE_RELEASE,Phase.HR_SSS_STEP_RELEASE,Phase.HR_SSS_BRACE_RELEASE,Phase.HR_SSS_SKYBREAK_RELEASE,Phase.HR_SSS_RISING_RELEASE,Phase.HR_SSS_CANNON_RELEASE,Phase.HR_SSS_COUNTER_RELEASE,Phase.HR_SSS_FLASH_RELEASE,Phase.HR_SSS_METEOR_DIVE,Phase.HR_SSS_METEOR_LANDING,Phase.HR_SSS_WALL_RELEASE,Phase.HR_SSS_RUPTURE_RELEASE)){
+            var normal=VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale);
+            check(normal!=null&&normal!=phase&&normal.spell==phase.spell,"SSS appearance stays separate from normal "+phase);
+            check(VeilFxMoveProfiles.origin(phase)==MagicNetwork.VisualOrigin.HR_ABSOLUTE,"SSS preview provenance "+phase);
+            check(VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,MagicNetwork.VisualOrigin.HR_ABSOLUTE)==phase,"SSS live provenance "+phase);
+            check(VeilFxPhaseProjects.motionForCast(phase.spell,VeilFxPhaseProjects.nativeCastPhase(phase),phase)==phase,"SSS observed cast motion "+phase);
+            check(VeilFxPhaseProjects.motionForCast(phase.spell,VeilFxPhaseProjects.nativeCastPhase(phase),null)==normal,"untagged cast retains normal motion "+phase);
+            var project=VeilFxPhaseProjects.empty(phase);
+            var parts=project.graph().nodes().stream().filter(n->n.renderer().nativePass()).toList();
+            check(parts.size()==3&&parts.stream().anyMatch(n->n.renderer()==Renderer.NATIVE_PASS_ACCENT),"SSS extra shell has separate layer "+phase);
+            for(var part:parts){
+                check(!VeilFxNativeImpactLayers.extraBloom(phase,part.renderer()),"SSS air has no emission");
+                check(VeilFxGraphEdits.isolate(project.graph(),part.id()).nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1,"SSS layer isolation");
+            }
+            check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,project)).equals(project),"SSS independent project roundtrip "+phase);
+        }
         for(var windPhase:List.of(Phase.AIR_BARRIER_FRONT,Phase.AIR_BARRIER_SHELL,Phase.AIR_VORTEX_HEAD,Phase.MEGA_TORNADO_CHARGE)){
             var windProject=VeilFxPhaseProjects.empty(windPhase);
             var windGraph=windProject.graph();
