@@ -44,13 +44,14 @@ public final class HeavenlyRestriction {
         return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(stage>=2?" | Perfect Dodge":"");
     }
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
-    public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK->true;default->false;};}
+    public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK,HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE->true;default->false;};}
     public static boolean permits(boolean restricted,Spell s){return s!=null&&handles(s)==restricted;}
     public static String loadoutKey(boolean restricted){return restricted?"hr_loadouts":"matrix_loadouts";}
     static boolean knows(ServerPlayer p,Spell s){return s==Spell.HR_PRESSURE_STRIKE||Spellbook.data(p).getBooleanOr(s.id,false);}
     static void unlock(ServerPlayer p,CompoundTag book){
         book.putBoolean(Spell.HR_PRESSURE_STRIKE.id,true);
-        for(Spell s:new Spell[]{Spell.HR_BURST_STEP,Spell.HR_IRON_STANCE,Spell.HR_SKYBREAK}){
+        for(Spell s:Spell.values()){
+            if(!handles(s)||s==Spell.HR_PRESSURE_STRIKE)continue;
             if(book.getBooleanOr(s.id,false))continue;
             if(!TechniqueProgression.forSpell(s).requirements().stream().allMatch(r->knows(p,r.spell())&&Spellbook.masteryCredits(p,r.spell())>=r.credits()))continue;
             book.putBoolean(s.id,true);
@@ -80,24 +81,39 @@ public final class HeavenlyRestriction {
             HeavenlyReflexes.arm(p);
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_STEP,feet,end,1);
             Spellbook.practice(p,s);
+        }else if(s==Spell.HR_COUNTER_STANCE){
+            if(!p.onGround()||!HeavenlyReflexes.brace(p))return false;
+            MagicNetwork.effect(p,MagicNetwork.Effect.HR_COUNTER,feet,feet.add(0,1.8,0),1);
+        }else if(s==Spell.HR_RISING_IMPACT){
+            Vec3 origin=eye.add(look.scale(.15)),end=AdvancedMagic.traceAttack(p,origin,origin.add(look.scale(3.2)));
+            var targets=level.getEntitiesOfClass(LivingEntity.class,new AABB(origin,end).inflate(.9),e->(e instanceof Enemy||e instanceof ServerPlayer)&&AdvancedMagic.canHit(p,e))
+                    .stream().filter(e->p.hasLineOfSight(e)&&CurtainVeils.projectileHit(level,origin,e.getBoundingBox().getCenter())==null&&ClosedDomains.barrier(level,origin,e.getBoundingBox().getCenter())==null&&!ExpansionMagic.shielded(level,p,origin,e))
+                    .min(java.util.Comparator.comparingDouble(e->p.distanceToSqr(e))).orElse(null);
+            if(targets==null)return false;
+            var budget=new PvPBalance.Cast(s);
+            if(!budget.hit(level,targets,p.damageSources().playerAttack(p),s.damage(p,8,targets)))return false;
+            CombatFlow.landed(p,targets,"launcher",8);
+            Vec3 at=targets.getBoundingBox().getCenter();
+            MagicNetwork.effect(p,MagicNetwork.Effect.HR_RISING,at,at.add(0,2.4,0),.85f);
+            if(targets instanceof Enemy)Spellbook.practice(p,s);
         }else if(s==Spell.HR_IRON_STANCE){
             if(!p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,Math.min(100,Spellbook.duration(p,s,65)),0,false,false,true)))return false;
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_BRACE,feet,feet.add(0,1.8,0),1.0f);Spellbook.practice(p,s);
         }else{
-            boolean area=s==Spell.HR_SKYBREAK;float radius=area?5:1.15f;
+            boolean area=s==Spell.HR_SKYBREAK,cannon=s==Spell.HR_AIR_CANNON;float radius=area?5:cannon?.85f:1.15f;
             Vec3 origin=area?feet.add(0,.65,0):eye.add(look.scale(.15));
-            Vec3 end=area?origin:AdvancedMagic.traceAttack(p,origin,origin.add(look.scale(5)));
+            Vec3 end=area?origin:AdvancedMagic.traceAttack(p,origin,origin.add(look.scale(cannon?14:5)));
             if(!area&&end.distanceToSqr(origin)<.2)return false;
             var budget=new PvPBalance.Cast(s);boolean trained=false;
             for(LivingEntity target:level.getEntitiesOfClass(LivingEntity.class,new AABB(origin,end).inflate(radius),e->(e instanceof Enemy||e instanceof ServerPlayer)&&AdvancedMagic.canHit(p,e))){
                 Vec3 at=target.getBoundingBox().getCenter(),axis=end.subtract(origin);
                 Vec3 nearest=area?origin:origin.add(axis.scale(Math.clamp(at.subtract(origin).dot(axis)/axis.lengthSqr(),0,1)));
                 if(at.distanceToSqr(nearest)>radius*radius||!p.hasLineOfSight(target)||CurtainVeils.projectileHit(level,origin,at)!=null||ClosedDomains.barrier(level,origin,at)!=null||ExpansionMagic.shielded(level,p,origin,target))continue;
-                if(!budget.hit(level,target,p.damageSources().playerAttack(p),s.damage(p,area?14:7,target)))continue;
+                if(!budget.hit(level,target,p.damageSources().playerAttack(p),s.damage(p,area?14:cannon?11:7,target)))continue;
                 trained|=target instanceof Enemy;
             }
             if(trained)Spellbook.practice(p,s);
-            MagicNetwork.effect(p,area?MagicNetwork.Effect.HR_SHOCKWAVE:MagicNetwork.Effect.HR_PRESSURE,area?feet:origin,area?feet.add(0,1,0):end,radius);
+            MagicNetwork.effect(p,area?MagicNetwork.Effect.HR_SHOCKWAVE:cannon?MagicNetwork.Effect.HR_CANNON:MagicNetwork.Effect.HR_PRESSURE,area?feet:origin,area?feet.add(0,1,0):end,radius);
         }
         level.playSound(null,p.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.PLAYERS,.8f,s==Spell.HR_SKYBREAK?.65f:1.0f);
         return true;

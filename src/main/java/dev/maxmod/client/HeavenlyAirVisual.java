@@ -14,6 +14,26 @@ final class HeavenlyAirVisual {
     }
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade,int mask){
         Vec3 up=new Vec3(0,1,0),horizontal=new Vec3(1,0,0),depth=new Vec3(0,0,1);
+        if(v.effect()==MagicNetwork.Effect.HR_RISING){
+            double t=Math.clamp((age+1)/12.0,0,1);
+            for(int i=0;i<3;i++)if((mask&(i%2==0?1:2))!=0){double k=Math.clamp(t-i*.12,0,1);ring(out,start.lerp(end,k),horizontal,depth,.22+v.scale()*.6*k,.06,fade*(.68f-i*.13f));}
+            return;
+        }
+        if(v.effect()==MagicNetwork.Effect.HR_COUNTER){
+            double r=(.28+age*.07)*v.scale();
+            if((mask&1)!=0)ring(out,start.add(0,.12,0),horizontal,depth,r,.055,fade*.75f);
+            if((mask&2)!=0)ring(out,start.add(0,.9,0),horizontal,depth,r*.7,.035,fade*.4f);
+            return;
+        }
+        if(v.effect()==MagicNetwork.Effect.HR_CANNON){
+            Vec3 axis=end.subtract(start).normalize(),side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;
+            Vec3 vertical=axis.cross(side).normalize();
+            for(int i=0;i<5;i++)if((mask&(i%2==0?1:2))!=0){
+                double t=Math.clamp((age+1-i*1.5)/13.0,0,1);
+                if(t>0)ring(out,start.lerp(end,t),side,vertical,.18+v.scale()*t,.055,fade*(.72f-i*.11f));
+            }
+            return;
+        }
         if(v.effect()==MagicNetwork.Effect.HR_SHOCKWAVE){double r=Math.max(.1,v.scale()*Math.clamp((age+1)/13.0,0,1));if((mask&1)!=0)ring(out,start.add(0,.16,0),horizontal,depth,r,.10,fade*.65f);if((mask&2)!=0)ring(out,start.add(0,.42,0),horizontal,depth,r*.78,.065,fade*.45f);return;}
         if(v.effect()==MagicNetwork.Effect.HR_BRACE){if((mask&1)!=0)ring(out,start.add(0,.13,0),horizontal,depth,.4+age*.055,.04,fade*.45f);return;}
         Vec3 axis=end.subtract(start).normalize(),side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;Vec3 vertical=axis.cross(side).normalize();

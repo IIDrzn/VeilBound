@@ -311,7 +311,10 @@ public enum Spell {
     TIDAL_INSTINCT("tidal_instinct",0x55c8ed,Tier.D,Category.PASSIVES,0,"Take 10% less drowning damage."),
     STONE_INSTINCT("stone_instinct",0xb49a77,Tier.D,Category.PASSIVES,0,"Mine stone and ores 5% faster with a pickaxe."),
     BREEZE_INSTINCT("breeze_instinct",0xa9e6d5,Tier.D,Category.PASSIVES,0,"Take 10% less ordinary fall damage."),
-    SPARK_INSTINCT("spark_instinct",0xaaa7ff,Tier.D,Category.PASSIVES,0,"Take 10% less lightning damage.");
+    SPARK_INSTINCT("spark_instinct",0xaaa7ff,Tier.D,Category.PASSIVES,0,"Take 10% less lightning damage."),
+    HR_RISING_IMPACT("hr_rising_impact",0xd7dce1,Tier.B,Category.COMBAT,130,"Launch a nearby enemy into the air with a physical impact."),
+    HR_AIR_CANNON("hr_air_cannon",0xd7dce1,Tier.A,Category.COMBAT,200,"Send a concentrated pressure front through an unobstructed corridor."),
+    HR_COUNTER_STANCE("hr_counter_stance",0xd7dce1,Tier.B,Category.UTILITY,180,"Brace briefly to reduce the next hostile hit and open a reflex counter window.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -446,7 +449,7 @@ public enum Spell {
             case TIDAL_WAVE, WATER_PILLAR, WATER_TENTACLES, WATER_BULLETS, WATERLUNG, WATER_PRISON, WATER_WALKING, WATER_VAPOR, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE -> School.WATER;
             case STEAM_BEAM, STEAM_ENGINE, STEAM_SPLIT, STEAM_VEIL, PRESSURE_RELEASE -> School.STEAM;
             case ICE_MAKE_LANCE, FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> School.ICE;
-            case HR_PRESSURE_STRIKE, HR_BURST_STEP, HR_IRON_STANCE, HR_SKYBREAK -> School.HEAVENLY_RESTRICTION;
+            case HR_PRESSURE_STRIKE, HR_BURST_STEP, HR_IRON_STANCE, HR_SKYBREAK, HR_RISING_IMPACT, HR_AIR_CANNON, HR_COUNTER_STANCE -> School.HEAVENLY_RESTRICTION;
             case SPATIAL_FOLD,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> School.SPATIAL;
             case DECAY_GRASP -> School.QUIRK;
             case UPDRAFT, FEATHERFALL, AEGIS_STEP, AIR_GUST, AIR_FIST, AIR_VORTEX, TORNADO, TRI_TORNADO, MEGA_TORNADO, AIR_WALK, AIR_BARRIER, SOUNDWAVE_DISRUPTION, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE -> School.WIND;
@@ -753,7 +756,7 @@ float damage(
     public boolean destructoDisc() { return this == DESTRUCTO_DISC || this == DESTRUCTO_DISC_QUICK; }
 
     public Component nameText() {
-        if(HeavenlyRestriction.handles(this))return Component.literal(switch(this){case HR_PRESSURE_STRIKE->"Pressure Strike";case HR_BURST_STEP->"Burst Step";case HR_IRON_STANCE->"Iron Stance";case HR_SKYBREAK->"Skybreak";default->id;});
+        if(HeavenlyRestriction.handles(this))return Component.literal(switch(this){case HR_PRESSURE_STRIKE->"Pressure Strike";case HR_BURST_STEP->"Burst Step";case HR_IRON_STANCE->"Iron Stance";case HR_SKYBREAK->"Skybreak";case HR_RISING_IMPACT->"Rising Impact";case HR_AIR_CANNON->"Air Cannon";case HR_COUNTER_STANCE->"Counter Stance";default->id;});
         if(this==GARGANTA_ECHO)return Component.literal("Garganta");
         if(this==HEIAN_ERA)return Component.literal("Heian Era Sukuna");
         if(this==CURSED_INCANTATION)return Component.literal("Cursed Incantation");

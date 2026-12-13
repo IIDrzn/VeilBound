@@ -140,6 +140,9 @@ public final class VeilFxMoveProfiles {
         HR_STEP_RELEASE(Spell.HR_BURST_STEP,"Air displacement",MagicNetwork.Effect.HR_STEP,1,14,false),
         HR_BRACE_RELEASE(Spell.HR_IRON_STANCE,"Ground air ring",MagicNetwork.Effect.HR_BRACE,1,14,false),
         HR_SKYBREAK_RELEASE(Spell.HR_SKYBREAK,"Expanding shockwaves",MagicNetwork.Effect.HR_SHOCKWAVE,5,26,false),
+        HR_RISING_RELEASE(Spell.HR_RISING_IMPACT,"Ascending air fronts",MagicNetwork.Effect.HR_RISING,.85f,16,false),
+        HR_CANNON_RELEASE(Spell.HR_AIR_CANNON,"Concentrated pressure corridor",MagicNetwork.Effect.HR_CANNON,.85f,22,false),
+        HR_COUNTER_RELEASE(Spell.HR_COUNTER_STANCE,"Counter air rings",MagicNetwork.Effect.HR_COUNTER,1,16,false),
         AIR_BARRIER_FRONT(Spell.AIR_BARRIER,"Forward barrier",MagicNetwork.Effect.WIND_BARRIER,1,60,true),
         AIR_BARRIER_SHELL(Spell.AIR_BARRIER,"Awakened shell",MagicNetwork.Effect.WIND_BARRIER,-1,60,true),
         AIR_VORTEX_HEAD(Spell.AIR_VORTEX,"Target vortex",MagicNetwork.Effect.WIND_HEAD,-.73f,60,true),
@@ -556,6 +559,9 @@ public final class VeilFxMoveProfiles {
             case HR_STEP_RELEASE -> {start=feet;end=start.add(facing.scale(2.8));}
             case HR_BRACE_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
             case HR_SKYBREAK_RELEASE -> {start=feet;end=start.add(0,1,0);}
+            case HR_RISING_RELEASE -> {start=feet.add(facing.scale(1.8)).add(0,.8,0);end=start.add(0,2.4,0);}
+            case HR_CANNON_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(14));}
+            case HR_COUNTER_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
             case FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT -> {start=start.add(facing.scale(1+7*Math.clamp(age/phase.duration,0,1)));end=start.add(facing.scale(.7));}
             case ICE_LANCE_FLIGHT -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(7));}
             case ICE_LANCE_PIN -> {start=feet.add(facing.scale(4)).add(0,.85,0);end=start.add(0,1,0);}

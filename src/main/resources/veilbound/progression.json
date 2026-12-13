@@ -1238,4 +1238,8 @@
       "lightning_bolt:15"
     ]
   }
+,
+  "hr_rising_impact": {"objective":"HIT","requires":["hr_pressure_strike:15","hr_burst_step:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
+  "hr_air_cannon": {"objective":"HIT","requires":["hr_pressure_strike:50","hr_rising_impact:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
+  "hr_counter_stance": {"objective":"COUNTER","requires":["hr_iron_stance:15","hr_burst_step:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}}
 }

@@ -81,7 +81,7 @@ enum SpellSurfaces {
     static SpellSurfaces forEffect(Visual visual) {
         return switch (visual.effect()) {
             case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE -> SPATIAL;
-            case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE -> WHITE;
+            case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE,HR_RISING,HR_CANNON,HR_COUNTER -> WHITE;
             case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT, ICE_LANCE, ICE_PIN -> ICE_DISCIPLINE;
             case CELESTIAL_FORGE_RING -> CELESTIAL_FORGE;
             case CELESTIAL_GLACIER_CORRIDOR -> CELESTIAL_GLACIER;

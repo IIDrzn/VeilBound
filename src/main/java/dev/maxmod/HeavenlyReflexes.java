@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** One-use, server-authoritative Burst Step reaction. No general invulnerability. */
 final class HeavenlyReflexes {
-    private static final int EVADE_TICKS=3, COUNTER_TICKS=12;
+    private static final int EVADE_TICKS=3, COUNTER_TICKS=12, BRACE_TICKS=10;
     private static final Map<ServerPlayer,Window> WINDOWS=new WeakHashMap<>();
     private static final class Window {
         final ServerLevel level;
@@ -23,12 +23,17 @@ final class HeavenlyReflexes {
         long counterUntil;
         UUID attacker;
         boolean spent;
-        Window(ServerPlayer p){level=p.level();evadeUntil=level.getGameTime()+EVADE_TICKS;}
+        final boolean brace;
+        Window(ServerPlayer p,boolean brace){this.brace=brace;level=p.level();evadeUntil=level.getGameTime()+(brace?BRACE_TICKS:EVADE_TICKS);}
     }
     private HeavenlyReflexes(){}
     static void arm(ServerPlayer p){
         if(HeavenlyRestriction.active(p)&&HeavenlyRestriction.knows(p,Spell.HR_BURST_STEP)&&CombatControls.valid(p))
-            WINDOWS.put(p,new Window(p));
+            WINDOWS.put(p,new Window(p,false));
+    }
+    static boolean brace(ServerPlayer p){
+        if(!HeavenlyRestriction.active(p)||!HeavenlyRestriction.knows(p,Spell.HR_COUNTER_STANCE)||!CombatControls.valid(p)||valid(p)!=null)return false;
+        WINDOWS.put(p,new Window(p,true));return true;
     }
     static void clear(ServerPlayer p){WINDOWS.remove(p);}
     private static Window valid(ServerPlayer p){
@@ -55,11 +60,18 @@ final class HeavenlyReflexes {
                     &&(source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypeTags.IS_PROJECTILE))){
                 long now=p.level().getGameTime();
                 w.spent=true;w.attacker=attacker.getUUID();w.counterUntil=now+COUNTER_TICKS;
-                event.setCanceled(true);
-                MagicCasting.refundAccessoryCooldown(p,Spell.HR_BURST_STEP,5);
-                MagicNetwork.effect(p,MagicNetwork.Effect.HR_BRACE,p.position(),p.position().add(0,1,0),1);
-                p.sendSystemMessage(Component.literal("Perfect Dodge"),true);
-                Spellbook.practice(p,Spell.HR_BURST_STEP);
+                if(w.brace){
+                    event.setAmount(event.getAmount()*.30f);
+                    MagicNetwork.effect(p,MagicNetwork.Effect.HR_COUNTER,p.position(),p.position().add(0,1,0),1.4f);
+                    p.sendSystemMessage(Component.literal("Counter Stance"),true);
+                    if(attacker instanceof Enemy)Spellbook.practice(p,Spell.HR_COUNTER_STANCE);
+                }else{
+                    event.setCanceled(true);
+                    MagicCasting.refundAccessoryCooldown(p,Spell.HR_BURST_STEP,5);
+                    MagicNetwork.effect(p,MagicNetwork.Effect.HR_BRACE,p.position(),p.position().add(0,1,0),1);
+                    p.sendSystemMessage(Component.literal("Perfect Dodge"),true);
+                    Spellbook.practice(p,Spell.HR_BURST_STEP);
+                }
                 return;
             }
         }
