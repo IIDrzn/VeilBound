@@ -1196,5 +1196,13 @@
   "item.maxmod.tidal_instinct_spell": "Tidal Instinct",
   "item.maxmod.stone_instinct_spell": "Stone Instinct",
   "item.maxmod.breeze_instinct_spell": "Breeze Instinct",
-  "item.maxmod.spark_instinct_spell": "Spark Instinct"
+  "item.maxmod.spark_instinct_spell": "Spark Instinct",
+  "item.maxmod.speed_barrage_spell": "Speed Barrage",
+  "item.maxmod.speed_dodge_spell": "Speed Dodge",
+  "item.maxmod.lightning_throw_spell": "Lightning Throw",
+  "item.maxmod.speed_vortex_spell": "Vortex",
+  "item.maxmod.flash_time_spell": "Flash Time",
+  "item.maxmod.tornado_summon_spell": "Tornado Summon",
+  "item.maxmod.infinite_mass_punch_spell": "Infinite Mass Punch",
+  "item.maxmod.god_of_speed_spell": "God of Speed"
 }
