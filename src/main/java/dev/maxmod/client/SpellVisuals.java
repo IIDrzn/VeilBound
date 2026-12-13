@@ -308,7 +308,7 @@ public final class SpellVisuals {
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
             case ZOLTRAAK_BOLT -> visual.scale()<0?13:5;
             case FROST_NOVA -> 22;
-            case FROST_WARD -> 22;
+            case FROST_WARD -> 12;
             case GLACIAL_SURGE -> 28;
             case WHITEOUT -> 40;
             case ICE_LANCE -> 4;
@@ -449,7 +449,7 @@ public final class SpellVisuals {
                     LEGENDARY_AURA, INSTINCT_AURA, VAMPIRE_BAT, VAMPIRE_DRAIN, ELEMENTAL_ORB, ELEMENTAL_AURA,
                     GRAVITY_HALO, GRAVITY_SOVEREIGN_FIELD, DIVERGENT_HANDS, FUGA_CHARGE, FUGA_ARROW, FIRE_BODY, INFERNAL_BODY, BLACK_BURN, INFERNAL_SHIELD -> true;
             case SUSANOO -> false;
-            case TIDAL_WALL, TIDE_BODY, TIME_FIELD, WIND_BARRIER, WIND_HEAD, MEGA_WIND_CHARGE, JET_STREAM_CURRENT,
+            case FROST_WARD, TIDAL_WALL, TIDE_BODY, TIME_FIELD, WIND_BARRIER, WIND_HEAD, MEGA_WIND_CHARGE, JET_STREAM_CURRENT,
                     CRIMSON_ORB, CRIMSON_RESTRAINT, LIGHTNING_CLOAK_TRAIL, CLOSED_DOMAIN -> true;
             case BLOOD_RESONANCE -> visual.scale()>=0;
             case CERO_DOBLE -> visual.scale() != 0;
@@ -988,6 +988,12 @@ public final class SpellVisuals {
                 // its normalized direction still identifies the body basis.
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(look.scale(1+headYaw/180)).add(0,flight+movement+guard,0), source, visual.scale() + motion);
             }
+            if(visual.effect()==MagicNetwork.Effect.FROST_WARD){
+                var wearer=game.level.getEntity(visual.source());
+                if(!(wearer instanceof net.minecraft.world.entity.LivingEntity living)||!living.isAlive()||wearer==game.player&&game.options.getCameraType().isFirstPerson())continue;
+                Vec3 at=wearer.getPosition(partial);
+                visual=new MagicNetwork.Visual(visual.effect(),at,at.add(0,1.9,0),visual.source(),visual.scale());
+            }
             if (switch (visual.effect()) {
                 case VAMPIRE_BAT, INSTINCT_RISE, INSTINCT_AURA, GRAVITY_SOVEREIGN_FIELD -> true;
                 default -> false;
@@ -1366,7 +1372,7 @@ public final class SpellVisuals {
     private static void submitVeilFxEmission(SubmitCustomGeometryEvent event,Frame frame){
         if(!dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested())return;
         var selected=frame.effects().stream().filter(a->switch(a.effect().effect()){
-            case ROSE_AURA,HEIAN_AURA,QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS->true;
+            case ROSE_AURA,HEIAN_AURA,QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS,FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN->true;
             case DIVERGENT_HIT->a.effect().scale()!=0;
             default->false;
         }).toList();
@@ -1377,6 +1383,7 @@ public final class SpellVisuals {
                 case HEIAN_AURA->PortalMaterials.cursedEmission();
                 case QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS->PortalMaterials.crystalAuraEmission();
                 case DIVERGENT_HIT->PortalMaterials.contactEmission();
+                case FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN->IceDisciplineVisual.emission();
                 default->null;
             };
             if(material==null)continue;
@@ -2023,24 +2030,7 @@ public final class SpellVisuals {
                     tubeStroke(pose,out,brow,brow.add(forward.scale(.18)),.065,.06,shade(0x3888cf,fade));
                 }
             }
-            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> IceDisciplineVisual.draw(out,visual,start,end,time,fade);
-            case ICE_LANCE -> {
-                Vec3 shaft = start.lerp(end, .29);
-                strand(pose, out, start, shaft, up, .04, .21, shade(0x367dab, fade));
-                strand(pose, out, shaft, end, up, .21, 0, shade(0x7bdaff, fade));
-                strand(pose, out, shaft, end, side, .18, 0, shade(0xccfbff, fade));
-            }
-            case ICE_PIN -> {
-                Vec3 base = start.add(0, -.65, 0);
-                for (int i = 0; i < 7; i++) {
-                    double angle = i * Math.TAU / 7;
-                    Vec3 r = new Vec3(Math.cos(angle), 0, Math.sin(angle));
-                    Vec3 seed = base.add(r.scale(.53));
-                    Vec3 tip = seed.add(r.scale(.24)).add(0, .46 + i % 3 * .27, 0);
-                    strand(pose, out, seed, tip, r.cross(Y), .18, 0, shade(0x79cfff, fade));
-                    strand(pose, out, seed, tip, r, .095, 0, shade(0xefffff, fade));
-                }
-            }
+            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT, ICE_LANCE, ICE_PIN -> IceDisciplineVisual.draw(out,visual,start,end,time,fade);
             case HAINAWA_ROPE -> {
                 tubeStroke(pose, out, start, end, .178, .154, shade(0xffbc21, fade));
                 tubeStroke(pose, out, start, end, .077, .063, shade(0xfff299, fade));

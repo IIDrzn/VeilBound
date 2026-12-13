@@ -29,5 +29,10 @@ void main(){
     float inner=facets(uv*8.0-parallax*1.8+3.2);
     float rim=pow(1.0-clamp(abs(dir.z),0.0,1.0),2.0);
     vec3 rgb=mix(surfaceColor.rgb*.55,vec3(.82,.96,1.0),clamp(veins*.68+inner*.19+rim*.30,0.0,1.0));
+    #ifdef ICE_EMISSION
+    float energy=surfaceColor.a*veins*veins*float(ICE_EMISSION_STRENGTH);
+    fragColor=vec4(vec3(.38,.75,1.0)*energy*2.6,clamp(energy,0.0,1.0))*ColorModulator;
+    #else
     fragColor=vec4(rgb,surfaceColor.a*(.74+.26*veins))*ColorModulator;
+    #endif
 }

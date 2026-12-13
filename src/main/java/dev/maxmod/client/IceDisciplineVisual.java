@@ -25,7 +25,19 @@ final class IceDisciplineVisual {
         .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL,false))
         .withCull(false).withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build();
     static final RenderType MATERIAL=RenderType.create("maxmod_ice_discipline",RenderSetup.builder(PIPELINE).sortOnUpload().createRenderSetup());
-    @SubscribeEvent public static void register(RegisterRenderPipelinesEvent e){e.registerPipeline(PIPELINE);}
+    private static final class Emission {
+        static final RenderPipeline PIPELINE=RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(MaxMod.id("pipeline/ice_discipline_emission"))
+            .withVertexShader(MaxMod.id("core/portal_material")).withFragmentShader(MaxMod.id("core/ice_discipline"))
+            .withShaderDefine("ICE_EMISSION").withShaderDefine("ICE_EMISSION_STRENGTH",dev.maxmod.client.veilfx.VeilFxBloom.legacyIntensity())
+            .withVertexBinding(0,DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL,false)).withCull(false)
+            .withColorTargetState(new ColorTargetState(java.util.Optional.of(BlendFunction.ADDITIVE),com.mojang.blaze3d.GpuFormat.RGBA16_FLOAT,ColorTargetState.WRITE_ALL)).build();
+        static final RenderType MATERIAL=RenderType.create("maxmod_ice_discipline_emission",RenderSetup.builder(PIPELINE)
+            .setOutputTarget(dev.maxmod.client.veilfx.VeilFxBloom.emissionTarget()).sortOnUpload().createRenderSetup());
+    }
+    static RenderType emission(){return Emission.MATERIAL;}
+    @SubscribeEvent public static void register(RegisterRenderPipelinesEvent e){e.registerPipeline(PIPELINE);if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested())e.registerPipeline(Emission.PIPELINE);}
     private static int color(int rgb,double a){return ((int)(Math.clamp(a,0,1)*255)<<24)|rgb;}
     private static Vec3 at(Vec3 c,double r,double a,double h){return c.add(Math.cos(a)*r,h,Math.sin(a)*r);}
     private static void quad(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int rgba){
@@ -46,6 +58,22 @@ final class IceDisciplineVisual {
     }
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float time,float fade){
         double r=Math.clamp(v.scale(),.1,8),grow=Math.clamp(time/5.0,.08,1);
+        if(v.effect()==MagicNetwork.Effect.ICE_LANCE){
+            Vec3 axis=end.subtract(start);if(axis.lengthSqr()<.001)return;
+            Vec3 base=start.subtract(axis.normalize().scale(.55));
+            crystal(out,base,end,.19,fade,0);
+            Vec3 right=new Vec3(0,1,0).cross(axis).normalize();if(right.lengthSqr()<.1)right=new Vec3(1,0,0);
+            for(int sign:new int[]{-1,1})crystal(out,base.add(right.scale(sign*.09)),start.lerp(end,.7).add(right.scale(sign*.19)),.075,fade*.72f,sign);
+            return;
+        }
+        if(v.effect()==MagicNetwork.Effect.ICE_PIN){
+            Vec3 base=start.add(0,-.65,0);
+            for(int i=0;i<7;i++){
+                double a=i*Math.TAU/7;
+                crystal(out,at(base,.53,a,0),at(base,.78,a,(.65+.24*(i%3))*grow),.16*grow,fade,i);
+            }
+            return;
+        }
         if(v.effect()==MagicNetwork.Effect.GLACIAL_SURGE){
             Vec3 axis=end.subtract(start),side=new Vec3(0,1,0).cross(axis).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
             int count=Math.clamp((int)Math.ceil(axis.length()),1,14);

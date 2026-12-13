@@ -14,7 +14,16 @@ import net.minecraft.world.phys.Vec3;
 
 /** Independent ice mastery path; no new resource meter or permanent terrain changes. */
 final class IceMagic {
+    private record Ward(net.minecraft.server.level.ServerLevel level,long until){}
+    private static final java.util.Map<ServerPlayer,Ward> WARDS=new java.util.WeakHashMap<>();
     private IceMagic(){}
+    static void clear(ServerPlayer p){WARDS.remove(p);}
+    static void tick(ServerPlayer p){
+        Ward w=WARDS.get(p);if(w==null)return;
+        long now=p.level().getGameTime();
+        if(w.level()!=p.level()||now>=w.until()||!p.isAlive()||p.isSpectator()||!p.hasEffect(MobEffects.RESISTANCE)||!Spellbook.knows(p,Spell.FROST_WARD)){clear(p);return;}
+        if(now%5==0){Vec3 at=p.position();MagicNetwork.effect(p,MagicNetwork.Effect.FROST_WARD,at,at.add(0,1.9,0),1.1f);}
+    }
     static boolean handles(Spell s){return switch(s){
         case FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT -> true;
         default -> false;
@@ -32,7 +41,9 @@ final class IceMagic {
         Vec3 feet=p.position(), origin=p.getEyePosition().add(p.getLookAngle().scale(.25));
         var level=p.level();
         if(s==Spell.FROST_WARD){
-            if(!p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,Math.min(120,Spellbook.duration(p,s,80)),0,false,false,true)))return false;
+            int duration=Math.min(120,Spellbook.duration(p,s,80));
+            if(!p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,duration,0,false,false,true)))return false;
+            WARDS.put(p,new Ward(level,level.getGameTime()+duration));
             MagicNetwork.effect(p,MagicNetwork.Effect.FROST_WARD,feet,feet.add(0,1.9,0),1.1f);
             Spellbook.practice(p,s);
             level.playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.8f,.85f);
@@ -46,7 +57,7 @@ final class IceMagic {
         AABB bounds=new AABB(center,corridor?end:center).inflate(radius);
         var budget=new PvPBalance.Cast(s);
         boolean trained=false;
-        for(LivingEntity target:level.getEntitiesOfClass(LivingEntity.class,bounds,e->AdvancedMagic.canHit(p,e))){
+        for(LivingEntity target:level.getEntitiesOfClass(LivingEntity.class,bounds,e->(e instanceof Enemy||e instanceof ServerPlayer)&&AdvancedMagic.canHit(p,e))){
             Vec3 at=target.getBoundingBox().getCenter();
             Vec3 axis=end.subtract(origin);
             double along=corridor?Math.clamp(at.subtract(origin).dot(axis)/axis.lengthSqr(),0,1):0;

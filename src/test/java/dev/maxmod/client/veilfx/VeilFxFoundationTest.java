@@ -34,7 +34,22 @@ public final class VeilFxFoundationTest {
                 new VeilFxRuntime.Position(1, 2, 3), 123L, tick);
     }
 
+    private static void checkIceDiscipline(){
+        var spells=new Spell[]{Spell.FROST_NOVA,Spell.FROST_WARD,Spell.GLACIAL_SURGE,Spell.WHITEOUT};
+        check(Spell.FROST_NOVA.ordinal()==Spell.ENERGY_BARRAGE.ordinal()+1,"ice spell ordinals appended");
+        check(MagicNetwork.Effect.FROST_NOVA.ordinal()==MagicNetwork.Effect.CELESTIAL_ASTRAL_SPOKE.ordinal()+1,"ice visual ordinals appended");
+        check(Spell.ICE_MAKE_LANCE.hasScroll()&&dev.maxmod.TechniqueProgression.forSpell(Spell.ICE_MAKE_LANCE).requirements().isEmpty(),"independent existing lance fragment");
+        for(Spell s:spells){
+            check(s.school()==Spell.School.ICE&&dev.maxmod.TechniqueProgression.discipline(s).equals("Ice"),"independent ice Matrix discipline");
+            check(!s.hasScroll()&&!dev.maxmod.TechniqueProgression.forSpell(s).requirements().isEmpty(),"mastery-only ice acquisition");
+            check(s.disciplineMasteryRank(15)==2&&s.disciplineMasteryRank(250)==5,"ice standard ranks");
+        }
+        check(dev.maxmod.DisciplineStages.PATHS.stream().anyMatch(p->p.discipline().equals("Ice")&&p.milestones().size()==5),"five ice discipline stages");
+        check(dev.maxmod.TechniqueBalance.singleImpact("whiteout")&&dev.maxmod.PvPBalance.directBudget(Spell.WHITEOUT.tier)==10,"whiteout bounded direct PvP");
+    }
+
     public static void main(String[] args) {
+        checkIceDiscipline();
         checkVastoPhases();
         checkKaguneProfiles();
         check(VeilFxPhaseProjects.motionForCast(Spell.FUGA,MagicNetwork.CastPhase.CHARGE,Phase.FUGA_BLACK_CHARGE)==Phase.FUGA_BLACK_CHARGE,"black variant cast motion");

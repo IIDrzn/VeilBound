@@ -1084,6 +1084,7 @@ final class MagicCasting {
         sendCooldown(player, Spell.SHRINE_DOMAIN, 0);
         ExpansionMagic.clear(player);
         AnimeMagic.clear(player);
+        IceMagic.clear(player);
         Session session = SESSIONS.get(player);
         if (session != null) {
             if (session.pending != null) playPose(player, session.pending, MagicNetwork.CastPhase.CANCEL);
@@ -1240,6 +1241,7 @@ final class MagicCasting {
         HollowRebirth.end(player);
         ExpansionMagic.clear(player);
         AnimeMagic.clear(player);
+        IceMagic.clear(player);
         SESSIONS.remove(player);
         MasteredMagic.clear(player);
         BloodMagic.clearLife(player);
@@ -1297,6 +1299,7 @@ final class MagicCasting {
         UtilityMagic.seal(player);
         ExpansionMagic.clear(player);
         AnimeMagic.clear(player);
+        IceMagic.clear(player);
         player.removeEffect(MaxMod.WATER_WALKING);
         playPose(player, Spell.BLACK_FLASH, MagicNetwork.CastPhase.CANCEL);
         var session = SESSIONS.get(player);
@@ -1495,6 +1498,7 @@ final class MagicCasting {
             KiMagic.tick(player);
             ExpansionMagic.tick(player);
             AnimeMagic.tick(player);
+            IceMagic.tick(player);
             animeReady.add(player);
             Fullbring.tick(player);
             FinalExplosion.tick(player);
