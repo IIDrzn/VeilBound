@@ -615,10 +615,10 @@ public final class MagicClient {
         boolean bat = BATS.getOrDefault(game.player.getId(), -1L) > now;
         boolean exitBat = batControls && bat && jumping && game.options.keyShift.isDown();
         if (exitBat && !exitBatHeld) send(MagicNetwork.Control.EXIT_BAT);
-        else if (!bat && jumping && !jumpHeld && (!game.player.onGround()
-                || controls && TENDRILS.get(game.player.getId()).shape() == dev.maxmod.KaguneForm.REFINED_CLAW)
-                && (batControls || wingControls || controls && !TENDRILS.get(game.player.getId()).alternate()
-                && !TENDRILS.get(game.player.getId()).shape().extendedMovement(TENDRILS.get(game.player.getId()).stage())))
+        else if (!bat && jumping && !jumpHeld && !DODGE.isDown()
+                && ((!game.player.onGround() && (batControls || wingControls))
+                    || controls && TENDRILS.get(game.player.getId()).shape().spaceSpring(
+                        TENDRILS.get(game.player.getId()).stage(),game.player.onGround())))
             send(MagicNetwork.Control.JUMP);
         exitBatHeld = exitBat;
         jumpHeld = jumping;

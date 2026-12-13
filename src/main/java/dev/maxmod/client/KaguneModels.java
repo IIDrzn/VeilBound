@@ -35,7 +35,10 @@ public final class KaguneModels {
             case BARRAGE, SWIPE, SLAM, PIERCER, PILLAR -> 15;
             default -> 0;
         });
-        double spring = dodge == null ? 0 : pulse(dodge.progress(), 1);
+        double spring = dodge == null
+                ? form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.JUMP||form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.POUNCE
+                    ? pulse(motionAge,13) : 0
+                : pulse(dodge.progress(),1);
         double reach = Math.clamp(form.reach(), 1.5, 10);
 
         boolean left = player.mainArm == HumanoidArm.LEFT;
@@ -122,7 +125,7 @@ public final class KaguneModels {
                         var talons = profile.at(2);
                         claw(mesh, path[5], path[5].subtract(path[4]), 1.65 * open * width * talons.width(),
                                 1.65 * open * talons.length(), tick, hit, material.aspect(),
-                                (form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.CLAW_COMBO&&form.limb()==3?new Vec3(0,1,0):new Vec3(0,-1,0)).lerp(path[5].scale(-1).normalize(), guard),
+                                clawPalm(path[5],guard),
                                 form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge>=0&&motionAge<20&&form.limb()>=0?1:form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER ? pulse(motionAge,15) : 0);
                     }
                     case DRAGON_BLADE -> tendon(mesh, path, .235 * open * width, material, limb, 5);
@@ -323,11 +326,24 @@ public final class KaguneModels {
         }
     }
 
+    /** Model space Y increases downward. The hooked fingertips curl toward the palm normal. */
+    private static Vec3 clawPalm(Vec3 palm,double guard) {
+        Vec3 down=new Vec3(0,1,0);
+        Vec3 inward=new Vec3(0,.65,0).subtract(palm).normalize();
+        return down.lerp(inward,Math.clamp(guard,0,1)).normalize();
+    }
+
     private static void claw(KaguneMesh mesh, Vec3 palm, Vec3 direction, double width, double length,
                              float tick, double hit, double aspect, Vec3 palmFacing, double grab) {
         Vec3 axis=direction.normalize();
         Vec3 curlDirection=palmFacing.subtract(axis.scale(palmFacing.dot(axis))).normalize();
-        var frame=curlDirection.lengthSqr()<.01?KaguneMesh.Basis.along(direction):new KaguneMesh.Basis(axis.cross(curlDirection).normalize(),curlDirection.scale(-1),axis);
+        if(curlDirection.lengthSqr()<.01){
+            Vec3 fallback=new Vec3(0,0,-1);
+            curlDirection=fallback.subtract(axis.scale(fallback.dot(axis))).normalize();
+        }
+        // Finger tips are negative frame Y, so frame.up must point away from the palm.
+        var frame=curlDirection.lengthSqr()<.01?KaguneMesh.Basis.along(direction)
+                :new KaguneMesh.Basis(axis.cross(curlDirection).normalize(),curlDirection.scale(-1),axis);
         mesh.taper(frame.point(palm, 0, 0, -.24 * length), palm,
                 .140 * width, .115 * width, .34 * width, .177 * width * aspect, KaguneMesh.CREST);
         mesh.keel(palm, frame.point(palm, 0, 0, .22 * length), frame,

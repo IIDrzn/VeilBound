@@ -1201,6 +1201,14 @@ public final class VeilFxFoundationTest {
     }
 
     private static void checkKaguneProgression() {
+        for(var form:dev.maxmod.KaguneForm.values()){
+            for(int stage:new int[]{1,2,3,4,8}){
+                boolean spring=form.spaceSpring(stage,true);
+                check(spring==(form!=dev.maxmod.KaguneForm.WATER&&form!=dev.maxmod.KaguneForm.DRAGON_BURROW&&!form.extendedMovement(stage)),
+                        "Kagune ground Space action available or explicit traversal");
+            }
+        }
+        check(dev.maxmod.KaguneForm.WATER.spaceSpring(1,false)&&!dev.maxmod.KaguneForm.WATER.spaceSpring(1,true),"Preserve water airborne boost");
         check(dev.maxmod.KaguneInstinct.exhaustion(0)>dev.maxmod.KaguneInstinct.exhaustion(25)
                 &&dev.maxmod.KaguneInstinct.exhaustion(25)>dev.maxmod.KaguneInstinct.exhaustion(100),"Sanity hunger scaling");
         check(dev.maxmod.KaguneInstinct.interruptionTicks(26)==0

@@ -960,6 +960,13 @@ final class KaguneCombat {
         if (ground.isEmpty()) GROUND.remove(player);
     }
 
+    /** Only interrupt active attack sequences; placed traps and remote seeds survive a dodge. */
+    static void cancelForDodge(ServerPlayer player) {
+        BARRAGES.remove(player);
+        SECONDARY.remove(player);
+        IMPALES.remove(player);
+    }
+
     static void end(ServerPlayer player) {
         var dragon = DRAGONS.get(player);
         if (dragon != null) stopDragon(player, dragon, false);

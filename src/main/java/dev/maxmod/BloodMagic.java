@@ -76,6 +76,7 @@ final class BloodMagic {
         long jumpedAt;
         long nextStrike;
         long nextSecondary;
+        long dodgeUntil;
         int lastAppendage = -1;
         boolean guarding;
         boolean airUsed;
@@ -247,6 +248,7 @@ final class BloodMagic {
         form.formedAt += delta;
         if (form.nextStrike != 0) form.nextStrike += delta;
         if (form.nextSecondary != 0) form.nextSecondary += delta;
+        if (form.dodgeUntil != 0) form.dodgeUntil += delta;
         if (form.jumpedAt != 0) form.jumpedAt += delta;
         if (form.nextStance != 0) form.nextStance += delta;
         if (form.pressureUntil != 0) form.pressureUntil += delta;
@@ -298,7 +300,8 @@ final class BloodMagic {
             sound(player, MaxMod.KAGUNE_SHELL_SOUND.get(), .48f, kagunePitch(form) * 1.30f);
         if (form.airUsed && player.onGround() && now - form.jumpedAt >= 6) form.airUsed = false;
         if (form.guarding && (now >= form.guardUntil || player.isSleeping())) guard(player, false);
-        if ((form.alternate || form.shape.extendedMovement(form.stage)) && now >= form.readyAt && !KaguneCombat.secondaryBusy(player)) stride(player, form);
+        if (form.shape.extendedMovement(form.stage) && now >= Math.max(form.readyAt,form.dodgeUntil)
+                && !KaguneCombat.secondaryBusy(player)) stride(player, form);
         else if (form.striding || form.climbing) { form.striding = false; form.climbing = false; publish(player, form, MagicNetwork.TendrilMotion.NONE); }
         tickSanity(player, form, now);
     }
@@ -443,12 +446,34 @@ final class BloodMagic {
         }
     }
 
+    static void onDodge(ServerPlayer player,int ticks) {
+        Form form=form(player);
+        if(form==null||form.shape==KaguneForm.DRAGON_BURROW)return;
+        long now=form.level.getGameTime();
+        form.dodgeUntil=Math.max(form.dodgeUntil,now+Math.max(8,ticks));
+        form.striding=false;form.climbing=false;form.guarding=false;form.guardUntil=0;
+        if(!form.water()){
+            KaguneCombat.cancelForDodge(player);
+            publish(player,form,MagicNetwork.TendrilMotion.POUNCE);
+        }else publish(player,form,MagicNetwork.TendrilMotion.NONE);
+    }
+
+    static boolean movementReady(ServerPlayer player) {
+        Form f=form(player);
+        return f!=null&&f.shape!=KaguneForm.DRAGON_BURROW&&f.level.getGameTime()>=f.readyAt;
+    }
+
     static void jump(ServerPlayer player) {
         Form form = form(player);
-        if (form == null || unstable(player) || form.shape == KaguneForm.DRAGON_BURROW || form.alternate || form.airUsed
-                || form.shape.extendedMovement(form.stage) || player.onGround() && form.shape != KaguneForm.REFINED_CLAW || player.isPassenger() || player.isSleeping()
+        if (form == null || unstable(player) || !CombatControls.valid(player)
+                || CurtainVeils.noMagic(player) || Fullbring.sealed(player)
+                || !MagicCasting.relicAvailable(player) || form.airUsed || KaguneCombat.secondaryBusy(player)
+                || !form.shape.spaceSpring(form.stage,player.onGround()) || player.isPassenger() || player.isSleeping()
                 || player.isInWater() || player.isInLava() || player.isFallFlying() || player.getAbilities().flying
-                || player.onClimbable() || LANDINGS.containsKey(player) || form.level.getGameTime() < form.readyAt) return;
+                || player.onClimbable() || LANDINGS.containsKey(player)
+                || form.level.getGameTime() < Math.max(form.readyAt,form.dodgeUntil)) return;
+        Vec3 predicted=player.position().add(0,.79,0);
+        if(!CombatControls.pathAllowed(player,predicted))return;
         form.airUsed = true;
         form.jumpedAt = form.level.getGameTime();
         LANDINGS.put(player, new Jump(form.level, form.jumpedAt));

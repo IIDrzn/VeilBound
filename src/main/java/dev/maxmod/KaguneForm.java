@@ -83,6 +83,11 @@ public enum KaguneForm {
                 || this == BLOOD && (stage == BLOOD_LARGE || stage == BLOOD_FRAYED);
     }
 
+    /** Space uses supported locomotion only for the four designated forms; the others spring. */
+    public boolean spaceSpring(int stage, boolean grounded) {
+        return this != DRAGON_BURROW && !extendedMovement(stage) && (this != WATER || !grounded);
+    }
+
     public boolean usesSecondary() { return this != WATER && this != DRAGON_BURROW; }
 
     public static int nextLimb(int previous, int count) {

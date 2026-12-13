@@ -193,6 +193,7 @@ final class CombatControls {
         // Send actual world displacement. Body yaw can differ from aim yaw during lock-on.
         movement=movement.multiply(1,0,1).normalize();
         int ticks=spell==Spell.FLASH_STEP?6:spell==Spell.SONIDO?7:spell==Spell.BRINGER_LIGHT?10:spell==Spell.HIRENKYAKU?12:spell==Spell.AEGIS_STEP?9:spell==Spell.KAGUNE_VAULT?18:10;
+        BloodMagic.onDodge(p,ticks);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.DodgeMotion(p.getId(),spell==null?-1:spell.ordinal(),(float)movement.x,(float)movement.z,ticks));
     }
     static void airPursuitUsed(ServerPlayer p){

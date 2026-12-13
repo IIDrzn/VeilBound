@@ -1,5 +1,12 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.52 — Claw palm and movement regression
+- Claw model-space palm direction is +Y (down) for idle/attack/slam; guard blends toward torso, not toward the sky. A stable fallback handles nearly vertical wrist axes. Jump animates the native appendages.
+- Space spring is routed on ground or in air for non-traversal Kagune forms, once until landing. The four designated traversal stages still hold Space for supported 3D movement; legacy alternate Blood no longer silently replaces the stage's Space action. Water keeps airborne-only boost. Space+Alt does not send an extra jump packet.
+- Confirmed shared dodges and pursuit cancel active Kagune attack sequences, release the guard and suspend terrain traversal for the dodge duration; placed traps and Dragon marks persist. Vault retries the intended safe directional path if surface-assisted trajectory is blocked. No bypass of cooldown, stun, or collision checks.
+- Design direction accepted conceptually: Anatomical Refinement and Kagune Dominion. Keep Dragon Burrow as its one-time transformation entry; starter nodes may come from that entry, but replenishment should come from normal Dragon stance play rather than a repeated transformation. Both new mechanics remain design-only.
+- Previous 0.75.51 CI passed. Runtime and current build verification outstanding.
+
 ## 0.75.51 — Psychological Descent
 - Blood/Centipede retain existing sanity loss, mastery gates and anatomy thresholds. Added tiered Minecraft food exhaustion, capped combat food recovery (1 point per 30 ticks; bite 2 per 12 ticks), blocked normal food use while manifested, heartbeat, progressive organic fraying, and short low-sanity combat interruptions (8–12 ticks, minimum 80-tick gap). No involuntary targeting. Creative exempt from hunger changes. Recovery begins after eight seconds out of combat: 1 sanity/sec or 2 guarding. Refined and Dragon retain mastered anatomy without sanity penalties.
 - Refined Tendrils close within five blocks use whip attacks, beyond use terrain travel. Valid lock-on targets selected directly; delayed ground attacks revalidate and follow the lock at emergence. No through-wall or out-of-range guaranteed hits. Existing right-click trap preserved.

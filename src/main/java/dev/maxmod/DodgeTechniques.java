@@ -159,13 +159,15 @@ final class DodgeTechniques {
         var shape = BloodMagic.shape(player);
         if (shape == null || shape == KaguneForm.WATER)
             return boost(player, Spell.KAGUNE_VAULT, direction.add(0, .36, 0), 1.15, 3.8);
-        if (!BloodMagic.ready(player) || shape == KaguneForm.DRAGON_BURROW) return false;
+        if (!BloodMagic.movementReady(player) || shape == KaguneForm.DRAGON_BURROW) return false;
         var variant=KaguneTechnique.of(shape,BloodMagic.stage(player));
         if(variant==null)return false;
         double lift=variant.lift;
         if(!player.onGround()&&shape==KaguneForm.CENTIPEDE)lift*=.55;
         if((controls&15)==0&&(shape==KaguneForm.CENTIPEDE||shape==KaguneForm.DRAGON_BLADE))direction=Vec3.directionFromRotation(0,player.getYRot());
         if(variant==KaguneTechnique.CLAW&&(controls&16)!=0)lift=1.5;
+        Vec3 intended=direction;
+        double intendedLift=lift;
         if(variant==KaguneTechnique.REFINED||variant==KaguneTechnique.FRAYED||variant==KaguneTechnique.CENTIPEDE_III){
             Vec3 eye=player.getEyePosition(),look=direction.add(0,(controls&16)!=0?1:0,0).normalize();
             var support=AdvancedMagic.traceBlock(player,eye,eye.add(look.scale(7)));
@@ -174,7 +176,12 @@ final class DodgeTechniques {
                 direction=pull;lift=.08;
             }
         }
-        if(!boost(player,Spell.KAGUNE_VAULT,direction.add(0,lift,0),variant.speed,variant.probe))return false;
+        if(!boost(player,Spell.KAGUNE_VAULT,direction.add(0,lift,0),variant.speed,variant.probe)){
+            // A blocked surface-assisted trajectory must not suppress an otherwise valid directional dodge.
+            if(!boost(player,Spell.KAGUNE_VAULT,intended.add(0,Math.min(.25,intendedLift),0),variant.speed,variant.probe)
+                    && !boost(player,Spell.KAGUNE_VAULT,intended,variant.speed,variant.probe))return false;
+            direction=intended;
+        }
         BloodMagic.motion(player,MagicNetwork.TendrilMotion.POUNCE,-2,(float)variant.probe);
         KaguneCombat.variantVisual(player,variant,Spell.KAGUNE_VAULT,player.position().add(direction.scale(variant.probe)));
         if(variant==KaguneTechnique.LARGE)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(direction.scale(2)));
