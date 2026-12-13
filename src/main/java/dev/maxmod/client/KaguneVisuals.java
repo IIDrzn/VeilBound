@@ -62,10 +62,36 @@ public final class KaguneVisuals {
             var preview = VeilFxMoveProfiles.rawPreview();
             float age = preview != null && preview.visual() == visual ? preview.age() + phaseOffset(visual.scale()) : surface.age();
             dragon(mesh, seam, start, end, age, emissive);
+        } else if (visual.scale() == -4f) {
+            rangedBlade(mesh,seam,start,end,surface.age(),emissive);
+        } else if (visual.scale() == -3f) {
+            double grow=Math.min(ease(surface.age()/2.0),ease((10-surface.age())/4.0));
+            Vec3 direction=end.subtract(start).normalize();
+            if(grow>.02 && direction.lengthSqr()>.01 && !emissive)
+                dragonHead(mesh,start.lerp(end,.46),direction,.78*grow,surface.age());
         } else if (visual.scale() > 0) {
             pillar(mesh, seam, start, end, surface.age(), emissive);
         } else if (emissive) {
             tunnel(seam, start, end, surface.age(), visual.scale() > -.6f);
+        }
+    }
+
+    private static void rangedBlade(KaguneMesh mesh,SpellSurfaces.Writer out,Vec3 start,Vec3 end,float age,boolean emissive){
+        Vec3 delta=end.subtract(start);
+        if(delta.lengthSqr()<.01)return;
+        Vec3 axis=delta.normalize();
+        var frame=KaguneMesh.Basis.along(axis);
+        double progress=Math.clamp(age/7d,0,1);
+        double strength=1-ease((age-7)/3d);
+        if(strength<.02)return;
+        Vec3 tip=start.lerp(end,progress),hilt=tip.subtract(axis.scale(Math.min(2.25,delta.length())*strength));
+        Vec3 middle=hilt.lerp(tip,.28);
+        if(!emissive){
+            mesh.keel(hilt,middle,frame,.18*strength,.075*strength,.23*strength,.08*strength,KaguneMesh.CARAPACE,KaguneMesh.CREST);
+            mesh.keel(middle,tip,frame,.23*strength,.08*strength,.002,.002,KaguneMesh.BLADE,KaguneMesh.CREST);
+        }else for(int side:new int[]{-1,1}){
+            Vec3 edge=middle.add(frame.side().scale(side*.23*strength));
+            strip(out,edge,tip,frame.up().scale(.035*strength),(int)(strength*230)<<24|0xfc4168,0x00341022);
         }
     }
 

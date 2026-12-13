@@ -712,7 +712,6 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
         if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK)return;
         Vec3 offset=hit.getLocation().subtract(base);
-        Vec3 normal=Vec3.directionFromRotation(0,yaw); // world-space contact is lifted by the actual surface normal below
         offset=offset.add(hit.getDirection().getStepX()*.045,hit.getDirection().getStepY()*.045,hit.getDirection().getStepZ()*.045);
         Vec3 correction=new Vec3(offset.dot(right),-offset.y,-offset.dot(forward)).subtract(tip);
         if(correction.lengthSqr()>36)return;

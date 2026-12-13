@@ -1,5 +1,10 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.48 — stance controls and Kakuja
+- Empty-main-hand right click uses authoritative form secondary; H remains guard. One tendril poke; four/four large leap and landing slam; six whip pulses; Centipede I area sweep, II leap slam, III pounce with modeled bite effect; claw bounded pull/capture; refined tendrils ground trap; Dragon guard six ranged blade pulses and Sword wide sweep. Dragon secondary successful hits schedule a target-following eruption 80 ticks later while the form remains active. Cooldowns/damage provisional.
+- Shared PvP hit budgets, target restrictions and CombatFlow launcher/slam for Kagune M1; Water unchanged. Space extended movement for four large, six frayed, refined four and Centipede III; nearby collision support, wall climb and overhead support, client ray-resolved foot contacts. Contacts are not persistent world-space IK anchors.
+- Lateral sword rest, explicit claw palm orientation, claw jump push pose, asymmetrical dark Kakuja carapace with pointed cheek and fullbright red eye. Custom mask fallback retained. Protocol 125. Runtime verification outstanding.
+
 ## 0.75.47 — live feedback corrections
 - Sword idle and M1 were overwritten by FormMeleePose at the final PlayerModel hook, while right-click guard bypassed that generic override. Apply the actual arm-sword pose after generic form bracing; the shoulder rests at 45 degrees, with a forward pitch, and normal M1 uses an eight-tick shoulder/torso swing. Authored tracks remain available.
 - Multi Sword normal M1 advances one sword at a time through all six; Centipede II/III alternates its two segmented tails per M1. Barrage retains independent multi-limb timing. No new damage or balance changes.

@@ -12,6 +12,9 @@ Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd
 
 ## P0 — Build, load, crash and save regressions
 
+- [ ] KAGUNE-19 — Verify each Kagune empty-hand right-click action independently; H guard, shift-M1 launcher/slam and dodge pursuit, allied targets, line of sight, cooldown and death/form-end cleanup. Dragon delayed hit at 80 ticks, target moves before eruption and stance switches.
+- [ ] KAGUNE-20 — Space support walk, wall ascent/descent and ceiling on four large, six frayed, refined four and Centipede III; unsupported air, walls, feet and remote observers.
+- [ ] KAGUNE-21 — Lateral Sword idle from rear/side; claw palm down idle/slam, inward guard, grab and jump. Kakuja mask reference silhouette, red eye, asymmetric cheek, both perspectives.
 - [ ] KAGUNE-16 — Sword Form on ground without right-click: actual final player shoulder remains at 45 degrees in idle, full M1 motion visible on empty swing and hit, both handednesses and both camera modes; guard does not reset idle.
 - [ ] KAGUNE-17 — Six consecutive Multi Sword M1s select six different swords, next repeats first. Centipede II/III alternates the two tails; other appendages do not attack simultaneously. Barrage remains a multi-limb move.
 - [ ] KAGUNE-18 — Blood stages at M5: one frail, four, four large, six short frayed. Check 100/75/50/0, guard and Vault, Studio, remote observer. Supersedes earlier Blood counts.

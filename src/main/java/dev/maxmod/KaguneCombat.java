@@ -76,6 +76,7 @@ final class KaguneCombat {
         HitCast hit=new HitCast(spell,true);
         hit.reaction="launcher";
         jab(player,hit,5.4,.65,8,false,false,MagicNetwork.TendrilMotion.PIERCER);
+        BloodMagic.motion(player,MagicNetwork.TendrilMotion.PIERCER,-3,5.4f);
     }
 
     static boolean secondary(ServerPlayer player, KaguneForm shape, int stage) {
@@ -158,8 +159,9 @@ final class KaguneCombat {
                     player.setDeltaMovement(v.x,-.95,v.z); player.hurtMarked=true;
                 }
                 if (age>=5 && player.onGround()) {
-                    a.attack.reaction="slam";
-                    sweep(player,a.attack,a.kind==SecondaryKind.POUNCE?4.0:5.4,-1,15,true,MagicNetwork.TendrilMotion.SLAM);
+                    a.attack.reaction=a.kind==SecondaryKind.POUNCE?"heavy":"slam";
+                    sweep(player,a.attack,a.kind==SecondaryKind.POUNCE?4.0:5.4,a.kind==SecondaryKind.POUNCE?-.1:-1,15,true,MagicNetwork.TendrilMotion.SLAM);
+                    if(a.kind==SecondaryKind.POUNCE)MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,player.position().add(0,.7,0),player.position().add(facing(player).scale(3)).add(0,.7,0),-3f);
                     BloodMagic.motion(player,MagicNetwork.TendrilMotion.SLAM,-2,5.4f);
                     MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(3)));
                     return true;
@@ -312,9 +314,33 @@ final class KaguneCombat {
                 && !ExpansionMagic.shielded(player.level(), player, origin, target);
     }
 
+    static boolean basicBlood(ServerPlayer player, KaguneForm shape, int stage, boolean alternate) {
+        if(!usable(player))return false;
+        HitCast hit=new HitCast(BloodMagic.activeSpell(player),true);
+        boolean slam=player.isShiftKeyDown();
+        float strength=player.getAttackStrengthScale(.5f);
+        player.resetAttackStrengthTicker();
+        if(slam)hit.reaction="slam";
+        if(shape==KaguneForm.CENTIPEDE) {
+            double reach=(slam?BloodVitality.CENTIPEDE_SLAM:BloodVitality.CENTIPEDE_REACH).get();
+            sweep(player,hit,reach,slam?.72:.25,(slam?14:10)*(.55f+.45f*strength),slam,
+                    slam?MagicNetwork.TendrilMotion.SLAM:MagicNetwork.TendrilMotion.SWIPE);
+            if(slam)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(reach)));
+            return true;
+        }
+        if(slam) {
+            sweep(player,hit,5.4,.25,10,true,MagicNetwork.TendrilMotion.SLAM);
+            BloodMagic.motion(player,MagicNetwork.TendrilMotion.SLAM,-2,5.4f);
+            return true;
+        }
+        jab(player,hit,BloodVitality.TENDRIL_REACH.get()+(alternate?4:0),.4,2+3.5f*strength,false,false,MagicNetwork.TendrilMotion.STRIKE);
+        return true;
+    }
+
     static boolean basic(ServerPlayer player, KaguneForm shape) {
         if (!usable(player)) return false;
         HitCast attack = new HitCast(shape.refined() ? Spell.REFINED_KAGUNE : Spell.KAGUNE_DRAGON, true);
+        if(player.isShiftKeyDown() && shape.refined())attack.reaction="slam";
         return switch (shape) {
             case REFINED_CLAW -> sweep(player, attack, 3.8, .24, 11, true,
                     player.isShiftKeyDown() ? MagicNetwork.TendrilMotion.SLAM : MagicNetwork.TendrilMotion.SWIPE);
@@ -388,7 +414,8 @@ final class KaguneCombat {
         BloodMagic.motion(player, motion, limb, (float) start.distanceTo(tip));
         if (repeated) {
             Vec3 root = player.position().add(0, .96, 0).subtract(facing(player).scale(.30));
-            MagicNetwork.effect(player, MagicNetwork.Effect.LASH, root, tip, -1);
+            if (attack.seed) MagicNetwork.effect(player, MagicNetwork.Effect.KAGUNE_GROUND, root, tip, -4f);
+            else MagicNetwork.effect(player, MagicNetwork.Effect.LASH, root, tip, -1);
         }
         if (!(hit != null && hit.getEntity() instanceof LivingEntity target)
                 || !attack.hit(player, target, start, damage, heavy, repeated)) return false;
@@ -413,8 +440,9 @@ final class KaguneCombat {
                 if (attack.reaction == null) push(target, offset.normalize().scale(heavy ? .62 : .32).add(0, heavy ? .24 : .12, 0));
             }
         }
-        int limb = attack.trainForm && BloodMagic.shape(player) == KaguneForm.DRAGON_GUARD
-                ? BloodMagic.nextAppendage(player, 6) : 0;
+        KaguneForm shape=BloodMagic.shape(player);
+        int limb = attack.trainForm && shape == KaguneForm.DRAGON_GUARD ? BloodMagic.nextAppendage(player, 6)
+                : shape == KaguneForm.CENTIPEDE ? BloodMagic.nextAppendage(player,BloodMagic.stage(player)==1?1:2) : 0;
         BloodMagic.motion(player, motion, limb, (float) reach);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, .76f, heavy ? .68f : .95f);

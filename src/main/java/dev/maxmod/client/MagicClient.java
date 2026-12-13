@@ -615,7 +615,8 @@ public final class MagicClient {
         boolean bat = BATS.getOrDefault(game.player.getId(), -1L) > now;
         boolean exitBat = batControls && bat && jumping && game.options.keyShift.isDown();
         if (exitBat && !exitBatHeld) send(MagicNetwork.Control.EXIT_BAT);
-        else if (!bat && jumping && !jumpHeld && !game.player.onGround()
+        else if (!bat && jumping && !jumpHeld && (!game.player.onGround()
+                || controls && TENDRILS.get(game.player.getId()).shape() == dev.maxmod.KaguneForm.REFINED_CLAW)
                 && (batControls || wingControls || controls && !TENDRILS.get(game.player.getId()).alternate()
                 && !TENDRILS.get(game.player.getId()).shape().extendedMovement(TENDRILS.get(game.player.getId()).stage())))
             send(MagicNetwork.Control.JUMP);
@@ -1760,7 +1761,7 @@ public final class MagicClient {
         long guardChanged = old == null ? now - 4 : old.guarding() == form.guarding() ? old.guardChanged() : now;
         boolean sameShape = old != null && old.shape() == form.shape();
         boolean sameStage = sameShape && old.stage() == form.stage();
-        boolean sameMotion = form.motion() == MagicNetwork.TendrilMotion.NONE && sameShape;
+        boolean sameMotion = sameShape && (form.motion() == MagicNetwork.TendrilMotion.NONE || form.motion() == MagicNetwork.TendrilMotion.MANIFEST && old.stage() != form.stage() && now-old.motionAt()<17);
         boolean local = game.player != null && game.player.getId() == form.entityId();
         Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
         long start = form.water() ? (old == null ? now - Math.max(0, (local ? duration(spell, Spell.TENDRIL_DURATION) : Spell.TENDRIL_DURATION) - form.ticksLeft()) : old.formedAt()) : now - Math.max(0, form.age());

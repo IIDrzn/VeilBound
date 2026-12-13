@@ -1218,6 +1218,12 @@ public final class VeilFxFoundationTest {
                 && KaguneForm.bloodWidth(KaguneForm.BLOOD_LARGE)>1
                 && KaguneForm.bloodWidth(KaguneForm.BLOOD_FRAYED)>.78
                 && KaguneForm.bloodLength(KaguneForm.BLOOD_FRAYED)<.75, "Distinct Blood proportions");
+        check(KaguneForm.BLOOD.extendedMovement(KaguneForm.BLOOD_LARGE)
+                && KaguneForm.BLOOD.extendedMovement(KaguneForm.BLOOD_FRAYED)
+                && !KaguneForm.BLOOD.extendedMovement(KaguneForm.BLOOD_FOUR)
+                && KaguneForm.CENTIPEDE.extendedMovement(3)
+                && !KaguneForm.CENTIPEDE.extendedMovement(2)
+                && KaguneForm.REFINED_TENDRIL.extendedMovement(1), "Extended movement eligibility");
         for(int count:new int[]{2,6}) {
             int last=-1;
             for(int i=0;i<count*2;i++){

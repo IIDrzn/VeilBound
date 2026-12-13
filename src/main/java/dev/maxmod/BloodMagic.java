@@ -407,7 +407,7 @@ final class BloodMagic {
     static void jump(ServerPlayer player) {
         Form form = form(player);
         if (form == null || form.shape == KaguneForm.DRAGON_BURROW || form.alternate || form.airUsed
-                || form.shape.extendedMovement(form.stage) || player.onGround() || player.isPassenger() || player.isSleeping()
+                || form.shape.extendedMovement(form.stage) || player.onGround() && form.shape != KaguneForm.REFINED_CLAW || player.isPassenger() || player.isSleeping()
                 || player.isInWater() || player.isInLava() || player.isFallFlying() || player.getAbilities().flying
                 || player.onClimbable() || LANDINGS.containsKey(player) || form.level.getGameTime() < form.readyAt) return;
         form.airUsed = true;
@@ -453,8 +453,8 @@ final class BloodMagic {
         Form form = form(player);
         if (form == null || form.shape == KaguneForm.DRAGON_BURROW || KaguneCombat.secondaryBusy(player) || !reserveStrike(form)) return;
         if (player.isShiftKeyDown() && KaguneCombat.launcherForm(form.shape, form.stage)) { KaguneCombat.uppercut(player); return; }
-        if (form.shape == KaguneForm.CENTIPEDE) {
-            centipedeStrike(player, form);
+        if (form.shape == KaguneForm.CENTIPEDE || form.shape == KaguneForm.BLOOD) {
+            KaguneCombat.basicBlood(player,form.shape,form.stage,form.alternate);
             return;
         }
         if (form.shape.refined() || form.shape.dragon()) {
