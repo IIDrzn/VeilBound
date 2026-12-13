@@ -462,6 +462,22 @@ public final class VeilFxFoundationTest {
             check(VeilFxPhaseProjects.decode(limbPhase,VeilFxPhaseProjects.encode(limbPhase,project)).equals(project),"limb project roundtrip");
         }
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,1)==Phase.JET_STREAM_STANDARD&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,-1)==Phase.JET_STREAM_ADVANCED,"world current dispatch independent of limb tracks");
+        var castOnlyPhases=List.of(Phase.AIR_GUST_CAST,Phase.AIR_VORTEX_CAST,Phase.TORNADO_CAST,Phase.TRI_TORNADO_CAST,Phase.MEGA_TORNADO_CAST,Phase.UPDRAFT_CAST,Phase.RIFT_ANCHOR_CAST,Phase.RIFT_GATE_CAST);
+        for(var cast:castOnlyPhases){
+            var project=VeilFxPhaseProjects.empty(cast);
+            check(VeilFxMoveProfiles.castOnly(cast)&&VeilFxPhaseProjects.hasNativeMotion(cast),"native cast-only track "+cast);
+            check(VeilFxPhaseProjects.motionForCast(cast.spell,MagicNetwork.CastPhase.START,null)==cast,"cast-only track uses actual start pose "+cast);
+            check(VeilFxPhaseProjects.motionForCast(cast.spell,MagicNetwork.CastPhase.CHARGE,null)==null,"no fabricated charge pose "+cast);
+            check(VeilFxMoveProfiles.phase(cast.effect,cast.sampleScale)!=cast,"visual packets never select cast-only track");
+            check(project.graph().nodes().size()==1&&!project.graph().looping(),"cast-only track has no invented native VFX");
+            check(cast.duration==(cast==Phase.RIFT_ANCHOR_CAST||cast==Phase.RIFT_GATE_CAST?28:17),"actual model cast animation duration");
+            VeilFxPhaseProjects.validateStructure(cast,project);
+            check(VeilFxPhaseProjects.decode(cast,VeilFxPhaseProjects.encode(cast,project)).equals(project),"cast-only project roundtrip");
+        }
+        check(VeilFxPhaseProjects.motionForCast(Spell.SPATIAL_FOLD,MagicNetwork.CastPhase.START,null)==Phase.SPATIAL_FOLD_APERTURES,"native fold motion");
+        check(VeilFxPhaseProjects.motionForCast(Spell.SPATIAL_SHEAR,MagicNetwork.CastPhase.START,null)==Phase.SPATIAL_SHEAR_RELEASE,"native shear motion");
+        check(VeilFxPhaseProjects.nativeCastPhase(Phase.RIFT_GATE_ARRIVAL)==null&&VeilFxPhaseProjects.nativeCastPhase(Phase.RIFT_GATE_OPEN)==null,"arrival and long gate visual do not replay opening pose");
+        check(VeilFxPhaseProjects.nativeCastPhase(Phase.MEGA_TORNADO_CHARGE)==null&&VeilFxPhaseProjects.nativeCastPhase(Phase.TORNADO_TRAVEL)==null,"long funnel effects remain separate from initial cast motion");
         int windMaterialCount=0;
         for(var windMaterialPhase:Phase.values())if(VeilFxNativeImpactLayers.windMaterial(windMaterialPhase)){
             windMaterialCount++;
