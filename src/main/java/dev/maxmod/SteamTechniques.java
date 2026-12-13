@@ -167,7 +167,7 @@ public final class SteamTechniques {
 
     private static void beam(ServerPlayer player, Cast cast, Vec3 from, Vec3 aim, long age) {
         Vec3 end = AdvancedMagic.traceAttack(player, from, from.add(aim.scale(AccessoryRolls.range(player, 24))));
-        if (age % 2 == 0) MagicNetwork.studioEffect(player, MagicNetwork.Effect.STEAM, from, end, 1, MagicNetwork.VisualOrigin.STEAM_SPLIT, age/(float)rotationTicks());
+        if (age % 2 == 0) MagicNetwork.studioEffect(player, MagicNetwork.Effect.STEAM, from, end, 0, MagicNetwork.VisualOrigin.STEAM_SPLIT, age/(float)rotationTicks());
         for (LivingEntity target : cast.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(from, end).inflate(.6), victim -> AdvancedMagic.canHit(player, victim))) {
             AABB box = target.getBoundingBox().inflate(.3);
