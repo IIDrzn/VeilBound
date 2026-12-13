@@ -772,3 +772,7 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 ### Heian Shrine Studio — 0.75.66
 - [ ] HEIAN-STUDIO-02: In F9 select each of five Shrine Authority active phases. Confirm production model, shell, floor, cuts and energy layers select/edit/hide/reset independently; Open has only model, cuts and energy. Confirm saved settings do not alter radius/gameplay; test actual native render, model reflection, cutout opacity limits, original comparison, picking and bloom. Formation/dissipation remain legacy; 120-tick sample is a cosmetic loop, not gameplay duration.
 - [ ] HEIAN-REG-01: Rescue a non-owner standing within Open Shrine; domain persists and remains enterable/exitable. Rescue owner or captured player of a closed domain retains prior behavior. Verify ordinary Shrine and Infinite Void remain unchanged.
+
+
+### Heian Shrine lifecycle regression — 0.75.67
+- [ ] HEIAN-STUDIO-03: F9 Shrine formation (closed/open) and closed dissipation; scrub and edit existing shell/model/floor/cut layers as applicable. Open formation has no shell or tilted enclosure arcs, still raises the Shrine model, cancels immediately on interruption and ends immediately as before. Configured formation/dissipation durations map to normalized authored time. Verify closed Supreme interior detection, original ordinary Shrine/Infinite Void, and all five active modes after transitioning.

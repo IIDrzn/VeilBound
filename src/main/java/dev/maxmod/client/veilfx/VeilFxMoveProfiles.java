@@ -339,7 +339,10 @@ public final class VeilFxMoveProfiles {
         HEIAN_SHRINE_CONCENTRATION(Spell.SHRINE_DOMAIN,"Authority · Concentration",MagicNetwork.Effect.CLOSED_DOMAIN,-24,120,true),
         HEIAN_SHRINE_SEALED(Spell.SHRINE_DOMAIN,"Authority · Sealed",MagicNetwork.Effect.CLOSED_DOMAIN,-24,120,true),
         HEIAN_SHRINE_FURNACE(Spell.SHRINE_DOMAIN,"Authority · Furnace",MagicNetwork.Effect.CLOSED_DOMAIN,-48,120,true),
-        HEIAN_SHRINE_OPEN(Spell.SHRINE_DOMAIN,"Authority · Open",MagicNetwork.Effect.CLOSED_DOMAIN,-48,120,true);
+        HEIAN_SHRINE_OPEN(Spell.SHRINE_DOMAIN,"Authority · Open",MagicNetwork.Effect.CLOSED_DOMAIN,-48,120,true),
+        HEIAN_SHRINE_FORM(Spell.SHRINE_DOMAIN,"Supreme Shrine · formation",MagicNetwork.Effect.CLOSED_DOMAIN,-48,40,false),
+        HEIAN_SHRINE_OPEN_FORM(Spell.SHRINE_DOMAIN,"Open Shrine · formation",MagicNetwork.Effect.CLOSED_DOMAIN,-48,40,false),
+        HEIAN_SHRINE_END(Spell.SHRINE_DOMAIN,"Supreme Shrine · dissipation",MagicNetwork.Effect.CLOSED_DOMAIN,-48,30,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -417,6 +420,10 @@ public final class VeilFxMoveProfiles {
             if(stage==1.375)return Phase.HEIAN_SHRINE_SEALED;
             if(stage==1.4375)return Phase.HEIAN_SHRINE_FURNACE;
             if(stage==2)return Phase.HEIAN_SHRINE_OPEN;
+            if(dev.maxmod.ShrineVisualStage.supremeOffset(v.end().x-v.start().x,v.end().z-v.start().z)){
+                if(stage>2)return dev.maxmod.ShrineVisualStage.openFormation(stage)?Phase.HEIAN_SHRINE_OPEN_FORM:Phase.HEIAN_SHRINE_FORM;
+                if(stage<0)return Phase.HEIAN_SHRINE_END;
+            }
         }
         return v.origin()==MagicNetwork.VisualOrigin.NONE?phase(v.effect(),v.scale()):taggedPhase(v.effect(),v.scale(),v.origin());
     }
@@ -602,6 +609,10 @@ public final class VeilFxMoveProfiles {
     }
     /** Authored layer time follows explicit normalized progress when supplied; original renderer time is unchanged. */
     public static double authoredAge(MagicNetwork.Visual visual,Phase phase,double originalAge){
+        if(phase==Phase.HEIAN_SHRINE_FORM||phase==Phase.HEIAN_SHRINE_OPEN_FORM||phase==Phase.HEIAN_SHRINE_END){
+            double stage=visual.end().y-visual.start().y;
+            return platformAge(originalAge,stage<0?-stage:dev.maxmod.ShrineVisualStage.formationDuration(stage),phase.duration);
+        }
         if((phase==Phase.OCEAN_PATH_LIQUID||phase==Phase.OCEAN_PATH_VAPOR)&&taggedPhase(visual.effect(),visual.scale(),visual.origin())==phase)
             return platformAge(originalAge,visual.end().y-visual.start().y,phase.duration);
         return authoredAge(visual.effect(),visual.scale(),visual.origin(),visual.studioProgress(),phase,originalAge);
@@ -927,6 +938,11 @@ public final class VeilFxMoveProfiles {
             case HEIAN_SHRINE_EXPANSION,HEIAN_SHRINE_CONCENTRATION,HEIAN_SHRINE_SEALED,HEIAN_SHRINE_FURNACE,HEIAN_SHRINE_OPEN -> {
                 double stage=switch(phase){case HEIAN_SHRINE_EXPANSION->1.125;case HEIAN_SHRINE_CONCENTRATION->1.25;case HEIAN_SHRINE_SEALED->1.375;case HEIAN_SHRINE_FURNACE->1.4375;default->2;};
                 start=feet.add(0,dev.maxmod.ClosedDomains.FLOOR_OFFSET,0);
+                end=start.add(facing.scale(-6.4)).add(0,stage,0);
+            }
+            case HEIAN_SHRINE_FORM,HEIAN_SHRINE_OPEN_FORM,HEIAN_SHRINE_END -> {
+                start=feet.add(0,dev.maxmod.ClosedDomains.FLOOR_OFFSET,0);
+                double stage=phase==Phase.HEIAN_SHRINE_END?-phase.duration:dev.maxmod.ShrineVisualStage.formation(phase.duration,phase==Phase.HEIAN_SHRINE_OPEN_FORM);
                 end=start.add(facing.scale(-6.4)).add(0,stage,0);
             }
             case HEIAN_INCARNATION -> {start=feet;end=start.add(0,96,0);}

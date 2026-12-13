@@ -29,7 +29,7 @@ public final class SpellVisuals {
         for (Active active : EFFECTS) {
             var effect = active.effect();
             if (effect.effect() == MagicNetwork.Effect.CLOSED_DOMAIN && now - active.updatedAt() < active.lifetime()
-                    && effect.end().y - effect.start().y == 1
+                    && dev.maxmod.ShrineVisualStage.closedActive(effect.end().y-effect.start().y)
                     && position.distanceToSqr(effect.start()) < effect.scale() * effect.scale()) return true;
         }
         return false;
@@ -701,7 +701,7 @@ public final class SpellVisuals {
 
     private static boolean incompleteShrine(MagicNetwork.Visual visual){
         double x=visual.end().x-visual.start().x,z=visual.end().z-visual.start().z;
-        return x*x+z*z>25;
+        return dev.maxmod.ShrineVisualStage.supremeOffset(x,z);
     }
 
     private static void nestRibs(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, float time, float fade) {
@@ -1360,10 +1360,10 @@ public final class SpellVisuals {
                         double stage = visual.end().y - visual.start().y;
                         float fade = opacity(active, fresh);
                         double radius = Math.abs(visual.scale());
-                        if (stage > 2) radius *= Math.clamp((age / stage - .23) / .6, .04, 1);
+                        if (stage > 2) radius *= Math.clamp((age / dev.maxmod.ShrineVisualStage.formationDuration(stage) - .23) / .6, .04, 1);
                         if (stage < 0) radius *= .65 + .35 * fade;
                         Vec3 at=visual.start().subtract(frame.camera());double extent=radius;
-                        if (stage!=2&&(!layeredDomain || !HeianVisuals.closedStage(stage)))
+                        if (stage!=2&&!dev.maxmod.ShrineVisualStage.openFormation(stage)&&(!layeredDomain || !HeianVisuals.closedStage(stage)))
                             VeilFxNativeDraw.raw(visual,at,at.add(0,0,1),age,dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE,
                                     ()->DomainVisuals.shell(pose,vertices,at,extent,visual.scale()<0,fade*(stage>2?.75f:1),age,layeredDomain));
                         if (visual.scale() < 0 && stage < 2)
@@ -1394,7 +1394,7 @@ public final class SpellVisuals {
                         float age = frame.age(active);
                         float fresh = frame.fresh(active);
                         double stage = visual.end().y - visual.start().y;
-                        float rise = stage > 2 ? (float) Math.clamp(age / stage, .01, 1) : 1;
+                        float rise = stage > 2 ? (float) Math.clamp(age / dev.maxmod.ShrineVisualStage.formationDuration(stage), .01, 1) : 1;
                         Vec3 offset = new Vec3(visual.end().x - visual.start().x, 0, visual.end().z - visual.start().z);
                         Vec3 base = visual.start().add(offset).add(0, -dev.maxmod.ClosedDomains.FLOOR_OFFSET, 0).subtract(frame.camera());
                         Vec3 facing = offset.normalize().scale(-1);
@@ -2709,9 +2709,9 @@ public final class SpellVisuals {
                 double stage = end.y - start.y;
                 int rim = shrine ? 0xff627d : 0xb0adff;
                 if (stage > 2) {
-                    double formation = Math.clamp(time / stage, 0, 1);
+                    double formation = Math.clamp(time / dev.maxmod.ShrineVisualStage.formationDuration(stage), 0, 1);
                     radius *= Math.clamp((formation - .23) / .6, .04, 1);
-                    for (int arc = 0; arc < 3; arc++) {
+                    for (int arc = 0; arc < 3&&!dev.maxmod.ShrineVisualStage.openFormation(stage); arc++) {
                         double angle = arc * Math.TAU / 3 + time * .08;
                         Vec3 axis = new Vec3(Math.cos(angle), 0, Math.sin(angle));
                         Vec3 plane = Y.lerp(new Vec3(-axis.z, 0, axis.x), formation * .85).normalize();

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'dev.maxmod'
-version = '0.75.66'
+version = '0.75.67'
 base.archivesName = 'veil-bound-26.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
@@ -222,3 +222,13 @@ tasks.register('heianChainTest', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 tasks.named('veilFxTest') { dependsOn tasks.named('heianChainTest') }
+
+// Shared visual phase encoding regression checks.
+tasks.register('shrineVisualStageTest', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'dev.maxmod.ShrineVisualStageTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.named('veilFxTest') { dependsOn tasks.named('shrineVisualStageTest') }

@@ -455,7 +455,7 @@ public final class ClosedDomains {
 
     private static void showFormation(Formation formation, int age) {
         Vec3 origin = formation.origin;
-        MagicNetwork.domainVisual(formation.level, origin, origin.add(formation.shrineOffset).add(0, formation.duration, 0),
+        MagicNetwork.domainVisual(formation.level, origin, origin.add(formation.shrineOffset).add(0, ShrineVisualStage.formation(formation.duration,formation.authority==Authority.OPEN), 0),
                 formation.castId, formation.spell == Spell.SHRINE_DOMAIN ? -formation.radius : formation.radius, age);
     }
 
