@@ -95,6 +95,24 @@ public final class VeilFxImportedTextures {
     private static String hash(byte[] data)throws IOException{
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}catch(java.security.NoSuchAlgorithmException ex){throw new IOException(ex);}
     }
+    public static java.util.List<String> importFrames(String name,int columns,int rows)throws IOException{
+        if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
+        if(!name.matches("[A-Za-z0-9_. -]{1,100}\\.png")||name.contains(".."))throw new IOException("Use an imports PNG filename");
+        if(columns<1||rows<1||columns*rows<2||columns*rows>8)throw new IOException("Use 2–8 atlas frames");
+        Path file=VeilFxPhaseProjects.directory().resolve("imports").resolve(name);
+        if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||Files.size(file)>MAX_BYTES)throw new IOException("Missing or oversized atlas");
+        byte[] data=Files.readAllBytes(file);int[] d=dimensions(data);
+        if(d[0]%columns!=0||d[1]%rows!=0)throw new IOException("Atlas dimensions do not divide evenly");
+        var img=javax.imageio.ImageIO.read(new ByteArrayInputStream(data));
+        if(img==null||img.getWidth()!=d[0]||img.getHeight()!=d[1])throw new IOException("Invalid atlas");
+        int w=d[0]/columns,h=d[1]/rows;var frames=new LinkedHashMap<String,byte[]>();var order=new ArrayList<String>();
+        for(int row=0;row<rows;row++)for(int col=0;col<columns;col++){
+            var out=new ByteArrayOutputStream();if(!javax.imageio.ImageIO.write(img.getSubimage(col*w,row*h,w,h),"png",out))throw new IOException("PNG encoder unavailable");
+            byte[] png=out.toByteArray();String id=PREFIX+hash(png)+".png";verifyLocal(id,png);frames.put(id,png);order.add(id);
+        }
+        if(REGISTERED.size()+frames.keySet().stream().filter(id->!REGISTERED.contains(id)).count()>MAX_TEXTURES)throw new IOException("Local texture limit reached");
+        for(var row:frames.entrySet())installLocal(row.getKey(),row.getValue());return List.copyOf(order);
+    }
     public static Asset importPng(String name,int columns,int rows,Shape shape,int rgb)throws IOException{
         if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
         if(!name.matches("[A-Za-z0-9_. -]{1,100}\\.png")||name.contains(".."))throw new IOException("Use a PNG filename in the imports folder");

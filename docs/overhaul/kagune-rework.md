@@ -86,3 +86,6 @@ This is an audiovisual overhaul, not only an unlock/stat expansion. All eight st
 
 ## Direct viewport editing
 - Dedicated scene capture in Kagune preview and shared world-camera projection; actual rendered player bone anchors and transformed spline control points are captured from renderer stacks. Player and Points tabs allow click selection and axis-constrained dragging at the current time. Player edits author skeletal keys; point edits update model-space offsets. Orbit, pan and scroll zoom; numerical sliders remain available. Direct manipulation uses bounded model-space axes, not a full inverse-kinematics rig. Impale/Vault-specific point handles and runtime picking accuracy remain to be checked.
+
+## Animated atlas authoring
+- Schema 7: per-slot row-major animated atlases of 2–8 frames, 1–40 ticks per frame. Import crops validated sheet into content-addressed PNG frames, never loads arbitrary paths. Active layered shader and emission select the same frame; preview scrubbing uses the preview clock. ZIP bundles include the referenced frames (64 unique assets maximum, 40 MiB total). Native fallback on unavailable textures/layer cache limit; no interpolation between frames. Static bindings and legacy schemas remain valid. Runtime validation pending.

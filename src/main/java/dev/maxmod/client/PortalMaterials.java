@@ -133,7 +133,8 @@ final class PortalMaterials {
     private record KaguneTextureKey(KaguneProfiles.TextureSlot slot,String surface,String channels,boolean emission){}
     private static final java.util.Map<KaguneTextureKey,RenderType> KAGUNE_TEXTURES=new java.util.HashMap<>();
     static RenderType kaguneLayer(KaguneProfiles.Material material,KaguneProfiles.TextureSlot slot,boolean emission){
-        String surface=material.textures().get(slot),channels=material.textures().get(KaguneProfiles.TextureSlot.CHANNELS);
+        var level=net.minecraft.client.Minecraft.getInstance().level;long tick=KagunePreviewScreen.textureClock(level==null?0:level.getGameTime());
+        String surface=material.textureAt(slot,tick),channels=material.textureAt(KaguneProfiles.TextureSlot.CHANNELS,tick);
         if(surface!=null&&!dev.maxmod.client.veilfx.VeilFxImportedTextures.ensureLocal(surface))surface=null;
         if(channels!=null&&!dev.maxmod.client.veilfx.VeilFxImportedTextures.ensureLocal(channels))channels=null;
         boolean shell=slot==KaguneProfiles.TextureSlot.SHELL,mask=slot==KaguneProfiles.TextureSlot.MASK;

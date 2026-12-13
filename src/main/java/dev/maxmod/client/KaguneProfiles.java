@@ -58,17 +58,26 @@ public final class KaguneProfiles {
     }
     /** -1 tint means retain the native stage palette. */
     public enum TextureSlot { FLEXIBLE, SHELL, MASK, CHANNELS }
-    public record Material(int flesh,int shell,float ridge,float aspect,Float fleshGlow,Float shellGlow,Map<TextureSlot,String> textures){
+    public record Atlas(List<String> frames,int ticks){
+        public Atlas{frames=List.copyOf(frames);if(frames.size()<2||frames.size()>8||ticks<1||ticks>40)throw new IllegalArgumentException("Atlas must contain 2–8 frames, 1–40 ticks each");for(String id:frames)validateTextureId(id);}
+        String frame(long time){return frames.get((int)Math.floorMod(Math.floorDiv(time,ticks),frames.size()));}
+    }
+    private static void validateTextureId(String id){if(id==null||!id.matches("maxmod:textures/veilfx/imported/[0-9a-f]{64}\\.png"))throw new IllegalArgumentException("Invalid local texture ID");}
+    public record Material(int flesh,int shell,float ridge,float aspect,Float fleshGlow,Float shellGlow,Map<TextureSlot,String> textures,Map<TextureSlot,Atlas> atlases){
+        public Material(int flesh,int shell,float ridge,float aspect,Float fleshGlow,Float shellGlow,Map<TextureSlot,String> textures){this(flesh,shell,ridge,aspect,fleshGlow,shellGlow,textures,Map.of());}
         public Material(int flesh,int shell,float ridge,float aspect,Float fleshGlow,Float shellGlow){this(flesh,shell,ridge,aspect,fleshGlow,shellGlow,Map.of());}
         public Material(int flesh,int shell,float ridge,float aspect){this(flesh,shell,ridge,aspect,1f,1f);}
         public static final Material DEFAULT=new Material(-1,-1,1,1);
-        public Material{if(flesh< -1||flesh>0xffffff||shell< -1||shell>0xffffff)throw new IllegalArgumentException("Invalid tint");check(ridge,0,2);check(aspect,.65f,1.25f);fleshGlow=fleshGlow==null?1f:fleshGlow;shellGlow=shellGlow==null?1f:shellGlow;check(fleshGlow,0,2);check(shellGlow,0,2);textures=textures==null?Map.of():Map.copyOf(textures);for(String id:textures.values())if(!id.matches("maxmod:textures/veilfx/imported/[0-9a-f]{64}\\.png"))throw new IllegalArgumentException("Invalid local texture ID");}
+        public Material{if(flesh< -1||flesh>0xffffff||shell< -1||shell>0xffffff)throw new IllegalArgumentException("Invalid tint");check(ridge,0,2);check(aspect,.65f,1.25f);fleshGlow=fleshGlow==null?1f:fleshGlow;shellGlow=shellGlow==null?1f:shellGlow;check(fleshGlow,0,2);check(shellGlow,0,2);textures=textures==null?Map.of():Map.copyOf(textures);for(String id:textures.values())validateTextureId(id);atlases=atlases==null?Map.of():Map.copyOf(atlases);for(var slot:atlases.keySet())if(textures.containsKey(slot))throw new IllegalArgumentException("Ambiguous texture slot");}
         public int tint(boolean armor,int nativeColor){int rgb=armor?shell:flesh;return rgb<0?nativeColor:rgb;}
-        public Material withTint(boolean armor,int rgb){return new Material(armor?flesh:rgb,armor?rgb:shell,ridge,aspect,fleshGlow,shellGlow,textures);}
-        public Material texture(TextureSlot slot,String id){var copy=new EnumMap<TextureSlot,String>(TextureSlot.class);copy.putAll(textures);if(id==null)copy.remove(slot);else copy.put(slot,id);return new Material(flesh,shell,ridge,aspect,fleshGlow,shellGlow,copy);}
+        public Material withTint(boolean armor,int rgb){return new Material(armor?flesh:rgb,armor?rgb:shell,ridge,aspect,fleshGlow,shellGlow,textures,atlases);}
+        public Material texture(TextureSlot slot,String id){var copy=new EnumMap<TextureSlot,String>(TextureSlot.class);copy.putAll(textures);if(id==null)copy.remove(slot);else copy.put(slot,id);var a=new EnumMap<TextureSlot,Atlas>(TextureSlot.class);a.putAll(atlases);a.remove(slot);return new Material(flesh,shell,ridge,aspect,fleshGlow,shellGlow,copy,a);}
+        public Material atlas(TextureSlot slot,Atlas atlas){var copy=new EnumMap<TextureSlot,String>(TextureSlot.class);copy.putAll(textures);copy.remove(slot);var a=new EnumMap<TextureSlot,Atlas>(TextureSlot.class);a.putAll(atlases);if(atlas==null)a.remove(slot);else a.put(slot,atlas);return new Material(flesh,shell,ridge,aspect,fleshGlow,shellGlow,copy,a);}
+        public String textureAt(TextureSlot slot,long tick){var a=atlases.get(slot);return a==null?textures.get(slot):a.frame(tick);}
+        public Set<String> assets(){var ids=new HashSet<String>(textures.values());for(var a:atlases.values())ids.addAll(a.frames());return Set.copyOf(ids);}
         public float glow(boolean armor){return armor?shellGlow:fleshGlow;}
-        public Material withGlow(boolean armor,float v){return new Material(flesh,shell,ridge,aspect,armor?fleshGlow:v,armor?v:shellGlow,textures);}
-        public Material shape(int c,float v){return new Material(flesh,shell,c==0?v:ridge,c==1?v:aspect,fleshGlow,shellGlow,textures);}
+        public Material withGlow(boolean armor,float v){return new Material(flesh,shell,ridge,aspect,armor?fleshGlow:v,armor?v:shellGlow,textures,atlases);}
+        public Material shape(int c,float v){return new Material(flesh,shell,c==0?v:ridge,c==1?v:aspect,fleshGlow,shellGlow,textures,atlases);}
     }
     public record Limb(float length,float width,float spread,float lift,float delay,Curve summon,Curve retract,List<Point> points){
         public static final Limb DEFAULT=new Limb(1,1,1,0,0,Curve.DEFAULT,Curve.DEFAULT,null);
@@ -130,7 +139,7 @@ public final class KaguneProfiles {
     public static Map<Integer,Profile> decode(String json){
         if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");
         var root=JsonParser.parseString(json).getAsJsonObject();
-        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4&&schema!=5&&schema!=6)throw new IllegalArgumentException("Unsupported schema");
+        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4&&schema!=5&&schema!=6&&schema!=7)throw new IllegalArgumentException("Unsupported schema");
         var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
         if(forms.size()>8)throw new IllegalArgumentException("Too many forms");
         for(var row:forms.entrySet()){
@@ -150,7 +159,7 @@ public final class KaguneProfiles {
         return decode(Files.readString(path));
     }
     static String encode(Map<Integer,Profile> profiles){
-        var root=new com.google.gson.JsonObject();root.addProperty("schema",6);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
+        var root=new com.google.gson.JsonObject();root.addProperty("schema",7);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
         String json=GSON.toJson(root);if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");return json;
     }
     private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{

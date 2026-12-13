@@ -14,7 +14,7 @@ final class KaguneProfileBundle {
     private static final int MAX_ENTRY=2*1024*1024,MAX_TOTAL=40*1024*1024;
     private static final String PREFIX="maxmod:textures/veilfx/imported/";
     private static Set<String> assets(Map<Integer,KaguneProfiles.Profile> profiles){
-        var ids=new TreeSet<String>();for(var p:profiles.values())ids.addAll(p.material().textures().values());return ids;
+        var ids=new TreeSet<String>();for(var p:profiles.values())ids.addAll(p.material().assets());return ids;
     }
     private static String name(String id){return "textures/"+id.substring(PREFIX.length());}
     private static void entry(ZipOutputStream z,String name,byte[] data)throws IOException{
@@ -30,6 +30,7 @@ final class KaguneProfileBundle {
             int total=json.length;if(total>MAX_ENTRY)throw new IOException("Profile too large");
             try(var z=new ZipOutputStream(Files.newOutputStream(tmp))){
                 entry(z,"profiles.json",json);
+                if(assets(profiles).size()>64)throw new IOException("Too many bundled texture frames (64 max)");
                 for(String id:assets(profiles)){
                     byte[] data=VeilFxImportedTextures.bytes(id);VeilFxImportedTextures.verifyLocal(id,data);
                     total+=data.length;if(total>MAX_TOTAL)throw new IOException("Bundle exceeds 40 MiB");
@@ -47,7 +48,7 @@ final class KaguneProfileBundle {
         try(var zip=new ZipInputStream(Files.newInputStream(file))){
             for(ZipEntry e;(e=zip.getNextEntry())!=null;){
                 String name=e.getName();
-                if(e.isDirectory()||!name.equals("profiles.json")&&!name.matches("textures/[0-9a-f]{64}\\.png")||entries.containsKey(name)||entries.size()>=33)
+                if(e.isDirectory()||!name.equals("profiles.json")&&!name.matches("textures/[0-9a-f]{64}\\.png")||entries.containsKey(name)||entries.size()>=65)
                     throw new IOException("Invalid or duplicate bundle entry");
                 byte[] data=zip.readNBytes(MAX_ENTRY+1);total+=data.length;
                 if(data.length>MAX_ENTRY||total>MAX_TOTAL)throw new IOException("Bundle decompression limit exceeded");

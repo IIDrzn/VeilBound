@@ -54,6 +54,8 @@ public final class KagunePreviewScreen extends Screen {
     private static V world(org.joml.Matrix4f mat,Vec3 point,V camera){var v=mat.transformPosition(new org.joml.Vector3f((float)point.x,(float)point.y,(float)point.z));return new V(v.x,v.y,v.z).add(camera);}
     private KaguneProfiles.TextureSlot textureSlot=KaguneProfiles.TextureSlot.FLEXIBLE;
     private String textureFilename="kagune.png";
+    private int atlasColumns=4,atlasRows=1,atlasTicks=3;
+    public static long textureClock(long tick){var g=Minecraft.getInstance();return g.player!=null&&current(g.player.getId())!=null?current(g.player.getId()).age:tick;}
     private Joint joint=Joint.BODY;
     private Axis axis=Axis.PITCH;
     private boolean absolutePose=false;
@@ -122,7 +124,7 @@ public final class KagunePreviewScreen extends Screen {
         for(var m:Mode.values()){
             int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=tab!=6;rebuildWidgets();});y+=20;
         }
-        String[] tabs={"View","Limb","Form","Keys","Points","Material","Player","Glow","Textures"};
+        String[] tabs={"View","Limb","Form","Keys","Points","Material","Player","Glow","Textures","Atlas"};
         btn("‹",r,27,18,()->{tab=Math.floorMod(tab-1,tabs.length);if(tab==6)playing=false;rebuildWidgets();});
         btn(tabs[tab],r+20,27,w-40,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
         btn("›",r+w-18,27,18,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
@@ -203,7 +205,7 @@ public final class KagunePreviewScreen extends Screen {
             slider("Shell emission",r,69,w,0,2,profile(stage).material().glow(true),v->draft(profile(stage).material(profile(stage).material().withGlow(true,v))));
             slider("Sanity",r,89,w,0,100,sanity,v->sanity=Math.round(v));
             btn("Reset glow",r,109,w,()->{draft(profile(stage).material(profile(stage).material().withGlow(false,1).withGlow(true,1)));rebuildWidgets();});
-        }else{
+        }else if(tab==8){
             btn(textureSlot.name(),r,49,w,()->{textureSlot=KaguneProfiles.TextureSlot.values()[(textureSlot.ordinal()+1)%4];rebuildWidgets();});
             var name=new net.minecraft.client.gui.components.EditBox(font,r,70,w,18,Component.literal("PNG filename"));
             name.setMaxLength(104);name.setValue(textureFilename);name.setResponder(v->textureFilename=v);addRenderableWidget(name);
@@ -218,6 +220,19 @@ public final class KagunePreviewScreen extends Screen {
                     draft(profile(stage).material(profile(stage).material().texture(textureSlot,asset.texture())));status="Reloaded content-addressed PNG";rebuildWidgets();}
                 catch(Exception ex){status="PNG rejected: "+ex.getMessage();}
             });
+        }else{
+            btn(textureSlot.name(),r,49,w,()->{textureSlot=KaguneProfiles.TextureSlot.values()[(textureSlot.ordinal()+1)%4];rebuildWidgets();});
+            var name=new net.minecraft.client.gui.components.EditBox(font,r,69,w,18,Component.literal("Atlas filename"));
+            name.setMaxLength(104);name.setValue(textureFilename);name.setResponder(v->textureFilename=v);addRenderableWidget(name);
+            slider("Columns",r,89,w,1,8,atlasColumns,v->atlasColumns=Math.round(v));
+            slider("Rows",r,109,w,1,8,atlasRows,v->atlasRows=Math.round(v));
+            slider("Ticks / frame",r,129,w,1,40,atlasTicks,v->atlasTicks=Math.round(v));
+            btn("Import atlas",r,150,w,()->{
+                try{var frames=dev.maxmod.client.veilfx.VeilFxImportedTextures.importFrames(textureFilename,atlasColumns,atlasRows);
+                    draft(profile(stage).material(profile(stage).material().atlas(textureSlot,new KaguneProfiles.Atlas(frames,atlasTicks))));status="Imported "+frames.size()+" atlas frames";rebuildWidgets();}
+                catch(Exception ex){status="Atlas rejected: "+ex.getMessage();}
+            });
+            btn("Restore native",r,169,w,()->{draft(profile(stage).material(profile(stage).material().texture(textureSlot,null)));rebuildWidgets();});
         }
         btn("Save all",r,188,w/2-1,()->{boolean ok=KaguneProfiles.save(drafts);status=ok?"Saved all visual profiles":"Save failed; drafts preserved";if(ok)drafts.clear();});
         btn("Export ZIP",r+w/2+1,188,w/2-1,()->{try{KaguneProfileBundle.export(drafts);status="Exported Kagune ZIP bundle";}catch(Exception ex){status="Export failed: "+ex.getMessage();}});
@@ -359,7 +374,7 @@ public final class KagunePreviewScreen extends Screen {
         g.text(font,dirty()?"UNSAVED DRAFT":"VISUAL PROFILE",width-p-6,10,0xfff7b3c5,false);
         g.centeredText(font,font.plainSubstrByWidth(status,Math.max(30,width-2*p-18)),width/2,height-42,0xfff0dae2);
         if(tab==8){
-            int x=width-p-6;g.text(font,"veilfx-studio/imports",x,156,0xffe8c5d1,false);g.text(font,profile(stage).material().textures().containsKey(textureSlot)?"Custom PNG active":"Native texture",x,168,0xffe8c5d1,false);
+            int x=width-p-6;g.text(font,"veilfx-studio/imports",x,156,0xffe8c5d1,false);g.text(font,profile(stage).material().atlases().containsKey(textureSlot)?"Animated atlas active":profile(stage).material().textures().containsKey(textureSlot)?"Custom PNG active":"Native texture",x,168,0xffe8c5d1,false);
         }
         if(tab==6){
             int gx=width-p-2,gy=230,gw=p-12;
