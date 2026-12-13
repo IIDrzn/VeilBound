@@ -821,6 +821,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             HeavenlyPhysiology.refresh(player);
         }
         else {
+        TechniqueFragments.restoreEarned(player,book);
         GumGumProgression.refresh(player);
         EyeMagic.updateUnlocks(player, book);
         unlockFireTechniques(player, book);

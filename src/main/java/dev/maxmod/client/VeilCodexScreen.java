@@ -353,10 +353,8 @@ final class VeilCodexScreen extends MatrixScreen {
                 case AIR_WALK, TRI_TORNADO, FLAME_RESISTANCE, INFERNAL_HEART, FIRE_PALM, FLAME_SHIELD, INFERNAL_MANIFESTATION -> "Unlocks automatically.";
                 default -> spell.fragmentFromMastery() ? "Meet the listed mastery prerequisites." : spell.trialReward() ? "Find its trial or transmutation." : spell.hasScroll() ? "Find or craft its Technique Fragment." : "Follow its discipline-specific progression.";
             };
-            if(spell.fragmentFromMastery()) {
-                acquisition=acquisition.replace("Unlocks automatically","Earn its fragment").replace("Automatically unlocked","Mastery reward").replace("Unlocks with","Earn its fragment with");
-                detail.append(acquisition).append("\nClaim the earned Technique Fragment from Rewards, then use it to learn.");
-            }else detail.append(acquisition);
+            detail.append(acquisition);
+            if(spell.fragmentFromMastery())detail.append("\nUnlocks automatically when the mastery requirements are met. No fragment item required.");
         }
         if (!secret && spell.school() == Spell.School.SHARINGAN) {
             var sharinganStatus=MagicClient.sharinganStatus;

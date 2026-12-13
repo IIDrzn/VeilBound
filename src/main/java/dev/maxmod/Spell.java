@@ -800,7 +800,7 @@ float damage(
     /** Every active Matrix technique has its own stable fragment item; vaulted and relic-only entries remain distinct. */
     public boolean hasTechniqueFragment(){return !retired()&&category!=Category.CLASS&&this!=SENBONZAKURA_KAGEYOSHI;}
 
-    /** Ordinary mastery milestones now award a physical, technique-specific fragment. */
+    /** Legacy fragment route classification; these mastery milestones now unlock directly. */
     public boolean fragmentFromMastery(){return switch(this){
         case FIRE_PALM,FLAME_SHIELD,INFERNAL_MANIFESTATION,AIR_WALK,TRI_TORNADO,WIND_MOMENTUM,AERODYNAMIC,FEATHER_BODY,JET_STREAM,ATMOSPHERIC_COLLAPSE,
             WATER_VAPOR,STEAM_ENGINE,STEAM_SPLIT,PRESSURE_RELEASE,OCEANIC_COLLAPSE,GEOLOGICAL_AFFINITY,STONE_SKIN,MINERAL_AFFINITY,

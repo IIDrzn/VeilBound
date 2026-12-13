@@ -508,7 +508,7 @@ public final class MaxMod {
                 .title(Component.translatable("itemGroup.maxmod.spell_scrolls"))
                 .icon(() -> new ItemStack(SPELL_SCROLLS.getFirst().get()))
                 .withSearchBar()
-                .displayItems((parameters, output) -> SPELL_SCROLLS.stream().map(DeferredItem::get).filter(item -> !(item instanceof SpellItem scroll) || (scroll.spell.hasTechniqueFragment() && (scroll.spell.fragmentFromMastery() || scroll.spell.hasScroll() && !scroll.spell.masteryOnlyFragment()))).forEach(output::accept))
+                .displayItems((parameters, output) -> SPELL_SCROLLS.stream().map(DeferredItem::get).filter(item -> !(item instanceof SpellItem scroll) || (scroll.spell.hasTechniqueFragment() && (!scroll.spell.fragmentFromMastery() && scroll.spell.hasScroll() && !scroll.spell.masteryOnlyFragment()))).forEach(output::accept))
                 .build());
         CREATIVE_TABS.register("materials", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.maxmod.materials"))
@@ -960,10 +960,10 @@ public final class MaxMod {
                     return InteractionResult.FAIL;
                 }
                 if (spell.fragmentFromMastery()) {
-                    if (!TechniqueFragments.redeem(serverPlayer,spell)) return InteractionResult.FAIL;
-                    stack.shrink(1);
-                    player.playSound(net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE, 0.8f, 1.3f);
-                    return InteractionResult.SUCCESS;
+                    serverPlayer.sendSystemMessage(Spellbook.knows(serverPlayer,spell)
+                            ? Component.translatable("message.maxmod.already_learned",spell.nameText())
+                            : Component.literal("Complete the mastery requirements in the Veil Codex. This technique unlocks automatically; no fragment is required."),true);
+                    return InteractionResult.FAIL;
                 }
                 if (!spell.hasScroll() || spell.masteryOnlyFragment()) {
                     serverPlayer.sendSystemMessage(Component.literal("This fragment represents a technique acquired through its existing discipline-specific progression. It cannot bypass that requirement."), true);
