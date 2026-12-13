@@ -173,7 +173,10 @@ abstract class HumanoidModelMixin {
                 case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
-            case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE -> 14;
+            case SPATIAL_FOLD -> 18;
+                case RIFT_ANCHOR,RIFT_GATE -> 28;
+                case SPATIAL_SHEAR -> 20;
+                case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE -> 14;
             case HR_SKYBREAK -> 26;
             case FROST_NOVA,FROST_WARD -> 22;
             case GLACIAL_SURGE -> 28;
@@ -508,6 +511,19 @@ abstract class HumanoidModelMixin {
                 main.yRot = Mth.lerp(blend, main.yRot, -.29f * sign);
                 off.yRot = Mth.lerp(blend, off.yRot, .29f * sign);
                 body.yRot = Mth.lerp(blend, body.yRot, .23f * sign * stroke);
+            }
+            case SPATIAL_FOLD,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> {
+                boolean gate=pose.spell()==Spell.RIFT_GATE,anchor=pose.spell()==Spell.RIFT_ANCHOR,shear=pose.spell()==Spell.SPATIAL_SHEAR;
+                float open=Mth.clamp((elapsed+1)/4f,0,1),release=1-Mth.clamp((elapsed-7)/(gate||anchor?17f:10f),0,1);
+                float w=blend*open*release;
+                body.yRot=Mth.lerp(w,body.yRot,shear?-.40f*sign:0);
+                body.xRot=Mth.lerp(w,body.xRot,anchor?.23f:0);
+                main.xRot=Mth.lerp(w,main.xRot,anchor?-.9f:gate?-1.50f:shear?-1.78f:-1.12f);
+                off.xRot=Mth.lerp(w,off.xRot,gate?-1.50f:anchor?-.72f:-.30f);
+                main.yRot=Mth.lerp(w,main.yRot,sign*(gate?-.48f:shear?.30f:.16f));
+                off.yRot=Mth.lerp(w,off.yRot,-sign*(gate?-.48f:.22f));
+                main.zRot=Mth.lerp(w,main.zRot,sign*(gate?.56f:anchor?.20f:shear?.85f:.22f));
+                off.zRot=Mth.lerp(w,off.zRot,-sign*(gate?.56f:.18f));
             }
             case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK -> {
                 boolean step=pose.spell()==Spell.HR_BURST_STEP,brace=pose.spell()==Spell.HR_IRON_STANCE,wide=pose.spell()==Spell.HR_SKYBREAK;

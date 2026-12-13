@@ -52,8 +52,9 @@ final class SpatialVisual {
             for(int sign:new int[]{-1,1}){
                 Vec3 depth=normal.scale(sign*.075);
                 quad(w,u,p.add(depth),q.add(depth),v,rgba(0xa29bf7,fade*.82));
-                quad(w,p.add(depth),p.subtract(depth),q.subtract(depth),q.add(depth),rgba(0x6557b2,fade*.5));
             }
+            Vec3 depth=normal.scale(.075);
+            quad(w,p.add(depth),p.subtract(depth),q.subtract(depth),q.add(depth),rgba(0x6557b2,fade*.5));
         }
     }
     static void draw(SpellSurfaces.Writer w,MagicNetwork.Visual v,Vec3 start,Vec3 end,float time,float fade){
@@ -68,7 +69,7 @@ final class SpatialVisual {
             Vec3 n=axis.horizontalDistanceSqr()<.01?new Vec3(0,0,1):new Vec3(axis.x,0,axis.z).normalize();
             double r=.42+.3*Math.clamp(time/6,0,1);
             aperture(w,start.add(0,.9,0),n,r,.9,time,fade*.8f);
-            aperture(w,end.add(0,.9,0),n,r,.9,time,fade*.8f);return;
+            if(start.distanceToSqr(end)>.25)aperture(w,end.add(0,.9,0),n,r,.9,time,fade*.8f);return;
         }
         Vec3 side=new Vec3(0,1,0).cross(axis).normalize();if(side.lengthSqr()<.01)side=new Vec3(1,0,0);
         Vec3 up=axis.cross(side);int n=24;

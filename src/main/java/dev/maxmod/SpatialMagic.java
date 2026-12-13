@@ -65,7 +65,7 @@ final class SpatialMagic {
             if(key.identifier().toString().equals(id))return p.level().getServer().getLevel(key);
         return null;
     }
-    static void clear(ServerPlayer p){GATES.remove(p);}
+    static void clear(ServerPlayer p){Gate g=GATES.remove(p);if(g!=null)MagicNetwork.effect(g.level,MagicNetwork.Effect.SPATIAL_GATE,g.feet,g.feet.add(g.facing),p.getId(),0);}
     private static void portal(ServerPlayer p,Gate gate){
         MagicNetwork.effect(p,MagicNetwork.Effect.SPATIAL_GATE,gate.feet,gate.feet.add(gate.facing),1);
     }
@@ -77,6 +77,7 @@ final class SpatialMagic {
         if(!p.isShiftKeyDown()){if(!gate.armed)GATES.put(p,new Gate(gate.level,gate.feet,gate.facing,gate.begins,gate.ends,true));return;}
         if(!gate.armed||now-gate.begins<8||p.position().distanceToSqr(gate.feet)>2.25)return;
         clear(p);
+        if(!p.onGround()||!safe(p,p.level(),BlockPos.containing(gate.feet))){tell(p,"The departure point is no longer safe.");return;}
         var tag=Spellbook.data(p).getCompoundOrEmpty(ANCHOR);ServerLevel to=destination(p,tag);
         BlockPos feet=BlockPos.of(tag.getLongOr("feet",0));
         if(to==null||!tag.contains("feet")||!to.isInWorldBounds(feet)||!to.getWorldBorder().isWithinBounds(feet)){tell(p,"The recorded anchor is unavailable.");return;}
@@ -89,7 +90,7 @@ final class SpatialMagic {
         if(!p.teleportTo(to,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){tell(p,"Rift travel was blocked.");return;}
         p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
         mark(p,from,oldFeet);
-        MagicNetwork.effect(to,MagicNetwork.Effect.SPATIAL_FOLD,at,at.add(0,1,0),p.getId(),1);
+        MagicNetwork.effect(to,MagicNetwork.Effect.SPATIAL_FOLD,at,at.add(Vec3.directionFromRotation(0,p.getYRot()).scale(.02)),p.getId(),1);
         to.playSound(null,feet,SoundEvents.END_PORTAL_SPAWN,SoundSource.PLAYERS,.7f,1.3f);
         Spellbook.practice(p,Spell.RIFT_GATE);
         tell(p,"Rift crossed. Your departure point is now the return anchor.");
@@ -117,7 +118,9 @@ final class SpatialMagic {
                 Vec3 point=start.add(look.scale(d));BlockPos pos=BlockPos.containing(point);
                 for(int dy:new int[]{0,-1,1}){
                     Vec3 candidate=center(pos.offset(0,dy,0));
-                    if(ClosedDomains.barrier(level,start,candidate)!=null||CurtainVeils.projectileHit(level,start,candidate)!=null)continue;
+                    if(!safe(p,level,pos.offset(0,dy,0))||ClosedDomains.barrier(level,start,candidate)!=null||CurtainVeils.projectileHit(level,start,candidate)!=null)continue;
+                    Vec3 mid=start.add(0,.8,0),arrive=candidate.add(0,.8,0);
+                    if(AdvancedMagic.traceAttack(p,mid,arrive).distanceToSqr(arrive)>.01)continue;
                     if(UtilityMagic.approveTeleport(p,candidate)){landing=candidate;break;}
                 }
                 if(landing!=null)break;

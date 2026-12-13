@@ -242,6 +242,10 @@ public final class SpellVisuals {
         if(visual.effect()==MagicNetwork.Effect.DRAGON_WISH && visual.scale()==0){
             EFFECTS.removeIf(active->active.effect().effect()==MagicNetwork.Effect.DRAGON_WISH&&active.effect().source()==visual.source());return;
         }
+        if(visual.effect()==MagicNetwork.Effect.SPATIAL_GATE){
+            EFFECTS.removeIf(active->active.effect().effect()==MagicNetwork.Effect.SPATIAL_GATE&&active.effect().source()==visual.source());
+            if(visual.scale()<=0)return;
+        }
         int duration = switch (visual.effect()) {
             case DRAGON_WISH -> 34;
             case DRAGON_SUMMON -> 10;
@@ -1378,7 +1382,7 @@ public final class SpellVisuals {
     private static void submitVeilFxEmission(SubmitCustomGeometryEvent event,Frame frame){
         if(!dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested())return;
         var selected=frame.effects().stream().filter(a->switch(a.effect().effect()){
-            case ROSE_AURA,HEIAN_AURA,QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS,FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN->true;
+            case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE,ROSE_AURA,HEIAN_AURA,QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS,FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN->true;
             case DIVERGENT_HIT->a.effect().scale()!=0;
             default->false;
         }).toList();
@@ -1406,7 +1410,7 @@ public final class SpellVisuals {
 
     private static float opacity(Active effect, float elapsed) {
         return switch (effect.effect().effect()) {
-            case SUPER_PLANET, HEIAN_AURA -> 1;
+            case SPATIAL_GATE,SUPER_PLANET, HEIAN_AURA -> 1;
             case METAL_SWORD -> effect.lifetime()==7?1-Mth.clamp((elapsed-4)/3,0,1):1-Mth.clamp(elapsed/3,0,1);
             case FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_GOLD, FULLBRING_CROSS_FLIGHT, FULLBRING_CROSS_CHARGE,
                     FULLBRING_GOLD_CHARGE -> 1;
