@@ -813,7 +813,8 @@ final class SpellbookScreen extends MatrixScreen {
     }
     private void drawFormRadar(GuiGraphicsExtractor g,int x,int y,int w,dev.maxmod.FormBalance.Profile profile,int rank){
         var stat=profile.stats(rank);
-        int cx=x+w/2,cy=y+60,radius=20;
+        boolean speedProfile=profile.label().equals("God of Speed");
+        int cx=x+w/2,cy=y+(speedProfile?54:60),radius=20;
         int[][] point=new int[5][2];
         for(int ring=1;ring<=5;ring++){
             for(int i=0;i<5;i++){double a=i*Math.PI*2/5;point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*ring/5d);point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*ring/5d);}
@@ -825,13 +826,14 @@ final class SpellbookScreen extends MatrixScreen {
             int lx=cx+(int)Math.round(Math.sin(a)*27),ly=cy-(int)Math.round(Math.cos(a)*27)-3;
             g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
             // Deliberately overshoot the shared five-point radar for this exceptional mobility profile.
-            double extent=profile.label().equals("God of Speed")&&i==2?Math.min(1.75,stat.axis(i)/5d):stat.axis(i)/5d;
+            double extent=speedProfile&&i==2?Math.min(1.75,stat.axis(i)/5d):stat.axis(i)/5d;
             point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*extent);
             point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*extent);
         }
         int color=0xff000000|profile.tier().color;
         // Scanline fill keeps the polygon legible without a custom render pipeline.
-        for(int py=java.util.Arrays.stream(point).mapToInt(p->p[1]).min().orElse(cy);py<=java.util.Arrays.stream(point).mapToInt(p->p[1]).max().orElse(cy);py++){
+        int minY=java.util.Arrays.stream(point).mapToInt(p->p[1]).min().orElse(cy),maxY=java.util.Arrays.stream(point).mapToInt(p->p[1]).max().orElse(cy);
+        for(int py=minY;py<=maxY;py++){
             double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
             for(int i=0;i<5;i++){int[] a=point[i],b=point[(i+1)%5];if((a[1]<=py&&b[1]>py)||(b[1]<=py&&a[1]>py)){double px=a[0]+(double)(py-a[1])*(b[0]-a[0])/(b[1]-a[1]);lo=Math.min(lo,px);hi=Math.max(hi,px);}}
             if(lo<=hi)g.fill((int)Math.ceil(lo),py,(int)Math.floor(hi)+1,py+1,0x50000000|profile.tier().color);
