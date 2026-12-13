@@ -74,6 +74,11 @@ public final class VeilFxPhaseProjects {
             var sample=heldSample(game.player.getId(),liveHeldVisual(game.player.getId(),effect,game.level.getGameTime()));
             if(sample!=null&&sample.project().graph().nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD&&!n.renderer().nativeImpact()))return true;
         }
+        var castPose=dev.maxmod.client.MagicClient.pose(game.player.getId());
+        if(castPose!=null){
+            var cast=motionForCast(castPose.spell(),castPose.phase(),null);
+            if(VeilFxMoveProfiles.castOnly(cast)&&game.level.getGameTime()-castPose.start()<cast.duration&&load(cast).graph.nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD&&!n.renderer().nativeImpact()))return true;
+        }
         var jet=jetLimbSample(game.player.getId());
         if(jet!=null&&jet.project().graph().nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD&&!n.renderer().nativeImpact()))return true;
         var wind=windHandSample(game.player.getId());
@@ -247,7 +252,7 @@ public final class VeilFxPhaseProjects {
     /** Existing native cast evaluator, selected for rendering only. Contacts/coating have no dedicated cast pose. */
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
         return switch(phase){
-            case HR_PRESSURE_RELEASE,HR_STEP_RELEASE,HR_BRACE_RELEASE,HR_SKYBREAK_RELEASE,FROST_NOVA_RELEASE,FROST_WARD_FIELD,GLACIAL_SURGE_RELEASE,WHITEOUT_RELEASE,FIST_STARTUP,CERO_CHARGE,DOBLE_CHARGE,CHIDORI_HAND,CHIDORI_AWAKENED_HAND -> MagicNetwork.CastPhase.START;
+            case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST,SPATIAL_FOLD_APERTURES,SPATIAL_SHEAR_RELEASE,HR_PRESSURE_RELEASE,HR_STEP_RELEASE,HR_BRACE_RELEASE,HR_SKYBREAK_RELEASE,FROST_NOVA_RELEASE,FROST_WARD_FIELD,GLACIAL_SURGE_RELEASE,WHITEOUT_RELEASE,FIST_STARTUP,CERO_CHARGE,DOBLE_CHARGE,CHIDORI_HAND,CHIDORI_AWAKENED_HAND -> MagicNetwork.CastPhase.START;
             case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE,FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,SPIRIT_CHARGE,BOW_DRAW,BOW_BLUT_DRAW,BOW_ASCENDED_DRAW,BOW_ASCENDED_BLUT_DRAW -> MagicNetwork.CastPhase.CHARGE;
             case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE,RAIGO_FALL,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,KAME_RELEASE,QUICK_KAME_RELEASE,CHIDORI_CONTACT -> MagicNetwork.CastPhase.RELEASE;
             case KAME_SWEEP,QUICK_KAME_CHANNEL -> MagicNetwork.CastPhase.CHANNEL;
@@ -282,7 +287,7 @@ public final class VeilFxPhaseProjects {
         if(game.level==null||game.player==null||game.getSingleplayerServer()==null)return List.of();
         var p=game.player;var draft=preview();var out=new ArrayList<VeilFxRuntime.Frame>();
         if(draft!=null){
-            if(draft.phase==Phase.FIST_STARTUP||draft.phase==Phase.FIST_COATING||VeilFxNativeImpactLayers.windHand(draft.phase)||VeilFxNativeImpactLayers.jetLimbs(draft.phase)||VeilFxNativeImpactLayers.held(draft.phase)){
+            if(VeilFxMoveProfiles.castOnly(draft.phase)||draft.phase==Phase.FIST_STARTUP||draft.phase==Phase.FIST_COATING||VeilFxNativeImpactLayers.windHand(draft.phase)||VeilFxNativeImpactLayers.jetLimbs(draft.phase)||VeilFxNativeImpactLayers.held(draft.phase)){
                 var f=frame(draft.phase,draft.project,p.getPosition((float)partial),draft.age);
                 if(f!=null)out.add(f);
             }
@@ -293,6 +298,14 @@ public final class VeilFxPhaseProjects {
             if(sample!=null){var f=frame(sample.phase(),sample.project(),p.getPosition((float)partial),sample.normalized()*sample.phase().duration);if(f!=null)out.add(f);}
         }
         var pose=dev.maxmod.client.MagicClient.pose(p.getId());
+        if(pose!=null){
+            var cast=motionForCast(pose.spell(),pose.phase(),null);
+            double age=tick-pose.start()+partial;
+            if(VeilFxMoveProfiles.castOnly(cast)&&age>=0&&age<cast.duration){
+                var f=frame(cast,load(cast),p.getPosition((float)partial),age);
+                if(f!=null)out.add(f);
+            }
+        }
         if(pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START){
             double age=tick-pose.start()+partial;
             if(age>=0&&age<Phase.FIST_STARTUP.duration){
@@ -373,7 +386,14 @@ public final class VeilFxPhaseProjects {
         if(sudo>0)return new PoseSample(load(Phase.SUDO_CERO_CHARGE).animation,sudo);
         var pose=dev.maxmod.client.MagicClient.pose(owner);
         if(pose==null){
-            if(dev.maxmod.client.MagicClient.divergentArms(owner))return new PoseSample(load(Phase.FIST_COATING).animation,((game.level.getGameTime()+partial)%Phase.FIST_COATING.duration)/Phase.FIST_COATING.duration);
+            if(dev.maxmod.client.MagicClient.divergentArms(owner)){
+                var clip=load(Phase.FIST_COATING).animation;
+                if(!clip.keys().isEmpty())return new PoseSample(clip,((game.level.getGameTime()+partial)%Phase.FIST_COATING.duration)/Phase.FIST_COATING.duration);
+            }
+            var wind=windHandSample(owner);
+            if(wind!=null&&!wind.project().animation().keys().isEmpty())return new PoseSample(wind.project().animation(),wind.normalized());
+            var jet=jetLimbSample(owner);
+            if(jet!=null&&!jet.project().animation().keys().isEmpty())return new PoseSample(jet.project().animation(),jet.normalized());
             return null;
         }
         Phase phase=null;
@@ -403,7 +423,7 @@ public final class VeilFxPhaseProjects {
         var game=Minecraft.getInstance();return frame(phase,project,at,age,game.player==null?null:game.player.getUUID());
     }
     public static VeilFxRuntime.Frame frameForVisual(Phase phase,Project project,MagicNetwork.Visual visual,double age){
-        if(VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase))return null; // emitted once via avatarFrames
+        if(VeilFxMoveProfiles.castOnly(phase)||VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase))return null; // emitted once via avatarFrames
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
         var d=preview();var entity=d!=null&&d.visual()==visual?game.player:game.level.getEntity(visual.source());
         return frame(phase,project,visual.start(),VeilFxMoveProfiles.authoredAge(visual,phase,age),entity==null?null:entity.getUUID());
