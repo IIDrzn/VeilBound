@@ -300,6 +300,7 @@ public final class MatrixRecords {
         if (discover(data, id, false)) send(player, data);
     }
 
+    static boolean discovered(ServerPlayer p,String id){return data(p).getCompoundOrEmpty("archive").getBooleanOr(id,false);}
     static State snapshot(ServerPlayer player) { return snapshot(data(player)); }
 
     private static State snapshot(CompoundTag data) {
