@@ -12,7 +12,7 @@ final class FormRecovery {
     static boolean managed(Spell spell){
         return FormBalance.timing(spell)!=null || FireProgression.isForm(spell)
                 || spell==Spell.FLOWING_RED_SCALES || spell==Spell.JET_STREAM || spell==Spell.PRIMORDIAL_TIDE
-                || spell==Spell.SUSANO_FORM || spell==Spell.GUM_GEARS;
+                || spell==Spell.SUSANO_FORM || spell==Spell.GUM_GEARS || spell==Spell.HR_ABSOLUTE_PHYSIQUE;
     }
     private static long now(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}
     static int remaining(ServerPlayer p,Spell spell){

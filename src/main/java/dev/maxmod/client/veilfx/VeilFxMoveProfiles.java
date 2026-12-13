@@ -204,6 +204,8 @@ public final class VeilFxMoveProfiles {
         HR_WALL_RELEASE(Spell.HR_WALL_KICK,"Wall contact and rebound",MagicNetwork.Effect.HR_WALL,.8f,14,false),
         HR_RUPTURE_RELEASE(Spell.HR_GROUND_RUPTURE,"Ground pressure corridor",MagicNetwork.Effect.HR_RUPTURE,1.4f,26,false),
         HR_LIMIT_RELEASE(Spell.HR_LIMIT_BREAK,"Physical exertion air rings",MagicNetwork.Effect.HR_LIMIT,1.5f,20,false),
+        HR_ABSOLUTE_RISE(Spell.HR_ABSOLUTE_PHYSIQUE,"SSS transformation pressure eruption",MagicNetwork.Effect.HR_ABSOLUTE_RISE,6,36,false),
+        HR_ABSOLUTE_STEP(Spell.HR_ABSOLUTE_PHYSIQUE,"Cracking footstep shockwave",MagicNetwork.Effect.HR_ABSOLUTE_STEP,1.65f,12,false),
         TIDAL_WAVE_ORDINARY(Spell.TIDAL_WAVE,"Ordinary wave",MagicNetwork.Effect.TIDAL_WALL,2.5f,29,false),
         TIDAL_WAVE_LIQUID(Spell.TIDAL_WAVE,"Liquid wave",MagicNetwork.Effect.TIDAL_WALL,7,29,false),
         TIDAL_WAVE_VAPOR(Spell.TIDAL_WAVE,"Vapor wave",MagicNetwork.Effect.TIDAL_WALL,5,29,false),
@@ -647,7 +649,7 @@ public final class VeilFxMoveProfiles {
             case HR_SKYBREAK_RELEASE -> {start=feet;end=start.add(0,1,0);}
             case HR_RISING_RELEASE -> {start=feet.add(facing.scale(1.8)).add(0,.8,0);end=start.add(0,2.4,0);}
             case HR_CANNON_RELEASE -> {start=p.getEyePosition().add(facing.scale(.15));end=start.add(facing.scale(14));}
-            case HR_COUNTER_RELEASE,HR_LIMIT_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
+            case HR_ABSOLUTE_RISE,HR_ABSOLUTE_STEP,HR_COUNTER_RELEASE,HR_LIMIT_RELEASE -> {start=feet;end=start.add(0,1.8,0);}
             case HR_FLASH_RELEASE -> {start=p.getEyePosition();end=start.add(facing.scale(2.3));}
             case HR_METEOR_DIVE -> {start=feet.add(0,1.8,0);end=feet.add(0,-1.6,0);}
             case HR_METEOR_LANDING -> {start=feet;end=start.add(0,1,0);}

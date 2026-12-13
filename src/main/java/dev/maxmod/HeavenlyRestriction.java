@@ -46,7 +46,7 @@ public final class HeavenlyRestriction {
         return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(knows(p,Spell.HR_BURST_STEP)?" | Perfect Dodge":"")+(stage>=3?" | Heightened Senses "+senseRange(stage)+" blocks":"");
     }
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
-    public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK,HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE,HR_FLASH_ASSAULT,HR_METEOR_CRASH,HR_WALL_KICK,HR_GROUND_RUPTURE,HR_LIMIT_BREAK->true;default->false;};}
+    public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK,HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE,HR_FLASH_ASSAULT,HR_METEOR_CRASH,HR_WALL_KICK,HR_GROUND_RUPTURE,HR_LIMIT_BREAK,HR_ABSOLUTE_PHYSIQUE->true;default->false;};}
     public static boolean permits(boolean restricted,Spell s){return s!=null&&handles(s)==restricted;}
     public static String loadoutKey(boolean restricted){return restricted?"hr_loadouts":"matrix_loadouts";}
     static boolean knows(ServerPlayer p,Spell s){return s==Spell.HR_PRESSURE_STRIKE||Spellbook.data(p).getBooleanOr(s.id,false);}
@@ -65,6 +65,7 @@ public final class HeavenlyRestriction {
         if(ENFORCED.get(p)==p.level())return;
         ENFORCED.put(p,p.level());
         HeavenlyMotion.clear(p);
+        HeavenlySupreme.clear(p);
         HeavenlyReflexes.clear(p);
         HeavenlyPhysiology.clear(p);
         var book=Spellbook.data(p);var bank=book.getCompoundOrEmpty("hr_bindings");
@@ -73,13 +74,13 @@ public final class HeavenlyRestriction {
         HeavenlyPhysiology.refresh(p);
         MagicCasting.suppress(p);BankaiRelics.clear(p);SoulReaperShikai.restrict(p);Dangai.cancel(p);SpellReplay.restrict(p);AccessoryEffects.restrict(p);MeleeTechniques.cancel(p);FightingStyles.interrupt(p);CombatControls.breakGuard(p);CombatControls.clearRingReserve(p);
     }
-    static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);HeavenlyReflexes.clear(p);HeavenlyMotion.clear(p);MagicCasting.interruptCast(p);}
+    static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);HeavenlyReflexes.clear(p);HeavenlyMotion.clear(p);HeavenlySupreme.clear(p);MagicCasting.interruptCast(p);}
     private static final ThreadLocal<ServerPlayer> TECHNIQUE_HIT=new ThreadLocal<>();
     static boolean techniqueHit(ServerPlayer p){return TECHNIQUE_HIT.get()==p;}
     static boolean hit(ServerPlayer p,Spell s,PvPBalance.Cast budget,LivingEntity target,float raw){
         ServerPlayer prior=TECHNIQUE_HIT.get();
         TECHNIQUE_HIT.set(p);
-        try{return budget.hit(p.level(),target,p.damageSources().playerAttack(p),s.damage(p,raw,target));}
+        try{return budget.hit(p.level(),target,p.damageSources().playerAttack(p),s.damage(p,raw*(HeavenlySupreme.active(p)&&target instanceof Enemy?1.20f:1f),target));}
         finally{if(prior==null)TECHNIQUE_HIT.remove();else TECHNIQUE_HIT.set(prior);}
     }
     static boolean targetAllowed(ServerPlayer p,LivingEntity e,Vec3 origin){
@@ -94,6 +95,7 @@ public final class HeavenlyRestriction {
     static boolean cast(ServerPlayer p,Spell s){
         if(!active(p)||!handles(s)||!Spellbook.knows(p,s))return false;
         if(HeavenlyMotion.busy(p)&&s!=Spell.HR_BURST_STEP)return false;
+        if(s==Spell.HR_ABSOLUTE_PHYSIQUE)return HeavenlySupreme.cast(p);
         if(HeavenlyMotion.handles(s))return HeavenlyMotion.cast(p,s);
         Vec3 feet=p.position(),look=p.getLookAngle(),eye=p.getEyePosition();ServerLevel level=p.level();
         if(s==Spell.HR_BURST_STEP){

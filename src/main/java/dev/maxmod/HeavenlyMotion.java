@@ -73,6 +73,7 @@ final class HeavenlyMotion {
         }
     }
     static void clear(ServerPlayer p){STATES.remove(p);limitModifiers(p,false);}
+    static void endLimit(ServerPlayer p){State s=STATES.get(p);if(s!=null)s.limitUntil=0;limitModifiers(p,false);}
     static void prune(ServerPlayer p){
         State s=STATES.get(p);if(s==null)return;
         if(s.action!=null&&!Spellbook.equipped(p,s.action))cancelAction(p);
@@ -141,7 +142,7 @@ final class HeavenlyMotion {
                 sound(p,.75f);return true;
             }
             case HR_LIMIT_BREAK -> {
-                if(s.limitUntil>now)return false;
+                if(s.limitUntil>now||HeavenlySupreme.active(p))return false;
                 s.limitUntil=now+LIMIT_TICKS;limitModifiers(p,true);
                 MagicNetwork.effect(p,MagicNetwork.Effect.HR_LIMIT,feet,feet.add(0,1.8,0),1.5f);
                 p.sendSystemMessage(Component.literal("Limit Break · 12s"),true);

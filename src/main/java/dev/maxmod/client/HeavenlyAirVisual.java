@@ -33,6 +33,23 @@ final class HeavenlyAirVisual {
     }
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade,int mask){
         Vec3 up=new Vec3(0,1,0),horizontal=new Vec3(1,0,0),depth=new Vec3(0,0,1);
+        if(v.effect()==MagicNetwork.Effect.HR_ABSOLUTE_RISE||v.effect()==MagicNetwork.Effect.HR_ABSOLUTE_STEP){
+            boolean rise=v.effect()==MagicNetwork.Effect.HR_ABSOLUTE_RISE;
+            double t=Math.clamp((age+1)/(rise?21.0:9.0),0,1);
+            double r=Math.max(.12,v.scale()*(1-Math.pow(1-t,2)));
+            if((mask&1)!=0){
+                ring(out,start.add(0,.07,0),horizontal,depth,r,rise?.28:.10,fade*.9f);
+                if(rise)ring(out,start.add(0,.38,0),horizontal,depth,r*.86,.18,fade*.7f);
+            }
+            if((mask&2)!=0){
+                ring(out,start.add(0,rise?.85*t:.20,0),horizontal,depth,r*.62,rise?.16:.06,fade*.6f);
+                if(rise)for(int i=0;i<3;i++){
+                    double k=Math.clamp(t-i*.12,0,1);
+                    if(k>0)ring(out,start.add(0,.55+i*.57,0),horizontal,depth,v.scale()*.48*k,.12,fade*(.66f-i*.12f));
+                }
+            }
+            return;
+        }
         if(v.effect()==MagicNetwork.Effect.HR_FLASH||v.effect()==MagicNetwork.Effect.HR_WALL||v.effect()==MagicNetwork.Effect.HR_METEOR_DIVE){
             Vec3 axis=end.subtract(start).normalize();if(axis.lengthSqr()<.01)axis=depth;
             Vec3 side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;
@@ -99,7 +116,7 @@ final class HeavenlyAirVisual {
             return;
         }
         if(v.effect()==MagicNetwork.Effect.HR_SHOCKWAVE){double r=Math.max(.1,v.scale()*Math.clamp((age+1)/13.0,0,1));if((mask&1)!=0)ring(out,start.add(0,.16,0),horizontal,depth,r,.10,fade*.65f);if((mask&2)!=0)ring(out,start.add(0,.42,0),horizontal,depth,r*.78,.065,fade*.45f);return;}
-        if(v.effect()==MagicNetwork.Effect.HR_BRACE){if((mask&1)!=0)ring(out,start.add(0,.13,0),horizontal,depth,.4+age*.055,.04,fade*.45f);return;}
+        if(v.effect()==MagicNetwork.Effect.HR_BRACE){if((mask&1)!=0)ring(out,start.add(0,.13,0),horizontal,depth,(.4+age*.055)*v.scale(),.04*v.scale(),fade*.55f);return;}
         Vec3 axis=end.subtract(start).normalize();if(axis.lengthSqr()<.1)axis=depth;
         Vec3 side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;Vec3 vertical=axis.cross(side).normalize();
         if(v.effect()==MagicNetwork.Effect.HR_PRESSURE){double t=Math.clamp((age+1)/7.0,0,1);Vec3 c=start.lerp(end,t);if((mask&1)!=0)ring(out,c,side,vertical,.25+v.scale()*t,.07,fade*.67f);if((mask&2)!=0)ring(out,c.subtract(axis.scale(.24)),side,vertical,.18+v.scale()*t*.74,.04,fade*.36f);}
@@ -108,12 +125,12 @@ final class HeavenlyAirVisual {
             double a=i*Math.TAU/8,t=Math.clamp((age+1)/10.0,0,1);
             Vec3 radial=side.scale(Math.cos(a)).add(vertical.scale(Math.sin(a)));
             Vec3 tangent=axis.cross(radial).normalize();
-            Vec3 p=start.lerp(end,Math.max(0,t-.72)).add(radial.scale(.48)).add(0,.65,0);
-            Vec3 q=start.lerp(end,t).add(radial.scale(.35)).add(0,.65,0);
+            Vec3 p=start.lerp(end,Math.max(0,t-.72)).add(radial.scale(.48*v.scale())).add(0,.65,0);
+            Vec3 q=start.lerp(end,t).add(radial.scale(.35*v.scale())).add(0,.65,0);
             Vec3 mid=p.lerp(q,.58);
             for(Vec3 across:new Vec3[]{radial,tangent}){
-                out.vertex(p,color(0));out.vertex(mid.add(across.scale(.045)),color(fade*.48f));
-                out.vertex(q,color(0));out.vertex(mid.subtract(across.scale(.045)),color(fade*.48f));
+                out.vertex(p,color(0));out.vertex(mid.add(across.scale(.045*v.scale())),color(fade*.48f));
+                out.vertex(q,color(0));out.vertex(mid.subtract(across.scale(.045*v.scale())),color(fade*.48f));
             }
         }
     }

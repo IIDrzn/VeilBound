@@ -183,6 +183,7 @@ abstract class HumanoidModelMixin {
                 case HR_FLASH_ASSAULT,HR_WALL_KICK -> 14;
                 case HR_GROUND_RUPTURE -> 26;
                 case HR_LIMIT_BREAK -> 20;
+                case HR_ABSOLUTE_PHYSIQUE -> 36;
             case FROST_NOVA,FROST_WARD -> 22;
             case GLACIAL_SURGE -> 28;
             case WHITEOUT -> 40;
@@ -558,6 +559,17 @@ abstract class HumanoidModelMixin {
                 main.zRot=Mth.lerp(w,main.zRot,sign*(wide?1.13f:brace?.12f:.09f));
                 off.zRot=Mth.lerp(w,off.zRot,-sign*(wide?1.13f:brace?.12f:.19f));
                 if(player.onGround()&&!step){rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,-.12f);leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,-.12f);}
+            }
+            case HR_ABSOLUTE_PHYSIQUE -> {
+                float crouch=1-Mth.clamp((elapsed-5)/9f,0,1),spread=Mth.clamp((elapsed-5)/8f,0,1);
+                float w=blend*Mth.clamp((elapsed+1)/3f,0,1);
+                body.xRot=Mth.lerp(w,body.xRot,.38f*crouch-.12f*spread);
+                main.xRot=Mth.lerp(w,main.xRot,-.85f*crouch-.22f*spread);
+                off.xRot=Mth.lerp(w,off.xRot,-.85f*crouch-.22f*spread);
+                main.zRot=Mth.lerp(w,main.zRot,sign*(.2f+.68f*spread));
+                off.zRot=Mth.lerp(w,off.zRot,-sign*(.2f+.68f*spread));
+                rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,-.35f*crouch);
+                leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,-.35f*crouch);
             }
             case HR_FLASH_ASSAULT,HR_METEOR_CRASH,HR_WALL_KICK,HR_GROUND_RUPTURE,HR_LIMIT_BREAK -> {
                 Spell s=pose.spell();

@@ -57,7 +57,7 @@ public final class VeilFxFoundationTest {
     }
 
     private static void checkHeavenlyRestriction(){
-        var techniques=List.of(Spell.HR_PRESSURE_STRIKE,Spell.HR_BURST_STEP,Spell.HR_IRON_STANCE,Spell.HR_SKYBREAK,Spell.HR_RISING_IMPACT,Spell.HR_AIR_CANNON,Spell.HR_COUNTER_STANCE,Spell.HR_FLASH_ASSAULT,Spell.HR_METEOR_CRASH,Spell.HR_WALL_KICK,Spell.HR_GROUND_RUPTURE,Spell.HR_LIMIT_BREAK);
+        var techniques=List.of(Spell.HR_PRESSURE_STRIKE,Spell.HR_BURST_STEP,Spell.HR_IRON_STANCE,Spell.HR_SKYBREAK,Spell.HR_RISING_IMPACT,Spell.HR_AIR_CANNON,Spell.HR_COUNTER_STANCE,Spell.HR_FLASH_ASSAULT,Spell.HR_METEOR_CRASH,Spell.HR_WALL_KICK,Spell.HR_GROUND_RUPTURE,Spell.HR_LIMIT_BREAK,Spell.HR_ABSOLUTE_PHYSIQUE);
         check(Spell.HR_PRESSURE_STRIKE.ordinal()==Spell.WHITEOUT.ordinal()+1,"restriction techniques append after Ice");
         check(MagicNetwork.Effect.HR_PRESSURE.ordinal()==MagicNetwork.Effect.WHITEOUT.ordinal()+1,"restriction effect IDs append after Ice");
         check(dev.maxmod.VowKind.HEAVENLY_RESTRICTION.ordinal()==dev.maxmod.VowKind.SINGLE_OPPORTUNITY.ordinal()+1,"existing covenant ordinals preserved");
@@ -71,12 +71,14 @@ public final class VeilFxFoundationTest {
             check(!s.hasScroll()&&s.school()==Spell.School.HEAVENLY_RESTRICTION&&s.element()==Spell.Element.PHYSICAL,"physical covenant-only acquisition "+s);
             check(s.disciplineMasteryRank(15)==2&&s.disciplineMasteryRank(250)==5,"standard mastery "+s);
         }
-        for(var phase:List.of(Phase.HR_PRESSURE_RELEASE,Phase.HR_STEP_RELEASE,Phase.HR_BRACE_RELEASE,Phase.HR_SKYBREAK_RELEASE,Phase.HR_RISING_RELEASE,Phase.HR_CANNON_RELEASE,Phase.HR_COUNTER_RELEASE,Phase.HR_FLASH_RELEASE,Phase.HR_METEOR_DIVE,Phase.HR_WALL_RELEASE,Phase.HR_RUPTURE_RELEASE,Phase.HR_LIMIT_RELEASE)){
+        for(var phase:List.of(Phase.HR_PRESSURE_RELEASE,Phase.HR_STEP_RELEASE,Phase.HR_BRACE_RELEASE,Phase.HR_SKYBREAK_RELEASE,Phase.HR_RISING_RELEASE,Phase.HR_CANNON_RELEASE,Phase.HR_COUNTER_RELEASE,Phase.HR_FLASH_RELEASE,Phase.HR_METEOR_DIVE,Phase.HR_WALL_RELEASE,Phase.HR_RUPTURE_RELEASE,Phase.HR_LIMIT_RELEASE,Phase.HR_ABSOLUTE_RISE)){
             check(VeilFxPhaseProjects.motionForCast(phase.spell,MagicNetwork.CastPhase.START,null)==phase,"exclusive physical cast pose "+phase);
             check(VeilFxPhaseProjects.motionForCast(phase.spell,MagicNetwork.CastPhase.CHARGE,null)==null,"no fabricated magical charge "+phase);
         }
         check(dev.maxmod.DisciplineStages.PATHS.stream().anyMatch(p->p.discipline().equals("Heavenly Restriction")&&p.milestones().size()==5&&p.milestones().get(4).spell()==Spell.HR_SKYBREAK&&p.milestones().get(4).rank()==5),"physical path");
         check(dev.maxmod.TechniqueProgression.forSpell(Spell.HR_SKYBREAK).requirements().size()==3,"ultimate requires physical mastery");
+        check(Spell.HR_ABSOLUTE_PHYSIQUE.tier==Spell.Tier.SSS&&Spell.HR_ABSOLUTE_PHYSIQUE.category==Spell.Category.FORMS,"SSS covenant transformation");
+        check(Spell.HR_ABSOLUTE_PHYSIQUE.ordinal()==Spell.HR_LIMIT_BREAK.ordinal()+1,"SSS form appended");
         check(dev.maxmod.HeavenlyRestriction.stageFor(false,m->true)==0,"inactive physical stage");
         check(dev.maxmod.HeavenlyRestriction.stageFor(true,m->false)==1,"base physical stage");
         check(dev.maxmod.HeavenlyRestriction.stageFor(true,m->m.spell()!=Spell.HR_IRON_STANCE)==2,"physical milestones contiguous");
@@ -260,7 +262,7 @@ public final class VeilFxFoundationTest {
             check(VeilFxPhaseProjects.decode(fireballPhase,VeilFxPhaseProjects.encode(fireballPhase,fireball)).equals(fireball),"fireball graph roundtrip");
         }
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.FIREBALL_SHELL,0)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.FIREBALL_SHELL,Float.NaN)==null,"invalid fireball scale stays unbound");
-        for(var airPhase:List.of(Phase.HR_PRESSURE_RELEASE,Phase.HR_STEP_RELEASE,Phase.HR_BRACE_RELEASE,Phase.HR_SKYBREAK_RELEASE,Phase.HR_RISING_RELEASE,Phase.HR_CANNON_RELEASE,Phase.HR_COUNTER_RELEASE,Phase.HR_FLASH_RELEASE,Phase.HR_METEOR_DIVE,Phase.HR_WALL_RELEASE,Phase.HR_RUPTURE_RELEASE,Phase.HR_LIMIT_RELEASE,Phase.HR_METEOR_LANDING)){
+        for(var airPhase:List.of(Phase.HR_PRESSURE_RELEASE,Phase.HR_STEP_RELEASE,Phase.HR_BRACE_RELEASE,Phase.HR_SKYBREAK_RELEASE,Phase.HR_RISING_RELEASE,Phase.HR_CANNON_RELEASE,Phase.HR_COUNTER_RELEASE,Phase.HR_FLASH_RELEASE,Phase.HR_METEOR_DIVE,Phase.HR_WALL_RELEASE,Phase.HR_RUPTURE_RELEASE,Phase.HR_LIMIT_RELEASE,Phase.HR_METEOR_LANDING,Phase.HR_ABSOLUTE_RISE,Phase.HR_ABSOLUTE_STEP)){
             var air=VeilFxPhaseProjects.empty(airPhase);
             check(VeilFxMoveProfiles.phase(airPhase.effect,airPhase.sampleScale)==airPhase,"air phase identity "+airPhase);
             check(VeilFxNativeImpactLayers.unmodified(air.graph(),airPhase),"air original geometry "+airPhase);
@@ -436,7 +438,10 @@ public final class VeilFxFoundationTest {
             VeilFxPhaseProjects.validateStructure(shaderPhase,upgraded);
             check(upgraded.graph().equals(graphShader)&&!upgraded.originalVisible(),"implicit material restored in legacy project without changing original visibility "+shaderPhase);
             check(VeilFxPhaseProjects.decode(shaderPhase,VeilFxPhaseProjects.encode(shaderPhase,oldProject)).equals(oldProject),"schema 8 shader deletion remains deleted");
-            var noSpatial=VeilFxGraphEdits.removeNode(beforeShader,1);
+            var noSpatial=beforeShader;
+            for(int i=noSpatial.nodes().size()-1;i>=0;i--)
+                if(noSpatial.nodes().get(i).renderer()==Renderer.NATIVE_PASS_SPATIAL)
+                    noSpatial=VeilFxGraphEdits.removeNode(noSpatial,i);
             var restored=VeilFxNativeImpactLayers.migrateShader(noSpatial,shaderPhase);
             check(restored.nodes().stream().noneMatch(n->n.renderer()==Renderer.NATIVE_PASS_SPATIAL),"shader migration does not restore deleted spatial nodes");
         }

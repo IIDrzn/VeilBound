@@ -175,6 +175,7 @@ public final class MagicClient {
                 case HR_FLASH_ASSAULT,HR_WALL_KICK -> 14;
                 case HR_GROUND_RUPTURE -> 26;
                 case HR_LIMIT_BREAK -> 20;
+                case HR_ABSOLUTE_PHYSIQUE -> 36;
                 case FROST_NOVA,FROST_WARD -> 22;
                 case GLACIAL_SURGE -> 28;
                 case WHITEOUT -> 40;
