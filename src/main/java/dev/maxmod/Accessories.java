@@ -172,6 +172,11 @@ public final class Accessories {
     }
 
     @SubscribeEvent
+    public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player)SlotProgression.updateAccessories(player);
+    }
+
+    @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player){SlotProgression.updateAccessories(player);pouch(player).setChanged();}
     }
