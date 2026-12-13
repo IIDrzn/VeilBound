@@ -18,6 +18,8 @@ final class MatrixCollectionScreen extends MatrixScreen {
         super.init();
         left = contentLeft();
         top = topFor(HEIGHT);
+        int rewards=(int)java.util.Arrays.stream(dev.maxmod.OriginPath.values()).filter(path->MagicClient.knows(path.passive)).count();
+        addRenderableWidget(themed(Button.builder(Component.literal("Origin quests · "+rewards+"/"+dev.maxmod.OriginPath.values().length), ignored->navigation.show(MatrixNavigation.Section.ORIGINS)).bounds(left+100,top+8,112,17)));
         pageButton(-1, left + 217, "‹", page > 0);
         pageButton(1, left + 263, "›", (page + 1) * TRIALS_PER_PAGE < TrialSite.values().length);
         var pinned = MatrixTheme.get().pinned();

@@ -77,7 +77,7 @@ abstract class MatrixScreen extends Screen {
         railX = contentLeft() - railWidth - GAP;
         railY = Math.max(2, (height - 235) / 2);
         int y = railY + 4;
-        int rows = MatrixNavigation.Section.values().length - 1 - (dev.maxmod.CombatMode.STYLES_VAULTED?1:0) - (MagicClient.vowKind()==null?1:0) + (canExpand() ? 1 : 0);
+        int rows=(int)java.util.Arrays.stream(MatrixNavigation.Section.values()).filter(MatrixScreen::visibleSection).count()+(canExpand()?1:0);
         int stride = Math.clamp((height - railY - 6) / rows, 11, 16);
         if (canExpand()) {
             var resize = navButton("Sidebar", compact() ? "›" : "‹", y, stride - 1, false, () -> {
@@ -89,13 +89,18 @@ abstract class MatrixScreen extends Screen {
             y += stride;
         }
         for (var target : MatrixNavigation.Section.values()) {
-            if (target == MatrixNavigation.Section.FORMS||!MatrixNavigation.allowed(target)) continue;
-            if(dev.maxmod.CombatMode.STYLES_VAULTED&&target==MatrixNavigation.Section.FIGHTING_STYLE||target==MatrixNavigation.Section.VOWS&&MagicClient.vowKind()==null)continue;
+            if(!visibleSection(target))continue;
             var button = navButton(target.label, target.icon, y, stride - 1, section == target, () -> navigation.show(target));
             button.setTooltip(Tooltip.create(Component.literal(target.label)));
             y += stride;
         }
         railHeight = y - railY + 3;
+    }
+
+    private static boolean visibleSection(MatrixNavigation.Section target){
+        return target!=MatrixNavigation.Section.FORMS&&MatrixNavigation.allowed(target)
+            &&!(dev.maxmod.CombatMode.STYLES_VAULTED&&target==MatrixNavigation.Section.FIGHTING_STYLE)
+            &&!(target==MatrixNavigation.Section.VOWS&&MagicClient.vowKind()==null);
     }
 
     private Button navButton(String label, String icon, int y, int rowHeight, boolean selected, Runnable action) {

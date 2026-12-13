@@ -36,13 +36,18 @@ final class MatrixNavigation {
     private final EnumMap<Section, MatrixScreen> screens = new EnumMap<>(Section.class);
     private Integer ritualSnapshot;
 
-    static void open(Section section) { new MatrixNavigation().show(section); }
+    static void open(Section section) { new MatrixNavigation().showEntry(section); }
+
+    private void showEntry(Section requested){
+        show(dev.maxmod.OriginPath.promptOnOpen(MagicClient.starterUnlocked(),MagicClient.restricted(),MagicClient.chosenOrigin)?Section.ORIGINS:requested);
+    }
 
     static void openRituals(int discoveries) {
         var minecraft = Minecraft.getInstance();
         var navigation = minecraft.gui.screen() instanceof MatrixScreen current ? current.navigation : new MatrixNavigation();
         navigation.ritualSnapshot = discoveries;
-        navigation.show(Section.RITUALS);
+        if(minecraft.gui.screen() instanceof MatrixScreen)navigation.show(Section.RITUALS);
+        else navigation.showEntry(Section.RITUALS);
     }
 
     int rituals() { return ritualSnapshot == null ? MagicClient.ritualDiscoveries : ritualSnapshot | MagicClient.ritualDiscoveries; }

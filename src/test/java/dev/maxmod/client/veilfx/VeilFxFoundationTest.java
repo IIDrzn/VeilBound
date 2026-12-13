@@ -117,6 +117,11 @@ public final class VeilFxFoundationTest {
             book.putString("chosen_origin",path.id);check(dev.maxmod.OriginPath.selected(book)==path,"stable persisted origin ID "+path);
         }
         check(dev.maxmod.OriginPath.byIndex(-1)==null&&dev.maxmod.OriginPath.byIndex(5)==null,"invalid origin packets");
+        check(dev.maxmod.OriginPath.promptOnOpen(true,false,-1),"unselected player starts at Origin screen");
+        check(dev.maxmod.OriginPath.promptOnOpen(true,false,-2),"unsynchronized client starts at safe Origin screen");
+        check(!dev.maxmod.OriginPath.promptOnOpen(false,false,-1),"locked Matrix does not open Origin screen");
+        check(!dev.maxmod.OriginPath.promptOnOpen(true,true,-1),"restricted Matrix never exposes origins");
+        for(var path:dev.maxmod.OriginPath.values())check(!dev.maxmod.OriginPath.promptOnOpen(true,false,path.ordinal()),"confirmed origin never prompts again");
         check(Spell.EMBER_INSTINCT.ordinal()==Spell.RIFT_GATE.ordinal()+1,"append-only origins");
         book.putString("chosen_origin","invalid");check(dev.maxmod.OriginPath.selected(book)==null,"unknown origin does not crash");
     }

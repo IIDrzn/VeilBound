@@ -57,6 +57,9 @@ final class MatrixOverviewScreen extends MatrixScreen {
             g.text(font,"Max health "+(int)player.getAttributeValue(Attributes.MAX_HEALTH)+" · Armor "+player.getArmorValue(),left+133,top+185,MUTED,true);
             return;
         }
+        var origin=dev.maxmod.OriginPath.byIndex(MagicClient.chosenOrigin);
+        String originLabel=origin==null?"Origin: Unselected":"Origin: "+origin.label;
+        g.text(font,originLabel,left+133,top+25,origin==null?MUTED:0xff000000|origin.starter.color,false);
         int equipped = Accessories.wornKinds(player);
         stat(g, 102, "Archive discoveries", MagicClient.records.discoveries().size() + " / " + dev.maxmod.MatrixRecords.archive().size());
         stat(g, 130, "Titles earned", MagicClient.records.titles().size() + " / " + dev.maxmod.MatrixRecords.TITLES.size());

@@ -9,6 +9,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 final class MatrixOriginScreen extends MatrixScreen {
     private int left,top,selection=-1,last=-3;
+    private boolean submitted;
     MatrixOriginScreen(MatrixNavigation navigation){super(navigation,MatrixNavigation.Section.ORIGINS,Component.literal("Origins"));}
     @Override protected void init(){
         super.init();left=contentLeft();top=topFor(226);last=MagicClient.chosenOrigin;
@@ -19,12 +20,21 @@ final class MatrixOriginScreen extends MatrixScreen {
             button.active=true;
         }
         var path=OriginPath.byIndex(selection);
-        addRenderableWidget(themed(Button.builder(Component.literal(last>=0?"Origin selected":last==-2?"Synchronizing":"Confirm "+path.label+" origin"),ignored->ClientPacketDistributor.sendToServer(new MagicNetwork.OriginChoice(selection))).bounds(left+108,top+189,176,21))).active=last==-1&&!MagicClient.restricted();
+        addRenderableWidget(themed(Button.builder(Component.literal(last>=0?"Continue to Matrix":last==-2?"Synchronizing":"Confirm "+path.label+" origin"),ignored->{
+            if(last>=0){navigation.show(MatrixNavigation.Section.TECHNIQUES);return;}
+            submitted=true;ClientPacketDistributor.sendToServer(new MagicNetwork.OriginChoice(selection));
+        }).bounds(left+108,top+189,176,21))).active=last>=-1&&!MagicClient.restricted();
     }
-    @Override public void tick(){super.tick();if(last!=MagicClient.chosenOrigin)rebuildWidgets();}
+    @Override public void tick(){
+        super.tick();
+        if(last!=MagicClient.chosenOrigin){
+            if(submitted&&last==-1&&MagicClient.chosenOrigin>=0){submitted=false;navigation.show(MatrixNavigation.Section.TECHNIQUES);return;}
+            rebuildWidgets();
+        }
+    }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float tick){
         matrixBackground(g,left,top,296,226);g.text(font,title,left+12,top+11,TEXT,false);
-        g.text(font,"Choose once. Every discipline stays available.",left+12,top+25,MUTED,false);
+        g.text(font,last==-2?"Synchronizing your Matrix...":last==-1?"Choose your first technique and passive.":"Your origin is permanent; all rewards remain available.",left+12,top+25,MUTED,false);
         for(var path:OriginPath.values()){
             int y=top+39+path.ordinal()*25;
             if(selection==path.ordinal())g.fill(left+9,y,left+11,y+22,0xff000000|path.starter.color);
@@ -43,6 +53,6 @@ final class MatrixOriginScreen extends MatrixScreen {
         g.fill(left+116,top+158,left+276,top+163,0xff263244);
         g.fill(left+116,top+158,left+116+160*progress/OriginPath.QUEST_CREDITS,top+163,0xff000000|path.starter.color);
         g.text(font,MagicClient.knows(path.passive)?"Reward unlocked":progress+" / "+OriginPath.QUEST_CREDITS+" starter mastery credits",left+116,top+167,MUTED,false);
-        g.text(font,"Other origins' passives unlock through quests.",left+12,top+214,MUTED,false);
+        g.text(font,last==-1?"No discipline is locked by your choice.":"Other origins' passives unlock through quests.",left+12,top+214,MUTED,false);
     }
 }

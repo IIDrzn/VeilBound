@@ -28,12 +28,16 @@ public enum OriginPath {
     public static final int QUEST_CREDITS=15;
     private static final String KEY="chosen_origin";
     public static boolean isPassive(Spell s){return s!=null&&switch(s){case EMBER_INSTINCT,TIDAL_INSTINCT,STONE_INSTINCT,BREEZE_INSTINCT,SPARK_INSTINCT->true;default->false;};}
+    /** Unknown client state also opens the selection page, where confirmation waits for synchronization. */
+    public static boolean promptOnOpen(boolean matrixUnlocked,boolean restricted,int chosen){return matrixUnlocked&&!restricted&&byIndex(chosen)==null;}
     public static OriginPath byIndex(int i){return i>=0&&i<values().length?values()[i]:null;}
     public static OriginPath selected(CompoundTag book){String id=book.getStringOr(KEY,"");for(var path:values())if(path.id.equals(id))return path;return null;}
     static boolean choose(ServerPlayer p,int index){
         OriginPath path=byIndex(index);var book=Spellbook.data(p);
         if(path==null||selected(book)!=null||!StarterQuest.allowed(p)||HeavenlyRestriction.active(p)||!p.isAlive()||p.isSpectator()
-            ||Fullbring.sealed(p)||TemporalMagic.locked(p)||UtilityMagic.combatTagged(p)||CurtainVeils.noMagic(p)){sync(p);return false;}
+            ||Fullbring.sealed(p)||TemporalMagic.locked(p)||UtilityMagic.combatTagged(p)||CurtainVeils.noMagic(p)||DimensionalGates.simulated(p)){
+            p.sendSystemMessage(Component.literal("Origin selection unavailable: already chosen, Matrix locked, or current state prevents selection."),true);sync(p);return false;
+        }
         book.putString(KEY,path.id);boolean newSpell=!Spellbook.knows(p,path.starter);
         book.putBoolean(path.starter.id,true);book.putBoolean(path.passive.id,true);
         if(newSpell)DisciplineProgression.learned(p,path.starter);
