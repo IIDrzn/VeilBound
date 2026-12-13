@@ -23,7 +23,7 @@ final class MatrixOverviewScreen extends MatrixScreen {
         top = topFor(HEIGHT);
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
         matrixBackground(g, left, top, 296, HEIGHT);
         g.text(font, title, left + 12, top + 11, TEXT, false);
         var player = minecraft.player;

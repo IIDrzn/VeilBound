@@ -28,7 +28,7 @@ final class MatrixLoadoutsScreen extends MatrixScreen {
     @Override protected void init() {
         super.init();
         left = contentLeft();
-        top = Math.max(4, (height - HEIGHT) / 2);
+        top = Math.max(4, (matrixHeight() - HEIGHT) / 2);
         if(MagicClient.restricted())includePassives=false;
         else addRenderableWidget(themed(Button.builder(Component.literal(passiveLabel()), button -> {
             includePassives = !includePassives;
@@ -134,7 +134,7 @@ final class MatrixLoadoutsScreen extends MatrixScreen {
         apply.active = saved != null && saved.unavailable() == 0 && !saved.unavailablePassive();
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
         matrixBackground(g, left, top, WIDTH, HEIGHT);
         g.text(font, title, left + 12, top + 11, TEXT, false);
         var saved = preview();

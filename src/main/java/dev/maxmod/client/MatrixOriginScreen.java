@@ -32,7 +32,7 @@ final class MatrixOriginScreen extends MatrixScreen {
             rebuildWidgets();
         }
     }
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float tick){
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float tick){
         matrixBackground(g,left,top,296,226);g.text(font,title,left+12,top+11,TEXT,false);
         g.text(font,last==-2?"Synchronizing your Matrix...":last==-1?"Choose your first technique and passive.":"Your origin is permanent; all rewards remain available.",left+12,top+25,MUTED,false);
         for(var path:OriginPath.values()){

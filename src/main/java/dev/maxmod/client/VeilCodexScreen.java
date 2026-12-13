@@ -50,7 +50,7 @@ final class VeilCodexScreen extends MatrixScreen {
         disciplines.close();
         draggingPath = false;
         left = contentLeft();
-        top = (height - HEIGHT) / 2;
+        top = (matrixHeight() - HEIGHT) / 2;
         button("Discipline ▾", 208, 29, 76, () -> disciplines.toggle(left + 38, top + 48, 246,
                 DISCIPLINES, DISCIPLINES.get(disciplineIndex), false));
         button("?", 12, 29, 24, () -> showHelp = !showHelp);
@@ -110,8 +110,8 @@ final class VeilCodexScreen extends MatrixScreen {
         showHelp = false;
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float tick) {
-        super.extractRenderState(graphics, disciplines.isOpen() ? -1 : x, disciplines.isOpen() ? -1 : y, tick);
+    @Override public void matrixExtractRenderState(GuiGraphicsExtractor graphics, int x, int y, float tick) {
+        super.matrixExtractRenderState(graphics, disciplines.isOpen() ? -1 : x, disciplines.isOpen() ? -1 : y, tick);
         if (showHelp) {
             graphics.nextStratum();
             graphics.fill(left + 38, top + 52, left + 258, top + 172, 0xff282031);
@@ -136,7 +136,7 @@ final class VeilCodexScreen extends MatrixScreen {
         return catalog().stream().filter(spell -> discipline.equals(TechniqueProgression.discipline(spell))).toList();
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         matrixBackground(graphics, left, top, WIDTH, HEIGHT);
         var entries = techniques();
         int knownCount = (int) entries.stream().filter(MagicClient::knows).count();
@@ -476,11 +476,11 @@ final class VeilCodexScreen extends MatrixScreen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    public boolean matrixMouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (disciplines.click(event.x(), event.y(), this::selectDiscipline)) return true;
         if (showHelp && !(event.x() >= left + 12 && event.x() < left + 36
                 && event.y() >= top + 29 && event.y() < top + 47)) return true;
-        if (super.mouseClicked(event, doubleClick)) return true;
+        if (super.matrixMouseClicked(event, doubleClick)) return true;
         if (!showPath || event.button() != 0 || !path.contains(event.x(), event.y())) return false;
         draggingPath = true;
         pressedX = event.x();
@@ -488,14 +488,14 @@ final class VeilCodexScreen extends MatrixScreen {
         return true;
     }
 
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!draggingPath) return super.mouseDragged(event, dx, dy);
+    @Override public boolean matrixMouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!draggingPath) return super.matrixMouseDragged(event, dx, dy);
         path.move(dx, dy);
         return true;
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (!draggingPath || event.button() != 0) return super.mouseReleased(event);
+    @Override public boolean matrixMouseReleased(MouseButtonEvent event) {
+        if (!draggingPath || event.button() != 0) return super.matrixMouseReleased(event);
         draggingPath = false;
         if (Math.hypot(pressedX - event.x(), pressedY - event.y()) < 3) {
             Spell hovered = path.hit(event.x(), event.y());
@@ -509,7 +509,7 @@ final class VeilCodexScreen extends MatrixScreen {
         return true;
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+    @Override public boolean matrixMouseScrolled(double x, double y, double horizontal, double vertical) {
         if (disciplines.scroll(vertical)) return true;
         if (showPath && !showHelp && path.contains(x, y) && vertical != 0) {
             path.zoom(x, y, vertical);
@@ -520,7 +520,7 @@ final class VeilCodexScreen extends MatrixScreen {
             detailScroll = Math.clamp(detailScroll + (vertical > 0 ? -1 : 1), 0, detailLines - 6);
             return true;
         }
-        return super.mouseScrolled(x, y, horizontal, vertical);
+        return super.matrixMouseScrolled(x, y, horizontal, vertical);
     }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {

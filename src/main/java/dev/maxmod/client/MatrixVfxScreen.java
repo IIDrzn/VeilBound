@@ -32,7 +32,7 @@ final class MatrixVfxScreen extends MatrixScreen {
         }).bounds(left+152,top+88,132,18)));
     }
     @Override public void removed(){MatrixTheme.get().save();}
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         matrixBackground(g,left,top,296,178);
         g.text(font,title,left+12,top+11,TEXT,false);
         g.text(font,"Independent cosmetic controls",left+12,top+27,MUTED,false);

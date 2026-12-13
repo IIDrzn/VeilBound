@@ -22,7 +22,7 @@ final class SpellbookScreen extends MatrixScreen {
     private static final int LEGACY_ROWS = 5, TECHNIQUE_ROWS = 20;
     private static final int DISCIPLINE_ROWS = TECHNIQUE_ROWS;
     @Override int matrixContentWidth(){return compactTechniques()?Math.min(620,availableMatrixWidth()):PANEL_WIDTH;}
-    @Override int matrixContentHeight(){return compactTechniques()?Math.max(PANEL_HEIGHT,Math.min(390,height-10)):PANEL_HEIGHT;}
+    @Override int matrixContentHeight(){return compactTechniques()?Math.max(PANEL_HEIGHT,Math.min(390,matrixHeight()-10)):PANEL_HEIGHT;}
     private int extraW(){return matrixContentWidth()-PANEL_WIDTH;}
     private int extraH(){return matrixContentHeight()-PANEL_HEIGHT;}
     private int px(int base){return left+base+Math.round(extraW()*base/296f);}
@@ -294,13 +294,13 @@ final class SpellbookScreen extends MatrixScreen {
                 .sorted(Comparator.comparing(spell -> spell.tier)).toArray(Spell[]::new);
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
-        super.extractRenderState(g, dropdown.isOpen() ? -1 : x, dropdown.isOpen() ? -1 : y, tick);
+    @Override public void matrixExtractRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
+        super.matrixExtractRenderState(g, dropdown.isOpen() ? -1 : x, dropdown.isOpen() ? -1 : y, tick);
         dropdown.draw(g, font, x, y, filter);
         if (dragging && dragged) g.item(MagicClient.icon(draggedSpell), x - 8, y - 8);
     }
 
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean matrixMouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (dropdown.click(event.x(), event.y(), this::selectFilter)) return true;
         if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_RIGHT
                 &&event.x()>=px(188)&&event.x()<px(283)&&event.y()>=top+52&&event.y()<top+75&&previewForm==selected){previewForm=null;previewStage=0;return true;}
@@ -325,16 +325,16 @@ final class SpellbookScreen extends MatrixScreen {
                 dragged = false;
             }
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.matrixMouseClicked(event, doubleClick);
     }
 
-    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
-        if (!dragging) return super.mouseDragged(event, dx, dy);
+    @Override public boolean matrixMouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        if (!dragging) return super.matrixMouseDragged(event, dx, dy);
         dragged = true;
         return true;
     }
 
-    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+    @Override public boolean matrixMouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         if (dragging && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             dragging = false;
             int localX = (int) Math.floor(event.x() - px(13));
@@ -346,7 +346,7 @@ final class SpellbookScreen extends MatrixScreen {
                     && event.y() >= py(174) && event.y() < py(198) && !MagicClient.vowBlocks(localX / slotStride()))
                 MagicClient.bind(localX / slotStride(), draggedSpell, draggedAlternate);
         }
-        return super.mouseReleased(event);
+        return super.matrixMouseReleased(event);
     }
 
     private void selectFilter(String value) {
@@ -554,14 +554,14 @@ final class SpellbookScreen extends MatrixScreen {
     }
 
     @Override
-    public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+    public boolean matrixMouseScrolled(double x, double y, double horizontal, double vertical) {
         if (dropdown.scroll(vertical)) return true;
         if(compactTechniques()&&x>=px(13)&&x<px(78)&&y>=top+52&&y<py(150)&&vertical!=0){
             disciplineOffset=Math.clamp(disciplineOffset+(vertical>0?-1:1),0,Math.max(0,disciplineChoices.size()-disciplineCount()));
             refreshDisciplines();return true;
         }
         if (vertical != 0 && turnPage(vertical > 0 ? -1 : 1)) return true;
-        return super.mouseScrolled(x, y, horizontal, vertical);
+        return super.matrixMouseScrolled(x, y, horizontal, vertical);
     }
 
     private void addSlots() {
@@ -652,7 +652,7 @@ final class SpellbookScreen extends MatrixScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    public void matrixExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
         matrixBackground(g, left, top, matrixContentWidth(), matrixContentHeight());
         if (search == null) g.text(font, title, left + 13, top + 10, PAPER, false);
         if (pageCount() > 1) {

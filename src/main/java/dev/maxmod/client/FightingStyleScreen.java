@@ -32,7 +32,7 @@ final class FightingStyleScreen extends MatrixScreen {
             boolean active=MagicClient.fightingStyle()==style;b.active=!active;b.setMessage(Component.literal(active?"Equipped":"Equip"));
         }
     }
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float partial){
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float partial){
         matrixBackground(g,left,top,296,panelHeight);
         g.text(font,title,left+12,top+9,TEXT,false);
         g.text(font,"Empty hands / swords as indicated",left+12,top+22,MUTED,false);

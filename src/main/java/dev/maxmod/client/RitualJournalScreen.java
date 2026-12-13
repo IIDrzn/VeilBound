@@ -22,7 +22,7 @@ public final class RitualJournalScreen extends MatrixScreen {
         super.init();
         panelWidth = 296;
         left = contentLeft();
-        top = Math.max(4, (height - 188) / 2);
+        top = Math.max(4, (matrixHeight() - 188) / 2);
         back = addRenderableWidget(themed(Button.builder(Component.literal("‹"), ignored -> change(-1))
                 .bounds(left + 15, top + 155, 32, 20)));
         next = addRenderableWidget(themed(Button.builder(Component.literal("›"), ignored -> change(1))
@@ -36,7 +36,7 @@ public final class RitualJournalScreen extends MatrixScreen {
         next.active = page < ENTRIES.length - 1;
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         matrixBackground(graphics, left, top, panelWidth, 188);
         graphics.text(font, title, left + 15, top + 13, TEXT, false);
         int discoveries = navigation.rituals();

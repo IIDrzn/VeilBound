@@ -171,7 +171,7 @@ final class MatrixStorageScreen extends MatrixScreen {
         };
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         matrixBackground(g, left, top, 296, HEIGHT);
         g.text(font, title, left + 12, top + 12, TEXT, false);
         g.text(font, vault == Vault.REWARDS ? "Unclaimed rewards" : "Stored", left + 12, top + 29, accent(), false);
@@ -312,7 +312,7 @@ final class MatrixStorageScreen extends MatrixScreen {
             if (stack.isEmpty() || slot.equals(dragging) && moved) continue;
             g.item(stack, sx + 1, sy + 1);
             g.itemDecorations(font, stack, sx + 1, sy + 1);
-            if (hovered && dragging == null) g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+            if (hovered && dragging == null) g.setTooltipForNextFrame(font, stack, actualMatrixX(mouseX), actualMatrixY(mouseY));
         }
     }
 
@@ -330,8 +330,8 @@ final class MatrixStorageScreen extends MatrixScreen {
         return null;
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) return true;
+    @Override public boolean matrixMouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.matrixMouseClicked(event, doubleClick)) return true;
         var slot = slotAt(event.x(), event.y());
         if (!ready() || slot == null) return false;
         selected = slot;
@@ -352,14 +352,14 @@ final class MatrixStorageScreen extends MatrixScreen {
         return true;
     }
 
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (dragging == null) return super.mouseDragged(event, dx, dy);
+    @Override public boolean matrixMouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (dragging == null) return super.matrixMouseDragged(event, dx, dy);
         moved |= Math.abs(event.x() - startX) + Math.abs(event.y() - startY) > 4;
         return true;
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (dragging == null) return super.mouseReleased(event);
+    @Override public boolean matrixMouseReleased(MouseButtonEvent event) {
+        if (dragging == null) return super.matrixMouseReleased(event);
         var source = dragging;
         dragging = null;
         var target = slotAt(event.x(), event.y());

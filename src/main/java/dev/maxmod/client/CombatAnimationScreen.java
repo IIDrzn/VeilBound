@@ -36,7 +36,7 @@ final class CombatAnimationScreen extends MatrixScreen {
         progress+=speeds[speedIndex]/CombatAnimationLibrary.clip(style,step).ticks();
         if(progress>=1){if(loop)progress%=1;else{progress=1;playing=false;}}
     }
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float partial){
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float partial){
         matrixBackground(g,left,top,296,218);g.text(font,title,left+12,top+9,TEXT,false);
         var clip=CombatAnimationLibrary.clip(style,step);
         g.text(font,style.label+" / "+(step+1)+" / "+clip.route(),left+12,top+47,style.color,false);

@@ -87,7 +87,7 @@ final class MatrixSettingsScreen extends MatrixScreen {
 
     @Override public void removed() { MatrixTheme.get().save(); }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
         matrixBackground(g, left, top, 296, HEIGHT);
         g.text(font, title, left + 12, top + 11, TEXT, false);
         g.text(font, "Primary", left + 12, top + 76, accent(), true);

@@ -5,6 +5,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 
@@ -19,6 +20,8 @@ abstract class MatrixScreen extends Screen {
     final MatrixNavigation navigation;
     final MatrixNavigation.Section section;
     private int railX, railY, railWidth, railHeight;
+    private MatrixViewport viewport = MatrixViewport.identity(1,1);
+    private boolean extractingMatrix;
 
     MatrixScreen(MatrixNavigation navigation, MatrixNavigation.Section section, Component title) {
         super(title);
@@ -26,17 +29,49 @@ abstract class MatrixScreen extends Screen {
         this.section = section;
     }
 
-    private boolean canExpand() { return width >= CONTENT_WIDTH + FULL_WIDTH + GAP + 8; }
+    private boolean canExpand() { return matrixWidth() >= CONTENT_WIDTH + FULL_WIDTH + GAP + 8; }
+    final int matrixWidth(){return viewport.width();}
+    final int matrixHeight(){return viewport.height();}
+    final int actualMatrixX(int x){return Math.round(x*viewport.scale());}
+    final int actualMatrixY(int y){return Math.round(y*viewport.scale());}
 
     int matrixContentWidth() { return CONTENT_WIDTH; }
     int matrixContentHeight() { return 235; }
-    final int availableMatrixWidth() { return Math.max(CONTENT_WIDTH, width - (compact() ? COMPACT_WIDTH : FULL_WIDTH) - GAP - 12); }
+    final int availableMatrixWidth() { return Math.max(CONTENT_WIDTH, matrixWidth() - (compact() ? COMPACT_WIDTH : FULL_WIDTH) - GAP - 12); }
 
     private boolean compact() { return MatrixTheme.get().collapseSidebar || !canExpand(); }
 
     final int accent() { return MatrixTheme.get().accent(); }
 
-    final int topFor(int panelHeight) { return Math.max(2, (height - panelHeight) / 2); }
+    final int topFor(int panelHeight) { return Math.max(2, (matrixHeight() - panelHeight) / 2); }
+
+    // Shared logical canvas; transform both drawing and pointer input at the boundary.
+    @Override public final void extractRenderState(GuiGraphicsExtractor g,int x,int y,float tick){
+        g.pose().pushMatrix().scale(viewport.scale());
+        extractingMatrix=true;
+        try{matrixExtractRenderState(g,viewport.pixel(x),viewport.pixel(y),tick);}
+        finally{extractingMatrix=false;g.pose().popMatrix();}
+    }
+    protected void matrixExtractRenderState(GuiGraphicsExtractor g,int x,int y,float tick){super.extractRenderState(g,x,y,tick);}
+    @Override public final void extractBackground(GuiGraphicsExtractor g,int x,int y,float tick){
+        if(extractingMatrix){matrixExtractBackground(g,x,y,tick);return;}
+        g.pose().pushMatrix().scale(viewport.scale());
+        try{matrixExtractBackground(g,viewport.pixel(x),viewport.pixel(y),tick);}
+        finally{g.pose().popMatrix();}
+    }
+    protected abstract void matrixExtractBackground(GuiGraphicsExtractor g,int x,int y,float tick);
+    private MouseButtonEvent matrixEvent(MouseButtonEvent e){
+        return new MouseButtonEvent(viewport.logical(e.x()),viewport.logical(e.y()),e.buttonInfo());
+    }
+    @Override public final boolean mouseClicked(MouseButtonEvent e,boolean twice){return matrixMouseClicked(matrixEvent(e),twice);}
+    protected boolean matrixMouseClicked(MouseButtonEvent e,boolean twice){return super.mouseClicked(e,twice);}
+    @Override public final boolean mouseReleased(MouseButtonEvent e){return matrixMouseReleased(matrixEvent(e));}
+    protected boolean matrixMouseReleased(MouseButtonEvent e){return super.mouseReleased(e);}
+    @Override public final boolean mouseDragged(MouseButtonEvent e,double dx,double dy){return matrixMouseDragged(matrixEvent(e),viewport.logical(dx),viewport.logical(dy));}
+    protected boolean matrixMouseDragged(MouseButtonEvent e,double dx,double dy){return super.mouseDragged(e,dx,dy);}
+    @Override public final boolean mouseScrolled(double x,double y,double horizontal,double vertical){return matrixMouseScrolled(viewport.logical(x),viewport.logical(y),horizontal,vertical);}
+    protected boolean matrixMouseScrolled(double x,double y,double horizontal,double vertical){return super.mouseScrolled(x,y,horizontal,vertical);}
+    @Override public void mouseMoved(double x,double y){super.mouseMoved(viewport.logical(x),viewport.logical(y));}
 
     final Button themed(Button.Builder builder) {
         return builder.build(spec -> new Button(spec) {
@@ -74,16 +109,17 @@ abstract class MatrixScreen extends Screen {
     final int contentLeft() {
         int content = matrixContentWidth();
         int total = content + GAP + (compact() ? COMPACT_WIDTH : FULL_WIDTH);
-        return Math.max(0, (width - total) / 2) + total - content;
+        return Math.max(0, (matrixWidth() - total) / 2) + total - content;
     }
 
     @Override protected void init() {
+        viewport = section == MatrixNavigation.Section.TECHNIQUES ? MatrixViewport.fitResponsive(width,height) : MatrixViewport.fit(width,height);
         railWidth = compact() ? COMPACT_WIDTH : FULL_WIDTH;
         railX = contentLeft() - railWidth - GAP;
         railY = topFor(matrixContentHeight());
         int y = railY + 4;
         int rows=(int)java.util.Arrays.stream(MatrixNavigation.Section.values()).filter(MatrixScreen::visibleSection).count()+(canExpand()?1:0);
-        int stride = Math.clamp((Math.min(matrixContentHeight(),height - railY - 2) - 8) / Math.max(1,rows), 10, 18);
+        int stride = Math.clamp((Math.min(matrixContentHeight(),matrixHeight() - railY - 2) - 8) / Math.max(1,rows), 10, 18);
         if (canExpand()) {
             var resize = navButton("Sidebar", compact() ? "›" : "‹", y, stride - 1, false, () -> {
                 MatrixTheme.get().collapseSidebar = !MatrixTheme.get().collapseSidebar;
@@ -130,8 +166,9 @@ abstract class MatrixScreen extends Screen {
             graphics.nextStratum();
             graphics.blurBeforeThisStratum();
         }
-        graphics.fill(0, 0, width, height, MatrixTheme.alpha(0x071020, MatrixTheme.get().dimming));
-        panel(graphics, left, top, panelWidth, panelHeight);
+        graphics.fill(0, 0, matrixWidth()+1, matrixHeight()+1, MatrixTheme.alpha(0x071020, MatrixTheme.get().dimming));
+        int frameTop=Math.min(top,railY), frameBottom=Math.max(top+panelHeight,railY+railHeight);
+        panel(graphics, left, frameTop, panelWidth, frameBottom-frameTop);
         panel(graphics, railX, railY, railWidth, railHeight);
         if(MagicClient.restricted()){
             crack(graphics,left+panelWidth-4,top+2,left+panelWidth-39,top+27,left+panelWidth-33,top+47,left+panelWidth-72,top+63);

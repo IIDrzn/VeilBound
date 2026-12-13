@@ -51,8 +51,8 @@ final class MatrixHudScreen extends MatrixScreen {
 
     @Override public void removed() { MatrixTheme.get().save(); }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        if (super.mouseClicked(event, twice)) return true;
+    @Override public boolean matrixMouseClicked(MouseButtonEvent event, boolean twice) {
+        if (super.matrixMouseClicked(event, twice)) return true;
         if (event.button() != 0 || event.x() < left + 14 || event.x() >= left + 14 + PREVIEW_W
                 || event.y() < top + 64 || event.y() >= top + 64 + PREVIEW_H) return false;
         dragging = true;
@@ -61,8 +61,8 @@ final class MatrixHudScreen extends MatrixScreen {
         return true;
     }
 
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!dragging) return super.mouseDragged(event, dx, dy);
+    @Override public boolean matrixMouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!dragging) return super.matrixMouseDragged(event, dx, dy);
         offsetX = Math.clamp(offsetX + dx * 100 / PREVIEW_W, -90, 90);
         offsetY = Math.clamp(offsetY + dy * 100 / PREVIEW_H, -90, 90);
         MatrixTheme.get().hud().x = (int) Math.round(offsetX);
@@ -70,13 +70,13 @@ final class MatrixHudScreen extends MatrixScreen {
         return true;
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (!dragging) return super.mouseReleased(event);
+    @Override public boolean matrixMouseReleased(MouseButtonEvent event) {
+        if (!dragging) return super.matrixMouseReleased(event);
         dragging = false;
         return true;
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
         matrixBackground(g, left, top, 296, HEIGHT);
         g.text(font, title, left + 12, top + 10, TEXT, false);
         int x = left + 14, y = top + 64;

@@ -9,7 +9,7 @@ final class BindingVowScreen extends MatrixScreen {
     BindingVowScreen(MatrixNavigation navigation){super(navigation,MatrixNavigation.Section.VOWS,Component.literal("Binding Vows"));}
     @Override protected void init(){super.init();left=contentLeft();top=topFor(200);}
     @Override public void tick(){if(MagicClient.vowKind()==null)navigation.show(MatrixNavigation.Section.OVERVIEW);}
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         matrixBackground(g,left,top,296,200);
         g.text(font,title,left+12,top+10,TEXT,false);
         VowKind k=MagicClient.vowKind();if(k==null)return;

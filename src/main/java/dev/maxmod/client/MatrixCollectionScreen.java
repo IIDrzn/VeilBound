@@ -36,7 +36,7 @@ final class MatrixCollectionScreen extends MatrixScreen {
         }).bounds(x, top + 8, 20, 17))).active = active;
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    @Override public void matrixExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
         matrixBackground(g, left, top, 296, HEIGHT);
         g.text(font, title, left + 12, top + 11, TEXT, false);
         trials(g);
