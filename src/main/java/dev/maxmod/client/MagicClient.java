@@ -1866,6 +1866,13 @@ public final class MagicClient {
         var level=Minecraft.getInstance().level;if(level==null)return null;
         long now=level.getGameTime();
         var f=TENDRILS.get(id);var ending=RETRACTING_TENDRILS.get(id);
+        int stage=f!=null&&!f.water()?f.anatomy():2;
+        var dodge=directionalDodge(id,partial);
+        if(dodge!=null&&dodge.spell()==Spell.KAGUNE_VAULT.ordinal())
+            return new KagunePoseSample(stage,KaguneProfiles.PosePhase.VAULT,dodge.progress());
+        var cast=pose(id);
+        if(cast!=null&&cast.spell()==Spell.KAGUNE_IMPALE)
+            return new KagunePoseSample(stage,KaguneProfiles.PosePhase.IMPALE,Math.clamp((now-cast.start()+partial)/20d,0,1));
         if(f==null){
             if(ending==null||ending.water()||ending.until()<=now)return null;
             return new KagunePoseSample(ending.anatomy(),KaguneProfiles.PosePhase.RETRACT,Math.clamp((12-(ending.until()-now-partial))/12d,0,1));

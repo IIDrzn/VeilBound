@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 
 /** Read-only local visual preview. Never inserts fake packets or edits authoritative form state. */
 public final class KagunePreviewScreen extends Screen {
-    private enum Mode { SUMMON, IDLE, RETRACT, GUARD, MOVE, STRIKE }
+    private enum Mode { SUMMON, IDLE, RETRACT, GUARD, MOVE, STRIKE, IMPALE, VAULT }
     private final Screen parent;
     private int stage=5,sanity=100,age=0;
     private Mode mode=Mode.SUMMON;
@@ -65,8 +65,11 @@ public final class KagunePreviewScreen extends Screen {
         var p=current(owner);return p==null?actual:p.moving()?1:0;
     }
     boolean moving(){return mode==Mode.MOVE;}
+    public static boolean impalePreview(int owner){var p=current(owner);return p!=null&&p.mode==Mode.IMPALE;}
+    public static MagicClient.DirectionalDodge vaultPreview(int owner){var p=current(owner);if(p==null||p.mode!=Mode.VAULT)return null;float t=(float)p.normalized(),in=KaguneMotion.ease(t/.20f),out=KaguneMotion.ease((1-t)/.35f);return new MagicClient.DirectionalDodge(dev.maxmod.Spell.KAGUNE_VAULT.ordinal(),1,0,t,in*out);}
+    MagicClient.Pose impalePose(){return new MagicClient.Pose(dev.maxmod.Spell.KAGUNE_IMPALE,minecraft.level.getGameTime()-age,MagicNetwork.CastPhase.CHARGE);}
     boolean showVision(){return vision;}
-    private int duration(){return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->17;case GUARD->4;default->40;};}
+    private int duration(){return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->17;case GUARD->4;case IMPALE->20;case VAULT->12;default->40;};}
     MagicClient.TendrilPose sample(boolean retract){
         if(retract!=(mode==Mode.RETRACT))return null;
         long now=minecraft.level.getGameTime();
@@ -90,7 +93,7 @@ public final class KagunePreviewScreen extends Screen {
         for(var m:Mode.values()){
             int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=tab!=6;rebuildWidgets();});y+=20;
         }
-        String[] tabs={"View","Limb","Form","Keys","Points","Material","Player"};
+        String[] tabs={"View","Limb","Form","Keys","Points","Material","Player","Glow"};
         btn("‹",r,27,18,()->{tab=Math.floorMod(tab-1,tabs.length);if(tab==6)playing=false;rebuildWidgets();});
         btn(tabs[tab],r+20,27,w-40,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
         btn("›",r+w-18,27,18,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
@@ -150,7 +153,7 @@ public final class KagunePreviewScreen extends Screen {
             slider("Ridge depth",r,126,w,0,2,profile(stage).material().ridge(),v->draft(profile(stage).material(profile(stage).material().shape(0,v))));
             slider("Cross section",r,145,w,.65f,1.25f,profile(stage).material().aspect(),v->draft(profile(stage).material(profile(stage).material().shape(1,v))));
             btn("Reset material",r,166,w,()->{draft(profile(stage).material(KaguneProfiles.Material.DEFAULT));rebuildWidgets();});
-        }else{
+        }else if(tab==6){
             btn(joint.name().replace('_',' '),r,49,w,()->{joint=Joint.values()[(joint.ordinal()+1)%Joint.values().length];rebuildWidgets();});
             btn("Axis: "+axis.name(),r,69,w,()->{axis=Axis.values()[(axis.ordinal()+1)%Axis.values().length];rebuildWidgets();});
             btn(absoluteTrack()?"Absolute":"Additive",r,89,w,()->{
@@ -169,6 +172,11 @@ public final class KagunePreviewScreen extends Screen {
                 double limit=axis.ordinal()<3?180:32;
                 putPose(Math.clamp(nativeAxis(),-limit,limit),true);rebuildWidgets();
             });
+        }else{
+            slider("Flexible emission",r,49,w,0,2,profile(stage).material().glow(false),v->draft(profile(stage).material(profile(stage).material().withGlow(false,v))));
+            slider("Shell emission",r,69,w,0,2,profile(stage).material().glow(true),v->draft(profile(stage).material(profile(stage).material().withGlow(true,v))));
+            slider("Sanity",r,89,w,0,100,sanity,v->sanity=Math.round(v));
+            btn("Reset glow",r,109,w,()->{draft(profile(stage).material(profile(stage).material().withGlow(false,1).withGlow(true,1)));rebuildWidgets();});
         }
         btn("Save all",r,188,w/2-1,()->{boolean ok=KaguneProfiles.save(drafts);status=ok?"Saved all visual profiles":"Save failed; drafts preserved";if(ok)drafts.clear();});
         btn("Export",r+w/2+1,188,w/2-1,()->status=KaguneProfiles.export(drafts)?"Exported kagune-visual-profiles.json":"Export failed");

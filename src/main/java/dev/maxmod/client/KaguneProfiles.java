@@ -14,7 +14,7 @@ public final class KaguneProfiles {
     private KaguneProfiles(){}
     private static final Gson GSON=new Gson();
     private static final int MAX=2*1024*1024;
-    public enum PosePhase { SUMMON, IDLE, RETRACT, GUARD, MOVE, STRIKE }
+    public enum PosePhase { SUMMON, IDLE, RETRACT, GUARD, MOVE, STRIKE, IMPALE, VAULT }
     private static Map<Integer,Profile> applied=Map.of();
     private static boolean loaded,blocked;
     public record Key(float time,float value){
@@ -57,12 +57,15 @@ public final class KaguneProfiles {
         public Point change(int c,float v){return new Point(c==0?v:x,c==1?v:y,c==2?v:z,c==3?v:radius);}
     }
     /** -1 tint means retain the native stage palette. */
-    public record Material(int flesh,int shell,float ridge,float aspect){
+    public record Material(int flesh,int shell,float ridge,float aspect,Float fleshGlow,Float shellGlow){
+        public Material(int flesh,int shell,float ridge,float aspect){this(flesh,shell,ridge,aspect,1f,1f);}
         public static final Material DEFAULT=new Material(-1,-1,1,1);
-        public Material{if(flesh< -1||flesh>0xffffff||shell< -1||shell>0xffffff)throw new IllegalArgumentException("Invalid tint");check(ridge,0,2);check(aspect,.65f,1.25f);}
+        public Material{if(flesh< -1||flesh>0xffffff||shell< -1||shell>0xffffff)throw new IllegalArgumentException("Invalid tint");check(ridge,0,2);check(aspect,.65f,1.25f);fleshGlow=fleshGlow==null?1f:fleshGlow;shellGlow=shellGlow==null?1f:shellGlow;check(fleshGlow,0,2);check(shellGlow,0,2);}
         public int tint(boolean armor,int nativeColor){int rgb=armor?shell:flesh;return rgb<0?nativeColor:rgb;}
-        public Material withTint(boolean armor,int rgb){return new Material(armor?flesh:rgb,armor?rgb:shell,ridge,aspect);}
-        public Material shape(int c,float v){return new Material(flesh,shell,c==0?v:ridge,c==1?v:aspect);}
+        public Material withTint(boolean armor,int rgb){return new Material(armor?flesh:rgb,armor?rgb:shell,ridge,aspect,fleshGlow,shellGlow);}
+        public float glow(boolean armor){return armor?shellGlow:fleshGlow;}
+        public Material withGlow(boolean armor,float v){return new Material(flesh,shell,ridge,aspect,armor?fleshGlow:v,armor?v:shellGlow);}
+        public Material shape(int c,float v){return new Material(flesh,shell,c==0?v:ridge,c==1?v:aspect,fleshGlow,shellGlow);}
     }
     public record Limb(float length,float width,float spread,float lift,float delay,Curve summon,Curve retract,List<Point> points){
         public static final Limb DEFAULT=new Limb(1,1,1,0,0,Curve.DEFAULT,Curve.DEFAULT,null);
@@ -124,7 +127,7 @@ public final class KaguneProfiles {
     public static Map<Integer,Profile> decode(String json){
         if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");
         var root=JsonParser.parseString(json).getAsJsonObject();
-        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4)throw new IllegalArgumentException("Unsupported schema");
+        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4&&schema!=5)throw new IllegalArgumentException("Unsupported schema");
         var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
         if(forms.size()>8)throw new IllegalArgumentException("Too many forms");
         for(var row:forms.entrySet()){
@@ -144,7 +147,7 @@ public final class KaguneProfiles {
         return decode(Files.readString(path));
     }
     private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{
-        var root=new com.google.gson.JsonObject();root.addProperty("schema",4);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
+        var root=new com.google.gson.JsonObject();root.addProperty("schema",5);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
         String json=GSON.toJson(root);if(json.length()>MAX)throw new java.io.IOException("Profile exceeds limit");
         Files.createDirectories(path.getParent());Path temp=Files.createTempFile(path.getParent(),"kagune-",".tmp");
         try{Files.writeString(temp,json);Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}

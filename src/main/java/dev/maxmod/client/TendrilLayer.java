@@ -62,12 +62,17 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         var active = MagicClient.tendrils(player.id);
         var form = active == null ? MagicClient.retractingTendrils(player.id) : active;
         if (player.isInvisible || player.isSpectator) return;
-        var dodge=MagicClient.directionalDodge(player.id,player.partialTick);
+        var preview=KagunePreviewScreen.current(player.id);
+        var dodge=preview==null?MagicClient.directionalDodge(player.id,player.partialTick):KagunePreviewScreen.vaultPreview(player.id);
         boolean vault=dodge!=null&&dodge.spell()==dev.maxmod.Spell.KAGUNE_VAULT.ordinal();
         long grabTick=game.level.getGameTime();
         GRABS.entrySet().removeIf(e->grabTick-e.getValue().tick()>6);
-        var grab=GRABS.get(player.id);
-        var cast=MagicClient.pose(player.id);
+        var grab=preview==null?GRABS.get(player.id):null;
+        var cast=preview==null?MagicClient.pose(player.id):null;
+        if(preview!=null&&KagunePreviewScreen.impalePreview(player.id)){
+            var entity=game.level.getEntity(player.id);
+            if(entity!=null){Vec3 target=entity.position().add(Vec3.directionFromRotation(0,player.bodyRot).scale(3)).add(0,.95,0);grab=new Grab(target,target,grabTick,-1);cast=preview.impalePose();}
+        }
         if(grab!=null&&cast!=null&&cast.spell()==dev.maxmod.Spell.KAGUNE_IMPALE&&cast.phase()==MagicNetwork.CastPhase.CHARGE){
             submitGrab(stack,collector,light,player,grab,cast,form!=null&&!form.water()?form:null);return;
         }
@@ -105,7 +110,6 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         var entity = game.level.getEntity(player.id);
         Vec3 feet = entity == null ? null : entity.getPosition(partialTick);
         double horizontal = entity == null ? 0 : Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
-        var preview=KagunePreviewScreen.current(player.id);
         boolean moving = preview!=null?preview.moving():horizontal > .018 || form.climbing() && entity != null && Math.abs(entity.getY() - entity.yo) > .02;
         boolean floorAligned = form.alternate() && preview==null;
         int count = form.limbCount();
@@ -187,8 +191,10 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 : form.anatomy() >= 7 ? guard * (form.anatomy() == 8 ? 1f : .72f) : 0f;
         if (plateBlend * bloom > .025f) {
             float coverage = Math.clamp(plateBlend * bloom * profile.armor(),0,1);
-            collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, (pose, vertices) ->
-                    kakujaPlates(pose, vertices, coverage, light, form.anatomy(), drain, layered,profile.material()));
+            SubmitNodeCollector.CustomGeometryRenderer plates=(pose,vertices)->kakujaPlates(pose, vertices, coverage, light, form.anatomy(), drain, layered,profile.material());
+            collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, plates);
+            if(layered&&profile.material().glow(true)>0&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneEmission(true),plates);
         }
         // Additional surfaces physically unfold between the outer paired appendages.
         // Unlike scaling a tube, this produces a new defensive or movement silhouette.
@@ -196,8 +202,10 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             float morph = form.anatomy() == 8 ? Math.max(guard, moving?.70f:0) : guard*.72f;
             if (morph*bloom > .025f) {
                 final float shape = morph*bloom;
-                collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, (pose,out) ->
-                        adaptiveShell(pose,out,limbs,shape,guard,drain,form.anatomy(),light,layered,profile.material()));
+                SubmitNodeCollector.CustomGeometryRenderer web=(pose,out)->adaptiveShell(pose,out,limbs,shape,guard,drain,form.anatomy(),light,layered,profile.material());
+                collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, web);
+                if(layered&&profile.material().glow(true)>0&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                    SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneEmission(true),web);
             }
         }
         if (centipedes > 0) {
@@ -220,7 +228,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                         Vec3 offset = normal.scale(.15 * (1 - segment / 6d) * bloom);
                         Vec3 a = from.add(offset), b = to.add(offset);
                         Vec3 edge = normal.cross(to.subtract(from)).normalize().scale(.018 * bloom);
-                        int alpha = (int) (Math.min(255, 105 + 75 * drain + 55 * Math.sin(now * .28 - segment * 1.8 + limb)) * bloom);
+                        int alpha = (int) Math.clamp(Math.min(255, 105 + 75 * drain + 55 * Math.sin(now * .28 - segment * 1.8 + limb)) * bloom * profile.material().glow(true),0,255);
                         int tint = alpha << 24 | 0xf03254;
                         out.vertex(a.subtract(edge), tint);
                         out.vertex(a.add(edge), tint);
@@ -581,7 +589,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             for(int k=0;k<sides;k++){
                 int n=(k+1)%sides;
                 Vec3 normal=ring[i][k].add(ring[i][n]).scale(.5).subtract(spine[i]).normalize();
-                float u0=k/(float)sides,u1=(k+1)/(float)sides;
+                float offset=layered?glowOffset(material.glow(armor)):0;
+                float u0=offset+k/(float)sides,u1=offset+(k+1)/(float)sides;
                 coloredVertex(pose,out,ring[i-1][k],u0,v0,normal,light,color);
                 coloredVertex(pose,out,ring[i-1][n],u1,v0,normal,light,color);
                 coloredVertex(pose,out,ring[i][n],u1,v1,normal,light,color);
@@ -596,6 +605,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
         }
     }
+    // Reserve disjoint UV bands; shader decodes the uniform gain without overloading strain alpha.
+    private static float glowOffset(float gain){return 2f*Math.round(Math.clamp(gain,0,2)*16);}
     static int nativeTint(int stage,boolean armor){
         return armor?0x59313b:switch(stage){
             case 1 -> 0xa92c47; case 2 -> 0xd73c50; case 3,4,5 -> 0xa92242;
@@ -732,7 +743,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 Vec3 a=new Vec3(inner,y,.14),b=new Vec3(outer,y+.035,.16),
                         c=new Vec3(outer,y+.15,.18),d=new Vec3(inner,y+.16,.14);
                 Vec3 ridge=new Vec3(side*(.08+.08*grow),y+.09,.15+.095*grow);
-                plate(pose,out,a,b,c,d,ridge,color,light);
+                plate(pose,out,a,b,c,d,ridge,color,light,layered?glowOffset(material.glow(true)):0);
             }
             // Shoulder and rib wrap only develop in the more mature shell or at high strain.
             double wrap=Math.clamp((coverage-.28)*1.55,0,1);
@@ -742,7 +753,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     Vec3 a=new Vec3(side*.20,y,.12),b=new Vec3(x,y+.025,.015),
                          c=new Vec3(x,y+.16,-.05*wrap),d=new Vec3(side*.20,y+.17,.12);
                     Vec3 ridge=new Vec3(side*(.25+.075*wrap),y+.09,.06);
-                    plate(pose,out,a,b,c,d,ridge,color,light);
+                    plate(pose,out,a,b,c,d,ridge,color,light,layered?glowOffset(material.glow(true)):0);
                 }
             }
         }
@@ -765,21 +776,23 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     Vec3 normal=a1.subtract(a0).cross(b0.subtract(a0)).normalize();
                     if(normal.lengthSqr()<.001)continue;
                     Vec3 ridge=center.add(normal.scale((.035+.035*strain)*morph));
-                    plate(pose,out,a0,a1,b1,b0,ridge,color,light);
+                    plate(pose,out,a0,a1,b1,b0,ridge,color,light,layered?glowOffset(material.glow(true)):0);
                 }
             }
         }
     }
     private static void plate(PoseStack.Pose pose,VertexConsumer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,
-                              Vec3 ridge,int color,int light){
+                              Vec3 ridge,int color,int light){plate(pose,out,a,b,c,d,ridge,color,light,0);}
+    private static void plate(PoseStack.Pose pose,VertexConsumer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,
+                              Vec3 ridge,int color,int light,float offset){
         Vec3[] edges={a,b,c,d};
         for(int k=0;k<4;k++){
             Vec3 p=edges[k],q=edges[(k+1)%4],n=q.subtract(p).cross(ridge.subtract(p)).normalize();
             if(n.lengthSqr()<.001)continue;
-            coloredVertex(pose,out,p,0,0,n,light,color);coloredVertex(pose,out,q,1,0,n,light,color);
-            coloredVertex(pose,out,ridge,.5f,1,n,light,color);coloredVertex(pose,out,ridge,.5f,1,n,light,color);
-            coloredVertex(pose,out,q,1,0,n.scale(-1),light,color);coloredVertex(pose,out,p,0,0,n.scale(-1),light,color);
-            coloredVertex(pose,out,ridge,.5f,1,n.scale(-1),light,color);coloredVertex(pose,out,ridge,.5f,1,n.scale(-1),light,color);
+            coloredVertex(pose,out,p,offset,0,n,light,color);coloredVertex(pose,out,q,offset+1,0,n,light,color);
+            coloredVertex(pose,out,ridge,offset+.5f,1,n,light,color);coloredVertex(pose,out,ridge,offset+.5f,1,n,light,color);
+            coloredVertex(pose,out,q,offset+1,0,n.scale(-1),light,color);coloredVertex(pose,out,p,offset,0,n.scale(-1),light,color);
+            coloredVertex(pose,out,ridge,offset+.5f,1,n.scale(-1),light,color);coloredVertex(pose,out,ridge,offset+.5f,1,n.scale(-1),light,color);
         }
     }
 

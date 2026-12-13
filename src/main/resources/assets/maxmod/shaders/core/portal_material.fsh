@@ -1150,6 +1150,12 @@ void main() {
 #elif defined(KAGUNE_FLESH) || defined(KAGUNE_CHITIN) || defined(KAGUNE_MASK)
     // Continuous surface coordinates, with wrapped azimuth and independently moving subsurface layers.
     vec2 uv = surfaceUV;
+    float emissionGain = 1.0;
+#ifndef KAGUNE_MASK
+    float band = floor((uv.x + .001) * .5);
+    uv.x -= band * 2.0;
+    emissionGain = clamp(band / 16.0, 0.0, 2.0);
+#endif
     float clock = GameTime * 120.0;
     float az = uv.x * 6.2831853;
     float strain = surfaceColor.a;
@@ -1169,7 +1175,7 @@ void main() {
     float channel = (1.-smoothstep(.07,.28,path))*smoothstep(.16,.62,depthField)*(.55+.45*map.g);
     float facing = .55+.45*cos(az-.7);
     vec3 pigment;
-    vec3 luminous = mix(vec3(.68,.018,.073),vec3(1.,.17,.30),strain)*channel*(.32+.75*strain);
+    vec3 luminous = mix(vec3(.68,.018,.073),vec3(1.,.17,.30),strain)*channel*(.32+.75*strain)*emissionGain;
 #ifdef KAGUNE_CHITIN
     float crest = smoothstep(.20,.85,rib);
     pigment = baseTint*(.24+.42*crest+.28*grain)*(.70+.30*facing)*(.80+.20*map.b);

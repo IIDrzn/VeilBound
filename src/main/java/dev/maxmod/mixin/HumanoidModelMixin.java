@@ -38,7 +38,12 @@ abstract class HumanoidModelMixin {
         var game=net.minecraft.client.Minecraft.getInstance();
         if(game.level==null||!(game.level.getEntity(avatar.id) instanceof Player player)
                 ||player.isPassenger()||MagicClient.clashPose(avatar.id)!=null
-                ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0||MagicClient.directionalDodge(avatar.id,avatar.partialTick)!=null)return;
+                ||MagicClient.dodge(avatar.id,avatar.partialTick)!=0)return;
+        var kaguneDodge=MagicClient.directionalDodge(avatar.id,avatar.partialTick);
+        if(kaguneDodge!=null){
+            if(kaguneDodge.spell()==Spell.KAGUNE_VAULT.ordinal())dev.maxmod.client.KagunePlayerTracks.apply(avatar.id,avatar.partialTick,avatar.walkAnimationSpeed,head,body,rightArm,leftArm,rightLeg,leftLeg);
+            return;
+        }
         var strike=MagicClient.stylePose(avatar.id,avatar.partialTick);
         if(strike!=null
                 &&MagicClient.pose(avatar.id)==null&&dev.maxmod.client.CombatAnimationLibrary.eligible(player,strike.style()))
@@ -53,7 +58,7 @@ abstract class HumanoidModelMixin {
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
         if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
         var activePose=MagicClient.pose(avatar.id);
-        if(dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)||activePose==null||activePose.spell()==Spell.BLOOD_TENDRILS||activePose.spell()==Spell.CENTIPEDE)
+        if(dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)||activePose==null||activePose.spell()==Spell.BLOOD_TENDRILS||activePose.spell()==Spell.CENTIPEDE||activePose.spell()==Spell.KAGUNE_IMPALE)
             dev.maxmod.client.KagunePlayerTracks.apply(avatar.id,avatar.partialTick,avatar.walkAnimationSpeed,head,body,rightArm,leftArm,rightLeg,leftLeg);
     }
 
@@ -126,6 +131,11 @@ abstract class HumanoidModelMixin {
             rightLeg.xRot = Mth.lerp(weight, rightLeg.xRot, -.14f);
             leftLeg.xRot = Mth.lerp(weight, leftLeg.xRot, .14f);
             return;
+        }
+        var previewVault=dev.maxmod.client.KagunePreviewScreen.vaultPreview(avatar.id);
+        if(previewVault!=null){dev.maxmod.client.DirectionalDodgePose.apply(player,previewVault,body,head,rightArm,leftArm,rightLeg,leftLeg);return;}
+        if(dev.maxmod.client.KagunePreviewScreen.impalePreview(avatar.id)){
+            float w=1;rightArm.xRot=Mth.lerp(w,rightArm.xRot,-.95f);leftArm.xRot=Mth.lerp(w,leftArm.xRot,-.38f);body.xRot=.11f;return;
         }
         MagicClient.Pose pose = dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)?null:studio==null?MagicClient.pose(avatar.id):
                 dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(studio,game.level.getGameTime());
