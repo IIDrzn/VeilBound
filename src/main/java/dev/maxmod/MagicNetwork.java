@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("110");
+        var registrar = event.registrar("111");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -279,6 +279,10 @@ public final class MagicNetwork {
 
     static void spiritualSight(ServerPlayer player, int[] entities) {
         PacketDistributor.sendToPlayer(player, new Sensed(entities, Sense.SPIRITUAL));
+    }
+
+    static void physicalSense(ServerPlayer player,int[] entities){
+        PacketDistributor.sendToPlayer(player,new Sensed(entities,Sense.PHYSICAL));
     }
 
     static void traceSight(ServerPlayer player, int[] entities) {
@@ -671,7 +675,7 @@ public final class MagicNetwork {
         @Override public Type<ChargeLock> type() { return TYPE; }
     }
 
-    public enum Sense { PESQUISA, SPIRITUAL, TRACE }
+    public enum Sense { PESQUISA, SPIRITUAL, TRACE, PHYSICAL }
 
     public record Sensed(int[] entities, Sense channel) implements CustomPacketPayload {
         static final Type<Sensed> TYPE = MagicNetwork.type("sensed");

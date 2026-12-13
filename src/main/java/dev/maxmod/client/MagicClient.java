@@ -138,6 +138,14 @@ public final class MagicClient {
     private static net.minecraft.client.CameraType oldRebirthCamera;
     private static int preset;
     private static int[] sensedIds = new int[0];
+    private static int physicalCount;
+    private static long physicalUntil;
+    static int physicalStage(){
+        return dev.maxmod.HeavenlyRestriction.stageFor(restricted(),m->knows(m.spell())&&m.spell().disciplineMasteryRank(masteryUses(m.spell()))>=m.rank());
+    }
+    static int physicalThreats(long now){
+        return restricted()&&physicalStage()>=3&&now<physicalUntil?physicalCount:0;
+    }
     private static long sensedUntil;
     private static int[] spiritualIds = new int[0];
     private static long spiritualUntil;
@@ -1017,6 +1025,7 @@ public final class MagicClient {
         sensedUntil = 0;
         spiritualUntil = 0;
         tracedUntil = 0;
+        physicalCount=0;physicalUntil=0;
         SpellVisuals.clear();
         DivineScytheLayer.clear();
         FullbringManifestLayer.clear();
@@ -1368,6 +1377,7 @@ public final class MagicClient {
         boolean priorRestriction=restricted();
         vowKind = dev.maxmod.VowKind.byIndex(book.vowKind());
         if(priorRestriction!=restricted()){
+            physicalCount=0;physicalUntil=0;sensedUntil=0;spiritualUntil=0;tracedUntil=0;
             savedLoadouts=new dev.maxmod.MatrixLoadouts.State(java.util.List.of(),restricted());
             MatrixNotifications.clear();
             if(game.gui.screen() instanceof MatrixScreen)game.setScreenAndShow(null);
@@ -1935,7 +1945,13 @@ public final class MagicClient {
         updateLevel(game);
         if (game.level == null) return;
         long until = game.level.getGameTime() + 32;
+        if(restricted()&&sensed.channel()!=MagicNetwork.Sense.PHYSICAL)return;
+        if(!restricted()&&sensed.channel()==MagicNetwork.Sense.PHYSICAL)return;
         switch (sensed.channel()) {
+            case PHYSICAL -> {
+                physicalCount=Math.min(10,sensed.entities().length);
+                physicalUntil=until;
+            }
             case SPIRITUAL -> {
                 spiritualIds = sensed.entities();
                 spiritualUntil = until;
@@ -1952,6 +1968,7 @@ public final class MagicClient {
     }
 
     static int[] sensed(long time) {
+        if(restricted())return null;
         int[] area = time < sensedUntil && sensedIds.length != 0 ? sensedIds : null;
         int[] trace = time < tracedUntil && tracedIds.length != 0 ? tracedIds : null;
         if (area == null) return trace;
@@ -1962,7 +1979,7 @@ public final class MagicClient {
     }
 
     static int[] spiritualSight(long time) {
-        return !sealed() && time < spiritualUntil && spiritualIds.length != 0 ? spiritualIds : null;
+        return !restricted() && !sealed() && time < spiritualUntil && spiritualIds.length != 0 ? spiritualIds : null;
     }
 
     public static Pose pose(int id) {
@@ -2097,6 +2114,15 @@ public final class MagicClient {
             graphics.fill(x, y + 22, x + w * sanity / 100, y + 25, 0xffc94b6c);
         }
         drawLock(graphics, game);
+        int threats=physicalThreats(game.level.getGameTime());
+        if(threats>0&&!game.player.isSpectator()){
+            String notice="Heightened senses: "+(threats==10?"10+":threats)+" nearby";
+            int w=game.font.width(notice)+10;
+            int x=8,y=graphics.guiHeight()/2+42;
+            graphics.fill(x,y,x+w,y+15,0xbc151b20);
+            graphics.fill(x,y,x+2,y+15,0xffbac4ca);
+            graphics.text(game.font,notice,x+5,y+4,0xffe0e5e8,false);
+        }
         clashHud(graphics,game);
         MatrixNotifications.draw(graphics, game.font);
         if(!restricted()&&instinct){

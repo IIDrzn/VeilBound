@@ -18,21 +18,25 @@ public final class HeavenlyRestriction {
     private HeavenlyRestriction(){}
     // Five stages follow the same milestones as the Matrix. No separate XP or energy pool.
     static int stage(ServerPlayer p){
-        if(!active(p))return 0;
+        return stageFor(active(p),m->knows(p,m.spell())&&m.spell().disciplineMasteryRank(Spellbook.masteryCredits(p,m.spell()))>=m.rank());
+    }
+    public static int stageFor(boolean restricted,java.util.function.Predicate<DisciplineStages.Milestone> meets){
+        if(!restricted)return 0;
         int stage=0;
         for(var path:DisciplineStages.PATHS){
             if(!path.discipline().equals("Heavenly Restriction"))continue;
             for(var milestone:path.milestones()){
-                if(!knows(p,milestone.spell())||milestone.spell().disciplineMasteryRank(Spellbook.masteryCredits(p,milestone.spell()))<milestone.rank())break;
+                if(!meets.test(milestone))break;
                 stage++;
             }
             break;
         }
         return Math.clamp(stage,1,5);
     }
-    static String stageName(int stage){
+    public static String stageName(int stage){
         return switch(stage){case 1->"Restricted";case 2->"Enhanced";case 3->"Superhuman";case 4->"Transcendent";case 5->"Perfected";default->"Inactive";};
     }
+    public static int senseRange(int stage){return stage>=3?10+4*(Math.min(5,stage)-3):0;}
     static int dodgeRecovery(ServerPlayer p,int ticks){
         int stage=stage(p);
         return stage==0||ticks<=0?ticks:Math.max(1,Math.round(ticks*(1f-.04f*stage)));
@@ -41,7 +45,7 @@ public final class HeavenlyRestriction {
     static String report(ServerPlayer p){
         int stage=stage(p);
         if(stage==0)return "Heavenly Restriction inactive";
-        return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(stage>=2?" | Perfect Dodge":"");
+        return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(knows(p,Spell.HR_BURST_STEP)?" | Perfect Dodge":"")+(stage>=3?" | Heightened Senses "+senseRange(stage)+" blocks":"");
     }
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
     public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK,HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE,HR_FLASH_ASSAULT,HR_METEOR_CRASH,HR_WALL_KICK,HR_GROUND_RUPTURE,HR_LIMIT_BREAK->true;default->false;};}

@@ -40,7 +40,9 @@ final class HeavenlyPhysiology {
         long now=p.level().getGameTime();
         if(now%20==0)refresh(p);
         int stage=HeavenlyRestriction.stage(p);
-        if(stage<4||!p.isAlive()||p.isSpectator()||p.isCreative()||DimensionalGates.simulated(p))return;
+        if(!p.isAlive()||p.isSpectator()||p.isCreative()||DimensionalGates.simulated(p))return;
+        if(stage>=3&&Math.floorMod(now+p.getId(),20)==0)HeavenlySenses.sample(p,stage);
+        if(stage<4)return;
         if(now%(stage==5?120:160)==0&&p.getHealth()<p.getMaxHealth()
                 &&p.getFoodData().getFoodLevel()>=18&&!UtilityMagic.combatTagged(p)){
             p.heal(1f);

@@ -77,6 +77,12 @@ public final class VeilFxFoundationTest {
         }
         check(dev.maxmod.DisciplineStages.PATHS.stream().anyMatch(p->p.discipline().equals("Heavenly Restriction")&&p.milestones().size()==5&&p.milestones().get(4).spell()==Spell.HR_SKYBREAK&&p.milestones().get(4).rank()==5),"physical path");
         check(dev.maxmod.TechniqueProgression.forSpell(Spell.HR_SKYBREAK).requirements().size()==3,"ultimate requires physical mastery");
+        check(dev.maxmod.HeavenlyRestriction.stageFor(false,m->true)==0,"inactive physical stage");
+        check(dev.maxmod.HeavenlyRestriction.stageFor(true,m->false)==1,"base physical stage");
+        check(dev.maxmod.HeavenlyRestriction.stageFor(true,m->m.spell()!=Spell.HR_IRON_STANCE)==2,"physical milestones contiguous");
+        check(dev.maxmod.HeavenlyRestriction.stageFor(true,m->true)==5,"perfected physical stage");
+        check(dev.maxmod.HeavenlyRestriction.senseRange(2)==0&&dev.maxmod.HeavenlyRestriction.senseRange(3)==10&&dev.maxmod.HeavenlyRestriction.senseRange(5)==18,"bounded sense progression");
+        check(MagicNetwork.Sense.PHYSICAL.ordinal()==MagicNetwork.Sense.TRACE.ordinal()+1,"physical sense channel appended");
         check(Spell.HR_RISING_IMPACT.ordinal()==Spell.SPARK_INSTINCT.ordinal()+1&&Spell.HR_FLASH_ASSAULT.ordinal()==Spell.HR_COUNTER_STANCE.ordinal()+1,"expanded roster preserves old IDs");
         check(MagicNetwork.Effect.HR_FLASH.ordinal()==MagicNetwork.Effect.HR_COUNTER.ordinal()+1,"new visual IDs append");
         check(Spell.HR_BURST_STEP.advancedDodge()&&Spell.HR_BURST_STEP.category==Spell.Category.DODGE&&Spell.HR_BURST_STEP.cooldown==32,"Burst Step remains an actual short-recovery dodge");

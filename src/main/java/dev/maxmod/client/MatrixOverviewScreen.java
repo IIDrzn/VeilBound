@@ -56,10 +56,24 @@ final class MatrixOverviewScreen extends MatrixScreen {
         stat(g, 39, "Techniques learned", learned + " / " + total);
         stat(g, 74, "Techniques perfected", perfected + " / " + total);
         if(MagicClient.restricted()){
-            stat(g,102,"Covenant","Heavenly Restriction");
-            stat(g,130,"Technique access","Physical discipline only");
-            stat(g,158,"Previous mastery","Preserved · inaccessible");
-            g.text(font,"Max health "+(int)player.getAttributeValue(Attributes.MAX_HEALTH)+" · Armor "+player.getArmorValue(),statsLeft(),statY(185),MUTED,true);
+            int stage=MagicClient.physicalStage(),x0=statsLeft();
+            g.text(font,dev.maxmod.HeavenlyRestriction.stageName(stage)+"  ·  "+stage+"/5",x0,top+25,accent(),true);
+            g.text(font,"Innate physical passives",x0,statY(101),TEXT,true);
+            String[] bonuses={
+                "Strength  +"+(stage*6)+"%",
+                "Movement speed  +"+(stage*4)+"%",
+                "Hostile damage  -"+(stage*4)+"%",
+                "Knockback resist.  +"+(stage*5)+" pp",
+                "Dodge recovery  -"+(stage*4)+"%",
+                stage>=3?"Senses  "+dev.maxmod.HeavenlyRestriction.senseRange(stage)+" blocks":"Senses  ·  stage 3",
+                stage>=4?"Regeneration  ·  active":"Regeneration  ·  stage 4",
+                MagicClient.knows(Spell.HR_BURST_STEP)?"Perfect Dodge  ·  unlocked":"Perfect Dodge  ·  locked"
+            };
+            for(int i=0;i<bonuses.length;i++){
+                boolean locked=i==5&&stage<3||i==6&&stage<4||i==7&&!MagicClient.knows(Spell.HR_BURST_STEP);
+                g.text(font,bonuses[i],x0,top+113+i*10+Math.round(extraHeight()*(88+i*10)/171f),locked?MUTED:0xffd7dce1,false);
+            }
+            g.text(font,"Magic mastery preserved",x0,top+196+extraHeight(),MUTED,false);
             return;
         }
         var origin=dev.maxmod.OriginPath.byIndex(MagicClient.chosenOrigin);
