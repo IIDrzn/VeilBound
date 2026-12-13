@@ -345,6 +345,7 @@ final class MagicCasting {
             boolean bonus=cooling&&!follow&&ringReserve(player,spell);
             if(cooling&&!follow&&!bonus)return;
             if(!DodgeTechniques.cast(player,spell,controls))return;
+            if(spell==Spell.SPEED_DODGE)playPose(player,spell,MagicNetwork.CastPhase.START);
             if(bonus)session.dashReserves.remove(spell);
             else if(!follow){session.readyAt[spell.ordinal()]=now+Spellbook.cooldown(player,spell);Spellbook.practice(player,spell);armRing(player,session,spell);}
             refreshDodgeCooldown(player,spell);
