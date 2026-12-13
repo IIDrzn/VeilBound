@@ -62,6 +62,11 @@ public final class Accessories {
     public static boolean sandevistanActive(Player player){return player.getData(SANDE_STATE)!=0;}
     static void syncSandevistan(ServerPlayer player,boolean active){int value=active?1:0;if(player.getData(SANDE_STATE)!=value)player.setData(SANDE_STATE,value);}
 
+    private static final java.util.function.Supplier<AttachmentType<Integer>> SLOT_PROGRESS =
+            TYPES.register("slot_progress", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    static int syncedSlotMask(Player player){return player.getData(SLOT_PROGRESS);}
+    static void syncSlotMask(ServerPlayer player,int mask){if(player.getData(SLOT_PROGRESS)!=mask)player.setData(SLOT_PROGRESS,mask);}
+
     private static final java.util.function.Supplier<AttachmentType<Integer>> BONUSES =
             TYPES.register("accessory_bonuses", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
 
@@ -146,7 +151,7 @@ public final class Accessories {
 
     public static Slot slot(Player player, int index) {
         return new Slot(pouch(player), index, 181, index == COUNT - 1 ? 142 : 84 + index * 18) {
-            @Override public boolean mayPlace(ItemStack stack) { return accepts(stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return SlotProgression.accessoryUnlocked(player,index)&&accepts(stack); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public net.minecraft.resources.Identifier getNoItemIcon() {
                 return MaxMod.id("container/slot/accessory");
@@ -163,12 +168,12 @@ public final class Accessories {
 
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) pouch(player).setChanged();
+        if (event.getEntity() instanceof ServerPlayer player){SlotProgression.updateAccessories(player);pouch(player).setChanged();}
     }
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) pouch(player).setChanged();
+        if (event.getEntity() instanceof ServerPlayer player){SlotProgression.updateAccessories(player);pouch(player).setChanged();}
     }
 
  
@@ -181,6 +186,7 @@ public static void rollAccessories(
         return;
     }
 
+    SlotProgression.updateAccessories(player);
     var inventory = player.getInventory();
 
     for (int i = 0; i < inventory.getContainerSize(); i++) {
@@ -248,7 +254,7 @@ public static void describe(
 
         int flags() {
             int flags = 0;
-            for (var stack : getItems()) flags |= kind(stack);
+            for(int i=0;i<COUNT;i++)if(SlotProgression.accessoryUnlocked(owner,i))flags|=kind(getItem(i));
             return flags;
         }
 
