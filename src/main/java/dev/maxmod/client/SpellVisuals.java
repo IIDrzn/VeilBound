@@ -1391,6 +1391,7 @@ public final class SpellVisuals {
             float fade=opacity(active,frame.fresh(active));
             SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),material,(pose,vertices)->{
                 var writer=new SpellSurfaces.Writer(pose,vertices,(elapsed%240)*.023f);
+                writer.suppressPicking();
                 draw(pose,writer,active.effect(),frame.camera(),elapsed,fade,frame.clock(active));
             });
         }
