@@ -213,6 +213,25 @@ public final class VeilFxFoundationTest {
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_FUNNEL,5)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_GUST,1)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_STEP,1)==null,"shared wind emissions not guessed");
         check(Math.abs(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.MEGA_WIND_CHARGE,.75f,MagicNetwork.VisualOrigin.NONE,-1,Phase.MEGA_TORNADO_CHARGE,2)-45)<1e-8,"mega wind uses authoritative charge fraction");
         check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.MEGA_WIND_CHARGE,1,MagicNetwork.VisualOrigin.NONE,-1,Phase.MEGA_TORNADO_CHARGE,2)<60,"mega wind endpoint bounded");
+        var funnelPhases=List.of(Phase.TORNADO_TRAVEL,Phase.TRI_TORNADO_TRAVEL,Phase.MEGA_TORNADO_TRAVEL,Phase.COLLAPSE_FUNNEL);
+        for(var funnelPhase:funnelPhases){
+            var tag=VeilFxMoveProfiles.origin(funnelPhase);
+            for(float size:new float[]{.5f,2,8.4f,33,45})
+                check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,size,tag)==funnelPhase,"funnel identity independent of awakened/accessory size "+funnelPhase);
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_GUST,1,tag)==null,"reject mismatched wind provenance");
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,Float.NaN,tag)==null,"reject invalid funnel size");
+            check(Math.abs(VeilFxMoveProfiles.authoredAge(funnelPhase.effect,2,tag,.75f,funnelPhase,1)-funnelPhase.duration*.75)<1e-8,"actual funnel lifetime clock "+funnelPhase);
+            check(VeilFxMoveProfiles.authoredAge(funnelPhase.effect,2,tag,1,funnelPhase,0)<funnelPhase.duration,"bounded funnel final frame");
+        }
+        for(var contact:List.of(Phase.AIR_FIST_IMPACT,Phase.AIR_BARRIER_IMPACT,Phase.AIR_WALK_RING,Phase.WIND_STEP_RING)){
+            var tag=VeilFxMoveProfiles.origin(contact);
+            check(VeilFxMoveProfiles.taggedPhase(contact.effect,1,tag)==contact,"shared wind contact/step identity "+contact);
+            var graph=VeilFxPhaseProjects.empty(contact).graph();
+            long count=graph.nodes().stream().filter(n->n.renderer().nativePass()).count();
+            check(count==(contact.effect==MagicNetwork.Effect.WIND_GUST?3:1),"contact and foot ring native group count");
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,tag)==null,"contact cannot drive funnel");
+        }
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.WIND_FUNNEL,1,MagicNetwork.VisualOrigin.NONE)==null,"legacy wind remains unbound");
         var frostWardGraph=VeilFxPhaseProjects.empty(Phase.FROST_WARD_FIELD).graph();
         check(frostWardGraph.looping()&&Math.abs(frostWardGraph.normalizedAge(65)-frostWardGraph.normalizedAge(5))<1e-8,"persistent ward authoring loops across repeated packets");
         check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
