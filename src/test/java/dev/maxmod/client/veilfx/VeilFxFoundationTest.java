@@ -689,6 +689,28 @@ public final class VeilFxFoundationTest {
                 check(!VeilFxNativeImpactLayers.extraBloom(pressure,part.renderer()),"no invented native HDR");
             }
         }
+        int speedArcs=0,speedPoses=0;
+        for(var phase:Phase.values())if(phase.spell.school()==Spell.School.SPEEDSTER){
+            if(VeilFxMoveProfiles.castOnly(phase)){
+                speedPoses++;
+                check(VeilFxPhaseProjects.motionForCast(phase.spell,MagicNetwork.CastPhase.START,null)==phase,"Speedster native animation route "+phase);
+                check(VeilFxPhaseProjects.empty(phase).graph().nodes().size()==1,"no invented native cast-only visual");
+            }else{
+                speedArcs++;
+                var tag=VeilFxMoveProfiles.origin(phase);
+                for(int color=1;color<=9;color++)check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPEEDSTER_ARC,color,tag)==phase,"Speedster palette does not change phase "+phase);
+                check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPEEDSTER_ARC,10,tag)==null,"reject invalid palette");
+                check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPEEDSTER_ARC,Float.NaN,tag)==null,"reject invalid palette");
+                check(VeilFxNativeImpactLayers.supports(phase,Renderer.NATIVE_PASS_SPATIAL),"actual lightning geometry");
+            }
+        }
+        check(speedArcs==13&&speedPoses==8,"Speedster native authoring coverage");
+        int palette=0;var colors=new java.util.HashSet<Integer>();
+        for(int i=0;i<9;i++){colors.add(dev.maxmod.FormColors.speedRgb(palette));palette=dev.maxmod.FormColors.next(Spell.SPEED_BARRAGE,palette);}
+        check(colors.size()==9&&palette==0,"persistent shared palette cycle");
+        var speedForm=dev.maxmod.FormBalance.profile(Spell.GOD_OF_SPEED,1);
+        check(speedForm.tier()==Spell.Tier.SS&&speedForm.stats(1).mobility()==17&&speedForm.stats(5).mobility()==18,"God of Speed pure mobility");
+        check(speedForm.stats(1).total()==17&&speedForm.stats(5).total()==18,"no points allocated outside mobility");
         int windMaterialCount=0;
         for(var windMaterialPhase:Phase.values())if(VeilFxNativeImpactLayers.windMaterial(windMaterialPhase)){
             windMaterialCount++;
