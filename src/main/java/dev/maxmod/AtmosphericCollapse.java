@@ -18,7 +18,7 @@ final class AtmosphericCollapse {
     private static final Map<ServerPlayer, Cast> ACTIVE = new WeakHashMap<>();
     private static final Map<ServerPlayer, java.util.ArrayList<Wave>> WAVES = new WeakHashMap<>();
     private record Wave(ServerLevel level, Vec3 center, Vec3 direction, float radius, long starts, Set<UUID> hit,
-                        boolean showShockwave) {}
+                        boolean showShockwave, MagicNetwork.VisualOrigin origin) {}
 
     private record Cast(ServerLevel level, Vec3 center, long start, JetStream.Cast profile, Set<UUID> hit, PvPBalance.Cast budget) {}
 
@@ -48,7 +48,7 @@ final class AtmosphericCollapse {
         if (age < 70) {
             if (age % 3 == 0) {
                 float size = fullRadius * (age < 40 ? .45f + age / 80f : Math.max(.08f, (70 - age) / 32f));
-                visual(caster, cast.center(), -size);
+                visual(caster, cast.center(), -size, MagicNetwork.VisualOrigin.ATMOSPHERIC_COLLAPSE, age / 70f);
             }
             return;
         }
@@ -56,12 +56,12 @@ final class AtmosphericCollapse {
             JetStream.commitWind(caster, SPELL);
             MagicCasting.recover(caster, SPELL);
             if (Spellbook.knows(caster, Spell.TEMPEST_SOVEREIGN))
-                queue(caster, cast.center(), Vec3.ZERO, fullRadius * .9f, 27, cast.hit(), true);
+                queue(caster, cast.center(), Vec3.ZERO, fullRadius * .9f, 27, cast.hit(), true, MagicNetwork.VisualOrigin.COLLAPSE_ECHO);
             MagicCasting.playPose(caster, SPELL, MagicNetwork.CastPhase.RELEASE);
         }
         if (age <= 90) {
             float radius = fullRadius * (age - 69) / 21;
-            if (age % 2 == 0) visual(caster, cast.center(), radius);
+            if (age % 2 == 0) visual(caster, cast.center(), radius, MagicNetwork.VisualOrigin.ATMOSPHERIC_COLLAPSE, (age-70)/20f);
             for (LivingEntity victim : targets(caster, cast.center(), radius)) {
                 if (!cast.hit().add(victim.getUUID())) continue;
                 WindTechniques.windHit(caster, victim, SPELL, cast.profile().damage(22), cast.center(), cast.budget());
@@ -78,7 +78,7 @@ final class AtmosphericCollapse {
 
     static void soundwave(ServerPlayer caster, float radius) {
         Vec3 center = caster.getBoundingBox().getCenter();
-        visual(caster, center, radius);
+        visual(caster, center, radius, MagicNetwork.VisualOrigin.SOUNDWAVE_DISRUPTION, -1);
         for (LivingEntity victim : targets(caster, center, radius)) {
             if (victim instanceof ServerPlayer rival) MagicCasting.interruptCast(rival);
             else AccessoryEffects.protectedEffect(victim, new MobEffectInstance(MobEffects.SLOWNESS, 35, 1));
@@ -94,14 +94,14 @@ final class AtmosphericCollapse {
 
     static void secondary(ServerPlayer caster, Vec3 center, Vec3 direction, float radius, boolean showShockwave) {
         if (Spellbook.knows(caster, Spell.TEMPEST_SOVEREIGN))
-            queue(caster, center, direction, radius, 5, new HashSet<>(), showShockwave);
+            queue(caster, center, direction, radius, 5, new HashSet<>(), showShockwave, MagicNetwork.VisualOrigin.TEMPEST_SECONDARY);
     }
 
     private static void queue(ServerPlayer caster, Vec3 center, Vec3 direction, float radius, int delay, Set<UUID> hit,
-                              boolean showShockwave) {
+                              boolean showShockwave, MagicNetwork.VisualOrigin origin) {
         var waves = WAVES.computeIfAbsent(caster, ignored -> new java.util.ArrayList<>());
         if (waves.size() < 8) waves.add(new Wave(caster.level(), center, direction, radius,
-                caster.level().getGameTime() + delay, hit, showShockwave));
+                caster.level().getGameTime() + delay, hit, showShockwave, origin));
     }
 
     private static void advanceWaves(ServerPlayer caster) {
@@ -116,7 +116,7 @@ final class AtmosphericCollapse {
             if (wave.level() != caster.level() || now > wave.starts() + 9) return true;
             if (now < wave.starts()) return false;
             float radius = wave.radius() * (now - wave.starts() + 1) / 10;
-            if (wave.showShockwave() && now % 3 == 0) visual(caster, wave.center(), radius);
+            if (wave.showShockwave() && now % 3 == 0) visual(caster, wave.center(), radius, wave.origin(), (now-wave.starts())/9f);
             for (LivingEntity victim : targets(caster, wave.center(), radius)) {
                 Vec3 away = victim.getBoundingBox().getCenter().subtract(wave.center()).normalize();
                 if (wave.direction().lengthSqr() > .01 && away.dot(wave.direction()) < .55
@@ -143,7 +143,7 @@ final class AtmosphericCollapse {
                                 .distanceToSqr(victim.getBoundingBox().getCenter()) < .04);
     }
 
-    private static void visual(ServerPlayer caster, Vec3 center, float radius) {
-        MagicNetwork.effect(caster, MagicNetwork.Effect.WIND_PRESSURE_SPHERE, center, center.add(0, 1, 0), radius);
+    private static void visual(ServerPlayer caster, Vec3 center, float radius, MagicNetwork.VisualOrigin origin, float progress) {
+        MagicNetwork.studioEffect(caster, MagicNetwork.Effect.WIND_PRESSURE_SPHERE, center, center.add(0, 1, 0), radius, origin, progress);
     }
 }
