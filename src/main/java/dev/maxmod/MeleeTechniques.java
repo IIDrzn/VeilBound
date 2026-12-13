@@ -95,6 +95,8 @@ final class MeleeTechniques {
         if(m.spell==Spell.POINT_BLANK_CERO)p.level().playSound(null,p.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1f,1f);
         if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);
         if(hit(p,m.spell,m.target,amount,"air_knockback")){
+            if (m.spell == Spell.POINT_BLANK_CERO)
+                HollowReiatsu.detail(p,HollowReiatsu.Beat.POINT_BLANK,m.target.getBoundingBox().getCenter(),at);
             FightingStyles.techniqueCombo(p,m.target,false);Spellbook.practice(p,m.spell);
         }
         MOVES.remove(p);

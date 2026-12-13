@@ -28,8 +28,12 @@ abstract class PlayerJointBendMixin {
             dev.maxmod.client.FormMeleePose.apply((PlayerModel)(Object)this,state);
             dev.maxmod.client.FormMeleePose.finalKaguneSword((PlayerModel)(Object)this,state);
         }
+        dev.maxmod.client.HollowCombatPose.apply((PlayerModel)(Object)this,state);
         dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && dev.maxmod.client.MagicClient.hasRebirthTorso(state.id, level.getGameTime(), state.partialTick))
+            model.body.skipDraw = true;
         boolean heian=dev.maxmod.client.MagicClient.heian(state.id)>.35f;
         // Preserve native skin, sleeves, jacket and item anchors during Heian.
     }

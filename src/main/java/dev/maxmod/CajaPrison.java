@@ -88,7 +88,13 @@ final class CajaPrison {
             Vec3 at = origin.add(0, dy, 0);
             if (!level.noCollision(mob, mob.getBoundingBox().move(at.subtract(mob.position())))) continue;
             var returned = transfer(mob, level, at);
-            if (returned != null) returned.getPersistentData().remove(SAVED);
+            if (returned != null) {
+                returned.getPersistentData().remove(SAVED);
+                MagicNetwork.effect(level, MagicNetwork.Effect.HOLLOW_PRESSURE, returned.position(),
+                        returned.position().add(0, returned.getBbHeight(), 0), returned.getId(), HollowReiatsu.Beat.CAJA_RETURN.id);
+                level.playSound(null,returned.blockPosition(),net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_BREAK,
+                        net.minecraft.sounds.SoundSource.HOSTILE,.72f,.68f);
+            }
             break;
         }
     }

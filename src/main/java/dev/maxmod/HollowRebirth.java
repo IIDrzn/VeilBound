@@ -12,6 +12,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.entity.Relative;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -39,7 +46,8 @@ public final class HollowRebirth {
         long ceroReady;
         long ceroRelease;
         int swings;
-        long swingAt = Long.MIN_VALUE;
+        long nextDecision;
+        int targetId = -1;
 
         Form(ServerLevel level, long start, Vec3 anchor, boolean rehearsal,int duration) {
             this.level = level;
@@ -66,6 +74,12 @@ public final class HollowRebirth {
         if (!player.isCreative() || active(player)) return false;
         begin(player, true);
         return true;
+    }
+
+    static void cancelRehearsal(ServerPlayer player, int slot) {
+        Form form = FORMS.get(player);
+        if (form != null && form.rehearsal && player.isCreative()
+                && Spellbook.bound(player, slot) == Spell.HOLLOW_REHEARSAL) end(player);
     }
 
     private static void begin(ServerPlayer player, boolean rehearsal) {
@@ -112,18 +126,7 @@ public final class HollowRebirth {
 
     static void transfer(ServerPlayer player) {
         Form old = FORMS.get(player);
-        if (old == null || old.level == player.level()) return;
-        long before = old.level.getGameTime(), now = player.level().getGameTime();
-        long age = before-old.start;
-        if (!old.risen || age >= ENTRY_TICKS+old.duration || !player.isAlive() || player.isSpectator()
-                || Fullbring.sealed(player) || old.rehearsal && !player.isCreative()) { end(player); return; }
-        Form next = new Form(player.level(),now-age,player.position(),old.rehearsal,old.duration);
-        next.risen = true;
-        next.ceroReady = old.ceroReady == 0 ? 0 : now+Math.max(0,old.ceroReady-before);
-        next.swings = old.swings;
-        next.swingAt = old.swingAt == Long.MIN_VALUE ? Long.MIN_VALUE : old.swingAt+now-before;
-        FORMS.put(player,next);
-        sendForm(next,player,null);
+        if (old != null && old.level != player.level()) end(player);
     }
 
     static void tick(ServerPlayer player) {
@@ -160,22 +163,31 @@ public final class HollowRebirth {
             form.level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 1.35f, 1.2f);
         }
         tickCero(player, form);
+        if (form.ceroRelease == 0) act(player, form);
+        if (!form.rehearsal && age % 40 == 0) player.heal(1);
         if (age % 12 == 0) {
             MagicNetwork.effect(player, MagicNetwork.Effect.REBIRTH_AURA, player.position(), player.position().add(0, 2.2, 0));
         }
     }
 
-    static void melee(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) swing(player);
+    public static boolean controls(ServerPlayer player) {
+        Form form = FORMS.get(player);
+        return form != null && form.level == player.level() && player.isAlive()
+                && form.level.getGameTime() < form.start + ENTRY_TICKS + form.duration;
     }
 
-    static void swing(ServerPlayer player) {
+    static void melee(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
+                || !event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)
+                || event.getInflictedDamage() <= 0 || !(event.getEntity() instanceof Enemy)) return;
         Form form = FORMS.get(player);
-        if (form == null || !form.risen || form.level != player.level() || !player.isAlive() || form.ceroRelease != 0) return;
-        long now = form.level.getGameTime();
-        if (form.swingAt != Long.MIN_VALUE && now - form.swingAt < 5) return;
-        form.swingAt = now;
+        if (form == null || !form.risen || !controls(player) || form.targetId != event.getEntity().getId()) return;
+        if (!form.rehearsal) Spellbook.practice(player, Spell.HOLLOW_REBIRTH);
         if (++form.swings % 3 != 0) return;
+        pressureWave(player, form);
+    }
+
+    private static void pressureWave(ServerPlayer player, Form form) {
         Vec3 start = player.position().add(0, 1.26, 0);
         Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
         var struck = new java.util.HashSet<Integer>();
@@ -198,6 +210,84 @@ public final class HollowRebirth {
         form.level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.05f, .63f);
     }
 
+    private static boolean eligible(ServerPlayer player, LivingEntity target) {
+        return target instanceof Enemy && AdvancedMagic.canHit(player, target)
+                && player.distanceToSqr(target) <= 22 * 22 && player.hasLineOfSight(target)
+                && !CurtainVeils.blocksSight(player.level(), player.position(), target.position());
+    }
+
+    private static void act(ServerPlayer player, Form form) {
+        long now = form.level.getGameTime();
+        if (!CombatControls.valid(player) || CurtainVeils.noMagic(player)) return;
+        LivingEntity target = form.level.getEntity(form.targetId) instanceof LivingEntity living && eligible(player, living) ? living : null;
+        if (target == null) {
+            if (form.targetId != -1) form.swings = 0;
+            form.targetId = -1;
+            if (now < form.nextDecision) return;
+            target = form.level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(22),
+                            candidate -> eligible(player, candidate))
+                    .stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+            if (target == null) {
+                form.nextDecision = now + 10;
+                return;
+            }
+            form.targetId = target.getId();
+        }
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(player.getEyePosition()).normalize();
+        float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
+        player.setYRot(yaw);
+        player.setYHeadRot(yaw);
+        player.setYBodyRot(yaw);
+        player.setXRot((float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance())));
+        if (now % 4 == 0)
+            PacketDistributor.sendToPlayer(player,new MagicNetwork.Visual(MagicNetwork.Effect.HOLLOW_PRIMAL_AIM,
+                    player.getEyePosition(), player.getEyePosition().add(aim), player.getId()));
+        double distance = player.distanceTo(target);
+        if (now >= form.nextDecision) {
+            if (distance <= 2.95 && player.getAttackStrengthScale(.5f) >= .84f) {
+                CombatControls.input(player, new MagicNetwork.DefenseInput(MagicNetwork.DefenseAction.RELEASE, 0, 0));
+                form.nextDecision = now + 8;
+                HollowReiatsu.melee(player, true, form.swings % 3 + 1);
+                player.swing(InteractionHand.MAIN_HAND);
+                player.attack(target);
+                return;
+            }
+            if (distance >= 8 && distance <= 17 && now >= form.ceroReady) {
+                chargeCero(player);
+                form.nextDecision = now + CERO_WINDUP + 12;
+                return;
+            }
+            if (distance > 5 && distance < 8.5 && autonomousTechnique(player, Spell.SONIDO, 1)) {
+                form.nextDecision = now + 9;
+                return;
+            }
+            if (distance > 8 && autonomousTechnique(player, Spell.BALA, 0)) {
+                form.nextDecision = now + 12;
+                return;
+            }
+            if (distance < 3.4 && !CombatControls.guarding(player)) {
+                CombatControls.input(player, new MagicNetwork.DefenseInput(MagicNetwork.DefenseAction.GUARD, 0, 0));
+                form.nextDecision = now + 5;
+                return;
+            }
+        }
+        if (distance > 2.65 && now % 2 == 0) {
+            Vec3 step = aim.multiply(1, 0, 1).normalize().scale(.39);
+            if (!CombatControls.pathAllowed(player, player.position().add(step))) return;
+            Vec3 start = player.position();
+            player.move(MoverType.SELF, step);
+            if (start.distanceToSqr(player.position()) > .0001)
+                player.connection.teleport(new PositionMoveRotation(player.position(), player.getDeltaMovement(), 0, 0), Relative.ROTATION);
+        }
+    }
+
+    private static boolean autonomousTechnique(ServerPlayer player, Spell spell, int controls) {
+        if (!Spellbook.knows(player, spell) || MagicCasting.accessoryCooldownRemaining(player, spell) > 0
+                || !MagicCasting.relicAvailable(player) || !HuecoMagic.cast(player, spell, controls)) return false;
+        MagicCasting.recover(player, spell);
+        return true;
+    }
+
     static void chargeCero(ServerPlayer player) {
         Form form = FORMS.get(player);
         if (form == null || !form.risen || form.ceroRelease != 0 || form.level != player.level()
@@ -209,11 +299,16 @@ public final class HollowRebirth {
     private static void tickCero(ServerPlayer player, Form form) {
         if (form.ceroRelease == 0) return;
         long left = form.ceroRelease - form.level.getGameTime();
-        Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        Vec3 up = new Vec3(0, 1, 0);
-        Vec3 headUp = look.cross(up.cross(look)).normalize();
-        Vec3 start = eye.add(headUp.scale(.25)).add(look.scale(1.83));
+        Vec3 eyes = player.getEyePosition();
+        Vec3 muzzle = HollowAnatomy.rebirthFocus(eyes, player.getXRot(), player.getYRot(), player.getScale());
+        Vec3 start = AdvancedMagic.trace(player, eyes, muzzle);
+        if (!CombatControls.valid(player) || CurtainVeils.noMagic(player)) {
+            form.ceroRelease = 0;
+            form.ceroReady = form.level.getGameTime() + CERO_RECOVERY;
+            clearCeroVisual(player, start, look);
+            return;
+        }
         if (left > 0) {
             if (!ChargeAnchor.hold(player, Spell.CERO)) {
                 form.ceroRelease = 0;
@@ -229,6 +324,7 @@ public final class HollowRebirth {
         clearCeroVisual(player, start, look);
         form.ceroRelease = 0;
         form.ceroReady = form.level.getGameTime() + CERO_RECOVERY;
+        if (start.distanceToSqr(muzzle) > .015) return;
         Vec3 desired=start.add(look.scale(54));
         CombatClashes.submit(player,null,CombatInteractions.Delivery.BEAM,CombatInteractions.Material.HOLLOW,start,desired,3.45f,46,true,()->{
             if(FORMS.get(player)!=form)return;
@@ -248,7 +344,7 @@ public final class HollowRebirth {
         var level = player.level();
         for (var target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
                 new net.minecraft.world.phys.AABB(start, end).inflate(width),
-                victim -> AdvancedMagic.canHit(player, victim) && !struck.contains(victim.getId()))) {
+                victim -> victim instanceof Enemy && AdvancedMagic.canHit(player, victim) && !struck.contains(victim.getId()))) {
             var box = target.getBoundingBox().inflate(width);
             if (!(box.contains(start) || box.clip(start, end).isPresent())
                     || ExpansionMagic.shielded(level, player, start, target)
@@ -276,11 +372,17 @@ public final class HollowRebirth {
 
     static void preventDamage(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && entering(player)) event.setCanceled(true);
+        if (event.getSource().getEntity() instanceof ServerPlayer player && controls(player)
+                && (!(event.getEntity() instanceof Enemy) || !AdvancedMagic.canHit(player, event.getEntity()))) {
+            event.setCanceled(true);
+        }
     }
 
     static void end(ServerPlayer player) {
         Form form = FORMS.remove(player);
         if (form == null) return;
+        player.setLastClientInput(Input.EMPTY);
+        CombatControls.input(player, new MagicNetwork.DefenseInput(MagicNetwork.DefenseAction.RELEASE, 0, 0));
         if (form.ceroRelease != 0) clearCeroVisual(player, player.getEyePosition(), player.getLookAngle());
         MagicCasting.clearSonidoReserve(player);
         if(!form.rehearsal)MagicCasting.formEnded(player,Spell.HOLLOW_REBIRTH);

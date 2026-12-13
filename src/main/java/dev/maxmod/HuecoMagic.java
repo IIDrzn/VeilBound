@@ -44,6 +44,10 @@ final class HuecoMagic {
             case SONIDO -> sonido(player, controls);
             case BALA, KI_BLAST -> {
                 fire(player, spell);
+                if (spell == Spell.BALA) {
+                    Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(.52));
+                    HollowReiatsu.emit(player, HollowReiatsu.Beat.MASK_CAST, at, at.add(player.getLookAngle()));
+                }
                 yield true;
             }
             case HIERRO, NEGACION, KI_BARRIER -> {
@@ -64,6 +68,7 @@ final class HuecoMagic {
 
     static void sense(ServerPlayer player) {
         MagicNetwork.sense(player, sensedHostiles(player));
+        if (Math.floorMod(player.level().getGameTime() + player.getId(), 40) == 0) HollowReiatsu.pesquisa(player);
     }
 
     static void tickGuard(ServerPlayer player) {
@@ -80,15 +85,16 @@ final class HuecoMagic {
 
     static int[] sensedHostiles(ServerPlayer player) {
         int reach = 21 + 2 * Spellbook.rank(player, Spell.PESQUISA);
-        double radius = reach * HollowProgression.profile(player).modifier(DETECTION);
+        double radius = reach * HollowProgression.technique(player,DETECTION);
         var nearby = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
-                target -> target instanceof Enemy && target.isAlive() && player.distanceToSqr(target) <= radius * radius
+                target -> target instanceof Enemy && AdvancedMagic.canHit(player,target) && player.distanceToSqr(target) <= radius * radius
                         && !CurtainVeils.blocksSight(player.level(), player.position(), target.position()));
-        return nearby.stream().mapToInt(LivingEntity::getId).toArray();
+        return nearby.stream().sorted(java.util.Comparator.comparingDouble(player::distanceToSqr))
+                .limit(64).mapToInt(LivingEntity::getId).toArray();
     }
 
     private static boolean sonido(ServerPlayer player, int control) {
-        if (UtilityMagic.combatTagged(player)&&!CombatControls.castingDodge(player)) {
+        if (UtilityMagic.combatTagged(player)&&!CombatControls.castingDodge(player)&&!HollowRebirth.controls(player)) {
             player.sendSystemMessage(Component.translatable("message.maxmod.utility.combat"), true);
             return false;
         }
@@ -102,17 +108,24 @@ final class HuecoMagic {
         if(CombatControls.castingDodge(player))direction=CombatControls.direction(player);
         Vec3 start = player.position();
         var profile = HollowProgression.profile(player);
-        Vec3 shift = AdvancedMagic.stepOffset(player, direction, (int) Math.round(6 * profile.modifier(SONIDO_DISTANCE)));
+        Vec3 shift = AdvancedMagic.stepOffset(player, direction, (int) Math.round(6 * HollowProgression.technique(player,SONIDO_DISTANCE)));
         Vec3 end = start.add(shift);
         if (shift.lengthSqr() < .25) return false;
-        if(CombatControls.castingDodge(player)&&!CombatControls.pathAllowed(player,end))return false;
+        if((CombatControls.castingDodge(player)||HollowRebirth.controls(player))&&!CombatControls.pathAllowed(player,end))return false;
         var event = NeoForge.EVENT_BUS.post(new EntityTeleportEvent.TeleportCommand(player, player.level(), end.x, end.y, end.z));
         if (event.isCanceled() || event.getTarget().distanceToSqr(end) > .0001) return false;
-        player.teleportTo(end.x, end.y, end.z);
+        if (HollowRebirth.controls(player)) {
+            player.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(end, player.getDeltaMovement(), 0, 0),
+                    net.minecraft.world.entity.Relative.ROTATION);
+        } else player.teleportTo(end.x, end.y, end.z);
         TargetLock.breakIncoming(player);
-        MagicNetwork.effect(player, MagicNetwork.Effect.SONIDO, start, end);
-        if (profile != HollowProgression.Profile.ORDINARY)
-            MagicNetwork.effect(player, MagicNetwork.Effect.TRANSMISSION_ECHO, start, end, 1);
+        int visualProfile = switch (profile) {
+            case ORDINARY -> HollowMagic.active(player) ? 2 : 1;
+            case SUDO -> 3;
+            case VASTO -> 4;
+        };
+        MagicNetwork.effect(player, MagicNetwork.Effect.SONIDO, start, end, visualProfile);
+        HollowReiatsu.emit(player, HollowReiatsu.Beat.SONIDO, start, end);
         player.level().playSound(null, player.blockPosition(), MaxMod.SONIDO_SOUND.get(), SoundSource.PLAYERS, 1.08f, 1);
         return true;
     }
@@ -139,7 +152,7 @@ final class HuecoMagic {
         Guard guard = GUARDS.get(player);
         if (guard == null || guard.level != player.level() || guard.until <= player.level().getGameTime()) return;
         if (guard.spell == Spell.NEGACION && !source.is(DamageTypeTags.IS_PROJECTILE)) return;
-        float multiplier = guard.spell == Spell.HIERRO ? (float) (.35 / guard.profile.modifier(HIERRO))
+        float multiplier = guard.spell == Spell.HIERRO ? (float) (.35 / HollowProgression.technique(player,HIERRO))
                 : guard.spell == Spell.KI_BARRIER ? .62f : .43f;
         event.setAmount(event.getAmount() * multiplier);
         if (guard.spell == Spell.HIERRO) {
@@ -170,6 +183,10 @@ final class HuecoMagic {
     }
 
     static void charge(ServerPlayer player, Spell spell, int elapsed, int windup) {
+        if (spell == Spell.CERO_DOBLE) {
+            dobleCharge(player, elapsed, windup);
+            return;
+        }
         if (spell==Spell.GRAN_REY_CERO){
             if(elapsed%2!=0&&elapsed<windup-1)return;
             float progress=Math.clamp(elapsed/(float)Math.max(1,windup-1),0,1);
@@ -204,12 +221,29 @@ final class HuecoMagic {
         double progress = Math.clamp((elapsed - 6d) / (windup - 6), 0, 1);
         Vec3 aim = Vec3.directionFromRotation(0, player.getYRot());
         Vec3 side = new Vec3(aim.z, 0, -aim.x);
-        Vec3 hands = player.position().add(0, player.getBbHeight() * .68, 0).add(aim.scale(.38));
         double radius = .10 + .35 * progress;
         for (int hand : new int[]{-1, 1}) {
-            Vec3 center = hands.add(side.scale(hand * .40));
+            Vec3 center = dobleHand(player, aim, side, hand, progress);
             MagicNetwork.studioEffect(player,MagicNetwork.Effect.CERO_CHARGE,center,center.add(radius,0,0),hand,MagicNetwork.VisualOrigin.CERO_DOBLE,(float)Math.clamp(elapsed/(double)Math.max(1,windup),0,1));
         }
+    }
+
+    private static Vec3 dobleHand(ServerPlayer player, Vec3 aim, Vec3 side, int hand, double progress) {
+        double size = player.getScale();
+        return player.position().add(0,player.getBbHeight()*(.64+.11*progress),0)
+                .add(aim.scale((.32 + .34*progress)*size)).add(side.scale(hand*(.46-.11*progress)*size));
+    }
+
+    static void dobleBurst(ServerPlayer player, boolean second) {
+        Vec3 eyes = player.getEyePosition();
+        Vec3 aim = TargetLock.aim(player, eyes);
+        Vec3 heading = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 side = new Vec3(heading.z, 0, -heading.x);
+        int primary = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+        Vec3 hand = dobleHand(player, heading, side, second ? -primary : primary, 1);
+        Vec3 start = AdvancedMagic.traceAttack(player, eyes, hand);
+        fireBeam(player, Spell.CERO_DOBLE, start, aim, 1, new java.util.HashSet<>());
+        player.level().playSound(null,player.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),SoundSource.PLAYERS,1f,second ? .87f : 1.08f);
     }
 
     static void dobleSweep(ServerPlayer player, HollowProgression.Profile profile, float initialYaw,
@@ -264,7 +298,7 @@ final class HuecoMagic {
     private static void fireBeam(ServerPlayer player, Spell spell, Vec3 start, Vec3 aim, float power,
                                  java.util.Set<Integer> hitIds, float visualScale, int terrainBudget) {
         double range=AccessoryRolls.range(player,spell==Spell.KI_BLAST?18+Spellbook.rank(player,spell)*2:power<1?22:27);
-        double width=(spell==Spell.KI_BLAST?.19+Spellbook.rank(player,spell)*.015:.40)*(spell==Spell.KI_BLAST?1:HollowProgression.profile(player).modifier(CERO_WIDTH));
+        double width=(spell==Spell.KI_BLAST?.19+Spellbook.rank(player,spell)*.015:.40)*(spell==Spell.KI_BLAST?1:HollowProgression.technique(player,CERO_WIDTH));
         float base=switch(spell){case CERO->16;case CERO_DOBLE->11;case KI_BLAST->8;default->0;};
         Vec3 desired=start.add(aim.scale(range));
         CombatClashes.beam(player,spell,start,desired,width,base*power,(spell==Spell.CERO&&power>=1||spell==Spell.CERO_DOBLE&&visualScale==0),
@@ -311,5 +345,8 @@ final class HuecoMagic {
         if (spell == Spell.CERO && HollowMagic.sudo(player)) {
             MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, start, stop, -visualScale);
         } else MagicNetwork.effect(player, effect, start, stop, visualScale);
+        if (spell == Spell.CERO) HollowReiatsu.release(player, HollowReiatsu.Beat.CERO, start, stop);
+        if (spell == Spell.CERO && (hit != null || stop.distanceToSqr(desired) > .04))
+            HollowReiatsu.detail(player,HollowReiatsu.Beat.CERO_CONTACT,stop,stop.add(stop.subtract(start).normalize()));
     }
 }

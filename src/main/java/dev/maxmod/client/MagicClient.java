@@ -123,8 +123,12 @@ public final class MagicClient {
     private static boolean divergentFist;
     private static long flightUntil;
     private static boolean noCooldowns;
-    private record MaskState(int rank,long start,long until){}
+    private record MaskState(int rank,long start,long until,boolean removing){}
+    private record PrimalFacing(float oldYaw, float oldPitch, float yaw, float pitch, long at) {}
+    private static PrimalFacing primalFacing;
     private static final Map<Integer, MaskState> HOLLOW_MASKS = new HashMap<>();
+    private record HierroState(long at, long until, boolean landed) {}
+    private static final Map<Integer, HierroState> HIERRO = new HashMap<>();
     private static final Map<Integer, MagicNetwork.Rebirth> REBIRTHS = new HashMap<>();
     private static long worldStoppedUntil;
     private static boolean timeLocked;
@@ -344,15 +348,8 @@ public final class MagicClient {
                 event.setCanceled(true);event.setSwingHand(false);return;
             }
         }
-        boolean vasto = reborn(game.player.getId(), game.level.getGameTime());
         if (instinct && event.isUseItem() && !game.player.isShiftKeyDown()) {
             if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) send(MagicNetwork.Control.INSTINCT_STEP);
-            event.setCanceled(true);
-            event.setSwingHand(false);
-            return;
-        }
-        if (vasto && event.isUseItem() && !game.player.isShiftKeyDown()) {
-            if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) send(MagicNetwork.Control.VASTO_CERO);
             event.setCanceled(true);
             event.setSwingHand(false);
             return;
@@ -375,8 +372,6 @@ public final class MagicClient {
             return;
         }
         if (!event.isAttack()) return;
-        if (vasto && (game.hitResult == null || game.hitResult.getType() != HitResult.Type.ENTITY))
-            send(MagicNetwork.Control.VASTO_SWING);
         if ((game.level.getGameTime() < hollowUntil || mantle(game.player.getId(), game.level.getGameTime()))
                 && game.player.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS)) {
             send(MagicNetwork.Control.SWORD_SWING);
@@ -459,6 +454,8 @@ public final class MagicClient {
         long now = game.level.getGameTime();
         tickDefense(game,now);
         CAJA_BOUNDS.values().removeIf(expiry -> expiry <= now);
+        HIERRO.values().removeIf(state -> state.until() <= now);
+        HOLLOW_MASKS.values().removeIf(state -> state.until() <= now);
         if (consumePress(BANKAI_ALTERNATE) && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
             send(MagicNetwork.Control.BANKAI_ALTERNATE);
         if (healingSlot >= 0 && (!KEYS[healingSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
@@ -506,11 +503,14 @@ public final class MagicClient {
             return;
         }
         if (motionLocked()) {
-            game.player.setDeltaMovement(Vec3.ZERO);
+            boolean primalControl = rebirthDriving(game.player.getId(), now);
+            if (!primalControl) game.player.setDeltaMovement(Vec3.ZERO);
             for (int i = 0; i < KEYS.length; i++) {
                 boolean pressed = consumePress(KEYS[i]);
-                if (timeLocked() && pressed && !CAST_HELD[i]
-                        && (spell(i) == Spell.THE_WORLD || spell(i) == Spell.TIME_STOP_CONDENSED))
+                Spell bound = spell(i);
+                boolean cancelRehearsal = primalControl && game.player.isCreative() && bound == Spell.HOLLOW_REHEARSAL;
+                boolean cancelTime = timeLocked() && (bound == Spell.THE_WORLD || bound == Spell.TIME_STOP_CONDENSED);
+                if (pressed && !CAST_HELD[i] && (cancelRehearsal || cancelTime))
                     net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i, -2));
                 CAST_HELD[i] = KEYS[i].isDown();
             }
@@ -950,8 +950,17 @@ public final class MagicClient {
             }
         }
         var state = event.getRenderState();
-        VastoBodyVisuals.fitAvatarState(state, vastoBodyReveal(id, now, state.partialTick));
-        if (vastoHeadReveal(id, now, state.partialTick) > 0) {
+        var local = Minecraft.getInstance().player;
+        if (local != null && id == local.getId() && rebirthDriving(id, now) && primalFacing != null
+                && now - primalFacing.at() < 12) {
+            float t = Math.clamp((now - primalFacing.at() + state.partialTick) / 4, 0, 1);
+            state.bodyRot = Mth.rotLerp(t, primalFacing.oldYaw(), primalFacing.yaw());
+            state.yRot = 0;
+            state.xRot = Mth.lerp(t, primalFacing.oldPitch(), primalFacing.pitch());
+        }
+        boolean incompleteVasto = incompleteVasto(id);
+        if (!incompleteVasto) VastoBodyVisuals.fitAvatarState(state, vastoBodyReveal(id, now, state.partialTick));
+        if (!incompleteVasto && vastoHeadReveal(id, now, state.partialTick) > 0) {
             state.showHat = false;
             state.headEquipment = ItemStack.EMPTY;
             state.headItem.clear();
@@ -1091,6 +1100,8 @@ public final class MagicClient {
         INFERNAL_FORMS.clear();
         divergentFist = false;
         HOLLOW_MASKS.clear();
+        HIERRO.clear();
+        primalFacing = null;
         hollowUntil = 0;
         flightUntil = 0;
         blackFlashArmed = false;
@@ -1296,7 +1307,8 @@ public final class MagicClient {
         var game = Minecraft.getInstance();
         Pose cast = game.player == null ? null : pose(game.player.getId());
         return timeLocked() || game.player != null && game.level != null
-                && (rebirthRemaining(game.player.getId(), game.level.getGameTime()) > 0 || game.level.getGameTime() < curseUntil
+                && (rebirthRemaining(game.player.getId(), game.level.getGameTime()) > 0
+                || rebirthDriving(game.player.getId(), game.level.getGameTime()) || game.level.getGameTime() < curseUntil
                 || cast != null && (cast.spell() == Spell.FUGA || cast.spell() == Spell.HOLLOW_PURPLE)
                 && cast.phase() == MagicNetwork.CastPhase.CHARGE);
     }
@@ -1308,6 +1320,11 @@ public final class MagicClient {
     public static long rebirthRemaining(int entityId, long now) {
         var form = REBIRTHS.get(entityId);
         return form == null ? 0 : Math.max(0, form.riseAt() - now);
+    }
+
+    private static boolean rebirthDriving(int entityId, long now) {
+        var form = REBIRTHS.get(entityId);
+        return form != null && !form.sudo() && now >= form.riseAt() && now < form.expires();
     }
 
     public static float rebirthLean(int entityId, long now) {
@@ -1359,11 +1376,14 @@ public final class MagicClient {
         return vastoReveal(entityId, now, partialTick, SUDO_MASK_REVEAL_TICK, 16);
     }
 
-    static boolean brokenVastoMask(int entityId) {
-        if (sudoRevealPreview(entityId) != null)
-            return Spell.SUDO_VASTO_LORDE.disciplineMasteryRank(masteryUses(Spell.SUDO_VASTO_LORDE)) < 5;
+    static boolean incompleteVasto(int entityId) {
+        if (sudoRevealPreview(entityId) != null) return true;
         var form = REBIRTHS.get(entityId);
-        return form != null && form.brokenMask();
+        return form != null && form.sudo();
+    }
+
+    public static boolean hasRebirthTorso(int entityId, long tick, float partial) {
+        return !incompleteVasto(entityId) && vastoBodyReveal(entityId, tick, partial) >= .12f;
     }
 
     public static void receive(MagicNetwork.SharinganStatus status) {
@@ -1678,7 +1698,7 @@ public final class MagicClient {
                         || (spell.kamehameha() || spell == Spell.CERO_DOBLE) && cast.phase() == MagicNetwork.CastPhase.CHANNEL))
             SpellVisuals.stopCharge(cast.entityId(), spell);
         if (spell == Spell.HOLLOWFICATION) {
-            if(cast.phase()!=MagicNetwork.CastPhase.START)HOLLOW_MASKS.remove(cast.entityId());
+            if(cast.phase()!=MagicNetwork.CastPhase.START)removeHollowMask(cast.entityId(), now);
             if (self) {
                 hollowUntil = cast.phase() == MagicNetwork.CastPhase.START ? now + duration(spell, Spell.HOLLOW_DURATION) : 0;
                 if (hollowUntil == 0) READY_AT[spell.ordinal()] = now + cooldown(spell);
@@ -1877,8 +1897,27 @@ public final class MagicClient {
             }
             if(visual.effect()==MagicNetwork.Effect.HOLLOW_AURA&&visual.source()>=0){
                 int rank=Math.round(visual.scale());
-                if(rank==0)HOLLOW_MASKS.remove(visual.source());
-                else HOLLOW_MASKS.compute(visual.source(),(id,old)->new MaskState(Math.clamp(Math.abs(rank),1,5),rank<0?now:old==null?now-30:old.start(),now+20));
+                if(rank==0)removeHollowMask(visual.source(),now);
+                else HOLLOW_MASKS.compute(visual.source(),(id,old)->new MaskState(Math.clamp(Math.abs(rank),1,5),
+                        rank<0?now:old==null||old.removing()?now-30:old.start(),now+20,false));
+                return;
+            }
+            if (visual.effect() == MagicNetwork.Effect.HOLLOW_WARD && visual.source() >= 0) {
+                if (visual.scale() > 0) HIERRO.put(visual.source(), new HierroState(now, now + (long)visual.scale(),false));
+                else if (visual.scale() == -1) HIERRO.put(visual.source(), new HierroState(now,now+8,true));
+                else if (visual.scale() == -2) HIERRO.remove(visual.source());
+            }
+            if (visual.effect() == MagicNetwork.Effect.HOLLOW_PRIMAL_AIM) {
+                if (game.player != null && game.player.getId() == visual.source() && rebirthDriving(visual.source(), now)) {
+                    Vec3 aim = visual.end().subtract(visual.start()).normalize();
+                    if (aim.lengthSqr() > .5) {
+                        float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
+                        float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
+                        var previous = primalFacing;
+                        primalFacing = new PrimalFacing(previous == null ? yaw : previous.yaw(),
+                                previous == null ? pitch : previous.pitch(), yaw, pitch, now);
+                    }
+                }
                 return;
             }
             if (visual.effect() == MagicNetwork.Effect.SAIYAN_AURA && visual.source() >= 0)
@@ -1893,6 +1932,14 @@ public final class MagicClient {
     }
 
     static boolean hollowMask(int entity,long now){return hollowMaskRank(entity,now)>0;}
+    static float hierro(int entity, long now, float partial) {
+        var state = HIERRO.get(entity);
+        if (state == null) return 0;
+        if (now >= state.until()) { HIERRO.remove(entity); return 0; }
+        float age = now - state.at() + partial;
+        if (state.landed()) return Math.max(0, 1 - age / 8);
+        return .64f * KaguneMotion.ease(age / 4) * KaguneMotion.ease((state.until() - now - partial) / 6);
+    }
     static int hollowMaskRank(int entity,long now){
         MaskState state=HOLLOW_MASKS.get(entity);
         if(state==null)return 0;
@@ -1901,6 +1948,13 @@ public final class MagicClient {
     }
     static float hollowMaskAge(int entity,long now){
         MaskState state=HOLLOW_MASKS.get(entity);return state==null?30:now-state.start();
+    }
+    static boolean sheddingHollowMask(int entity,long now) {
+        var state = HOLLOW_MASKS.get(entity);
+        return state != null && state.removing() && state.until() > now;
+    }
+    private static void removeHollowMask(int entity, long now) {
+        HOLLOW_MASKS.computeIfPresent(entity, (id, state) -> state.removing() ? state : new MaskState(state.rank(),now,now+12,true));
     }
 
     public static float centipedeKneel(int entity, float gameTimeOffset) {

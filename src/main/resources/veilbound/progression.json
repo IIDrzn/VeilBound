@@ -385,8 +385,9 @@
   "hollowfication": {
     "objective": "CAST",
     "requires": [
-      "flash_step",
-      "bala"
+      "bala:50",
+      "pesquisa",
+      "hierro:15"
     ]
   },
   "cursed_energy": {

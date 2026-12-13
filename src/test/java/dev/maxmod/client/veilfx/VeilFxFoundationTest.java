@@ -1341,8 +1341,38 @@ public final class VeilFxFoundationTest {
     }
 
     private static void checkVastoPhases() {
-        check(VeilFxMoveProfiles.phases(Spell.SUDO_VASTO_LORDE).equals(List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE)),
+        check(VeilFxMoveProfiles.phases(Spell.SUDO_VASTO_LORDE).subList(0, 2).equals(List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE)),
                 "Sudō Studio presents charge before reveal");
+        check(TechniqueProgression.forSpell(Spell.HOLLOWFICATION).requirements().equals(List.of(
+                new TechniqueProgression.Requirement(Spell.BALA, 50), new TechniqueProgression.Requirement(Spell.PESQUISA, 0),
+                new TechniqueProgression.Requirement(Spell.HIERRO, 15))),
+                "Hollowfication has a Hollow-only fragment route");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 11) == Phase.PESQUISA_INCOMPLETE_SCAN
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 12) == Phase.PESQUISA_PRIMAL_SCAN
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 11.5f) == null,
+                "Private Hollow perception phases resolve independently");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, -7) == Phase.HOLLOW_INCOMPLETE_SWORD
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 11) == Phase.HOLLOW_PRIMAL_MELEE
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 16) == null,
+                "Hollow melee distinguishes form and weapon while keeping airborne combinations");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.CAJA_BIND, .68f) == Phase.CAJA_HOLLOW_BIND
+                && VeilFxNativeImpactLayers.defaults(Phase.CAJA_HOLLOW_BIND).stream()
+                        .anyMatch(layer -> layer.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_INK),
+                "Caja live containment has editable geometry independent of expiry");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REBIRTH_AURA, -1) == Phase.HOLLOW_MASK_AURA
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.REBIRTH_AURA, 1) == Phase.HOLLOW_PRIMAL_AURA,
+                "Mask and Rebirth sustained pressure use separate projects");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.SONIDO, 1) == Phase.SONIDO_STEP
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.SONIDO, 2) == Phase.SONIDO_MASK
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.SONIDO, 3) == Phase.SONIDO_INCOMPLETE
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.SONIDO, 4) == Phase.SONIDO_REBIRTH
+                && VeilFxNativeImpactLayers.defaults(Phase.SONIDO_REBIRTH).size() == 3,
+                "Sonido uses form-specific departure, path and arrival layers");
+        var eyes = new net.minecraft.world.phys.Vec3(2,8,5);
+        var up = dev.maxmod.HollowAnatomy.rebirthFocus(eyes, -90, 0, 1);
+        var north = dev.maxmod.HollowAnatomy.rebirthFocus(eyes, 0, 180, 1);
+        check(up.y > 9 && north.z < 4 && Math.abs(north.y - 8.032) < .001,
+                "Rebirth muzzle tracks head pitch and yaw including vertical aim");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REBIRTH_RITUAL, 1)
                 == Phase.VASTO_RITUAL, "True ritual keeps its own phase");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.REBIRTH_RITUAL, -1)

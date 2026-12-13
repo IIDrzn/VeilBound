@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 /** Reference-authored Hollow skin, angular tufts and torn cloth on the native player rig. */
 public final class VastoBodyVisuals {
@@ -49,7 +50,17 @@ public final class VastoBodyVisuals {
     private VastoBodyVisuals() {}
 
     static void draw(PoseStack stack, SubmitNodeCollector collector, PlayerModel model,
-                     int light, float time, float reveal) {
+                     int light, float time, float reveal, boolean incomplete) {
+        if (incomplete) {
+            if (reveal >= TORSO_START) section(stack, collector, model.body, light, VastoBodyVisuals::partialTorso);
+            if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, box) -> partialArm(mesh, box, true));
+            if (showArm(reveal, false)) section(stack, collector, model.leftArm, light, (mesh, box) -> partialArm(mesh, box, false));
+            if (reveal >= COAT_START) {
+                section(stack, collector, model.leftLeg, light, (mesh, box) -> partialLeg(mesh, box, true));
+                section(stack, collector, model.rightLeg, light, (mesh, box) -> partialLeg(mesh, box, false));
+            }
+            return;
+        }
         if (reveal >= TORSO_START) section(stack, collector, model.body, light, VastoBodyVisuals::torso);
         if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, fit) -> arm(mesh, fit, true));
         if (showArm(reveal, false)) section(stack, collector, model.leftArm, light, (mesh, fit) -> arm(mesh, fit, false));
@@ -64,11 +75,44 @@ public final class VastoBodyVisuals {
         var player = game.player;
         if (game.level == null || player == null || player.isInvisible() || player.isSpectator()) return;
         long tick = game.level.getGameTime();
-        if (!MagicClient.vastoAppearance(player.getId(), tick)) return;
         float partialTick = game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float hierro = MagicClient.hierro(player.getId(), tick, partialTick);
+        if (hierro > .01f) iron(stack,collector,part,hierro,(tick%24000)+partialTick);
+        if (!MagicClient.vastoAppearance(player.getId(), tick)) return;
         boolean dark = part.x < 0;
         if (!showArm(MagicClient.vastoBodyReveal(player.getId(), tick, partialTick), dark)) return;
-        section(stack, collector, part, light, (mesh, fit) -> arm(mesh, fit, dark));
+        boolean incomplete = MagicClient.incompleteVasto(player.getId());
+        section(stack, collector, part, light, (mesh, fit) -> {
+            if (incomplete) partialArm(mesh, fit, dark);
+            else arm(mesh, fit, dark);
+        });
+    }
+
+    static void iron(PoseStack stack, SubmitNodeCollector collector, ModelPart arm, float weight, float time) {
+        if (arm.isEmpty()) return;
+        var cube = arm.getRandomCube(CUBE);
+        double center = (cube.minX + cube.maxX) / 32;
+        double width = (cube.maxX - cube.minX) / 32 + .020;
+        double depth = (cube.maxZ - cube.minZ) / 32 + .022;
+        double bottom = cube.maxY / 16;
+        stack.pushPose();
+        arm.translateAndRotate(stack);
+        SpellGeometry.submit(collector, stack, PortalMaterials.FULLBRING_INK, (pose, output) -> {
+            var writer = new SpellSurfaces.Writer(pose, output, time * .021f);
+            for (int facet = 0; facet < 8; facet++) {
+                double a = facet * Math.TAU / 8, b = a + Math.TAU / 8;
+                double high = bottom - .42 + .071 * Math.sin(a * 3 + time*.21);
+                double low = bottom - .033 - .037 * Math.cos(a*2 - time*.24);
+                Vec3 start = new Vec3(center + width*Math.cos(a),high,depth*Math.sin(a));
+                Vec3 end = new Vec3(center + width*Math.cos(b),high+.039*Math.sin(b*4),depth*Math.sin(b));
+                int dark = (int)(weight*139) << 24 | 0x2e182c;
+                int edge = (int)(weight*190) << 24 | 0x9b5068;
+                writer.vertex(start,edge,0,0);writer.vertex(end,edge,1,0);
+                writer.vertex(end.with(net.minecraft.core.Direction.Axis.Y,low),dark,1,1);
+                writer.vertex(start.with(net.minecraft.core.Direction.Axis.Y,low+.039),dark,0,1);
+            }
+        });
+        stack.popPose();
     }
 
     private static boolean showArm(float reveal, boolean dark) {
@@ -117,9 +161,7 @@ public final class VastoBodyVisuals {
 
     private static void torso(Mesh mesh,Box fit) {
         Box shell=fit.inflate(.16f);
-        mesh.box(shell,CHEST,BACK,TORSO_SIDE,BONE_EDGE);
-        // Both front and back atlas faces paint aligned Hollow sockets. Do not stack
-        // overlapping near-coplanar dark rectangles over that artwork.
+        mesh.chestShell(shell);
         // Crimson collar spreads from neck to shoulder and has a tapered silhouette.
         for(int side:new int[]{-1,1}) {
             for(int i=0;i<4;i++) {
@@ -133,6 +175,36 @@ public final class VastoBodyVisuals {
         mesh.box(new Box(-.78f,10.4f,-2.68f,.78f,11.8f,-2.18f),BONE_EDGE);
         mesh.box(new Box(-1.28f,11.28f,-2.58f,-.38f,14.2f,-2.18f),SASH);
         mesh.box(new Box(.35f,11.27f,-2.60f,1.15f,13.65f,-2.20f),SASH);
+    }
+
+    private static void partialTorso(Mesh mesh, Box fit) {
+        float z = fit.minZ;
+        mesh.tuft(-2.87f, 1.37f, z - .15f, -1.67f, -2.02f, .70f, 1.15f, BONE_EDGE);
+        mesh.box(new Box(-4.00f, .66f, z - .35f, -1.70f, 3.10f, z + .07f), SHOULDER);
+        mesh.box(new Box(-3.45f, 3.34f, z - .23f, -1.25f, 4.35f, z + .04f), CHEST.slice(2,3,3,1));
+        mesh.tuft(-1.83f, 4.30f, z - .17f, 2.66f, 1.77f, .02f, .39f, DARK_ARM);
+        mesh.tuft(.72f, 6.00f, z - .16f, 2.37f, .84f, .02f, .26f, DARK_ARM);
+        mesh.tuft(-2.91f, 1.10f, fit.maxZ + .13f, -1.08f, -.91f, -.20f, .74f, FUR);
+    }
+
+    private static void partialArm(Mesh mesh, Box fit, boolean right) {
+        float x = (fit.minX + fit.maxX) * .5f;
+        float z = fit.minZ - .15f;
+        float y = fit.maxY - (right ? 3.58f : 2.35f);
+        float w = right ? 1.38f : .94f;
+        mesh.box(new Box(x-w, y, z-.08f, x+w, y+1.27f, z+.23f), BONE_EDGE);
+        mesh.tuft(x, y+.42f, z-.24f, right ? -.32f : .42f, -2.35f, .09f, w*.72f, PALE_ARM_SIDE);
+        mesh.tuft(x-.57f, y+1.30f, z-.23f, .46f, 1.24f, .04f, .28f, DARK_ARM);
+        if (right) mesh.tuft(x, fit.minY+1.08f, z-.10f, -1.30f, -1.08f, .30f, 1.14f, SHOULDER);
+    }
+
+    private static void partialLeg(Mesh mesh, Box fit, boolean large) {
+        float x = (fit.minX + fit.maxX) * .5f;
+        float y = fit.maxY - (large ? 5.1f : 2.7f);
+        float z = fit.minZ - .12f;
+        float width = large ? 1.4f : .71f;
+        mesh.box(new Box(x-width, y, z-.08f, x+width, y+1.1f, z+.17f), BONE_EDGE);
+        mesh.tuft(x, y+.2f, z, large ? -.38f : .68f, 2.35f, .0f, width*.81f, PALE_ARM_SIDE);
     }
 
     private static void arm(Mesh mesh,Box fit,boolean dark) {
@@ -152,6 +224,11 @@ public final class VastoBodyVisuals {
         }
         // Both hands are ivory, including the dark-sleeved weapon arm.
         mesh.box(new Box(shell.minX-.03f,wrist+1.0f,shell.minZ-.03f,shell.maxX+.03f,shell.maxY+.08f,shell.maxZ+.03f),FOOT);
+        for (int digit = 0; digit < 3; digit++) {
+            float x = shell.minX + (digit + .5f) * (shell.maxX - shell.minX) / 3;
+            mesh.tuft(x, shell.maxY-.04f, shell.minZ+.43f, (digit-1)*.24f,
+                    1.20f + (digit==1?.25f:0), -.42f, .36f, BONE_EDGE);
+        }
     }
 
     private static void leg(Mesh mesh,Box fit) {
@@ -209,6 +286,38 @@ public final class VastoBodyVisuals {
     }
 
     private record Mesh(PoseStack.Pose pose, VertexConsumer out, int light) {
+        void chestShell(Box box) {
+            float x=box.minX, y=box.minY, z=box.minZ, X=box.maxX, Y=box.maxY, Z=box.maxZ;
+            float cy=y+3.7f;
+            float[][] outer={{x,y},{0,y},{X,y},{X,cy},{X,Y},{0,Y},{x,Y},{x,cy}};
+            float[][] hole={{-.83f,cy-.87f},{0,cy-1.17f},{.83f,cy-.87f},{1.19f,cy},
+                    {.83f,cy+.87f},{0,cy+1.18f},{-.83f,cy+.87f},{-1.19f,cy}};
+            for (int i=0; i<8; i++) {
+                int j=(i+1)%8;
+                chestVertex(CHEST,Direction.NORTH,outer[j],z,box);
+                chestVertex(CHEST,Direction.NORTH,outer[i],z,box);
+                chestVertex(CHEST,Direction.NORTH,hole[i],z,box);
+                chestVertex(CHEST,Direction.NORTH,hole[j],z,box);
+                chestVertex(BACK,Direction.SOUTH,outer[i],Z,box);
+                chestVertex(BACK,Direction.SOUTH,outer[j],Z,box);
+                chestVertex(BACK,Direction.SOUTH,hole[j],Z,box);
+                chestVertex(BACK,Direction.SOUTH,hole[i],Z,box);
+                float[] a=hole[i],b=hole[j];
+                Direction normal=Direction.getApproximateNearest(-(a[0]+b[0]),2*cy-a[1]-b[1],0);
+                quad(VOID,normal,a[0],a[1],z,b[0],b[1],z,b[0],b[1],Z,a[0],a[1],Z);
+            }
+            quad(TORSO_SIDE,Direction.WEST,x,y,Z,x,Y,Z,x,Y,z,x,y,z);
+            quad(TORSO_SIDE,Direction.EAST,X,y,z,X,Y,z,X,Y,Z,X,y,Z);
+            quad(BONE_EDGE,Direction.DOWN,x,y,Z,x,y,z,X,y,z,X,y,Z);
+            quad(BONE_EDGE,Direction.UP,x,Y,z,x,Y,Z,X,Y,Z,X,Y,z);
+        }
+
+        private void chestVertex(Tile tile, Direction normal, float[] point, float z, Box box) {
+            float across = (point[0]-box.minX)/(box.maxX-box.minX), down = (point[1]-box.minY)/(box.maxY-box.minY);
+            if (normal==Direction.SOUTH) across=1-across;
+            vertex(normal,point[0],point[1],z,(tile.u+.5f+across*(tile.width-1))/128,
+                    (tile.v+.5f+down*(tile.height-1))/128);
+        }
         void box(Box b, Tile all) {
             box(b, all, all, all, all);
         }

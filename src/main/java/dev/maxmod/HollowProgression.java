@@ -33,6 +33,13 @@ final class HollowProgression {
     }
 
     static int chargeTime(ServerPlayer player, Spell spell, int base) {
-        return Math.max(1, (int) Math.round(base * profile(player).modifier(HollowBalance.Stat.CERO_CHARGE)) - Spellbook.rank(player, spell));
+        return Math.max(1, (int) Math.round(base * technique(player, HollowBalance.Stat.CERO_CHARGE)) - Spellbook.rank(player, spell));
+    }
+
+    static double technique(ServerPlayer player, HollowBalance.Stat stat) {
+        double ordinary = profile(player).modifier(stat);
+        if (!HollowMagic.active(player)) return ordinary;
+        double mastery = .024 * Spellbook.rank(player, Spell.HOLLOWFICATION);
+        return stat == HollowBalance.Stat.CERO_CHARGE ? ordinary * (1 - mastery) : ordinary * (1 + mastery);
     }
 }

@@ -63,8 +63,9 @@ final class HeavyKi {
         Vec3 start = player.getEyePosition().add(0, -.17, 0);
         Vec3 aim = TargetLock.aim(player, start);
         var profile = HollowProgression.profile(player);
+        HollowReiatsu.detail(player,HollowReiatsu.Beat.BALA_MUZZLE,start.add(aim.scale(.29)),start.add(aim));
         int spread = profile == HollowProgression.Profile.ORDINARY ? 0 : 1;
-        int damage = (int) Math.round(12 * profile.modifier(HollowBalance.Stat.BALA_DAMAGE) / (2 * spread + 1));
+        int damage = (int) Math.round(12 * HollowProgression.technique(player,HollowBalance.Stat.BALA_DAMAGE) / (2 * spread + 1));
         PvPBalance.Cast budget = new PvPBalance.Cast(Spell.BALA);
         for (int index = -spread; index <= spread; index++) {
             // Shot constructor takes power before life. Use a fixed 12-tick base flight lifetime.
@@ -222,7 +223,7 @@ final class HeavyKi {
                 player.getScale(),player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,1,false,player.onGround());
         Vec3 start=AdvancedMagic.trace(player,eyes,hand);
         Vec3 direction = TargetLock.aim(player, start);
-        double width = HollowProgression.profile(player).modifier(HollowBalance.Stat.GRAN_WIDTH);
+        double width = HollowProgression.technique(player,HollowBalance.Stat.GRAN_WIDTH);
         CombatClashes.beam(player,Spell.GRAN_REY_CERO,start,start.add(direction.scale(GRAN_LENGTH)),
                 coneRadius(GRAN_LENGTH)*width*.55,56,true,()->granRelease(player,start,direction,width));
     }
@@ -246,6 +247,8 @@ final class HeavyKi {
         }
         hitArea(player, Spell.GRAN_REY_CERO, start, tip, distance -> coneRadius(distance) * width, false, 56, new HashSet<>());
         MagicNetwork.effect(player, MagicNetwork.Effect.GRAN_CERO, start, tip, (float) (coneRadius(start.distanceTo(tip)) * width));
+        HollowReiatsu.release(player, HollowReiatsu.Beat.GRAN_REY, start, tip);
+        HollowReiatsu.detail(player,HollowReiatsu.Beat.GRAN_CONTACT,tip,tip.add(tip.subtract(start).normalize()));
         var level = player.level();
         level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.7f, .67f);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, tip.x, tip.y, tip.z, 42, 1.2, 1.2, 1.2, .095);
@@ -310,9 +313,13 @@ final class HeavyKi {
                 if (target instanceof LivingEntity living && shot.pvpBudget.hit(level, living,
                         AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, shot.pos),
                         Spell.BALA.damage(player, shot.power, target))) HollowProgression.landed(player, Spell.BALA, living);
+                HollowReiatsu.detail(player,HollowReiatsu.Beat.BALA_CONTACT,hit.getLocation(),hit.getLocation().add(shot.velocity.normalize()));
                 return false;
             }
-            if (end.distanceToSqr(next) > .01) return false;
+            if (end.distanceToSqr(next) > .01) {
+                HollowReiatsu.detail(player,HollowReiatsu.Beat.BALA_CONTACT,end,end.add(shot.velocity.normalize()));
+                return false;
+            }
         }
         var effect = disc ? MagicNetwork.Effect.KI_DISK : MagicNetwork.Effect.BALA;
         var origin=visualOrigin(shot.spell);

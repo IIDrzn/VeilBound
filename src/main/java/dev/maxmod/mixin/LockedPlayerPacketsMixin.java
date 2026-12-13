@@ -23,12 +23,12 @@ abstract class LockedPlayerPacketsMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
                     shift = At.Shift.AFTER), cancellable = true)
     private void maxmod$ignoreLockedActions(CallbackInfo ci) {
-        if (TemporalMagic.locked(player)) ci.cancel();
+        if (TemporalMagic.locked(player) || dev.maxmod.HollowRebirth.controls(player)) ci.cancel();
     }
 
     @Inject(method = "tickPlayer", at = @At("HEAD"))
     private void maxmod$avoidFloatingKick(CallbackInfoReturnable<Boolean> ci) {
-        if (TemporalMagic.locked(player)||dev.maxmod.CombatFlow.airborne(player)) {
+        if (TemporalMagic.locked(player)||dev.maxmod.CombatFlow.airborne(player)||dev.maxmod.HollowRebirth.controls(player)) {
             clientIsFloating = false;
             clientVehicleIsFloating = false;
         }

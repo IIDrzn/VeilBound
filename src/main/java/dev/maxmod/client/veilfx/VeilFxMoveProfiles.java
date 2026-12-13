@@ -92,6 +92,9 @@ public final class VeilFxMoveProfiles {
         WHIP_TRAVEL(Spell.BLACK_WHIP,"Tether",MagicNetwork.Effect.BLACK_WHIP,1,7,false),
         BLOOD_BEAM(Spell.BLOOD_BEAM,"Channel",MagicNetwork.Effect.BLOOD_BEAM,1,6,false),
         SONIDO_STEP(Spell.SONIDO,"Step",MagicNetwork.Effect.SONIDO,1,11,false),
+        SONIDO_MASK(Spell.SONIDO,"Hollowfication step",MagicNetwork.Effect.SONIDO,2,11,false),
+        SONIDO_INCOMPLETE(Spell.SONIDO,"Incomplete Vasto step",MagicNetwork.Effect.SONIDO,3,11,false),
+        SONIDO_REBIRTH(Spell.SONIDO,"Rebirth step",MagicNetwork.Effect.SONIDO,4,11,false),
         TRANSMISSION_ECHO(Spell.INSTANT_TRANSMISSION,"Transmission echo",MagicNetwork.Effect.TRANSMISSION_ECHO,1,17,false),
         KAME_CHARGE(Spell.KAMEHAMEHA,"Charge",MagicNetwork.Effect.KI_CHARGE,1,160,false),
         KAME_RELEASE(Spell.KAMEHAMEHA,"Release",MagicNetwork.Effect.KI_BEAM,2.5f,21,false),
@@ -342,7 +345,31 @@ public final class VeilFxMoveProfiles {
         HEIAN_SHRINE_OPEN(Spell.SHRINE_DOMAIN,"Authority · Open",MagicNetwork.Effect.CLOSED_DOMAIN,-48,120,true),
         HEIAN_SHRINE_FORM(Spell.SHRINE_DOMAIN,"Supreme Shrine · formation",MagicNetwork.Effect.CLOSED_DOMAIN,-48,40,false),
         HEIAN_SHRINE_OPEN_FORM(Spell.SHRINE_DOMAIN,"Open Shrine · formation",MagicNetwork.Effect.CLOSED_DOMAIN,-48,40,false),
-        HEIAN_SHRINE_END(Spell.SHRINE_DOMAIN,"Supreme Shrine · dissipation",MagicNetwork.Effect.CLOSED_DOMAIN,-48,30,false);
+        HEIAN_SHRINE_END(Spell.SHRINE_DOMAIN,"Supreme Shrine · dissipation",MagicNetwork.Effect.CLOSED_DOMAIN,-48,30,false),
+        HOLLOW_MASK_PRESSURE(Spell.HOLLOWFICATION,"Reiatsu reaction",MagicNetwork.Effect.HOLLOW_PRESSURE,0,22,false),
+        HOLLOW_REIATSU_ENTRY(Spell.SUDO_VASTO_LORDE,"Primitive Reiatsu · awakening",MagicNetwork.Effect.HOLLOW_PRESSURE,1,22,false),
+        HOLLOW_REIATSU_HEAVY(Spell.SUDO_VASTO_LORDE,"Primitive Reiatsu · finisher",MagicNetwork.Effect.HOLLOW_PRESSURE,2,22,false),
+        HOLLOW_REIATSU_STEP(Spell.SONIDO,"Incomplete Vasto · step distortion",MagicNetwork.Effect.HOLLOW_PRESSURE,3,22,false),
+        HOLLOW_REIATSU_GUARD(Spell.SUDO_VASTO_LORDE,"Primitive Reiatsu · guard",MagicNetwork.Effect.HOLLOW_PRESSURE,4,22,false),
+        HOLLOW_REIATSU_CERO(Spell.CERO,"Incomplete Vasto · release pressure",MagicNetwork.Effect.HOLLOW_PRESSURE,5,22,false),
+        HOLLOW_REIATSU_GRAN(Spell.GRAN_REY_CERO,"Incomplete Vasto · release pressure",MagicNetwork.Effect.HOLLOW_PRESSURE,6,22,false),
+        HOLLOW_REIATSU_LANDING(Spell.SUDO_VASTO_LORDE,"Primitive Reiatsu · landing",MagicNetwork.Effect.HOLLOW_PRESSURE,7,22,false),
+        HOLLOW_INCOMPLETE_MELEE(Spell.SUDO_VASTO_LORDE,"Unarmed combination",MagicNetwork.Effect.HOLLOW_MELEE,-2,16,false),
+        HOLLOW_INCOMPLETE_SWORD(Spell.SUDO_VASTO_LORDE,"One-handed sword",MagicNetwork.Effect.HOLLOW_MELEE,-6,16,false),
+        HOLLOW_PRIMAL_MELEE(Spell.HOLLOW_REBIRTH,"Primal combination",MagicNetwork.Effect.HOLLOW_MELEE,2,16,false),
+        HOLLOW_PRIMAL_SWORD(Spell.HOLLOW_REBIRTH,"Primal sword",MagicNetwork.Effect.HOLLOW_MELEE,6,16,false),
+        HOLLOW_MASK_AURA(Spell.HOLLOWFICATION,"Mask pressure mantle",MagicNetwork.Effect.REBIRTH_AURA,-5,48,true),
+        HOLLOW_PRIMAL_AURA(Spell.HOLLOW_REBIRTH,"Primal Reiatsu",MagicNetwork.Effect.REBIRTH_AURA,1,48,true),
+        BALA_HOLLOW_MUZZLE(Spell.BALA,"Compressed muzzle",MagicNetwork.Effect.HOLLOW_PRESSURE,8,22,false),
+        BALA_HOLLOW_CONTACT(Spell.BALA,"Projectile contact",MagicNetwork.Effect.HOLLOW_PRESSURE,9,22,false),
+        PESQUISA_HOLLOW_SCAN(Spell.PESQUISA,"Pesquisa · private pulse",MagicNetwork.Effect.HOLLOW_PRESSURE,10,22,false),
+        PESQUISA_INCOMPLETE_SCAN(Spell.PESQUISA,"Incomplete Vasto · private pulse",MagicNetwork.Effect.HOLLOW_PRESSURE,11,22,false),
+        PESQUISA_PRIMAL_SCAN(Spell.PESQUISA,"Rebirth · private pulse",MagicNetwork.Effect.HOLLOW_PRESSURE,12,22,false),
+        CAJA_HOLLOW_BIND(Spell.CAJA_NEGACION,"Containment seal",MagicNetwork.Effect.CAJA_BIND,.68f,18,false),
+        CAJA_HOLLOW_RETURN(Spell.CAJA_NEGACION,"Containment expiry",MagicNetwork.Effect.HOLLOW_PRESSURE,13,22,false),
+        POINT_BLANK_HOLLOW_CONTACT(Spell.POINT_BLANK_CERO,"Target contact",MagicNetwork.Effect.HOLLOW_PRESSURE,14,22,false),
+        CERO_HOLLOW_CONTACT(Spell.CERO,"Beam contact",MagicNetwork.Effect.HOLLOW_PRESSURE,15,22,false),
+        GRAN_HOLLOW_CONTACT(Spell.GRAN_REY_CERO,"Beam contact",MagicNetwork.Effect.HOLLOW_PRESSURE,16,22,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -409,8 +436,14 @@ public final class VeilFxMoveProfiles {
         return Phase.valueOf("KAGUNE_"+variant.variant().name()+"_"+suffix+(variant.enhanced()?"_ENHANCED":""));
     }
     public static List<Phase> phases(Spell spell){
-        if (spell == Spell.SUDO_VASTO_LORDE) return List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE);
+        if (spell == Spell.SUDO_VASTO_LORDE)
+            return java.util.stream.Stream.concat(java.util.stream.Stream.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE),
+                    java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell && hollowReiatsu(p))).toList();
         return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();
+    }
+    public static boolean hollowReiatsu(Phase phase) {
+        return phase != null && (phase.effect == MagicNetwork.Effect.HOLLOW_PRESSURE || phase.effect == MagicNetwork.Effect.HOLLOW_MELEE
+                || phase.effect == MagicNetwork.Effect.REBIRTH_AURA || phase == Phase.CAJA_HOLLOW_BIND);
     }
     /** The CLOSED_DOMAIN phase is encoded in the full visual, not its radius. */
     static double shrineSampleStage(Phase phase){
@@ -677,6 +710,38 @@ public final class VeilFxMoveProfiles {
                 return scale == 0 ? null : scale < 0 ? Phase.SUDO_CERO_CHARGE : Phase.VASTO_CHARGE;
             }
             case VASTO_CERO -> { return scale < 0 ? Phase.SUDO_CERO_RELEASE : Phase.VASTO_RELEASE; }
+            case REBIRTH_AURA -> { return scale < 0 ? Phase.HOLLOW_MASK_AURA : Phase.HOLLOW_PRIMAL_AURA; }
+            case CAJA_BIND -> { return Phase.CAJA_HOLLOW_BIND; }
+            case SONIDO -> {
+                return switch (Math.round(scale)) {
+                    case 2 -> Phase.SONIDO_MASK;
+                    case 3 -> Phase.SONIDO_INCOMPLETE;
+                    case 4 -> Phase.SONIDO_REBIRTH;
+                    default -> Phase.SONIDO_STEP;
+                };
+            }
+            case HOLLOW_PRESSURE -> {
+                if (scale != Math.round(scale)) return null;
+                return switch ((int) scale) {
+                    case 0 -> Phase.HOLLOW_MASK_PRESSURE; case 1 -> Phase.HOLLOW_REIATSU_ENTRY;
+                    case 2 -> Phase.HOLLOW_REIATSU_HEAVY; case 3 -> Phase.HOLLOW_REIATSU_STEP;
+                    case 4 -> Phase.HOLLOW_REIATSU_GUARD; case 5 -> Phase.HOLLOW_REIATSU_CERO;
+                    case 6 -> Phase.HOLLOW_REIATSU_GRAN; case 7 -> Phase.HOLLOW_REIATSU_LANDING;
+                    case 8 -> Phase.BALA_HOLLOW_MUZZLE; case 9 -> Phase.BALA_HOLLOW_CONTACT;
+                    case 10 -> Phase.PESQUISA_HOLLOW_SCAN; case 11 -> Phase.PESQUISA_INCOMPLETE_SCAN;
+                    case 12 -> Phase.PESQUISA_PRIMAL_SCAN; case 13 -> Phase.CAJA_HOLLOW_RETURN;
+                    case 14 -> Phase.POINT_BLANK_HOLLOW_CONTACT; case 15 -> Phase.CERO_HOLLOW_CONTACT;
+                    case 16 -> Phase.GRAN_HOLLOW_CONTACT;
+                    default -> null;
+                };
+            }
+            case HOLLOW_MELEE -> {
+                int band = Math.round(Math.abs(scale));
+                if (band < 1 || band > 15 || band % 4 == 0 || band != Math.abs(scale)) return null;
+                boolean sword = (band & 4) != 0;
+                return scale < 0 ? (sword ? Phase.HOLLOW_INCOMPLETE_SWORD : Phase.HOLLOW_INCOMPLETE_MELEE)
+                        : (sword ? Phase.HOLLOW_PRIMAL_SWORD : Phase.HOLLOW_PRIMAL_MELEE);
+            }
             case FUGA_CHARGE -> {return scale<0?Phase.FUGA_BLACK_CHARGE:Phase.FUGA_CHARGE;}
             case FUGA_ARROW -> {return scale<0?Phase.FUGA_BLACK_TRAVEL:Phase.FUGA_TRAVEL;}
             case FUGA_IMPACT -> {return scale<0?Phase.FUGA_BLACK_IMPACT:Phase.FUGA_IMPACT;}
@@ -777,6 +842,20 @@ public final class VeilFxMoveProfiles {
             end=start.add(facing.scale(kagune.slot()==0?kagune.variant().probe:5.0));
         }
         switch (phase) {
+            case HOLLOW_REIATSU_ENTRY,HOLLOW_REIATSU_LANDING,PESQUISA_HOLLOW_SCAN,PESQUISA_INCOMPLETE_SCAN,
+                    PESQUISA_PRIMAL_SCAN -> {
+                start = feet.add(0,.10,0);
+                end = start.add(0,1,0);
+            }
+            case HOLLOW_REIATSU_STEP -> { start = feet; end = feet.add(facing.scale(6)); }
+            case CAJA_HOLLOW_BIND, CAJA_HOLLOW_RETURN -> {
+                start = feet.add(facing.scale(3));
+                end = start.add(0,1.85,0);
+            }
+            case BALA_HOLLOW_CONTACT, POINT_BLANK_HOLLOW_CONTACT, CERO_HOLLOW_CONTACT, GRAN_HOLLOW_CONTACT -> {
+                start = start.add(facing.scale(2.5));
+                end = start.add(facing);
+            }
             case KAGUNE_DRAGON_START, KAGUNE_DRAGON_TRAVEL, KAGUNE_DRAGON_EMERGE -> {
                 // The Studio avatar remains beside the Kakuja at the selected phase.
                 double shift = phase == Phase.KAGUNE_DRAGON_TRAVEL
@@ -924,7 +1003,7 @@ public final class VeilFxMoveProfiles {
             case GLACIAL_SURGE_RELEASE -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(13));}
             case CHIDORI_HAND,CHIDORI_AWAKENED_HAND -> {scale=Math.copySign(.16f+.21f*Math.clamp(age/phase.duration,0,1),phase.sampleScale);}
             case BOW_DRAW,BOW_BLUT_DRAW,BOW_ASCENDED_DRAW,BOW_ASCENDED_BLUT_DRAW -> {scale=Math.copySign((Math.abs(phase.sampleScale)>=2?2:0)+.2f+Math.clamp(age/phase.duration,0,1),phase.sampleScale);}
-            case SONIDO_STEP,REISHI_GLIDE -> {start=feet;end=feet.add(facing.scale(6));}
+            case SONIDO_STEP,SONIDO_MASK,SONIDO_INCOMPLETE,SONIDO_REBIRTH,REISHI_GLIDE -> {start=feet;end=feet.add(facing.scale(6));}
             case GETSUGA_SHIKAI,GETSUGA_BANKAI,GETSUGA_DANGAI -> end=start.add(facing.scale(22));
             case FULL_GETSUGA_SHIKAI,FULL_GETSUGA_BANKAI,FULL_GETSUGA_DANGAI -> end=start.add(facing.scale(40));
             case QUINCY_ARROW_LIGHT,QUINCY_ARROW_HEAVY -> {start=p.getEyePosition().add(facing.scale(.35));end=start.add(facing.scale(18));}

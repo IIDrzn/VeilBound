@@ -1,0 +1,166 @@
+package dev.maxmod.client;
+
+import dev.maxmod.HollowReiatsu.Beat;
+import dev.maxmod.MagicNetwork;
+import net.minecraft.world.phys.Vec3;
+import static dev.maxmod.client.veilfx.VeilFxGraph.Renderer.*;
+
+final class HollowPressureVisual {
+    private static final Vec3 Y = new Vec3(0, 1, 0);
+
+    private HollowPressureVisual() {}
+
+    static void aura(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end, float age, float opacity) {
+        aura(out, visual, at, end, age, opacity, false);
+    }
+
+    static void aura(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end, float age,
+                     float opacity, boolean emissionOnly) {
+        Vec3 side = new Vec3(1, 0, 0), back = new Vec3(0, 0, 1);
+        VeilFxNativeDraw.draw(out, visual, at, side, Y, back, age,
+                new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{NATIVE_VASTO_INK, NATIVE_VASTO_FLOW}, mask -> {
+            for (int layer = 0; layer < 2; layer++) {
+                if ((mask & 1 << layer) == 0) continue;
+                boolean luminous = layer == 1;
+                if (emissionOnly && !luminous) continue;
+                out.pickPrimitive(luminous ? NATIVE_VASTO_FLOW : NATIVE_VASTO_INK);
+                double height = Math.clamp(end.y - at.y, .3, 5);
+                boolean masked = visual.scale() < 0;
+                int rank = Math.clamp(Math.round(-visual.scale()), 1, 5);
+                int tongues = masked ? 3 + rank : 9;
+                for (int tongue = 0; tongue < tongues; tongue++) {
+                    double angle = tongue * 2.399963 + age * (.08 + tongue % 3 * .013);
+                    Vec3 radial = side.scale(Math.cos(angle)).add(back.scale(Math.sin(angle)));
+                    Vec3 tangent = Y.cross(radial);
+                    double drift = .15 * Math.sin(age * .19 + tongue);
+                    Vec3 root = at.add(radial.scale(.41 + tongue % 3 * .11)).add(0, .14 + (tongue % 3) * .19, 0);
+                    double length = height * (.43 + .21 * Math.sin(age*.16 + tongue*1.47));
+                    double width = (luminous ? .024 : .115) * (1 + tongue % 3 * .15);
+                    if (masked) {
+                        length *= .35 + rank * .07;
+                        width *= .65;
+                    }
+                    Vec3 middle = root.add(radial.scale(.38 + drift)).add(tangent.scale(.15 + drift)).add(0,length*.57,0);
+                    Vec3 tip = middle.add(radial.scale(.15)).add(tangent.scale(drift+.17)).add(0,length*.50,0);
+                    int base = rgba(luminous ? 0xbb123b : 0x0f0613, opacity*(luminous ? .45 : .76));
+                    int flare = rgba(luminous ? 0xf95b78 : 0x24091d, opacity*(luminous ? .69 : .58));
+                    int vanish = luminous ? 0xf95b78 : 0x140617;
+                    out.vertex(root.subtract(tangent.scale(width)),base,0,0);
+                    out.vertex(root.add(tangent.scale(width)),base,1,0);
+                    out.vertex(middle.add(tangent.scale(width*.64)),flare,1,.53f);
+                    out.vertex(middle.subtract(tangent.scale(width*.64)),flare,0,.53f);
+                    out.vertex(middle.subtract(tangent.scale(width*.64)),flare,0,.53f);
+                    out.vertex(middle.add(tangent.scale(width*.64)),flare,1,.53f);
+                    out.vertex(tip,vanish,1,1);
+                    out.vertex(tip,vanish,0,1);
+                }
+            }
+        });
+    }
+
+    static void draw(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end, float age, float opacity) {
+        draw(out, visual, at, end, age, opacity, false);
+    }
+
+    static void draw(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end, float age,
+                     float opacity, boolean emissionOnly) {
+        Vec3 axis = end.subtract(at).normalize();
+        if (axis.lengthSqr() == 0) axis = new Vec3(0, 0, 1);
+        Vec3 side = Y.cross(axis).normalize();
+        if (side.lengthSqr() < .001) side = new Vec3(1, 0, 0);
+        Vec3 up = axis.cross(side).normalize();
+        Vec3 facing = axis;
+        Vec3 right = side;
+        VeilFxNativeDraw.draw(out, visual, at, right, up, facing, age,
+                new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{NATIVE_VASTO_INK, NATIVE_VASTO_FLOW}, mask -> {
+            out.pickPrimitive(NATIVE_VASTO_INK);
+            if ((mask & 1) != 0 && !emissionOnly) mesh(out, visual, at, end, facing, right, up, age, opacity, false);
+            out.pickPrimitive(NATIVE_VASTO_FLOW);
+            if ((mask & 2) != 0) mesh(out, visual, at, end, facing, right, up, age, opacity, true);
+        });
+    }
+
+    private static void mesh(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end,
+                             Vec3 axis, Vec3 side, Vec3 up, float age, float opacity, boolean luminous) {
+        boolean melee = visual.effect() == MagicNetwork.Effect.HOLLOW_MELEE;
+        float t = Math.clamp(age / (melee ? 16 : 22), 0, 1);
+        double fade = opacity * Math.sin(Math.PI * Math.pow(t, .66));
+        if (fade < .015) return;
+        Beat beat = melee ? Beat.FINISHER : Beat.byId(Math.round(visual.scale()));
+        if (beat == null) return;
+        boolean scan = beat == Beat.PESQUISA || beat == Beat.PESQUISA_INCOMPLETE || beat == Beat.PESQUISA_PRIMAL;
+        boolean floor = beat == Beat.ENTRY || beat == Beat.LANDING || scan || beat == Beat.CAJA_RETURN;
+        boolean guard = beat == Beat.GUARD || beat == Beat.POINT_BLANK;
+        boolean blink = beat == Beat.SONIDO;
+        boolean fan = beat == Beat.FINISHER || guard;
+        double extent = switch (beat) {
+            case MASK_CAST -> .67;
+            case ENTRY -> 3.45;
+            case FINISHER -> melee ? 1.38 : 2.65;
+            case SONIDO, LANDING -> 2.44;
+            case GUARD -> 1.03;
+            case CERO -> 1.49;
+            case GRAN_REY -> 3.07;
+            case BALA_MUZZLE -> .47;
+            case BALA_CONTACT -> .80;
+            case PESQUISA -> 3.5;
+            case PESQUISA_INCOMPLETE -> 4.6;
+            case PESQUISA_PRIMAL -> 5.4;
+            case CAJA_RETURN -> 1.14;
+            case POINT_BLANK -> 1.28;
+            case CERO_CONTACT -> 1.09;
+            case GRAN_CONTACT -> 2.41;
+        };
+        double radius = extent * (.17 + .83 * Math.pow(t, .68));
+        Vec3 right = floor ? new Vec3(1, 0, 0) : side;
+        Vec3 vertical = floor ? new Vec3(0, 0, 1) : up;
+        double swing = Math.abs(visual.scale()) % 4 == 2 ? -1 : 1;
+        double sweep = fan ? (guard ? 2.35 : 3.80) : Math.TAU;
+        int seams = fan ? 16 : 22;
+        int rings = beat == Beat.PESQUISA ? 1 : floor || blink || beat == Beat.GRAN_REY ? 3 : 2;
+        int glint = switch (beat) {
+            case PESQUISA -> 0x72d4ed;
+            case PESQUISA_INCOMPLETE -> 0x9c7bf7;
+            case PESQUISA_PRIMAL -> 0xe956b0;
+            case CAJA_RETURN -> 0x8764d8;
+            case BALA_MUZZLE, BALA_CONTACT -> 0xff9654;
+            case GRAN_CONTACT -> 0xf7c1ee;
+            default -> 0xf93556;
+        };
+        for (int ring = 0; ring < rings; ring++) {
+            double shell = radius * (1 - ring * .21);
+            Vec3 center = floor ? at.add(0, .08 + ring * .14, 0)
+                    : blink ? at.lerp(end, Math.min(1, t * 1.2 + ring * .18))
+                    : at.add(axis.scale((fan ? .62 : .27) + (beat == Beat.CERO ? .59 : 1.28) * t + ring * .19));
+            for (int n = 0; n < seams; n++) {
+                if (ring != 0 && (n + ring) % 7 == 2) continue;
+                double a = -sweep * .5 + sweep * n / seams, b = a + sweep / seams;
+                if (melee) { a *= swing; b *= swing; }
+                a += (melee ? -.25 : .08) + ring * .14; b += (melee ? -.25 : .08) + ring * .14;
+                double swell = .15 + .11 * Math.sin(a * 5 + ring + t * 4);
+                Vec3 p = rim(center, right, vertical, axis, a, shell, swell, t, ring);
+                Vec3 q = rim(center, right, vertical, axis, b, shell, swell, t, ring);
+                double width = shell * (luminous ? .026 : .14) * (.64 + .34 * Math.sin(n * 2.3 + t * 4));
+                Vec3 r = rim(center, right, vertical, axis, b, shell - width, -swell * .64, t, ring);
+                Vec3 s = rim(center, right, vertical, axis, a, shell - width, -swell * .64, t, ring);
+                double falloff = fade * (1 - ring * .18);
+                int crown = rgba(luminous ? glint : 0x150713, falloff * (guard || scan ? .72 : .86));
+                int shadow = rgba(luminous ? 0x8e0d3a : 0x310921, falloff * .39);
+                out.vertex(p, crown, 0, n*.22f); out.vertex(q, crown, 0, (n+1)*.22f);
+                out.vertex(r, shadow, 1, (n+1)*.22f); out.vertex(s, shadow, 1, n*.22f);
+            }
+        }
+    }
+
+    private static Vec3 rim(Vec3 center, Vec3 side, Vec3 up, Vec3 axis, double angle,
+                            double radius, double depth, float t, int turn) {
+        double ripple = 1 + .09 * Math.sin(angle * 6 + t * 6) + .07 * Math.cos(angle * 3 - turn);
+        return center.add(side.scale(Math.cos(angle) * radius * ripple))
+                .add(up.scale(Math.sin(angle) * radius * ripple * .77))
+                .add(axis.scale(depth * Math.sin(angle * 4 + turn + t * 6)));
+    }
+
+    private static int rgba(int rgb, double alpha) {
+        return (int) (255 * Math.clamp(alpha, 0, 1)) << 24 | rgb;
+    }
+}

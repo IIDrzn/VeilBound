@@ -176,7 +176,6 @@ public final class TechniqueProgression {
             case ULTIMATE_PLANETARY_BALL -> "Gravity";
             case THE_WORLD -> "Temporal";
             case RIFT_PIN -> "Spatial";
-            case HOLLOWFICATION -> "Soul Reaper";
             default -> switch (spell.school()) {
                 case STEAM -> "Water";
                 case WIND -> "Air";

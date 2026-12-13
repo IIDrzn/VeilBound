@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'dev.maxmod'
-version = '0.75.72'
+version = '0.75.73'
 base.archivesName = 'veil-bound-26.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
@@ -152,7 +152,12 @@ tasks.register('generateVeilFxProbe') {
     }
 }
 sourceSets.main.resources.srcDir(veilFxProbeResources)
-tasks.named('processResources') { dependsOn tasks.named('generateVeilFxProbe') }
+tasks.named('processResources') {
+    dependsOn tasks.named('generateVeilFxProbe')
+    def veilVersion = project.version.toString()
+    inputs.property('veilVersion', veilVersion)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(veilVersion: veilVersion) }
+}
 
 apply from: 'gradle/celestial-armor-assets.gradle'
 

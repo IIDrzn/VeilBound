@@ -25,8 +25,8 @@ final class VastoHeadMesh {
     private static final Vec3 BOTTOM = new Vec3(0, 1, 0);
     private static final Uv BONE = new Uv(48, 0, 8, 8);
     private static final Uv SHADE = new Uv(56, 0, 8, 8);
-    private static final Uv COPPER = new Uv(64, 0, 8, 16);
-    private static final Uv OCHRE = new Uv(72, 0, 8, 16);
+    private static final Uv MANE_LIGHT = BONE;
+    private static final Uv MANE_SHADE = new Uv(56, 8, 8, 8);
     private static final Uv FRACTURE = new Uv(48, 8, 8, 8);
     private static final Uv CHISELED_BONE = new Uv(56, 8, 8, 8);
 
@@ -62,17 +62,18 @@ final class VastoHeadMesh {
     private static final double HORN_ROOT_X=3.72,HORN_ROOT_Y=-6.85,HORN_ROOT_Z=-3.18;
     private static final List<Face> COMPLETE = mask(false);
     private static final List<Face> BROKEN = mask(true);
-    private static final List<Face> LEFT_HORN = horn(-1, false);
-    private static final List<Face> RIGHT_HORN = horn(1, false);
-    private static final List<Face> STUB = horn(1, true);
+    private static final List<Face> LEFT_HORN = horn(-1, false, false);
+    private static final List<Face> RIGHT_HORN = horn(1, false, false);
+    private static final List<Face> INCOMPLETE_HORN = horn(-1, true, false);
+    private static final List<Face> STUB = horn(1, true, true);
     private static final List<Lock> MANE = List.of(
-            lock(-3.45,-6.7,1.85,-1,14, OCHRE),lock(3.45,-6.7,1.85,1,14,COPPER),
-            lock(-3.05,-7.25,3.25,-1,19,COPPER),lock(3.05,-7.25,3.25,1,19,OCHRE),
-            lock(-2.25,-7.45,3.9,-1,22,OCHRE),lock(2.25,-7.45,3.9,1,21,COPPER),
-            lock(-1.25,-7.75,4.1,-1,23,COPPER),lock(1.25,-7.75,4.1,1,22,OCHRE),
-            lock(0,-7.8,4.35,0,21,COPPER),
-            lock(-2.8,-7.85,3.9,-1,15,OCHRE),lock(2.8,-7.85,3.9,1,16,OCHRE),
-            lock(-.7,-8.0,4.55,-1,16,OCHRE),lock(.7,-8.0,4.55,1,17,COPPER));
+            lock(-3.45,-6.7,1.85,-1,15,MANE_LIGHT),lock(3.45,-6.7,1.85,1,15,MANE_LIGHT),
+            lock(-3.05,-7.25,3.25,-1,20,MANE_SHADE),lock(3.05,-7.25,3.25,1,20,MANE_SHADE),
+            lock(-2.25,-7.45,3.9,-1,23,MANE_LIGHT),lock(2.25,-7.45,3.9,1,22,MANE_LIGHT),
+            lock(-1.25,-7.75,4.1,-1,24,MANE_LIGHT),lock(1.25,-7.75,4.1,1,23,MANE_SHADE),
+            lock(0,-7.8,4.35,0,23,MANE_LIGHT),
+            lock(-2.8,-7.85,3.9,-1,15,MANE_LIGHT),lock(2.8,-7.85,3.9,1,16,MANE_LIGHT),
+            lock(-.7,-8.0,4.55,-1,17,MANE_SHADE),lock(.7,-8.0,4.55,1,18,MANE_LIGHT));
 
     private VastoHeadMesh() {}
 
@@ -81,9 +82,9 @@ final class VastoHeadMesh {
         stack.pushPose();
         head.translateAndRotate(stack);
         submitFaces(stack, collector, light, broken ? BROKEN : COMPLETE);
-        submitHorn(stack, collector, light, LEFT_HORN, -1, reveal);
+        submitHorn(stack, collector, light, broken ? INCOMPLETE_HORN : LEFT_HORN, -1, reveal);
         submitHorn(stack, collector, light, broken ? STUB : RIGHT_HORN, 1, reveal);
-        if (reveal > .18f) {
+        if (!broken && reveal > .18f) {
             float settle = Math.clamp((reveal - .18f) / .82f, 0, 1);
             for (Lock lock : MANE) lock.submit(stack, collector, light, time, settle);
         }
@@ -123,13 +124,14 @@ final class VastoHeadMesh {
         } else {
             box(faces,BONE,-4.24,-7.85,-4.2,-3.90,-.35,1.8);
             box(faces,BONE,3.85,-7.6,-3.8,4.15,-6.4,-.5);
-            box(faces,BONE,-3.98,-8.26,-4.1,1.55,-8.03,-.74);
+            box(faces,BONE,-3.98,-8.26,-4.1,.42,-8.03,-2.1);
         }
-        // Connected orange crown and side roots, not exposed player skin between locks.
-        box(faces,COPPER,-4.18,-8.18,.5,4.18,.03,4.30);
-        box(faces,OCHRE,-4.05,-8.33,-.7,4.05,-7.98,4.32);
-        box(faces,COPPER,-4.27,-7.82,-.65,-4.06,-1.9,3.9);
-        box(faces,COPPER,4.06,-7.82,-.65,4.27,-1.9,3.9);
+        if (!broken) {
+            box(faces,MANE_SHADE,-4.18,-8.18,.5,4.18,.03,4.30);
+            box(faces,MANE_LIGHT,-4.05,-8.33,-.7,4.05,-7.98,4.32);
+            box(faces,MANE_LIGHT,-4.27,-7.82,-.65,-4.06,-1.9,3.9);
+            box(faces,MANE_LIGHT,4.06,-7.82,-.65,4.27,-1.9,3.9);
+        }
         for(int row=0;row<FACE.length;row++) for(int col=0;col<FACE_COLUMNS;col++) {
             char cell=cell(row,col,broken);
             if(cell==' ')continue;
@@ -170,19 +172,21 @@ final class VastoHeadMesh {
     /** Connected angular horn; the terminal taper points exactly along head-local -Z,
      * independent of the outer elbow. A 3D transported ring frame avoids collapsed
      * cross sections when a segment points straight forward. */
-    private static List<Face> horn(int side,boolean broken) {
+    private static List<Face> horn(int side,boolean incomplete,boolean broken) {
         var faces=new ArrayList<Face>();
         double[][] full={
             {HORN_ROOT_X,HORN_ROOT_Y,HORN_ROOT_Z,1.06,.76},
-            {5.58,-9.30,-3.48,1.02,.74},
-            {8.18,-8.38,-4.24,.92,.66},
-            {6.35,-6.26,-5.30,.85,.59},
-            {6.90,-4.83,-7.05,.65,.46},
-            {6.90,-4.83,-10.65,.38,.28},
-            {6.90,-4.83,-15.05,.025,.025}
+            {5.61,-8.98,-3.92,1.02,.74},
+            {8.35,-7.87,-5.05,.92,.66},
+            {6.48,-5.35,-7.43,.83,.59},
+            {6.93,-4.55,-9.05,.63,.46},
+            {6.93,-4.55,-12.05,.37,.28},
+            {6.93,-4.55,-dev.maxmod.HollowAnatomy.REBIRTH_HORN_TIP_PIXELS,.025,.025}
         };
         double[][] spine=broken?new double[][]{full[0],full[1],
-            {6.83,-8.86,-3.86,.67,.48},{7.08,-8.76,-3.93,.41,.34}}:full;
+            {6.06,-8.30,-5.63,.69,.53},{6.06,-8.30,-7.50,.43,.33}}
+            : incomplete ? new double[][]{full[0],{5.41,-8.42,-4.00,.91,.59},{7.10,-7.34,-4.95,.79,.54},
+                {5.91,-5.50,-7.31,.60,.40},{5.91,-5.50,-12.32,.025,.025}} : full;
         Vec3[][] rings=new Vec3[spine.length][4];
         Vec3 previousU=null;
         for(int i=0;i<spine.length;i++) {

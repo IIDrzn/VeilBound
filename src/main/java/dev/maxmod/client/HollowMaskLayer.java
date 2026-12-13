@@ -65,17 +65,27 @@ public final class HollowMaskLayer extends RenderLayer<AvatarRenderState, Player
         stack.pushPose();
         getParentModel().head.translateAndRotate(stack);
         if(hollow){
-            float age=MagicClient.hollowMaskAge(player.id,now);
+            float age=MagicClient.hollowMaskAge(player.id,now) + player.partialTick;
+            boolean shedding = MagicClient.sheddingHollowMask(player.id, now);
             // The summon assembles irregular fragments, never clips a rectangular strip.
             int target = Math.clamp(rank, 1, SURFACES.length);
-            if (age >= 6) {
-                int assembled = Math.min(target, 1 + (int)((age - 6) * target / 14f));
+            if (age >= 6 || shedding) {
+                int assembled = shedding ? Math.max(1, target - (int)(age * target / 10f))
+                        : Math.min(target, 1 + (int)((age - 6) * target / 14f));
+                stack.pushPose();
+                if (shedding) {
+                    stack.translate(.012 * age, .003 * age * age, -.009 * age);
+                    stack.mulPose(com.mojang.math.Axis.ZP.rotation(age * .022f));
+                    float shrink = Math.clamp(1-age/15, .08f, 1);
+                    stack.scale(shrink,shrink,shrink);
+                }
                 collector.submitCustomGeometry(stack, SURFACES[assembled - 1],
                         (pose, out) -> drawMask(pose, out, assembled - 1, light));
+                stack.popPose();
             }
             if(age<25)SpellGeometry.submit(collector,stack,PortalMaterials.FULLBRING_INK,(pose,vertices)->{
                 var out=new SpellSurfaces.Writer(pose,vertices,age*.035f);
-                float fade=Math.clamp((25-age)/6f,0,1)*Math.clamp(age/5f,0,1);
+                float fade=shedding ? Math.clamp(1-age/12,0,1) : Math.clamp((25-age)/6f,0,1)*Math.clamp(age/5f,0,1);
                 for(int k=0;k<9;k++){
                     double y=-.486+k*.053,a=k*2.399963;
                     double span=.09+.10*Math.sin(a+age*.28)*Math.sin(a+age*.28);

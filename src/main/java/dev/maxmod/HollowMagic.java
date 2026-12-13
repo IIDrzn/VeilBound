@@ -32,12 +32,16 @@ final class HollowMagic {
         long startedAt;
         final int duration;
         final Spell spell;
+        final int maskRank;
         long nextSwing;
+        long meleeAt = Long.MIN_VALUE;
+        int meleeCount;
 
         Form(ServerPlayer player, Spell spell) {
             level = player.level();
             startedAt = level.getGameTime();
             this.spell = spell;
+            maskRank = HollowMagic.maskRank(player);
             duration = Spellbook.duration(player, spell, spell == Spell.SUDO_VASTO_LORDE ? 600 : Spell.HOLLOW_DURATION);
         }
     }
@@ -71,7 +75,7 @@ final class HollowMagic {
             var attr = player.getAttribute(boost.attribute());
             if (attr != null) attr.addOrUpdateTransientModifier(new AttributeModifier(MODIFIER, boost.amount(), boost.operation()));
         }
-        if (spell == Spell.HOLLOWFICATION) mask(player,-maskRank(player));
+        if (spell == Spell.HOLLOWFICATION) mask(player,-form.maskRank);
         else MagicNetwork.effect(player, MagicNetwork.Effect.REBIRTH_RISE, player.position(), player.position().add(0, 5, 0), -1);
         player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 0.75f, 1.4f);
         return true;
@@ -95,7 +99,7 @@ final class HollowMagic {
         if (form.spell == Spell.HOLLOWFICATION) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new MagicNetwork.Cast(player.getId(), form.spell.ordinal(), MagicNetwork.CastPhase.START, -(int)remaining));
-            aura(player);
+            mask(player, form.maskRank);
         } else syncSudo(player, form, null);
     }
 
@@ -109,12 +113,18 @@ final class HollowMagic {
             return;
         }
         if (elapsed % 20 == 0) player.heal(1);
-        if (elapsed % 8 == 0 && form.spell == Spell.HOLLOWFICATION) aura(player);
-        if(elapsed%10==0&&form.spell==Spell.SUDO_VASTO_LORDE){syncSudo(player,form,null);MagicNetwork.effect(player,MagicNetwork.Effect.REBIRTH_AURA,player.position(),player.position().add(0,2.2,0));}
+        if (elapsed % 8 == 0 && form.spell == Spell.HOLLOWFICATION) {
+            mask(player, form.maskRank);
+            MagicNetwork.effect(player, MagicNetwork.Effect.REBIRTH_AURA, player.position(),
+                    player.position().add(0, player.getBbHeight(), 0), -form.maskRank);
+        }
+        if (form.spell == Spell.SUDO_VASTO_LORDE) {
+            if (elapsed == 16) HollowReiatsu.emit(player, HollowReiatsu.Beat.ENTRY, player.position(), player.position().add(0, 1, 0));
+            if (elapsed % 10 == 0) syncSudo(player, form, null);
+        }
     }
 
     private static int maskRank(ServerPlayer player){return Spell.HOLLOWFICATION.disciplineMasteryRank(Spellbook.masteryCredits(player,Spell.HOLLOWFICATION));}
-    private static void aura(ServerPlayer player){mask(player,maskRank(player));}
     private static void mask(ServerPlayer player,int rank){
         MagicNetwork.effect(player,MagicNetwork.Effect.HOLLOW_AURA,player.position(),player.position().add(0,2.4,0),rank);
     }
@@ -132,6 +142,17 @@ final class HollowMagic {
         MagicNetwork.effect(player, slash, origin, origin.add(player.getLookAngle().scale(3.6)));
     }
 
+    static int confirmedMelee(ServerPlayer player) {
+        Form form = FORMS.get(player);
+        if (form == null || !sudo(player)) return 0;
+        long now = player.level().getGameTime();
+        if (form.meleeAt == now) return 0;
+        if (form.meleeAt == Long.MIN_VALUE || now - form.meleeAt > 34) form.meleeCount = 0;
+        form.meleeAt = now;
+        form.meleeCount = form.meleeCount % 3 + 1;
+        return form.meleeCount;
+    }
+
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && FORMS.containsKey(player)) end(player);
     }
@@ -139,13 +160,12 @@ final class HollowMagic {
     static void startTracking(PlayerEvent.StartTracking event) {
         if(event.getEntity() instanceof ServerPlayer watcher && event.getTarget() instanceof ServerPlayer subject){
             if(sudo(subject))syncSudo(subject,FORMS.get(subject),watcher);
-            if(active(subject))net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(watcher,new MagicNetwork.Visual(MagicNetwork.Effect.HOLLOW_AURA,subject.position(),subject.position().add(0,2.4,0),subject.getId(),maskRank(subject)));
+            if(active(subject))net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(watcher,new MagicNetwork.Visual(MagicNetwork.Effect.HOLLOW_AURA,subject.position(),subject.position().add(0,2.4,0),subject.getId(),FORMS.get(subject).maskRank));
         }
     }
 
     private static void syncSudo(ServerPlayer subject, Form form, ServerPlayer watcher) {
-        var packet = new MagicNetwork.Rebirth(subject.getId(), form.startedAt, form.startedAt + form.duration, true,
-                WaterProgression.rank(subject, form.spell) < 5);
+        var packet = new MagicNetwork.Rebirth(subject.getId(), form.startedAt, form.startedAt + form.duration, true, true);
         if (watcher == null) net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(subject, packet);
         else net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(watcher, packet);
     }

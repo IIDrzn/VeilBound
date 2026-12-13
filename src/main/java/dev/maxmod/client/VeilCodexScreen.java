@@ -312,7 +312,7 @@ final class VeilCodexScreen extends MatrixScreen {
                 case GOD_SPLIT_CUT, BLACK_KAMEHAMEHA, DIVINE_ENERGY_SCYTHE, DIVINE_RIFT -> "Craft the technique fragment after Divine Guidance and meet the listed mastery requirements.";
                 case FULL_POWER_GETSUGA -> "Unlock Shikai and reach ordinary Getsuga Tenshō M4. Requires a released Zanpakutō or Dangai.";
                 case BANKAI -> "After Shikai, reach Getsuga Tenshō M4 and Flash Step, Hainawa, and Danku M3. Challenge Zangetsu again.";
-                case HOLLOWFICATION -> "For the Soul Reaper route, reach Bankai M3, Cero M3, and Hierro M2, then meditate and defeat the Inner Hollow.";
+                case HOLLOWFICATION -> "Learn Pesquisa and train Bala and Hierro before using the Hollowfication scroll. The separate Inner Hollow trial remains available after Bankai M3, Cero M3 and Hierro M2.";
                 case MUGETSU -> "Defeat the Combined Spirit after Bankai M5, Getsuga Tenshō M5, and Hollowfication M4. Activate with Tensa Zangetsu. Recast or let Dangai expire to release. The first release seals your powers. Complete Spiritual Restoration to use it once per life.";
                 case BRINGER_LIGHT -> "After the first Mugetsu release, craft the Lost Badge and complete the Recovery Trial.";
                 case CRESCENT_FANG, FULLBRING_MANTLE -> "Use the Lost Badge after Recovery and defeat the Blade Trial swordsman.";
@@ -414,7 +414,7 @@ final class VeilCodexScreen extends MatrixScreen {
                     + " Hollow convergence requires Bankai M3, Cero M3, and Hierro M2.");
         if (known && spell.school() == Spell.School.HOLLOW) {
             String hollowDetail = switch (spell) {
-                case SUDO_VASTO_LORDE -> "Discovered by entering the End void in Hollowfication with Cero M5, Gran Rey Cero M4 and Hierro M2. At M5, the mask becomes whole.";
+                case SUDO_VASTO_LORDE -> "Discovered by entering the End void in Hollowfication with Cero M5, Gran Rey Cero M4 and Hierro M2.";
                 case BALA -> "While transformed, releases three bolts in a spread.";
                 case PESQUISA -> "Blue flames mark nearby hostiles. Both Vasto forms extend detection range.";
                 case SONIDO -> "Both Vasto forms extend travel and grant one extra use.";

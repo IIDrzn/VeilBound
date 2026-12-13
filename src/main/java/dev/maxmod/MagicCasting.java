@@ -1912,7 +1912,8 @@ final class MagicCasting {
                 if (elapsed < windup) {
                     HuecoMagic.charge(player, spell, elapsed, windup);
                 } else if (now >= session.releaseAt) {
-                    HuecoMagic.fire(player, spell, session.alternate);
+                    if (spell == Spell.CERO_DOBLE) HuecoMagic.dobleBurst(player, session.releaseAt != session.startedAt + windup);
+                    else HuecoMagic.fire(player, spell, session.alternate);
                     if (spell == Spell.CERO_DOBLE && session.releaseAt == session.startedAt + windup) {
                         session.releaseAt = now + 11;
                     } else {

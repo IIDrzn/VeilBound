@@ -44,12 +44,17 @@ public final class RebornHollowLayer extends RenderLayer<AvatarRenderState, Play
         var game = Minecraft.getInstance();
         if (game.level == null || state.isInvisible || state.isSpectator) return;
         long now = game.level.getGameTime();
+        var model = getParentModel();
+        float hierro = MagicClient.hierro(state.id, now, state.partialTick);
+        if (hierro > .01f) {
+            VastoBodyVisuals.iron(stack,collector,model.leftArm,hierro,state.ageInTicks);
+            VastoBodyVisuals.iron(stack,collector,model.rightArm,hierro,state.ageInTicks);
+        }
         float bodyReveal = MagicClient.vastoBodyReveal(state.id, now, state.partialTick);
         float headReveal = MagicClient.vastoHeadReveal(state.id, now, state.partialTick);
         boolean transformed = bodyReveal > 0 || headReveal > 0;
         boolean discovery = !transformed && SpellVisuals.hollowDiscoveryMask(state.id, now);
         if (!transformed && !discovery) return;
-        var model = getParentModel();
         if (discovery) {
             stack.pushPose();
             model.head.translateAndRotate(stack);
@@ -59,9 +64,9 @@ public final class RebornHollowLayer extends RenderLayer<AvatarRenderState, Play
             return;
         }
         float time = state.ageInTicks;
-        if (headReveal > 0)
-            VastoHeadMesh.submit(stack, collector, model.head, light, time, MagicClient.brokenVastoMask(state.id), headReveal);
-        if (bodyReveal > 0) VastoBodyVisuals.draw(stack, collector, model, light, time, bodyReveal);
+        boolean incomplete = MagicClient.incompleteVasto(state.id);
+        if (headReveal > 0) VastoHeadMesh.submit(stack, collector, model.head, light, time, incomplete, headReveal);
+        if (bodyReveal > 0) VastoBodyVisuals.draw(stack, collector, model, light, time, bodyReveal, incomplete);
     }
 
     private static void drawDiscoveryFace(PoseStack.Pose pose, VertexConsumer out, int light) {

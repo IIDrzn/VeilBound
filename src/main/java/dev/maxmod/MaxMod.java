@@ -883,6 +883,8 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, EyeMagic::encounterDeath);
         NeoForge.EVENT_BUS.addListener(HollowRebirth::preventDamage);
         NeoForge.EVENT_BUS.addListener(HollowRebirth::melee);
+        NeoForge.EVENT_BUS.addListener(HollowReiatsu::landed);
+        NeoForge.EVENT_BUS.addListener(HollowReiatsu::landing);
         NeoForge.EVENT_BUS.addListener(HollowRebirth::logout);
         NeoForge.EVENT_BUS.addListener(HollowRebirth::startTracking);
         NeoForge.EVENT_BUS.addListener(HollowMagic::startTracking);

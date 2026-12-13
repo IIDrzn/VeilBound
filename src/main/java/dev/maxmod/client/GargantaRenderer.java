@@ -31,7 +31,9 @@ public final class GargantaRenderer {
     private static final Map<ChunkPos, Set<BlockPos>> GATES = new HashMap<>();
     private static ClientLevel trackedLevel;
     private static final Map<BlockPos,Long> BORN=new HashMap<>();
-    private record Opening(Vec3 center,Vec3 across,int color,boolean temporary,float age) {}
+    private static final Map<BlockPos,Closing> CLOSING = new HashMap<>();
+    private record Closing(Direction facing, long at) {}
+    private record Opening(Vec3 center,Vec3 across,int color,boolean temporary,float age,boolean closing) {}
 
     private GargantaRenderer() {}
 
@@ -39,7 +41,7 @@ public final class GargantaRenderer {
 
     private static void trackLevel(ClientLevel level) {
         if (trackedLevel == level) return;
-        GATES.clear();BORN.clear();
+        GATES.clear();BORN.clear();CLOSING.clear();
         trackedLevel = level;
     }
 
@@ -49,9 +51,12 @@ public final class GargantaRenderer {
         trackLevel(level);
         ChunkPos key = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         if(gate){GATES.computeIfAbsent(key,ignored->new HashSet<>()).add(pos.immutable());
+            CLOSING.remove(pos);
             if(!GargantaGateBlock.isGarganta(old)&&state.getValue(GargantaGateBlock.TEMPORARY))BORN.put(pos.immutable(),level.getGameTime());}
         else {
             BORN.remove(pos);
+            if (old.getValue(GargantaGateBlock.TEMPORARY) && CLOSING.size() < 64)
+                CLOSING.put(pos.immutable(),new Closing(old.getValue(BlockStateProperties.HORIZONTAL_FACING),level.getGameTime()));
             Set<BlockPos> chunk = GATES.get(key);
             if (chunk != null && chunk.remove(pos) && chunk.isEmpty()) GATES.remove(key);
         }
@@ -76,7 +81,7 @@ public final class GargantaRenderer {
     public static void extract(ExtractLevelRenderStateEvent event) {
         ClientLevel level = Minecraft.getInstance().level;
         trackLevel(level);
-        if (level == null || GATES.isEmpty()) return;
+        if (level == null || GATES.isEmpty() && CLOSING.isEmpty()) return;
         Vec3 camera = event.getCamera().position();
         var nearby = new ArrayList<Opening>();
         for (var chunk : GATES.values()) for (BlockPos pos : chunk) {
@@ -91,7 +96,19 @@ public final class GargantaRenderer {
             int tint = SpellDepth.color(state.getValue(GargantaGateBlock.RETURN_GATE) ? 0x442b43 : 0x223b57, .98f);
             boolean temporary=state.getValue(GargantaGateBlock.TEMPORARY);
             float age=level.getGameTime()-BORN.getOrDefault(pos,level.getGameTime()-30)+event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            nearby.add(new Opening(center.add(front.scale(.053)),across,tint,temporary,age));
+            nearby.add(new Opening(center.add(front.scale(.053)),across,tint,temporary,age,false));
+        }
+        long tick = level.getGameTime();
+        CLOSING.values().removeIf(ending -> tick - ending.at() >= 14);
+        for (var entry : CLOSING.entrySet()) {
+            var pos = entry.getKey();
+            var ending = entry.getValue();
+            Vec3 center = Vec3.atBottomCenterOf(pos).add(0,23.0/32,0).subtract(camera);
+            if (center.lengthSqr() > 96 * 96) continue;
+            Vec3 normal = new Vec3(ending.facing().getStepX(),0,ending.facing().getStepZ());
+            if (center.dot(normal) > 0) normal = normal.reverse();
+            nearby.add(new Opening(center.add(normal.scale(.053)),new Vec3(-normal.z,0,normal.x),
+                    SpellDepth.color(0x472f60,.98f),true,tick-ending.at()+event.getDeltaTracker().getGameTimeDeltaPartialTick(false),true));
         }
         if (!nearby.isEmpty()) event.getRenderState().setRenderData(FRAME, List.copyOf(nearby));
     }
@@ -102,10 +119,15 @@ public final class GargantaRenderer {
         if (gates == null) return;
         SpellGeometry.submit(event.getSubmitNodeCollector(), event.getPoseStack(), PortalMaterials.RIFT, (pose, out) -> {
             for(Opening gate:gates){
-                double spread=gate.temporary()?smooth(gate.age()/7):1;
-                double open=gate.temporary()?smooth((gate.age()-5)/13):1;
+                double spread=gate.closing()?1-smooth((gate.age()-5)/9):gate.temporary()?smooth(gate.age()/7):1;
+                double open=gate.closing()?1-smooth(gate.age()/10):gate.temporary()?smooth((gate.age()-5)/13):1;
                 if(spread<.001)continue;
                 SpellDepth.lens(pose,out,gate.center(),gate.across(),new Vec3(0,1,0),1.37*spread,.365*Math.max(.035,open),1.62,gate.color());
+                if (open > .12) {
+                    Vec3 normal = new Vec3(gate.across().z,0,-gate.across().x);
+                    SpellDepth.lens(pose,out,gate.center().subtract(normal.scale(.036)),gate.across(),new Vec3(0,1,0),
+                            1.28*spread,.435*open,1.71,SpellDepth.color(0x472c63,(float)(.40*open)));
+                }
             }
         });
     }

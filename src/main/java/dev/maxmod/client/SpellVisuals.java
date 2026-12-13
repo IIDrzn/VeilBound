@@ -240,7 +240,7 @@ public final class SpellVisuals {
             EFFECTS.removeIf(active -> active.effect().source()==visual.source() && active.effect().effect()==visual.effect());
             return;
         }
-        if (visual.effect() == MagicNetwork.Effect.HOLLOW_AURA || visual.effect() == MagicNetwork.Effect.REBIRTH_AURA) return;
+        if (visual.effect() == MagicNetwork.Effect.HOLLOW_AURA) return;
         if (visual.effect() == MagicNetwork.Effect.AFTERSTEP_END) {
             EFFECTS.removeIf(active -> active.effect().effect() == MagicNetwork.Effect.AFTERSTEP_MARK
                     && active.effect().source() == visual.source());
@@ -377,7 +377,9 @@ public final class SpellVisuals {
             case FULLBRING_STEP -> 14;
             case FULLBRING_SUMMON -> Spell.FULLBRING_SUMMON_TICKS;
             case BLACK_HORIZON -> 48;
-            case VASTO_SHOCK -> 22;
+            case VASTO_SHOCK, HOLLOW_PRESSURE -> 22;
+            case HOLLOW_MELEE -> 16;
+            case HOLLOW_PRIMAL_AIM -> 0;
             case VASTO_CERO -> visual.scale() < 0 ? 20 : 33;
             case VASTO_CERO_CHARGE -> 6;
             case KAGUNE_MANIFEST -> visual.scale() == 3 ? KaguneVisuals.BURROW_TICKS - KaguneVisuals.BURROW_EXIT : KaguneVisuals.BURROW_TICKS;
@@ -910,6 +912,19 @@ public final class SpellVisuals {
         return 0;
     }
     public record KaguneMoveSample(dev.maxmod.KaguneTechnique.Visual visual,float age) {}
+    record HollowSwing(float variant, float age) {}
+
+    static HollowSwing hollowSwing(int owner, long now, float partial) {
+        for (int i = EFFECTS.size() - 1; i >= 0; i--) {
+            var active = EFFECTS.get(i);
+            var visual = active.effect();
+            if (visual.source() == owner && visual.effect() == MagicNetwork.Effect.HOLLOW_MELEE) {
+                float elapsed = now - active.startedAt() + partial;
+                return elapsed >= 0 && elapsed < 16 ? new HollowSwing(visual.scale(), elapsed) : null;
+            }
+        }
+        return null;
+    }
     public static KaguneMoveSample kaguneMove(int owner,long now,float partial){
         for(int i=EFFECTS.size()-1;i>=0;i--){
             var a=EFFECTS.get(i);var v=a.effect();
@@ -969,12 +984,24 @@ public final class SpellVisuals {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
                         || !wearer.isAlive() || !MagicClient.vastoAppearance(visual.source(), tick)) continue;
                 boolean partialForm = visual.scale() < 0;
-                Vec3 aim = partialForm ? visual.end().subtract(visual.start()).normalize() : wearer.getViewVector(partial);
-                Vec3 headUp = aim.cross(Y.cross(aim)).normalize();
+                Vec3 aim = visual.end().subtract(visual.start()).normalize();
+                if (aim.lengthSqr() < .5) continue;
                 Vec3 focus = wearer.getEyePosition(partial);
+                float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
+                float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
                 focus = partialForm ? focus.add(0, -.24, 0).add(aim)
-                        : focus.add(headUp.scale(.25)).add(aim.scale(1.83));
+                        : dev.maxmod.HollowAnatomy.rebirthFocus(focus, pitch, yaw, wearer.getScale());
                 visual = new MagicNetwork.Visual(visual.effect(), focus, focus.add(aim), visual.source(), visual.scale());
+            }
+            if (visual.effect() == MagicNetwork.Effect.REBIRTH_AURA && visual.source() >= 0) {
+                if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
+                        || wearer.isInvisible()) continue;
+                boolean isMask = visual.scale() < 0;
+                if (isMask ? MagicClient.hollowMaskRank(visual.source(), tick) == 0
+                        || MagicClient.sheddingHollowMask(visual.source(), tick) : !MagicClient.reborn(visual.source(), tick)) continue;
+                Vec3 base = wearer.getPosition(partial);
+                visual = new MagicNetwork.Visual(visual.effect(), base, base.add(0, wearer.getBbHeight(), 0),
+                        visual.source(), visual.scale());
             }
             if(visual.effect()==MagicNetwork.Effect.GRAN_CHARGE&&visual.source()>=0){
                 if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster)||!caster.isAlive()||caster.isInvisible())continue;
@@ -1457,6 +1484,26 @@ public final class SpellVisuals {
                 }
             });
         }
+        var hollow = frame.effects().stream().filter(effect -> switch (effect.effect().effect()) {
+            case HOLLOW_PRESSURE, HOLLOW_MELEE, REBIRTH_AURA -> true;
+            default -> false;
+        }).toList();
+        if (!hollow.isEmpty() && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy()) {
+                SpellGeometry.submitEmission(event.getSubmitNodeCollector(), event.getPoseStack(), PortalMaterials.vastoFlowEmission(),
+                        (pose, vertices) -> {
+                            for (Active effect : hollow) {
+                                var visual = effect.effect();
+                                float age = frame.age(effect);
+                                float fade = opacity(effect, frame.fresh(effect));
+                                Vec3 start = visual.start().subtract(frame.camera());
+                                Vec3 end = visual.end().subtract(frame.camera());
+                                var writer = new SpellSurfaces.Writer(pose, vertices, age * .023f);
+                                if (visual.effect() == MagicNetwork.Effect.REBIRTH_AURA)
+                                    HollowPressureVisual.aura(writer, visual, start, end, age, fade, true);
+                                else HollowPressureVisual.draw(writer, visual, start, end, age, fade, true);
+                            }
+                        });
+        }
         var surfaces = frame.effects().stream()
                 .map(effect -> new SpellMaterials.Surface(effect.effect(), (effect.effect().effect() == MagicNetwork.Effect.TIDE_BODY&&!frame.studio(effect)
                         ? frame.tick() % 24000+frame.partial() : frame.age(effect)),
@@ -1554,6 +1601,49 @@ public final class SpellVisuals {
         if (left == null || right == null) return fallback;
         Vec3 axis = right.subtract(left);
         return (float) Math.toDegrees(Math.atan2(axis.z, axis.x));
+    }
+
+    private static void cajaSeal(PoseStack.Pose pose, SpellSurfaces.Writer out, MagicNetwork.Visual visual,
+                                 Vec3 start, Vec3 end, float time, float fade) {
+        var ink = dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_INK;
+        var seam = dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_VASTO_FLOW;
+        Vec3 x = new Vec3(1, 0, 0);
+        Vec3 z = new Vec3(0, 0, 1);
+        double half = Math.max(.5, visual.scale());
+        double height = Math.max(half, (end.y - start.y) * .52);
+        Vec3 center = start.add(0, height, 0);
+        float closing = Mth.clamp(time / 11, 0, 1);
+        double rim = half * (1.36 - .34 * closing);
+        VeilFxNativeDraw.draw(out, visual, center, x, Y, z, time,
+                new dev.maxmod.client.veilfx.VeilFxGraph.Renderer[]{ink, seam}, layers -> {
+            if ((layers & 1) != 0) {
+                out.pickPrimitive(ink);
+                for (Vec3 normal : new Vec3[]{x, z}) {
+                    Vec3 across = Y.cross(normal);
+                    for (int sign : new int[]{-1, 1}) for (int row = 0; row < 3; row++) {
+                        float slide = Mth.clamp((closing * 1.35f - row * .14f), 0, 1);
+                        double offset = normal == x ? 1 : -1;
+                        Vec3 slice = center.add(normal.scale(sign * (rim + half * .4 * (1 - slide))))
+                                .add(across.scale(offset * half * (1 - slide))).add(0, height * (row - 1) * .65, 0);
+                        boneBox(pose, out, slice, across, Y, normal, rim * .98, height * .319,
+                                half * .047, shade(row == 1 ? 0x23112c : 0x321838, fade * (.30f + .62f * slide)));
+                    }
+                }
+                double cap = height + half * (1 - closing);
+                boneBox(pose, out, center.add(0, cap, 0), x, Y, z, rim, half * .055, rim,
+                        shade(0x291631, fade * closing));
+            }
+            if ((layers & 2) == 0) return;
+            out.pickPrimitive(seam);
+            for (int i = 0; i < 4; i++) {
+                Vec3 a = center.add((i == 0 || i == 3 ? -1 : 1) * rim, -height, (i < 2 ? -1 : 1) * rim);
+                int color = shade(0xe78fca, fade * (.62f + .32f * closing));
+                tubeStroke(pose, out, a, a.add(0, height * (1 + closing), 0), half * .037, half * .025, color);
+                Vec3 b = center.add((i < 2 ? -1 : 1) * rim, height * (1.05 - closing), (i % 2 == 0 ? -1 : 1) * rim);
+                tubeStroke(pose, out, b, center.add(0, height * .27 * (1 - closing), 0), half * .018,
+                        half * .007, shade(0xab73e9, fade * (1 - closing) * .78f));
+            }
+        });
     }
 
     static float hierro(int entityId, long now, float partialTick) {
@@ -1778,10 +1868,10 @@ public final class SpellVisuals {
                 }
             }
             case AFTERSTEP_MARK -> silhouette(pose, out, start, side, forward, shade(0xbda9fe, .62f * fade));
-            case FLASH, SONIDO -> {
-                boolean sonido = visual.effect() == MagicNetwork.Effect.SONIDO;
-                boolean bankai = !sonido && visual.scale() < 0;
-                if (!sonido && visual.scale() == -2) {
+            case SONIDO -> sonidoPath(pose, out, start, end, forward, side, time, fade, Math.round(visual.scale()), mask);
+            case FLASH -> {
+                boolean bankai = visual.scale() < 0;
+                if (visual.scale() == -2) {
                     for (int lane = 0; lane < 7; lane++) {
                         Vec3 offset = side.scale((lane - 3) * .095).add(0, .44 + lane * .16, 0);
                         Vec3 tip = start.lerp(end, .62 + lane * .055).add(offset);
@@ -1791,8 +1881,8 @@ public final class SpellVisuals {
                                 shade(0xc9cede, .65f * fade));
                     }
                 } else {
-                    flash(pose, out, start, end, forward, side, time, fade, sonido || bankai);
-                    if (!sonido) flashStepPressure(pose, out, start, end, forward, side, time, fade, bankai);
+                    flash(pose, out, start, end, forward, side, time, fade, bankai);
+                    flashStepPressure(pose, out, start, end, forward, side, time, fade, bankai);
                 }
             }
             case CERO, CERO_DOBLE, KI_BEAM, SWEEP_BEAM -> {
@@ -2230,6 +2320,8 @@ public final class SpellVisuals {
             case FULLBRING_ARMOR -> { }
             case FULLBRING_SUMMON -> FullbringSummonVisual.draw(out, start, end, time, visual.scale());
             case VASTO_SHOCK -> VastoCeroVisual.pressure(out, visual, start, end, forward, side, time, fade, visual.scale());
+            case HOLLOW_PRESSURE, HOLLOW_MELEE -> HollowPressureVisual.draw(out, visual, start, end, time, fade);
+            case REBIRTH_AURA -> HollowPressureVisual.aura(out, visual, start, end, time, fade);
             case VASTO_CERO -> VastoCeroVisual.beam(out, visual, start, end, forward, side, up, time, visual.scale());
             case VASTO_CERO_CHARGE -> VastoCeroVisual.charge(out, visual, start, forward, side, up, time, visual.scale());
             case BOSS_WARNING -> strand(pose, out, start.add(0, .06, 0), end.add(0, .06, 0), Y,
@@ -2950,23 +3042,7 @@ public final class SpellVisuals {
             case KI_FLARE -> { }
             case DECAY_GRIP -> ring(pose, out, start.add(0, .15, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y,
                     .65, shade(0xa8b245, fade));
-            case CAJA_BIND -> {
-                double half = Math.max(.5, visual.scale());
-                double height = Math.max(half, (end.y - start.y) * .52);
-                Vec3 center = start.add(0, height, 0);
-                Vec3 widthAxis = new Vec3(1, 0, 0), depthAxis = new Vec3(0, 0, 1);
-                float closing = Mth.clamp(time / 9, 0, 1);
-                double shell = half * (1.40 - .38 * closing);
-                boneBox(pose, out, center, widthAxis, Y, depthAxis,
-                        shell, height * (1.4 - .4 * closing), shell, shade(0x48204b, fade * .55f));
-                boneBox(pose, out, center, widthAxis, Y, depthAxis,
-                        half * .96, height * .95, half * .96, shade(0x140d21, fade * closing));
-                for (int x : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) {
-                    Vec3 foot = center.add(x * shell, -height, z * shell);
-                    tubeStroke(pose, out, foot, foot.add(0, height * 2, 0),
-                            half * .045, half * .03, shade(0xe78fca, fade * .84f));
-                }
-            }
+            case CAJA_BIND -> cajaSeal(pose, out, visual, start, end, time, fade);
             case HOLLOW_WARD -> {
                 if (visual.scale() <= 0) burst(pose, out, start, time, fade, visual.effect(), 1);
             }
@@ -5482,6 +5558,59 @@ public final class SpellVisuals {
             vertex(pose, out, a, shade(color, alpha * 0.30f));
             vertex(pose, out, b, shade(color, alpha * 0.35f));
             vertex(pose, out, center, shade(0xe0fcff, alpha * 0.5f));
+        }
+    }
+
+    private static void sonidoPath(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 start, Vec3 end,
+                                    Vec3 forward, Vec3 side, float time, float fade, int profile, int mask) {
+        int rim = switch (profile) {
+            case 2 -> 0xda848a;
+            case 3 -> 0xff3c62;
+            case 4 -> 0xffa2ad;
+            default -> 0xa382b5;
+        };
+        if ((mask & 1) != 0) {
+            pickCore(out);
+            float ghost = fade * Math.max(0, 1 - time / 8);
+            silhouette(pose, out, start, side, forward, shade(0x180e22, .83f * ghost));
+            if (profile >= 3) {
+                Vec3 root = start.add(0, 1.53, 0);
+                for (int direction : new int[]{-1, 1}) {
+                    Vec3 brow = root.add(side.scale(.13 * direction));
+                    Vec3 shoulder = brow.add(side.scale(.33 * direction)).add(0, .32, 0);
+                    Vec3 tip = shoulder.add(forward.scale(.34)).add(0, -.29, 0);
+                    tubeStroke(pose, out, brow, shoulder, .043, .036, shade(rim, ghost));
+                    tubeStroke(pose, out, shoulder, tip, .036, .004, shade(rim, ghost));
+                    if (profile == 3) break;
+                }
+            }
+        }
+        if ((mask & 2) != 0) {
+            pickDetail(out);
+            int count = profile >= 3 ? 21 : 13;
+            double spread = profile == 4 ? .38 : .21;
+            for (int i = 0; i < count; i++) {
+                float progress = ((i * 17 % 23) + 1) / 24f;
+                Vec3 shift = side.scale(spread * Math.sin(i * 2.4)).add(0, .24 + (i * 11 % 17) * .082, 0);
+                Vec3 point = start.lerp(end, progress).add(shift);
+                Vec3 tail = start.lerp(end, Math.max(0, progress - .24 - .13 * (i % 3))).add(shift)
+                        .add(side.scale(.13 * Math.sin(time * .28 + i)));
+                strand(pose, out, point, tail, Y, i % 3 == 0 ? .034 : .018, .002,
+                        shade(i % 3 == 0 ? 0x271122 : rim, fade * (.65f - progress * .22f)));
+            }
+        }
+        if ((mask & 4) != 0) {
+            pickAccent(out);
+            float arrival = (float) Math.sin(Math.PI * Math.clamp((time + 1) / 12, 0, 1));
+            Vec3 at = end.add(0, .12, 0);
+            for (int i = -2; i <= 2; i++) {
+                Vec3 from = at.add(side.scale(.13 * i));
+                Vec3 peak = from.add(0, .50 + .13 * (2 - Math.abs(i)), 0).add(forward.scale(.10));
+                Vec3 to = peak.add(side.scale(i * (.14 + .015 * time))).add(0, .24, 0)
+                        .subtract(forward.scale(.28 + time * .018));
+                tubeStroke(pose, out, from, peak, .028, .021, shade(rim, arrival * fade));
+                tubeStroke(pose, out, peak, to, .021, .002, shade(0x2a132d, arrival * fade));
+            }
         }
     }
 
