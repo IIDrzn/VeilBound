@@ -87,7 +87,12 @@ final class MagicCasting {
     }
 
     private record Shot(int owner, Spell spell, Vec3 position, Vec3 velocity, int life, boolean charged,
-                        FireProgression.Cast heat, float powerScale, CombatInteractions.Budget contact, PvPBalance.Cast pvpBudget) {}
+                        FireProgression.Cast heat, float powerScale, CombatInteractions.Budget contact, PvPBalance.Cast pvpBudget,int initialLife) {
+        Shot(int owner,Spell spell,Vec3 position,Vec3 velocity,int life,boolean charged,FireProgression.Cast heat,float powerScale,CombatInteractions.Budget contact,PvPBalance.Cast pvpBudget){
+            this(owner,spell,position,velocity,life,charged,heat,powerScale,contact,pvpBudget,Math.max(1,life));
+        }
+        float studioProgress(){return Math.clamp(1-life/(float)initialLife,0,1);}
+    }
 
     static void collectContacts(ServerLevel level, List<CombatInteractions.Contact> contacts) {
         var shots = SHOTS.get(level);
@@ -1980,9 +1985,10 @@ final class MagicCasting {
         if (fire) {
             float size = projectileScale;
             if (shot.heat.black()) size = -size;
-            MagicNetwork.effect(level, MagicNetwork.Effect.FIREBALL_SHELL, start, impact, -1, size);
-            SpellReplay.spellEffect(owner, shot.spell,
-                    new MagicNetwork.Visual(MagicNetwork.Effect.FIREBALL_SHELL, start, impact, -1, size));
+            float progress=shot.studioProgress();
+            MagicNetwork.studioEffect(level,MagicNetwork.Effect.FIREBALL_SHELL,start,impact,-1,size,MagicNetwork.VisualOrigin.NONE,progress);
+            SpellReplay.spellEffect(owner,shot.spell,
+                    new MagicNetwork.Visual(MagicNetwork.Effect.FIREBALL_SHELL,start,impact,-1,size,MagicNetwork.VisualOrigin.NONE,progress));
         } else {
             MagicNetwork.effect(owner, MagicNetwork.Effect.WATER_DRAW, start, impact, .45f * sizeBonus);
         }
@@ -2024,7 +2030,7 @@ final class MagicCasting {
                     SoundSource.PLAYERS, 0.6f, fire ? 0.72f : 1.55f);
             return null;
         }
-        return new Shot(shot.owner, shot.spell, end, shot.velocity, shot.life - 1, shot.charged, shot.heat, shot.powerScale, shot.contact, shot.pvpBudget);
+        return new Shot(shot.owner,shot.spell,end,shot.velocity,shot.life-1,shot.charged,shot.heat,shot.powerScale,shot.contact,shot.pvpBudget,shot.initialLife);
     }
 
     private static boolean raiseWall(ServerLevel level, ServerPlayer player, boolean ramp) {
