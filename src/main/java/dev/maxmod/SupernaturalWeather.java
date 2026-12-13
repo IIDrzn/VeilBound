@@ -44,12 +44,15 @@ final class SupernaturalWeather {
         s.disabled=!enabled;s.setDirty();
         if(!enabled)PREVIEWS.clear();
     }
-    static void preview(ServerPlayer p,WeatherCycle.Kind kind){
+    static void preview(ServerPlayer p,WeatherCycle.Kind kind){preview(p,kind,false);}
+    static void preview(ServerPlayer p,WeatherCycle.Kind kind,boolean immediate){
+        if(!enabled(p.level())||!kind.supports(dimension(p.level())))return;
         var l=p.level();var r=WeatherCycle.Region.at(p.blockPosition().getX(),p.blockPosition().getZ());
         var map=PREVIEWS.computeIfAbsent(l,k->new LinkedHashMap<>());
         if(map.size()>=32&&!map.containsKey(r))map.remove(map.keySet().iterator().next());
         long now=time(l);
-        map.put(r,new WeatherCycle.Event(kind,now,now+WeatherCycle.DURATION,r,true));
+        long start=immediate?now-WeatherCycle.FORMATION:now;
+        map.put(r,new WeatherCycle.Event(kind,start,start+WeatherCycle.DURATION,r,true));
     }
     static void clear(ServerPlayer p){var map=PREVIEWS.get(p.level());if(map!=null)map.remove(WeatherCycle.Region.at(p.blockPosition().getX(),p.blockPosition().getZ()));}
     static int visualMode(ServerPlayer p){return Math.clamp(ExtrasData.get(p).getIntOr(VISUALS,2),0,2);}

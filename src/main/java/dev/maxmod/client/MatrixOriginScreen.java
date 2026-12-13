@@ -12,8 +12,7 @@ final class MatrixOriginScreen extends MatrixScreen {
     MatrixOriginScreen(MatrixNavigation navigation){super(navigation,MatrixNavigation.Section.ORIGINS,Component.literal("Origins"));}
     @Override protected void init(){
         super.init();left=contentLeft();top=topFor(226);last=MagicClient.chosenOrigin;
-        if(last>=0)selection=last;
-        if(selection<0)selection=0;
+        if(selection<0)selection=last>=0?last:0;
         for(var path:OriginPath.values()){
             int i=path.ordinal();
             var button=addRenderableWidget(themed(Button.builder(Component.literal(path.label+(last==i?"  [Chosen]":"")),ignored->{selection=i;rebuildWidgets();}).bounds(left+12,top+39+i*25,86,22)));

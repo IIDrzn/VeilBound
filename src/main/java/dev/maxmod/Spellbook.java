@@ -704,6 +704,12 @@ static int cooldown(ServerPlayer player, Spell spell) {
                         && (!spell.blackFlameAlternate() || spell == Spell.FIREBALL || ElementalMagic.blackFlame(player)));
     }
 
+    static void bindStarterIfEmpty(ServerPlayer player,Spell starter){
+        if(equipped(player,starter))return;
+        var stored=bindings(player,data(player));
+        for(int slot=0;slot<Spell.SLOT_COUNT;slot++)if(stored.getStringOr("slot"+slot,"").isEmpty()&&!BindingVow.locked(player,slot)){bind(player,slot,starter.ordinal());return;}
+    }
+
     static void bind(ServerPlayer player, int slot, int index) {
         bind(player, slot, index, false);
     }

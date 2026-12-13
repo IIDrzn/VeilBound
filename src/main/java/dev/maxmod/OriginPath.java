@@ -37,7 +37,7 @@ public enum OriginPath {
         book.putString(KEY,path.id);boolean newSpell=!Spellbook.knows(p,path.starter);
         book.putBoolean(path.starter.id,true);book.putBoolean(path.passive.id,true);
         if(newSpell)DisciplineProgression.learned(p,path.starter);
-        if(!Spellbook.equipped(p,path.starter))for(int slot=0;slot<Spell.SLOT_COUNT;slot++)if(Spellbook.bound(p,slot)==null&&!BindingVow.locked(p,slot)){Spellbook.bind(p,slot,path.starter.ordinal());break;}
+        Spellbook.bindStarterIfEmpty(p,path.starter);
         p.sendSystemMessage(Component.literal("Origin: "+path.label+" · "+path.starter.nameText().getString()+" and "+path.passive.nameText().getString()+" learned. All other origins' rewards remain obtainable."),true);
         Spellbook.sync(p);return true;
     }
@@ -48,7 +48,9 @@ public enum OriginPath {
     static void rewardQuests(ServerPlayer p,CompoundTag book){
         if(!StarterQuest.allowed(p)||HeavenlyRestriction.active(p)||p.isCreative()||p.isSpectator()||DimensionalGates.simulated(p))return;
         for(var path:values()){
-            if(book.getBooleanOr(path.passive.id,false)||!Spellbook.knows(p,path.starter)||Spellbook.masteryCredits(p,path.starter)<QUEST_CREDITS)continue;
+            if(book.getBooleanOr(path.passive.id,false))continue;
+            var requirements=TechniqueProgression.forSpell(path.passive).requirements();
+            if(requirements.isEmpty()||!requirements.stream().allMatch(r->Spellbook.knows(p,r.spell())&&Spellbook.masteryCredits(p,r.spell())>=r.credits()))continue;
             book.putBoolean(path.passive.id,true);
             p.sendSystemMessage(Component.literal("Origin quest complete · "+path.passive.nameText().getString()+" learned."),true);
         }

@@ -101,7 +101,28 @@ public final class VeilFxFoundationTest {
         check(dev.maxmod.TechniqueProgression.forSpell(Spell.RIFT_GATE).requirements().size()==3,"gate mastery prerequisites");
     }
 
+    private static void checkOrigins(){
+        var book=new net.minecraft.nbt.CompoundTag();
+        check(dev.maxmod.OriginPath.selected(book)==null,"existing save starts without forced origin");
+        check(dev.maxmod.OriginPath.values().length==5,"five modest starting options");
+        var starters=new java.util.HashSet<Spell>();var passives=new java.util.HashSet<Spell>();
+        for(var path:dev.maxmod.OriginPath.values()){
+            check(starters.add(path.starter)&&passives.add(path.passive),"unique starter and passive "+path);
+            check(path.starter.hasScroll()&&!path.starter.passive()&&!path.starter.retired(),"starter stays independently learnable "+path);
+            check(path.passive.tier==Spell.Tier.D&&path.passive.toggleablePassive()&&!path.passive.hasScroll(),"modest fixed toggleable passive "+path);
+            check(dev.maxmod.OriginPath.isPassive(path.passive)&&!dev.maxmod.OriginPath.isPassive(path.starter),"passive registry "+path);
+            var progression=dev.maxmod.TechniqueProgression.forSpell(path.passive);
+            check(progression.objective()==dev.maxmod.TechniqueProgression.Objective.DISCOVER&&progression.requirements().size()==1,"origin-independent quest "+path);
+            check(progression.requirements().getFirst().spell()==path.starter&&progression.requirements().getFirst().credits()==dev.maxmod.OriginPath.QUEST_CREDITS,"quest reward threshold "+path);
+            book.putString("chosen_origin",path.id);check(dev.maxmod.OriginPath.selected(book)==path,"stable persisted origin ID "+path);
+        }
+        check(dev.maxmod.OriginPath.byIndex(-1)==null&&dev.maxmod.OriginPath.byIndex(5)==null,"invalid origin packets");
+        check(Spell.EMBER_INSTINCT.ordinal()==Spell.RIFT_GATE.ordinal()+1,"append-only origins");
+        book.putString("chosen_origin","invalid");check(dev.maxmod.OriginPath.selected(book)==null,"unknown origin does not crash");
+    }
+
     public static void main(String[] args) {
+        checkOrigins();
         checkSpatialAnchorBank();
         checkHeavenlyRestriction();
         checkIceDiscipline();

@@ -212,7 +212,7 @@ final class MagicCommands {
         var weatherPreview=Commands.literal("preview").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
         for(var kind:WeatherCycle.Kind.values())weatherPreview.then(Commands.literal(kind.id()).executes(ctx->{
             var p=ctx.getSource().getPlayerOrException();
-            if(!kind.supports(SupernaturalWeather.dimension(p.level()))){ctx.getSource().sendFailure(Component.literal("This event is not available in the current dimension."));return 0;}
+            if(!SupernaturalWeather.enabled(p.level())||!kind.supports(SupernaturalWeather.dimension(p.level()))){ctx.getSource().sendFailure(Component.literal("Enable supernatural weather and use a supported dimension."));return 0;}
             SupernaturalWeather.preview(p,kind);ctx.getSource().sendSuccess(()->Component.literal("Local cosmetic preview: "+kind.label),false);return 1;
         }));
         weather.then(weatherPreview).then(Commands.literal("clearpreview").requires(source->Commands.LEVEL_GAMEMASTERS.check(source.permissions())).executes(ctx->{SupernaturalWeather.clear(ctx.getSource().getPlayerOrException());return 1;}));
@@ -228,7 +228,7 @@ final class MagicCommands {
             for(var kind:WeatherCycle.Kind.values())weather.then(Commands.literal(kind.id()).requires(s->Commands.LEVEL_GAMEMASTERS.check(s.permissions())).executes(ctx->{
                 var p=ctx.getSource().getPlayerOrException();
                 if(!SupernaturalWeather.enabled(p.level())||!kind.supports(SupernaturalWeather.dimension(p.level()))){ctx.getSource().sendFailure(Component.literal("Enable supernatural weather and use a supported dimension."));return 0;}
-                SupernaturalWeather.preview(p,kind);ctx.getSource().sendSuccess(()->Component.literal("Regional cosmetic preview: "+kind.label+" (no gameplay rewards)"),false);return 1;
+                SupernaturalWeather.preview(p,kind,true);ctx.getSource().sendSuccess(()->Component.literal("Regional cosmetic preview: "+kind.label+" (no gameplay rewards)"),false);return 1;
             }));
             weather.then(Commands.literal("clear").requires(s->Commands.LEVEL_GAMEMASTERS.check(s.permissions())).executes(ctx->{SupernaturalWeather.clear(ctx.getSource().getPlayerOrException());return 1;}));
         }
