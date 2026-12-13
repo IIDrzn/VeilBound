@@ -40,7 +40,7 @@ public final class KagunePreviewScreen extends Screen {
     private double nativeAxis(){return nativeReady()?nativeValues[joint.ordinal()*Axis.values().length+axis.ordinal()]:0;}
     private boolean trackExists(){return poseClip().keys().stream().anyMatch(k->k.joint()==joint&&k.axis()==axis);}
     private boolean absoluteTrack(){return trackExists()?poseClip().absolute(joint,axis):absolutePose;}
-    private void poseEdit(VeilFxPoseClip clip){try{draft(profile(stage).pose(posePhase(),clip));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void poseEdit(VeilFxPoseClip clip){draft(profile(stage).pose(posePhase(),clip));}
     private void putPose(double value,boolean absolute){try{poseEdit(poseClip().put(new Key(joint,axis,normalized(),value,absolute)));status="Pose key at "+age+"t";}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private String status="Edits are local until Save All";
     private boolean closeArmed;
@@ -60,12 +60,13 @@ public final class KagunePreviewScreen extends Screen {
         var g=Minecraft.getInstance();
         return g.gui.screen() instanceof KagunePreviewScreen s && g.player!=null&&g.player.getId()==owner&&VeilFxClient.studioAllowed()?s:null;
     }
+    public static boolean previewing(int owner){return current(owner)!=null;}
     public static float movement(int owner,float actual){
         var p=current(owner);return p==null?actual:p.moving()?1:0;
     }
     boolean moving(){return mode==Mode.MOVE;}
     boolean showVision(){return vision;}
-    private int duration(){return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->17;default->40;};}
+    private int duration(){return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->17;case GUARD->4;default->40;};}
     MagicClient.TendrilPose sample(boolean retract){
         if(retract!=(mode==Mode.RETRACT))return null;
         long now=minecraft.level.getGameTime();
@@ -73,8 +74,8 @@ public final class KagunePreviewScreen extends Screen {
         boolean guarding=mode==Mode.GUARD;
         var motion=mode==Mode.STRIKE?MagicNetwork.TendrilMotion.SWIPE:MagicNetwork.TendrilMotion.NONE;
         long formed=now-(mode==Mode.SUMMON?age:KaguneMotion.duration(stage)+5);
-        return new MagicClient.TendrilPose(retract?now+12-age:now+100,guarding,now-4,motion,now-age,
-                0,3.5f,stage>=3,formed,stage==5,mode==Mode.MOVE,false,false,stage,drain,drain,now);
+        return new MagicClient.TendrilPose(retract?now+12-age:now+100,guarding,guarding?now-age:now-4,motion,now-age,
+                limb,3.5f,stage>=3,formed,stage==5,mode==Mode.MOVE,false,false,stage,drain,drain,now);
     }
     private void btn(String text,int x,int y,int w,Runnable action){
         addRenderableWidget(Button.builder(Component.literal(text),b->action.run()).bounds(x,y,w,18).build());
@@ -87,7 +88,7 @@ public final class KagunePreviewScreen extends Screen {
         btn("Form ›",x+w/2+1,27,w/2-1,()->{stage=stage==8?1:stage+1;age=0;limb=0;rebuildWidgets();});
         int y=70;
         for(var m:Mode.values()){
-            int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=true;rebuildWidgets();});y+=20;
+            int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=tab!=6;rebuildWidgets();});y+=20;
         }
         String[] tabs={"View","Limb","Form","Keys","Points","Material","Player"};
         btn("‹",r,27,18,()->{tab=Math.floorMod(tab-1,tabs.length);if(tab==6)playing=false;rebuildWidgets();});
@@ -212,6 +213,7 @@ public final class KagunePreviewScreen extends Screen {
         if(!VeilFxClient.studioAllowed()){onClose();return;}
         if(playing&&++age>duration())age=0;
         if(playing&&timeSlider!=null)timeSlider.sync();
+        if(playing&&poseSlider!=null)poseSlider.sync();
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         if(width<380||height<260)return;

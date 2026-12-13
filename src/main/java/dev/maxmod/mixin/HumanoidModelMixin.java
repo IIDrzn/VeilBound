@@ -53,7 +53,7 @@ abstract class HumanoidModelMixin {
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
         if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
         var activePose=MagicClient.pose(avatar.id);
-        if(activePose==null||activePose.spell()==Spell.BLOOD_TENDRILS||activePose.spell()==Spell.CENTIPEDE)
+        if(dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)||activePose==null||activePose.spell()==Spell.BLOOD_TENDRILS||activePose.spell()==Spell.CENTIPEDE)
             dev.maxmod.client.KagunePlayerTracks.apply(avatar.id,avatar.partialTick,avatar.walkAnimationSpeed,head,body,rightArm,leftArm,rightLeg,leftLeg);
     }
 
@@ -63,7 +63,7 @@ abstract class HumanoidModelMixin {
         var game = net.minecraft.client.Minecraft.getInstance();
         if (game.level == null || !(game.level.getEntity(avatar.id) instanceof Player player)) return;
         var studio = VeilFxPhaseProjects.previewForOwner(avatar.id);
-        if(studio!=null){
+        if(studio!=null||dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)){
             // A stable standing base lets the actual cast evaluator be scrubbed independent of world time.
             head.resetPose();body.resetPose();rightArm.resetPose();leftArm.resetPose();rightLeg.resetPose();leftLeg.resetPose();
         }else{
@@ -127,7 +127,7 @@ abstract class HumanoidModelMixin {
             leftLeg.xRot = Mth.lerp(weight, leftLeg.xRot, .14f);
             return;
         }
-        MagicClient.Pose pose = studio==null?MagicClient.pose(avatar.id):
+        MagicClient.Pose pose = dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)?null:studio==null?MagicClient.pose(avatar.id):
                 dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(studio,game.level.getGameTime());
         if (studio == null && (pose == null || pose.spell() == Spell.BLOOD_TENDRILS || pose.spell() == Spell.CENTIPEDE)) {
             int anatomy = MagicClient.kaguneAnatomy(avatar.id);
