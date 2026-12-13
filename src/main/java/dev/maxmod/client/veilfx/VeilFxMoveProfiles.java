@@ -269,7 +269,15 @@ public final class VeilFxMoveProfiles {
         SPEED_MASS_RETURN(Spell.INFINITE_MASS_PUNCH,"Return streak",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
         SPEED_MASS_CONTACT(Spell.INFINITE_MASS_PUNCH,"Final impact",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
         SPEED_GOD_AURA(Spell.GOD_OF_SPEED,"Body lightning",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
-        SPEED_GOD_TRAIL(Spell.GOD_OF_SPEED,"Sprint trail",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false);
+        SPEED_GOD_TRAIL(Spell.GOD_OF_SPEED,"Sprint trail",MagicNetwork.Effect.SPEEDSTER_ARC,1,7,false),
+        SPEED_BARRAGE_POSE(Spell.SPEED_BARRAGE,"Barrage motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,44,false),
+        SPEED_DODGE_POSE(Spell.SPEED_DODGE,"Dodge motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,12,false),
+        LIGHTNING_THROW_POSE(Spell.LIGHTNING_THROW,"Throw motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,18,false),
+        VORTEX_POSE(Spell.VORTEX,"Spinning hand motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,36,false),
+        FLASH_TIME_POSE(Spell.FLASH_TIME,"Activation motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,18,false),
+        TORNADO_SUMMON_POSE(Spell.TORNADO_SUMMON,"Circular running motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,24,false),
+        INFINITE_MASS_PUNCH_POSE(Spell.INFINITE_MASS_PUNCH,"Circuit and return motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,42,false),
+        GOD_OF_SPEED_POSE(Spell.GOD_OF_SPEED,"Transformation motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,32,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -280,7 +288,7 @@ public final class VeilFxMoveProfiles {
     public static boolean heavenlySupreme(Phase phase){return phase!=null&&switch(phase){case HR_SSS_PRESSURE_RELEASE,HR_SSS_STEP_RELEASE,HR_SSS_BRACE_RELEASE,HR_SSS_SKYBREAK_RELEASE,HR_SSS_RISING_RELEASE,HR_SSS_CANNON_RELEASE,HR_SSS_COUNTER_RELEASE,HR_SSS_FLASH_RELEASE,HR_SSS_METEOR_DIVE,HR_SSS_METEOR_LANDING,HR_SSS_WALL_RELEASE,HR_SSS_RUPTURE_RELEASE->true;default->false;};}
     public static boolean particleOnly(Phase phase){return phase==Phase.STEAM_VEIL_ORDINARY||phase==Phase.STEAM_VEIL_LIQUID||phase==Phase.STEAM_VEIL_VAPOR||phase==Phase.OCEAN_PATH_EXPIRY||phase==Phase.WATER_PILLAR_SPRAY||phase==Phase.WATER_PILLAR_DROPS;}
     public static boolean castOnly(Phase phase){return phase!=null&&switch(phase){
-        case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST,FIREBALL_CHARGE_POSE,FIREBALL_RELEASE_POSE,NOVA_RELEASE_POSE->true;
+        case AIR_GUST_CAST,AIR_VORTEX_CAST,TORNADO_CAST,TRI_TORNADO_CAST,MEGA_TORNADO_CAST,UPDRAFT_CAST,RIFT_ANCHOR_CAST,RIFT_GATE_CAST,FIREBALL_CHARGE_POSE,FIREBALL_RELEASE_POSE,NOVA_RELEASE_POSE,SPEED_BARRAGE_POSE,SPEED_DODGE_POSE,LIGHTNING_THROW_POSE,VORTEX_POSE,FLASH_TIME_POSE,TORNADO_SUMMON_POSE,INFINITE_MASS_PUNCH_POSE,GOD_OF_SPEED_POSE->true;
         default->false;
     };}
     /** Independent second-impact layer controls. Zero layer strength disables that layer.
