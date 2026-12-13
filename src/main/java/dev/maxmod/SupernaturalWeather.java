@@ -57,7 +57,7 @@ final class SupernaturalWeather {
     static String report(ServerPlayer p){
         var l=p.level();var event=current(l,p.blockPosition().getX(),p.blockPosition().getZ());long now=time(l);
         if(event==null)return enabled(l)?"Regional weather: clear":"Supernatural weather is disabled.";
-        return event.kind().label+" | "+event.phase(now).name().toLowerCase(java.util.Locale.ROOT)+" | "+Math.max(1,(event.end()-now+1199)/1200)+" min remaining"+(event.preview()?" | preview":"");
+        return event.kind().label+" | "+event.phase(now).name().toLowerCase(java.util.Locale.ROOT)+" | "+Math.max(1,(event.end()-now+1199)/1200)+" min remaining"+(event.preview()?" | cosmetic preview":" | "+WeatherProfile.of(event.kind()).description());
     }
     static String forecast(ServerPlayer p){
         if(!enabled(p.level()))return "Supernatural weather is disabled.";
