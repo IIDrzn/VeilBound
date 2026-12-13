@@ -318,6 +318,7 @@ final class WindSurfaces {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 point, float u, float v, int color) {
+        point=VeilFxNativeDraw.rawPoint(point);color=VeilFxNativeDraw.rawColor(color);VeilFxNativeDraw.rawPick(pose,point,color);
         out.addVertex(pose, (float)point.x, (float)point.y, (float)point.z).setColor(color).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }
