@@ -94,7 +94,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private int selected,offset,left,right,rx,mid,mw;
     private float age;
     private boolean playing,original,solo,colorMode,channelMenu,viewportLayoutInitialized,cameraMenu;
-    private Project soloSource,soloProject;
+    private Project soloSource,soloProject,originalProject;
+    private Phase originalPhase;
     private String soloId;
     private float colorH,colorS,colorV;
     private int colorDrag;
@@ -155,7 +156,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     @Override public void removed(){clear();VeilFxStudioCamera.end();super.removed();}
     private Project previewProject(){
         if(templateBrowserActive()&&auditionProject!=null)return auditionProject;
-        if(original)return empty(phase);
+        if(original){if(originalProject==null||originalPhase!=phase){originalPhase=phase;originalProject=empty(phase);}return originalProject;}
         if(!solo||selected<0||selected>=project.graph().nodes().size()||node().id().equals("root"))return project;
         String id=node().id();
         if(soloSource!=project||!id.equals(soloId)){
@@ -286,7 +287,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
                 var directions=VeilFxStudioCamera.Direction.values();for(int i=0;i<4;i++){var direction=directions[i];btn(direction.name(),mid+i*(w+2),27,w,18,()->{VeilFxStudioCamera.direction(direction);status=direction.name()+" inspection view";});}
                 btn("Top",mid,47,w,18,()->{VeilFxStudioCamera.direction(VeilFxStudioCamera.Direction.TOP);status="Top inspection view";});
                 btn("Home",mid+w+2,47,w,18,()->{VeilFxStudioCamera.reset();status="Player view reset";});
-                btn("Frame",mid+2*(w+2),47,w,18,this::frameSelection);
+                btn("Frame all (A)",mid+2*(w+2),47,w,18,this::frameAll);
                 btn("Back",mid+3*(w+2),47,w,18,()->{cameraMenu=false;rebuildWidgets();});
             }else{
             if(!templateBrowserActive()){btn("Undo",mid,27,w,18,this::undo);btn("Redo",mid+w+2,27,w,18,this::redo);}
@@ -1067,6 +1068,18 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         }
         VeilFxStudioCamera.reset();status="No visible selection at this time; player view reset";
     }
+    private void frameAll(){
+        playing=false;cancelCapture();
+        var player=Minecraft.getInstance().player;if(player==null)return;
+        V center=v(player.position().add(0,player.getBbHeight()*.5,0));
+        var sphere=new VeilFxViewportMath.Sphere(center,Math.max(.6,player.getBbHeight()*.62));
+        var bounds=VeilFxPickCapture.bounds(phase,previewProject(),age,-1);
+        if(bounds!=null)sphere=sphere.union(new VeilFxViewportMath.Sphere(bounds.center(),bounds.radius()));
+        var at=sphere.center();
+        if(VeilFxStudioCamera.focus(new Vec3(at.x(),at.y(),at.z()),sphere.radius()))
+            status=VeilFxStudioCamera.framingClipped()?"Centered; scene exceeds camera range":bounds==null?"Framed player (no visible effect)":"Framed player and visible effects";
+        else{VeilFxStudioCamera.reset();status="Scene outside inspection range";}
+    }
     private boolean pickViewport(MouseButtonEvent e){
         if(tab==Tab.PLAYER)return pickJoint(e);
         var handle=axisHandles.stream().filter(h->h.endpoint().distanceSquared(e.x(),e.y())<=64).min(Comparator.comparingDouble(h->h.endpoint().distanceSquared(e.x(),e.y()))).orElse(null);
@@ -1249,6 +1262,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             case GLFW.GLFW_KEY_RIGHT->{step(1);return true;}
             case GLFW.GLFW_KEY_HOME->{VeilFxStudioCamera.reset();status="Player view reset";return true;}
             case GLFW.GLFW_KEY_F->{frameSelection();return true;}
+            case GLFW.GLFW_KEY_A->{frameAll();return true;}
             case GLFW.GLFW_KEY_KP_ADD,GLFW.GLFW_KEY_EQUAL->{VeilFxStudioCamera.zoomSteps(1);return true;}
             case GLFW.GLFW_KEY_KP_SUBTRACT,GLFW.GLFW_KEY_MINUS->{VeilFxStudioCamera.zoomSteps(-1);return true;}
             case GLFW.GLFW_KEY_KP_1,GLFW.GLFW_KEY_KP_2,GLFW.GLFW_KEY_KP_3,GLFW.GLFW_KEY_KP_4,GLFW.GLFW_KEY_KP_5->{var direction=VeilFxStudioCamera.Direction.values()[e.key()-GLFW.GLFW_KEY_KP_1];VeilFxStudioCamera.direction(direction);status=direction.name()+" inspection view";return true;}
