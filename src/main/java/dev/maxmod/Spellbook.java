@@ -583,7 +583,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
 
     static Spell bound(ServerPlayer player, int slot) {
         if(slot==Spell.SLOT_COUNT)return CombatControls.selected(player);
-        if (slot < 0 || slot >= Spell.SLOT_COUNT || BindingVow.locked(player, slot)) return null;
+        if (slot < 0 || slot >= Spell.SLOT_COUNT || !SlotProgression.abilityUnlocked(player,slot) || BindingVow.locked(player, slot)) return null;
         CompoundTag book = data(player);
         String id = bindings(player,book).getStringOr("slot" + slot, "");
         for (Spell spell : Spell.values()) {
@@ -595,7 +595,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
 
     static boolean presetContains(ServerPlayer player,Spell... spells){
         var slots=bindings(player,data(player));
-        for(int i=0;i<Spell.SLOT_COUNT;i++)if(!BindingVow.locked(player,i)){
+        for(int i=0;i<Spell.SLOT_COUNT;i++)if(SlotProgression.abilityUnlocked(player,i)&&!BindingVow.locked(player,i)){
             String id=slots.getStringOr("slot"+i,"");for(Spell spell:spells)if(knows(player,spell)&&spell.id.equals(id))return true;
         }
         return false;
@@ -605,7 +605,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if(spell.movementDash()&&CombatControls.selected(player)==spell)return true;
         var slots = bindings(player,data(player));
         for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
-            if (!BindingVow.locked(player, slot) && slots.getStringOr("slot" + slot, "").equals(spell.id)) return true;
+            if (SlotProgression.abilityUnlocked(player,slot)&&!BindingVow.locked(player, slot) && slots.getStringOr("slot" + slot, "").equals(spell.id)) return true;
         }
         return false;
     }
@@ -670,7 +670,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             boolean changesSlot = !entry.technique().equals(current.getStringOr("slot" + slot, ""))
                     || alternate != current.getBooleanOr("alternate" + slot, false);
             if ((changesSlot && BindingVow.locked(player, slot))
-                    || occupied && (!canBind(player, spell, alternate) || spell.advancedDodge() || !seen.add(entry)))
+                    || occupied && (!SlotProgression.abilityUnlocked(player,slot)||!canBind(player, spell, alternate) || spell.advancedDodge() || !seen.add(entry)))
                 unavailable |= 1 << slot;
         }
         return unavailable;
@@ -730,7 +730,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     static void bindStarterIfEmpty(ServerPlayer player,Spell starter){
         if(equipped(player,starter))return;
         var stored=bindings(player,data(player));
-        for(int slot=0;slot<Spell.SLOT_COUNT;slot++)if(stored.getStringOr("slot"+slot,"").isEmpty()&&!BindingVow.locked(player,slot)){bind(player,slot,starter.ordinal());return;}
+        for(int slot=0;slot<Spell.SLOT_COUNT;slot++)if(stored.getStringOr("slot"+slot,"") .isEmpty()&&SlotProgression.abilityUnlocked(player,slot)&&!BindingVow.locked(player,slot)){bind(player,slot,starter.ordinal());return;}
     }
 
     static void bind(ServerPlayer player, int slot, int index) {
@@ -739,7 +739,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
 
     static void bind(ServerPlayer player, int slot, int index, boolean alternate) {
         if (slot < 0 || slot >= Spell.SLOT_COUNT || !player.isAlive() || player.isSpectator()
-                || TemporalMagic.locked(player) || BindingVow.locked(player, slot)) return;
+                || TemporalMagic.locked(player) || !SlotProgression.abilityUnlocked(player,slot) || BindingVow.locked(player, slot)) return;
         Spell spell = Spell.byIndex(index);
         if (index != -1 && (!canBind(player, spell, alternate)||spell.advancedDodge())) return;
         CompoundTag book = data(player);
@@ -872,6 +872,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
                         : progress.getIntOr(spell.id, 0), 0, spell.perfectedGoal());
             }
         }
+        SlotProgression.updateAbilities(player,learned);
         Spell favored = BindingVow.favored(player);
         VowKind vow = BindingVow.kind(player);
         int[] slots = new int[Spell.SLOT_COUNT];
