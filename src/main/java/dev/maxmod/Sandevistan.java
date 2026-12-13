@@ -19,22 +19,19 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /** Relative time dilation, not a global server tick-rate change. */
 @EventBusSubscriber(modid=MaxMod.ID)
 public final class Sandevistan {
-    public static final int DURATION=200, RADIUS=32, DIVISOR=4;
+    public static final int DURATION=SandevistanTiming.DURATION, RADIUS=32, DIVISOR=SandevistanTiming.DIVISOR;
     private static final String READY="VeilAccessory_Sandevistan";
     private static final net.minecraft.resources.Identifier SLOW=MaxMod.id("sandevistan_slow");
     private record Active(ServerLevel level,long end){}
     private static final Map<ServerPlayer,Active> ACTIVE=new WeakHashMap<>();
     private static final Map<ServerPlayer,Boolean> ABOVE=new WeakHashMap<>();
-    private static final Map<ServerPlayer,Boolean> BEFORE_DAMAGE=new WeakHashMap<>();
+    private static final Map<ServerPlayer,Float> BEFORE_DAMAGE=new WeakHashMap<>();
     private Sandevistan(){}
 
     private static long now(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}
     private static boolean eligible(ServerPlayer p){
         return p.isAlive()&&!p.isSpectator()&&Accessories.wearing(p,Accessories.SANDEVISTAN)
                 &&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p)&&!TemporalMagic.locked(p)&&!ClosedDomains.locked(p);
-    }
-    static boolean crossed(float before,float after,float max){
-        return max>0&&before>max*.5f&&after>0&&after<=max*.5f;
     }
     private static boolean above(ServerPlayer p){return p.getHealth()>p.getMaxHealth()*.5f;}
     private static void activate(ServerPlayer p){
@@ -55,12 +52,13 @@ public final class Sandevistan {
     }
     @SubscribeEvent
     public static void beforeDamage(LivingDamageEvent.Pre e){
-        if(e.getEntity() instanceof ServerPlayer p)BEFORE_DAMAGE.put(p,eligible(p)&&above(p));
+        if(e.getEntity() instanceof ServerPlayer p){if(eligible(p))BEFORE_DAMAGE.put(p,p.getHealth());else BEFORE_DAMAGE.remove(p);}
     }
     @SubscribeEvent
     public static void afterDamage(LivingDamageEvent.Post e){
         if(!(e.getEntity() instanceof ServerPlayer p))return;
-        if(Boolean.TRUE.equals(BEFORE_DAMAGE.remove(p))&&!above(p))activate(p);
+        Float before=BEFORE_DAMAGE.remove(p);
+        if(before!=null&&SandevistanTiming.crossed(before,p.getHealth(),p.getMaxHealth()))activate(p);
         ABOVE.put(p,above(p));
     }
     @SubscribeEvent
@@ -88,8 +86,8 @@ public final class Sandevistan {
         return level.getGameTime()%DIVISOR!=0&&inside(level,e.position());
     }
     public static int blockDelay(ServerLevel level,BlockPos pos){
-        int phase=(int)Math.floorMod(level.getGameTime(),DIVISOR);
-        return phase!=0&&inside(level,Vec3.atCenterOf(pos))?DIVISOR-phase:0;
+        int delay=SandevistanTiming.delay(level.getGameTime());
+        return delay!=0&&inside(level,Vec3.atCenterOf(pos))?delay:0;
     }
     private static void modifier(ServerPlayer p,boolean apply){
         for(var attr:java.util.List.of(Attributes.MOVEMENT_SPEED,Attributes.ATTACK_SPEED)){
