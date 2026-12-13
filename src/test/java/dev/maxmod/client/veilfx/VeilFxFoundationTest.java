@@ -1230,6 +1230,15 @@ public final class VeilFxFoundationTest {
             }
         }
         check(codes.size()==33,"All 33 Kagune variants");
+        for(var v:new dev.maxmod.KaguneTechnique[]{dev.maxmod.KaguneTechnique.CLAW,dev.maxmod.KaguneTechnique.REFINED})
+            for(var spell:new Spell[]{Spell.KAGUNE_VAULT,Spell.KAGUNE_IMPALE,Spell.KAGUNE_BARRAGE}){
+                float scale=v.visualScale(spell,true);var decoded=dev.maxmod.KaguneTechnique.visual(scale);
+                check(codes.add(scale)&&decoded!=null&&decoded.enhanced()&&decoded.variant()==v,"Enhanced variant identity");
+                check(VeilFxMoveProfiles.kagunePhase(decoded).spell==spell,"Enhanced phase mapping");
+            }
+        check(codes.size()==39,"All 39 standard and enhanced variants");
+        check(dev.maxmod.KaguneMastery.dominion(2)==1&&dev.maxmod.KaguneMastery.dominion(3)==2&&dev.maxmod.KaguneMastery.dominion(5)==3&&dev.maxmod.KaguneMastery.dominion(8)==4,"Dominion stages");
+        check(dev.maxmod.KaguneMastery.recovery(15,2)<15&&dev.maxmod.KaguneMastery.reach(3)>1,"Refinement stage benefits");
         var feet=new net.minecraft.world.phys.Vec3(2,64,3);
         for(int limb=0;limb<6;limb++){
             var muzzle=dev.maxmod.KaguneAnchors.bladeMuzzle(limb);

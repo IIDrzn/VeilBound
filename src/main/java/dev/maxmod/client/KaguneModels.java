@@ -30,6 +30,7 @@ public final class KaguneModels {
         float assembly = active ? KaguneMotion.ease((formation + 5) / 16) : 1 - KaguneMotion.ease(formation / 12);
         if (assembly < .015f) return;
         double guard = form.guardBlend(level.getGameTime(), player.partialTick);
+        int refinement=form.shape().refined()?MagicClient.kaguneResource(player.id):0;
         double hit = pulse(motionAge, switch (form.motion()) {
             case STRIKE -> 8;
             case BARRAGE, SWIPE, SLAM, PIERCER, PILLAR -> 15;
@@ -111,7 +112,7 @@ public final class KaguneModels {
                 float open = growths[i];
                 if (open < .015f) continue;
                 var limb = profile.at(i);
-                double width = limb.width();
+                double width = limb.width()*(1+.075*refinement);
                 Vec3[] path = form.shape() == KaguneForm.DRAGON_BLADE ? limbs[i] : expanded(limbs[i], open);
                 switch (form.shape()) {
                     case DRAGON_GUARD -> {
@@ -122,6 +123,16 @@ public final class KaguneModels {
                     }
                     case REFINED_CLAW -> {
                         tendon(mesh, path, .235 * open * width, material, limb, 5);
+                        if(refinement>0)for(int k=1;k<=refinement;k++){
+                            Vec3 a=path[k],b=path[k+1];mesh.plate(a.lerp(b,.15),a.lerp(b,.70),.29*open*width,.18*open*width,KaguneMesh.CREST);
+                        }
+                        if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.REFINE_MORPH&&motionAge<12){
+                            double mix=KaguneMotion.ease(motionAge/12);
+                            for(int k=0;k<4;k++){
+                                Vec3 a=path[0],b=path[3].add((k-1.5)*.60*(1-mix),-.30*(1-mix),.4*(1-mix));
+                                mesh.plate(a,b,.12*open*(1-mix),.075*open*(1-mix),KaguneMesh.CARAPACE);
+                            }
+                        }
                         var talons = profile.at(2);
                         claw(mesh, path[5], path[5].subtract(path[4]), 1.65 * open * width * talons.width(),
                                 1.65 * open * talons.length(), tick, hit, material.aspect(),

@@ -64,6 +64,28 @@ public final class KaguneVisuals {
             dragon(mesh, seam, start, end, age, emissive);
         } else if (dev.maxmod.KaguneTechnique.visual(visual.scale())!=null) {
             technique(mesh,seam,start,end,surface.age(),dev.maxmod.KaguneTechnique.visual(visual.scale()),emissive);
+        } else if(visual.scale()<=-5f&&visual.scale()>=-9f){
+            double growth=visual.scale()==-5f?1:Math.max(.18,(-visual.scale()-5)*.25);
+            Vec3 tip=start.add(.18*Math.sin(surface.age()*.26),1.4*growth,.18*Math.cos(surface.age()*.26));
+            if(!emissive){
+                var frame=KaguneMesh.Basis.along(tip.subtract(start));
+                mesh.keel(start,start.lerp(tip,.55),frame,.23*growth,.17*growth,.18*growth,.12*growth,KaguneMesh.CARAPACE,KaguneMesh.CREST);
+                mesh.keel(start.lerp(tip,.55),tip,frame,.18*growth,.12*growth,.005,.005,KaguneMesh.BLADE,KaguneMesh.CREST);
+            }else{
+                ring(seam,start,.34+.38*growth,.8,surface.age());
+                strip(seam,start,tip,new Vec3(.035,0,0),0xdfff4169,0x00341022);
+            }
+        } else if(visual.scale()==-10f){
+            if(emissive)strip(seam,start,end,new Vec3(0,.055,0),0xdfff4169,0x00341022);
+        } else if(visual.scale()==-11f){
+            Vec3 direction=end.subtract(start);
+            if(direction.lengthSqr()>.01){
+                var frame=KaguneMesh.Basis.along(direction);
+                double w=Math.sin(Math.PI*Math.clamp(surface.age()/10d,0,1));
+                Vec3 mid=start.lerp(end,.5).add(frame.side().scale(.8*w));
+                if(emissive)strip(seam,mid,end,frame.up().scale(.1*w),0xdfff4169,0x00341022);
+                else mesh.keel(mid,end,frame,.32*w,.10*w,.002,.002,KaguneMesh.BLADE,KaguneMesh.CREST);
+            }
         } else if (visual.scale() == -4f) {
             rangedBlade(mesh,seam,start,end,surface.age(),emissive);
         } else if (visual.scale() == -3f) {
@@ -84,6 +106,7 @@ public final class KaguneVisuals {
         var v=visual.variant();int slot=visual.slot();
         double fade=1-ease((age-visual.duration()+5)/5d);
         if(age<0||fade<.02)return;
+        if(visual.enhanced()&&emissive&&age<12)ring(out,start.add(0,-.9,0),.5+age*.28,fade*.85,age);
         Vec3 direction=end.subtract(start);
         if(direction.lengthSqr()<.01)direction=new Vec3(0,0,1);
         var frame=KaguneMesh.Basis.along(direction);

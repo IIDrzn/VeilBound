@@ -28,7 +28,13 @@ public enum KaguneTechnique {
     public String description(Spell spell){int s=slot(spell);return s<0?formName:descriptions[s];}
     public int duration(int slot){return slot==0?12:slot==1?24:Math.max(18,(pulses-1)*interval+12);}
     public float visualScale(Spell spell){return -100-ordinal()*3-slot(spell);}
-    public record Visual(KaguneTechnique variant,int slot){public int duration(){return variant.duration(slot);}}
+    public float visualScale(Spell spell,boolean enhanced){return enhanced&&(this==CLAW||this==REFINED)?-200-(this==CLAW?0:3)-slot(spell):visualScale(spell);}
+    public record Visual(KaguneTechnique variant,int slot,boolean enhanced){
+        public Visual(KaguneTechnique v,int slot){this(v,slot,false);}
+        public int duration(){return variant.duration(slot)+(enhanced&&slot==2?4*variant.interval:0);}
+    }
     public static Visual visual(float scale){if(!Float.isFinite(scale)||scale!=Math.rint(scale))return null;int code=(int)(-scale)-100;
+        int enhancedCode=(int)(-scale)-200;
+        if(enhancedCode>=0&&enhancedCode<6)return new Visual(enhancedCode<3?CLAW:REFINED,enhancedCode%3,true);
         return code>=0&&code<values().length*3?new Visual(values()[code/3],code%3):null;}
 }

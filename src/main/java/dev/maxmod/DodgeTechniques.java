@@ -187,7 +187,7 @@ final class DodgeTechniques {
         if(enhanced){BloodMagic.spendRefinement(player);MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(direction.scale(4)));}
         if(shape.dragon())KaguneCombat.remote(player,Spell.KAGUNE_VAULT,TargetLock.target(player),false);
         BloodMagic.motion(player,MagicNetwork.TendrilMotion.POUNCE,-2,(float)(variant.probe*power));
-        KaguneCombat.variantVisual(player,variant,Spell.KAGUNE_VAULT,player.position().add(direction.scale(variant.probe)));
+        KaguneCombat.variantVisual(player,variant,Spell.KAGUNE_VAULT,player.position().add(direction.scale(variant.probe*power)),enhanced);
         if(variant==KaguneTechnique.LARGE)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(direction.scale(2)));
         return true;
     }

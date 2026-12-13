@@ -118,7 +118,7 @@ public final class KaguneProfiles {
         public Limb at(int i){return i>=0&&i<limbs.size()?limbs.get(i):Limb.DEFAULT;}
     }
     private static void check(float f,float lo,float hi){if(!Float.isFinite(f)||f<lo||f>hi)throw new IllegalArgumentException("Visual value outside range");}
-    public static int variantKey(dev.maxmod.KaguneTechnique.Visual v){return 100+v.variant().ordinal()*3+v.slot();}
+    public static int variantKey(dev.maxmod.KaguneTechnique.Visual v){return v.enhanced()?200+(v.variant()==dev.maxmod.KaguneTechnique.CLAW?0:3)+v.slot():100+v.variant().ordinal()*3+v.slot();}
     private static dev.maxmod.KaguneTechnique.Visual variant(int key){return key>=100?dev.maxmod.KaguneTechnique.visual(-key):null;}
     public static int count(int key){
         var v=variant(key);
@@ -168,7 +168,7 @@ public final class KaguneProfiles {
         var root=JsonParser.parseString(json).getAsJsonObject();
         int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4&&schema!=5&&schema!=6&&schema!=7&&schema!=8)throw new IllegalArgumentException("Unsupported schema");
         var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
-        if(forms.size()>(schema>=8?41:8))throw new IllegalArgumentException("Too many forms");
+        if(forms.size()>(schema>=8?47:8))throw new IllegalArgumentException("Too many forms");
         for(var row:forms.entrySet()){
             int stage=Integer.parseInt(row.getKey());
             if((stage<1||stage>8)&&(schema<8||variant(stage)==null)||!Integer.toString(stage).equals(row.getKey()))throw new IllegalArgumentException("Invalid form");

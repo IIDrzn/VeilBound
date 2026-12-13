@@ -126,7 +126,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (bloom <= .001f) return;
         float lash = switch (form.motion()) {
             case STRIKE -> pulse(motionAge, 12);
-            case REFINED_WHIP -> pulse(motionAge,12);
+            case REFINED_WHIP, REFINE_CONVERGE -> pulse(motionAge,12);
             case BARRAGE -> pulse(motionAge + 1, 6);
             case SWIPE, SLAM -> pulse(motionAge, 17);
             case PIERCER -> pulse(motionAge, 14);
@@ -217,6 +217,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if(form.limb()==-2 && form.motion()==MagicNetwork.TendrilMotion.PIERCER)
                 lashScale=KaguneMotion.strikePulse(motionAge-i*.65f,14);
             if(refinedTendrils && form.motion()==MagicNetwork.TendrilMotion.REFINED_WHIP)lashScale=i==Math.floorMod(form.limb(),4)?lash:0;
+            if(refinedTendrils&&form.motion()==MagicNetwork.TendrilMotion.REFINE_CONVERGE)lashScale=lash;
             if(refinedTendrils && form.motion()==MagicNetwork.TendrilMotion.SWIPE)lashScale=i==Math.floorMod(form.limb(),count)?lash:0;
             if(blood && slamming && count==4)lashScale=KaguneMotion.strikePulse(motionAge,17);
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3)lashScale=i==0?KaguneMotion.strikePulse(motionAge,14):0;
@@ -225,7 +226,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if(refinedTendrils&&form.motion()!=MagicNetwork.TendrilMotion.PILLAR&&lashScale>0){
                 for(int j=1;j<strike.length;j++){double t=j/(double)(strike.length-1);strike[j]=strike[j].add(side*Math.sin(Math.PI*t)*1.05*Math.cos(motionAge*.22),-.42*Math.sin(Math.PI*t),0);}
             }
-            if(refinedTendrils&&form.motion()==MagicNetwork.TendrilMotion.REFINED_WHIP&&lashScale>0&&feet!=null){
+            if(refinedTendrils&&(form.motion()==MagicNetwork.TendrilMotion.REFINED_WHIP||form.motion()==MagicNetwork.TendrilMotion.REFINE_CONVERGE)&&lashScale>0&&feet!=null){
                 var victim=game.level.getEntity(Math.floorDiv(form.limb(),4));
                 if(victim!=null){
                     Vec3 center=victim.getPosition(partialTick).add(0,victim.getBbHeight()*.5,0);
@@ -311,6 +312,11 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
             if(supportMotion && feet!=null && entity!=null && guard<.1f && lashScale<.1f)attachSupport(game.level,entity,feet,player.bodyRot,points,form.climbing());
             else if (floorAligned && feet != null && !supportMotion) clipToFloor(game.level, entity, feet, player.bodyRot, points);
+            if(refinedTendrils&&form.motion()==MagicNetwork.TendrilMotion.REFINE_MORPH&&motionAge<12){
+                float split=KaguneMotion.ease(motionAge/12);
+                Vec3 root=points[0];
+                for(int j=1;j<points.length;j++){double t=j/5d;Vec3 fused=root.lerp(new Vec3(1.9,-.55,-.42),t).add(0,-.7*Math.sin(Math.PI*t),.55*Math.sin(Math.PI*t));points[j]=fused.lerp(points[j],split);}
+            }
             limbs[i] = points;
             growths[i] = growth;
         }
@@ -402,7 +408,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                         double width = (form.alternate() && !form.evolved() ? 1.32 : 1)
                                 * growths[i] * (1 + .16 * drain) * (form.water()?1:profile.at(i).width()) * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1);
                         if (form.water()) tube(pose, vertices, limbs[i], width, false, light, floorAligned);
-                        else sculptTube(pose, vertices, limbs[i], width * (refinedTendrils ? 1.82 : blood ? KaguneForm.bloodWidth(form.stage()) : 1),
+                        else sculptTube(pose, vertices, limbs[i], width * (refinedTendrils ? 1.82*(1+.075*MagicClient.kaguneResource(player.id)) : blood ? KaguneForm.bloodWidth(form.stage()) : 1),
                                 false, light, floorAligned, refinedTendrils ? 2 : form.anatomy(), drain,
                                 layered,profile.at(i),profile.material());
                     }

@@ -1,5 +1,10 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.53 — Anatomical Refinement and Kagune Dominion
+- Four Refinement segments from confirmed native heavy/air finish, perfect guard, pursuit and confirmed post-switch combo hit. Two reduces M1 recovery; three increases reach; four consumed by next accepted Vault/Impale/Barrage. Six enhanced techniques, independent VeilFX phase IDs and anatomy keys, stance morph, resource HUD/Matrix. No new spell IDs.
+- Eight established Dragon nodes, up to three starter positions along actual one-time entry route, four-second target seeds and twenty-second ground nodes. Sword heavy and Dragon offensive techniques seed targets. Nodes assist Vault/Impale/Barrage from three; at five remote impact increases. Barrage refreshes participating nodes. Shift+cast on alternate-bound Dragon slot activates Collective Manifestation at eight. Regular alternate switch unchanged.
+- Procedural node/growth/connection and remote blade meshes; no persistent world corruption. Protocol 128. Source only pending build/runtime acceptance. Morph geometry is an initial blend, not a fully authored topology transition.
+
 ## 0.75.52 — Claw palm and movement regression
 - Claw model-space palm direction is +Y (down) for idle/attack/slam; guard blends toward torso, not toward the sky. A stable fallback handles nearly vertical wrist axes. Jump animates the native appendages.
 - Space spring is routed on ground or in air for non-traversal Kagune forms, once until landing. The four designated traversal stages still hold Space for supported 3D movement; legacy alternate Blood no longer silently replaces the stage's Space action. Water keeps airborne-only boost. Space+Alt does not send an extra jump packet.

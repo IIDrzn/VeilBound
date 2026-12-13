@@ -322,11 +322,20 @@ public final class VeilFxMoveProfiles {
         KAGUNE_MULTI_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.MULTI),
         KAGUNE_SWORD_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.SWORD),
         KAGUNE_SWORD_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.SWORD),
-        KAGUNE_SWORD_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.SWORD);
+        KAGUNE_SWORD_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.SWORD),
+        KAGUNE_CLAW_VAULT_ENHANCED(Spell.KAGUNE_VAULT,dev.maxmod.KaguneTechnique.CLAW,true),
+        KAGUNE_CLAW_IMPALE_ENHANCED(Spell.KAGUNE_IMPALE,dev.maxmod.KaguneTechnique.CLAW,true),
+        KAGUNE_CLAW_BARRAGE_ENHANCED(Spell.KAGUNE_BARRAGE,dev.maxmod.KaguneTechnique.CLAW,true),
+        KAGUNE_REFINED_VAULT_ENHANCED(Spell.KAGUNE_VAULT,dev.maxmod.KaguneTechnique.REFINED,true),
+        KAGUNE_REFINED_IMPALE_ENHANCED(Spell.KAGUNE_IMPALE,dev.maxmod.KaguneTechnique.REFINED,true),
+        KAGUNE_REFINED_BARRAGE_ENHANCED(Spell.KAGUNE_BARRAGE,dev.maxmod.KaguneTechnique.REFINED,true);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
             this(spell,variant.formName+" · "+variant.name(spell),MagicNetwork.Effect.KAGUNE_GROUND,variant.visualScale(spell),variant.duration(dev.maxmod.KaguneTechnique.slot(spell)),false);
+        }
+        Phase(Spell spell,dev.maxmod.KaguneTechnique variant,boolean enhanced){
+            this(spell,variant.formName+" · "+dev.maxmod.KaguneMastery.enhanced(variant,spell),MagicNetwork.Effect.KAGUNE_GROUND,variant.visualScale(spell,enhanced),new dev.maxmod.KaguneTechnique.Visual(variant,dev.maxmod.KaguneTechnique.slot(spell),enhanced).duration(),false);
         }
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
             this.spell=spell;this.label=label;this.effect=effect;this.sampleScale=sampleScale;this.duration=duration;this.aura=aura;
@@ -383,7 +392,7 @@ public final class VeilFxMoveProfiles {
     private static boolean loaded;
     public static Phase kagunePhase(dev.maxmod.KaguneTechnique.Visual variant){
         String suffix=switch(variant.slot()){case 0->"VAULT";case 1->"IMPALE";default->"BARRAGE";};
-        return Phase.valueOf("KAGUNE_"+variant.variant().name()+"_"+suffix);
+        return Phase.valueOf("KAGUNE_"+variant.variant().name()+"_"+suffix+(variant.enhanced()?"_ENHANCED":""));
     }
     public static List<Phase> phases(Spell spell){
         if (spell == Spell.SUDO_VASTO_LORDE) return List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE);
