@@ -64,6 +64,7 @@ final class BloodMagic {
         int sanity = KaguneForm.MAX_SANITY;
         long pressureUntil;
         long nextPressure;
+        long nextInstinct, nextFeed, instabilityUntil, lastPressure;
         long nextStance;
         final PrimordialTide.Profile waterProfile;
         boolean water() { return spell == Spell.WATER_TENTACLES; }
@@ -138,7 +139,7 @@ final class BloodMagic {
     static boolean ready(ServerPlayer player) {
         Form current = form(player);
         return current != null && current.shape != KaguneForm.DRAGON_BURROW
-                && current.level.getGameTime() >= current.readyAt;
+                && current.level.getGameTime() >= current.readyAt && !unstable(player);
     }
 
     static void begin(ServerPlayer player) {
@@ -250,6 +251,10 @@ final class BloodMagic {
         if (form.nextStance != 0) form.nextStance += delta;
         if (form.pressureUntil != 0) form.pressureUntil += delta;
         if (form.nextPressure != 0) form.nextPressure += delta;
+        if(form.nextInstinct!=0)form.nextInstinct+=delta;
+        if(form.nextFeed!=0)form.nextFeed+=delta;
+        if(form.instabilityUntil!=0)form.instabilityUntil+=delta;
+        if(form.lastPressure!=0)form.lastPressure+=delta;
         form.level = player.level();
         form.striding = false;
         form.climbing = false;
@@ -305,8 +310,41 @@ final class BloodMagic {
                 : KaguneForm.centipedeStage(rank, form.sanity);
     }
 
+    static boolean unstable(ServerPlayer p){
+        Form f=form(p);return f!=null&&f.usesSanity()&&f.level.getGameTime()<f.instabilityUntil;
+    }
+    static void startFood(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event){
+        if(event.getEntity() instanceof ServerPlayer p && !p.getAbilities().instabuild){
+            Form f=form(p);
+            if(f!=null&&f.usesSanity()&&event.getItem().has(net.minecraft.core.component.DataComponents.FOOD))event.setCanceled(true);
+        }
+    }
+    static void feed(ServerPlayer player,LivingEntity target,boolean bite){
+        Form f=form(player);
+        if(f==null||!f.usesSanity()||player.getAbilities().instabuild
+                ||!(target instanceof Enemy||target instanceof ServerPlayer)||target==player)return;
+        long now=f.level.getGameTime();
+        if(now<f.nextFeed)return;
+        f.nextFeed=now+(bite?12:30);
+        var food=player.getFoodData();
+        food.setFoodLevel(Math.min(20,food.getFoodLevel()+(bite?2:1)));
+    }
     private static void tickSanity(ServerPlayer player, Form form, long now) {
         if (!form.usesSanity()) return;
+        if(form.nextInstinct==0||now>=form.nextInstinct){
+            form.nextInstinct=now+20;
+            if(!player.getAbilities().instabuild)player.causeFoodExhaustion(KaguneInstinct.exhaustion(form.sanity));
+            if(form.sanity<=50) sound(player,SoundEvents.WARDEN_HEARTBEAT,.22f+(100-form.sanity)*.004f,.85f+(100-form.sanity)*.005f);
+            if(form.sanity<=25&&now<=form.pressureUntil&&now>=form.instabilityUntil+80
+                    && CombatControls.valid(player)&&!KaguneCombat.secondaryBusy(player)&&!form.striding&&!form.climbing
+                    &&form.level.getRandom().nextFloat()<KaguneInstinct.interruptionChance(form.sanity)){
+                form.instabilityUntil=now+KaguneInstinct.interruptionTicks(form.sanity);
+                form.guarding=false;form.guardUntil=0;
+                publish(player,form,MagicNetwork.TendrilMotion.INSTABILITY);
+            }
+            if(form.lastPressure!=0&&now-form.lastPressure>=160&&!form.striding&&!form.climbing&&!KaguneCombat.secondaryBusy(player))
+                setSanity(player,form,form.sanity+(form.guarding?2:1));
+        }
         if (form.sanity > 0 && form.nextPressure != 0 && now >= form.nextPressure && now <= form.pressureUntil) {
             form.nextPressure = now + 20;
             setSanity(player, form, form.sanity - SANITY_TICK_LOSS);
@@ -336,10 +374,11 @@ final class BloodMagic {
     }
 
     private static void pressure(ServerPlayer player, Form form, int immediate) {
-        if (!form.usesSanity() || form.sanity == 0) return;
+        if (!form.usesSanity()) return;
         long now = form.level.getGameTime();
         if (form.nextPressure == 0 || now > form.pressureUntil) form.nextPressure = now + 20;
         form.pressureUntil = now + SANITY_COMBAT_TICKS;
+        form.lastPressure=now;
         setSanity(player, form, form.sanity - immediate);
     }
 
@@ -358,7 +397,7 @@ final class BloodMagic {
         var inputs = player.getLastClientInput();
         boolean support = false;
         boolean climbing = false;
-        if (inputs.jump() && CombatControls.valid(player) && !CurtainVeils.noMagic(player) && !Fullbring.sealed(player) && !player.isPassenger() && !player.isInWater() && !player.isInLava()
+        if (inputs.jump() && !unstable(player) && CombatControls.valid(player) && !CurtainVeils.noMagic(player) && !Fullbring.sealed(player) && !player.isPassenger() && !player.isInWater() && !player.isInLava()
                 && !player.isFallFlying() && !player.getAbilities().flying && !player.isSleeping()) {
             Vec3 feet = player.position();
             Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
@@ -406,7 +445,7 @@ final class BloodMagic {
 
     static void jump(ServerPlayer player) {
         Form form = form(player);
-        if (form == null || form.shape == KaguneForm.DRAGON_BURROW || form.alternate || form.airUsed
+        if (form == null || unstable(player) || form.shape == KaguneForm.DRAGON_BURROW || form.alternate || form.airUsed
                 || form.shape.extendedMovement(form.stage) || player.onGround() && form.shape != KaguneForm.REFINED_CLAW || player.isPassenger() || player.isSleeping()
                 || player.isInWater() || player.isInLava() || player.isFallFlying() || player.getAbilities().flying
                 || player.onClimbable() || LANDINGS.containsKey(player) || form.level.getGameTime() < form.readyAt) return;
@@ -451,7 +490,7 @@ final class BloodMagic {
         if(!CombatControls.valid(player)||CombatControls.guarding(player)||MeleeTechniques.busy(player)
             ||!MagicCasting.relicAvailable(player)||CurtainVeils.noMagic(player))return;
         Form form = form(player);
-        if (form == null || form.shape == KaguneForm.DRAGON_BURROW || KaguneCombat.secondaryBusy(player) || !reserveStrike(form)) return;
+        if (form == null || unstable(player) || form.shape == KaguneForm.DRAGON_BURROW || KaguneCombat.secondaryBusy(player) || !reserveStrike(form)) return;
         if (player.isShiftKeyDown() && KaguneCombat.launcherForm(form.shape, form.stage)) { KaguneCombat.uppercut(player); return; }
         if (form.shape == KaguneForm.CENTIPEDE || form.shape == KaguneForm.BLOOD) {
             KaguneCombat.basicBlood(player,form.shape,form.stage,form.alternate);

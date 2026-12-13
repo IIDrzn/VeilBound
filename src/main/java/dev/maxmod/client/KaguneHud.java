@@ -14,7 +14,8 @@ final class KaguneHud {
         boolean buffered = form.shape() == dev.maxmod.KaguneForm.BLOOD || form.evolved();
         if (form.shape() == dev.maxmod.KaguneForm.BLOOD) formName = dev.maxmod.KaguneForm.bloodStageName(form.stage());
         else if (buffered) formName += " " + form.stage();
-        String sanity = Component.translatable("hud.maxmod.kagune.sanity", form.sanity()).getString();
+        String sanity = Component.translatable("hud.maxmod.kagune.sanity", form.sanity()).getString()+" · "+dev.maxmod.KaguneInstinct.state(form.sanity());
+        if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.INSTABILITY&&game.level.getGameTime()-form.motionAt()<12)sanity="Kagune control disrupted";
         int width = Math.max(86, Math.max(game.font.width(formName), game.font.width(sanity)) + 10);
         int x = Math.max(6, graphics.guiWidth() / 2 - 101 - width);
         int y = graphics.guiHeight() - (hasHeat ? 88 : 55);

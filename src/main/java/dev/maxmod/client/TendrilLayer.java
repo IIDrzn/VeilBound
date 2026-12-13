@@ -215,10 +215,14 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
             if(form.limb()==-2 && form.motion()==MagicNetwork.TendrilMotion.PIERCER)
                 lashScale=KaguneMotion.strikePulse(motionAge-i*.65f,14);
+            if(refinedTendrils && form.motion()==MagicNetwork.TendrilMotion.SWIPE)lashScale=i==Math.floorMod(form.limb(),count)?lash:0;
             if(blood && slamming && count==4)lashScale=KaguneMotion.strikePulse(motionAge,17);
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3)lashScale=i==0?KaguneMotion.strikePulse(motionAge,14):0;
             Vec3[] strike = lashScale == 0 ? points : armor
                     ? armoredStrike(side, form.reach(), slamming, individualAge, form.alternate()) : strike(side, upper, form.reach(), form.alternate(), slamming);
+            if(refinedTendrils&&form.motion()!=MagicNetwork.TendrilMotion.PILLAR&&lashScale>0){
+                for(int j=1;j<strike.length;j++){double t=j/(double)(strike.length-1);strike[j]=strike[j].add(side*Math.sin(Math.PI*t)*1.05*Math.cos(motionAge*.22),-.42*Math.sin(Math.PI*t),0);}
+            }
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3 && lashScale>0)for(int j=1;j<strike.length;j++)strike[j]=strike[j].add(0,-1.8*j/5,0);
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER&&form.limb()==-2&&lashScale>0){
                 Vec3 target=new Vec3(0,.25,-Math.clamp(form.reach(),2,12));
@@ -232,7 +236,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
             if(refinedTendrils&&!supportMotion&&guard<.1f&&form.motion()!=MagicNetwork.TendrilMotion.JUMP){
                 float burrow=switch(form.motion()){
-                    case STRIKE,SWIPE,PIERCER,SLAM,PILLAR,BARRAGE->KaguneMotion.ease(motionAge/2f)*(1-KaguneMotion.ease((motionAge-8)/7f));
+                    case PILLAR->KaguneMotion.ease(motionAge/2f)*(1-KaguneMotion.ease((motionAge-8)/7f));
                     default->0;
                 };
                 if(burrow>0){
@@ -265,6 +269,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     float recoil = pulse(motionAge - (i % 3) * 1.5f, 17) * lash * j / 5;
                     points[j] = points[j].add(side * .21 * recoil, -.27 * recoil, .28 * recoil);
                 }
+                if(j>0&&form.motion()==MagicNetwork.TendrilMotion.INSTABILITY&&motionAge>=0&&motionAge<12){double w=Math.sin(Math.PI*motionAge/12)*j/5;points[j]=points[j].add(.30*w*Math.sin(now*.8+i*3+j),.22*w*Math.cos(now*.62+i+j),.16*w*Math.sin(now*.55-i));}
                 if (j > 0 && drain > 0) {
                     double weight = j / (double)(points.length - 1);
                     double irregular = Math.sin(now * .24 + i * 2.1 + j * 1.8);
@@ -393,8 +398,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if (layered && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
                 SpellGeometry.submitEmission(collector, stack, PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.FLEXIBLE,true), tissue);
         }
-        if (frayed && (preview == null || !preview.originalMesh())) {
-            submitFrays(stack, collector, light, limbs, profile, now, i -> growths[i]);
+        float frayAmount=dev.maxmod.KaguneInstinct.fraying(form.sanity());
+        if ((blood||form.evolved())&&frayAmount>0 && (preview == null || !preview.originalMesh())) {
+            submitFrays(stack, collector, light, limbs, profile, now, i -> i<centipedes?0:growths[i]*frayAmount);
         }
         stack.popPose();
     }
@@ -677,7 +683,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             var mesh = new KaguneMesh(pose, output, light, profile.material());
             for (int i = 0; i < limbs.length; i++) {
                 double reveal = growth.applyAsDouble(i);
-                if (reveal > .15) fray(mesh, limbs[i], reveal * profile.at(i).width(), tick, i);
+                if (reveal > .025) fray(mesh, limbs[i], reveal * profile.at(i).width(), tick, i);
             }
         });
     }

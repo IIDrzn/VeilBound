@@ -66,7 +66,19 @@ public final class KaguneModels {
                 limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge,
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SLAM || form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP ? motionAge : -1,
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP);
-                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge<16){
+                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.CLAW_COMBO&&motionAge>=0&&motionAge<7){
+                    double t=motionAge/7.0,weight=Math.sin(Math.PI*t);
+                    int phase=Math.floorMod(form.limb(),4);
+                    Vec3 root=limbs[i][0];
+                    Vec3 tip=switch(phase){
+                        case 0->new Vec3(2.8-5.6*t,.1,-2.7);
+                        case 1->new Vec3(-2.8+5.6*t,.15,-2.7);
+                        case 2->new Vec3(.3,1.2-3.5*t,-2.4);
+                        default->new Vec3(.2,-2.4+4.0*t,-2.0);
+                    };
+                    for(int j=1;j<6;j++){double u=j/5d;limbs[i][j]=limbs[i][j].lerp(root.lerp(tip,u).add(side*.7*Math.sin(Math.PI*u),-.22*Math.sin(Math.PI*u),0),weight);}
+                }
+                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge<20){
                     var victim=level.getEntity(form.limb());var owner=level.getEntity(player.id);
                     if(victim!=null&&owner!=null){
                         Vec3 center=victim.getPosition(player.partialTick).add(0,victim.getBbHeight()*.5,0);
@@ -111,7 +123,7 @@ public final class KaguneModels {
                         claw(mesh, path[5], path[5].subtract(path[4]), 1.65 * open * width * talons.width(),
                                 1.65 * open * talons.length(), tick, hit, material.aspect(),
                                 new Vec3(0,1,0).lerp(path[5].scale(-1).normalize(), guard),
-                                form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge>=0&&motionAge<16&&form.limb()>=0?1:form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER ? pulse(motionAge,15) : 0);
+                                form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge>=0&&motionAge<20&&form.limb()>=0?1:form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER ? pulse(motionAge,15) : 0);
                     }
                     case DRAGON_BLADE -> tendon(mesh, path, .235 * open * width, material, limb, 5);
                 }

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'dev.maxmod'
-version = '0.75.50'
+version = '0.75.51'
 base.archivesName = 'veil-bound-26.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 

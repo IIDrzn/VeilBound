@@ -831,6 +831,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(ClosedDomains::attack);
         NeoForge.EVENT_BUS.addListener(ClosedDomains::projectileSpawn);
         NeoForge.EVENT_BUS.addListener(ClosedDomains::startItemUse);
+        NeoForge.EVENT_BUS.addListener(BloodMagic::startFood);
         NeoForge.EVENT_BUS.addListener(ClosedDomains::damage);
         NeoForge.EVENT_BUS.addListener(EndVoidDiscovery::voidDamage);
         NeoForge.EVENT_BUS.addListener(ClosedDomains::teleport);
