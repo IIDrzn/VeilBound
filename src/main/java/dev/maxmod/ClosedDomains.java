@@ -54,7 +54,7 @@ public final class ClosedDomains {
         boolean consume(){if(spent||pulses<6)return false;spent=true;return true;}
     }
     private record Formation(ServerLevel level, Spell spell, long start, int duration, int radius,
-                             Vec3 origin, Vec3 shrineOffset, int castId, boolean supreme, boolean chanted, Authority authority) {}
+                             Vec3 origin, Vec3 shrineOffset, int castId, boolean supreme, float chantPower, Authority authority) {}
     private record Active(ServerLevel level, Spell spell, DomainSphere sphere, long start, long ends,
                           float damage, int pulseTicks, Map<LivingEntity, Vec3> captured, Vec3 shrineOffset,
                           int castId, DomainTerrain terrain, Map<java.util.UUID, Float> pvpSpent, boolean supreme, Authority authority, FurnaceFuel fuel) {
@@ -97,8 +97,8 @@ public final class ClosedDomains {
         Authority authority=Authority.select(supreme,controls|(player.isShiftKeyDown()?16:0));
         int radius = balance(player, spell).radius.get() * authority.radiusMultiplier();
         if(supreme)player.sendSystemMessage(Component.literal("Shrine Authority · "+authority.name()),true);
-        boolean chanted=supreme&&HeianSupreme.consumeChant(player);
-        Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId,supreme,chanted,authority);
+        float chantPower=supreme?HeianSupreme.consumeChant(player,Spell.SHRINE_DOMAIN):1f;
+        Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId,supreme,chantPower,authority);
         FORMING.put(player, formation);
         showFormation(formation, 0);
         MagicNetwork.effect(player, MagicNetwork.Effect.DOMAIN_GATHER, at, at.add(0, Math.max(1, ticks * .31), 0),
@@ -351,7 +351,7 @@ public final class ClosedDomains {
             long duration=(cast.spell == Spell.INFINITE_VOID ? balance.voidSeconds.get() : balance.shrineSeconds.get()) * 20L;
             if(cast.authority==Authority.SEALED)duration=duration*3/2;
             long ends=now+duration;
-            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.supreme?2.4f:1f)*(cast.chanted?HeianSupreme.CHANT_POWER:1f)*(cast.authority==Authority.FURNACE?.75f:1f),
+            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.supreme?2.4f:1f)*cast.chantPower*(cast.authority==Authority.FURNACE?.75f:1f),
                     cast.authority==Authority.CONCENTRATION?Math.max(5,SHRINE_PULSE_TICKS.get()/2):SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, cast.authority==Authority.OPEN?null:new DomainTerrain(owner, sphere), new HashMap<>(),cast.supreme,cast.authority,new FurnaceFuel());
             ACTIVE.put(owner, domain);
             show(owner, domain, false);

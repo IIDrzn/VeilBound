@@ -15,7 +15,7 @@ final class BetterCombatBridge {
     static boolean loaded(){return ModList.get().isLoaded("bettercombat");}
 
     static boolean accepts(ServerPlayer p, LivingEntity target){
-        if(!CombatControls.valid(p)||CombatControls.guarding(p)||CombatControls.castingDodge(p)
+        if(!CombatControls.valid(p)||CombatControls.guarding(p)&&!CombatControls.heianGuardAttack(p)||CombatControls.castingDodge(p)
                 ||HeianSupreme.entering(p)||BankaiRelics.busy(p))return false;
         // The upstream offhand attack temporarily swaps its actual attacking stack
         // into main hand. Test this stack at the native attack boundary.

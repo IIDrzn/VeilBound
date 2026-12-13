@@ -16,7 +16,7 @@ final class FurnaceMagic {
     private static final Map<ServerPlayer, Arrow> SHOTS = new WeakHashMap<>();
     private static final Map<ServerPlayer, Crater> CRATERS = new WeakHashMap<>();
 
-    private record Arrow(ServerLevel level, Vec3 position, Vec3 direction, int segments, boolean black, boolean shrineAwakened,boolean supreme,boolean chanted,boolean fueled,Map<java.util.UUID,Float> chainPower,CombatInteractions.Budget contact) {}
+    private record Arrow(ServerLevel level, Vec3 position, Vec3 direction, int segments, boolean black, boolean shrineAwakened,boolean supreme,float chantPower,boolean fueled,Map<java.util.UUID,Float> chainPower,CombatInteractions.Budget contact) {}
     private record Crater(ServerLevel level, FracturedTerrain.Blast terrain) {}
 
     private FurnaceMagic() {}
@@ -34,10 +34,11 @@ final class FurnaceMagic {
     static void release(ServerPlayer player, boolean black) {
         Vec3 aim = player.getLookAngle();
         Vec3 from = player.getEyePosition().add(0, -.23, 0).add(aim.scale(.43));
-        boolean supreme=HeianSupreme.active(player), chanted=supreme&&HeianSupreme.consumeChant(player);
+        boolean supreme=HeianSupreme.active(player);
+        float chantPower=supreme?HeianSupreme.consumeChant(player,Spell.FUGA):1f;
         boolean fueled=supreme&&ClosedDomains.consumeFurnaceFuel(player);
         SHOTS.put(player, new Arrow(player.level(), from, aim, supreme?26:17, black,
-                DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION),supreme,chanted,fueled,HeianSynergy.reserveFurnace(player),CombatInteractions.budget(player,Spell.FUGA,supreme?80:40)));
+                DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION),supreme,chantPower,fueled,HeianSynergy.reserveFurnace(player),CombatInteractions.budget(player,Spell.FUGA,supreme?80:40)));
         player.level().playSound(null,player.blockPosition(),SoundEvents.BLAZE_SHOOT,SoundSource.PLAYERS,2f,.68f);
         player.level().playSound(null,player.blockPosition(),SoundEvents.FIRECHARGE_USE,SoundSource.PLAYERS,1.5f,.54f);
     }
@@ -86,14 +87,14 @@ final class FurnaceMagic {
         cue(player, arrow.supreme?MagicNetwork.Effect.HEIAN_FURNACE_SHOT:MagicNetwork.Effect.FUGA_ARROW, from, impact, arrow.black?-1:arrow.supreme?3:1);
         if (!hit && arrow.segments > 1) {
             SHOTS.put(player, new Arrow(arrow.level, end, arrow.direction, arrow.segments - 1,
-                    arrow.black, arrow.shrineAwakened,arrow.supreme,arrow.chanted,arrow.fueled,arrow.chainPower,arrow.contact));
+                    arrow.black, arrow.shrineAwakened,arrow.supreme,arrow.chantPower,arrow.fueled,arrow.chainPower,arrow.contact));
             return;
         }
         SHOTS.remove(player);
-        explode(player, impact, arrow.black, arrow.shrineAwakened,arrow.supreme,arrow.chanted,arrow.fueled,arrow.chainPower);
+        explode(player, impact, arrow.black, arrow.shrineAwakened,arrow.supreme,arrow.chantPower,arrow.fueled,arrow.chainPower);
     }
 
-    private static void explode(ServerPlayer player, Vec3 center, boolean black, boolean awakened,boolean supreme,boolean chanted,boolean fueled,Map<java.util.UUID,Float> chainPower) {
+    private static void explode(ServerPlayer player, Vec3 center, boolean black, boolean awakened,boolean supreme,float chantPower,boolean fueled,Map<java.util.UUID,Float> chainPower) {
         ServerLevel level = player.level();
         if (CurtainVeils.noMagic(level, center)) return;
         int radius = supreme?56:awakened?28:24;
@@ -104,7 +105,7 @@ final class FurnaceMagic {
         for (var victim : ElementalMagic.victims(player, center, radius)) {
             if (victim instanceof ServerPlayer && victim.getBoundingBox().getCenter().distanceToSqr(center) > (supreme?radius*radius:24*24)) continue;
             if (ExpansionMagic.shielded(level, player, center, victim)) continue;
-            if (ElementalMagic.hit(player, victim, Spell.FUGA, (supreme?96:40)*(chanted?HeianSupreme.CHANT_POWER:1f)*(fueled?1.25f:1f)*chainPower.getOrDefault(victim.getUUID(),1f), black, true, center, 1, supreme)) {
+            if (ElementalMagic.hit(player, victim, Spell.FUGA, (supreme?96:40)*chantPower*(fueled?1.25f:1f)*chainPower.getOrDefault(victim.getUUID(),1f), black, true, center, 1, supreme)) {
                 DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, victim);
                 if (supreme && victim instanceof net.minecraft.world.entity.monster.Enemy && HeianSupreme.active(player))
                     Spellbook.practice(player, Spell.HEIAN_ERA);

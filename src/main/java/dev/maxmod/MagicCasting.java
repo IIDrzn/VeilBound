@@ -342,7 +342,7 @@ final class MagicCasting {
         if(spell==Spell.HEIAN_ERA){
             if(session.pending==null){
                 if(HeianSupreme.active(player)&&((controls&16)!=0||player.isShiftKeyDown())){
-                    if(HeianSupreme.chant(player))Speedster.resetCharge(player);
+                    if(HeianSupreme.chant(player,controls))Speedster.resetCharge(player);
                 }else HeianSupreme.cast(player);
             }
             return;
@@ -1251,12 +1251,14 @@ final class MagicCasting {
         return player.isAlive() && !player.isSpectator() && !player.isSleeping();
     }
 
-    static boolean relicAvailable(ServerPlayer player) {
+    static boolean relicAvailable(ServerPlayer player) {return handAvailable(player,false);}
+    static boolean heianHandsAvailable(ServerPlayer player){return HeianSupreme.active(player)&&handAvailable(player,true);}
+    private static boolean handAvailable(ServerPlayer player,boolean independent) {
         var session = SESSIONS.get(player);
         return !CombatClashes.busy(player) && canCast(player) && !ClosedDomains.locked(player) && !ClosedDomains.forming(player)
-                && !ReverseTechnique.active(player) && !QuincyMagic.drawing(player) && !QuincyMagic.transforming(player)
+                && (!ReverseTechnique.active(player)||independent&&ReverseTechnique.supremeSelf(player)) && !QuincyMagic.drawing(player) && !QuincyMagic.transforming(player)
                 && !ElementalMagic.charging(player) && !StormMagic.charging(player) && !CursedMagic.taken(player)
-                && (session == null || session.level != player.level() || session.pending == null);
+                && (session == null || session.level != player.level() || session.pending == null||independent&&session.pending==Spell.FUGA);
     }
 
     static boolean canDrawPendant(ServerPlayer player) {

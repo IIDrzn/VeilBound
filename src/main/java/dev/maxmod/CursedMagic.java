@@ -240,7 +240,7 @@ final class CursedMagic {
         boolean awakened = DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION);
         boolean supreme=HeianSupreme.active(player);
         boolean severance=supreme&&horizontal&&(controls&1)!=0;
-        if(severance&&!HeianSupreme.prepared(player)){
+        if(severance&&!HeianSupreme.prepared(player,Spell.DISMANTLE)){
             player.sendSystemMessage(Component.literal("Spatial Severance requires a prepared Supreme Incantation"),true);return false;
         }
         Vec3 normalEnd = start.add(direction.scale(supreme?64:precise?35:29));
@@ -253,7 +253,7 @@ final class CursedMagic {
             Vec3 domain=ClosedDomains.barrier(player.level(),start,end);if(domain!=null)end=domain;
         }else end=player.mayBuild()&&!precise?FracturedTerrain.beam(player,start,desired,13).end():AdvancedMagic.traceAttack(player,start,desired);
         if (start.distanceToSqr(end) < .10) return false;
-        boolean chant=supreme&&HeianSupreme.consumeChant(player);
+        float chant=supreme?HeianSupreme.consumeChant(player,Spell.DISMANTLE):1f;
         if(supreme)AbilityTitles.release(player,Spell.DISMANTLE);
         if(supreme&&player.mayBuild()){
             fractureWorldCut(player,start,end,horizontal,severance?1600:3200);
@@ -285,7 +285,7 @@ final class CursedMagic {
                 if(!first&&!second)continue;
             }else if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
                     || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
-            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?HeianSupreme.CHANT_POWER:1f)*HeianSynergy.dismantlePower(player,target), start)) {
+            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*chant*HeianSynergy.dismantlePower(player,target), start)) {
                 if(supreme)HeianSynergy.dismantle(player,target);
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) {
                     Spellbook.practice(player, Spell.DISMANTLE);

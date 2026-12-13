@@ -143,7 +143,7 @@ final class CombatControls {
                 if(BindingVow.has(p,VowKind.UNTOUCHABLE))return;
                 if(input.value()==1&&!Fullbring.badgeGuardReady(p))return;
                 if(s.badgeGuard&&input.value()!=1){s.guardUntil=0;publish(p,s,false);}
-                if(MagicCasting.relicAvailable(p)&&!p.isUsingItem()&&FightingStyles.canDefend(p)){
+                if((MagicCasting.relicAvailable(p)||input.value()!=1&&MagicCasting.heianHandsAvailable(p))&&!p.isUsingItem()&&FightingStyles.canDefend(p)){
                     FightingStyles.interrupt(p);
                     if(!guarding(p))s.guardRaised=now;
                     s.badgeGuard=input.value()==1;s.guardUntil=now+12;publish(p,s,true);
@@ -239,9 +239,13 @@ final class CombatControls {
         State s=STATES.get(p);if(s!=null){s.guardUntil=0;if(s.guardPublished)publish(p,s,false);}
     }
     static boolean recentDodge(ServerPlayer p,long now){State s=STATES.get(p);if(s==null||now-s.dodgeSuccess>10||now<s.dodgeSuccess)return false;s.dodgeSuccess=-100;return true;}
+    static boolean heianGuardAttack(ServerPlayer p){
+        State s=STATES.get(p);
+        return guarding(p)&&s!=null&&!s.badgeGuard&&HeianSupreme.bareHands(p)&&MagicCasting.heianHandsAvailable(p);
+    }
     static void attack(AttackEntityEvent e){
         if(e.getEntity() instanceof ServerPlayer p&&(CombatFlow.stunned(p)||KaguneCombat.burrowing(p)
-            ||guarding(p)||BetterCombatBridge.loaded()&&castingDodge(p)))e.setCanceled(true);
+            ||guarding(p)&&!heianGuardAttack(p)||BetterCombatBridge.loaded()&&castingDodge(p)))e.setCanceled(true);
     }
     static void damage(LivingIncomingDamageEvent e){
         if(e.isCanceled()||e.getAmount()<=0||!(e.getEntity() instanceof ServerPlayer p)||!guarding(p)

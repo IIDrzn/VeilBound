@@ -70,7 +70,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             float reveal=Math.clamp((heian-.35f)/.25f,0,1);
             float time=player.ageInTicks;
             var cast=MagicClient.pose(player.id);
-            boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION);
+            boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION||cast.spell()==dev.maxmod.Spell.REVERSE_CURSED_TECHNIQUE);
             boolean domain=cast!=null&&cast.spell()==dev.maxmod.Spell.SHRINE_DOMAIN;
             float guard=MagicClient.guardBlend(player.id,player.partialTick);
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
@@ -800,11 +800,11 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
                 slash?new Vec3(sign*.64,.69,-.24):guard>.4?new Vec3(sign*.27,.66,-.29):
                 new Vec3(sign*.40,.62,-.40+sway-.045*strike);
             if(action==5){goal=goal.lerp(new Vec3(sign*.16,.56,-.53),actionWeight);}
-            else if(action>=1&&action<=4&&!chant&&!domain&&!slash&&guard<=.4){
-                boolean acting=action==4||action==1&&sign<0||action==2&&sign>0||action==3&&sign<0;
+            else if(action>=1&&action<=4&&!domain&&!slash){
+                boolean acting=action==4?(!chant&&guard<=.4||sign<0):action==1&&sign<0||action==2&&sign>0||action==3&&sign<0;
                 if(acting){Vec3 swingGoal=action==3?new Vec3(sign*.12,.57,-.66):action==4?new Vec3(sign*.44,.45,-.67):new Vec3(sign*.31,.52,-.69);goal=goal.lerp(swingGoal,actionWeight);}
             }
-            if(guard>.4&&(chant||slash||domain||action==5))goal=goal.lerp(new Vec3(sign*.27,.66,-.29),guard*.35);
+            if(guard>.4&&(chant||slash||domain||action==5)&&action==0)goal=goal.lerp(new Vec3(sign*.27,.66,-.29),guard*.35);
             Vec3 direction=goal.subtract(elbow).normalize();
             Vec3 hand=elbow.add(direction.scale(.31*reveal));
             result.add(new HeianArm(shoulder,elbow,hand,(slim?.094:.112)*reveal));

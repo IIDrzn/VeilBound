@@ -86,6 +86,7 @@ final class ReverseTechnique {
     }
 
     static boolean active(ServerPlayer caster) { return CHANNELS.containsKey(caster); }
+    static boolean supremeSelf(ServerPlayer caster){Channel c=CHANNELS.get(caster);return c!=null&&c.level()==caster.level()&&c.supreme()&&HeianSupreme.active(caster);}
 
     static void release(ServerPlayer caster, int slot) {
         Channel channel = CHANNELS.get(caster);

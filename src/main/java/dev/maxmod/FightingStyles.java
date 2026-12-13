@@ -158,8 +158,8 @@ final class FightingStyles {
     }
     private static boolean hybridReady(ServerPlayer p){
         return CombatControls.valid(p)&&!p.isPassenger()&&!p.isFallFlying()&&!p.isUsingItem()
-                &&!p.isInWater()&&!CombatControls.guarding(p)&&!Fullbring.sealed(p)
-                &&!GravityMagic.infinity(p)&&!CurtainVeils.noMagic(p)&&MagicCasting.relicAvailable(p);
+                &&!p.isInWater()&&(!CombatControls.guarding(p)||CombatControls.heianGuardAttack(p))&&!Fullbring.sealed(p)
+                &&!GravityMagic.infinity(p)&&!CurtainVeils.noMagic(p)&&(MagicCasting.relicAvailable(p)||HeianSupreme.bareHands(p)&&MagicCasting.heianHandsAvailable(p));
     }
     private static void nativeLanded(LivingDamageEvent.Post e){
         if(e.getInflictedDamage()<=0||!(e.getSource().getDirectEntity() instanceof ServerPlayer p)

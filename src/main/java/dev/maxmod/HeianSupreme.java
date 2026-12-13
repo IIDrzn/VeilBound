@@ -15,9 +15,9 @@ final class HeianSupreme {
     static final int ENTRY=160,DURATION=2400,RECOVERY=36000;
     private static final String READY="heian_ready", TEST="heian_test_unlock";
     private record Form(ServerLevel level,long start,long end,double originY){}
-    private record Chant(ServerLevel level,long end,int charges){}
+    private record Chant(ServerLevel level,long end,int charges,Spell focus){}
     static final int CHANT_WINDOW=240, CHANT_RECOVERY=600;
-    static final float CHANT_POWER=1.35f;
+    static final float CHANT_POWER=1.35f,FOCUSED_POWER=1.60f;
     private static final WeakHashMap<ServerPlayer,Long> CHANT_READY=new WeakHashMap<>();
     private static final WeakHashMap<ServerPlayer,Form> FORMS=new WeakHashMap<>();
     private static final WeakHashMap<ServerPlayer,Chant> CHANTS=new WeakHashMap<>();
@@ -72,7 +72,7 @@ final class HeianSupreme {
         Chant c=CHANTS.get(p);
         if(c!=null&&c.level()!=p.level()){
             if(c.end()<=now(p))CHANTS.remove(p);
-            else CHANTS.put(p,new Chant(p.level(),c.end(),c.charges()));
+            else CHANTS.put(p,new Chant(p.level(),c.end(),c.charges(),c.focus()));
         }
     }
     static void tick(ServerPlayer p){
@@ -114,26 +114,30 @@ final class HeianSupreme {
         return active(p)&&(spell==Spell.DISMANTLE||spell==Spell.FUGA||spell==Spell.REVERSE_CURSED_TECHNIQUE
                 ||spell==Spell.HEIAN_ERA&&((controls&16)!=0||p.isShiftKeyDown()));
     }
-    static boolean chant(ServerPlayer p){
+    static boolean chant(ServerPlayer p,int controls){
         if(!active(p)||!chantKnown(p)||!Spellbook.equipped(p,Spell.HEIAN_ERA))return false;
         long time=now(p);
         if(prepared(p)||(!Spellbook.noCooldowns(p)&&time<CHANT_READY.getOrDefault(p,0L)))return false;
-        CHANTS.put(p,new Chant(p.level(),time+CHANT_WINDOW,2));
+        Spell focus=(controls&4)!=0?Spell.DISMANTLE:(controls&8)!=0?Spell.FUGA:(controls&2)!=0?Spell.SHRINE_DOMAIN:null;
+        int charges=focus==null?2:1;
+        CHANTS.put(p,new Chant(p.level(),time+CHANT_WINDOW,charges,focus));
         CHANT_READY.put(p,time+CHANT_RECOVERY);
         armAction(p,5);
         Vec3 at=p.position();
         MagicNetwork.effect(p,MagicNetwork.Effect.CURSE_WARNING,at,at.add(0,2,0),2);
         p.level().playSound(null,p.blockPosition(),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.PLAYERS,1,.8f);
-        p.sendSystemMessage(Component.literal("Supreme Incantation · 2 prepared casts"),true);
+        p.sendSystemMessage(Component.literal(focus==null?"Supreme Incantation · 2 prepared casts":"Focused Incantation · "+focus.id),true);
         return true;
     }
-    static boolean consumeChant(ServerPlayer p){
-        Chant c=CHANTS.get(p);if(c==null)return false;
-        if(!active(p)||c.level()!=p.level()||c.end()<=now(p)){CHANTS.remove(p);return false;}
+    static float consumeChant(ServerPlayer p,Spell spell){
+        Chant c=CHANTS.get(p);if(c==null)return 1f;
+        if(!prepared(p)){CHANTS.remove(p);return 1f;}
+        if(c.focus()!=null&&c.focus()!=spell)return 1f;
         int remaining=c.charges()-1;
-        if(remaining>0)CHANTS.put(p,new Chant(p.level(),c.end(),remaining));else CHANTS.remove(p);
+        if(remaining>0)CHANTS.put(p,new Chant(p.level(),c.end(),remaining,c.focus()));else CHANTS.remove(p);
         p.sendSystemMessage(Component.literal("Supreme Incantation · "+remaining+" remaining"),true);
-        return true;
+        return c.focus()==null?CHANT_POWER:FOCUSED_POWER;
     }
     static boolean prepared(ServerPlayer p){Chant c=CHANTS.get(p);return active(p)&&c!=null&&c.level()==p.level()&&c.end()>now(p);}
+    static boolean prepared(ServerPlayer p,Spell spell){Chant c=CHANTS.get(p);return prepared(p)&&(c.focus()==null||c.focus()==spell);}
 }

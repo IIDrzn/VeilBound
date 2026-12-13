@@ -334,7 +334,7 @@ public final class MagicClient {
             event.setSwingHand(false);
             return;
         }
-        if(event.isAttack()&&BLOCK.isDown()){event.setCanceled(true);event.setSwingHand(false);return;}
+        if(event.isAttack()&&BLOCK.isDown()&&!(heian(game.player.getId())>=2&&game.player.getMainHandItem().isEmpty()&&game.player.getOffhandItem().isEmpty())){event.setCanceled(true);event.setSwingHand(false);return;}
         if(event.isAttack()){
             var route=specialAttack(game);
             if(route!=null){
