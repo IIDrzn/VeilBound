@@ -175,7 +175,7 @@ public final class MatrixStorage {
                 // Move the actual stack once, preserving all rarity and rolled components.
                 var incoming = inventory.removeItemNoUpdate(slot);
                 for (int free = 0; free < Accessories.COUNT && !incoming.isEmpty(); free++) {
-                    if (pouch.getItem(free).isEmpty()) pouch.setItem(free, incoming.split(1));
+                    if (SlotProgression.accessoryUnlocked(player,free)&&pouch.getItem(free).isEmpty()) pouch.setItem(free, incoming.split(1));
                 }
                 // Only overflow goes to the vault; never replace an occupied slot.
                 if (!incoming.isEmpty()) store.add(incoming);
@@ -196,7 +196,7 @@ public final class MatrixStorage {
                     if (vault != Vault.ACCESSORIES || !Accessories.accepts(stack)) yield false;
                     var pouch = Accessories.pouch(player);
                     int free = 0;
-                    while (free < Accessories.COUNT && !pouch.getItem(free).isEmpty()) free++;
+                    while (free < Accessories.COUNT && (!SlotProgression.accessoryUnlocked(player,free)||!pouch.getItem(free).isEmpty())) free++;
                     if (free == Accessories.COUNT) yield false;
                     pouch.setItem(free, stack.split(1));
                     if (stack.isEmpty()) store.remove(index);
