@@ -45,6 +45,7 @@ final class HeianSupreme {
         MagicCasting.suppress(p);
         FireProgression.finishInfernal(p);DisciplineAwakening.end(p,null);
         long time=now(p);
+        FightingStyles.clearNativeCombo(p);
         FORMS.put(p,new Form(p.level(),time,time+ENTRY+BindingVow.formDuration(p,DURATION),p.getY()));
         Spellbook.data(p).putLong(READY,time+ENTRY+BindingVow.formDuration(p,DURATION)+BindingVow.formRecovery(p,RECOVERY));
         CHANTS.remove(p);CHANT_READY.remove(p);
@@ -94,8 +95,20 @@ final class HeianSupreme {
     }
     static void end(ServerPlayer p){
         Form f=FORMS.remove(p);CHANTS.remove(p);CHANT_READY.remove(p);if(f==null)return;
+        FightingStyles.clearNativeCombo(p);
         Spellbook.data(p).putLong(READY,now(p)+BindingVow.formRecovery(p,RECOVERY));
         state(p,0);MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CANCEL);sync(p);
+    }
+    // State values 3..7 signal transient arm actions independently of the aura.
+    static void armAction(ServerPlayer p,int step){
+        if(!active(p)||step<1||step>5)return;
+        Vec3 at=p.position();
+        MagicNetwork.effect(p,MagicNetwork.Effect.HEIAN_STATE,at,at.add(0,2,0),2+step);
+    }
+    static boolean bareHands(ServerPlayer p){return active(p)&&p.getMainHandItem().isEmpty()&&p.getOffhandItem().isEmpty();}
+    static boolean guardCast(ServerPlayer p,Spell spell,int controls){
+        return active(p)&&(spell==Spell.DISMANTLE||spell==Spell.FUGA
+                ||spell==Spell.HEIAN_ERA&&((controls&16)!=0||p.isShiftKeyDown()));
     }
     static boolean chant(ServerPlayer p){
         if(!active(p)||!chantKnown(p)||!Spellbook.equipped(p,Spell.HEIAN_ERA))return false;
@@ -103,6 +116,7 @@ final class HeianSupreme {
         if(prepared(p)||(!Spellbook.noCooldowns(p)&&time<CHANT_READY.getOrDefault(p,0L)))return false;
         CHANTS.put(p,new Chant(p.level(),time+CHANT_WINDOW,2));
         CHANT_READY.put(p,time+CHANT_RECOVERY);
+        armAction(p,5);
         Vec3 at=p.position();
         MagicNetwork.effect(p,MagicNetwork.Effect.CURSE_WARNING,at,at.add(0,2,0),2);
         p.level().playSound(null,p.blockPosition(),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.PLAYERS,1,.8f);

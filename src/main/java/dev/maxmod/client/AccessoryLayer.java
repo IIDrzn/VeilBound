@@ -76,7 +76,8 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             boolean slashing=cast!=null&&cast.spell()==dev.maxmod.Spell.DISMANTLE;
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
             boolean slim=wearer instanceof AbstractClientPlayer ap&&ap.getSkin().model().name().equalsIgnoreCase("SLIM");
-            var arms=heianArms(time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,slim);
+            int action=MagicClient.heianAction(player.id);float actionWeight=MagicClient.heianActionWeight(player.id,player.partialTick);
+            var arms=heianArms(time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,slim,action,actionWeight);
             if(wearer instanceof AbstractClientPlayer skinPlayer){
                 stack.pushPose();model.body.translateAndRotate(stack);
                 for(var a:arms){
@@ -787,7 +788,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         limbBox(out,s.lerp(e,.34),s.lerp(e,.49),w+.004,w+.004,0xff28141d);
         limbBox(out,e.lerp(h,.67),e.lerp(h,.80),w*.98,w,0xff28141d);
     }
-    private static java.util.List<HeianArm> heianArms(float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing,boolean slim){
+    private static java.util.List<HeianArm> heianArms(float age,float reveal,float phase,boolean chant,boolean slash,boolean domain,float guard,float rightSwing,float leftSwing,boolean slim,int action,float actionWeight){
         var result=new java.util.ArrayList<HeianArm>();
         if(reveal<.02)return result;
         for(int sign:new int[]{-1,1}){
@@ -798,6 +799,12 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             Vec3 goal=domain?new Vec3(sign*.43,.66,-.36):chant?new Vec3(sign*.34,.57,-.42):
                 slash?new Vec3(sign*.64,.69,-.24):guard>.4?new Vec3(sign*.27,.66,-.29):
                 new Vec3(sign*.40,.62,-.40+sway-.045*strike);
+            if(action==5){goal=goal.lerp(new Vec3(sign*.16,.56,-.53),actionWeight);}
+            else if(action>=1&&action<=4&&!chant&&!domain&&!slash&&guard<=.4){
+                boolean acting=action==4||action==1&&sign<0||action==2&&sign>0||action==3&&sign<0;
+                if(acting){Vec3 swingGoal=action==3?new Vec3(sign*.12,.57,-.66):action==4?new Vec3(sign*.44,.45,-.67):new Vec3(sign*.31,.52,-.69);goal=goal.lerp(swingGoal,actionWeight);}
+            }
+            if(guard>.4&&(chant||slash||domain||action==5))goal=goal.lerp(new Vec3(sign*.27,.66,-.29),guard*.35);
             Vec3 direction=goal.subtract(elbow).normalize();
             Vec3 hand=elbow.add(direction.scale(.31*reveal));
             result.add(new HeianArm(shoulder,elbow,hand,(slim?.094:.112)*reveal));

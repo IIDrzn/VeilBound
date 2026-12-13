@@ -740,7 +740,7 @@ public final class MagicClient {
     private static int nativeGroundHits,nativeAirHits=-1;
     public static void receive(MagicNetwork.NativeComboState value){
         updateLevel(Minecraft.getInstance());
-        nativeGroundHits=Math.clamp(value.groundHits(),0,2);
+        nativeGroundHits=Math.clamp(value.groundHits(),0,3);
         nativeAirHits=Math.clamp(value.airHits(),-1,2);
     }
     public static int nativeGroundHits(){return nativeGroundHits;}
@@ -1009,11 +1009,15 @@ public final class MagicClient {
     private static MagicNetwork.GumStatus localGum(){var p=Minecraft.getInstance().player;return p==null?null:GUM_STATUS.get(p.getId());}
     private record HeianFrame(float phase,long until){}
     private static final Map<Integer,HeianFrame> HEIAN=new HashMap<>();
+    private record HeianAction(int step,long start){}
+    private static final Map<Integer,HeianAction> HEIAN_ACTIONS=new HashMap<>();
+    static int heianAction(int id){var level=Minecraft.getInstance().level;var a=HEIAN_ACTIONS.get(id);return level==null||a==null||level.getGameTime()-a.start()>=12||heian(id)<2?0:a.step();}
+    static float heianActionWeight(int id,float partial){var level=Minecraft.getInstance().level;var a=HEIAN_ACTIONS.get(id);if(level==null||a==null||heianAction(id)==0)return 0;float t=Math.clamp((level.getGameTime()-a.start()+partial)/12f,0,1);return (float)Math.sin(Math.PI*t);}
     public static float heian(int id){var level=Minecraft.getInstance().level;var f=HEIAN.get(id);return level==null||f==null||level.getGameTime()>=f.until()?0:f.phase();}
     private static void updateLevel(Minecraft game) {
         if (game.level == currentLevel) return;
         revealedVow=null;
-        GUM_STATUS.clear();HEIAN.clear();balanceForm=new MagicNetwork.BalanceFormStatus(-1,0,0);
+        GUM_STATUS.clear();HEIAN.clear();HEIAN_ACTIONS.clear();balanceForm=new MagicNetwork.BalanceFormStatus(-1,0,0);
         if (game.level == null) {
             starter=new MagicNetwork.StarterStatus(-1,0,false);
             chosenOrigin=-2;
@@ -1799,7 +1803,8 @@ public final class MagicClient {
         }
         int source = visual.source();
         if(visual.effect()==MagicNetwork.Effect.HEIAN_STATE){
-            if(visual.scale()<=0){HEIAN.remove(source);SpellVisuals.endHeian(source);}
+            if(visual.scale()>=3&&visual.scale()<=7){HEIAN_ACTIONS.entrySet().removeIf(e->clock-e.getValue().start()>=12);HEIAN_ACTIONS.put(source,new HeianAction((int)visual.scale()-2,clock));return;}
+            if(visual.scale()<=0){HEIAN.remove(source);HEIAN_ACTIONS.remove(source);SpellVisuals.endHeian(source);}
             else{
                 HEIAN.put(source,new HeianFrame(visual.scale(),clock+16));
                 SpellVisuals.add(new MagicNetwork.Visual(MagicNetwork.Effect.HEIAN_AURA,visual.start(),visual.end(),source,visual.scale()),clock);

@@ -151,9 +151,10 @@ final class FightingStyles {
         // Better Combat strikes at its animation impact, before vanilla reaches full strength.
         // Its server attack path owns timing; do not require a second vanilla charge.
         if(route==null&&p.isShiftKeyDown()&&p.onGround()&&(BetterCombatBridge.loaded()||p.getAttackStrengthScale(.5f)>=.85f))route="launcher";
-        if(route==null&&p.onGround())route=nativeComboHits(p)>=2?"heavy":"light";
+        if(route==null&&p.onGround())route=nativeComboHits(p)>=(HeianSupreme.bareHands(p)?3:2)?"heavy":"light";
         if(NATIVE_ROUTE_TICK.getOrDefault(p,Long.MIN_VALUE)==p.level().getGameTime())route=null;
         NATIVE_HITS.put(p,new NativeHit(p.level(),target,p.level().getGameTime(),route));
+        if(route!=null&&HeianSupreme.bareHands(p))HeianSupreme.armAction(p,switch(route){case "light"->Math.min(3,nativeComboHits(p)+1);case "launcher","heavy","air_finish","air_slam"->4;default->3;});
     }
     private static boolean hybridReady(ServerPlayer p){
         return CombatControls.valid(p)&&!p.isPassenger()&&!p.isFallFlying()&&!p.isUsingItem()
@@ -173,7 +174,7 @@ final class FightingStyles {
         NATIVE_ROUTE_TICK.put(p,n.tick());
         switch(n.route()){
             case "light" -> {
-                NATIVE_COMBOS.put(p,new NativeCombo(p.level(),n.tick()+NATIVE_WINDOW,Math.min(2,nativeComboHits(p)+1)));
+                NATIVE_COMBOS.put(p,new NativeCombo(p.level(),n.tick()+NATIVE_WINDOW,Math.min(HeianSupreme.bareHands(p)?3:2,nativeComboHits(p)+1)));
                 CombatFlow.landed(p,e.getEntity(),"light",6);
             }
             case "heavy" -> {
@@ -215,6 +216,9 @@ final class FightingStyles {
         else NATIVE_COMBOS.remove(p);
         OPPONENTS.put(p,new Opponent(target,p.level().getGameTime()));
         syncNativeCombo(p);
+    }
+    static void clearNativeCombo(ServerPlayer p){
+        NATIVE_COMBOS.remove(p);NATIVE_HITS.remove(p);syncNativeCombo(p);
     }
     static void syncNativeCombo(ServerPlayer p){
         PacketDistributor.sendToPlayer(p,new MagicNetwork.NativeComboState(nativeComboHits(p),CombatFlow.airHits(p)));
