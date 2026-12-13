@@ -90,7 +90,10 @@ public final class FormMeleePose {
         float progress = MagicClient.kaguneSwordThrust(state.id, state.partialTick);
         boolean right = state.mainArm == HumanoidArm.RIGHT;
         float walk = (float)Math.sin(state.walkAnimationPos) * Math.clamp(state.walkAnimationSpeed, 0, 1);
-        KaguneMotion.swordArm(progress >= 0 ? progress : 0,
+        var form=MagicClient.tendrils(state.id);
+        if(progress>=0&&form!=null&&form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.SWIPE)
+            KaguneMotion.comboSword(progress,form.limb(),right,model.body,right?model.rightArm:model.leftArm,right?model.leftArm:model.rightArm);
+        else KaguneMotion.swordArm(progress >= 0 ? progress : 0,
                 progress >= 0 && MagicClient.kaguneSwordIsThrust(state.id), walk, right,
                 model.body, right ? model.rightArm : model.leftArm, right ? model.leftArm : model.rightArm);
         model.rightSleeve.resetPose();

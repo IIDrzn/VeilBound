@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("125");
+        var registrar = event.registrar("126");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -775,7 +775,7 @@ public final class MagicNetwork {
         @Override public Type<LockedTarget> type() { return TYPE; }
     }
 
-    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM, BARRAGE, POUNCE, MANIFEST, PILLAR, PIERCER }
+    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM, BARRAGE, POUNCE, MANIFEST, PILLAR, PIERCER, GRAB, BLADE_SHOT }
 
     public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
                            float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing,

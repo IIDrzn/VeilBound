@@ -122,7 +122,7 @@ public final class KaguneMotion {
     }
 
     public static final int SWORD_THRUST_TICKS = 15;
-    public static final int SWORD_SWING_TICKS = 8;
+    public static final int SWORD_SWING_TICKS = 12;
 
     public record SwordAngles(float pitch, float roll, float torsoTurn, float lunge) {}
 
@@ -136,6 +136,17 @@ public final class KaguneMotion {
         return new SwordAngles(pitch, roll, -.53f * coil + .78f * release, release);
     }
 
+    public static void comboSword(float swing,int step,boolean rightHand,ModelPart torso,ModelPart weaponArm,ModelPart freeArm){
+        float t=Math.clamp(swing,0,1),sign=rightHand?1:-1;
+        float wind=ease(t/.20f),strike=ease((t-.20f)/.38f),back=ease((t-.64f)/.36f);
+        float reverse=step==1?-1:1;
+        float yaw=(-1.05f*wind+2.40f*strike)*(1-back)*reverse;
+        float pitch=(step==2?-2.35f:-.90f)*wind*(1-strike)+(step==2?.65f:-.65f)*strike*(1-back);
+        weaponArm.xRot=pitch;weaponArm.yRot=sign*yaw;
+        weaponArm.zRot=sign*(1.24f+(step==2?-.95f:.28f)*wind*(1-strike)-.92f*strike*(1-back));
+        torso.yRot=sign*yaw*.55f;torso.xRot=.18f*strike*(1-back);
+        freeArm.xRot=-.38f*wind*(1-back);
+    }
     public static void swordArm(float swing, boolean thrust, float walk, boolean rightHand,
                                 ModelPart torso, ModelPart weaponArm, ModelPart freeArm) {
         SwordAngles pose = swordAngles(swing, thrust, walk);

@@ -501,11 +501,11 @@ final class BloodMagic {
         long now = form.level.getGameTime();
         if (form.guarding || now < Math.max(form.nextStrike, form.readyAt)) return false;
         int cooldown = switch (form.shape) {
-            case CENTIPEDE -> form.stage == 3 ? 9 : 18;
+            case CENTIPEDE -> form.stage == 3 ? 9 : 12;
             case REFINED_CLAW -> 15;
             case REFINED_TENDRIL -> 5;
             case DRAGON_GUARD -> 12;
-            case DRAGON_BLADE -> 8;
+            case DRAGON_BLADE -> 12;
             case WATER -> form.waterProfile == PrimordialTide.Profile.VAPOR ? 4 : 7;
             default -> 7;
         };

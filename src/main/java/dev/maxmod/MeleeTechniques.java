@@ -193,7 +193,7 @@ final class MeleeTechniques {
         }
     }
     /** Move the held entity to the same anchor the rendered tendrils use, with swept collision checks. */
-    private static void guideImpale(ServerPlayer p,LivingEntity t,Vec3 goal){
+    static void guideImpale(ServerPlayer p,LivingEntity t,Vec3 goal){
         Vec3 from=t.position(),delta=goal.subtract(from),safe=from;
         if(delta.lengthSqr()>1e-6){
             int steps=Math.max(1,(int)Math.ceil(delta.length()/.25));

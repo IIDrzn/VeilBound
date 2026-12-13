@@ -189,6 +189,23 @@ final class FightingStyles {
         }
         syncNativeCombo(p);
     }
+    /** Form attacks bypass native AttackEntityEvent: use the same confirmed melee chain. */
+    static String formRoute(ServerPlayer p,LivingEntity target,String override){
+        String air=CombatFlow.airRoute(p,target,"slam".equals(override)||p.isShiftKeyDown());
+        if(air!=null)return switch(air){case "air_finish"->"air_knockback";case "air_slam"->"slam";default->"air";};
+        return override!=null?override:nativeComboHits(p)>=2?"heavy":"light";
+    }
+    static void formLanded(ServerPlayer p,LivingEntity target,String reaction){
+        long now=p.level().getGameTime();
+        if(NATIVE_ROUTE_TICK.getOrDefault(p,Long.MIN_VALUE)!=now){
+            NATIVE_ROUTE_TICK.put(p,now);
+            if("light".equals(reaction))NATIVE_COMBOS.put(p,new NativeCombo(p.level(),now+NATIVE_WINDOW,Math.min(2,nativeComboHits(p)+1)));
+            else if(!"air".equals(reaction))NATIVE_COMBOS.remove(p);
+            OPPONENTS.put(p,new Opponent(target,now));
+        }
+        CombatFlow.landed(p,target,reaction,"light".equals(reaction)?6:13);
+        syncNativeCombo(p);
+    }
     static int nativeComboHits(ServerPlayer p){
         var c=NATIVE_COMBOS.get(p);
         return c!=null&&c.level()==p.level()&&p.level().getGameTime()<c.expires()?c.hits():0;

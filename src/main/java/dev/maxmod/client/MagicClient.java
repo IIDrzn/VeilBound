@@ -1984,7 +1984,7 @@ public final class MagicClient {
         var level = Minecraft.getInstance().level;
         var form = tendrils(id);
         if (level == null || form == null || form.shape() != dev.maxmod.KaguneForm.DRAGON_BLADE) return -1;
-        if (form.motion() != MagicNetwork.TendrilMotion.PIERCER && form.motion() != MagicNetwork.TendrilMotion.SWIPE) return -1;
+        if (form.motion() != MagicNetwork.TendrilMotion.PIERCER && form.motion() != MagicNetwork.TendrilMotion.SWIPE && form.motion()!=MagicNetwork.TendrilMotion.STRIKE) return -1;
         int duration = form.motion() == MagicNetwork.TendrilMotion.SWIPE && form.limb() != -2 ? KaguneMotion.SWORD_SWING_TICKS : KaguneMotion.SWORD_THRUST_TICKS;
         float progress = (level.getGameTime() - form.motionAt() + partial) / duration;
         return progress >= 0 && progress <= 1 ? progress : -1;

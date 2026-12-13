@@ -58,14 +58,27 @@ public final class KaguneModels {
                 else if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER)
                     individual = form.limb()==-2?KaguneMotion.strikePulse(motionAge-i*.65f,14):i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
                 limbs[i] = swordFan(side, i / 2, tick, guard, individual, reach, spring, dodge);
+                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.BLADE_SHOT&&form.limb()==i&&motionAge<7){
+                    Vec3 muzzle=dev.maxmod.KaguneAnchors.bladeMuzzle(i);
+                    limbs[i][4]=muzzle.add(0,0,.32);limbs[i][5]=muzzle;
+                }
             } else if (form.shape() == KaguneForm.REFINED_CLAW) {
                 limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge,
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SLAM || form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP ? motionAge : -1,
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP);
+                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge<16){
+                    var victim=level.getEntity(form.limb());var owner=level.getEntity(player.id);
+                    if(victim!=null&&owner!=null){
+                        Vec3 center=victim.getPosition(player.partialTick).add(0,victim.getBbHeight()*.5,0);
+                        Vec3 target=dev.maxmod.KaguneAnchors.local(owner.getPosition(player.partialTick),player.bodyRot,center);
+                        Vec3 root=limbs[i][0];
+                        for(int j=1;j<6;j++){double t=j/5d;limbs[i][j]=root.lerp(target,t).add(side*.8*Math.sin(Math.PI*t),-.45*Math.sin(Math.PI*t),.36*Math.sin(Math.PI*t));}
+                    }
+                }
             }
             Vec3 attachedEnd = limbs[i][5];
             edit(limbs[i], profile.at(i));
-            if (form.shape() == KaguneForm.DRAGON_BLADE) {
+            if (form.shape() == KaguneForm.DRAGON_BLADE || form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB || form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.BLADE_SHOT) {
                 // Keep the end of the back confluence fastened to the posed arm even in authored profiles.
                 limbs[i][5] = attachedEnd;
             }
@@ -98,7 +111,7 @@ public final class KaguneModels {
                         claw(mesh, path[5], path[5].subtract(path[4]), 1.65 * open * width * talons.width(),
                                 1.65 * open * talons.length(), tick, hit, material.aspect(),
                                 new Vec3(0,1,0).lerp(path[5].scale(-1).normalize(), guard),
-                                form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER ? pulse(motionAge,15) : 0);
+                                form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB?1:form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER ? pulse(motionAge,15) : 0);
                     }
                     case DRAGON_BLADE -> tendon(mesh, path, .235 * open * width, material, limb, 5);
                 }
