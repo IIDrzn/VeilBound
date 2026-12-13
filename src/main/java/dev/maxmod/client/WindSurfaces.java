@@ -260,10 +260,16 @@ final class WindSurfaces {
     }
 
     static void limb(PoseStack.Pose pose, VertexConsumer out, float time, boolean storm, boolean fist) {
+        limb(pose,out,time,storm,fist,7,0xffffff,1);
+    }
+    static void limb(PoseStack.Pose pose,VertexConsumer out,float time,boolean storm,boolean fist,int mask,int tint,double opacity){
         double radius = fist ? .24 : .19;
-        current(pose, out, new Vec3(0, -.44, 0), radius, fist ? .60 : .66, time, 0, 26, true, 0xbac7f8f9);
-        current(pose, out, new Vec3(0, -.37, 0), radius * 1.16, .58, time, 1, 22, true, 0x8497e1e6);
-        if (storm) current(pose, out, new Vec3(0, -.50, 0), radius * 1.4, .72, time, 2, 24, true, 0x98dffaff);
+        if((mask&1)!=0)current(pose, out, new Vec3(0, -.44, 0), radius, fist ? .60 : .66, time, 0, 26, true, limbColor(0xbac7f8f9,tint,opacity));
+        if((mask&2)!=0)current(pose, out, new Vec3(0, -.37, 0), radius * 1.16, .58, time, 1, 22, true, limbColor(0x8497e1e6,tint,opacity));
+        if (storm&&(mask&4)!=0) current(pose, out, new Vec3(0, -.50, 0), radius * 1.4, .72, time, 2, 24, true, limbColor(0x98dffaff,tint,opacity));
+    }
+    private static int limbColor(int color,int tint,double opacity){
+        return ((int)((color>>>24)*Math.clamp(opacity,0,1))<<24)|(((color>>16&255)*(tint>>16&255)/255)<<16)|(((color>>8&255)*(tint>>8&255)/255)<<8)|((color&255)*(tint&255)/255);
     }
 
     private static void current(PoseStack.Pose pose, VertexConsumer out, Vec3 center, double radius,
@@ -318,7 +324,7 @@ final class WindSurfaces {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 point, float u, float v, int color) {
-        point=VeilFxNativeDraw.rawPoint(point);color=VeilFxNativeDraw.rawColor(color);VeilFxNativeDraw.rawPick(pose,point,color);
+        point=VeilFxNativeDraw.rawPoint(point);color=VeilFxNativeDraw.rawColor(color);dev.maxmod.client.veilfx.VeilFxPickCapture.vertex(pose,new dev.maxmod.client.veilfx.VeilFxTransforms.V(point.x,point.y,point.z),color);
         out.addVertex(pose, (float)point.x, (float)point.y, (float)point.z).setColor(color).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
     }
