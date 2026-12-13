@@ -68,11 +68,11 @@ public final class Sandevistan {
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post e){
         if(!(e.getEntity() instanceof ServerPlayer p))return;
-        if(!eligible(p)){stop(p);ABOVE.remove(p);modifier(p,p.isAlive()&&!p.isSpectator()&&inside(p.level(),p.position()));return;}
+        if(!eligible(p)){stop(p);ABOVE.remove(p);modifier(p,p.isAlive()&&!p.isSpectator()&&!Speedster.exempt(p)&&(inside(p.level(),p.position())||Speedster.slows(p.level(),p.position())));return;}
         if(!valid(p,ACTIVE.get(p)))stop(p);
         boolean above=above(p);
         if(Boolean.TRUE.equals(ABOVE.put(p,above))&&!above)activate(p);
-        modifier(p,!valid(p,ACTIVE.get(p))&&inside(p.level(),p.position()));
+        modifier(p,!valid(p,ACTIVE.get(p))&&!Speedster.exempt(p)&&(inside(p.level(),p.position())||Speedster.slows(p.level(),p.position())));
     }
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
@@ -87,11 +87,11 @@ public final class Sandevistan {
     }
     public static boolean skipEntity(Entity e){
         if(!(e.level() instanceof ServerLevel level)||e instanceof Player||e.isPassenger()||e.isVehicle()||e.isRemoved())return false;
-        return level.getGameTime()%DIVISOR!=0&&inside(level,e.position());
+        return level.getGameTime()%DIVISOR!=0&&(inside(level,e.position())||Speedster.slows(level,e.position()));
     }
     public static int blockDelay(ServerLevel level,BlockPos pos){
         int delay=SandevistanTiming.delay(level.getGameTime());
-        return delay!=0&&inside(level,Vec3.atCenterOf(pos))?delay:0;
+        return delay!=0&&(inside(level,Vec3.atCenterOf(pos))||Speedster.slows(level,Vec3.atCenterOf(pos)))?delay:0;
     }
     private static void modifier(ServerPlayer p,boolean apply){
         for(var attr:java.util.List.of(Attributes.MOVEMENT_SPEED,Attributes.ATTACK_SPEED)){
