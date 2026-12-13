@@ -575,7 +575,7 @@ final class SpellbookScreen extends MatrixScreen {
                 protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
                     if(!MagicClient.abilitySlotUnlocked(slot)){
                         control(g,x,y,slotWidth(),24,false,isHoveredOrFocused());
-                        String requirement=switch(slot){case 0->"Origin";case 1->"B tier";case 2->"A tier";case 3->"S tier";default->"SS tier";};
+                        String requirement=slot==0?"Origin":Integer.bitCount(dev.maxmod.SlotProgression.earnedTierMask(minecraft.player))+"/"+slot+" tiers";
                         g.centeredText(font,"Locked",x+slotWidth()/2,y+3,MUTED);
                         g.centeredText(font,requirement,x+slotWidth()/2,y+13,GOLD);
                         return;
@@ -626,7 +626,7 @@ final class SpellbookScreen extends MatrixScreen {
         for(int i=0;i<normalSlots.length;i++){
             Entry entry=normalSlots[i];if(entry==null)continue;
             entry.visible=!dodge;entry.active=MagicClient.abilitySlotUnlocked(i);
-            entry.setTooltip(Tooltip.create(Component.literal(entry.active?"Cast slot "+(i+1):dev.maxmod.SlotProgression.abilityRequirement(i))));
+            entry.setTooltip(Tooltip.create(Component.literal(entry.active?"Cast slot "+(i+1):dev.maxmod.SlotProgression.abilityRequirement(minecraft.player,i))));
         }
         if(dodgeSlot!=null)dodgeSlot.visible=dodge;
     }
