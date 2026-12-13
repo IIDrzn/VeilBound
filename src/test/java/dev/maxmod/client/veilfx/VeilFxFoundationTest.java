@@ -133,6 +133,25 @@ public final class VeilFxFoundationTest {
         check(Math.abs(VeilFxMoveProfiles.heldProgress(MagicNetwork.Effect.QUINCY_BOW,-2.7f,-1)-.5f)<1e-5,"legacy bow progress fallback");
         check(!VeilFxNativeImpactLayers.supports(Phase.FIST_COATING,Renderer.NATIVE_HELD_CORE)&&!VeilFxNativeImpactLayers.supports(Phase.CHIDORI_HAND,Renderer.NATIVE_HELD_ACCENT),"no cross-family or absent held primitive");
         check(VeilFxPhaseProjects.motionForCast(dev.maxmod.Spell.CHIDORI,MagicNetwork.CastPhase.RELEASE,null)==null&&VeilFxPhaseProjects.motionForCast(dev.maxmod.Spell.CHIDORI,MagicNetwork.CastPhase.RELEASE,Phase.CHIDORI_CONTACT)==Phase.CHIDORI_CONTACT,"only actual Chidori contact selects release motion");
+        for(var icePhase:List.of(Phase.ICE_LANCE_FLIGHT,Phase.ICE_LANCE_PIN,Phase.FROST_NOVA_RELEASE,Phase.FROST_WARD_FIELD,Phase.GLACIAL_SURGE_RELEASE,Phase.WHITEOUT_RELEASE)){
+            check(VeilFxNativeImpactLayers.ice(icePhase)&&VeilFxMoveProfiles.phase(icePhase.effect,icePhase.sampleScale)==icePhase,"independent ice phase "+icePhase);
+            var iceProject=VeilFxPhaseProjects.empty(icePhase);
+            var iceGraph=iceProject.graph();
+            VeilFxPhaseProjects.validateStructure(icePhase,iceProject);
+            check(VeilFxNativeImpactLayers.unmodified(iceGraph,icePhase),"untouched crystal geometry "+icePhase);
+            check(iceGraph.nodes().size()==(icePhase==Phase.WHITEOUT_RELEASE?4:3),"actual ice subgroups "+icePhase);
+            for(int i=1;i<iceGraph.nodes().size();i++){
+                var part=iceGraph.nodes().get(i);
+                check(VeilFxNativeImpactLayers.iceEmission(icePhase,part.renderer())&&!VeilFxNativeImpactLayers.extraBloom(icePhase,part.renderer()),"ice edits existing selective emission, not a duplicate additive pass");
+                var edited=VeilFxGraphEdits.putKey(iceGraph,i,VeilFxGraphEdits.Channel.EMISSIVITY,.5,0);
+                check(edited.nodes().get(i).emissiveMultiplier().sample(.5)==0&&!VeilFxNativeImpactLayers.unmodified(edited,icePhase),"ice emission can be disabled independently");
+                var changedIce=new VeilFxPhaseProjects.Project(edited,iceProject.animation(),true);
+                check(VeilFxPhaseProjects.decode(icePhase,VeilFxPhaseProjects.encode(icePhase,changedIce)).equals(changedIce),"ice emission roundtrip "+icePhase);
+            }
+        }
+        var frostWardGraph=VeilFxPhaseProjects.empty(Phase.FROST_WARD_FIELD).graph();
+        check(frostWardGraph.looping()&&Math.abs(frostWardGraph.normalizedAge(65)-frostWardGraph.normalizedAge(5))<1e-8,"persistent ward authoring loops across repeated packets");
+        check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
         for(Phase phase:Phase.values())if(VeilFxNativeImpactLayers.passes(phase)){
             var origin=VeilFxMoveProfiles.origin(phase);
             check((origin==MagicNetwork.VisualOrigin.NONE?VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale):VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin))==phase,"distinct native pass mapping "+phase);
