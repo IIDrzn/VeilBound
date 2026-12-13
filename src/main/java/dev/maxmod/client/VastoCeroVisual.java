@@ -20,6 +20,9 @@ final class VastoCeroVisual {
         charge(out,visual,center,axis,side,up,time,signedCharge,false);
     }
     static void charge(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 center,Vec3 axis,Vec3 side,Vec3 up,float time,float signedCharge,boolean emissionOnly){
+        if(visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS){
+            VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->oscurasCharge(out,center,axis,side,up,time,signedCharge,mask,emissionOnly));return;
+        }
         VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->charge(out,center,axis,side,up,time,signedCharge,emissionOnly?mask&5:mask));
     }
     private static void charge(SpellSurfaces.Writer out, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
@@ -119,6 +122,9 @@ final class VastoCeroVisual {
         beam(out,visual,from,to,forward,side,up,time,signedWidth,false);
     }
     static void beam(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,Vec3 forward,Vec3 side,Vec3 up,float time,float signedWidth,boolean emissionOnly){
+        if(visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS){
+            VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->oscurasBeam(out,from,to,forward,side,up,time,Math.abs(signedWidth),mask,emissionOnly));return;
+        }
         VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->beam(out,from,to,forward,side,up,time,signedWidth,emissionOnly?mask&5:mask));
     }
     private static void beam(SpellSurfaces.Writer out, Vec3 from, Vec3 to, Vec3 forward, Vec3 side, Vec3 up,
@@ -224,6 +230,75 @@ final class VastoCeroVisual {
                 }
             }
         });
+    }
+
+    /** Supreme Cero uses an occluding dark nucleus and luminous boundary, never an emissive black core. */
+    private static void oscurasCharge(SpellSurfaces.Writer out,Vec3 at,Vec3 axis,Vec3 side,Vec3 up,float age,float signed,int mask,boolean emission){
+        double progress=smooth(Math.abs(signed)),r=.12+.51*progress;
+        if((mask&1)!=0){
+            out.pickPrimitive(NATIVE_VASTO_ORB);
+            for(int i=0;i<12;i++)for(int j=0;j<32;j++){
+                double a=i*Math.PI/12,b=(i+1)*Math.PI/12,u=j*Math.TAU/32,v=(j+1)*Math.TAU/32;
+                if(!emission)sphereQuad(out,at,axis,side,up,r,a,b,u,v,color(0x08030b,.98));
+                if((i+j)%5<2)sphereQuad(out,at,axis,side,up,r*1.035,a,b,u,v,color(RED,.72+.22*progress));
+            }
+        }
+        if((mask&2)!=0&&!emission){
+            out.pickPrimitive(NATIVE_VASTO_INTAKE);
+            for(int stream=0;stream<12;stream++){
+                double theta=stream*Math.TAU/12-age*.19;
+                for(int j=0;j<18;j++){
+                    double a=j/18d,b=(j+1)/18d;
+                    strand(out,gather(at,axis,side,up,theta,r*2.5,r,a),gather(at,axis,side,up,theta,r*2.5,r,b),radial(side,up,theta+a*1.8),ribbonWidth(a,r),ribbonWidth(b,r),inkFade(a,progress),inkFade(b,progress));
+                }
+            }
+        }
+        if((mask&4)!=0){
+            out.pickPrimitive(NATIVE_VASTO_SPARKS);
+            for(int i=0;i<3;i++)for(int j=0;j<32;j++){
+                double a=j*Math.TAU/32+age*.16+i,b=(j+1)*Math.TAU/32+age*.16+i;
+                double radius=r*(1.2+i*.31);
+                Vec3 p=at.add(radial(side,up,a).scale(radius)).add(axis.scale(r*.36*Math.sin(a*2+i)));
+                Vec3 q=at.add(radial(side,up,b).scale(radius)).add(axis.scale(r*.36*Math.sin(b*2+i)));
+                strand(out,p,q,axis,r*.025,r*.025,color(HOT,.55*progress),color(RED,.42*progress));
+            }
+        }
+    }
+    private static void oscurasBeam(SpellSurfaces.Writer out,Vec3 from,Vec3 to,Vec3 axis,Vec3 side,Vec3 up,float age,double radius,int mask,boolean emission){
+        double reach=smooth((age+1)/3.5),rear=smooth((age-6)/13.0),alpha=1-smooth((age-8)/12.0);
+        if(reach<=rear||alpha<=0||from.distanceToSqr(to)<.001)return;
+        Vec3 start=from.lerp(to,rear),end=from.lerp(to,reach);
+        double r=Math.min(radius,from.distanceTo(to)*.42)*(1-.66*smooth((age-5)/14));
+        int sections=24,sides=32;
+        for(int j=0;j<sections&&(mask&3)!=0;j++){
+            double a=j/(double)sections,b=(j+1)/(double)sections;
+            Vec3 p=start.lerp(end,a),q=start.lerp(end,b);
+            double ra=r*envelope(a),rb=r*envelope(b);
+            for(int k=0;k<sides;k++){
+                double theta=k*Math.TAU/sides,next=(k+1)*Math.TAU/sides;
+                Vec3 d=radial(side,up,theta),e=radial(side,up,next);
+                if((mask&1)!=0&&!emission){out.pickPrimitive(NATIVE_VASTO_BEAM_CORE);shell(out,p,q,d,e,ra*.88,rb*.88,color(0x09040d,alpha*.99));}
+                if((mask&2)!=0){
+                    out.pickPrimitive(NATIVE_VASTO_BEAM_SHELL);
+                    double wave=1+.10*Math.sin(theta*5-a*27+age*.53);
+                    if(!emission)shell(out,p,q,d,e,ra*wave,rb*wave,color(INK_RED,alpha*.60));
+                    if((j+2*k)%7<3)shell(out,p,q,d,e,ra*(wave+.045),rb*(wave+.045),color(RED,alpha*.87));
+                }
+            }
+        }
+        if((mask&4)!=0){
+            out.pickPrimitive(NATIVE_VASTO_BEAM_RINGS);
+            for(int i=0;i<5;i++){
+                double t=(i*.21+age*.085)%1;
+                Vec3 at=start.lerp(end,t);double ring=r*(1.22+.4*t);
+                for(int k=0;k<sides;k++){
+                    double a=k*Math.TAU/sides,b=(k+1)*Math.TAU/sides;
+                    Vec3 p=at.add(radial(side,up,a).scale(ring)).add(axis.scale(r*.21*Math.sin(a*3)));
+                    Vec3 q=at.add(radial(side,up,b).scale(ring)).add(axis.scale(r*.21*Math.sin(b*3)));
+                    strand(out,p,q,axis,r*.027,r*.027,color(HOT,alpha*.65),color(RED,alpha*.52));
+                }
+            }
+        }
     }
 
     private static double envelope(double t) {

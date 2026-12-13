@@ -218,6 +218,11 @@ final class HuecoMagic {
         Vec3 aim = TargetLock.aim(player, start);
         Vec3 focus = start.add(aim.scale(1.0));
         ServerLevel level = player.level();
+        if(spell==Spell.CERO&&TrueVastoLorde.active(player)){
+            float progress=Math.clamp(elapsed/(float)Math.max(1,windup-1),.02f,1);
+            MagicNetwork.studioEffect(player,MagicNetwork.Effect.VASTO_CERO_CHARGE,focus,focus.add(aim),-progress,MagicNetwork.VisualOrigin.CERO_OSCURAS,progress);
+            return;
+        }
         if (spell == Spell.CERO && HollowMagic.sudo(player)) {
             float progress = Math.clamp(elapsed / (float) Math.max(1, windup - 1), .02f, 1);
             MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO_CHARGE, focus, focus.add(aim), -progress);
@@ -370,7 +375,10 @@ final class HuecoMagic {
             case KI_BLAST -> MagicNetwork.Effect.KI_BLAST;
             default -> MagicNetwork.Effect.CERO;
         };
-        if (spell == Spell.CERO && profile == HollowProgression.Profile.SUDO) {
+        if(spell==Spell.CERO&&profile==HollowProgression.Profile.SUPREME){
+            Vec3 muzzle=start.lerp(stop,Math.min(.8,1/Math.max(.01,start.distanceTo(stop))));
+            MagicNetwork.studioEffect(player,MagicNetwork.Effect.VASTO_CERO,muzzle,stop,-(float)width,MagicNetwork.VisualOrigin.CERO_OSCURAS,-1);
+        }else if (spell == Spell.CERO && profile == HollowProgression.Profile.SUDO) {
             // Keep the damage path unchanged; align the rendered release with the forward charge focus.
             Vec3 muzzle=start.lerp(stop,Math.min(.8,1/Math.max(.01,start.distanceTo(stop))));
             MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, muzzle, stop, -visualScale);

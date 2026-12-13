@@ -828,3 +828,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] HOL-73-14 — Creative `/veil unlockall` and bind True Vasto Lorde. Inspect controlled convergence, forward horns, no autonomous Rebirth input or camera, other-form exclusion, cooldown/expiry/unequip/death/logout/dimension cleanup, hostile pressure, remote appearance and F9 aura layers. Survival wish remains gated. Source pending CI.
 
 - [ ] HOL-73-15 — In True Vasto preview compare six-shot Bala with three-shot Rebirth and ordinary one-shot; check shared budget and interruption, private scan range and 20-tick pulse, Phantom Sonido collision/arrival, enhanced guard and separate Studio phases. Only eligible nearby hostile-mob projectiles should be disrupted, max two per four ticks with 40-tick per-projectile repeat lock; no player projectiles. Source awaiting CI.
+
+- [ ] HOL-73-16 — Cero Oscuras: verify distinct dark nucleus, selectively emissive crimson boundary, converging charge, actual resolved endpoints, alternate shared hits, interruption, independent charge/release/impact editing, and unchanged ordinary/Incomplete/Rebirth Cero. Source awaiting CI.
