@@ -168,6 +168,8 @@ enum SpellSurfaces {
         private Vec3 moveOrigin=Vec3.ZERO;
         private dev.maxmod.MagicNetwork.Visual pickVisual;
         private dev.maxmod.client.veilfx.VeilFxGraph.Node explicitPick,pickNode;
+        private boolean pickEnabled=true;
+        void suppressPicking(){pickEnabled=false;}
         void pickNative(dev.maxmod.client.veilfx.VeilFxGraph.Node node){explicitPick=node;pickNode=node;}
         void pickVisual(dev.maxmod.MagicNetwork.Visual visual){pickVisual=visual;explicitPick=null;pickNode=null;}
         void pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer renderer){pickNode=explicitPick!=null?explicitPick:dev.maxmod.client.veilfx.VeilFxPickCapture.nativePrimitive(pickVisual,renderer);}
@@ -211,7 +213,7 @@ enum SpellSurfaces {
             colors[count++] = multiplyTint(color,layerTint) | ((int)((color >>> 24)*opacityScale*moveStyle.opacity()) << 24);
             if (count < 4) return;
             count = 0;
-            if(pickNode!=null)dev.maxmod.client.veilfx.VeilFxPickCapture.nativeQuad(pickVisual,pickNode,pose,quad,colors);
+            if(pickEnabled&&pickNode!=null)dev.maxmod.client.veilfx.VeilFxPickCapture.nativeQuad(pickVisual,pickNode,pose,quad,colors);
             Vec3 across = quad[1].subtract(quad[0]), along = quad[3].subtract(quad[0]);
             Vec3 normal = across.cross(along).normalize();
             if (normal.lengthSqr() < .5) normal = new Vec3(0, 1, 0);
