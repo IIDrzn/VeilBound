@@ -11,7 +11,6 @@ import dev.maxmod.MatrixStorage.State;
 import dev.maxmod.MatrixStorage.Vault;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -190,7 +189,7 @@ final class MatrixStorageScreen extends MatrixScreen {
             g.text(font, "Worn accessories", left + 186, top + 98, accent(), false);
             grid(g, Area.WORN, 186, 109, 4, 4, 0, mouseX, mouseY);
             if (showModel) {
-                if (minecraft.player != null) InventoryScreen.extractEntityInInventoryFollowsMouse(g,
+                if (minecraft.player != null) matrixEntityPreview(g,
                         left + 189, top + 130, left + 281, top + 195, 28, 0.0625f,
                         Math.clamp(mouseX, left + 189, left + 281), Math.clamp(mouseY, top + 130, top + 195), minecraft.player);
             } else {

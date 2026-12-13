@@ -5,7 +5,6 @@ import dev.maxmod.MaxMod;
 import dev.maxmod.Spell;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntitySpawnReason;
 
@@ -44,7 +43,7 @@ final class FireFormPreviewScreen extends MatrixScreen {
         graphics.centeredText(font, profile(), left + 148, top + 15, accent());
         if (model == null) return;
         model.setPreviewProfile(black ? -1 : 1);
-        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, left + 65, top + 35,
+        matrixEntityPreview(graphics, left + 65, top + 35,
                 left + 231, top + 183, 55, .05f, mouseX, mouseY, model);
     }
 

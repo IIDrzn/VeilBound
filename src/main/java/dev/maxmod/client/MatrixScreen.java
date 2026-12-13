@@ -35,6 +35,19 @@ abstract class MatrixScreen extends Screen {
     final int actualMatrixX(int x){return Math.round(x*viewport.scale());}
     final int actualMatrixY(int y){return Math.round(y*viewport.scale());}
 
+    // Entity previews are deferred PiP submissions, not ordinary transformed GUI quads.
+    // Submit their rectangle, model size and pointer in actual GUI coordinates together.
+    final void matrixEntityPreview(GuiGraphicsExtractor g,int x0,int y0,int x1,int y1,
+            int size,float offsetY,float mouseX,float mouseY,net.minecraft.world.entity.LivingEntity entity){
+        float scale=viewport.scale();
+        g.pose().pushMatrix().scale(1f/scale);
+        try{
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(
+                    g,actualMatrixX(x0),actualMatrixY(y0),actualMatrixX(x1),actualMatrixY(y1),
+                    Math.max(1,Math.round(size*scale)),offsetY,mouseX*scale,mouseY*scale,entity);
+        }finally{g.pose().popMatrix();}
+    }
+
     boolean responsiveMatrixLayout() { return false; }
     int matrixContentWidth() { return CONTENT_WIDTH; }
     int matrixContentHeight() { return 235; }

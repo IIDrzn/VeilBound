@@ -5,7 +5,6 @@ import dev.maxmod.Spell;
 import dev.maxmod.TechniqueProgression;
 import dev.maxmod.TrialSite;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
@@ -28,11 +27,11 @@ final class MatrixOverviewScreen extends MatrixScreen {
         g.text(font, title, left + 12, top + 11, TEXT, false);
         var player = minecraft.player;
         if (player == null) return;
-        g.fill(left + 12, top + 28, left + 120, top + 190, 0xbf101924);
+        g.fill(left + 12, top + 28, left + 120, top + 190, 0xff101924);
         int x = Math.clamp(mouseX, left + 12, left + 120);
         int y = Math.clamp(mouseY, top + 28, top + 190);
-        InventoryScreen.extractEntityInInventoryFollowsMouse(g, left + 12, top + 36, left + 120, top + 177,
-                51, 0.0625f, x, y, player);
+        matrixEntityPreview(g, left + 12, top + 36, left + 120, top + 177,
+                58, 0.0625f, x, y, player);
         g.centeredText(font, font.plainSubstrByWidth(player.getName().getString(), 98), left + 66, top + 178, TEXT);
         for (var title : dev.maxmod.MatrixRecords.TITLES) {
             if (!title.id().equals(MagicClient.records.equipped())) continue;
