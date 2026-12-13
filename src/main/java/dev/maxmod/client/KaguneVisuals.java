@@ -77,6 +77,15 @@ public final class KaguneVisuals {
             }
         } else if(visual.scale()==-10f){
             if(emissive)strip(seam,start,end,new Vec3(0,.055,0),0xdfff4169,0x00341022);
+        } else if(visual.scale()==-12f){
+            Vec3 axis=end.subtract(start);
+            double w=Math.sin(Math.PI*Math.clamp(surface.age()/10d,0,1));
+            if(axis.lengthSqr()>.01&&w>.02){
+                var basis=KaguneMesh.Basis.along(axis);
+                Vec3 tip=start.lerp(end,Math.min(1,surface.age()/5d));
+                if(emissive)strip(seam,start,tip,basis.up().scale(.045*w),0xdfff4169,0x00341022);
+                else mesh.keel(start,tip,basis,.17*w,.12*w,.002,.002,KaguneMesh.CARAPACE,KaguneMesh.CREST);
+            }
         } else if(visual.scale()==-11f){
             Vec3 direction=end.subtract(start);
             if(direction.lengthSqr()>.01){

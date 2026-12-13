@@ -479,6 +479,14 @@ public final class SpellVisuals {
         if(visual.effect()==MagicNetwork.Effect.GATE_PORTAL){
             for(int i=0;i<EFFECTS.size();i++){Active prior=EFFECTS.get(i);if(prior.effect().effect()==visual.effect()&&prior.effect().start().distanceToSqr(visual.start())<.01){EFFECTS.set(i,new Active(visual,prior.startedAt(),now,duration,visual.start()));return;}}
         }
+        if(visual.effect()==MagicNetwork.Effect.KAGUNE_GROUND&&visual.scale()==-5f){
+            for(int i=0;i<EFFECTS.size();i++){Active prior=EFFECTS.get(i);
+                if(prior.effect().effect()==visual.effect()&&prior.effect().source()==visual.source()&&prior.effect().scale()==-5f&&prior.effect().start().distanceToSqr(visual.start())<.01){
+                    EFFECTS.set(i,new Active(visual,prior.startedAt(),now,14,visual.start()));return;
+                }
+            }
+            duration=14;
+        }
         // Charge and flight previously shared the same live elemental-orb slot. Preserve replacement on release.
         if(visual.origin()==MagicNetwork.VisualOrigin.NOVA_FLIGHT)EFFECTS.removeIf(a->a.effect().source()==visual.source()&&a.effect().origin()==MagicNetwork.VisualOrigin.NOVA_CHARGE);
         if (visual.source() != -1 && switch (visual.effect()) {

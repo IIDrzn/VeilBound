@@ -140,7 +140,8 @@ public final class KagunePreviewScreen extends Screen {
                 int pulse=age/Math.max(1,v.interval);
                 selected=pulse%v.limbs;at=now-age%v.interval;
                 if(v==dev.maxmod.KaguneTechnique.SINGLE||v==dev.maxmod.KaguneTechnique.FOUR||v==dev.maxmod.KaguneTechnique.MULTI)motion=MagicNetwork.TendrilMotion.BARRAGE;
-                if(pulse==v.pulses-1&&(v==dev.maxmod.KaguneTechnique.LARGE||v==dev.maxmod.KaguneTechnique.CENTIPEDE_II||v==dev.maxmod.KaguneTechnique.CENTIPEDE_III||v==dev.maxmod.KaguneTechnique.CLAW)){motion=MagicNetwork.TendrilMotion.SLAM;selected=-2;}
+                if(v==dev.maxmod.KaguneTechnique.CLAW){motion=MagicNetwork.TendrilMotion.CLAW_COMBO;selected=pulse%4;}
+                else if(pulse==v.pulses-1&&(v==dev.maxmod.KaguneTechnique.LARGE||v==dev.maxmod.KaguneTechnique.CENTIPEDE_II||v==dev.maxmod.KaguneTechnique.CENTIPEDE_III)){motion=MagicNetwork.TendrilMotion.SLAM;selected=-2;}
             }else if(mode==Mode.IMPALE)selected=-2;
             return new MagicClient.TendrilPose(retract?now+12-age:now+100,guarding,guarding?now-age:now-4,motion,at,selected,6,formed,v==dev.maxmod.KaguneTechnique.CENTIPEDE_III,moving(),false,v.shape,v.stage,sanity,0,formed,stage,drain,drain,now);
         }

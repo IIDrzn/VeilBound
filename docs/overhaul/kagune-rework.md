@@ -2,7 +2,7 @@
 
 ## 0.75.53 — Anatomical Refinement and Kagune Dominion
 - Four Refinement segments from confirmed native heavy/air finish, perfect guard, pursuit and confirmed post-switch combo hit. Two reduces M1 recovery; three increases reach; four consumed by next accepted Vault/Impale/Barrage. Six enhanced techniques, independent VeilFX phase IDs and anatomy keys, stance morph, resource HUD/Matrix. No new spell IDs.
-- Eight established Dragon nodes, up to three starter positions along actual one-time entry route, four-second target seeds and twenty-second ground nodes. Sword heavy and Dragon offensive techniques seed targets. Nodes assist Vault/Impale/Barrage from three; at five remote impact increases. Barrage refreshes participating nodes. Shift+cast on alternate-bound Dragon slot activates Collective Manifestation at eight. Regular alternate switch unchanged.
+- Eight established Dragon nodes, up to three starter positions along actual one-time entry route, four-second target seeds and twenty-second ground nodes. Sword heavy and Dragon offensive techniques seed targets. Nodes assist Vault/Impale/Barrage from three; at five remote impact increases. Barrage partitions remote nodes into three successive waves with one shared remote damage budget and refreshes participating nodes. Impale only converges on the selected target from valid nodes. Shift+cast on alternate-bound Dragon slot activates Collective Manifestation at eight. Regular alternate switch unchanged.
 - Procedural node/growth/connection and remote blade meshes; no persistent world corruption. Protocol 128. Source only pending build/runtime acceptance. Morph geometry is an initial blend, not a fully authored topology transition.
 
 ## 0.75.52 — Claw palm and movement regression

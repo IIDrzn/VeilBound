@@ -76,21 +76,27 @@ final class KaguneCombat {
         remote(p,Spell.KAGUNE_DRAGON,null,true);NODES.remove(p);BloodMagic.refreshResource(p);return true;
     }
     static void remote(ServerPlayer p,Spell spell,LivingEntity focus,boolean collective){
+        remote(p,spell,focus,collective,new HitCast(Spell.KAGUNE_DRAGON,false),-1);
+    }
+    private static void remote(ServerPlayer p,Spell spell,LivingEntity focus,boolean collective,HitCast attack,int wave){
         var shape=BloodMagic.shape(p);
         if(shape==null||!shape.dragon()||shape==KaguneForm.DRAGON_BURROW||!usable(p))return;
         var nodes=NODES.get(p);int count=nodeCount(p);
         if(nodes==null||count<(collective?8:3))return;
-        var attack=new HitCast(Spell.KAGUNE_DRAGON,false);attack.reaction=collective?"heavy":spell==Spell.KAGUNE_IMPALE?"launcher":"light";
+        attack.reaction=collective?"heavy":spell==Spell.KAGUNE_IMPALE?"launcher":"light";
         int stage=KaguneMastery.dominion(count);long now=p.level().getGameTime();
         for(int i=0;i<nodes.size();i++){
+            if(wave>=0&&i%3!=wave%3)continue;
             Node n=nodes.get(i);Vec3 from=n.point().add(0,.65,0);
             if(n.level()!=p.level()||n.expires()<=now||p.position().distanceToSqr(from)>1600||!permitted(p,n.point())||!permittedPath(p,p.position(),from))continue;
             if(collective)MagicNetwork.effect(p,MagicNetwork.Effect.KAGUNE_GROUND,p.position().add(0,1,0),from,-10f);
             LivingEntity target=focus;
+            if(spell==Spell.KAGUNE_IMPALE&&(target==null||!remoteValid(p,target,from)))continue;
             if(target==null||!remoteValid(p,target,from))target=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(from,from).inflate(9),t->remoteValid(p,t,from)).stream().min(java.util.Comparator.comparingDouble(t->t.distanceToSqr(from))).orElse(null);
             Vec3 end=target==null?AdvancedMagic.traceAttack(p,from,from.add(facing(p).scale(3))):target.getBoundingBox().getCenter();
             if(!permittedPath(p,from,end))continue;
-            MagicNetwork.effect(p,MagicNetwork.Effect.KAGUNE_GROUND,from,end,shape==KaguneForm.DRAGON_GUARD?-4f:-11f);
+            float visual=spell==Spell.KAGUNE_IMPALE?-12f:shape==KaguneForm.DRAGON_GUARD?-4f:-11f;
+            MagicNetwork.effect(p,MagicNetwork.Effect.KAGUNE_GROUND,from,end,visual);
             if(target!=null)attack.hit(p,target,from,collective?11:stage>=3?5:3,false,true);
             if(spell==Spell.KAGUNE_BARRAGE&&!collective)nodes.set(i,new Node(n.level(),n.point(),now+400));
         }
@@ -323,6 +329,7 @@ final class KaguneCombat {
         final ServerLevel level;
         final long started;
         final HitCast attack = new HitCast(Spell.KAGUNE_BARRAGE, false);
+        final HitCast remoteAttack=new HitCast(Spell.KAGUNE_DRAGON,false);
         final KaguneTechnique variant;
         final Vec3 focus;
         int total(){return variant.pulses+(attack.enhanced?4:0);}
@@ -779,7 +786,7 @@ final class KaguneCombat {
     private static void pulse(ServerPlayer player,Barrage b){
         var v=b.variant;int i=b.pulses++;boolean last=i==b.total()-1;
         var attack=b.attack;attack.reaction=last?"heavy":"light";
-        if(v.shape.dragon()&&i==0)remote(player,Spell.KAGUNE_BARRAGE,TargetLock.target(player),false);
+        if(v.shape.dragon()&&(i==0||i==v.pulses/2||last))remote(player,Spell.KAGUNE_BARRAGE,TargetLock.target(player),false,b.remoteAttack,i==0?0:last?2:1);
         switch(v){
             case SINGLE,FOUR -> {
                 jab(player,attack,8,.50,v==KaguneTechnique.SINGLE?3:3.5f,false,true,MagicNetwork.TendrilMotion.BARRAGE);
