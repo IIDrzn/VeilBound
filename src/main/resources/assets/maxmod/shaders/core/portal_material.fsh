@@ -14,7 +14,7 @@ in vec4 surfaceColor;
 #ifdef VEILFX_LEGACY_EMISSION
 flat in float legacyEmissionMultiplier;
 #endif
-#if defined(FUGA_FLAME) || defined(HEIAN_CRIMSON)
+#if defined(FUGA_FLAME) || defined(HEIAN_CRIMSON) || defined(FIRE_PLUME)
 flat in vec3 authoredShaderTint;
 #endif
 in float sphericalVertexDistance;
@@ -1231,7 +1231,7 @@ void main() {
     vec4 color = vec4(tint + angleGlow, min(0.39, 0.025 + 0.42 * surface.a + 0.36 * depth + angleGlow * 0.19));
 #endif
 #endif
-#if defined(FUGA_FLAME) || defined(HEIAN_CRIMSON)
+#if defined(FUGA_FLAME) || defined(HEIAN_CRIMSON) || defined(FIRE_PLUME)
     // An explicitly authored hue recolors the animated light field, while retaining the original dark body.
     // Inherited colors follow the original shader exactly.
     if(authoredShaderTint.x>=0.0){
@@ -1245,7 +1245,7 @@ void main() {
     float peak=max(color.r,max(color.g,color.b));
     // Extraction is explicitly restricted to opted-in aura draw calls.
     color.rgb*=smoothstep(.38,.94,peak)*1.1;
-#elif defined(FUGA_FLAME) || defined(HEIAN_CRIMSON)
+#elif defined(FUGA_FLAME) || defined(HEIAN_CRIMSON) || defined(FIRE_PLUME)
     // Extra authored furnace bloom extracts hot currents, not the dark flame mass.
     float peak=max(color.r,max(color.g,color.b));
     color.rgb*=smoothstep(.48,.94,peak);
