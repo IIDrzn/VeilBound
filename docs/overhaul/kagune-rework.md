@@ -1,5 +1,11 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.47 — live feedback corrections
+- Sword idle and M1 were overwritten by FormMeleePose at the final PlayerModel hook, while right-click guard bypassed that generic override. Apply the actual arm-sword pose after generic form bracing; the shoulder rests at 45 degrees, with a forward pitch, and normal M1 uses an eight-tick shoulder/torso swing. Authored tracks remain available.
+- Multi Sword normal M1 advances one sword at a time through all six; Centipede II/III alternates its two segmented tails per M1. Barrage retains independent multi-limb timing. No new damage or balance changes.
+- Blood now manifests one frail tendril at full sanity, four at M2/75, four larger at M3/50, and six short fraying tendrils at M5/0. Final tendrils are .96 native width and .58 idle length, replacing the previous eight-limb form. Four Fold Guard is retired as a progression stage; manual guard remains. HUD and Studio use shared stage names. Protocol 124.
+- Source only pending CI and actual visual acceptance.
+
 ## 0.75.46 — live feedback follow-up
 
 - Blood starts with one tendril at every mastery. At M2/75 sanity, eight fine frayed strands; M3/50, four full tendrils; M4/25, four-fold braced silhouette; M5/0, eight full tendrils. The existing manual guard and damage values are unchanged. Protocol 123 is required because stage IDs now represent anatomy rather than raw counts.

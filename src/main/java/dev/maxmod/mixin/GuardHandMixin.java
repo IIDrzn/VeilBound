@@ -58,7 +58,7 @@ abstract class GuardHandMixin {
             pose.translate(sign * (.21f - .46f * slash.lunge()), .10f * slash.lunge(), -.22f * slash.lunge());
             pose.mulPose(Axis.YP.rotationDegrees(sign * (-16f + 82f * slash.torsoTurn())));
             pose.mulPose(Axis.ZP.rotationDegrees(sign * (float)Math.toDegrees(slash.roll() - Math.PI / 4)));
-            pose.mulPose(Axis.XP.rotationDegrees((float)Math.toDegrees(slash.pitch() + .91f)));
+            pose.mulPose(Axis.XP.rotationDegrees((float)Math.toDegrees(slash.pitch() + 1.12f)));
         }
         var bloodEdge=MagicClient.pose(player.getId());
         if(hand==InteractionHand.MAIN_HAND&&bloodEdge!=null&&bloodEdge.spell()==dev.maxmod.Spell.CRIMSON_EDGE

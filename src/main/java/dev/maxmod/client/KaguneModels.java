@@ -49,12 +49,14 @@ public final class KaguneModels {
         for (int i = 0; i < limbs.length; i++) {
             int side = i % 2 == 0 ? -1 : 1;
             if (form.shape() == KaguneForm.DRAGON_GUARD) {
-                float age = KaguneMotion.staggerAge(motionAge, i, form.limb(), 6, 7f);
-                double individual = hit > 0 || motionAge < 15 && motionAge >= 0 && form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SWIPE
-                        ? KaguneMotion.strikePulse(age, 5f) : 0;
-                if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.BARRAGE
-                        || form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER)
-                    individual = KaguneMotion.strikePulse(age, 7f);
+                // M1 is exactly one sword per accepted attack. Barrage retains a six-sword sequence.
+                double individual = 0;
+                if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SWIPE)
+                    individual = i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
+                else if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.BARRAGE)
+                    individual = KaguneMotion.strikePulse(KaguneMotion.staggerAge(motionAge, i, form.limb(), 6, 7f), 7f);
+                else if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER)
+                    individual = i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
                 limbs[i] = swordFan(side, i / 2, tick, guard, individual, reach, spring, dodge);
             } else if (form.shape() == KaguneForm.REFINED_CLAW) {
                 limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge,

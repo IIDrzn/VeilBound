@@ -1201,16 +1201,30 @@ public final class VeilFxFoundationTest {
     }
 
     private static void checkKaguneProgression() {
-        int[] expected = {1, 8, 4, 4, 8};
+        int[] expected = {1, 4, 4, 4, 6};
         for (int rank = 1; rank <= 5; rank++) {
             check(KaguneForm.bloodTendrils(rank, 100) == 1
                     && KaguneForm.bloodTendrils(rank, 0) == expected[rank - 1], "Blood Tendrils mastery and exhaustion");
             check(KaguneForm.centipedeStage(rank, 100) == 1, "Every rank starts Centipede with one tail");
         }
-        check(KaguneForm.bloodStage(5,76)==1 && KaguneForm.bloodStage(5,75)==2
-                && KaguneForm.bloodStage(5,50)==3 && KaguneForm.bloodStage(5,25)==4
-                && KaguneForm.bloodStage(5,0)==8, "Blood sanity stages");
-        check(KaguneForm.bloodStage(2,0)==2 && KaguneForm.bloodStage(3,0)==3, "Blood mastery gates");
+        check(KaguneForm.bloodStage(5,76)==KaguneForm.BLOOD_SINGLE
+                && KaguneForm.bloodStage(5,75)==KaguneForm.BLOOD_FOUR
+                && KaguneForm.bloodStage(5,50)==KaguneForm.BLOOD_LARGE
+                && KaguneForm.bloodStage(5,1)==KaguneForm.BLOOD_LARGE
+                && KaguneForm.bloodStage(5,0)==KaguneForm.BLOOD_FRAYED, "Four Blood sanity stages");
+        check(KaguneForm.bloodStage(2,0)==KaguneForm.BLOOD_FOUR
+                && KaguneForm.bloodStage(3,0)==KaguneForm.BLOOD_LARGE, "Blood mastery gates");
+        check(KaguneForm.bloodWidth(KaguneForm.BLOOD_SINGLE)<1
+                && KaguneForm.bloodWidth(KaguneForm.BLOOD_LARGE)>1
+                && KaguneForm.bloodWidth(KaguneForm.BLOOD_FRAYED)>.78
+                && KaguneForm.bloodLength(KaguneForm.BLOOD_FRAYED)<.75, "Distinct Blood proportions");
+        for(int count:new int[]{2,6}) {
+            int last=-1;
+            for(int i=0;i<count*2;i++){
+                last=KaguneForm.nextLimb(last,count);
+                check(last==i%count,"Round-robin appendage selection");
+            }
+        }
         check(dev.maxmod.client.KaguneMotion.staggerAge(5,0,0,6,7) >
                 dev.maxmod.client.KaguneMotion.staggerAge(5,1,0,6,7), "Independent appendage clocks");
         check(KaguneForm.centipedeStage(1, 0) == 1 && KaguneForm.centipedeStage(2, 0) == 1,

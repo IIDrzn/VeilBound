@@ -105,7 +105,7 @@ public final class KagunePreviewScreen extends Screen {
     public static MagicClient.DirectionalDodge vaultPreview(int owner){var p=current(owner);if(p==null||p.mode!=Mode.VAULT)return null;float t=(float)p.normalized(),in=KaguneMotion.ease(t/.20f),out=KaguneMotion.ease((1-t)/.35f);return new MagicClient.DirectionalDodge(dev.maxmod.Spell.KAGUNE_VAULT.ordinal(),1,0,t,in*out);}
     MagicClient.Pose impalePose(){return new MagicClient.Pose(dev.maxmod.Spell.KAGUNE_IMPALE,minecraft.level.getGameTime()-age,MagicNetwork.CastPhase.CHARGE);}
     boolean showVision(){return vision;}
-    private int duration(){return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->17;case GUARD->4;case IMPALE->20;case VAULT->12;default->40;};}
+    private int duration(){return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->stage==8?KaguneMotion.SWORD_SWING_TICKS:stage==5?9:17;case GUARD->4;case IMPALE->20;case VAULT->12;default->40;};}
     MagicClient.TendrilPose sample(boolean retract){
         if(retract!=(mode==Mode.RETRACT))return null;
         long now=minecraft.level.getGameTime();

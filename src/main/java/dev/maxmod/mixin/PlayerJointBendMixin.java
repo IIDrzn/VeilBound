@@ -26,6 +26,7 @@ abstract class PlayerJointBendMixin {
             CombatJointBends.after((PlayerModel)(Object)this,state);
             dev.maxmod.client.RubberLimbVisuals.apply((PlayerModel)(Object)this,state);
             dev.maxmod.client.FormMeleePose.apply((PlayerModel)(Object)this,state);
+            dev.maxmod.client.FormMeleePose.finalKaguneSword((PlayerModel)(Object)this,state);
         }
         dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;

@@ -12,6 +12,9 @@ Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd
 
 ## P0 — Build, load, crash and save regressions
 
+- [ ] KAGUNE-16 — Sword Form on ground without right-click: actual final player shoulder remains at 45 degrees in idle, full M1 motion visible on empty swing and hit, both handednesses and both camera modes; guard does not reset idle.
+- [ ] KAGUNE-17 — Six consecutive Multi Sword M1s select six different swords, next repeats first. Centipede II/III alternates the two tails; other appendages do not attack simultaneously. Barrage remains a multi-limb move.
+- [ ] KAGUNE-18 — Blood stages at M5: one frail, four, four large, six short frayed. Check 100/75/50/0, guard and Vault, Studio, remote observer. Supersedes earlier Blood counts.
 - [ ] KAGUNE-13 — Sword Form idle shoulder roll approximately 45 degrees with forward pitch; verify no blade ground/body clipping, full arm windup and sweep, both dominant hands and first person.
 - [ ] KAGUNE-14 — Multi Sword six distinct staggered arcs; Centipede two-tail and combined sequences; Refined Claw crouch-M1 overhead slam. Compare all attack animations on a remote observer and confirm unchanged damage.
 - [ ] KAGUNE-15 — Blood Tendrils at M5: 100 single, 75 frayed eight, 50 four, 25 four-fold guard, zero eight full; check mastery gates and HUD. Verify the angular dark asymmetric Centipede mask on normal/slim skins and saved custom mask compatibility.

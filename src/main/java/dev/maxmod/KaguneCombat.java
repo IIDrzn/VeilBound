@@ -255,7 +255,9 @@ final class KaguneCombat {
                 push(target, offset.normalize().scale(heavy ? .62 : .32).add(0, heavy ? .24 : .12, 0));
             }
         }
-        BloodMagic.motion(player, motion, 0, (float) reach);
+        int limb = attack.trainForm && BloodMagic.shape(player) == KaguneForm.DRAGON_GUARD
+                ? BloodMagic.nextAppendage(player, 6) : 0;
+        BloodMagic.motion(player, motion, limb, (float) reach);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, .76f, heavy ? .68f : .95f);
         return landed;

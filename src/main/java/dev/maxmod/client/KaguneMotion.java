@@ -122,6 +122,7 @@ public final class KaguneMotion {
     }
 
     public static final int SWORD_THRUST_TICKS = 15;
+    public static final int SWORD_SWING_TICKS = 8;
 
     public record SwordAngles(float pitch, float roll, float torsoTurn, float lunge) {}
 
@@ -130,9 +131,9 @@ public final class KaguneMotion {
         float t = Math.clamp(swing, 0, 1);
         float coil = ease(t / .21f) * (1 - ease((t - .21f) / .26f));
         float release = ease((t - .20f) / .36f) * (1 - ease((t - .60f) / .40f));
-        float pitch = -.91f + .36f * coil - (thrust ? .65f : .93f) * release + step * .025f;
-        float roll = (float)(Math.PI / 4) + .76f * coil + (thrust ? .10f : .55f) * release;
-        return new SwordAngles(pitch, roll, -.48f * coil + .74f * release, release);
+        float pitch = -1.12f + .32f * coil - (thrust ? .43f : .72f) * release + step * .025f;
+        float roll = (float)(Math.PI / 4) + .66f * coil - (thrust ? .10f : .30f) * release;
+        return new SwordAngles(pitch, roll, -.53f * coil + .78f * release, release);
     }
 
     public static void swordArm(float swing, boolean thrust, float walk, boolean rightHand,
@@ -140,9 +141,9 @@ public final class KaguneMotion {
         SwordAngles pose = swordAngles(swing, thrust, walk);
         float sign = rightHand ? 1 : -1;
         weaponArm.xRot = pose.pitch();
-        weaponArm.yRot = sign * (-.13f + .95f * pose.torsoTurn());
+        weaponArm.yRot = sign * (-.08f + 1.95f * pose.torsoTurn());
         weaponArm.zRot = sign * pose.roll();
-        torso.yRot += sign * pose.torsoTurn();
+        torso.yRot = sign * pose.torsoTurn() * .65f;
         freeArm.xRot = mix(freeArm.xRot, .30f, pose.lunge() * .60f);
         freeArm.zRot -= sign * pose.lunge() * .17f;
     }

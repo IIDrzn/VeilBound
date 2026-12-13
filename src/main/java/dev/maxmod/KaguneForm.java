@@ -29,22 +29,20 @@ public enum KaguneForm {
         };
     }
 
-    // Stage IDs are not counts: frayed and final eight-tendril forms differ.
-    public static final int BLOOD_SINGLE = 1, BLOOD_FRAYED = 2, BLOOD_FOUR = 3,
-            BLOOD_FOUR_FOLD = 4, BLOOD_EIGHT = 8;
+    // Stable network stage IDs; these are not raw limb counts.
+    public static final int BLOOD_SINGLE = 1, BLOOD_FOUR = 3, BLOOD_LARGE = 4, BLOOD_FRAYED = 8;
 
     public static int bloodStage(int rank, int sanity) {
-        if (rank >= 5 && sanity <= 0) return BLOOD_EIGHT;
-        if (rank >= 4 && sanity <= 25) return BLOOD_FOUR_FOLD;
-        if (rank >= 3 && sanity <= 50) return BLOOD_FOUR;
-        if (rank >= 2 && sanity <= 75) return BLOOD_FRAYED;
+        if (rank >= 5 && sanity <= 0) return BLOOD_FRAYED;
+        if (rank >= 3 && sanity <= 50) return BLOOD_LARGE;
+        if (rank >= 2 && sanity <= 75) return BLOOD_FOUR;
         return BLOOD_SINGLE;
     }
 
     public static int bloodLimbCount(int stage) {
         return switch (stage) {
-            case BLOOD_FRAYED, BLOOD_EIGHT -> 8;
-            case BLOOD_FOUR, BLOOD_FOUR_FOLD -> 4;
+            case BLOOD_FRAYED -> 6;
+            case BLOOD_FOUR, BLOOD_LARGE -> 4;
             default -> 1;
         };
     }
@@ -53,14 +51,35 @@ public enum KaguneForm {
         return bloodLimbCount(bloodStage(rank, sanity));
     }
 
+    public static double bloodWidth(int stage) {
+        return switch (stage) {
+            case BLOOD_SINGLE -> .48;
+            case BLOOD_LARGE -> 1.65;
+            case BLOOD_FRAYED -> .96;
+            default -> 1;
+        };
+    }
+
+    public static double bloodLength(int stage) {
+        return switch (stage) {
+            case BLOOD_SINGLE -> .70;
+            case BLOOD_LARGE -> 1.24;
+            case BLOOD_FRAYED -> .58;
+            default -> 1;
+        };
+    }
+
     public static String bloodStageName(int stage) {
         return switch (stage) {
-            case BLOOD_FRAYED -> "Frayed Tendrils";
             case BLOOD_FOUR -> "Four Tendrils";
-            case BLOOD_FOUR_FOLD -> "Four Fold Guard";
-            case BLOOD_EIGHT -> "Eight Tendrils";
+            case BLOOD_LARGE -> "Four Large Tendrils";
+            case BLOOD_FRAYED -> "Six Frayed Tendrils";
             default -> "Blood Tendril";
         };
+    }
+
+    public static int nextLimb(int previous, int count) {
+        return Math.floorMod(previous + 1, Math.max(1, count));
     }
 
     public static int centipedeStage(int rank, int sanity) {

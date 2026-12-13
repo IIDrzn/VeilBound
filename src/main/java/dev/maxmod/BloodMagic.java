@@ -74,6 +74,7 @@ final class BloodMagic {
         long guardUntil;
         long jumpedAt;
         long nextStrike;
+        int lastAppendage = -1;
         boolean guarding;
         boolean airUsed;
 
@@ -124,6 +125,13 @@ final class BloodMagic {
     static int stage(ServerPlayer player) {
         Form current = form(player);
         return current == null ? 0 : current.stage;
+    }
+
+    static int nextAppendage(ServerPlayer player, int count) {
+        Form current = form(player);
+        if (current == null) return 0;
+        current.lastAppendage = KaguneForm.nextLimb(current.lastAppendage, count);
+        return current.lastAppendage;
     }
 
     static boolean ready(ServerPlayer player) {
@@ -186,6 +194,7 @@ final class BloodMagic {
         if (next == current.shape) return false;
         current.nextStance = current.level.getGameTime() + STANCE_SWITCH_TICKS;
         current.shape = next;
+        current.lastAppendage = -1;
         publish(player, current, MagicNetwork.TendrilMotion.MANIFEST);
         sound(player, MaxMod.KAGUNE_SHELL_SOUND.get(), .55f, kagunePitch(current));
         return true;
@@ -526,7 +535,7 @@ final class BloodMagic {
             }
         }
         var motion = slam ? MagicNetwork.TendrilMotion.SLAM : MagicNetwork.TendrilMotion.SWIPE;
-        int limb = form.level.getRandom().nextInt(form.stage == 1 ? 1 : 2);
+        int limb = nextAppendage(player, form.stage == 1 ? 1 : 2);
         motion(player, motion, limb, (float) reach);
         if (struck != null) recordStrike(player, struck);
         if (slam) MagicNetwork.effect(player, MagicNetwork.Effect.CENTIPEDE_SLAM, origin, tip);

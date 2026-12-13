@@ -1974,7 +1974,8 @@ public final class MagicClient {
         var form = tendrils(id);
         if (level == null || form == null || form.shape() != dev.maxmod.KaguneForm.DRAGON_BLADE) return -1;
         if (form.motion() != MagicNetwork.TendrilMotion.PIERCER && form.motion() != MagicNetwork.TendrilMotion.SWIPE) return -1;
-        float progress = (level.getGameTime() - form.motionAt() + partial) / KaguneMotion.SWORD_THRUST_TICKS;
+        int duration = form.motion() == MagicNetwork.TendrilMotion.SWIPE ? KaguneMotion.SWORD_SWING_TICKS : KaguneMotion.SWORD_THRUST_TICKS;
+        float progress = (level.getGameTime() - form.motionAt() + partial) / duration;
         return progress >= 0 && progress <= 1 ? progress : -1;
     }
     public record KagunePoseSample(int stage,KaguneProfiles.PosePhase phase,double normalized){}

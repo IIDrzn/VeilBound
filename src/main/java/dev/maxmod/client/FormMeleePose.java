@@ -49,7 +49,8 @@ public final class FormMeleePose {
             arms(model.rightArm,model.leftArm,-.14f-(slam?.45f:.12f)*effort,.18f+.07f*effort);
             model.body.xRot=.10f*effort;model.body.yRot=0;
         }else if(form!=null){
-            if(form.guarding())return;
+            // Sword Form owns its real shoulder pose in the final PlayerModel hook.
+            if(form.shape()==dev.maxmod.KaguneForm.DRAGON_BLADE||form.guarding())return;
             float age=now-form.motionAt()+partial;
             boolean slam=form.motion()==MagicNetwork.TendrilMotion.SLAM;
             float effort=switch(form.motion()){
@@ -80,6 +81,23 @@ public final class FormMeleePose {
         }
         // Model overlays are nested children; keep their transforms at bind pose.
         model.rightSleeve.resetPose();model.leftSleeve.resetPose();model.jacket.resetPose();
+    }
+    /** Run after generic form bracing, which previously replaced the sword shoulder rotations. */
+    public static void finalKaguneSword(PlayerModel model, AvatarRenderState state) {
+        if (state.isSpectator || state.isFallFlying || state.isVisuallySwimming || state.isPassenger
+                || !KaguneModels.showsArmSword(state.id) || MagicClient.clashPose(state.id) != null
+                || MagicClient.reactionWeight(state.id, state.partialTick) > 0) return;
+        float progress = MagicClient.kaguneSwordThrust(state.id, state.partialTick);
+        boolean right = state.mainArm == HumanoidArm.RIGHT;
+        float walk = (float)Math.sin(state.walkAnimationPos) * Math.clamp(state.walkAnimationSpeed, 0, 1);
+        KaguneMotion.swordArm(progress >= 0 ? progress : 0,
+                progress >= 0 && MagicClient.kaguneSwordIsThrust(state.id), walk, right,
+                model.body, right ? model.rightArm : model.leftArm, right ? model.leftArm : model.rightArm);
+        model.rightSleeve.resetPose();
+        model.leftSleeve.resetPose();
+        model.jacket.resetPose();
+        KagunePlayerTracks.apply(state.id,state.partialTick,state.walkAnimationSpeed,model.head,model.body,
+                model.rightArm,model.leftArm,model.rightLeg,model.leftLeg);
     }
     private static float key(float age,float a,float b,float c,float d,float strike,float hold,float end){
         if(age<strike)return Mth.lerp(smooth(age/strike),a,b);
