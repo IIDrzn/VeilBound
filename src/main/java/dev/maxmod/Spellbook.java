@@ -396,12 +396,33 @@ static int cooldown(ServerPlayer player, Spell spell) {
         }
     }
 
+    /** Developer unlocks cover the separate physical discipline without changing the player's vow. */
+    private static int unlockRestrictionTechniques(ServerPlayer player) {
+        CompoundTag book = data(player);
+        CompoundTag progress = book.getCompoundOrEmpty("mastery");
+        int learned = 0;
+        for (Spell spell : Spell.values()) {
+            if (!HeavenlyRestriction.handles(spell)) continue;
+            if (!book.getBooleanOr(spell.id, false)) learned++;
+            book.putBoolean(spell.id, true);
+            progress.putInt(spell.id, Math.max(progress.getIntOr(spell.id, 0), spell.perfectedGoal()));
+        }
+        book.put("mastery", progress);
+        return learned;
+    }
+
     static int unlockAll(ServerPlayer player) {
         StarterQuest.developerUnlock(player);
+        int learned = unlockRestrictionTechniques(player);
+        // Restricted players can only unlock and use their own discipline.
+        // Do not mutate their inactive ordinary progression or relic state.
+        if (HeavenlyRestriction.active(player)) {
+            sync(player);
+            return learned;
+        }
         GumGumProgression.debugUnlock(player);
         HeianSupreme.debugUnlock(player);
         CompoundTag book = data(player);
-        int learned = 0;
         CompoundTag progress = book.getCompoundOrEmpty("mastery");
         if (!knows(player, Spell.INFINITE_VOID)) learned++;
         if (!knows(player, Spell.SHRINE_DOMAIN)) learned++;
