@@ -169,6 +169,10 @@ final class MagicCommands {
         root.then(DimensionalGates.commands());
         root.then(StarterQuest.commands());
         root.then(DragonWishes.commands());
+        root.then(Commands.literal("spatial").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException()))
+                .then(Commands.literal("anchors").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("select").then(Commands.argument("slot",IntegerArgumentType.integer(1,SpatialMagic.ANCHOR_COUNT))
+                    .executes(ctx->SpatialMagic.select(ctx.getSource().getPlayerOrException(),IntegerArgumentType.getInteger(ctx,"slot")-1)?1:0))));
         var weather=Commands.literal("weather")
             .executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.report(p)),false);return 1;})
             .then(Commands.literal("forecast").executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.forecast(p)),false);return 1;}));

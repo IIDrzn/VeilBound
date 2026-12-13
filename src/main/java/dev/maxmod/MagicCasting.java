@@ -1091,6 +1091,7 @@ final class MagicCasting {
         HeianSupreme.sync(player);
     }
     static void resetCooldowns(ServerPlayer player) {
+        SpatialMagic.resetRecovery(player);
         FormRecovery.clear(player);
         BankaiRelics.resetCooldowns(player);
         Spellbook.domainCooldown(player, Spell.INFINITE_VOID, 0);
@@ -1149,6 +1150,7 @@ final class MagicCasting {
     }
 
     static void prunePreset(ServerPlayer player) {
+        if(!Spellbook.equipped(player,Spell.RIFT_GATE))SpatialMagic.clear(player);
         if(!Spellbook.equipped(player,Spell.HEIAN_ERA))HeianSupreme.end(player);
         GumGumProgression.prune(player);
         VampireMagic.prune(player);
@@ -1522,6 +1524,7 @@ final class MagicCasting {
             AnimeMagic.tick(player);
             IceMagic.tick(player);
             SpatialMagic.tick(player);
+            if(player.level()!=level)continue;
             animeReady.add(player);
             Fullbring.tick(player);
             FinalExplosion.tick(player);

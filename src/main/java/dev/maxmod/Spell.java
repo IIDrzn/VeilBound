@@ -304,9 +304,9 @@ public enum Spell {
     HR_IRON_STANCE("hr_iron_stance",0x9ea6ae,Tier.B,Category.UTILITY,340,"Brace for a short period of physical Resistance."),
     HR_SKYBREAK("hr_skybreak",0xe3e5e8,Tier.S,Category.ULTIMATES,760,"Release a broad physical shockwave."),
     SPATIAL_FOLD("spatial_fold",0x9b8bdb,Tier.C,Category.UTILITY,140,"Fold a short stretch of visible space to a safe landing."),
-    RIFT_ANCHOR("rift_anchor",0x83b9ec,Tier.B,Category.UTILITY,200,"Record a safe location for a personal Rift Gate."),
+    RIFT_ANCHOR("rift_anchor",0x83b9ec,Tier.B,Category.UTILITY,200,"Record a safe location in one of three persistent anchor slots. Sneak-cast to cycle slots."),
     SPATIAL_SHEAR("spatial_shear",0xb0a1ef,Tier.A,Category.COMBAT,320,"Send a narrow spatial fracture through visible space."),
-    RIFT_GATE("rift_gate",0xb9b3fa,Tier.S,Category.UTILITY,900,"Open a personal portal to your recorded anchor, including another visited vanilla dimension. Release sneak, then sneak within the aperture.");
+    RIFT_GATE("rift_gate",0xb9b3fa,Tier.S,Category.UTILITY,900,"Open a personal portal ahead to your selected, previously visited anchor. Walk into the aperture and sneak to cross; the anchor becomes your return point.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
