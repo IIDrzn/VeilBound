@@ -919,7 +919,7 @@ void main() {
         vec2 q=uv*vec2(1.1+d*.32,1.0+d*.41)+ray*(.035+d*.07);
         q.x+=.13*sin(q.y*8.0-clock*.37+d*1.7);
         q.y-=clock*(.48+d*.19);
-        depth+=texture(Sampler1,fract(q)).r*(.40-d*.065);
+        depth+=texture(Sampler1,fract(q)).r*(.32-d*.040);
     }
     vec3 n=cross(dFdx(viewPosition),dFdy(viewPosition));
     float facing=abs(dot(n/max(length(n),1e-7),normalize(viewPosition)));
@@ -1147,6 +1147,32 @@ void main() {
         rgb = base + current * flow * .64 + rim * seam * .35;
     }
     vec4 color = vec4(rgb, surfaceColor.a);
+#elif defined(KAGUNE_EVOLVED_DEPTH)
+    // Atlas-local relief traversal: never sample adjacent tiles at grazing angles.
+    vec2 atlas=vec2(4.0,2.0);
+    vec2 tile=floor(clamp(surfaceUV,vec2(.0001),vec2(.9999))*atlas);
+    vec2 uv=fract(surfaceUV*atlas);
+    vec2 ray=clamp(rayTravel(surfaceUV*atlas),vec2(-2.0),vec2(2.0));
+    vec2 offset=ray*.095;
+    vec2 q=uv;
+    float depth=0.;
+    for(int i=0;i<10;i++){
+        vec2 sampleUV=(tile+clamp(q,vec2(.035),vec2(.965)))/atlas;
+        vec3 m=texture(Sampler0,sampleUV).rgb;
+        float height=clamp(max(m.r,m.b)*1.35+.15,0.,1.);
+        if(depth>=1.-height)break;
+        q-=offset*.10;depth+=.10;
+    }
+    vec2 sampleUV=(tile+clamp(q,vec2(.035),vec2(.965)))/atlas;
+    vec3 albedo=texture(Sampler0,sampleUV).rgb*surfaceColor.rgb;
+    float relief=texture(Sampler0,(tile+clamp(q+vec2(.042,-.035),vec2(.035),vec2(.965)))/atlas).r-
+                 texture(Sampler0,(tile+clamp(q-vec2(.042,-.035),vec2(.035),vec2(.965)))/atlas).r;
+    vec3 normal=normalize(cross(dFdx(viewPosition),dFdy(viewPosition)));
+    float shade=.60+.40*abs(dot(normal,normalize(vec3(.45,.75,.48))));
+    float cavity=texture(Sampler1,fract(q*1.8+ray*.08+vec2(0.,-GameTime*42.))).r;
+    vec3 pigment=albedo*clamp(shade+.72*relief-.21*depth,.43,1.22);
+    pigment+=vec3(.12,.012,.033)*smoothstep(.53,.88,cavity)*smoothstep(.08,.27,albedo.r)*.35;
+    vec4 color=vec4(clamp(pigment,0.,1.),1.);
 #elif defined(KAGUNE_FLESH) || defined(KAGUNE_CHITIN) || defined(KAGUNE_MASK)
     // Continuous surface coordinates, with wrapped azimuth and independently moving subsurface layers.
     vec2 uv = surfaceUV;
@@ -1167,13 +1193,20 @@ void main() {
     vec2 ray = rayTravel(uv);
     vec3 baseTint = surfaceColor.rgb;
     float rib = .5 + .5*cos(uv.y*6.2831853);
-    vec3 map = texture(Sampler0,fract(vec2(uv.x,uv.y))).rgb;
+    vec2 reliefUV=uv;
+    float depthStep=0.;
+    for(int i=0;i<8;i++){
+        float h=texture(Sampler0,fract(reliefUV)).r;
+        if(depthStep>=1.-clamp(h*1.25+.08,0.,1.))break;
+        reliefUV-=ray*.013;depthStep+=.125;
+    }
+    vec3 map = texture(Sampler0,fract(reliefUV)).rgb;
     float grain = map.r;
     float depthField = 0.;
-    for (int i=0; i<4; i++) {
+    for (int i=0; i<6; i++) {
         float d=float(i);
         vec2 q=vec2(sin(az + d*.52)*.42 + cos(az)*.16,uv.y*.36-d*.19-clock*(.12+d*.035));
-        q += ray*(.018+.025*d);
+        q += ray*(.035+.045*d);
         depthField += smoothstep(.48,.91,texture(Sampler1,fract(q)).r)*(.40-d*.065);
     }
     float path = abs(sin(az*2.0 + .65*sin(uv.y*2.4-clock*.23) + strain*.3*cos(uv.y*5.0)));
@@ -1199,6 +1232,7 @@ void main() {
         pigment += baseTint*.15*pow(max(0.,cos(az*3.+uv.y*.55)),6.);
     }
 #endif
+    pigment*=.84+.16*(1.-depthStep);
 #ifdef VEILFX_LEGACY_EMISSION
     vec4 color=vec4(luminous,1.);
 #else

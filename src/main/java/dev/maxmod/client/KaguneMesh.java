@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Opaque chitin mesh shared by the evolved player forms and their world geometry. */
 final class KaguneMesh {
-    static final RenderType SOLID = RenderTypes.entityCutout(MaxMod.id("textures/entity/kagune_evolved.png"));
+    static final RenderType SOLID = PortalMaterials.KAGUNE_EVOLVED;
     static final Vec3 UP = new Vec3(0, 1, 0);
     static final Vec3 X = new Vec3(1, 0, 0);
     static final int CARAPACE = 0;

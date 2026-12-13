@@ -1,5 +1,12 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.50 — combat and visual feedback
+- Normal Kagune M1s explicitly route confirmed hits through the shared native light/light/heavy combo and aerial routes. Sword M1 uses three distinct shoulder/torso arcs with 12-tick recovery.
+- Dragon blade pulses originate at alternating tendril anchors instead of the eye; existing delayed seed logic preserved. Claw right-click directly guides a captured entity through lift and slam, and renders its palm at the actual interpolated entity position. Protocol 126 carries full entity IDs in the motion limb field.
+- Centipede I propulsion uses a continuous tail arc. Refined tendril strike/impale/pillar/barrage visuals dive into terrain; actual grounded contacts emit existing underground tunnel and eruption effects. Half-mask rebuilt with a longer asymmetric shell and single recessed red eye.
+- Native evolved mesh uses an atlas-bounded GLSL relief pipeline, with stronger ray-shifted depth sampling on layered tendril materials. Actual shader compilation and visual acceptance require the development client.
+- 0.75.49 CI passed. 0.75.50 is source-only until CI and runtime verification.
+
 ## 0.75.49 — technique variants
 - All eleven form/stage identities map to the existing Vault, Impale and Barrage spell IDs. Matrix labels and descriptions follow the live stage.
 - Vault uses individual form propulsion, collision-checked surface assistance and existing dodge accounting. Impale uses a server-side target sequence with contact, launch/reaction and form-specific ground/advance mechanics. Barrage uses bounded individual pulse sequences, shared PvP budgets and sequential terrain/blade effects. Dragon seeds share one pending mark per target per owner.

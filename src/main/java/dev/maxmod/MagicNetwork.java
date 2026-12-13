@@ -791,11 +791,11 @@ public final class MagicNetwork {
         static final Type<Tendrils> TYPE = MagicNetwork.type("tendrils");
         static final StreamCodec<FriendlyByteBuf, Tendrils> CODEC = StreamCodec.of(
                 (buffer, state) -> buffer.writeVarInt(state.entityId).writeVarInt(state.ticksLeft)
-                        .writeBoolean(state.guarding).writeEnum(state.motion).writeByte(state.limb).writeFloat(state.reach)
+                        .writeBoolean(state.guarding).writeEnum(state.motion).writeVarInt(state.limb).writeFloat(state.reach)
                         .writeBoolean(state.evolved).writeBoolean(state.alternate).writeBoolean(state.striding).writeBoolean(state.climbing)
                         .writeBoolean(state.water).writeEnum(state.shape).writeByte(state.stage).writeByte(state.sanity).writeVarInt(state.age),
                 buffer -> new Tendrils(buffer.readVarInt(), buffer.readVarInt(),
-                        buffer.readBoolean(), buffer.readEnum(TendrilMotion.class), buffer.readByte(), buffer.readFloat(),
+                        buffer.readBoolean(), buffer.readEnum(TendrilMotion.class), buffer.readVarInt(), buffer.readFloat(),
                         buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
                         buffer.readEnum(KaguneForm.class), buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readVarInt()));
 

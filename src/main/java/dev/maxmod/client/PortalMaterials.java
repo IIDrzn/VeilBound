@@ -81,6 +81,8 @@ final class PortalMaterials {
     static final RenderType BLOOD = layer("blood_current", BLOOD_PIPELINE, "effect/surfaces/curse", "effect/surfaces/current", false);
     static final RenderType DOMAIN = layer("closed_domain", DOMAIN_PIPELINE, "effect/veil_depth", "effect/surfaces/current", false);
     static final RenderType SEALED_DOMAIN = layer("sealed_domain", SEALED_DOMAIN_PIPELINE, "effect/veil_depth", "effect/surfaces/current", false);
+    private static final RenderPipeline KAGUNE_EVOLVED_PIPELINE=pipeline("kagune_evolved_depth","KAGUNE_EVOLVED_DEPTH",true);
+    static final RenderType KAGUNE_EVOLVED=layer("kagune_evolved_depth",KAGUNE_EVOLVED_PIPELINE,"entity/kagune_evolved","entity/kagune/reworked_channels",true);
     private static final RenderPipeline KAGUNE_FLESH_PIPELINE = pipeline("kagune_flesh", "KAGUNE_FLESH", true);
     private static final RenderPipeline KAGUNE_CHITIN_PIPELINE = pipeline("kagune_chitin", "KAGUNE_CHITIN", true);
     private static final RenderPipeline KAGUNE_MASK_PIPELINE = pipeline("kagune_mask", "KAGUNE_MASK", true);
@@ -241,6 +243,7 @@ final class PortalMaterials {
         event.registerPipeline(MUGETSU_WAVE_PIPELINE);
         event.registerPipeline(FLOW_PIPELINE);
         event.registerPipeline(BLOOD_PIPELINE);
+        event.registerPipeline(KAGUNE_EVOLVED_PIPELINE);
         event.registerPipeline(KAGUNE_FLESH_PIPELINE);
         event.registerPipeline(KAGUNE_CHITIN_PIPELINE);
         event.registerPipeline(KAGUNE_MASK_PIPELINE);

@@ -12,6 +12,7 @@ Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd
 
 ## P0 — Build, load, crash and save regressions
 
+- [ ] KAGUNE-24 — For each form confirm M1 light/light/heavy, whiff does not count, one sweep counts once, dodge pursuit, air/air/air finish; both sword handednesses show distinct full arm arcs. Multi-blade pulses leave each actual tendril; grab target stays attached including entity IDs >127; release on interruption. Centipede jump preserves curve, refined ground contact, mask from front/side, shader load plus day/night/grazing angle/bloom.
 - [ ] KAGUNE-22 — Test Vault, Impale and Barrage in all eleven forms (33 combinations), existing fragment and mastery identity, Matrix labels, active stage change, target movement, cancellation, PvP budget, guard/dodge and Dragon seed cap.
 - [ ] KAGUNE-23 — Open every variant in VeilFX, scrub all phases, save/reopen independent player pose and style, compare live effects and appendage timing. Check independent anatomy profile edits, inheritance, schema-8 ZIP/JSON roundtrip and old-profile imports; dedicated sound and arbitrary appendage-motion tracks outstanding.
 - [ ] KAGUNE-19 — Verify each Kagune empty-hand right-click action independently; H guard, shift-M1 launcher/slam and dodge pursuit, allied targets, line of sight, cooldown and death/form-end cleanup. Dragon delayed hit at 80 ticks, target moves before eruption and stance switches.
