@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid=MaxMod.ID)
 public final class Sandevistan {
     public static final int DURATION=SandevistanTiming.DURATION, RADIUS=32, DIVISOR=SandevistanTiming.DIVISOR;
-    private static final String READY="VeilAccessory_Sandevistan";
+    private static final String READY="VeilAccessory_SandevistanReady";
     private static final net.minecraft.resources.Identifier SLOW=MaxMod.id("sandevistan_slow");
     private record Active(ServerLevel level,long end){}
     private static final Map<ServerPlayer,Active> ACTIVE=new WeakHashMap<>();
@@ -38,10 +38,14 @@ public final class Sandevistan {
         if(!eligible(p)||ACTIVE.containsKey(p))return;
         var data=p.getPersistentData().getCompoundOrEmpty("PlayerPersisted");
         if(data.getLongOr(READY,0)>now(p))return;
-        data.putLong(READY,now(p)+AccessoryBalance.unique(AccessoryBalance.Unique.SANDEVISTAN_COOLDOWN));
+        long start=now(p);
+        data.putLong(READY,SandevistanTiming.readyAt(start,AccessoryBalance.unique(AccessoryBalance.Unique.SANDEVISTAN_COOLDOWN)));
         p.getPersistentData().put("PlayerPersisted",data);
-        ACTIVE.put(p,new Active(p.level(),now(p)+DURATION));
+        ACTIVE.put(p,new Active(p.level(),start+DURATION));
         Accessories.syncSandevistan(p,true);
+        // Original temporary vanilla cue; supplied reference recording contains silence.
+        p.playSound(net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_CHARGE,.75f,1.35f);
+        p.playSound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,.42f,1.65f);
     }
     private static boolean valid(ServerPlayer p,Active a){
         return a!=null&&p.level()==a.level()&&now(p)<a.end()&&eligible(p);
