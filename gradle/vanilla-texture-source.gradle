@@ -1,0 +1,67 @@
+// The texture source is the actual Minecraft client, never a synthetic approximation.
+// -PveilVanillaClientJar=/path/to/26.2.jar supports offline builds.
+def vanillaVersion='26.2'
+def suppliedClient=providers.gradleProperty('veilVanillaClientJar')
+def vanillaClient=layout.buildDirectory.file("vanilla-texture-source/${vanillaVersion}.jar")
+def verifyClient={File candidate ->
+    new java.util.zip.ZipFile(candidate).withCloseable { zip ->
+        ['block/stone.png','block/deepslate.png','block/netherrack.png','block/packed_ice.png',
+         'block/calcite.png','block/end_stone.png','item/iron_helmet.png','item/iron_chestplate.png',
+         'item/iron_leggings.png','item/iron_boots.png','entity/equipment/humanoid/iron.png',
+         'entity/equipment/humanoid_leggings/iron.png'].each { path ->
+            if(zip.getEntry('assets/minecraft/textures/'+path)==null)
+                throw new GradleException("Minecraft client texture missing: "+path)
+        }
+    }
+}
+def vanillaTask=tasks.register('prepareVanillaTextureSource'){
+    inputs.property('minecraftVersion',vanillaVersion)
+    if(suppliedClient.isPresent())inputs.file(project.file(suppliedClient.get()))
+    outputs.file(vanillaClient)
+    doLast {
+        File out=vanillaClient.get().asFile
+        out.parentFile.mkdirs()
+        File temp=new File(out.parentFile,out.name+'.tmp')
+        try {
+            if(suppliedClient.isPresent()){
+                java.nio.file.Files.copy(project.file(suppliedClient.get()).toPath(),temp.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }else{
+                def readJson={String address ->
+                    def connection=java.net.URI.create(address).toURL().openConnection()
+                    connection.connectTimeout=20000;connection.readTimeout=60000
+                    connection.inputStream.withCloseable { new groovy.json.JsonSlurper().parse(it) }
+                }
+                def manifest=readJson('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')
+                def version=manifest.versions.find{it.id==vanillaVersion}
+                if(version==null)throw new GradleException("Minecraft "+vanillaVersion+" absent from official manifest; supply -PveilVanillaClientJar")
+                def metadata=readJson(version.url)
+                def client=metadata.downloads.client
+                def connection=java.net.URI.create(client.url).toURL().openConnection()
+                connection.connectTimeout=20000;connection.readTimeout=120000
+                connection.inputStream.withCloseable { src -> temp.withOutputStream { dest -> dest << src } }
+                def digest=java.security.MessageDigest.getInstance('SHA-1')
+                temp.withInputStream{stream ->
+                    byte[] buffer=new byte[65536];int count
+                    while((count=stream.read(buffer))!=-1)digest.update(buffer,0,count)
+                }
+                if(temp.length()!=(client.size as long) || !digest.digest().encodeHex().toString().equalsIgnoreCase(client.sha1 as String))
+                    throw new GradleException('Minecraft client download failed size/SHA-1 verification')
+            }
+            verifyClient(temp)
+            java.nio.file.Files.move(temp.toPath(),out.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }finally{temp.delete()}
+    }
+}
+ext.veilVanillaTextureTask=vanillaTask
+ext.veilVanillaTextureJar=vanillaClient
+ext.veilReadVanillaTexture={String path ->
+    new java.util.zip.ZipFile(vanillaClient.get().asFile).withCloseable { zip ->
+        def entry=zip.getEntry('assets/minecraft/textures/'+path+'.png')
+        if(entry==null)throw new GradleException("Missing vanilla texture "+path)
+        zip.getInputStream(entry).withCloseable { stream ->
+            def image=javax.imageio.ImageIO.read(stream)
+            if(image==null)throw new GradleException("Unreadable vanilla texture "+path)
+            image
+        }
+    }
+}

@@ -1,4 +1,5 @@
-// Original pixel art; generated deterministically with the JDK, no external asset dependency.
+// Recolor actual vanilla iron armor art, preserving its silhouette, alpha and UVs.
+apply from: 'gradle/vanilla-texture-source.gradle'
 def armorRoot=layout.buildDirectory.dir('generated/celestialArmorResources')
 def armorArt=[
     meteorite: [0x65717a,0xc1b4a2,0x383d49,0],
@@ -9,93 +10,58 @@ def armorArt=[
     neutron: [0x43636c,0x70dbd6,0x243139,5],
     celestial: [0xa8a5bd,0xf6d88f,0x675780,6]
 ]
+
 tasks.register('generateCelestialArmorAssets'){
-    inputs.property('artRevision',2)
+    dependsOn project.ext.veilVanillaTextureTask
+    inputs.file(project.ext.veilVanillaTextureJar)
+    inputs.property('artRevision',3)
     inputs.property('palette',armorArt.toString())
     outputs.dir(armorRoot)
     doLast {
         def root=armorRoot.get().asFile
-        def shade={int rgb,double factor ->
-            int r=(int)Math.max(0L,Math.min(255L,Math.round(((rgb>>16)&255)*factor)))
-            int g=(int)Math.max(0L,Math.min(255L,Math.round(((rgb>>8)&255)*factor)))
-            int b=(int)Math.max(0L,Math.min(255L,Math.round((rgb&255)*factor)))
-            (int)(0xff000000 | (r<<16) | (g<<8) | b)
+        def mix={int a,int b,double t ->
+            int r=(int)Math.round(((a>>16)&255)*(1-t)+((b>>16)&255)*t)
+            int g=(int)Math.round(((a>>8)&255)*(1-t)+((b>>8)&255)*t)
+            int bl=(int)Math.round((a&255)*(1-t)+(b&255)*t)
+            (r<<16)|(g<<8)|bl
+        }
+        def recolor={img,List p ->
+            def out=new java.awt.image.BufferedImage(img.width,img.height,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            for(int y=0;y<img.height;y++)for(int x=0;x<img.width;x++){
+                int pixel=img.getRGB(x,y),alpha=pixel>>>24
+                if(alpha==0)continue
+                double lum=(.2126*((pixel>>16)&255)+.7152*((pixel>>8)&255)+.0722*(pixel&255))/255.0
+                int c=lum<.62?mix(p[2] as int,p[0] as int,lum/.62):mix(p[0] as int,p[1] as int,(lum-.62)/.38)
+                // Preserve vanilla highlights and shading; accent only already-bright interior texels.
+                if(lum>.73 && (p[3]==1||p[3]==6) && (x+y)%7==0)c=mix(c,p[1] as int,.25)
+                out.setRGB(x,y,(int)((alpha<<24)|c))
+            }
+            out
         }
         def save={img,String path ->
             def file=new File(root,'assets/maxmod/textures/'+path+'.png')
             file.parentFile.mkdirs()
             javax.imageio.ImageIO.write(img,'png',file)
         }
-        // Localized material details rather than repeated surface symbols.
-        def motif={int style,int x,int y,int w,int h ->
-            switch(style){
-                case 0: return x==1&&y==1
-                case 1: return y==1&&x>=2&&x<w-2
-                case 2: return x==1&&(y==2||y==3)
-                case 3: return x==w-2&&y==h-3
-                case 4: return x==1&&y==h-3
-                case 5: return y==h-2&&x>=2&&x<w-2
-                default: return x==w/2&&y==1
-            }
+        def originals=[:]
+        ['helmet','chestplate','leggings','boots'].each{part ->
+            originals[part]=project.ext.veilReadVanillaTexture('item/iron_'+part)
+            assert originals[part].width==16&&originals[part].height==16
         }
-        def icons=[
-            helmet: ['...OOOOOOOO...','..OHHHHHHHMO..','.OHLLLLLLMMMO.','OHLLLLLLLLMMMO','OHMLLLLLLMMMSO','OMLLLLLLMMMMSO','OMMOOOOOOOMMSO','OMSO......OMSO','OMSO......OMSO','OMSO......OMSO','.OO........OO.' ],
-            chestplate: ['.OOOO....OOOO.','OHHHLO..OLMMMO','OHLLLLOOLLLMMO','OHLLLLLLLLMMMO','OMLLLLLLLMMMSO','OMSOLLLLLMOSSO','OO.OLLLLMMO.OO','...OLLLMMMO...','...OLLLMMMO...','...OMLMMMSO...','...OMMMMMSO...','...OSSSSSSO...','...OOOOOOOO...' ],
-            leggings: ['..OOOOOOOOOO..','..OHHHHHHHMO..','..OHLLLLLMMO..','..OMLLLLMMMO..','..OMMOOOMMMO..','..OMMO.OMMMO..','..OLMO.OMLMO..','..OLMO.OMLMO..','..OLMO.OMLMO..','..OMMO.OMMMO..','..OMSO.OMMSO..','..OSSO.OSSSO..','..OOOO.OOOOO..' ],
-            boots: ['..OOOO...OOOO.','..OHMO...OHMO.','..OLMO...OLMO.','..OLMO...OLMO.','..OLMO...OLMO.','.OHLMO..OHLMO.','OHLLMO.OHLLMO.','OMMMSO.OMMMSO.','OOOOOO.OOOOOO.' ]
-        ]
-        armorArt.each { id,p ->
-            int base=p[0], accent=p[1], trim=p[2], style=p[3]
-            def face={img,int ox,int oy,int w,int h,String part,int side ->
-                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-                    if(part=='head'&&side==1&&y>=4&&x>=1&&x<w-1&&y<h-1)continue
-                    if(part=='head'&&side==1&&y==h-1&&x>=2&&x<w-2)continue
-                    if(part=='boot'&&y<h-5&&side<4)continue
-                    boolean border=(x==0||x==w-1||y==h-1)
-                    boolean line=side<4&&motif(style,x,y,w,h)
-                    int c=border?trim:line?accent:base
-                    double tone=(side==0?0.92:side==1?1.04:side==2?0.85:side==3?0.73:side==4?1.18:0.66)
-                    if(!border&&!line)tone*=y==0?1.18:(x==1?1.14:(y>=h-2?0.83:1.03))
-                    img.setRGB(ox+x,oy+y,shade(c,tone))
-                }
-            }
-            def cube={img,int u,int v,int w,int h,int d,String part ->
-                face(img,u+d,v,w,d,part,4)
-                face(img,u+d+w,v,w,d,part,5)
-                face(img,u,v+d,d,h,part,0)
-                face(img,u+d,v+d,w,h,part,1)
-                face(img,u+d+w,v+d,d,h,part,2)
-                face(img,u+2*d+w,v+d,w,h,part,3)
-            }
-            def outer=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            cube(outer,0,0,8,8,8,'head')
-            cube(outer,16,16,8,12,4,'chest')
-            cube(outer,40,16,4,12,4,'arm')
-            cube(outer,0,16,4,12,4,'boot')
-            save(outer,'entity/equipment/humanoid/'+id)
-            def inner=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            cube(inner,16,16,8,12,4,'waist')
-            cube(inner,0,16,4,12,4,'leg')
-            save(inner,'entity/equipment/humanoid_leggings/'+id)
+        ['humanoid','humanoid_leggings'].each{layer ->
+            originals[layer]=project.ext.veilReadVanillaTexture('entity/equipment/'+layer+'/iron')
+            assert originals[layer].width==64&&originals[layer].height==32
+        }
+        armorArt.each{id,p ->
             ['helmet','chestplate','leggings','boots'].each{part ->
-                def rows=icons[part]
-                int top=part=='boots'?5:2
-                def img=new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-                rows.eachWithIndex { row, y ->
-                    for(int x=0;x<row.length();x++){
-                        String token=row.substring(x,x+1)
-                        if(token=='.')continue
-                        int c=token=='O'?shade(trim,0.86):token=='H'?shade(base,1.68):token=='L'?shade(base,1.35):token=='M'?shade(base,1.06):shade(base,0.77)
-                        if((token=='L'||token=='H')&&motif(style,x,y,14,rows.size()))c=shade(accent,0.88)
-                        img.setRGB(x+1,y+top,c)
-                    }
-                }
-                save(img,'item/'+id+'_'+part)
+                save(recolor(originals[part],p),'item/'+id+'_'+part)
+            }
+            ['humanoid','humanoid_leggings'].each{layer ->
+                save(recolor(originals[layer],p),'entity/equipment/'+layer+'/'+id)
             }
         }
     }
 }
 sourceSets.main.resources.srcDir(armorRoot)
 tasks.named('processResources'){dependsOn tasks.named('generateCelestialArmorAssets')}
-
 apply from: 'gradle/physical-world-assets.gradle'

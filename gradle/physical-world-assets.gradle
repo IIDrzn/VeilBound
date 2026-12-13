@@ -2,7 +2,9 @@
 // Keep authored overlay separate from legacy source PNGs and replace only named resources.
 def physicalRoot=layout.buildDirectory.dir('generated/physicalWorldAssets')
 def physicalArt=tasks.register('generatePhysicalWorldAssets') {
-    inputs.property('artRevision',1)
+    dependsOn project.ext.veilVanillaTextureTask
+    inputs.file(project.ext.veilVanillaTextureJar)
+    inputs.property('artRevision',2)
     outputs.dir(physicalRoot)
     doLast {
         def root=physicalRoot.get().asFile
@@ -82,12 +84,16 @@ def physicalArt=tasks.register('generatePhysicalWorldAssets') {
             gem:[['.12.','1232','.321','..1.'],['.1.','123','.21'],['.12','132','21.']],
             crystal:[['..2.','.232','1232','.21.'],['.2.','132','21.'],['.1','132','.21']]
         ]
-        def hostSeeds=[stone:2,deep:3,nether:4,ice:5,calcite:6,endstone:7]
+        def hostNames=[stone:'stone',deep:'deepslate',nether:'netherrack',ice:'packed_ice',calcite:'calcite',endstone:'end_stone']
+        def hosts=hostNames.collectEntries { key,name -> [(key):project.ext.veilReadVanillaTexture('block/'+name)] }
         def anchors=[[1,2],[9,1],[6,7],[1,10],[11,10]]
         int serial=0
         ores.each{ id,spec ->
             int seed=++serial
-            def img=substrate(spec[0],hostSeeds[spec[0]])
+            def host=hosts[spec[0]]
+            assert host.width==16&&host.height==16
+            def img=image()
+            img.setRGB(0,0,16,16,host.getRGB(0,0,16,16,null,0,16),0,16)
             int c=rgb(spec[1])
             def colors=[0,mix(c,0x161318,0.49),c,mix(c,0xf4e7d0,0.46)]
             anchors.eachWithIndex{ xy,i ->

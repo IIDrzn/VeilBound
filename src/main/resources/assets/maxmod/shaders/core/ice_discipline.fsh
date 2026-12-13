@@ -31,10 +31,12 @@ void main(){
     vec3 dir=normalize(viewPosition);
     float t=GameTime*6.2831853;
     vec2 parallax=dir.xy*.16;
-    float veins=facets(uv*5.0+parallax+vec2(sin(t),cos(t))*.08);
-    float inner=facets(uv*8.0-parallax*1.8+3.2);
+    float veins=facets(uv*vec2(6.0,3.0)+parallax*.18);
+    float inner=facets(uv*vec2(9.0,4.0)-parallax*1.3+3.2);
     float rim=pow(1.0-clamp(abs(dir.z),0.0,1.0),2.0);
-    vec3 rgb=mix(surfaceColor.rgb*.55,vec3(.82,.96,1.0),clamp(veins*.68+inner*.19+rim*.30,0.0,1.0));
+    float sheen=.5+.5*sin(uv.y*8.0+dir.x*2.0+t*.22);
+    vec3 core=surfaceColor.rgb*vec3(.43,.67,.82);
+    vec3 rgb=mix(core,vec3(.78,.93,1.0),clamp(.24+veins*.38+inner*.10+rim*.18+sheen*.10,0.0,1.0));
     vec3 glow=vec3(.38,.75,1.0);
     #ifdef ICE_AUTHORED
     if(authoredShaderTint.x>=0.0){
@@ -44,12 +46,12 @@ void main(){
     }
     #endif
     #ifdef ICE_EMISSION
-    float energy=surfaceColor.a*veins*veins*float(ICE_EMISSION_STRENGTH);
+    float energy=surfaceColor.a*veins*veins*.42*float(ICE_EMISSION_STRENGTH);
     #ifdef VEILFX_LEGACY_EMISSION
     energy*=legacyEmissionMultiplier;
     #endif
     fragColor=vec4(glow*energy*2.6,clamp(energy,0.0,1.0))*ColorModulator;
     #else
-    fragColor=vec4(rgb,surfaceColor.a*(.74+.26*veins))*ColorModulator;
+    fragColor=vec4(rgb,surfaceColor.a*(.88+.12*veins))*ColorModulator;
     #endif
 }

@@ -28,6 +28,10 @@ abstract class MatrixScreen extends Screen {
 
     private boolean canExpand() { return width >= CONTENT_WIDTH + FULL_WIDTH + GAP + 8; }
 
+    int matrixContentWidth() { return CONTENT_WIDTH; }
+    int matrixContentHeight() { return 235; }
+    final int availableMatrixWidth() { return Math.max(CONTENT_WIDTH, width - (compact() ? COMPACT_WIDTH : FULL_WIDTH) - GAP - 12); }
+
     private boolean compact() { return MatrixTheme.get().collapseSidebar || !canExpand(); }
 
     final int accent() { return MatrixTheme.get().accent(); }
@@ -68,17 +72,18 @@ abstract class MatrixScreen extends Screen {
     }
 
     final int contentLeft() {
-        int total = CONTENT_WIDTH + GAP + (compact() ? COMPACT_WIDTH : FULL_WIDTH);
-        return Math.max(0, (width - total) / 2) + total - CONTENT_WIDTH;
+        int content = matrixContentWidth();
+        int total = content + GAP + (compact() ? COMPACT_WIDTH : FULL_WIDTH);
+        return Math.max(0, (width - total) / 2) + total - content;
     }
 
     @Override protected void init() {
         railWidth = compact() ? COMPACT_WIDTH : FULL_WIDTH;
         railX = contentLeft() - railWidth - GAP;
-        railY = Math.max(2, (height - 235) / 2);
+        railY = topFor(matrixContentHeight());
         int y = railY + 4;
         int rows=(int)java.util.Arrays.stream(MatrixNavigation.Section.values()).filter(MatrixScreen::visibleSection).count()+(canExpand()?1:0);
-        int stride = Math.clamp((height - railY - 6) / rows, 11, 16);
+        int stride = Math.clamp((Math.min(matrixContentHeight(),height - railY - 2) - 8) / Math.max(1,rows), 10, 18);
         if (canExpand()) {
             var resize = navButton("Sidebar", compact() ? "›" : "‹", y, stride - 1, false, () -> {
                 MatrixTheme.get().collapseSidebar = !MatrixTheme.get().collapseSidebar;

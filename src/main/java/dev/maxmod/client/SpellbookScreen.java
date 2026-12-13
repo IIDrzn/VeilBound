@@ -19,17 +19,27 @@ final class SpellbookScreen extends MatrixScreen {
     private static final int PAPER = 0xfff0ddba;
     private static final int PANEL_WIDTH = 296;
     private static final int PANEL_HEIGHT = 235;
-    private static final int LEGACY_ROWS = 5, TECHNIQUE_ROWS = 8;
-    private static final int DISCIPLINE_ROWS = 8;
+    private static final int LEGACY_ROWS = 5, TECHNIQUE_ROWS = 20;
+    private static final int DISCIPLINE_ROWS = TECHNIQUE_ROWS;
+    @Override int matrixContentWidth(){return compactTechniques()?Math.min(620,availableMatrixWidth()):PANEL_WIDTH;}
+    @Override int matrixContentHeight(){return compactTechniques()?Math.max(PANEL_HEIGHT,Math.min(390,height-10)):PANEL_HEIGHT;}
+    private int extraW(){return matrixContentWidth()-PANEL_WIDTH;}
+    private int extraH(){return matrixContentHeight()-PANEL_HEIGHT;}
+    private int px(int base){return left+base+Math.round(extraW()*base/296f);}
+    private int span(int start,int end){return px(end)-px(start);}
+    private int py(int base){return top+base+(base>=150?extraH():0);}
+    private int disciplineCount(){return rowCount();}
+    private int slotStride(){return span(13,68);}
+    private int slotWidth(){return slotStride()-5;}
     private final Entry[] disciplines = new Entry[DISCIPLINE_ROWS];
     private int disciplineOffset;
     private java.util.List<String> disciplineChoices = java.util.List.of();
     private boolean compactTechniques(){return section==MatrixNavigation.Section.TECHNIQUES;}
-    private int rowCount(){return compactTechniques()?TECHNIQUE_ROWS:LEGACY_ROWS;}
+    private int rowCount(){return compactTechniques()?Math.min(TECHNIQUE_ROWS,8+extraH()/12):LEGACY_ROWS;}
     private int rowStride(){return compactTechniques()?12:19;}
     private int rowHeight(){return compactTechniques()?11:18;}
-    private int rowLeft(){return left+(compactTechniques()?82:13);}
-    private int rowWidth(){return compactTechniques()?102:270;}
+    private int rowLeft(){return px(compactTechniques()?82:13);}
+    private int rowWidth(){return compactTechniques()?span(82,184):270;}
     private static Spell.Category lastCategory = Spell.Category.COMBAT;
     private static String lastFilter;
     private static final java.util.EnumMap<Spell.Category,String> SECTION_FILTERS = new java.util.EnumMap<>(Spell.Category.class);
@@ -87,9 +97,11 @@ final class SpellbookScreen extends MatrixScreen {
         dropdown.close();
         dragging = dragged = false;
         left = contentLeft();
-        top = topFor(PANEL_HEIGHT);
+        top = topFor(matrixContentHeight());
+        java.util.Arrays.fill(rows,null);
+        java.util.Arrays.fill(disciplines,null);
         if (section == MatrixNavigation.Section.TECHNIQUES) {
-            search = field(left + 13, top + 6, 92, 15, Component.literal("Search techniques"));
+            search = field(px(13), top + 6, span(13,105), 15, Component.literal("Search techniques"));
             search.setHint(Component.literal("Search…"));
             search.setMaxLength(64);
             search.setValue(query);
@@ -125,7 +137,7 @@ final class SpellbookScreen extends MatrixScreen {
                         String tier=spell.tier.name();
                         String label=MagicClient.spellName(spell).getString();
                         boolean favorite=MatrixTheme.get().favorites.contains(spell.id);
-                        g.text(font,font.plainSubstrByWidth((favorite?"★ ":"")+label,78),x+4,y+2,PAPER,false);
+                        g.text(font,font.plainSubstrByWidth((favorite?"★ ":"")+label,getWidth()-24),x+4,y+2,PAPER,false);
                         g.text(font,tier,x+getWidth()-4-font.width(tier),y+2,0xff000000|spell.tier.color,false);
                         return;
                     }
@@ -156,8 +168,8 @@ final class SpellbookScreen extends MatrixScreen {
                 }
             });
         }
-        previousPage = addPageButton(left + 213, -1, "<", "Previous page");
-        nextPage = addPageButton(left + 266, 1, ">", "Next page");
+        previousPage = addPageButton(px(213), -1, "<", "Previous page");
+        nextPage = addPageButton(px(266), 1, ">", "Next page");
         if (section == MatrixNavigation.Section.TECHNIQUES) addCategoryTabs();
         if (section == MatrixNavigation.Section.TECHNIQUES) {
             var favorites = addRenderableWidget(themed(Button.builder(Component.literal(favoritesOnly ? "★" : "☆"), button -> {
@@ -165,13 +177,13 @@ final class SpellbookScreen extends MatrixScreen {
                 button.setMessage(Component.literal(favoritesOnly ? "★" : "☆"));
                 page = 0;
                 refreshRows();
-            }).bounds(left + 263, top + 206, 20, 17)));
+            }).bounds(px(263), py(206), span(263,283), 17)));
             favorites.setTooltip(Tooltip.create(Component.literal("Show favorites · Right-click a technique to favorite it")));
         }
         if(!compactTechniques())addFilter(left + 90, 111, "Filter techniques", () -> filter == null
                         ? Component.translatable("screen.maxmod.matrix.all").getString() : filter,
                 () -> dropdown.toggle(left + 90, top + 21, 111, filters(), filter));
-        classProgress = addRenderableWidget(new Entry(left + 207, top + 153, 76, 16, Component.literal("Progression"),
+        classProgress = addRenderableWidget(new Entry(px(207), py(153), span(207,283), 16, Component.literal("Progression"),
                 button -> minecraft.setScreenAndShow(new ClassScreen(this))) {
             @Override
             protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
@@ -186,16 +198,16 @@ final class SpellbookScreen extends MatrixScreen {
         flameProfile = addRenderableWidget(themed(Button.builder(Component.empty(), ignored ->
                 net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
                         new dev.maxmod.MagicNetwork.FlameChoice(!MagicClient.blackFireProfile)))
-                .bounds(left + 181, top + 206, 78, 17)));
+                .bounds(px(181), py(206), span(181,259), 17)));
         flameProfile.setTooltip(Tooltip.create(Component.literal("Change Flame type. An active awakening keeps its original timer.")));
         kaguneProfile = addRenderableWidget(themed(Button.builder(Component.literal("Kagune forms"), ignored ->
                 minecraft.setScreenAndShow(new KaguneSelectionScreen(this)))
-                .bounds(left + 181, top + 206, 78, 17)));
+                .bounds(px(181), py(206), span(181,259), 17)));
         refreshFlameProfile();
     }
 
     private void addCombatFilters(){
-        deliveryFilter=addRenderableWidget(new Entry(left+108,top+6,48,15,Component.literal("Type: All"),ignored->{
+        deliveryFilter=addRenderableWidget(new Entry(px(108),top+6,span(108,156),15,Component.literal("Type: All"),ignored->{
             var values=dev.maxmod.CombatClassification.Delivery.values();
             delivery=values[(delivery.ordinal()+1)%values.length];page=0;selected=null;refreshRows();
         }){
@@ -204,7 +216,7 @@ final class SpellbookScreen extends MatrixScreen {
                 g.centeredText(font,font.plainSubstrByWidth(delivery==dev.maxmod.CombatClassification.Delivery.ALL?"Type: All":delivery.name(),getWidth()-4),getX()+getWidth()/2,getY()+4,PAPER);
             }
         });
-        roleFilter=addRenderableWidget(new Entry(left+158,top+6,44,15,Component.literal("Role: All"),ignored->{
+        roleFilter=addRenderableWidget(new Entry(px(158),top+6,span(158,202),15,Component.literal("Role: All"),ignored->{
             var values=dev.maxmod.CombatClassification.Role.values();
             role=values[(role.ordinal()+1)%values.length];page=0;selected=null;refreshRows();
         }){
@@ -216,9 +228,9 @@ final class SpellbookScreen extends MatrixScreen {
     }
 
     private void addDisciplineNavigation(){
-        for(int i=0;i<DISCIPLINE_ROWS;i++){
+        for(int i=0;i<disciplineCount();i++){
             final int row=i;int y=top+52+i*12;
-            disciplines[i]=addRenderableWidget(new Entry(left+13,y,65,11,Component.empty(),ignored->{
+            disciplines[i]=addRenderableWidget(new Entry(px(13),y,span(13,78),11,Component.empty(),ignored->{
                 int index=disciplineOffset+row;
                 if(index<disciplineChoices.size())selectFilter(index==0?null:disciplineChoices.get(index));
             }){
@@ -241,7 +253,7 @@ final class SpellbookScreen extends MatrixScreen {
         values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,Spell.Category.COMBAT)||visibleIn(spell,Spell.Category.UTILITY)||visibleIn(spell,Spell.Category.TOGGLES)||visibleIn(spell,Spell.Category.FORMS)||visibleIn(spell,Spell.Category.DODGE)||(dev.maxmod.PlayerClass.ENABLED&&visibleIn(spell,Spell.Category.CLASS)))
                 .map(spell->spell.school().label).distinct().sorted().toList());
         disciplineChoices=values;
-        disciplineOffset=Math.clamp(disciplineOffset,0,Math.max(0,values.size()-DISCIPLINE_ROWS));
+        disciplineOffset=Math.clamp(disciplineOffset,0,Math.max(0,values.size()-disciplineCount()));
         for(int i=0;i<disciplines.length;i++){
             Entry entry=disciplines[i];if(entry==null)continue;
             int index=disciplineOffset+i;entry.visible=index<values.size();entry.active=entry.visible;
@@ -291,9 +303,9 @@ final class SpellbookScreen extends MatrixScreen {
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (dropdown.click(event.x(), event.y(), this::selectFilter)) return true;
         if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_RIGHT
-                &&event.x()>=left+188&&event.x()<left+283&&event.y()>=top+52&&event.y()<top+75&&previewForm==selected){previewForm=null;previewStage=0;return true;}
+                &&event.x()>=px(188)&&event.x()<px(283)&&event.y()>=top+52&&event.y()<top+75&&previewForm==selected){previewForm=null;previewStage=0;return true;}
         if(compactTechniques()&&selected!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_LEFT
-                &&event.x()>=left+188&&event.x()<left+283&&event.y()>=top+52&&event.y()<top+75
+                &&event.x()>=px(188)&&event.x()<px(283)&&event.y()>=top+52&&event.y()<top+75
                 &&cycleFormPreview(selected))return true;
         int localY = (int) Math.floor(event.y() - top - 52);
         if (!dropdown.isOpen() && event.x() >= rowLeft() && event.x() < rowLeft()+rowWidth()
@@ -325,14 +337,14 @@ final class SpellbookScreen extends MatrixScreen {
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         if (dragging && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             dragging = false;
-            int localX = (int) Math.floor(event.x() - left - 13);
-            if(dragged&&category==Spell.Category.DODGE&&localX>=0&&localX<270&&event.y()>=top+174&&event.y()<top+198){
+            int localX = (int) Math.floor(event.x() - px(13));
+            if(dragged&&category==Spell.Category.DODGE&&localX>=0&&localX<span(13,283)&&event.y()>=py(174)&&event.y()<py(198)){
                 if(draggedSpell!=null&&draggedSpell.movementDash())MagicClient.chooseDodge(draggedSpell,draggedAlternate);
                 return true;
             }
-            if (dragged && localX >= 0 && localX < 55 * Spell.SLOT_COUNT && localX % 55 < 50
-                    && event.y() >= top + 174 && event.y() < top + 198 && !MagicClient.vowBlocks(localX / 55))
-                MagicClient.bind(localX / 55, draggedSpell, draggedAlternate);
+            if (dragged && localX >= 0 && localX < slotStride() * Spell.SLOT_COUNT && localX % slotStride() < slotWidth()
+                    && event.y() >= py(174) && event.y() < py(198) && !MagicClient.vowBlocks(localX / slotStride()))
+                MagicClient.bind(localX / slotStride(), draggedSpell, draggedAlternate);
         }
         return super.mouseReleased(event);
     }
@@ -366,9 +378,9 @@ final class SpellbookScreen extends MatrixScreen {
         for (Spell.Category tab : Spell.Category.values()) {
             if (!dev.maxmod.PlayerClass.ENABLED && tab == Spell.Category.CLASS) continue;
             if (tab == Spell.Category.PASSIVES || tab == Spell.Category.ULTIMATES) continue;
-            int stride = 270 / count;
+            int stride = span(13,283) / count;
             int tabWidth = stride - 1;
-            int x = left + 13 + index++ * stride;
+            int x = px(13) + index++ * stride;
             int y = top + 25;
             addRenderableWidget(new Entry(x, y, tabWidth, 17, Component.literal(tab.label), button -> {
                 category = tab;
@@ -390,9 +402,9 @@ final class SpellbookScreen extends MatrixScreen {
     }
 
     private void addCastMode() {
-        int x = left + 153;
-        int y = top + 154;
-        castMode = addRenderableWidget(new Entry(x, y, 130, 15, Component.literal("Standard cast"), button -> {
+        int x = px(153);
+        int y = py(154);
+        castMode = addRenderableWidget(new Entry(x, y, span(153,283), 15, Component.literal("Standard cast"), button -> {
             if (selected != null && selected.toggleablePassive()) {
                 net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
                         new dev.maxmod.MagicNetwork.PassiveChoice(selected.ordinal(),
@@ -414,7 +426,7 @@ final class SpellbookScreen extends MatrixScreen {
     private void addLoadoutsLink() {
         loadouts = addRenderableWidget(themed(Button.builder(Component.empty(),
                 ignored -> navigation.show(MatrixNavigation.Section.LOADOUTS))
-                .bounds(left + 13, top + 206, 166, 17)));
+                .bounds(px(13), py(206), span(13,179), 17)));
         refreshLoadoutsLink();
     }
 
@@ -544,8 +556,8 @@ final class SpellbookScreen extends MatrixScreen {
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (dropdown.scroll(vertical)) return true;
-        if(compactTechniques()&&x>=left+13&&x<left+78&&y>=top+52&&y<top+150&&vertical!=0){
-            disciplineOffset=Math.clamp(disciplineOffset+(vertical>0?-1:1),0,Math.max(0,disciplineChoices.size()-DISCIPLINE_ROWS));
+        if(compactTechniques()&&x>=px(13)&&x<px(78)&&y>=top+52&&y<py(150)&&vertical!=0){
+            disciplineOffset=Math.clamp(disciplineOffset+(vertical>0?-1:1),0,Math.max(0,disciplineChoices.size()-disciplineCount()));
             refreshDisciplines();return true;
         }
         if (vertical != 0 && turnPage(vertical > 0 ? -1 : 1)) return true;
@@ -555,19 +567,19 @@ final class SpellbookScreen extends MatrixScreen {
     private void addSlots() {
         for (int i = 0; i < Spell.SLOT_COUNT; i++) {
             int slot = i;
-            int x = left + 13 + i * 55;
-            int y = top + 174;
-            normalSlots[i]=addRenderableWidget(new Entry(x, y, 50, 24, Component.literal("Cast slot " + MagicClient.label(slot)),
+            int x = px(13) + i * slotStride();
+            int y = py(174);
+            normalSlots[i]=addRenderableWidget(new Entry(x, y, slotWidth(), 24, Component.literal("Cast slot " + MagicClient.label(slot)),
                     button -> assign(slot)) {
                 @Override
                 protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
                     Spell bound = MagicClient.spell(slot);
                     int color = bound == null ? 0xff6a5768 : 0xff000000 | bound.color;
-                    control(g, x, y, 50, 24, active, isHoveredOrFocused());
-                    g.fill(x, y + 23, x + 50, y + 24, color);
+                    control(g, x, y, slotWidth(), 24, active, isHoveredOrFocused());
+                    g.fill(x, y + 23, x + slotWidth(), y + 24, color);
                     g.text(font, font.plainSubstrByWidth(MagicClient.label(slot), 24), x + 5, y + 8, PAPER, false);
                     if (MagicClient.vowBlocks(slot)) g.text(font, "Vow", x + 25, y + 8, GOLD, false);
-                    if (bound != null) g.item(MagicClient.icon(bound), x + 31, y + 4);
+                    if (bound != null) g.item(MagicClient.icon(bound), x + slotWidth()-19, y + 4);
                     if (MagicClient.alternate(slot)) g.text(font, "A", x + 24, y + 8, GOLD, false);
                 }
 
@@ -581,7 +593,7 @@ final class SpellbookScreen extends MatrixScreen {
                 }
             });
         }
-        dodgeSlot=addRenderableWidget(new Entry(left+13,top+174,270,24,Component.literal("Dodge slot"),button->{
+        dodgeSlot=addRenderableWidget(new Entry(px(13),py(174),span(13,283),24,Component.literal("Dodge slot"),button->{
             if(selected!=null&&selected.movementDash()&&MagicClient.knows(selected))
                 MagicClient.chooseDodge(selected,selectedAlternate);
         }){
@@ -641,14 +653,15 @@ final class SpellbookScreen extends MatrixScreen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
-        matrixBackground(g, left, top, PANEL_WIDTH, PANEL_HEIGHT);
+        matrixBackground(g, left, top, matrixContentWidth(), matrixContentHeight());
         if (search == null) g.text(font, title, left + 13, top + 10, PAPER, false);
         if (pageCount() > 1) {
             String position=compactTechniques()?(page+1)+"–"+Math.min(spells.length,page+rowCount())+"/"+spells.length:(page+1)+" / "+pageCount();
-            g.centeredText(font, position, left + 248, top + 10, PAPER);
+            position=font.plainSubstrByWidth(position,Math.max(12,px(266)-px(213)-21));
+            g.centeredText(font, position, (px(213)+17+px(266))/2, top + 10, PAPER);
         }
-        g.horizontalLine(left + 13, left + 282, top + 47, GOLD);
-        g.horizontalLine(left + 13, left + 282, top + 150, GOLD);
+        g.horizontalLine(px(13), px(282), top + 47, GOLD);
+        g.horizontalLine(px(13), px(282), py(150), GOLD);
         if(compactTechniques()){
             drawInspector(g);
             if(spells.length==0)g.text(font,"No matches",rowLeft()+4,top+62,MUTED,false);
@@ -659,7 +672,7 @@ final class SpellbookScreen extends MatrixScreen {
             int level = MagicClient.classLevel();
             String xp = level == dev.maxmod.PlayerClass.MAX_LEVEL ? "" :
                     " · " + MagicClient.classXp() + "/" + dev.maxmod.PlayerClass.xpNeeded(level) + " XP";
-            g.text(font, MagicClient.playerClass().label + " · Lv " + level + xp, left + 13, top + 158, PAPER, false);
+            g.text(font, MagicClient.playerClass().label + " · Lv " + level + xp, px(13), py(158), PAPER, false);
         } else if (selected != null && MagicClient.knows(selected)) {
             int uses = MagicClient.masteryUses(selected);
             int rank = selected.disciplineMasteryRank(uses);
@@ -679,10 +692,10 @@ final class SpellbookScreen extends MatrixScreen {
                 detail += " · " + MagicClient.bloodVitalityLabel();
             int recovery = MagicClient.cooldown(selected);
             g.text(font, font.plainSubstrByWidth(detail, recovery > 0 && !castMode.visible ? 190 : 270),
-                    left + 13, top + 158, rank >= 4 ? GOLD : PAPER, false);
+                    px(13), py(158), rank >= 4 ? GOLD : PAPER, false);
             if (recovery > 0 && !castMode.visible) {
                 String display = String.format(java.util.Locale.ROOT, "%.1fs cooldown", recovery / 20.0);
-                g.text(font, display, left + 283 - font.width(display), top + 158, 0xffc1a9b7, false);
+                g.text(font, display, px(283) - font.width(display), py(158), 0xffc1a9b7, false);
             }
         }
     }
@@ -716,8 +729,8 @@ final class SpellbookScreen extends MatrixScreen {
     }
 
     private void drawInspector(GuiGraphicsExtractor g){
-        int x=left+188,y=top+52,w=95;
-        g.fill(x,y,x+w,top+148,0xff211d2f);
+        int x=px(188),y=top+52,w=span(188,283);
+        g.fill(x,y,x+w,py(150)-2,0xff211d2f);
         if(selected==null){
             g.text(font,"Technique details",x+4,y+5,GOLD,false);
             g.text(font,"Select a move",x+4,y+19,MUTED,false);
@@ -741,12 +754,13 @@ final class SpellbookScreen extends MatrixScreen {
         String timer=remaining>0?String.format(Locale.ROOT,"Ready in %.1fs",remaining/20d):"Ready";
         g.text(font,timer,x+4,y+47,MUTED,false);
         String detail=selectedAlternate&&AlternateCast.forSpell(spell)!=null?AlternateCast.forSpell(spell).description:MagicClient.spellDescription(spell);
-        for(int line=0;line<3&&!detail.isBlank();line++){
+        int detailLines=Math.max(3,(py(150)-y-61)/10);
+        for(int line=0;line<detailLines&&!detail.isBlank();line++){
             String part=font.plainSubstrByWidth(detail,w-8);
             if(part.isEmpty())break;
-            if(line==2&&part.length()<detail.length())part=font.plainSubstrByWidth(part,w-15)+"…";
+            if(line==detailLines-1&&part.length()<detail.length())part=font.plainSubstrByWidth(part,w-15)+"…";
             g.text(font,part,x+4,y+58+line*10,MUTED,false);
-            if(line<2)detail=detail.substring(Math.min(part.length(),detail.length())).stripLeading();
+            if(line<detailLines-1)detail=detail.substring(Math.min(part.length(),detail.length())).stripLeading();
         }
     }
 

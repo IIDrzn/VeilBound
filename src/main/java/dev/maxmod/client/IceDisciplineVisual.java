@@ -53,8 +53,10 @@ final class IceDisciplineVisual {
             Vec3 u=side.scale(Math.cos(a)).add(up.scale(Math.sin(a))),v=side.scale(Math.cos(b)).add(up.scale(Math.sin(b)));
             int rgba=color(j%2==0?0x70c2ed:0xc7f3ff,fade*.87);
             Vec3 p=shoulder.add(u.scale(width)),q=shoulder.add(v.scale(width));
-            quad(out,base.add(u.scale(width*.55)),base.add(v.scale(width*.55)),q,p,rgba);
-            quad(out,p,q,tip,tip,rgba);
+            float u0=j/6f,u1=(j+1)/6f;
+            out.vertex(base.add(u.scale(width*.55)),rgba,u0,0);out.vertex(base.add(v.scale(width*.55)),rgba,u1,0);
+            out.vertex(q,rgba,u1,.62f);out.vertex(p,rgba,u0,.62f);
+            out.vertex(p,rgba,u0,.62f);out.vertex(q,rgba,u1,.62f);out.vertex(tip,rgba,u1,1);out.vertex(tip,rgba,u0,1);
         }
     }
     private static void pick(SpellSurfaces.Writer out,int bit){

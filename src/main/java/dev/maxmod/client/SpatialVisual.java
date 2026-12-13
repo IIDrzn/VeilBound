@@ -36,6 +36,7 @@ final class SpatialVisual {
     @SubscribeEvent public static void register(RegisterRenderPipelinesEvent e){e.registerPipeline(PIPELINE);if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested())e.registerPipeline(Emission.PIPELINE);}
     private static int rgba(int rgb,double a){return ((int)(Math.clamp(a,0,1)*255)<<24)|rgb;}
     private static void quad(SpellSurfaces.Writer w,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color){w.vertex(a,color,0,0);w.vertex(b,color,1,0);w.vertex(c,color,1,1);w.vertex(d,color,0,1);}
+    private static void strip(SpellSurfaces.Writer w,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float u0,float u1){w.vertex(a,color,u0,0);w.vertex(b,color,u0,1);w.vertex(c,color,u1,1);w.vertex(d,color,u1,0);}
     private static Vec3 at(Vec3 c,Vec3 x,Vec3 y,double a,double rx,double ry){return c.add(x.scale(Math.cos(a)*rx)).add(y.scale(Math.sin(a)*ry));}
     private static void pick(SpellSurfaces.Writer w,int bit){
         w.pickPrimitive(switch(bit){
@@ -61,12 +62,12 @@ final class SpatialVisual {
             if((mask&2)!=0){if(componentPick)pick(w,2);
             for(int sign:new int[]{-1,1}){
                 Vec3 depth=normal.scale(sign*.075);
-                quad(w,u,p.add(depth),q.add(depth),v,rgba(0xa29bf7,fade*.82));
+                strip(w,u,p.add(depth),q.add(depth),v,rgba(0xa29bf7,fade*.82),i/48f,(i+1)/48f);
             }
             }
             if((mask&4)!=0){if(componentPick)pick(w,4);
             Vec3 depth=normal.scale(.075);
-            quad(w,p.add(depth),p.subtract(depth),q.subtract(depth),q.add(depth),rgba(0x6557b2,fade*.5));}
+            strip(w,p.add(depth),p.subtract(depth),q.subtract(depth),q.add(depth),rgba(0x6557b2,fade*.5),i/48f,(i+1)/48f);}
         }
     }
     static void draw(SpellSurfaces.Writer w,MagicNetwork.Visual v,Vec3 start,Vec3 end,float time,float fade,int mask){
@@ -89,9 +90,9 @@ final class SpatialVisual {
         for(int i=0;i<n;i++){
             double a=i/(double)n,b=(i+1)/(double)n;Vec3 p=start.lerp(end,a).add(side.scale(Math.sin(i*2.3)*.17)),q=start.lerp(end,b).add(side.scale(Math.sin((i+1)*2.3)*.17));
             double width=.26*Math.sin(Math.PI*(i+.5)/n)*Math.max(.1,fade);
-            if((mask&1)!=0){pick(w,1);quad(w,p.add(up.scale(width)),p,q,q.add(up.scale(width)),rgba(0xb8aeff,fade));}
-            if((mask&2)!=0){pick(w,2);quad(w,p,p.subtract(up.scale(width)),q.subtract(up.scale(width)),q,rgba(0x6150b9,fade*.8f));}
-            if((mask&4)!=0){pick(w,4);quad(w,p.add(side.scale(width*.5)),p,q,q.add(side.scale(width*.5)),rgba(0x8b83e9,fade*.8f));}
+            if((mask&1)!=0){pick(w,1);strip(w,p.add(up.scale(width)),p,q,q.add(up.scale(width)),rgba(0xb8aeff,fade),(float)a,(float)b);}
+            if((mask&2)!=0){pick(w,2);strip(w,p,p.subtract(up.scale(width)),q.subtract(up.scale(width)),q,rgba(0x6150b9,fade*.8f),(float)a,(float)b);}
+            if((mask&4)!=0){pick(w,4);strip(w,p.add(side.scale(width*.5)),p,q,q.add(side.scale(width*.5)),rgba(0x8b83e9,fade*.8f),(float)a,(float)b);}
         }
     }
 }
