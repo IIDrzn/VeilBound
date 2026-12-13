@@ -62,6 +62,12 @@ public final class Accessories {
     public static boolean sandevistanActive(Player player){return player.getData(SANDE_STATE)!=0;}
     static void syncSandevistan(ServerPlayer player,boolean active){int value=active?1:0;if(player.getData(SANDE_STATE)!=value)player.setData(SANDE_STATE,value);}
 
+    private static final java.util.function.Supplier<AttachmentType<Integer>> SPEEDSTER_STATE =
+            TYPES.register("speedster_state",()->AttachmentType.builder(()->0).sync(ByteBufCodecs.VAR_INT).build());
+    public static int speedsterFlags(Player p){return p.getData(SPEEDSTER_STATE)>>>24;}
+    public static int speedsterColor(Player p){return p.getData(SPEEDSTER_STATE)&0xffffff;}
+    static void syncSpeedster(ServerPlayer p,int flags,int color){int state=(flags<<24)|(color&0xffffff);if(p.getData(SPEEDSTER_STATE)!=state)p.setData(SPEEDSTER_STATE,state);}
+
     private static final java.util.function.Supplier<AttachmentType<Integer>> SLOT_PROGRESS =
             TYPES.register("slot_progress", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
     static int syncedSlotMask(Player player){return player.getData(SLOT_PROGRESS);}
