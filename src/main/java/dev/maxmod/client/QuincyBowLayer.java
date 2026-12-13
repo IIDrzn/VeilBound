@@ -3,6 +3,9 @@ package dev.maxmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.maxmod.MaxMod;
+import dev.maxmod.MagicNetwork;
+import dev.maxmod.client.veilfx.VeilFxPhaseProjects;
+import dev.maxmod.client.veilfx.VeilFxGraph.Attachment;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -30,9 +33,9 @@ public final class QuincyBowLayer extends RenderLayer<AvatarRenderState, PlayerM
     private static final net.minecraft.util.RandomSource CUBE = net.minecraft.util.RandomSource.create(0);
     private static final net.minecraft.client.renderer.rendertype.RenderType SOLID = RenderTypes.entityCutout(
             MaxMod.id("textures/effect/surfaces/white.png"));
-    private record Draw(long expires, float scale) {}
+    private record Draw(long expires, MagicNetwork.Visual visual) {float scale(){return visual.scale();}}
     private QuincyBowLayer(AvatarRenderer<AbstractClientPlayer> renderer) { super(renderer); }
-    static void update(int id, long now, float scale) { DRAWS.put(id, new Draw(now + 8, scale)); }
+    static void update(int id,long now,MagicNetwork.Visual visual){DRAWS.put(id,new Draw(now+8,visual));}
     static void clear() { DRAWS.clear(); cameraFrame = null; }
     static void stop(int id) { DRAWS.remove(id); }
     private static Draw current(int id) {
@@ -41,6 +44,8 @@ public final class QuincyBowLayer extends RenderLayer<AvatarRenderState, PlayerM
         DRAWS.values().removeIf(draw -> draw.expires() <= level.getGameTime());
         return DRAWS.get(id);
     }
+    public static MagicNetwork.Visual studioVisual(int id){var draw=current(id);return draw==null?null:draw.visual();}
+    private static MagicNetwork.Visual renderedVisual(int id){return VeilFxPhaseProjects.heldVisual(id,MagicNetwork.Effect.QUINCY_BOW,studioVisual(id));}
     static float npcDraw(int id){Draw draw=current(id);return draw==null?0:draw.scale();}
     // Rendered first-person geometry is submitted in the camera-relative world frame.
     // Use the actual rendered camera axes rather than the arm or player yaw.
@@ -66,19 +71,19 @@ public final class QuincyBowLayer extends RenderLayer<AvatarRenderState, PlayerM
     @Override public void submit(PoseStack stack, SubmitNodeCollector collector, int light, AvatarRenderState player,
                                  float yaw, float pitch) {
         if (player.isInvisible || player.isSpectator) return;
-        Draw draw = current(player.id);
-        if (draw == null) return;
+        var visual=renderedVisual(player.id);
+        if(visual==null)return;
         var model = getParentModel();
         // The existing casting pose extends the off arm to hold the bow, with the main arm drawing the string.
         ModelPart grip = player.mainArm == HumanoidArm.RIGHT ? model.leftArm : model.rightArm;
-        held(stack, collector, grip, model.head.yRot, model.head.xRot, draw.scale(), 1);
+        held(stack,collector,grip,model.head.yRot,model.head.xRot,visual.scale(),1,player.id,visual);
     }
     public static void firstPerson(PoseStack stack, SubmitNodeCollector collector, ModelPart arm) {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
-        Draw draw = current(player.getId());
+        var visual=renderedVisual(player.getId());
         // Vanilla empty-hand rendering supplies the main arm in first person.
-        if (draw == null || (arm.x < 0) != (player.getMainArm() == HumanoidArm.RIGHT)) return;
+        if (visual == null || (arm.x < 0) != (player.getMainArm() == HumanoidArm.RIGHT)) return;
         // The hand pass has its own presentation rotation. Preserve the actual
         // grip position, but build the weapon orientation in the rendered camera frame.
         var cube = arm.getRandomCube(CUBE);
@@ -110,12 +115,18 @@ public final class QuincyBowLayer extends RenderLayer<AvatarRenderState, PlayerM
         // Compact viewmodel: preserve its upright limbs but shorten its depth
         // so a nock behind the grip cannot fill the foreground or clip the camera.
         stack.scale(.58f, .58f, .58f);
-        collector.submitCustomGeometry(stack, SOLID, (pose, vertices) ->
-                bow(new SpellSurfaces.Writer(pose, vertices, 0, 0xf000f0), draw.scale(), true));
+        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0,0xf000f0);
+            VeilFxHeldDraw.draw(out,player.getId(),visual,mask->bow(out,visual.scale(),true,mask));
+        });
         stack.popPose();
     }
     static void held(PoseStack stack, SubmitNodeCollector collector, ModelPart arm,
                              float yaw, float pitch, float draw, float viewScale) {
+        held(stack,collector,arm,yaw,pitch,draw,viewScale,-1,null);
+    }
+    private static void held(PoseStack stack,SubmitNodeCollector collector,ModelPart arm,
+                             float yaw,float pitch,float draw,float viewScale,int owner,MagicNetwork.Visual visual){
         var cube = arm.getRandomCube(CUBE);
         stack.pushPose();
         arm.translateAndRotate(stack);
@@ -126,14 +137,17 @@ public final class QuincyBowLayer extends RenderLayer<AvatarRenderState, PlayerM
         stack.mulPose(Axis.YP.rotation(yaw));
         stack.mulPose(Axis.XP.rotation(pitch));
         stack.scale(viewScale, viewScale, viewScale);
-        collector.submitCustomGeometry(stack, SOLID, (pose, vertices) ->
-                bow(new SpellSurfaces.Writer(pose, vertices, 0, 0xf000f0), draw));
+        dev.maxmod.client.veilfx.VeilFxRigCapture.captureHeld(stack,owner,Attachment.OFF_HAND);
+        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,0,0xf000f0);
+            VeilFxHeldDraw.draw(out,owner,visual,mask->bow(out,draw,false,mask));
+        });
         stack.popPose();
     }
     private static void bow(SpellSurfaces.Writer out, float encoded) {
-        bow(out, encoded, false);
+        bow(out,encoded,false,7);
     }
-    private static void bow(SpellSurfaces.Writer out, float encoded, boolean firstPerson) {
+    private static void bow(SpellSurfaces.Writer out,float encoded,boolean firstPerson,int mask) {
         boolean ascended = Math.abs(encoded) >= 2;
         double pull = Math.clamp(Math.abs(encoded) - (ascended ? 2 : 0), .2, 1.2);
         double size = ascended ? 1.25 : 1;
@@ -143,21 +157,25 @@ public final class QuincyBowLayer extends RenderLayer<AvatarRenderState, PlayerM
         // Negative model Z points forward, negative Y points up.
         double arrowY = firstPerson ? -.12 : 0;
         Vec3 nock = new Vec3(0, arrowY, firstPerson ? .10 + .19 * pull : .20 + .40 * pull);
-        segment(out, new Vec3(0,-.105,0), new Vec3(0,.105,0), .045,.045,0xffb7f1ff);
+        if((mask&1)!=0)segment(out,new Vec3(0,-.105,0),new Vec3(0,.105,0),.045,.045,0xffb7f1ff);
         for (int side : new int[]{-1,1}) {
             Vec3 knee = new Vec3(0, side*.25*size, -.12);
             Vec3 shoulder = new Vec3(0,side*.55*size,-.045);
             Vec3 hook = new Vec3(0,side*.70*size,firstPerson ? .075 : .13);
             Vec3 tip = new Vec3(0,side*.77*size,firstPerson ? .12 : .22);
-            segment(out,grip,knee,.050,.080,body);
-            segment(out,knee,shoulder,.080,.052,body);
-            segment(out,shoulder,hook,.052,.032,edge);
-            segment(out,hook,tip,.032,.004,edge);
-            segment(out,tip,nock,.007,.007,0xffe5fdff);
-            segment(out,knee.add(.035,0,0),shoulder.add(.026,0,0),.012,.008,edge);
-            segment(out,knee.add(-.035,0,0),shoulder.add(-.026,0,0),.012,.008,edge);
+            if((mask&1)!=0){
+                segment(out,grip,knee,.050,.080,body);
+                segment(out,knee,shoulder,.080,.052,body);
+                segment(out,shoulder,hook,.052,.032,edge);
+                segment(out,hook,tip,.032,.004,edge);
+            }
+            if((mask&2)!=0)segment(out,tip,nock,.007,.007,0xffe5fdff);
+            if((mask&1)!=0){
+                segment(out,knee.add(.035,0,0),shoulder.add(.026,0,0),.012,.008,edge);
+                segment(out,knee.add(-.035,0,0),shoulder.add(-.026,0,0),.012,.008,edge);
+            }
         }
-        if (pull > .44) {
+        if ((mask&4)!=0&&pull > .44) {
             arrow(out,nock,new Vec3(0,arrowY,firstPerson ? -.40 : -.48),0xffd9fbff);
             if (ascended) for (int i : new int[]{-2,-1,1,2})
                 arrow(out,nock.add(i*.023,0,0),new Vec3(i*.13,arrowY,firstPerson ? -.36 : -.43),edge);
