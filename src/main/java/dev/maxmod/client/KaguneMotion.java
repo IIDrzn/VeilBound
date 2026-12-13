@@ -32,6 +32,15 @@ public final class KaguneMotion {
         float end=retract?12:duration(stage);
         return ease(age/(retract?3:Math.min(6,end*.25f)))*(1-ease((age-end*.58f)/(end*.42f)));
     }
+    public static final int REFINED_MORPH_TICKS=16;
+    public static float refinedUnravel(float age,boolean toTendrils){
+        float t=ease(age/REFINED_MORPH_TICKS);return toTendrils?t:1-t;
+    }
+    /** Each accepted M1 uses the native combo phase; swing end feeds into the reverse arc. */
+    public static float clawSweepAngle(int step,float age){
+        float t=ease((age-1)/8f);
+        return switch(Math.floorMod(step,3)){case 0->-1.12f+2.24f*t;case 1->1.12f-2.24f*t;default->-1.12f+2.24f*t;};
+    }
     private static float mix(float a,float b,float t){return Mth.lerp(t,a,b);}
     public static void pose(int stage,float age,boolean retract,float drain,boolean grounded,
                             ModelPart body,ModelPart head,ModelPart right,ModelPart left,ModelPart rleg,ModelPart lleg){

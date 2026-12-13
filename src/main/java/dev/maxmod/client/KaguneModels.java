@@ -70,6 +70,21 @@ public final class KaguneModels {
                 limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge,
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SLAM || form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP ? motionAge : -1,
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP);
+                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.SWIPE&&motionAge>=0&&motionAge<16){
+                    // Keep the palm extended across successive left/right/heavy sweeps.
+                    int step=Math.floorMod(form.limb(),3),hand=left?1:-1;
+                    float angle=KaguneMotion.clawSweepAngle(step,motionAge)*(-hand);
+                    double recovery=1-KaguneMotion.ease((motionAge-10)/6);
+                    double enter=KaguneMotion.ease((motionAge+2)/3);
+                    double radius=Math.min(3.8,reach*.90)*(step==2?1.12:1);
+                    Vec3 root=limbs[i][0];
+                    Vec3 tip=root.add(Math.sin(angle)*radius,step==2?-.55+.85*KaguneMotion.ease(motionAge/9):-.45,-Math.cos(angle)*radius);
+                    for(int j=1;j<6;j++){
+                        double t=j/5d;
+                        Vec3 swept=root.lerp(tip,t).add(hand*.55*Math.sin(Math.PI*t),-.56*Math.sin(Math.PI*t),.42*Math.sin(Math.PI*t));
+                        limbs[i][j]=limbs[i][j].lerp(swept,enter*recovery);
+                    }
+                }
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.CLAW_COMBO&&motionAge>=0&&motionAge<7){
                     double t=motionAge/7.0,weight=Math.sin(Math.PI*t);
                     int phase=Math.floorMod(form.limb(),4);
@@ -253,7 +268,7 @@ public final class KaguneModels {
                 crown.add(side * .09, -.22, .27), crown, crown.add(forward.scale(.42))};
     }
 
-    private static Vec3[] clawArm(int side, float tick, double guard, double hit, double reach,
+    static Vec3[] clawArm(int side, float tick, double guard, double hit, double reach,
                                   double spring, MagicClient.DirectionalDodge dodge, float slamAge, boolean jump) {
         double sway = Math.sin(tick * .14 + side) * .13;
         Vec3 root = new Vec3(side * .06, .62, .17);
@@ -344,6 +359,14 @@ public final class KaguneModels {
         return down.lerp(inward,Math.clamp(guard,0,1)).normalize();
     }
 
+    static void morphPalm(KaguneMesh mesh,Vec3[] path,double remaining,float tick,KaguneProfiles.Profile profile,int refinement){
+        if(remaining<.015)return;
+        var limb=profile.at(0);var talons=profile.at(2);
+        double width=limb.width()*(1+.075*refinement);
+        tendon(mesh,path,.235*remaining*width,profile.material(),limb,5);
+        claw(mesh,path[5],path[5].subtract(path[4]),1.65*remaining*width*talons.width(),
+                1.65*remaining*talons.length(),tick,0,profile.material().aspect(),new Vec3(0,1,0),0);
+    }
     private static void claw(KaguneMesh mesh, Vec3 palm, Vec3 direction, double width, double length,
                              float tick, double hit, double aspect, Vec3 palmFacing, double grab) {
         Vec3 axis=direction.normalize();

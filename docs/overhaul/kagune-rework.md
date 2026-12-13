@@ -1,5 +1,11 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.55 — Refined chaining and morph
+- Claw M1 carries the confirmed native combo index into alternating lateral sweep arcs and a wider third sweep; shift slam unchanged. Base recovery 12 ticks. 
+- A reversible 16-tick shared-path transition splits the Claw stalk into four tendrils and contracts them back into the palm. No stance-switch spawn reset. Attacks may interrupt the cosmetic morph.
+- Blood Tendrils suppress inherited blue pursuit, unarmed contact and positive water-lash/draw effects; actual organic attacks remain. Other forms and water effects unchanged.
+- Dragon balance unchanged: base SSS budget 20, but autonomous remote damage and 120-block network are additional utility not captured by stat chart. Cross-form runtime balance testing outstanding.
+
 ## 0.75.54 — Dominion expansion
 - Node and pending-seed caps 15; Collective requires 15 established nodes and spends them. Existing stage thresholds 3/5/7, starter nodes, lifetimes and damage unchanged.
 - Owner/node retention and seed eruption range 40 → 120 blocks; node acquisition and attack radius 9 → 27; Dragon-only lock-on 28 → 84. Seed visual position refresh every three ticks instead of ten. Long-range locked Impale can activate valid remote nodes without extending the direct attack hitbox. Ordinary lock-on range unchanged.

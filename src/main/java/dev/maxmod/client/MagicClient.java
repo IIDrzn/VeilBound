@@ -1765,6 +1765,7 @@ public final class MagicClient {
         TendrilPose old = TENDRILS.get(form.entityId());
         long guardChanged = old == null ? now - 4 : old.guarding() == form.guarding() ? old.guardChanged() : now;
         boolean sameShape = old != null && old.shape() == form.shape();
+        boolean refinedSwitch=old!=null&&old.shape().refined()&&form.shape().refined()&&!sameShape;
         boolean sameStage = sameShape && old.stage() == form.stage();
         boolean sameMotion = sameShape && (form.motion() == MagicNetwork.TendrilMotion.NONE || form.motion() == MagicNetwork.TendrilMotion.MANIFEST && old.stage() != form.stage() && now-old.motionAt()<17);
         boolean local = game.player != null && game.player.getId() == form.entityId();
@@ -1775,7 +1776,7 @@ public final class MagicClient {
                 sameMotion ? old.motion() : form.motion(), sameMotion ? old.motionAt() : now,
                 sameMotion ? old.limb() : form.limb(), sameMotion ? old.reach() : form.reach(), start,
                 form.alternate(), form.striding(), form.climbing(), form.shape(), form.stage(), form.sanity(),
-                sameStage ? old.priorStage() : sameShape ? old.stage() : 0, sameStage ? old.stageAt() : now, form.anatomy(), form.mentalDrain(),
+                sameStage ? old.priorStage() : sameShape ? old.stage() : 0, sameStage||refinedSwitch ? old.stageAt() : now, form.anatomy(), form.mentalDrain(),
                 sameDrain ? old.previousDrain() : old == null ? form.mentalDrain() : old.drain(now, 0) * 100,
                 sameDrain ? old.drainAt() : now));
     }

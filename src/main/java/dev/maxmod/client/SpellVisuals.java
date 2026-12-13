@@ -89,6 +89,12 @@ public final class SpellVisuals {
     }
 
     static void add(MagicNetwork.Visual visual, long now, int age) {
+        var kagune=MagicClient.tendrils(visual.source());
+        if(kagune!=null&&kagune.shape()==dev.maxmod.KaguneForm.BLOOD){
+            // Blood uses its attached organic mesh, not inherited blue pursuit or water-lash streaks.
+            if(visual.effect()==MagicNetwork.Effect.COMBAT_PURSUIT||visual.effect()==MagicNetwork.Effect.STYLE_UNARMED_CONTACT
+                    ||visual.effect()==MagicNetwork.Effect.WATER_DRAW||visual.effect()==MagicNetwork.Effect.LASH&&visual.scale()>=0)return;
+        }
         if (visual.effect() == MagicNetwork.Effect.KAGUNE_MANIFEST && visual.scale() <= 1) {
             Vec3 heading = Vec3.ZERO;
             if (visual.scale() < 0) {

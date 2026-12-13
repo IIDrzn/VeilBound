@@ -440,8 +440,11 @@ final class KaguneCombat {
         if(player.isShiftKeyDown() && shape.refined())attack.reaction="slam";
         double reach=KaguneMastery.reach(BloodMagic.refinement(player));
         return switch (shape) {
-            case REFINED_CLAW -> sweep(player, attack, 3.8*reach, .24, 11, true,
-                    player.isShiftKeyDown() ? MagicNetwork.TendrilMotion.SLAM : MagicNetwork.TendrilMotion.SWIPE);
+            case REFINED_CLAW -> {
+                boolean slam=player.isShiftKeyDown();
+                yield sweep(player,attack,3.8*reach,.24,11,slam||FightingStyles.nativeComboHits(player)>=2,
+                        slam?MagicNetwork.TendrilMotion.SLAM:MagicNetwork.TendrilMotion.SWIPE);
+            }
             case REFINED_TENDRIL -> refinedAttack(player,attack,(player.isShiftKeyDown()?10:12)*reach,
                     player.isShiftKeyDown()?12:6,player.isShiftKeyDown(),false);
             case DRAGON_GUARD -> sweep(player, attack, 4.5, .12, 9, false, MagicNetwork.TendrilMotion.SWIPE);
@@ -642,6 +645,7 @@ final class KaguneCombat {
                                  boolean heavy, MagicNetwork.TendrilMotion motion) {
         Vec3 origin = player.position().add(0, .95, 0);
         Vec3 forward = facing(player);
+        int clawStep=FightingStyles.nativeComboHits(player);
         boolean landed = false;
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(origin, origin).inflate(reach, 1.72, reach),
@@ -657,7 +661,8 @@ final class KaguneCombat {
         }
         KaguneForm shape=BloodMagic.shape(player);
         int limb = attack.trainForm && shape == KaguneForm.DRAGON_GUARD ? BloodMagic.nextAppendage(player, 6)
-                : shape == KaguneForm.CENTIPEDE ? BloodMagic.nextAppendage(player,BloodMagic.stage(player)==1?1:2) : 0;
+                : shape == KaguneForm.CENTIPEDE ? BloodMagic.nextAppendage(player,BloodMagic.stage(player)==1?1:2)
+                : shape==KaguneForm.REFINED_CLAW&&attack.basicCombo?clawStep:0;
         BloodMagic.motion(player, motion, limb, (float) reach);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, .76f, heavy ? .68f : .95f);

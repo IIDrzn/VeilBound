@@ -95,6 +95,12 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
         }
         if (form != null && form.shape() == KaguneForm.DRAGON_BURROW) return;
+        if(active!=null&&form.shape().refined()&&form.motion()==MagicNetwork.TendrilMotion.REFINE_MORPH){
+            float elapsed=game.level.getGameTime()-form.motionAt()+player.partialTick;
+            if(elapsed>=0&&elapsed<KaguneMotion.REFINED_MORPH_TICKS){
+                submitRefinedMorph(stack,collector,light,player,form,elapsed);return;
+            }
+        }
         if (impale && preview == null) {
             submitGrab(stack, collector, light, player, grab, cast, form != null && !form.water() ? form : null);
             return;
@@ -173,14 +179,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 points = combinedTendril(side, upper, now + i * 5);
             }
             if (refinedTendrils && !supportMotion) {
-                points = idle(side, upper, now + i * 8);
-                Vec3 anchor = points[0];
-                for (int j = 1; j < points.length; j++) {
-                    double t = j / (double) (points.length - 1);
-                    points[j] = anchor.add(points[j].subtract(anchor).multiply(1.92, upper ? 1.44 : 1.10, 1.65))
-                            .add(side * .18 * t, (.18 + .13 * Math.sin(now * .21 - j * .86 + i * 2)) * t,
-                                    (.25 + .20 * Math.cos(now * .17 - j * .84 + i * 2)) * t);
-                }
+                points=refinedIdle(i,now);
             } else if (form.anatomy() >= 6 && !supportMotion) {
                 points = advancedIdle(form.anatomy(), i, now, moving);
             }
@@ -312,11 +311,6 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
             if(supportMotion && feet!=null && entity!=null && guard<.1f && lashScale<.1f)attachSupport(game.level,entity,feet,player.bodyRot,points,form.climbing());
             else if (floorAligned && feet != null && !supportMotion) clipToFloor(game.level, entity, feet, player.bodyRot, points);
-            if(refinedTendrils&&form.motion()==MagicNetwork.TendrilMotion.REFINE_MORPH&&motionAge<12){
-                float split=KaguneMotion.ease(motionAge/12);
-                Vec3 root=points[0];
-                for(int j=1;j<points.length;j++){double t=j/5d;Vec3 fused=root.lerp(new Vec3(1.9,-.55,-.42),t).add(0,-.7*Math.sin(Math.PI*t),.55*Math.sin(Math.PI*t));points[j]=fused.lerp(points[j],split);}
-            }
             limbs[i] = points;
             growths[i] = growth;
         }
@@ -662,6 +656,54 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         return new Vec3(side * (upper ? 0.13 : 0.19), upper ? 0.55 : 0.72, 0.14);
     }
 
+    private static Vec3[] refinedIdle(int i,float now){
+        int side=i%2==0?-1:1;boolean upper=i<2;
+        Vec3[] points=idle(side,upper,now+i*8);
+        Vec3 anchor=points[0];
+        for(int j=1;j<points.length;j++){
+            double t=j/(double)(points.length-1);
+            points[j]=anchor.add(points[j].subtract(anchor).multiply(1.92,upper?1.44:1.10,1.65))
+                    .add(side*.18*t,(.18+.13*Math.sin(now*.21-j*.86+i*2))*t,(.25+.20*Math.cos(now*.17-j*.84+i*2))*t);
+        }
+        return points;
+    }
+    /** Same four paths in both directions: unwrap the fused stalk and palm, then fan into idle tendrils. */
+    private void submitRefinedMorph(PoseStack stack,SubmitNodeCollector collector,int light,AvatarRenderState player,
+                                   MagicClient.TendrilPose form,float age){
+        float t=KaguneMotion.refinedUnravel(age,form.shape()==KaguneForm.REFINED_TENDRIL);
+        float clock=(Minecraft.getInstance().level.getGameTime()%24000+player.partialTick)*dev.maxmod.BloodVitality.animationSpeed();
+        int side=player.mainArm==net.minecraft.world.entity.HumanoidArm.LEFT?1:-1;
+        int refinement=MagicClient.kaguneResource(player.id);
+        var profile=KaguneProfiles.render(player.id,form.anatomy());
+        Vec3[] fused=KaguneModels.clawArm(side,clock,0,0,3,0,null,-1,false);
+        Vec3[][] paths=new Vec3[4][];
+        for(int i=0;i<4;i++){
+            Vec3[] idle=refinedIdle(i,clock);
+            paths[i]=new Vec3[6];
+            float split=KaguneMotion.ease((t-i*.045f)/(.865f));
+            for(int j=0;j<6;j++){
+                double u=j/5d,a=i*Math.TAU/4+u*2.3*(1-t);
+                Vec3 braid=fused[j].add(Math.cos(a)*.10*u,Math.sin(a)*.10*u,0);
+                paths[i][j]=braid.lerp(idle[j],split);
+            }
+        }
+        boolean layered=dev.maxmod.BloodVitality.layeredMaterial();
+        stack.pushPose();getParentModel().body.translateAndRotate(stack);
+        collector.submitCustomGeometry(stack,KaguneMesh.SOLID,(pose,out)->{
+            var mesh=new KaguneMesh(pose,out,light,profile.material());
+            KaguneModels.morphPalm(mesh,fused,1-KaguneMotion.ease(t/.55f),clock,profile,refinement);
+        });
+        SubmitNodeCollector.CustomGeometryRenderer strands=(pose,out)->{
+            for(int i=0;i<4;i++){
+                double width=KaguneMotion.ease(t/.44f)*.72*1.82*(1+.075*refinement)*profile.at(i).width();
+                if(width>.015)sculptTube(pose,out,paths[i],width,false,light,false,2,0,layered,profile.at(i),profile.material());
+            }
+        };
+        SpellGeometry.submit(collector,stack,layered?PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.FLEXIBLE,false):KAGUNE,strands);
+        if(layered&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+            SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.FLEXIBLE,true),strands);
+        stack.popPose();
+    }
     private static Vec3[] idle(int side, boolean upper, float time) {
         double sway = Mth.sin(time * 0.15f) * 0.13;
         double ripple = Mth.cos(time * 0.2f) * 0.15;
