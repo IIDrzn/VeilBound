@@ -43,7 +43,7 @@ public final class HeavenlyRestriction {
     static String report(ServerPlayer p){
         int stage=stage(p);
         if(stage==0)return "Heavenly Restriction inactive";
-        return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(knows(p,Spell.HR_BURST_STEP)?" | Perfect Dodge":"")+(stage>=3?" | Heightened Senses "+senseRange(stage)+" blocks":"");
+        return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"")+(knows(p,Spell.HR_BURST_STEP)?" | Perfect Dodge":"")+(stage>=3?" | Heightened Senses "+senseRange(stage)+" blocks":"")+(HeavenlySupreme.active(p)?" | Absolute Physique "+((HeavenlySupreme.remaining(p)+19)/20)+"s":knows(p,Spell.HR_ABSOLUTE_PHYSIQUE)?" | Absolute Physique unlocked":"");
     }
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
     public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK,HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE,HR_FLASH_ASSAULT,HR_METEOR_CRASH,HR_WALL_KICK,HR_GROUND_RUPTURE,HR_LIMIT_BREAK,HR_ABSOLUTE_PHYSIQUE->true;default->false;};}

@@ -33,6 +33,19 @@ final class HeavenlyAirVisual {
     }
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade,int mask){
         Vec3 up=new Vec3(0,1,0),horizontal=new Vec3(1,0,0),depth=new Vec3(0,0,1);
+        // The authoritative form tag, never a guessed radius, enables the additional pressure shell.
+        if(v.origin()==MagicNetwork.VisualOrigin.HR_ABSOLUTE&&(mask&1)!=0){
+            Vec3 axis=end.subtract(start).normalize();
+            if(axis.lengthSqr()<.01)axis=up;
+            Vec3 side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;
+            Vec3 vertical=axis.cross(side).normalize();
+            double t=Math.clamp((age+1)/11.0,0,1);
+            boolean ground=switch(v.effect()){case HR_SHOCKWAVE,HR_BRACE,HR_COUNTER,HR_METEOR_IMPACT,HR_LIMIT->true;default->false;};
+            Vec3 center=ground?start.add(0,.18,0):start.lerp(end,Math.min(1,t*.85));
+            double radius=Math.max(.12,v.scale()*1.10*(1-Math.pow(1-t,2)));
+            ring(out,center,ground?horizontal:side,ground?depth:vertical,radius,.13+Math.min(.18,radius*.045),fade*.85f);
+            if(t>.18)ring(out,center.add(ground?up.scale(.25):axis.scale(-.25)),ground?horizontal:side,ground?depth:vertical,radius*.72,.08,fade*.53f);
+        }
         if(v.effect()==MagicNetwork.Effect.HR_ABSOLUTE_RISE||v.effect()==MagicNetwork.Effect.HR_ABSOLUTE_STEP){
             boolean rise=v.effect()==MagicNetwork.Effect.HR_ABSOLUTE_RISE;
             double t=Math.clamp((age+1)/(rise?21.0:9.0),0,1);
@@ -40,6 +53,7 @@ final class HeavenlyAirVisual {
             if((mask&1)!=0){
                 ring(out,start.add(0,.07,0),horizontal,depth,r,rise?.28:.10,fade*.9f);
                 if(rise)ring(out,start.add(0,.38,0),horizontal,depth,r*.86,.18,fade*.7f);
+                else if(t>.12)ring(out,start.add(0,.09,0),horizontal,depth,r*.70,.075,fade*.65f);
             }
             if((mask&2)!=0){
                 ring(out,start.add(0,rise?.85*t:.20,0),horizontal,depth,r*.62,rise?.16:.06,fade*.6f);

@@ -354,6 +354,10 @@ public final class VeilFxMoveProfiles {
             case NOVA_FLIGHT->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&Math.abs(scale)==4?(scale<0?Phase.NOVA_BLACK_FLIGHT:Phase.NOVA_FLIGHT):null;
             case NOVA_IMPACT->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_IMPACT:Phase.NOVA_IMPACT):null;
             case NOVA_RING->effect==MagicNetwork.Effect.NOVA_RING&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.NOVA_BLACK_RING:Phase.NOVA_AWAKENED_RING):null;
+            case HR_ABSOLUTE->switch(effect){
+                case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE,HR_RISING,HR_CANNON,HR_COUNTER,HR_FLASH,HR_METEOR_DIVE,HR_METEOR_IMPACT,HR_WALL,HR_RUPTURE,HR_LIMIT->phase(effect,scale);
+                default->null;
+            };
             case NONE->null;
         };
     }

@@ -139,7 +139,15 @@ public final class MagicClient {
     private static int preset;
     private static int[] sensedIds = new int[0];
     private static int physicalCount;
-    private static long physicalUntil;
+    private static long physicalUntil,absoluteUntil;
+    public static void receive(MagicNetwork.PhysicalForm status){
+        var game=Minecraft.getInstance();updateLevel(game);
+        absoluteUntil=game.level==null||status.ticks()<=0?0:game.level.getGameTime()+status.ticks();
+    }
+    static int absoluteTicks(){
+        var game=Minecraft.getInstance();
+        return !restricted()||game.level==null?0:(int)Math.clamp(absoluteUntil-game.level.getGameTime(),0,600);
+    }
     static int physicalStage(){
         return dev.maxmod.HeavenlyRestriction.stageFor(restricted(),m->knows(m.spell())&&m.spell().disciplineMasteryRank(masteryUses(m.spell()))>=m.rank());
     }
@@ -1026,7 +1034,7 @@ public final class MagicClient {
         sensedUntil = 0;
         spiritualUntil = 0;
         tracedUntil = 0;
-        physicalCount=0;physicalUntil=0;
+        physicalCount=0;physicalUntil=0;absoluteUntil=0;
         SpellVisuals.clear();
         DivineScytheLayer.clear();
         FullbringManifestLayer.clear();
@@ -1378,7 +1386,7 @@ public final class MagicClient {
         boolean priorRestriction=restricted();
         vowKind = dev.maxmod.VowKind.byIndex(book.vowKind());
         if(priorRestriction!=restricted()){
-            physicalCount=0;physicalUntil=0;sensedUntil=0;spiritualUntil=0;tracedUntil=0;
+            physicalCount=0;physicalUntil=0;absoluteUntil=0;sensedUntil=0;spiritualUntil=0;tracedUntil=0;
             savedLoadouts=new dev.maxmod.MatrixLoadouts.State(java.util.List.of(),restricted());
             MatrixNotifications.clear();
             if(game.gui.screen() instanceof MatrixScreen)game.setScreenAndShow(null);
@@ -1484,6 +1492,7 @@ public final class MagicClient {
         updateLevel(game);
         if (cast.phase() == MagicNetwork.CastPhase.RESET || cast.phase() == MagicNetwork.CastPhase.RESPAWN) {
             Arrays.fill(READY_AT, 0);
+            if(game.player!=null&&game.player.getId()==cast.entityId())absoluteUntil=0;
             blackFlashArmed = false;
             if (cast.phase() == MagicNetwork.CastPhase.RESPAWN) {
                 POSES.remove(cast.entityId());
@@ -2118,6 +2127,15 @@ public final class MagicClient {
             graphics.fill(x, y + 22, x + w * sanity / 100, y + 25, 0xffc94b6c);
         }
         drawLock(graphics, game);
+        int absolute=absoluteTicks();
+        if(absolute>0){
+            String label="ABSOLUTE PHYSIQUE  ·  "+((absolute+19)/20)+"s";
+            int w=Math.max(140,game.font.width(label)+16),cx=graphics.guiWidth()/2,y=48;
+            graphics.fill(cx-w/2,y,cx+w/2,y+19,0xd9192027);
+            graphics.centeredText(game.font,label,cx,y+4,0xffe0e5e8);
+            graphics.fill(cx-w/2+4,y+15,cx+w/2-4,y+17,0xff3a4147);
+            graphics.fill(cx-w/2+4,y+15,cx-w/2+4+(w-8)*absolute/600,y+17,0xffd7dce1);
+        }
         int threats=physicalThreats(game.level.getGameTime());
         if(threats>0&&!game.player.isSpectator()){
             String notice="Heightened senses: "+(threats==10?"10+":threats)+" nearby";

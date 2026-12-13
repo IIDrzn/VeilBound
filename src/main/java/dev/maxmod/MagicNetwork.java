@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("115");
+        var registrar = event.registrar("116");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -255,6 +255,9 @@ public final class MagicNetwork {
         registrar.playToClient(ClashPose.TYPE, ClashPose.CODEC, (status, context) -> {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
+        registrar.playToClient(PhysicalForm.TYPE,PhysicalForm.CODEC,(status,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);
+        });
         registrar.playToClient(ChargeLock.TYPE, ChargeLock.CODEC, (status, context) -> {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
@@ -294,8 +297,9 @@ public final class MagicNetwork {
     }
 
     static void effect(ServerPlayer player, Effect effect, Vec3 start, Vec3 end, float scale) {
-        if(HeavenlySupreme.active(player)&&HeavenlySupreme.amplified(effect))scale*=1.9f;
-        sendEffect(player.level(), new Visual(effect, start, end, player.getId(), scale));
+        if(HeavenlySupreme.active(player)&&HeavenlySupreme.amplified(effect)){
+            sendEffect(player.level(),new Visual(effect,start,end,player.getId(),scale*1.9f,VisualOrigin.HR_ABSOLUTE,-1));
+        }else sendEffect(player.level(),new Visual(effect,start,end,player.getId(),scale));
     }
 
     static void effect(ServerLevel level, Effect effect, Vec3 start, Vec3 end, int source, float scale) {
@@ -669,6 +673,15 @@ public final class MagicNetwork {
                 b->new StarterStatus(b.readVarInt(),b.readVarInt(),b.readBoolean()));
         @Override public Type<StarterStatus> type(){return TYPE;}
     }
+    static void physicalForm(ServerPlayer p,int ticks){
+        PacketDistributor.sendToPlayer(p,new PhysicalForm(Math.clamp(ticks,0,600)));
+    }
+    public record PhysicalForm(int ticks) implements CustomPacketPayload {
+        static final Type<PhysicalForm> TYPE=MagicNetwork.type("physical_form");
+        static final StreamCodec<FriendlyByteBuf,PhysicalForm> CODEC=StreamCodec.of(
+            (b,v)->b.writeVarInt(v.ticks()),b->new PhysicalForm(Math.clamp(b.readVarInt(),0,600)));
+        @Override public Type<PhysicalForm> type(){return TYPE;}
+    }
     public record ChargeLock(int ticks) implements CustomPacketPayload {
         static final Type<ChargeLock> TYPE = MagicNetwork.type("charge_lock");
         static final StreamCodec<FriendlyByteBuf, ChargeLock> CODEC = StreamCodec.of(
@@ -865,7 +878,7 @@ public final class MagicNetwork {
     }
 
     /** Cosmetic provenance supplied by the actual emitting cast, never inferred from radius or entity ID. Append only. */
-    public enum VisualOrigin { NONE, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, CERO, CERO_DOBLE, SPIRIT_CHARGE, SPIRIT_FLIGHT, TORNADO, TRI_TORNADO, MEGA_TORNADO, COLLAPSE_AFTERMATH, AIR_WALK, WIND_STEP, AIR_FIST_CONTACT, AIR_BARRIER_CONTACT, ATMOSPHERIC_COLLAPSE, COLLAPSE_ECHO, TEMPEST_SECONDARY, SOUNDWAVE_DISRUPTION, JET_STREAM_TRAIL, SPATIAL_FOLD, RIFT_GATE_ARRIVAL, RIFT_GATE_OPEN, STEAM_SPLIT, PRESSURE_RELEASE, OCEAN_GATHER, OCEAN_COMPRESS, OCEAN_RELEASE, OCEAN_AFTERMATH, OCEAN_CLOUD, OCEAN_VAPOR_CLOUD, STEAM_SPLIT_OPPOSITE, STEAM_SPLIT_CROSS_A, STEAM_SPLIT_CROSS_B, TIDAL_WAVE_ORDINARY, TIDAL_WAVE_LIQUID, TIDAL_WAVE_VAPOR, WATERLUNG_TRAIL, OCEAN_PATH_DRAW, OCEAN_PATH_LIQUID, OCEAN_PATH_VAPOR, WATER_PILLAR_SECONDARY, WATER_PILLAR_CLOUD, FIREBALL_BLACK_CHARGE, FIREBALL_IMPACT, ROCK_THROW_IMPACT, LAVA_THROW_IMPACT, EARTH_CARVE_OPEN, LAVA_CARVE_OPEN, EARTH_PRISON_OPEN, LAVA_PRISON_OPEN, LAVA_FLOOR_OPEN, VOLCANIC_FLOOR_OPEN, LAVA_THROW_CHARGE, LAVA_THROW_TRAVEL, NOVA_CHARGE, NOVA_FLIGHT, NOVA_IMPACT, NOVA_RING;
+    public enum VisualOrigin { NONE, KAMEHAMEHA, KAMEHAMEHA_QUICK, DESTRUCTO_DISC, DESTRUCTO_DISC_QUICK, CERO, CERO_DOBLE, SPIRIT_CHARGE, SPIRIT_FLIGHT, TORNADO, TRI_TORNADO, MEGA_TORNADO, COLLAPSE_AFTERMATH, AIR_WALK, WIND_STEP, AIR_FIST_CONTACT, AIR_BARRIER_CONTACT, ATMOSPHERIC_COLLAPSE, COLLAPSE_ECHO, TEMPEST_SECONDARY, SOUNDWAVE_DISRUPTION, JET_STREAM_TRAIL, SPATIAL_FOLD, RIFT_GATE_ARRIVAL, RIFT_GATE_OPEN, STEAM_SPLIT, PRESSURE_RELEASE, OCEAN_GATHER, OCEAN_COMPRESS, OCEAN_RELEASE, OCEAN_AFTERMATH, OCEAN_CLOUD, OCEAN_VAPOR_CLOUD, STEAM_SPLIT_OPPOSITE, STEAM_SPLIT_CROSS_A, STEAM_SPLIT_CROSS_B, TIDAL_WAVE_ORDINARY, TIDAL_WAVE_LIQUID, TIDAL_WAVE_VAPOR, WATERLUNG_TRAIL, OCEAN_PATH_DRAW, OCEAN_PATH_LIQUID, OCEAN_PATH_VAPOR, WATER_PILLAR_SECONDARY, WATER_PILLAR_CLOUD, FIREBALL_BLACK_CHARGE, FIREBALL_IMPACT, ROCK_THROW_IMPACT, LAVA_THROW_IMPACT, EARTH_CARVE_OPEN, LAVA_CARVE_OPEN, EARTH_PRISON_OPEN, LAVA_PRISON_OPEN, LAVA_FLOOR_OPEN, VOLCANIC_FLOOR_OPEN, LAVA_THROW_CHARGE, LAVA_THROW_TRAVEL, NOVA_CHARGE, NOVA_FLIGHT, NOVA_IMPACT, NOVA_RING, HR_ABSOLUTE;
         public static float sanitizeProgress(float value){return Float.isFinite(value)&&value>=0&&value<=1?value:-1;}
     }
     public record Visual(Effect effect, Vec3 start, Vec3 end, int source, float scale, VisualOrigin origin, float studioProgress) implements CustomPacketPayload {
