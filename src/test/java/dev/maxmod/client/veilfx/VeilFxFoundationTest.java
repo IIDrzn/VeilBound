@@ -191,6 +191,28 @@ public final class VeilFxFoundationTest {
             }
             check(VeilFxPhaseProjects.decode(airPhase,VeilFxPhaseProjects.encode(airPhase,air)).equals(air),"air project roundtrip "+airPhase);
         }
+        for(var windPhase:List.of(Phase.AIR_BARRIER_FRONT,Phase.AIR_BARRIER_SHELL,Phase.AIR_VORTEX_HEAD,Phase.MEGA_TORNADO_CHARGE)){
+            var windProject=VeilFxPhaseProjects.empty(windPhase);
+            var windGraph=windProject.graph();
+            check(VeilFxMoveProfiles.phase(windPhase.effect,windPhase.sampleScale)==windPhase,"wind phase dispatch "+windPhase);
+            check(VeilFxNativeImpactLayers.unmodified(windGraph,windPhase),"wind inherited geometry "+windPhase);
+            check(windGraph.nodes().stream().filter(n->n.renderer().nativePass()).count()==2,"two original wind components "+windPhase);
+            for(var part:windGraph.nodes().stream().filter(n->n.renderer().nativePass()).toList()){
+                var solo=VeilFxGraphEdits.isolate(windGraph,part.id());
+                check(!VeilFxNativeImpactLayers.unmodified(solo,windPhase),"wind component independent "+part.id());
+                check(solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1,"wind solo "+part.id());
+            }
+            check(VeilFxPhaseProjects.decode(windPhase,VeilFxPhaseProjects.encode(windPhase,windProject)).equals(windProject),"wind project roundtrip "+windPhase);
+            if(windPhase!=Phase.MEGA_TORNADO_CHARGE)
+                check(windGraph.looping()&&Math.abs(windGraph.normalizedAge(65)-windGraph.normalizedAge(5))<1e-8,"persistent wind authoring loop "+windPhase);
+        }
+        for(float size:new float[]{.1f,.6f,1,4}){
+            check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_BARRIER,size)==Phase.AIR_BARRIER_FRONT&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_BARRIER,-size)==Phase.AIR_BARRIER_SHELL,"wind barrier sign not size");
+        }
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_BARRIER,0)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_HEAD,1)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.MEGA_WIND_CHARGE,Float.NaN)==null,"invalid wind variants stay original");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_FUNNEL,5)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_GUST,1)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.WIND_STEP,1)==null,"shared wind emissions not guessed");
+        check(Math.abs(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.MEGA_WIND_CHARGE,.75f,MagicNetwork.VisualOrigin.NONE,-1,Phase.MEGA_TORNADO_CHARGE,2)-45)<1e-8,"mega wind uses authoritative charge fraction");
+        check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.MEGA_WIND_CHARGE,1,MagicNetwork.VisualOrigin.NONE,-1,Phase.MEGA_TORNADO_CHARGE,2)<60,"mega wind endpoint bounded");
         var frostWardGraph=VeilFxPhaseProjects.empty(Phase.FROST_WARD_FIELD).graph();
         check(frostWardGraph.looping()&&Math.abs(frostWardGraph.normalizedAge(65)-frostWardGraph.normalizedAge(5))<1e-8,"persistent ward authoring loops across repeated packets");
         check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
