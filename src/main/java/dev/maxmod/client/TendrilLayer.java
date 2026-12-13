@@ -213,11 +213,17 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 individualAge = KaguneMotion.staggerAge(motionAge, i, form.limb(), count, 6f);
                 lashScale = KaguneMotion.strikePulse(individualAge, 8f) * (armor ? 1f : .78f);
             }
+            if(form.limb()==-2 && form.motion()==MagicNetwork.TendrilMotion.PIERCER)
+                lashScale=KaguneMotion.strikePulse(motionAge-i*.65f,14);
             if(blood && slamming && count==4)lashScale=KaguneMotion.strikePulse(motionAge,17);
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3)lashScale=i==0?KaguneMotion.strikePulse(motionAge,14):0;
             Vec3[] strike = lashScale == 0 ? points : armor
                     ? armoredStrike(side, form.reach(), slamming, individualAge, form.alternate()) : strike(side, upper, form.reach(), form.alternate(), slamming);
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3 && lashScale>0)for(int j=1;j<strike.length;j++)strike[j]=strike[j].add(0,-1.8*j/5,0);
+            if(form.motion()==MagicNetwork.TendrilMotion.PIERCER&&form.limb()==-2&&lashScale>0){
+                Vec3 target=new Vec3(0,.25,-Math.clamp(form.reach(),2,12));
+                for(int j=1;j<strike.length;j++)strike[j]=strike[j].lerp(target,Math.pow(j/(double)(strike.length-1),2));
+            }
             Vec3[] spring = spring(side, upper);
             if (vault) {
                 for (int j = 1; j < spring.length; j++) {

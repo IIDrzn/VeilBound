@@ -375,8 +375,10 @@ public final class SpellVisuals {
             case VASTO_CERO -> visual.scale() < 0 ? 20 : 33;
             case VASTO_CERO_CHARGE -> 6;
             case KAGUNE_MANIFEST -> visual.scale() == 3 ? KaguneVisuals.BURROW_TICKS - KaguneVisuals.BURROW_EXIT : KaguneVisuals.BURROW_TICKS;
-            case KAGUNE_GROUND -> visual.scale() > 0 ? KaguneVisuals.PILLAR_TICKS
-                    : visual.scale() < -.6f ? KaguneVisuals.TUNNEL_TICKS : 16;
+            case KAGUNE_GROUND -> {
+                var variant=dev.maxmod.KaguneTechnique.visual(visual.scale());
+                yield variant!=null?variant.duration():visual.scale()>0?KaguneVisuals.PILLAR_TICKS:visual.scale()<-.6f?KaguneVisuals.TUNNEL_TICKS:16;
+            }
             case BOSS_WARNING -> 6;
             case BOSS_NOVA -> 25;
             case CELESTIAL_FORGE_RING, CELESTIAL_GLACIER_CORRIDOR, CELESTIAL_ROOT_BLOOM, CELESTIAL_RELAY_CROSS, CELESTIAL_ASTRAL_SPOKE -> 24;
@@ -874,6 +876,17 @@ public final class SpellVisuals {
         var level=Minecraft.getInstance().level;if(level==null)return 0;long now=level.getGameTime();
         for(var entry:EFFECTS)if(entry.effect().source()==entity&&entry.effect().effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE&&entry.effect().scale()<0&&now-entry.updatedAt()<entry.lifetime())return Math.clamp(-entry.effect().scale(),0,1);
         return 0;
+    }
+    public record KaguneMoveSample(dev.maxmod.KaguneTechnique.Visual visual,float age) {}
+    public static KaguneMoveSample kaguneMove(int owner,long now,float partial){
+        for(int i=EFFECTS.size()-1;i>=0;i--){
+            var a=EFFECTS.get(i);var v=a.effect();
+            if(v.source()!=owner||v.effect()!=MagicNetwork.Effect.KAGUNE_GROUND)continue;
+            var variant=dev.maxmod.KaguneTechnique.visual(v.scale());
+            float age=now-a.startedAt()+partial;
+            if(variant!=null&&age>=0&&age<variant.duration())return new KaguneMoveSample(variant,age);
+        }
+        return null;
     }
     public static float kaguneDragonAge(int owner, long now, float partial) {
         for (Active active : EFFECTS) {

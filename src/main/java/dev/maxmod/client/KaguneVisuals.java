@@ -62,6 +62,8 @@ public final class KaguneVisuals {
             var preview = VeilFxMoveProfiles.rawPreview();
             float age = preview != null && preview.visual() == visual ? preview.age() + phaseOffset(visual.scale()) : surface.age();
             dragon(mesh, seam, start, end, age, emissive);
+        } else if (dev.maxmod.KaguneTechnique.visual(visual.scale())!=null) {
+            technique(mesh,seam,start,end,surface.age(),dev.maxmod.KaguneTechnique.visual(visual.scale()),emissive);
         } else if (visual.scale() == -4f) {
             rangedBlade(mesh,seam,start,end,surface.age(),emissive);
         } else if (visual.scale() == -3f) {
@@ -73,6 +75,41 @@ public final class KaguneVisuals {
             pillar(mesh, seam, start, end, surface.age(), emissive);
         } else if (emissive) {
             tunnel(seam, start, end, surface.age(), visual.scale() > -.6f);
+        }
+    }
+
+    /** Variant-native 3D impact geometry, with independent authored phase and bloom. */
+    private static void technique(KaguneMesh mesh,SpellSurfaces.Writer out,Vec3 start,Vec3 end,float age,
+                                  dev.maxmod.KaguneTechnique.Visual visual,boolean emissive){
+        var v=visual.variant();int slot=visual.slot();
+        double fade=1-ease((age-visual.duration()+5)/5d);
+        if(age<0||fade<.02)return;
+        Vec3 direction=end.subtract(start);
+        if(direction.lengthSqr()<.01)direction=new Vec3(0,0,1);
+        var frame=KaguneMesh.Basis.along(direction);
+        if(slot==0){
+            // The live attached appendages supply the propulsion pose; this is the surface-contact accent.
+            if(emissive && (v==dev.maxmod.KaguneTechnique.LARGE||v==dev.maxmod.KaguneTechnique.CLAW||v.shape==dev.maxmod.KaguneForm.CENTIPEDE))
+                ring(out,start.add(0,-.90,0),.35+age*.18,fade*.75,age);
+            return;
+        }
+        if(slot==1&&(v==dev.maxmod.KaguneTechnique.LARGE||v==dev.maxmod.KaguneTechnique.REFINED))return; // server emits actual pillar(s)
+        if(slot==2&&v==dev.maxmod.KaguneTechnique.REFINED)return; // individual server-timed ground contacts
+        if(slot==2&&v==dev.maxmod.KaguneTechnique.MULTI)return; // individual server-timed blade packets
+        // Short-lived impact crescents, never a second full-size detached Kagune.
+        double tick=slot==1?age-8:age%v.interval;
+        double weight=Math.sin(Math.PI*Math.clamp(tick/5,0,1))*fade;
+        if(weight<.025)return;
+        int count=slot==1?Math.min(6,v.limbs):v==dev.maxmod.KaguneTechnique.FRAYED?3:1;
+        Vec3 axis=direction.normalize();
+        for(int i=0;i<count;i++){
+            double turn=Math.TAU*i/count+age*.12;
+            Vec3 offset=frame.side().scale(Math.cos(turn)*.55).add(frame.up().scale(Math.sin(turn)*.45));
+            Vec3 center=slot==1?end:start.add(axis.scale(Math.min(direction.length(),2.8)));
+            Vec3 a=center.add(offset).subtract(axis.scale(.70*weight));
+            Vec3 b=center.add(offset.scale(.22)).add(axis.scale(.45*weight));
+            if(emissive)strip(out,a,b,frame.up().scale(.035+.045*weight),(int)(210*weight)<<24|0xff4169,0x00341022);
+            else if(slot==1&&v.shape.dragon())mesh.taper(a,b,.075*weight,.035*weight,.002,.002,KaguneMesh.BLADE);
         }
     }
 

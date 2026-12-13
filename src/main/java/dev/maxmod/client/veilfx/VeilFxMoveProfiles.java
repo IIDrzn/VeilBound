@@ -289,9 +289,45 @@ public final class VeilFxMoveProfiles {
         KAGUNE_TUNNEL(Spell.KAGUNE_IMPALE, "Tunneling tendril", MagicNetwork.Effect.KAGUNE_GROUND, -1,
                 KaguneVisuals.TUNNEL_TICKS, false),
         KAGUNE_PILLAR(Spell.KAGUNE_IMPALE, "Ground impale", MagicNetwork.Effect.KAGUNE_GROUND, 2.7f,
-                KaguneVisuals.PILLAR_TICKS, false);
+                KaguneVisuals.PILLAR_TICKS, false),
+        KAGUNE_SINGLE_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.SINGLE),
+        KAGUNE_SINGLE_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.SINGLE),
+        KAGUNE_SINGLE_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.SINGLE),
+        KAGUNE_FOUR_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.FOUR),
+        KAGUNE_FOUR_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.FOUR),
+        KAGUNE_FOUR_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.FOUR),
+        KAGUNE_LARGE_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.LARGE),
+        KAGUNE_LARGE_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.LARGE),
+        KAGUNE_LARGE_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.LARGE),
+        KAGUNE_FRAYED_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.FRAYED),
+        KAGUNE_FRAYED_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.FRAYED),
+        KAGUNE_FRAYED_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.FRAYED),
+        KAGUNE_CENTIPEDE_I_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.CENTIPEDE_I),
+        KAGUNE_CENTIPEDE_I_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.CENTIPEDE_I),
+        KAGUNE_CENTIPEDE_I_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.CENTIPEDE_I),
+        KAGUNE_CENTIPEDE_II_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.CENTIPEDE_II),
+        KAGUNE_CENTIPEDE_II_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.CENTIPEDE_II),
+        KAGUNE_CENTIPEDE_II_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.CENTIPEDE_II),
+        KAGUNE_CENTIPEDE_III_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.CENTIPEDE_III),
+        KAGUNE_CENTIPEDE_III_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.CENTIPEDE_III),
+        KAGUNE_CENTIPEDE_III_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.CENTIPEDE_III),
+        KAGUNE_CLAW_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.CLAW),
+        KAGUNE_CLAW_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.CLAW),
+        KAGUNE_CLAW_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.CLAW),
+        KAGUNE_REFINED_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.REFINED),
+        KAGUNE_REFINED_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.REFINED),
+        KAGUNE_REFINED_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.REFINED),
+        KAGUNE_MULTI_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.MULTI),
+        KAGUNE_MULTI_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.MULTI),
+        KAGUNE_MULTI_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.MULTI),
+        KAGUNE_SWORD_VAULT(Spell.KAGUNE_VAULT, dev.maxmod.KaguneTechnique.SWORD),
+        KAGUNE_SWORD_IMPALE(Spell.KAGUNE_IMPALE, dev.maxmod.KaguneTechnique.SWORD),
+        KAGUNE_SWORD_BARRAGE(Spell.KAGUNE_BARRAGE, dev.maxmod.KaguneTechnique.SWORD);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
+        Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
+            this(spell,variant.formName+" · "+variant.name(spell),MagicNetwork.Effect.KAGUNE_GROUND,variant.visualScale(spell),variant.duration(dev.maxmod.KaguneTechnique.slot(spell)),false);
+        }
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
             this.spell=spell;this.label=label;this.effect=effect;this.sampleScale=sampleScale;this.duration=duration;this.aura=aura;
         }
@@ -345,6 +381,10 @@ public final class VeilFxMoveProfiles {
     private static volatile java.util.Map<Phase,Style> saved=java.util.Map.of();
     private static volatile Preview preview;
     private static boolean loaded;
+    public static Phase kagunePhase(dev.maxmod.KaguneTechnique.Visual variant){
+        String suffix=switch(variant.slot()){case 0->"VAULT";case 1->"IMPALE";default->"BARRAGE";};
+        return Phase.valueOf("KAGUNE_"+variant.variant().name()+"_"+suffix);
+    }
     public static List<Phase> phases(Spell spell){
         if (spell == Spell.SUDO_VASTO_LORDE) return List.of(Phase.SUDO_CHARGE, Phase.SUDO_RISE);
         return java.util.Arrays.stream(Phase.values()).filter(p->p.spell==spell).toList();
@@ -571,6 +611,8 @@ public final class VeilFxMoveProfiles {
                         : scale >= 2 ? Phase.KAGUNE_DRAGON_TRAVEL : Phase.KAGUNE_DRAGON_START;
             }
             case KAGUNE_GROUND -> {
+                var variant=dev.maxmod.KaguneTechnique.visual(scale);
+                if(variant!=null)return kagunePhase(variant);
                 return scale > 0 ? Phase.KAGUNE_PILLAR : scale < -.6f ? Phase.KAGUNE_TUNNEL : Phase.KAGUNE_TRAP;
             }
             case REBIRTH_RITUAL -> { return scale < 0 ? Phase.SUDO_CHARGE : Phase.VASTO_RITUAL; }
@@ -669,6 +711,11 @@ public final class VeilFxMoveProfiles {
         Vec3 start=phase.aura?feet:feet.add(0,p.getBbHeight()*.67,0).add(facing.scale(.72));
         Vec3 end=phase.aura?start.add(0,2.8,0):start.add(facing);
         float scale = phase.sampleScale;
+        var kagune=phase.effect==MagicNetwork.Effect.KAGUNE_GROUND?dev.maxmod.KaguneTechnique.visual(scale):null;
+        if(kagune!=null){
+            start=feet.add(0,.95,0);
+            end=start.add(facing.scale(kagune.slot()==0?kagune.variant().probe:5.0));
+        }
         switch (phase) {
             case KAGUNE_DRAGON_START, KAGUNE_DRAGON_TRAVEL, KAGUNE_DRAGON_EMERGE -> {
                 // The Studio avatar remains beside the Kakuja at the selected phase.

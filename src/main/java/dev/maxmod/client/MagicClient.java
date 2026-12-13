@@ -2026,7 +2026,23 @@ public final class MagicClient {
     }
     static TendrilPose tendrils(int id) {
         var preview=KagunePreviewScreen.current(id);
-        return preview==null?TENDRILS.get(id):preview.sample(false);
+        if(preview!=null)return preview.sample(false);
+        var draft=dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(id);
+        var level=Minecraft.getInstance().level;
+        if(draft!=null&&level!=null&&draft.phase().effect==MagicNetwork.Effect.KAGUNE_GROUND){
+            var sample=dev.maxmod.KaguneTechnique.visual(draft.phase().sampleScale);
+            if(sample!=null){
+                var v=sample.variant();long now=level.getGameTime();int age=(int)draft.age();
+                int pulse=age/Math.max(1,v.interval);
+                int limb=sample.slot()==1?-2:pulse%v.limbs;
+                var motion=sample.slot()==0?MagicNetwork.TendrilMotion.POUNCE:sample.slot()==1?MagicNetwork.TendrilMotion.PIERCER:
+                    v==dev.maxmod.KaguneTechnique.SWORD||v.shape==dev.maxmod.KaguneForm.CENTIPEDE||v==dev.maxmod.KaguneTechnique.CLAW?MagicNetwork.TendrilMotion.SWIPE:MagicNetwork.TendrilMotion.BARRAGE;
+                long at=now-(sample.slot()==2?age%v.interval:age);
+                int sanity=switch(v){case SINGLE,CENTIPEDE_I->100;case FOUR->75;case LARGE->50;case CENTIPEDE_II->60;case CENTIPEDE_III->25;case FRAYED->0;default->100;};
+                return new TendrilPose(now+100,false,now-5,motion,at,limb,6,now-100,v==dev.maxmod.KaguneTechnique.CENTIPEDE_III,false,false,v.shape,v.stage,sanity,v.stage,now-100,v.shape.legacyAnatomy(v.stage),100-sanity,100-sanity,now);
+            }
+        }
+        return TENDRILS.get(id);
     }
 
     static TendrilPose retractingTendrils(int id) {

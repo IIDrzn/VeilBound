@@ -1,5 +1,11 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.49 — technique variants
+- All eleven form/stage identities map to the existing Vault, Impale and Barrage spell IDs. Matrix labels and descriptions follow the live stage.
+- Vault uses individual form propulsion, collision-checked surface assistance and existing dodge accounting. Impale uses a server-side target sequence with contact, launch/reaction and form-specific ground/advance mechanics. Barrage uses bounded individual pulse sequences, shared PvP budgets and sequential terrain/blade effects. Dragon seeds share one pending mark per target per owner.
+- Thirty-three VeilFX phase IDs use the authoritative variant visual code, independent pose projects and existing Studio preview. Existing anatomy profiles remain shared across moves; per-variant appendage editing and sound tracks require additional editor integration. No new unlocks or spell IDs.
+- Timings/damage provisional. Test actual hit cadence, contact, pose and network behavior in game. 
+
 ## 0.75.48 — stance controls and Kakuja
 - Empty-main-hand right click uses authoritative form secondary; H remains guard. One tendril poke; four/four large leap and landing slam; six whip pulses; Centipede I area sweep, II leap slam, III pounce with modeled bite effect; claw bounded pull/capture; refined tendrils ground trap; Dragon guard six ranged blade pulses and Sword wide sweep. Dragon secondary successful hits schedule a target-following eruption 80 ticks later while the form remains active. Cooldowns/damage provisional.
 - Shared PvP hit budgets, target restrictions and CombatFlow launcher/slam for Kagune M1; Water unchanged. Space extended movement for four large, six frayed, refined four and Centipede III; nearby collision support, wall climb and overhead support, client ray-resolved foot contacts. Contacts are not persistent world-space IK anchors.

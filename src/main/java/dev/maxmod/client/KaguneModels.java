@@ -56,7 +56,7 @@ public final class KaguneModels {
                 else if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.BARRAGE)
                     individual = KaguneMotion.strikePulse(KaguneMotion.staggerAge(motionAge, i, form.limb(), 6, 7f), 7f);
                 else if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER)
-                    individual = i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
+                    individual = form.limb()==-2?KaguneMotion.strikePulse(motionAge-i*.65f,14):i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
                 limbs[i] = swordFan(side, i / 2, tick, guard, individual, reach, spring, dodge);
             } else if (form.shape() == KaguneForm.REFINED_CLAW) {
                 limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge,
