@@ -173,6 +173,14 @@ abstract class HumanoidModelMixin {
                 case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
+            case SPEED_BARRAGE -> 44;
+            case SPEED_DODGE -> 12;
+            case LIGHTNING_THROW -> 18;
+            case VORTEX -> 36;
+            case FLASH_TIME -> 18;
+            case TORNADO_SUMMON -> 24;
+            case INFINITE_MASS_PUNCH -> 42;
+            case GOD_OF_SPEED -> 32;
             case SPATIAL_FOLD -> 18;
                 case RIFT_ANCHOR,RIFT_GATE -> 28;
                 case SPATIAL_SHEAR -> 20;
@@ -517,6 +525,47 @@ abstract class HumanoidModelMixin {
                 main.yRot = Mth.lerp(blend, main.yRot, -.29f * sign);
                 off.yRot = Mth.lerp(blend, off.yRot, .29f * sign);
                 body.yRot = Mth.lerp(blend, body.yRot, .23f * sign * stroke);
+            }
+            case SPEED_BARRAGE -> {
+                float punch=Mth.sin(elapsed*Mth.PI*.5f);
+                body.xRot=Mth.lerp(blend,body.xRot,.22f);body.yRot=Mth.lerp(blend,body.yRot,punch*.24f);
+                rightArm.xRot=Mth.lerp(blend,rightArm.xRot,-1.1f-.62f*punch);
+                leftArm.xRot=Mth.lerp(blend,leftArm.xRot,-1.1f+.62f*punch);
+                rightArm.yRot=Mth.lerp(blend,rightArm.yRot,-.16f);leftArm.yRot=Mth.lerp(blend,leftArm.yRot,.16f);
+            }
+            case VORTEX -> {
+                float spin=elapsed*1.8f;
+                body.xRot=Mth.lerp(blend,body.xRot,.18f);
+                rightArm.xRot=Mth.lerp(blend,rightArm.xRot,-1.5f+.45f*Mth.sin(spin));
+                leftArm.xRot=Mth.lerp(blend,leftArm.xRot,-1.5f-.45f*Mth.sin(spin));
+                rightArm.zRot=Mth.lerp(blend,rightArm.zRot,.48f+.32f*Mth.cos(spin));
+                leftArm.zRot=Mth.lerp(blend,leftArm.zRot,-.48f-.32f*Mth.cos(spin));
+                rightArm.yRot=Mth.lerp(blend,rightArm.yRot,.4f*Mth.sin(spin));leftArm.yRot=Mth.lerp(blend,leftArm.yRot,-.4f*Mth.sin(spin));
+            }
+            case SPEED_DODGE,TORNADO_SUMMON,INFINITE_MASS_PUNCH -> {
+                boolean impact=pose.spell()==Spell.INFINITE_MASS_PUNCH&&elapsed>=36;
+                float run=Mth.sin(elapsed*1.7f);
+                body.xRot=Mth.lerp(blend,body.xRot,impact?.16f:.55f);
+                head.xRot=Mth.lerp(blend,head.xRot,-.22f);
+                main.xRot=Mth.lerp(blend,main.xRot,impact?-1.78f:-.3f+run*.9f);
+                off.xRot=Mth.lerp(blend,off.xRot,impact?.25f:-.3f-run*.9f);
+                rightLeg.xRot=Mth.lerp(blend,rightLeg.xRot,-run*.85f);
+                leftLeg.xRot=Mth.lerp(blend,leftLeg.xRot,run*.85f);
+            }
+            case LIGHTNING_THROW -> {
+                float release=Mth.clamp((elapsed-3)/3,0,1);
+                main.xRot=Mth.lerp(blend,main.xRot,.35f-2.05f*release);
+                main.yRot=Mth.lerp(blend,main.yRot,sign*(.65f-.8f*release));
+                body.yRot=Mth.lerp(blend,body.yRot,sign*(-.4f+.6f*release));
+            }
+            case FLASH_TIME,GOD_OF_SPEED -> {
+                float rise=Mth.clamp(elapsed/8,0,1);
+                body.xRot=Mth.lerp(blend,body.xRot,.18f*(1-rise));
+                head.xRot=Mth.lerp(blend,head.xRot,-.14f*rise);
+                main.xRot=Mth.lerp(blend,main.xRot,-.7f*(1-rise));
+                off.xRot=Mth.lerp(blend,off.xRot,-.7f*(1-rise));
+                main.zRot=Mth.lerp(blend,main.zRot,sign*.4f*rise);
+                off.zRot=Mth.lerp(blend,off.zRot,-sign*.4f*rise);
             }
             case SPATIAL_FOLD,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> {
                 boolean gate=pose.spell()==Spell.RIFT_GATE,anchor=pose.spell()==Spell.RIFT_ANCHOR,shear=pose.spell()==Spell.SPATIAL_SHEAR;
