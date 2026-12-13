@@ -2277,8 +2277,8 @@ public final class SpellVisuals {
                 boolean rock = visual.scale() > 0 && visual.scale() <= 1;
                 int edge = rock ? 0x7e634f : visual.scale() < 0 ? 0x7b4a90 : 0xff3115;
                 int core = rock ? 0xb09269 : visual.scale() < 0 ? 0x251727 : visual.scale() == 3 ? 0xb83917 : 0xff661d;
-                elementalOrb(pose, out, start, Math.max(.1, start.distanceTo(end)), time, fade, core, edge, rock);
-                if (visual.scale() == 3) lavaDrips(pose, out, start, start.distanceTo(end), time, fade);
+                if((mask&1)!=0)elementalOrb(pose, out, start, Math.max(.1, start.distanceTo(end)), time, fade, core, edge, rock);
+                if ((mask&2)!=0&&visual.scale() == 3) lavaDrips(pose, out, start, start.distanceTo(end), time, fade);
             }
             case FLAME_TRAIL -> {
                 for (int mark = 0; mark < 5; mark++) {

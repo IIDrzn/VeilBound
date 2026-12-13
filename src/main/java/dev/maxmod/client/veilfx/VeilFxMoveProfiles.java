@@ -215,7 +215,17 @@ public final class VeilFxMoveProfiles {
         WATER_PILLAR_CLOUD(Spell.WATER_PILLAR,"Vapor pillar cloud",MagicNetwork.Effect.STEAM_CLOUD,.9f,8,false),
         FIREBALL_BLACK_CHARGE(Spell.FIREBALL,"Black-flame charge",MagicNetwork.Effect.BLACK_BURN,-.85f,24,false),
         FIREBALL_IMPACT(Spell.FIREBALL,"Fireball impact",MagicNetwork.Effect.ELEMENTAL_BURST,1.7f,36,false),
-        BLACK_FIREBALL_IMPACT(Spell.FIREBALL,"Black-flame impact",MagicNetwork.Effect.ELEMENTAL_BURST,-1.7f,36,false);
+        BLACK_FIREBALL_IMPACT(Spell.FIREBALL,"Black-flame impact",MagicNetwork.Effect.ELEMENTAL_BURST,-1.7f,36,false),
+        ROCK_THROW_IMPACT(Spell.ROCK_THROW,"Rock contact burst",MagicNetwork.Effect.EARTH_BURST,2.1f,36,false),
+        LAVA_THROW_IMPACT(Spell.LAVA_THROW,"Lava contact burst",MagicNetwork.Effect.ELEMENTAL_BURST,2.1f,36,false),
+        EARTH_CARVE_OPEN(Spell.EARTH_CARVE,"Cavern opening burst",MagicNetwork.Effect.EARTH_BURST,3,36,false),
+        LAVA_CARVE_OPEN(Spell.LAVA_CARVE,"Molten cavern opening burst",MagicNetwork.Effect.ELEMENTAL_BURST,3,36,false),
+        EARTH_PRISON_OPEN(Spell.EARTH_PRISON,"Prison formation burst",MagicNetwork.Effect.EARTH_BURST,3,36,false),
+        LAVA_PRISON_OPEN(Spell.LAVA_PRISON,"Molten prison formation burst",MagicNetwork.Effect.ELEMENTAL_BURST,3,36,false),
+        LAVA_FLOOR_OPEN(Spell.FLOOR_IS_LAVA,"Molten floor opening",MagicNetwork.Effect.ELEMENTAL_BURST,4,36,false),
+        VOLCANIC_FLOOR_OPEN(Spell.FLOOR_IS_LAVA,"Volcanic floor opening",MagicNetwork.Effect.EARTH_BURST,4,36,false),
+        LAVA_THROW_CHARGE(Spell.LAVA_THROW,"Molten bundle charge overlay",MagicNetwork.Effect.ELEMENTAL_ORB,3,150,false),
+        LAVA_THROW_TRAVEL(Spell.LAVA_THROW,"Molten bundle flight overlay",MagicNetwork.Effect.ELEMENTAL_ORB,3,9,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -317,6 +327,16 @@ public final class VeilFxMoveProfiles {
             case WATER_PILLAR_CLOUD->effect==MagicNetwork.Effect.STEAM_CLOUD&&Float.isFinite(scale)&&scale>0?Phase.WATER_PILLAR_CLOUD:null;
             case FIREBALL_BLACK_CHARGE->effect==MagicNetwork.Effect.BLACK_BURN&&scale==-.85f?Phase.FIREBALL_BLACK_CHARGE:null;
             case FIREBALL_IMPACT->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale!=0?(scale<0?Phase.BLACK_FIREBALL_IMPACT:Phase.FIREBALL_IMPACT):null;
+            case ROCK_THROW_IMPACT->effect==MagicNetwork.Effect.EARTH_BURST&&Float.isFinite(scale)&&scale>0?Phase.ROCK_THROW_IMPACT:null;
+            case LAVA_THROW_IMPACT->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale!=0?Phase.LAVA_THROW_IMPACT:null;
+            case EARTH_CARVE_OPEN->effect==MagicNetwork.Effect.EARTH_BURST&&Float.isFinite(scale)&&scale>0?Phase.EARTH_CARVE_OPEN:null;
+            case LAVA_CARVE_OPEN->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale>0?Phase.LAVA_CARVE_OPEN:null;
+            case EARTH_PRISON_OPEN->effect==MagicNetwork.Effect.EARTH_BURST&&Float.isFinite(scale)&&scale>0?Phase.EARTH_PRISON_OPEN:null;
+            case LAVA_PRISON_OPEN->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale>0?Phase.LAVA_PRISON_OPEN:null;
+            case LAVA_FLOOR_OPEN->effect==MagicNetwork.Effect.ELEMENTAL_BURST&&Float.isFinite(scale)&&scale>0?Phase.LAVA_FLOOR_OPEN:null;
+            case VOLCANIC_FLOOR_OPEN->effect==MagicNetwork.Effect.EARTH_BURST&&Float.isFinite(scale)&&scale>0?Phase.VOLCANIC_FLOOR_OPEN:null;
+            case LAVA_THROW_CHARGE->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&scale==3?Phase.LAVA_THROW_CHARGE:null;
+            case LAVA_THROW_TRAVEL->effect==MagicNetwork.Effect.ELEMENTAL_ORB&&scale==3?Phase.LAVA_THROW_TRAVEL:null;
             case NONE->null;
         };
     }
@@ -375,6 +395,16 @@ public final class VeilFxMoveProfiles {
             case WATER_PILLAR_CLOUD->MagicNetwork.VisualOrigin.WATER_PILLAR_CLOUD;
             case FIREBALL_BLACK_CHARGE->MagicNetwork.VisualOrigin.FIREBALL_BLACK_CHARGE;
             case FIREBALL_IMPACT,BLACK_FIREBALL_IMPACT->MagicNetwork.VisualOrigin.FIREBALL_IMPACT;
+            case ROCK_THROW_IMPACT->MagicNetwork.VisualOrigin.ROCK_THROW_IMPACT;
+            case LAVA_THROW_IMPACT->MagicNetwork.VisualOrigin.LAVA_THROW_IMPACT;
+            case EARTH_CARVE_OPEN->MagicNetwork.VisualOrigin.EARTH_CARVE_OPEN;
+            case LAVA_CARVE_OPEN->MagicNetwork.VisualOrigin.LAVA_CARVE_OPEN;
+            case EARTH_PRISON_OPEN->MagicNetwork.VisualOrigin.EARTH_PRISON_OPEN;
+            case LAVA_PRISON_OPEN->MagicNetwork.VisualOrigin.LAVA_PRISON_OPEN;
+            case LAVA_FLOOR_OPEN->MagicNetwork.VisualOrigin.LAVA_FLOOR_OPEN;
+            case VOLCANIC_FLOOR_OPEN->MagicNetwork.VisualOrigin.VOLCANIC_FLOOR_OPEN;
+            case LAVA_THROW_CHARGE->MagicNetwork.VisualOrigin.LAVA_THROW_CHARGE;
+            case LAVA_THROW_TRAVEL->MagicNetwork.VisualOrigin.LAVA_THROW_TRAVEL;
             case PRESSURE_CONTRACTION,PRESSURE_EXPANSION->MagicNetwork.VisualOrigin.PRESSURE_RELEASE;
             case OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER->MagicNetwork.VisualOrigin.OCEAN_GATHER;
             case OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS->MagicNetwork.VisualOrigin.OCEAN_COMPRESS;
@@ -404,7 +434,7 @@ public final class VeilFxMoveProfiles {
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
-            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE,STEAM,STEAM_PRESSURE,STEAM_CLOUD,OCEAN_COLLAPSE_WATER,OCEAN_COLLAPSE_VAPOR,WATER_DRAW,OCEANIC_PATH,TIDAL_WALL -> {return null;}
+            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE,STEAM,STEAM_PRESSURE,STEAM_CLOUD,OCEAN_COLLAPSE_WATER,OCEAN_COLLAPSE_VAPOR,WATER_DRAW,OCEANIC_PATH,TIDAL_WALL,BLACK_BURN,ELEMENTAL_BURST,EARTH_BURST,ELEMENTAL_ORB -> {return null;}
             case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
             case SPATIAL_ANCHOR -> {return scale==1?Phase.RIFT_ANCHOR_MARK:null;}
             case SPATIAL_SHEAR -> {return scale==1?Phase.SPATIAL_SHEAR_RELEASE:null;}
@@ -628,7 +658,9 @@ public final class VeilFxMoveProfiles {
                 Vec3 focus=p.getEyePosition().add(look.scale(.95)).add(look.cross(new Vec3(0,1,0)).normalize().scale(side)).add(0,-.25,0);
                 start=focus.add(0,-.25,0);end=focus.add(0,.35,0);
             }
-            case FIREBALL_IMPACT,BLACK_FIREBALL_IMPACT -> {start=feet.add(facing.scale(5));end=start.add(0,1,0);}
+            case FIREBALL_IMPACT,BLACK_FIREBALL_IMPACT,ROCK_THROW_IMPACT,LAVA_THROW_IMPACT,EARTH_CARVE_OPEN,LAVA_CARVE_OPEN,EARTH_PRISON_OPEN,LAVA_PRISON_OPEN -> {start=feet.add(facing.scale(5));end=start.add(0,1,0);}
+            case LAVA_FLOOR_OPEN,VOLCANIC_FLOOR_OPEN -> {start=feet;end=start.add(0,1,0);}
+            case LAVA_THROW_CHARGE,LAVA_THROW_TRAVEL -> {double t=Math.clamp(age/phase.duration,0,1);double radius=phase==Phase.LAVA_THROW_CHARGE?.5+.9*t:1;start=feet.add(0,p.getBbHeight()*.7,0).add(facing.scale(phase==Phase.LAVA_THROW_CHARGE?2.1+radius*.23:2+6*t));end=start.add(radius*.65,0,0);}
             case FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT -> {start=start.add(facing.scale(1+7*Math.clamp(age/phase.duration,0,1)));end=start.add(facing.scale(.7));}
             case ICE_LANCE_FLIGHT -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(7));}
             case ICE_LANCE_PIN -> {start=feet.add(facing.scale(4)).add(0,.85,0);end=start.add(0,1,0);}
@@ -681,7 +713,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,FIREBALL_BLACK_CHARGE,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,TIDAL_WAVE_ORDINARY,TIDAL_WAVE_LIQUID,TIDAL_WAVE_VAPOR,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,FIREBALL_BLACK_CHARGE,LAVA_THROW_CHARGE,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL,COLLAPSE_CHARGE,COLLAPSE_BURST,COLLAPSE_ECHO,TEMPEST_SECONDARY,RIFT_GATE_OPEN,TIDAL_WAVE_ORDINARY,TIDAL_WAVE_LIQUID,TIDAL_WAVE_VAPOR,STEAM_SPLIT_STREAM,STEAM_SPLIT_OPPOSITE,STEAM_SPLIT_CROSS_A,STEAM_SPLIT_CROSS_B,PRESSURE_CONTRACTION,PRESSURE_EXPANSION,OCEAN_AFTER_CLOUD,OCEAN_VAPOR_AFTER_CLOUD,OCEAN_ORDINARY_GATHER,OCEAN_LIQUID_GATHER,OCEAN_VAPOR_GATHER,OCEAN_ORDINARY_COMPRESS,OCEAN_LIQUID_COMPRESS,OCEAN_VAPOR_COMPRESS,OCEAN_ORDINARY_RELEASE,OCEAN_LIQUID_RELEASE,OCEAN_VAPOR_RELEASE,OCEAN_LIQUID_AFTERMATH->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
