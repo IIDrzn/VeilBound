@@ -476,7 +476,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             btn("+ Main wrap",rx+4,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.MAIN_HAND));btn("+ Off wrap",rx+6+half,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.OFF_HAND));
             btn("+ Main wisps",rx+4,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.MAIN_HAND));btn("+ Off wisps",rx+6+half,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND));
         }else if(VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase)||VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase)){
-            var layers=VeilFxNativeImpactLayers.defaults(phase);for(int i=0;i<layers.size();i++){var layer=layers.get(i);btn("+ "+layer.id().replace('_',' '),rx+4,y+64+i*19,right-8,17,()->addNative(layer.renderer(),layer.attachment()));}
+            var layers=VeilFxNativeImpactLayers.defaults(phase);int count=VeilFxNativeImpactLayers.jetLimbs(phase)?Math.min(4,layers.size()):layers.size();int pages=(layers.size()+count-1)/count;int page=pages>1?Math.floorMod(nativePage,pages):0;for(int i=0;i<count&&page*count+i<layers.size();i++){var layer=layers.get(page*count+i);btn("+ "+layer.id().replace('_',' '),rx+4,y+64+i*19,right-8,17,()->addNative(layer.renderer(),layer.attachment()));}if(pages>1)btn("Native templates "+(page+1)+"/"+pages+" >",rx+4,y+64+count*19,right-8,17,()->{nativePage++;rebuildWidgets();});
         }else if(VeilFxNativeImpactLayers.aura(phase)){
             btn("+ Aura silhouette",rx+4,y+64,right-8,17,()->addNative(Renderer.NATIVE_AURA_SILHOUETTE));
             if(!VeilFxNativeImpactLayers.saiyan(phase)){btn("+ Pressure field",rx+4,y+83,right-8,17,()->addNative(Renderer.NATIVE_AURA_FIELD));btn("+ Volumetric currents",rx+4,y+102,right-8,17,()->addNative(Renderer.NATIVE_AURA_CURRENTS));}
@@ -572,9 +572,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         double fallback=switch(n.renderer()){case NATIVE_IMPACT_CORE->i.core();case NATIVE_IMPACT_STREAKS->i.rays();case NATIVE_IMPACT_RING->i.ring();case NATIVE_IMPACT_SHOCKWAVE->i.shockwave();default->1;};
         btn(look.rgb()<0?"Tint: original":"Tint: #"+String.format(Locale.ROOT,"%06X",look.rgb()),rx+4,y,right-8,18,this::openColor);
         slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
-        if(hand||n.renderer().nativeAura()||n.renderer().nativeVasto()||n.renderer().nativePass()){
+        if(hand||n.renderer().nativeLimb()||n.renderer().nativeAura()||n.renderer().nativeVasto()||n.renderer().nativePass()){
             boolean extra=VeilFxNativeImpactLayers.extraBloom(phase,n.renderer());
-            boolean emission=extra||VeilFxNativeImpactLayers.iceEmission(phase,n.renderer())||VeilFxNativeImpactLayers.spatialEmission(phase,n.renderer())||!VeilFxNativeImpactLayers.windHand(phase)&&!n.renderer().nativeHeld()&&!n.renderer().nativePass()&&(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW);
+            boolean emission=extra||VeilFxNativeImpactLayers.iceEmission(phase,n.renderer())||VeilFxNativeImpactLayers.spatialEmission(phase,n.renderer())||!VeilFxNativeImpactLayers.windHand(phase)&&!n.renderer().nativeLimb()&&!n.renderer().nativeHeld()&&!n.renderer().nativePass()&&(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW);
             if(emission)slider(extra?(VeilFxBloom.legacyRequested()&&VeilFxBloom.available()?"Extra glow (1=original)":"Extra glow (GPU gated)"):(VeilFxBloom.available()?"Emission multiplier":"Emission (GPU gated)"),y+42,0,32,n.emissiveMultiplier().sample(keyTime()),this::nativeEmission);
             btn("Inherit original look",rx+4,y+63,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
             if(extra)btn("Reset glow curve",rx+4,y+83,right-8,18,()->{
@@ -948,7 +948,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private List<Anchor> collectAnchors(){
         var draft=preview();var game=Minecraft.getInstance();if(draft==null||game.player==null||tab==Tab.PLAYER||original)return List.of();
         Vec3 start=draft.visual().start(),end=draft.visual().end();
-        boolean hand=phase==Phase.FIST_STARTUP||phase==Phase.FIST_COATING||VeilFxNativeImpactLayers.held(phase);
+        boolean hand=phase==Phase.FIST_STARTUP||phase==Phase.FIST_COATING||VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase)||VeilFxNativeImpactLayers.held(phase);
         var world=Pose.at(v(hand?game.player.position():start));var entity=Pose.at(v(game.player.position()));
         var forward=end.subtract(start).normalize();var side=new Vec3(0,1,0).cross(forward).normalize();if(side.lengthSqr()<.1)side=new Vec3(1,0,0);var up=forward.cross(side).normalize();
         var nativeBase=new Pose(v(start),v(side),v(up),v(forward));
