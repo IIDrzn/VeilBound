@@ -239,7 +239,7 @@ final class HuecoMagic {
     static void fire(ServerPlayer player, Spell spell) { fire(player, spell, false); }
 
     private static MagicNetwork.VisualOrigin dobleOrigin(HollowProgression.Profile profile){
-        return switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.CERO_DOBLE;case SUDO->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;case VASTO,SUPREME->MagicNetwork.VisualOrigin.DOBLE_REBIRTH;};
+        return switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.CERO_DOBLE;case SUDO->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;case VASTO->MagicNetwork.VisualOrigin.DOBLE_REBIRTH;case SUPREME->MagicNetwork.VisualOrigin.DOBLE_SUPREME;};
     }
 
     static void dobleCharge(ServerPlayer player, int elapsed, int windup) {

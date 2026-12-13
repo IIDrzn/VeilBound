@@ -830,3 +830,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] HOL-73-15 — In True Vasto preview compare six-shot Bala with three-shot Rebirth and ordinary one-shot; check shared budget and interruption, private scan range and 20-tick pulse, Phantom Sonido collision/arrival, enhanced guard and separate Studio phases. Only eligible nearby hostile-mob projectiles should be disrupted, max two per four ticks with 40-tick per-projectile repeat lock; no player projectiles. Source awaiting CI.
 
 - [ ] HOL-73-16 — Cero Oscuras: verify distinct dark nucleus, selectively emissive crimson boundary, converging charge, actual resolved endpoints, alternate shared hits, interruption, independent charge/release/impact editing, and unchanged ordinary/Incomplete/Rebirth Cero. Source awaiting CI.
+
+- [ ] HOL-73-17 — Verify Supreme Gran Rey charge alignment, converging collars, cone silhouette and contact; verify both Supreme Doble hand charges and sweep clips independently and shared damage budget. Confirm Rebirth phases stay distinct and unchanged. Source awaiting CI.

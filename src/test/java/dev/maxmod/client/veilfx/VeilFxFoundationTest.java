@@ -1377,8 +1377,8 @@ public final class VeilFxFoundationTest {
                     && layers.stream().anyMatch(n -> n.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_FLOW),
                     "Hierro native phase retains separate ink and flow " + phase);
         }
-        check(dev.maxmod.HollowReiatsu.Beat.byId(38) == null
-                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 38) == null,
+        check(dev.maxmod.HollowReiatsu.Beat.byId(39) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 39) == null,
                 "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
                 == Phase.BALA_INCOMPLETE_FLIGHT

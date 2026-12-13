@@ -1930,7 +1930,7 @@ public final class SpellVisuals {
                 else cero(pose,out,start,end,forward,side,up,time,fade,visual.effect(),visual.scale(),mask);
             }
             case GRAN_CERO -> {
-                if(visual.origin().transformedGran()) transformedGranCone(pose,out,start,end,forward,side,up,time,fade,visual.scale(),visual.origin()==MagicNetwork.VisualOrigin.GRAN_REBIRTH,mask);
+                if(visual.origin().transformedGran()) transformedGranCone(pose,out,start,end,forward,side,up,time,fade,visual.scale(),visual.origin()!=MagicNetwork.VisualOrigin.GRAN_INCOMPLETE,visual.origin()==MagicNetwork.VisualOrigin.GRAN_SUPREME,mask);
                 else granCone(pose, out, start, end, forward, side, up, time, fade, visual.scale());
             }
             case KI_BLAST -> {
@@ -4805,7 +4805,7 @@ public final class SpellVisuals {
     private static void pickDetail(SpellSurfaces.Writer out){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);}
     private static void pickAccent(SpellSurfaces.Writer out){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);}
     private static void granGather(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 core,double r,float time,float progress,MagicNetwork.VisualOrigin origin,int mask){
-        boolean hollow=origin.transformedGran(),primal=origin==MagicNetwork.VisualOrigin.GRAN_REBIRTH;
+        boolean hollow=origin.transformedGran(),supreme=origin==MagicNetwork.VisualOrigin.GRAN_SUPREME,primal=supreme||origin==MagicNetwork.VisualOrigin.GRAN_REBIRTH;
         double radius=Math.max(.075,r);
         float swell=Math.clamp(progress,0,1);
         // Concentrated cyan-white energy rather than a large billboard.
@@ -4816,11 +4816,11 @@ public final class SpellVisuals {
             solidOrb(pose,out,core,radius*1.12,false,shade(hollow?0x180711:0x0a70e6,hollow?.58f:.16f));
         }
         if((mask&2)!=0)pickDetail(out);
-        for(int k=0;(mask&2)!=0&&k<(primal?13:hollow?10:8);k++){
+        for(int k=0;(mask&2)!=0&&k<(supreme?16:primal?13:hollow?10:8);k++){
             double az=k*2.399963+time*.047,lat=Math.sin(k*1.83)*.84;
             Vec3 ray=new Vec3(Math.cos(az)*Math.sqrt(1-lat*lat),lat,Math.sin(az)*Math.sqrt(1-lat*lat));
             Vec3 a=perpendicular(ray),b=ray.cross(a).normalize(),previous=null;
-            double length=radius*(2.2+3.1*swell);
+            double length=radius*(supreme?2.7+3.6*swell:2.2+3.1*swell);
             for(int i=0;i<=10;i++){
                 double f=i/10d,phase=time*.25+k*1.7-f*2.8;
                 Vec3 next=core.add(ray.scale(radius*.78+length*f))
@@ -4832,6 +4832,15 @@ public final class SpellVisuals {
                     tubeStroke(pose,out,previous,next,w,w*.64,shade(hollow?(k%3==0?0xffc0cb:0xd62a53):(k%3==0?0xdefdff:0x50d9ff),.92f));
                 }
                 previous=next;
+            }
+        }
+        if(supreme&&(mask&4)!=0){
+            pickAccent(out);
+            for(int i=0;i<3;i++){
+                Vec3 axis=new Vec3(Math.cos(i*Math.TAU/3+time*.09),.45,Math.sin(i*Math.TAU/3+time*.09)).normalize();
+                Vec3 side=perpendicular(axis),up=axis.cross(side).normalize();
+                double compression=1+2.4*(1-swell)+i*.22;
+                ring(pose,out,core,side,up,axis,radius*compression,shade(0xff547a,.65f));
             }
         }
         // Crawling arcs on the surface remain irregular and close to the core.
@@ -4849,12 +4858,13 @@ public final class SpellVisuals {
     }
     private static void ceroCoil(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 core, double scale,
                                  float time, float fade, boolean gran, float variant,MagicNetwork.VisualOrigin origin,int mask) {
-        boolean transformed=origin.transformedDoble(),primal=origin==MagicNetwork.VisualOrigin.DOBLE_REBIRTH;
+        boolean transformed=origin.transformedDoble(),supreme=origin==MagicNetwork.VisualOrigin.DOBLE_SUPREME,primal=supreme||origin==MagicNetwork.VisualOrigin.DOBLE_REBIRTH;
         double radius = Math.max(.13, scale) * (gran ? 1.23 : 1.10);
         int rim = gran ? 0x1264a3 : variant == 1 ? 0xb53b10 : 0xb00832;
         int live = gran ? 0x80ddff : variant == 1 ? 0xffa044 : 0xff3f65;
         int shadow = gran ? 0x192341 : variant == 1 ? 0x56160f : 0x470b20;
         if(transformed){rim=0x310718;shadow=0x170513;live=variant>0?0xff8458:0xff355e;}
+        if(supreme){rim=0x240713;shadow=0x09040e;live=variant>0?0xffc784:0xff285e;}
         if((mask&1)!=0){
             pickCore(out);
             solidOrb(pose,out,core,radius*.69,false,0xffffffff);
@@ -4864,7 +4874,7 @@ public final class SpellVisuals {
 
         // Tilt the two bands in opposite directions so the charge has depth from every side.
         if((mask&2)!=0)pickDetail(out);
-        for (int band = 0; (mask&2)!=0&&band < (primal?5:transformed?4:3); band++) {
+        for (int band = 0; (mask&2)!=0&&band < (supreme?7:primal?5:transformed?4:3); band++) {
             double tilt = band * 1.13 + time * .047;
             Vec3 axis = new Vec3(Math.sin(tilt) * .58, band == 1 ? -.82 : .74, Math.cos(tilt) * .58).normalize();
             Vec3 side = perpendicular(axis), up = axis.cross(side);
@@ -5154,7 +5164,7 @@ public final class SpellVisuals {
 
     /** The transformed beam uses its resolved endpoint radius and separate native Studio geometry. */
     private static void transformedGranCone(PoseStack.Pose pose,SpellSurfaces.Writer out,Vec3 start,Vec3 end,
-            Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float finalRadius,boolean primal,int mask){
+            Vec3 forward,Vec3 side,Vec3 up,float time,float fade,float finalRadius,boolean primal,boolean supreme,int mask){
         double reach=AnimeArtVisuals.beamReach(MagicNetwork.Effect.GRAN_CERO,finalRadius,time);
         Vec3 tip=start.lerp(end,reach);
         if(start.distanceToSqr(tip)<.001)return;
@@ -5171,8 +5181,8 @@ public final class SpellVisuals {
                     double theta=Math.TAU*k/sides,next=Math.TAU*(k+1)/sides;
                     Vec3 u=side.scale(Math.cos(theta)).add(up.scale(Math.sin(theta)));
                     Vec3 v=side.scale(Math.cos(next)).add(up.scale(Math.sin(next)));
-                    double ra=granRadius(width,a)*(.94+.08*Math.sin(theta*5+a*17-time*.48));
-                    double rb=granRadius(width,b)*(.94+.08*Math.sin(theta*5+b*17-time*.48));
+                    double ra=granRadius(width,a)*(supreme?.88+.15*Math.cos(theta*3-a*12+time*.25):.94+.08*Math.sin(theta*5+a*17-time*.48));
+                    double rb=granRadius(width,b)*(supreme?.88+.15*Math.cos(theta*3-b*12+time*.25):.94+.08*Math.sin(theta*5+b*17-time*.48));
                     int ink=shade((k+j)%4==0?0x520c2a:0x180613,fade*.78f);
                     out.vertex(p.add(u.scale(ra)),ink,0,(float)(a*7));
                     out.vertex(p.add(v.scale(ra)),ink,1,(float)(a*7));
@@ -5183,12 +5193,12 @@ public final class SpellVisuals {
         }
         if((mask&2)!=0){
             pickDetail(out);
-            int streams=primal?5:3;
+            int streams=supreme?7:primal?5:3;
             for(int stream=0;stream<streams;stream++){
                 Vec3 previous=null;
                 for(int j=0;j<=sections*2;j++){
                     double t=j/(sections*2d);
-                    double angle=t*Math.TAU*(primal?3.3:2.5)-time*(.28+stream*.036)+stream*Math.TAU/streams;
+                    double angle=t*Math.TAU*(supreme?(stream%2==0?2.2:-2.2):primal?3.3:2.5)-time*(.28+stream*.036)+stream*Math.TAU/streams;
                     Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
                     double radius=granRadius(width,t);
                     Vec3 point=start.lerp(tip,t).add(radial.scale(radius*(1.08+.06*Math.sin(t*15+time*.3+stream))));
@@ -5215,7 +5225,7 @@ public final class SpellVisuals {
                 strand(pose,out,root,bend,radial,w,w*1.4,shade(0xe3234c,fade*.8f));
                 strand(pose,out,bend,finish,radial,w*1.4,.003,shade(0xffa8b7,fade*.83f));
             }
-            for(int i=0;i<(primal?4:3);i++){
+            for(int i=0;i<(supreme?6:primal?4:3);i++){
                 double t=(time*.075+i*.21)%1;
                 double r=granRadius(width,t)*(1.12+.13*i);
                 ring(pose,out,start.lerp(tip,t),side,up,forward,r,shade(0xff536f,fade*.62f));
@@ -5518,8 +5528,8 @@ public final class SpellVisuals {
     private static void transformedDoble(PoseStack.Pose pose,SpellSurfaces.Writer out,MagicNetwork.Visual visual,
             Vec3 start,Vec3 end,Vec3 forward,Vec3 side,Vec3 up,float time,float fade,int mask){
         if(start.distanceToSqr(end)<.001)return;
-        boolean primal=visual.origin()==MagicNetwork.VisualOrigin.DOBLE_REBIRTH;
-        int live=visual.scale()>0?0xff8650:0xff375e;
+        boolean supreme=visual.origin()==MagicNetwork.VisualOrigin.DOBLE_SUPREME,primal=supreme||visual.origin()==MagicNetwork.VisualOrigin.DOBLE_REBIRTH;
+        int live=visual.scale()>0?(supreme?0xffc784:0xff8650):(supreme?0xff285e:0xff375e);
         double width=Math.max(.06,Math.abs(visual.scale()))*Math.sqrt(fade);
         double spin=visual.studioProgress()>=0?visual.studioProgress()*Math.TAU:time*.16;
         if((mask&1)!=0){
@@ -5529,12 +5539,12 @@ public final class SpellVisuals {
         }
         if((mask&2)!=0){
             pickDetail(out);
-            int strands=primal?5:3,segments=Math.min(32,dev.maxmod.HollowBalance.spiralSegments());
+            int strands=supreme?7:primal?5:3,segments=Math.min(32,dev.maxmod.HollowBalance.spiralSegments());
             for(int strandIndex=0;strandIndex<strands;strandIndex++){
                 Vec3 previous=null;
                 for(int j=0;j<=segments;j++){
                     double t=j/(double)segments;
-                    double angle=t*Math.TAU*3.1-spin*2+strandIndex*Math.TAU/strands;
+                    double angle=t*Math.TAU*(supreme?(strandIndex%2==0?3.8:-2.2):3.1)-spin*2+strandIndex*Math.TAU/strands;
                     Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
                     double envelope=Math.min(1,.4+t*3)*Math.sqrt(Math.clamp((1-t)/.10,0,1));
                     Vec3 point=start.lerp(end,t).add(radial.scale(width*envelope*(1.10+.10*Math.sin(t*19-spin*3))));

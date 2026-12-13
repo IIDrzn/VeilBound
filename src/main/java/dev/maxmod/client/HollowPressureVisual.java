@@ -110,7 +110,7 @@ final class HollowPressureVisual {
             scanShell(out, at, at.distanceTo(end), beat, t, fade, luminous);
             return;
         }
-        if (beat.id >= Beat.BALA_INCOMPLETE_MUZZLE.id && beat.id <= Beat.POINT_BLANK_PRIMAL.id || beat==Beat.BALA_STORM_MUZZLE || beat==Beat.BALA_STORM_CONTACT || beat==Beat.OSCURAS_IMPACT) {
+        if (beat.id >= Beat.BALA_INCOMPLETE_MUZZLE.id && beat.id <= Beat.POINT_BLANK_PRIMAL.id || beat==Beat.BALA_STORM_MUZZLE || beat==Beat.BALA_STORM_CONTACT || beat==Beat.OSCURAS_IMPACT||beat==Beat.GRAN_SUPREME_CONTACT) {
             techniqueBurst(out, beat, at, axis, side, up, t, fade, luminous);
             return;
         }
@@ -193,14 +193,14 @@ final class HollowPressureVisual {
                                        Vec3 side, Vec3 up, float t, double opacity, boolean luminous) {
         boolean primal = switch (beat) {
             case BALA_PRIMAL_MUZZLE, BALA_PRIMAL_CONTACT, CERO_PRIMAL_CONTACT, GRAN_PRIMAL_CONTACT,
-                    POINT_BLANK_PRIMAL,BALA_STORM_MUZZLE,BALA_STORM_CONTACT,OSCURAS_IMPACT -> true;
+                    POINT_BLANK_PRIMAL,BALA_STORM_MUZZLE,BALA_STORM_CONTACT,OSCURAS_IMPACT,GRAN_SUPREME_CONTACT -> true;
             default -> false;
         };
         boolean storm=beat==Beat.BALA_STORM_MUZZLE||beat==Beat.BALA_STORM_CONTACT;
         boolean muzzle = beat == Beat.BALA_INCOMPLETE_MUZZLE || beat == Beat.BALA_PRIMAL_MUZZLE || beat==Beat.BALA_STORM_MUZZLE;
         double size = switch (beat) {
             case BALA_INCOMPLETE_MUZZLE, BALA_PRIMAL_MUZZLE -> .62;
-            case BALA_STORM_MUZZLE -> .55;case BALA_STORM_CONTACT -> .95;case OSCURAS_IMPACT -> 2.4;
+            case BALA_STORM_MUZZLE -> .55;case BALA_STORM_CONTACT -> .95;case OSCURAS_IMPACT -> 2.4;case GRAN_SUPREME_CONTACT -> 4.0;
             case BALA_INCOMPLETE_CONTACT, BALA_PRIMAL_CONTACT -> 1.04;
             case CERO_INCOMPLETE_CONTACT, CERO_PRIMAL_CONTACT -> 1.65;
             case GRAN_INCOMPLETE_CONTACT, GRAN_PRIMAL_CONTACT -> 3.4;

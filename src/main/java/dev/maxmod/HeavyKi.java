@@ -274,7 +274,7 @@ final class HeavyKi {
     }
 
     static MagicNetwork.VisualOrigin granOrigin(HollowProgression.Profile profile){
-        return switch(profile){case ORDINARY -> MagicNetwork.VisualOrigin.NONE;case SUDO -> MagicNetwork.VisualOrigin.GRAN_INCOMPLETE;case VASTO,SUPREME -> MagicNetwork.VisualOrigin.GRAN_REBIRTH;};
+        return switch(profile){case ORDINARY -> MagicNetwork.VisualOrigin.NONE;case SUDO -> MagicNetwork.VisualOrigin.GRAN_INCOMPLETE;case VASTO -> MagicNetwork.VisualOrigin.GRAN_REBIRTH;case SUPREME -> MagicNetwork.VisualOrigin.GRAN_SUPREME;};
     }
 
     static void granRey(ServerPlayer player) {
