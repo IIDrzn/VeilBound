@@ -17,6 +17,7 @@ final class TrueVastoLorde {
     private static final Spell[] PREREQUISITES={Spell.HOLLOWFICATION,Spell.SUDO_VASTO_LORDE,Spell.CERO,Spell.GRAN_REY_CERO,Spell.SONIDO,Spell.HIERRO};
     private record Session(ServerLevel level,long start,long rise,long end){}
     private static final WeakHashMap<ServerPlayer,Session> FORMS=new WeakHashMap<>();
+    private static final WeakHashMap<net.minecraft.world.entity.projectile.Projectile,Long> DEFLECTED=new WeakHashMap<>();
     private TrueVastoLorde(){}
     static boolean survivalReady(){return false;}
     static boolean unlocked(ServerPlayer p){return Spellbook.data(p).getBooleanOr(FORM.id,false)||p.isCreative()&&Spellbook.data(p).getBooleanOr("true_vasto_preview",false);}
@@ -59,6 +60,7 @@ final class TrueVastoLorde {
         }
         if((now-f.rise())%6==0)aura(p,2);
         if((now-f.rise())%10==0)pressure(p);
+        if((now-f.rise())%4==0)interfere(p);
     }
     private static void aura(ServerPlayer p,float scale){Vec3 at=p.position();MagicNetwork.effect(p,MagicNetwork.Effect.REBIRTH_AURA,at,at.add(0,p.getBbHeight(),0),scale);}
     private static void pressure(ServerPlayer p){
@@ -71,6 +73,25 @@ final class TrueVastoLorde {
                 Vec3 away=m.position().subtract(p.position()).multiply(1,0,1).normalize();
                 if(away.lengthSqr()>.1){Vec3 goal=m.position().add(away.scale(3));m.getNavigation().moveTo(goal.x,goal.y,goal.z,.9);}
             }
+        }
+    }
+    /** Disrupt only nearby incoming projectiles from eligible hostile mobs. No ownership transfer or player projectiles. */
+    private static void interfere(ServerPlayer p){
+        long now=p.level().getGameTime();
+        var incoming=p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,p.getBoundingBox().inflate(3),shot->
+                shot.isAlive()&&shot.getOwner() instanceof Mob mob&&mob instanceof Enemy&&AdvancedMagic.canHit(p,mob)
+                &&p.hasLineOfSight(shot)&&shot.distanceToSqr(p)<9&&shot.getDeltaMovement().lengthSqr()>.04
+                &&shot.getDeltaMovement().dot(p.getBoundingBox().getCenter().subtract(shot.position()))>0
+                &&DEFLECTED.getOrDefault(shot,Long.MIN_VALUE)<now-40);
+        incoming.sort(java.util.Comparator.comparingDouble(q->q.distanceToSqr(p)));
+        for(int i=0;i<Math.min(2,incoming.size());i++){
+            var shot=incoming.get(i);Vec3 from=shot.position(),velocity=shot.getDeltaMovement();
+            Vec3 away=from.subtract(p.getBoundingBox().getCenter()).normalize();
+            Vec3 tangent=velocity.subtract(away.scale(velocity.dot(away)));
+            // Remove part of inward momentum, without reflecting a projectile at its owner.
+            shot.setDeltaMovement(tangent.scale(.75).add(away.scale(Math.min(.18,velocity.length()*.20))));
+            shot.hurtMarked=true;DEFLECTED.put(shot,now);
+            HollowReiatsu.detail(p,HollowReiatsu.Beat.ABSOLUTE_DEFLECT,from,from.add(away));
         }
     }
     static void transfer(ServerPlayer p){Session f=FORMS.get(p);if(f!=null&&f.level()!=p.level())end(p);}

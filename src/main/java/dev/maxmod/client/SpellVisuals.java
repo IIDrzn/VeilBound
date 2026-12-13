@@ -1496,7 +1496,7 @@ public final class SpellVisuals {
         var hollow = frame.effects().stream().filter(effect -> switch (effect.effect().effect()) {
             case HOLLOW_PRESSURE, HOLLOW_MELEE, REBIRTH_AURA, VASTO_CERO, VASTO_CERO_CHARGE -> true;
             case CERO -> effect.effect().origin().transformedPointBlank();
-            case BALA -> effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE||effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH;
+            case BALA -> effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE||effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH||effect.effect().origin()==MagicNetwork.VisualOrigin.BALA_STORM;
             default -> false;
         }).toList();
         if (!hollow.isEmpty() && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy()) {
@@ -1942,18 +1942,19 @@ public final class SpellVisuals {
                 Vec3 at = start.lerp(end, visual.source() == -1 ? Mth.clamp(time / 4, 0, 1)
                         : Mth.clamp((1 - fade) * 8, 0, 1));
                 double radius = visual.scale() <= 0 ? .23 : visual.scale();
-                boolean primal = visual.origin() == MagicNetwork.VisualOrigin.BALA_REBIRTH;
+                boolean storm=visual.origin()==MagicNetwork.VisualOrigin.BALA_STORM;
+                boolean primal = storm||visual.origin() == MagicNetwork.VisualOrigin.BALA_REBIRTH;
                 boolean transformed = primal || visual.origin() == MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
                 if((mask&1)!=0){pickCore(out);solidOrb(pose,out,at,radius*.63,false,transformed?0xffffa0a7:0xffff323e);}
                 if((mask&2)!=0){
                     pickDetail(out);
-                    solidOrb(pose,out,at,radius,true,transformed?0xcd240917:0xbae81437);
+                    solidOrb(pose,out,at,radius,true,storm?0xe0190612:transformed?0xcd240917:0xbae81437);
                     if(transformed) {
-                        for(int band=0;band<(primal?5:3);band++){
+                        for(int band=0;band<(storm?7:primal?5:3);band++){
                             Vec3 previous=null;
                             for(int j=0;j<=16;j++){
                                 double t=j/16d, latitude=(t-.5)*Math.PI;
-                                double angle=band*Math.TAU/(primal?5:3)+t*Math.TAU*1.5-time*.31;
+                                double angle=band*Math.TAU/(storm?7:primal?5:3)+t*Math.TAU*(storm?2.25:1.5)-time*.31;
                                 Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
                                 Vec3 point=at.add(forward.scale(Math.sin(latitude)*radius))
                                         .add(radial.scale(Math.cos(latitude)*radius*1.05));
@@ -5757,6 +5758,7 @@ public final class SpellVisuals {
             case 2 -> 0xda848a;
             case 3 -> 0xff3c62;
             case 4 -> 0xffa2ad;
+            case 5 -> 0xffc5d0;
             default -> 0xa382b5;
         };
         if ((mask & 1) != 0) {
@@ -5777,8 +5779,8 @@ public final class SpellVisuals {
         }
         if ((mask & 2) != 0) {
             pickDetail(out);
-            int count = profile >= 3 ? 21 : 13;
-            double spread = profile == 4 ? .38 : .21;
+            int count = profile==5?12:profile >= 3 ? 21 : 13;
+            double spread = profile>=4 ? .38 : .21;
             for (int i = 0; i < count; i++) {
                 float progress = ((i * 17 % 23) + 1) / 24f;
                 Vec3 shift = side.scale(spread * Math.sin(i * 2.4)).add(0, .24 + (i * 11 % 17) * .082, 0);

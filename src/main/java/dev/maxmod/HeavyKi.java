@@ -79,16 +79,17 @@ final class HeavyKi {
             entityId = player.getId();
             this.profile = profile;
             this.masked=HollowMagic.active(player);
-            int count = profile == HollowProgression.Profile.ORDINARY ? 1 : 3;
+            int count = profile == HollowProgression.Profile.ORDINARY ? 1 : profile==HollowProgression.Profile.SUPREME?6:3;
             float damage = (float) (12 * HollowProgression.technique(player,HollowBalance.Stat.BALA_DAMAGE) / count);
             var budget = new PvPBalance.Cast(Spell.BALA);
             var origin = switch (profile) {
                 case ORDINARY -> MagicNetwork.VisualOrigin.NONE;
                 case SUDO -> MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
                 case VASTO -> MagicNetwork.VisualOrigin.BALA_REBIRTH;
+                case SUPREME -> MagicNetwork.VisualOrigin.BALA_STORM;
             };
             for (int i = 0; i < count; i++) {
-                Shot shot = new Shot(player, Spell.BALA, start, aim.scale(2), .23, damage, 12);
+                Shot shot = new Shot(player, Spell.BALA, start, aim.scale(profile==HollowProgression.Profile.SUPREME?2.6:2), .23, damage, 12);
                 shot.pvpBudget = budget;
                 shot.volley = this;
                 shot.hollowOrigin = origin;
@@ -107,7 +108,7 @@ final class HeavyKi {
             add(player, shot);
             player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT,
                     SoundSource.PLAYERS, .65f, 1.72f);
-            nextTick = player.level().getGameTime() + BALA_INTERVAL;
+            nextTick = player.level().getGameTime() + (profile==HollowProgression.Profile.SUPREME?2:BALA_INTERVAL);
             return next < shots.size();
         }
     }
@@ -273,7 +274,7 @@ final class HeavyKi {
     }
 
     static MagicNetwork.VisualOrigin granOrigin(HollowProgression.Profile profile){
-        return switch(profile){case ORDINARY -> MagicNetwork.VisualOrigin.NONE;case SUDO -> MagicNetwork.VisualOrigin.GRAN_INCOMPLETE;case VASTO -> MagicNetwork.VisualOrigin.GRAN_REBIRTH;};
+        return switch(profile){case ORDINARY -> MagicNetwork.VisualOrigin.NONE;case SUDO -> MagicNetwork.VisualOrigin.GRAN_INCOMPLETE;case VASTO,SUPREME -> MagicNetwork.VisualOrigin.GRAN_REBIRTH;};
     }
 
     static void granRey(ServerPlayer player) {

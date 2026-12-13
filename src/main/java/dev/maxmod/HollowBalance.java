@@ -7,7 +7,7 @@ public final class HollowBalance {
     static final ModConfigSpec VISUALS;
     private static final ModConfigSpec.IntValue DOBLE_CHARGE, DOBLE_SWEEP, DOBLE_RECOVERY, HIERRO_DURATION, CAJA_DURATION;
     private static final ModConfigSpec.IntValue BEAM_SIDES, GRAN_SPIRAL_SEGMENTS;
-    private static final Values SUDO, VASTO;
+    private static final Values SUDO, VASTO, SUPREME;
 
     enum Stat {
         BALA_DAMAGE, DETECTION, SONIDO_DISTANCE, CERO_WIDTH, CERO_CHARGE, HIERRO, DOBLE_DAMAGE, GRAN_WIDTH, CAJA_DURATION
@@ -30,6 +30,8 @@ public final class HollowBalance {
         CAJA_DURATION = builder.defineInRange("cajaDurationTicks", 200, 20, 1200);
         SUDO = profile(builder, "sudoVastoLorde", 1, 1.5, 1.5, 1.5, .75, 1.25, 1, 1.75, 1.25);
         VASTO = profile(builder, "trueVastoLorde", 1.5, 2, 2, 2, .5, 1.5, 1.5, 2.5, 1.5);
+        // Keep the historical trueVastoLorde config key for autonomous Rebirth saves.
+        SUPREME=profile(builder,"controlledSupremeVasto",2,2.5,2.25,2.35,.42,1.8,1.65,2.75,1.75);
         SPEC = builder.build();
         var visuals = new ModConfigSpec.Builder();
         BEAM_SIDES = visuals.defineInRange("beamSides", 20, 8, 36);
@@ -52,6 +54,7 @@ public final class HollowBalance {
             case ORDINARY -> 1;
             case SUDO -> SUDO.get(stat);
             case VASTO -> VASTO.get(stat);
+            case SUPREME -> SUPREME.get(stat);
         };
     }
 

@@ -105,19 +105,19 @@ final class HollowPressureVisual {
         if (fade < .015) return;
         Beat beat = melee ? Beat.FINISHER : Beat.byId(Math.round(visual.scale()));
         if (beat == null) return;
-        boolean scan = beat == Beat.PESQUISA || beat == Beat.PESQUISA_INCOMPLETE || beat == Beat.PESQUISA_PRIMAL;
+        boolean scan = beat == Beat.PESQUISA || beat == Beat.PESQUISA_INCOMPLETE || beat == Beat.PESQUISA_PRIMAL || beat==Beat.SPIRITUAL_PERCEPTION;
         if (scan) {
             scanShell(out, at, at.distanceTo(end), beat, t, fade, luminous);
             return;
         }
-        if (beat.id >= Beat.BALA_INCOMPLETE_MUZZLE.id && beat.id <= Beat.POINT_BLANK_PRIMAL.id) {
+        if (beat.id >= Beat.BALA_INCOMPLETE_MUZZLE.id && beat.id <= Beat.POINT_BLANK_PRIMAL.id || beat==Beat.BALA_STORM_MUZZLE || beat==Beat.BALA_STORM_CONTACT) {
             techniqueBurst(out, beat, at, axis, side, up, t, fade, luminous);
             return;
         }
-        boolean armor = beat == Beat.HIERRO_INCOMPLETE_FORM || beat == Beat.HIERRO_PRIMAL_FORM;
+        boolean armor = beat == Beat.HIERRO_INCOMPLETE_FORM || beat == Beat.HIERRO_PRIMAL_FORM || beat==Beat.ABSOLUTE_HIERRO_FORM;
         boolean floor = beat == Beat.ENTRY || beat == Beat.LANDING || beat == Beat.CAJA_RETURN;
         boolean guard = beat == Beat.GUARD || beat == Beat.POINT_BLANK
-                || beat == Beat.HIERRO_INCOMPLETE_HIT || beat == Beat.HIERRO_PRIMAL_HIT;
+                || beat == Beat.HIERRO_INCOMPLETE_HIT || beat == Beat.HIERRO_PRIMAL_HIT || beat==Beat.ABSOLUTE_HIERRO_HIT || beat==Beat.ABSOLUTE_DEFLECT;
         boolean blink = beat == Beat.SONIDO;
         boolean fan = beat == Beat.FINISHER || guard;
         double extent = switch (beat) {
@@ -141,6 +141,7 @@ final class HollowPressureVisual {
             case HIERRO_PRIMAL_FORM -> 1.22;
             case HIERRO_INCOMPLETE_HIT -> 1.42;
             case HIERRO_PRIMAL_HIT -> 1.87;
+            case ABSOLUTE_HIERRO_FORM -> 1.35;case ABSOLUTE_HIERRO_HIT -> 2.1;case ABSOLUTE_DEFLECT -> .78;
             default -> throw new IllegalArgumentException("Unhandled pressure beat " + beat);
         };
         double radius = extent * (.17 + .83 * Math.pow(t, .68));
@@ -192,12 +193,14 @@ final class HollowPressureVisual {
                                        Vec3 side, Vec3 up, float t, double opacity, boolean luminous) {
         boolean primal = switch (beat) {
             case BALA_PRIMAL_MUZZLE, BALA_PRIMAL_CONTACT, CERO_PRIMAL_CONTACT, GRAN_PRIMAL_CONTACT,
-                    POINT_BLANK_PRIMAL -> true;
+                    POINT_BLANK_PRIMAL,BALA_STORM_MUZZLE,BALA_STORM_CONTACT -> true;
             default -> false;
         };
-        boolean muzzle = beat == Beat.BALA_INCOMPLETE_MUZZLE || beat == Beat.BALA_PRIMAL_MUZZLE;
+        boolean storm=beat==Beat.BALA_STORM_MUZZLE||beat==Beat.BALA_STORM_CONTACT;
+        boolean muzzle = beat == Beat.BALA_INCOMPLETE_MUZZLE || beat == Beat.BALA_PRIMAL_MUZZLE || beat==Beat.BALA_STORM_MUZZLE;
         double size = switch (beat) {
             case BALA_INCOMPLETE_MUZZLE, BALA_PRIMAL_MUZZLE -> .62;
+            case BALA_STORM_MUZZLE -> .55;case BALA_STORM_CONTACT -> .95;
             case BALA_INCOMPLETE_CONTACT, BALA_PRIMAL_CONTACT -> 1.04;
             case CERO_INCOMPLETE_CONTACT, CERO_PRIMAL_CONTACT -> 1.65;
             case GRAN_INCOMPLETE_CONTACT, GRAN_PRIMAL_CONTACT -> 3.4;
@@ -206,7 +209,7 @@ final class HollowPressureVisual {
         };
         if (primal) size *= 1.32;
         double growth = 1 - Math.pow(1-t, 2.6);
-        int rings = muzzle ? 2 : primal ? 4 : 3;
+        int rings = storm?(muzzle?3:5):muzzle ? 2 : primal ? 4 : 3;
         int segments = 28;
         int edge = rgba(luminous ? (primal ? 0xffa0ad : 0xe93b62) : 0x170615, opacity * .88);
         int dark = rgba(luminous ? 0x9e153a : 0x35091e, opacity * .32);
@@ -257,9 +260,10 @@ final class HollowPressureVisual {
         int color = switch (beat) {
             case PESQUISA_INCOMPLETE -> 0xd92d56;
             case PESQUISA_PRIMAL -> 0xff456d;
+            case SPIRITUAL_PERCEPTION -> 0xffc0cd;
             default -> 0x72d4ed;
         };
-        int bands = beat == Beat.PESQUISA ? 3 : beat == Beat.PESQUISA_INCOMPLETE ? 5 : 7;
+        int bands = beat==Beat.SPIRITUAL_PERCEPTION?9:beat == Beat.PESQUISA ? 3 : beat == Beat.PESQUISA_INCOMPLETE ? 5 : 7;
         for (int band = 0; band < bands; band++) {
             double tilt = Math.PI * band / bands + t * .12;
             Vec3 side = new Vec3(Math.cos(tilt), Math.sin(tilt), 0);

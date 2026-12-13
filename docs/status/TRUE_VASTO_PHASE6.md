@@ -19,3 +19,5 @@ User-supplied COMPLETE HOLLOW OVERHAUL sections 8–17. Preserve existing cinema
 | retired Negación | Supreme Negación | bounded projectile interference only, no old progression |
 All variants require independent native VeilFX/animation, purposeful meshes, appropriate GLSL, selective emission, synchronization, performance and manual acceptance.
 Current: creative-only controlled form foundation and partial pressure. Remaining: full body anatomy, staged pose and release, projectile interactions, all transitions, eleven variants, final eligibility enablement and integrated visual verification.
+
+Continuation: separate Supreme balance profile; Bala Storm six releases at two-tick intervals with shared budget; Spiritual Perception doubled scan visual cadence; Phantom Sonido independent path, Absolute Hierro formation/contact, limited incoming hostile-mob projectile disruption. These are source implementations, not final visual or gameplay acceptance; remaining variant renderers, persistent armor and action transitions open.

@@ -6,12 +6,13 @@ import net.minecraft.world.entity.monster.Enemy;
 
 final class HollowProgression {
     enum Profile {
-        ORDINARY, SUDO, VASTO;
+        ORDINARY, SUDO, VASTO, SUPREME;
 
         double modifier(HollowBalance.Stat stat) { return HollowBalance.modifier(this, stat); }
     }
 
     static Profile profile(ServerPlayer player) {
+        if (TrueVastoLorde.active(player)) return Profile.SUPREME;
         if (HollowRebirth.active(player) && !HollowRebirth.entering(player)) return Profile.VASTO;
         return HollowMagic.sudo(player) ? Profile.SUDO : Profile.ORDINARY;
     }
@@ -29,7 +30,8 @@ final class HollowProgression {
     static void landed(ServerPlayer player, Spell spell, LivingEntity target) {
         if (!(target instanceof Enemy) || !Spellbook.knows(player, spell)) return;
         Spellbook.practice(player, spell);
-        if (HollowMagic.sudo(player)) Spellbook.practice(player, Spell.SUDO_VASTO_LORDE);
+        if (TrueVastoLorde.active(player)) Spellbook.practice(player,Spell.TRUE_VASTO_LORDE);
+        else if (HollowMagic.sudo(player)) Spellbook.practice(player, Spell.SUDO_VASTO_LORDE);
     }
 
     static int chargeTime(ServerPlayer player, Spell spell, int base) {

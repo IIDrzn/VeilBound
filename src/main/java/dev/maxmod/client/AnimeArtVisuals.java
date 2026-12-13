@@ -113,7 +113,7 @@ final class AnimeArtVisuals {
         if(visual.origin().transformedGran()&&(e==MagicNetwork.Effect.GRAN_CERO||e==MagicNetwork.Effect.GRAN_CHARGE))return 1;
         if(visual.origin().transformedDoble()&&(e==MagicNetwork.Effect.CERO_DOBLE||e==MagicNetwork.Effect.CERO_CHARGE))return 1;
         if(e==MagicNetwork.Effect.BALA && (visual.origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE
-                || visual.origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH)) return 1;
+                || visual.origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH||visual.origin()==MagicNetwork.VisualOrigin.BALA_STORM)) return 1;
          if(adaptiveBeam(e))return beamVolumeWeight(start,start.lerp(end,beamReach(e,visual.scale(),age)));
         if(e==MagicNetwork.Effect.KI_DISK||e==MagicNetwork.Effect.DISK_CHARGE)
             return planeVolumeWeight(diskCenter(e,start,end,fade),UP);
@@ -363,7 +363,7 @@ final class AnimeArtVisuals {
             }
             case KI_BLAST,BALA -> {
                 boolean bala=v.effect()==MagicNetwork.Effect.BALA;
-                if(bala && (v.origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE || v.origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH)) break;
+                if(bala && (v.origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE || v.origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH||v.origin()==MagicNetwork.VisualOrigin.BALA_STORM)) break;
                 double t=bala?(v.source()==-1?clamp(age/4d,0,1):clamp((1-fade)*8,0,1)):clamp(age*.23,0,1);
                 double r=bala?(scale<=0?.23:scale):.24;
                 billboard(out,start.lerp(end,t),r*1.21,tint(bala?0xff354c:0x59afff,fade),PLASMA_ART);

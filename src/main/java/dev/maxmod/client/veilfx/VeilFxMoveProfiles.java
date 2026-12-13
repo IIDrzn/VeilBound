@@ -407,7 +407,15 @@ public final class VeilFxMoveProfiles {
         GARGANTA_APERTURE_STABLE(Spell.GARGANTA_ECHO,"Stable aperture",MagicNetwork.Effect.GATE_PORTAL,1,40,true),
         GARGANTA_APERTURE_CLOSE(Spell.GARGANTA_ECHO,"Closing aperture",MagicNetwork.Effect.GATE_PORTAL,1,14,false),
         TRUE_VASTO_CONVERGENCE(Spell.TRUE_VASTO_LORDE,"Controlled Reiatsu convergence",MagicNetwork.Effect.REBIRTH_AURA,3,100,false),
-        TRUE_VASTO_AURA(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu",MagicNetwork.Effect.REBIRTH_AURA,2,48,true);
+        TRUE_VASTO_AURA(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu",MagicNetwork.Effect.REBIRTH_AURA,2,48,true),
+        BALA_STORM_FLIGHT(Spell.BALA,"Supreme · Bala Storm flight",MagicNetwork.Effect.BALA,.23f,8,false),
+        BALA_STORM_MUZZLE(Spell.BALA,"Supreme · Bala Storm muzzle",MagicNetwork.Effect.HOLLOW_PRESSURE,31,22,false),
+        BALA_STORM_CONTACT(Spell.BALA,"Supreme · Bala Storm contact",MagicNetwork.Effect.HOLLOW_PRESSURE,32,22,false),
+        SPIRITUAL_PERCEPTION(Spell.PESQUISA,"Supreme · Spiritual Perception",MagicNetwork.Effect.HOLLOW_PRESSURE,33,22,false),
+        ABSOLUTE_HIERRO_FORM(Spell.HIERRO,"Supreme · Absolute Hierro formation",MagicNetwork.Effect.HOLLOW_PRESSURE,34,22,false),
+        ABSOLUTE_HIERRO_HIT(Spell.HIERRO,"Supreme · Absolute Hierro guard",MagicNetwork.Effect.HOLLOW_PRESSURE,35,22,false),
+        ABSOLUTE_DEFLECT(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · projectile disruption",MagicNetwork.Effect.HOLLOW_PRESSURE,36,22,false),
+        PHANTOM_SONIDO(Spell.SONIDO,"Supreme · Phantom Sonido",MagicNetwork.Effect.SONIDO,5,18,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -532,6 +540,7 @@ public final class VeilFxMoveProfiles {
                 case GRAN_CHARGE->Float.isFinite(scale)&&scale>=0&&scale<=1?(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_CHARGE:Phase.GRAN_PRIMAL_CHARGE):null;
                 case GRAN_CERO->Float.isFinite(scale)&&scale>0?(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_RELEASE:Phase.GRAN_PRIMAL_RELEASE):null;
                 default->null;};
+            case BALA_STORM->effect==MagicNetwork.Effect.BALA&&Float.isFinite(scale)&&scale>0?Phase.BALA_STORM_FLIGHT:null;
             case BALA_INCOMPLETE,BALA_REBIRTH->effect==MagicNetwork.Effect.BALA&&Float.isFinite(scale)&&scale>0?(origin==MagicNetwork.VisualOrigin.BALA_INCOMPLETE?Phase.BALA_INCOMPLETE_FLIGHT:Phase.BALA_REBIRTH_FLIGHT):null;
             case CERO->effect==MagicNetwork.Effect.CERO_CHARGE&&scale==0?Phase.CERO_CHARGE:null;
             case CERO_DOBLE->effect!=MagicNetwork.Effect.CERO_CHARGE?null:scale>0?Phase.DOBLE_CHARGE_ORANGE:scale<0?Phase.DOBLE_CHARGE_RED:Phase.DOBLE_CHARGE;
@@ -662,6 +671,7 @@ public final class VeilFxMoveProfiles {
             case GRAN_PRIMAL_CHARGE,GRAN_PRIMAL_RELEASE->MagicNetwork.VisualOrigin.GRAN_REBIRTH;
             case BALA_INCOMPLETE_FLIGHT->MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
             case BALA_REBIRTH_FLIGHT->MagicNetwork.VisualOrigin.BALA_REBIRTH;
+            case BALA_STORM_FLIGHT->MagicNetwork.VisualOrigin.BALA_STORM;
             case CERO_CHARGE->MagicNetwork.VisualOrigin.CERO;
             case DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED->MagicNetwork.VisualOrigin.CERO_DOBLE;
             case SPIRIT_CHARGE->MagicNetwork.VisualOrigin.SPIRIT_CHARGE;
@@ -782,6 +792,7 @@ public final class VeilFxMoveProfiles {
                     case 2 -> Phase.SONIDO_MASK;
                     case 3 -> Phase.SONIDO_INCOMPLETE;
                     case 4 -> Phase.SONIDO_REBIRTH;
+                    case 5 -> Phase.PHANTOM_SONIDO;
                     default -> Phase.SONIDO_STEP;
                 };
             }
@@ -809,6 +820,8 @@ public final class VeilFxMoveProfiles {
                     case 28 -> Phase.GRAN_PRIMAL_CONTACT;
                     case 29 -> Phase.POINT_BLANK_INCOMPLETE;
                     case 30 -> Phase.POINT_BLANK_PRIMAL;
+                    case 31 -> Phase.BALA_STORM_MUZZLE;case 32 -> Phase.BALA_STORM_CONTACT;case 33 -> Phase.SPIRITUAL_PERCEPTION;
+                    case 34 -> Phase.ABSOLUTE_HIERRO_FORM;case 35 -> Phase.ABSOLUTE_HIERRO_HIT;case 36 -> Phase.ABSOLUTE_DEFLECT;
                     default -> null;
                 };
             }
@@ -923,15 +936,15 @@ public final class VeilFxMoveProfiles {
                 start = feet.add(0,.10,0);
                 end = start.add(0,1,0);
             }
-            case PESQUISA_HOLLOW_SCAN,PESQUISA_INCOMPLETE_SCAN,PESQUISA_PRIMAL_SCAN -> {
+            case PESQUISA_HOLLOW_SCAN,PESQUISA_INCOMPLETE_SCAN,PESQUISA_PRIMAL_SCAN,SPIRITUAL_PERCEPTION -> {
                 start = feet;
-                end = start.add(0, phase == Phase.PESQUISA_HOLLOW_SCAN ? 27 : phase == Phase.PESQUISA_INCOMPLETE_SCAN ? 40.5 : 54, 0);
+                end = start.add(0, phase == Phase.PESQUISA_HOLLOW_SCAN ? 27 : phase == Phase.PESQUISA_INCOMPLETE_SCAN ? 40.5 : phase==Phase.SPIRITUAL_PERCEPTION?67.5:54, 0);
             }
             case HIERRO_PLATE_ORDINARY,HIERRO_PLATE_INCOMPLETE,HIERRO_PLATE_PRIMAL -> {start=feet;end=start.add(0,1,0);}
             case GARGANTA_APERTURE_OPEN,GARGANTA_APERTURE_STABLE,GARGANTA_APERTURE_CLOSE -> {
                 start=feet.add(facing.scale(3)).add(0,23.0/32,0);end=start.subtract(facing);
             }
-            case HIERRO_INCOMPLETE_FORM,HIERRO_PRIMAL_FORM,HIERRO_INCOMPLETE_HIT,HIERRO_PRIMAL_HIT -> {
+            case HIERRO_INCOMPLETE_FORM,HIERRO_PRIMAL_FORM,HIERRO_INCOMPLETE_HIT,HIERRO_PRIMAL_HIT,ABSOLUTE_HIERRO_FORM,ABSOLUTE_HIERRO_HIT,ABSOLUTE_DEFLECT -> {
                 start = feet.add(0,.9,0);
                 end = start.add(facing);
             }
@@ -940,9 +953,9 @@ public final class VeilFxMoveProfiles {
                 start = feet.add(facing.scale(3));
                 end = start.add(0,1.85,0);
             }
-            case BALA_INCOMPLETE_MUZZLE,BALA_PRIMAL_MUZZLE -> { start = start.add(facing.scale(.52)); end = start.add(facing); }
+            case BALA_INCOMPLETE_MUZZLE,BALA_PRIMAL_MUZZLE,BALA_STORM_MUZZLE -> { start = start.add(facing.scale(.52)); end = start.add(facing); }
             case BALA_HOLLOW_CONTACT, POINT_BLANK_HOLLOW_CONTACT, CERO_HOLLOW_CONTACT, GRAN_HOLLOW_CONTACT,
-                    BALA_INCOMPLETE_CONTACT,BALA_PRIMAL_CONTACT,CERO_INCOMPLETE_CONTACT,CERO_PRIMAL_CONTACT,
+                    BALA_INCOMPLETE_CONTACT,BALA_PRIMAL_CONTACT,BALA_STORM_CONTACT,CERO_INCOMPLETE_CONTACT,CERO_PRIMAL_CONTACT,
                     GRAN_INCOMPLETE_CONTACT,GRAN_PRIMAL_CONTACT,POINT_BLANK_INCOMPLETE,POINT_BLANK_PRIMAL -> {
                 start = start.add(facing.scale(2.5));
                 end = start.add(facing);
@@ -1130,7 +1143,7 @@ public final class VeilFxMoveProfiles {
                 end=start.add(p.getViewVector(1).scale(dev.maxmod.GranReyPose.radius(progress)*p.getScale()*origin(phase).granChargeScale()));scale=progress;
             }
             case SPECIAL_CHARGE -> {scale=Math.clamp(age/phase.duration,.01f,1);start=p.getEyePosition().add(facing.scale(.65));end=start.add(facing);}
-            case BALA_FLIGHT, BALA_INCOMPLETE_FLIGHT, BALA_REBIRTH_FLIGHT, KI_BLAST_FLIGHT -> end=start.add(facing.scale(6));
+            case BALA_FLIGHT, BALA_INCOMPLETE_FLIGHT, BALA_REBIRTH_FLIGHT,BALA_STORM_FLIGHT, KI_BLAST_FLIGHT -> end=start.add(facing.scale(6));
             case BLUE_STATIONARY,BLUE_ORBIT -> {start=feet.add(0,1,0).add(facing.scale(phase==Phase.BLUE_ORBIT?5:3));end=start.add(0,1,0);}
             case RED_RELEASE,RED_MERGE -> end=start.add(facing.scale(8));
             case PURPLE_DIRECT_CHARGE -> {start=p.getEyePosition().add(0,-.24,0).add(facing.scale(1.45));end=start.add(facing);}

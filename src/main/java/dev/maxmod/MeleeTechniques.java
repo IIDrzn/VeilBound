@@ -93,7 +93,7 @@ final class MeleeTechniques {
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
         var profile=HollowProgression.profile(p);
         if(m.spell==Spell.POINT_BLANK_CERO){
-            var origin=switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.NONE;case SUDO->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;case VASTO->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;};
+            var origin=switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.NONE;case SUDO->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;case VASTO,SUPREME->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;};
             MagicNetwork.studioEffect(p,effect,muzzle,at,-6,origin,-1);
         }else MagicNetwork.effect(p,effect,muzzle,at,1);
         if(m.spell==Spell.POINT_BLANK_CERO)p.level().playSound(null,p.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1f,1f);

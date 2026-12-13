@@ -23,7 +23,7 @@ public final class HollowReiatsu {
         GRAN_INCOMPLETE_CONTACT(27),
         GRAN_PRIMAL_CONTACT(28),
         POINT_BLANK_INCOMPLETE(29),
-        POINT_BLANK_PRIMAL(30);
+        POINT_BLANK_PRIMAL(30), BALA_STORM_MUZZLE(31), BALA_STORM_CONTACT(32), SPIRITUAL_PERCEPTION(33), ABSOLUTE_HIERRO_FORM(34), ABSOLUTE_HIERRO_HIT(35), ABSOLUTE_DEFLECT(36);
         public final int id;
         Beat(int id) { this.id = id; }
         public static Beat byId(int id) {
@@ -59,6 +59,10 @@ public final class HollowReiatsu {
                 case POINT_BLANK -> Beat.POINT_BLANK_INCOMPLETE;
                 default -> ordinary;
             };
+            case SUPREME -> switch(ordinary){
+                case BALA_MUZZLE->Beat.BALA_STORM_MUZZLE;case BALA_CONTACT->Beat.BALA_STORM_CONTACT;
+                case CERO_CONTACT->Beat.CERO_PRIMAL_CONTACT;case GRAN_CONTACT->Beat.GRAN_PRIMAL_CONTACT;case POINT_BLANK->Beat.POINT_BLANK_PRIMAL;default->ordinary;
+            };
             case VASTO -> switch (ordinary) {
                 case BALA_MUZZLE -> Beat.BALA_PRIMAL_MUZZLE;
                 case BALA_CONTACT -> Beat.BALA_PRIMAL_CONTACT;
@@ -76,6 +80,7 @@ public final class HollowReiatsu {
             case ORDINARY -> Beat.PESQUISA;
             case SUDO -> Beat.PESQUISA_INCOMPLETE;
             case VASTO -> Beat.PESQUISA_PRIMAL;
+            case SUPREME -> Beat.SPIRITUAL_PERCEPTION;
         };
         Vec3 start = player.position();
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
@@ -87,6 +92,7 @@ public final class HollowReiatsu {
             case ORDINARY -> null;
             case SUDO -> hit ? Beat.HIERRO_INCOMPLETE_HIT : Beat.HIERRO_INCOMPLETE_FORM;
             case VASTO -> hit ? Beat.HIERRO_PRIMAL_HIT : Beat.HIERRO_PRIMAL_FORM;
+            case SUPREME -> hit?Beat.ABSOLUTE_HIERRO_HIT:Beat.ABSOLUTE_HIERRO_FORM;
         };
         if (beat != null) detail(player, beat, start, end);
     }

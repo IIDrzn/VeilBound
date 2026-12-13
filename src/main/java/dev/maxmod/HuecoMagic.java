@@ -81,7 +81,7 @@ final class HuecoMagic {
     static void sense(ServerPlayer player) {
         double radius = pesquisaRadius(player);
         MagicNetwork.sense(player, sensedHostiles(player, radius));
-        if (Math.floorMod(player.level().getGameTime() + player.getId(), 40) == 0) HollowReiatsu.pesquisa(player, radius);
+        if (Math.floorMod(player.level().getGameTime() + player.getId(), TrueVastoLorde.active(player)?20:40) == 0) HollowReiatsu.pesquisa(player, radius);
     }
 
     static void tickGuard(ServerPlayer player) {
@@ -139,6 +139,7 @@ final class HuecoMagic {
             case ORDINARY -> HollowMagic.active(player) ? 2 : 1;
             case SUDO -> 3;
             case VASTO -> 4;
+            case SUPREME -> 5;
         };
         MagicNetwork.effect(player, MagicNetwork.Effect.SONIDO, start, end, visualProfile);
         HollowReiatsu.emit(player, HollowReiatsu.Beat.SONIDO, start, end);
@@ -233,7 +234,7 @@ final class HuecoMagic {
     static void fire(ServerPlayer player, Spell spell) { fire(player, spell, false); }
 
     private static MagicNetwork.VisualOrigin dobleOrigin(HollowProgression.Profile profile){
-        return switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.CERO_DOBLE;case SUDO->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;case VASTO->MagicNetwork.VisualOrigin.DOBLE_REBIRTH;};
+        return switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.CERO_DOBLE;case SUDO->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;case VASTO,SUPREME->MagicNetwork.VisualOrigin.DOBLE_REBIRTH;};
     }
 
     static void dobleCharge(ServerPlayer player, int elapsed, int windup) {
