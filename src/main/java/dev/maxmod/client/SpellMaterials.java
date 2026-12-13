@@ -91,8 +91,14 @@ final class SpellMaterials {
             default -> false;
         }).toList();
         if (!flames.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.FLAME, (pose, out) -> {
-            for (Surface flame : flames) flamePlumes(pose, out, flame, camera);
+            for (Surface flame : flames) VeilFxNativeDraw.raw(flame.effect(),flame.effect().start().subtract(camera),flame.effect().end().subtract(camera),flame.age(),SHADER,()->flamePlumes(pose,out,flame,camera));
         });
+        if(dev.maxmod.client.veilfx.VeilFxBloom.legacyRequested()){
+            var boosted=flames.stream().filter(s->s.effect().effect()==MagicNetwork.Effect.FIREBALL_SHELL&&VeilFxNativeDraw.extraBloom(s.effect(),s.age(),SHADER)).toList();
+            if(!boosted.isEmpty()&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())SpellGeometry.submitEmission(collector,stack,PortalMaterials.flameEmission(),(pose,out)->{
+                for(Surface flame:boosted)VeilFxNativeDraw.rawEmission(flame.effect(),flame.effect().start().subtract(camera),flame.effect().end().subtract(camera),flame.age(),SHADER,()->flamePlumes(pose,out,flame,camera));
+            });
+        }
     }
 
     private static Vec3 heianPoint(Vec3 root,float u,float v,float age,double burst){
