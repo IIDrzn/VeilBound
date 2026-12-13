@@ -598,6 +598,9 @@ final class MagicCasting {
                 if (!ExpansionMagic.cast(player, spell, alternate)) return;
                 if (spell == Spell.BOOGIE_WOOGIE && player.isShiftKeyDown()) return;
             }
+            case SPATIAL_FOLD,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> {
+                if(!SpatialMagic.cast(player,spell))return;
+            }
             case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> {
                 if (!IceMagic.cast(player,spell)) return;
             }
@@ -796,7 +799,7 @@ final class MagicCasting {
             case WATER_BULLETS, STEAM_BEAM, DECAY_GRASP, BLACK_WHIP -> true;
             default -> false;
         }) {
-            if (!LightningTechniques.handles(spell) && spell != Spell.SUMMON_SWORDS && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.OCEANIC_COLLAPSE && !MasteredMagic.requiresOutcome(spell) && !StormMagic.handles(spell) && !IceMagic.handles(spell)
+            if (!LightningTechniques.handles(spell) && spell != Spell.SUMMON_SWORDS && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.OCEANIC_COLLAPSE && !MasteredMagic.requiresOutcome(spell) && !StormMagic.handles(spell) && !IceMagic.handles(spell) && !SpatialMagic.handles(spell)
                     && (spell != Spell.BLACK_WHIP || session.whip != null))
                 Spellbook.practice(player, spell);
         }
@@ -1097,6 +1100,7 @@ final class MagicCasting {
         ExpansionMagic.clear(player);
         AnimeMagic.clear(player);
         IceMagic.clear(player);
+        SpatialMagic.clear(player);
         Session session = SESSIONS.get(player);
         if (session != null) {
             if (session.pending != null) playPose(player, session.pending, MagicNetwork.CastPhase.CANCEL);
@@ -1255,6 +1259,7 @@ final class MagicCasting {
         ExpansionMagic.clear(player);
         AnimeMagic.clear(player);
         IceMagic.clear(player);
+        SpatialMagic.clear(player);
         SESSIONS.remove(player);
         MasteredMagic.clear(player);
         BloodMagic.clearLife(player);
@@ -1313,6 +1318,7 @@ final class MagicCasting {
         ExpansionMagic.clear(player);
         AnimeMagic.clear(player);
         IceMagic.clear(player);
+        SpatialMagic.clear(player);
         player.removeEffect(MaxMod.WATER_WALKING);
         playPose(player, Spell.BLACK_FLASH, MagicNetwork.CastPhase.CANCEL);
         var session = SESSIONS.get(player);
@@ -1515,6 +1521,7 @@ final class MagicCasting {
             ExpansionMagic.tick(player);
             AnimeMagic.tick(player);
             IceMagic.tick(player);
+            SpatialMagic.tick(player);
             animeReady.add(player);
             Fullbring.tick(player);
             FinalExplosion.tick(player);

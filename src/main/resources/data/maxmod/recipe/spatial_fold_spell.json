@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:ender_pearl",
+    "minecraft:amethyst_shard",
+    "minecraft:obsidian",
+    "minecraft:lapis_lazuli"
+  ],
+  "result": {
+    "id": "maxmod:spatial_fold_spell",
+    "count": 1
+  }
+}

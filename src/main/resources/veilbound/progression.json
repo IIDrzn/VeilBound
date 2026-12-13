@@ -1155,5 +1155,57 @@
       "m5": 250,
       "interval_ticks": 600
     }
+  },
+  "spatial_fold": {
+    "objective": "CAST",
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "rift_anchor": {
+    "objective": "CAST",
+    "requires": [
+      "spatial_fold:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "spatial_shear": {
+    "objective": "HIT",
+    "requires": [
+      "spatial_fold:50",
+      "rift_anchor:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "rift_gate": {
+    "objective": "CAST",
+    "requires": [
+      "spatial_fold:50",
+      "rift_anchor:50",
+      "spatial_shear:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
   }
 }

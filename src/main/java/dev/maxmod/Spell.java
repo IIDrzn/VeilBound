@@ -302,7 +302,11 @@ public enum Spell {
     HR_PRESSURE_STRIKE("hr_pressure_strike",0xd7dce1,Tier.C,Category.COMBAT,100,"Release a short physical pressure wave."),
     HR_BURST_STEP("hr_burst_step",0xc4cbd0,Tier.B,Category.UTILITY,180,"Perform a short physical burst of movement."),
     HR_IRON_STANCE("hr_iron_stance",0x9ea6ae,Tier.B,Category.UTILITY,340,"Brace for a short period of physical Resistance."),
-    HR_SKYBREAK("hr_skybreak",0xe3e5e8,Tier.S,Category.ULTIMATES,760,"Release a broad physical shockwave.");
+    HR_SKYBREAK("hr_skybreak",0xe3e5e8,Tier.S,Category.ULTIMATES,760,"Release a broad physical shockwave."),
+    SPATIAL_FOLD("spatial_fold",0x9b8bdb,Tier.C,Category.UTILITY,140,"Fold a short stretch of visible space to a safe landing."),
+    RIFT_ANCHOR("rift_anchor",0x83b9ec,Tier.B,Category.UTILITY,200,"Record a safe location for a personal Rift Gate."),
+    SPATIAL_SHEAR("spatial_shear",0xb0a1ef,Tier.A,Category.COMBAT,320,"Send a narrow spatial fracture through visible space."),
+    RIFT_GATE("rift_gate",0xb9b3fa,Tier.S,Category.UTILITY,900,"Open a personal portal to your recorded anchor, including another visited vanilla dimension. Release sneak, then sneak within the aperture.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -395,7 +399,7 @@ public enum Spell {
         QUINCY("Quincy"), LIGHTNING("Lightning"), SHADOW("Shadow"), CURSE("Curse"), TIME("Time"),
         FULLBRING("Fullbring"), ARCANE("Arcane"), HAMON("Hamon"), KIDO("Kidō"),
         NINJUTSU("Ninjutsu"), QUIRK("Quirk"), STAND("Stand"), VAMPIRISM("Vampirism"), KAGUNE("Kagune"),
-        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit"), CONSTRUCTION("Construction"), TRANSMUTATION("Transmutation"), HEAVENLY_RESTRICTION("Heavenly Restriction");
+        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit"), CONSTRUCTION("Construction"), TRANSMUTATION("Transmutation"), HEAVENLY_RESTRICTION("Heavenly Restriction"), SPATIAL("Spatial");
 
         public final String label;
         School(String label) { this.label = label; }
@@ -438,6 +442,7 @@ public enum Spell {
             case STEAM_BEAM, STEAM_ENGINE, STEAM_SPLIT, STEAM_VEIL, PRESSURE_RELEASE -> School.STEAM;
             case ICE_MAKE_LANCE, FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> School.ICE;
             case HR_PRESSURE_STRIKE, HR_BURST_STEP, HR_IRON_STANCE, HR_SKYBREAK -> School.HEAVENLY_RESTRICTION;
+            case SPATIAL_FOLD,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> School.SPATIAL;
             case DECAY_GRASP -> School.QUIRK;
             case UPDRAFT, FEATHERFALL, AEGIS_STEP, AIR_GUST, AIR_FIST, AIR_VORTEX, TORNADO, TRI_TORNADO, MEGA_TORNADO, AIR_WALK, AIR_BARRIER, SOUNDWAVE_DISRUPTION, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE -> School.WIND;
             case MUGETSU, RIFT_PIN, FLASH_STEP, SENBONZAKURA_KAGEYOSHI, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI -> School.SPIRIT;
@@ -515,6 +520,7 @@ public enum Spell {
                 case CURSE, SHARINGAN -> Element.CURSED;
                 case WITHER -> Element.DECAY;
                 case QUIRK, NINJUTSU, STAND, DEVIL_FRUIT, HEAVENLY_RESTRICTION -> Element.PHYSICAL;
+                case SPATIAL -> Element.SPACE;
                 case ARCANE, CONSTRUCTION, TRANSMUTATION -> Element.ARCANE;
             };
         };
@@ -685,7 +691,7 @@ float damage(
     }
 
     boolean usesStandardDisciplineRanks() {
-        return HeavenlyRestriction.handles(this) || MeleeTechniques.handles(this) || gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
+        return SpatialMagic.handles(this) || HeavenlyRestriction.handles(this) || MeleeTechniques.handles(this) || gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
                 || KiProgression.usesKiRanks(this) || WaterProgression.usesWaterRanks(this)
                 || EarthProgression.usesRanks(this) || WindTechniques.usesWindRanks(this)
                 || BloodTechniques.usesBloodRanks(this) || this == BLOOD_REGENERATION || HollowProgression.usesRanks(this)
@@ -768,7 +774,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
-        if(fullbringRequirement()>0||IceMagic.handles(this))return true;
+        if(fullbringRequirement()>0||IceMagic.handles(this)||SpatialMagic.handles(this))return true;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
@@ -786,7 +792,7 @@ float damage(
     }
 
     public boolean hasScroll() {
-        if(IceMagic.handles(this)||HeavenlyRestriction.handles(this))return false;
+        if(IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
         if(fullbringRequirement()>0)return false;
         if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;

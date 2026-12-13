@@ -1181,10 +1181,13 @@
   "entity.maxmod.mechanos_envoy": "Mechanos Envoy",
   "entity.veil.aetherion_envoy": "Aetherion Envoy",
   "entity.maxmod.aetherion_envoy": "Aetherion Envoy",
-  "item.maxmod.weather_journal": "Weather Journal"
-,
+  "item.maxmod.weather_journal": "Weather Journal",
   "item.maxmod.frost_nova_spell": "Frost Nova",
   "item.maxmod.frost_ward_spell": "Frost Ward",
   "item.maxmod.glacial_surge_spell": "Glacial Surge",
-  "item.maxmod.whiteout_spell": "Whiteout"
+  "item.maxmod.whiteout_spell": "Whiteout",
+  "item.maxmod.spatial_fold_spell": "Spatial Fold",
+  "item.maxmod.rift_anchor_spell": "Rift Anchor",
+  "item.maxmod.spatial_shear_spell": "Spatial Shear",
+  "item.maxmod.rift_gate_spell": "Rift Gate"
 }

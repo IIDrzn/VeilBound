@@ -307,6 +307,10 @@ public final class SpellVisuals {
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
             case ZOLTRAAK_BOLT -> visual.scale()<0?13:5;
+            case SPATIAL_FOLD -> 18;
+            case SPATIAL_ANCHOR -> 32;
+            case SPATIAL_SHEAR -> 20;
+            case SPATIAL_GATE -> 15;
             case HR_PRESSURE,HR_STEP,HR_BRACE -> 14;
             case HR_SHOCKWAVE -> 26;
             case FROST_NOVA -> 22;
@@ -1385,6 +1389,7 @@ public final class SpellVisuals {
                 case HEIAN_AURA->PortalMaterials.cursedEmission();
                 case QUINCY_ASCENSION,QUINCY_RISE,VOLLSTANDIG_WINGS->PortalMaterials.crystalAuraEmission();
                 case DIVERGENT_HIT->PortalMaterials.contactEmission();
+                case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE->SpatialVisual.emission();
                 case FROST_NOVA,FROST_WARD,GLACIAL_SURGE,WHITEOUT,ICE_LANCE,ICE_PIN->IceDisciplineVisual.emission();
                 default->null;
             };
@@ -1583,6 +1588,7 @@ public final class SpellVisuals {
                 if (time >= 14) ring(pose, out, end, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y,
                         (.1 + (time - 14) * .24) * scale, shade(0xa0deff, fade));
             }
+            case SPATIAL_FOLD,SPATIAL_ANCHOR,SPATIAL_SHEAR,SPATIAL_GATE -> SpatialVisual.draw(out,visual,start,end,time,fade);
             case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE -> HeavenlyAirVisual.draw(out,visual,start,end,time,fade,mask);
             case WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_HEAD, MEGA_WIND_CHARGE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT ->
                     wind(pose, out, visual, start, end, forward, side, up, time, fade, tick,mask);
