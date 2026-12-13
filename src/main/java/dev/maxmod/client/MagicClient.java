@@ -2001,7 +2001,9 @@ public final class MagicClient {
                 || Minecraft.getInstance().player != null && Minecraft.getInstance().player.isCreative());
     }
 
+    static boolean abilitySlotUnlocked(int slot){return dev.maxmod.SlotProgression.abilityUnlocked(Minecraft.getInstance().player,slot);}
     static Spell spell(int slot) {
+        if(!abilitySlotUnlocked(slot))return null;
         Spell spell = Spell.byIndex(slots[slot]);
         return spell != null && knows(spell) ? spell : null;
     }
@@ -2022,6 +2024,7 @@ public final class MagicClient {
     static void bind(int slot, Spell spell) { bind(slot, spell, false); }
 
     static void bind(int slot, Spell spell, boolean alternate) {
+        if(!abilitySlotUnlocked(slot))return;
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
                 new MagicNetwork.Input(slot, spell == null ? -1 : spell.ordinal(), alternate ? 1 : 0));
     }
