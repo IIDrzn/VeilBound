@@ -22,7 +22,14 @@ public final class VeilFxStudioCamera {
     private static boolean framingClipped;
     public static boolean framingClipped(){return framingClipped;}
     public enum Direction { FRONT, BACK, LEFT, RIGHT, TOP }
-    public static void viewport(VeilFxViewportMath.FrameRect value,double verticalFov){viewport=value;fov=Math.clamp(verticalFov,1,179);}
+    public static void viewport(VeilFxViewportMath.FrameRect value,double verticalFov){
+        double nextFov=Math.clamp(verticalFov,1,179);
+        if(player!=null&&viewport!=null&&(!viewport.equals(value)||fov!=nextFov)){
+            double ratio=VeilFxViewportMath.frameDistance(1,nextFov,value,.82)/VeilFxViewportMath.frameDistance(1,fov,viewport,.82);
+            distance=Math.clamp(distance*ratio,MIN_DISTANCE,maxDistance());
+        }
+        viewport=value;fov=nextFov;
+    }
     private static double maxDistance(){return VeilFxStudioStage.active()?MAX_STAGE_DISTANCE:MAX_WORLD_DISTANCE;}
     public static void direction(Direction view){switch(view){case FRONT->{angle=180;pitch=0;}case BACK->{angle=0;pitch=0;}case LEFT->{angle=90;pitch=0;}case RIGHT->{angle=270;pitch=0;}case TOP->{angle=180;pitch=89;}}}
     public static void zoomSteps(double steps){if(Double.isFinite(steps))distance=Math.clamp(distance*Math.pow(1.18,-Math.clamp(steps,-20,20)),MIN_DISTANCE,maxDistance());}
