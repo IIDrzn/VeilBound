@@ -50,6 +50,13 @@ final class MatrixOverviewScreen extends MatrixScreen {
         int total = VeilCodexScreen.catalog().size();
         stat(g, 39, "Techniques learned", learned + " / " + total);
         stat(g, 74, "Techniques perfected", perfected + " / " + total);
+        if(MagicClient.restricted()){
+            stat(g,102,"Covenant","Heavenly Restriction");
+            stat(g,130,"Technique access","Physical discipline only");
+            stat(g,158,"Previous mastery","Preserved · inaccessible");
+            g.text(font,"Max health "+(int)player.getAttributeValue(Attributes.MAX_HEALTH)+" · Armor "+player.getArmorValue(),left+133,top+185,MUTED,true);
+            return;
+        }
         int equipped = Accessories.wornKinds(player);
         stat(g, 102, "Archive discoveries", MagicClient.records.discoveries().size() + " / " + dev.maxmod.MatrixRecords.archive().size());
         stat(g, 130, "Titles earned", MagicClient.records.titles().size() + " / " + dev.maxmod.MatrixRecords.TITLES.size());

@@ -173,6 +173,8 @@ abstract class HumanoidModelMixin {
                 case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
+            case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE -> 14;
+            case HR_SKYBREAK -> 26;
             case FROST_NOVA,FROST_WARD -> 22;
             case GLACIAL_SURGE -> 28;
             case WHITEOUT -> 40;
@@ -506,6 +508,20 @@ abstract class HumanoidModelMixin {
                 main.yRot = Mth.lerp(blend, main.yRot, -.29f * sign);
                 off.yRot = Mth.lerp(blend, off.yRot, .29f * sign);
                 body.yRot = Mth.lerp(blend, body.yRot, .23f * sign * stroke);
+            }
+            case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK -> {
+                boolean step=pose.spell()==Spell.HR_BURST_STEP,brace=pose.spell()==Spell.HR_IRON_STANCE,wide=pose.spell()==Spell.HR_SKYBREAK;
+                float open=Mth.clamp((elapsed+1)/2f,0,1),release=1-Mth.clamp((elapsed-4)/(wide?14f:7f),0,1);
+                float w=blend*open*(.35f+.65f*release);
+                body.xRot=Mth.lerp(w,body.xRot,step?.48f:brace?.22f:wide?.12f:.19f);
+                body.yRot=Mth.lerp(w,body.yRot,step?0:brace?0:wide?-.10f*sign:-.32f*sign);
+                main.xRot=Mth.lerp(w,main.xRot,step?.73f:brace?-1.21f:wide?-.62f:-1.63f);
+                off.xRot=Mth.lerp(w,off.xRot,step?-1.02f:brace?-1.21f:wide?-.62f:-.50f);
+                main.yRot=Mth.lerp(w,main.yRot,sign*(brace?.47f:wide?-.24f:-.08f));
+                off.yRot=Mth.lerp(w,off.yRot,-sign*(brace?.47f:wide?-.24f:.24f));
+                main.zRot=Mth.lerp(w,main.zRot,sign*(wide?1.13f:brace?.12f:.09f));
+                off.zRot=Mth.lerp(w,off.zRot,-sign*(wide?1.13f:brace?.12f:.19f));
+                if(player.onGround()&&!step){rightLeg.xRot=Mth.lerp(w,rightLeg.xRot,-.12f);leftLeg.xRot=Mth.lerp(w,leftLeg.xRot,-.12f);}
             }
             case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> {
                 boolean ward=pose.spell()==Spell.FROST_WARD,surge=pose.spell()==Spell.GLACIAL_SURGE,white=pose.spell()==Spell.WHITEOUT;

@@ -157,6 +157,8 @@ public final class MagicClient {
                 case STEAM_BEAM -> 35;
                 case DECAY_GRASP -> 31;
                 case BLOOD_BEAM -> Spell.BLOOD_BEAM_WINDUP + 8;
+                case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE -> 14;
+                case HR_SKYBREAK -> 26;
                 case FROST_NOVA,FROST_WARD -> 22;
                 case GLACIAL_SURGE -> 28;
                 case WHITEOUT -> 40;
