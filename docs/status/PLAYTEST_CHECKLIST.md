@@ -832,3 +832,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] HOL-73-16 — Cero Oscuras: verify distinct dark nucleus, selectively emissive crimson boundary, converging charge, actual resolved endpoints, alternate shared hits, interruption, independent charge/release/impact editing, and unchanged ordinary/Incomplete/Rebirth Cero. Source awaiting CI.
 
 - [ ] HOL-73-17 — Verify Supreme Gran Rey charge alignment, converging collars, cone silhouette and contact; verify both Supreme Doble hand charges and sweep clips independently and shared damage budget. Confirm Rebirth phases stay distinct and unchanged. Source awaiting CI.
+
+- [ ] HOL-73-16 — In True Vasto preview compare Supreme Point Blank release/contact and ordinary fallback. Confirm accepted perfect guard against same valid target accelerates charge (16 vs 32 ticks), expired/wrong target does not, cooldown remains unchanged, form expiry cancels preview move. Absolute Hierro shows five attached beveled plates and selectively emissive edge strips, separate F9 graph and no stale plate. Source awaiting CI.

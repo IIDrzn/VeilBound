@@ -1377,8 +1377,8 @@ public final class VeilFxFoundationTest {
                     && layers.stream().anyMatch(n -> n.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_FLOW),
                     "Hierro native phase retains separate ink and flow " + phase);
         }
-        check(dev.maxmod.HollowReiatsu.Beat.byId(39) == null
-                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 39) == null,
+        check(dev.maxmod.HollowReiatsu.Beat.byId(40) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 40) == null,
                 "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
                 == Phase.BALA_INCOMPLETE_FLIGHT
@@ -1432,6 +1432,10 @@ public final class VeilFxFoundationTest {
         check(VeilFxPhaseProjects.motionForCast(Spell.POINT_BLANK_CERO,MagicNetwork.CastPhase.RELEASE,null)==Phase.CERO_POINT_BLANK
                 &&VeilFxPhaseProjects.motionForCast(Spell.POINT_BLANK_CERO,MagicNetwork.CastPhase.RELEASE,Phase.POINT_BLANK_PRIMAL_BEAM)==Phase.POINT_BLANK_PRIMAL_BEAM,
                 "Point Blank selects the observed form clip and preserves ordinary fallback");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO,-6,MagicNetwork.VisualOrigin.POINT_BLANK_SUPREME)==Phase.POINT_BLANK_SUPREME_BEAM
+                &&VeilFxNativeImpactLayers.vasto(Phase.POINT_BLANK_SUPREME_BEAM)&&VeilFxNativeImpactLayers.defaults(Phase.POINT_BLANK_SUPREME_BEAM).size()==3,"Supreme Point Blank has independent native layers");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.HOLLOW_WARD,1,MagicNetwork.VisualOrigin.HIERRO_PLATE_SUPREME)==Phase.HIERRO_PLATE_SUPREME
+                &&VeilFxNativeImpactLayers.defaults(Phase.HIERRO_PLATE_SUPREME).size()==2,"Absolute Hierro has independent plates and edges");
         for(var phase:List.of(Phase.HIERRO_PLATE_ORDINARY,Phase.HIERRO_PLATE_INCOMPLETE,Phase.HIERRO_PLATE_PRIMAL,
                 Phase.GARGANTA_APERTURE_OPEN,Phase.GARGANTA_APERTURE_STABLE,Phase.GARGANTA_APERTURE_CLOSE)){
             var origin=VeilFxMoveProfiles.origin(phase);

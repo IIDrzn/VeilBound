@@ -257,7 +257,7 @@ final class CombatControls {
             Vec3 guard = p.getEyePosition().add(0, -.42, 0).add(p.getLookAngle().scale(.44));
             HollowReiatsu.emit(p, HollowReiatsu.Beat.GUARD, guard, e.getSource().getSourcePosition());
             if(s.badgeGuard)Spellbook.practice(p,Spell.BADGE_GUARD);
-            if(perfect&&e.getSource().getEntity() instanceof LivingEntity attacker)CombatMastery.defense(p,attacker,3);
+            if(perfect&&e.getSource().getEntity() instanceof LivingEntity attacker){CombatMastery.defense(p,attacker,3);TrueVastoLorde.perfectGuard(p,attacker);}
         }
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent e){

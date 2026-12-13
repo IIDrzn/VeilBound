@@ -18,7 +18,19 @@ final class TrueVastoLorde {
     private record Session(ServerLevel level,long start,long rise,long end){}
     private static final WeakHashMap<ServerPlayer,Session> FORMS=new WeakHashMap<>();
     private static final WeakHashMap<net.minecraft.world.entity.projectile.Projectile,Long> DEFLECTED=new WeakHashMap<>();
+    private record GuardWindow(ServerLevel level,java.util.UUID attacker,long earliest,long latest){}
+    private static final WeakHashMap<ServerPlayer,GuardWindow> GUARD_WINDOWS=new WeakHashMap<>();
     private TrueVastoLorde(){}
+    // Only the accepted perfect-guard event can open this transition. It never bypasses recovery.
+    static void perfectGuard(ServerPlayer p,net.minecraft.world.entity.LivingEntity attacker){
+        if(!active(p)||!AdvancedMagic.canHit(p,attacker))return;
+        long now=p.level().getGameTime();GUARD_WINDOWS.put(p,new GuardWindow(p.level(),attacker.getUUID(),now+1,now+16));
+    }
+    static boolean consumeGuard(ServerPlayer p,net.minecraft.world.entity.LivingEntity target){
+        var w=GUARD_WINDOWS.get(p);long now=p.level().getGameTime();
+        if(w==null||!active(p)||w.level()!=p.level()||now<w.earliest()||now>w.latest()||!w.attacker().equals(target.getUUID()))return false;
+        GUARD_WINDOWS.remove(p);return true;
+    }
     static boolean survivalReady(){return false;}
     static boolean unlocked(ServerPlayer p){return Spellbook.data(p).getBooleanOr(FORM.id,false)||p.isCreative()&&Spellbook.data(p).getBooleanOr("true_vasto_preview",false);}
     static boolean eligible(ServerPlayer p){
@@ -96,6 +108,7 @@ final class TrueVastoLorde {
     }
     static void transfer(ServerPlayer p){Session f=FORMS.get(p);if(f!=null&&f.level()!=p.level())end(p);}
     static void end(ServerPlayer p){
+        GUARD_WINDOWS.remove(p);
         if(FORMS.remove(p)==null)return;
         MagicCasting.interruptCast(p);FightingStyles.clearNativeCombo(p);MagicCasting.formEnded(p,FORM);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.Rebirth(p.getId(),0,0,false,false,true));

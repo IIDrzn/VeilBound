@@ -193,7 +193,8 @@ final class VastoCeroVisual {
 
     static void pointBlank(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,
                            Vec3 forward,Vec3 side,Vec3 up,float time,boolean emissionOnly){
-        boolean primal=visual.origin()==MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;
+        boolean supreme=visual.origin()==MagicNetwork.VisualOrigin.POINT_BLANK_SUPREME;
+        boolean primal=supreme||visual.origin()==MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;
         VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,
                 new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->{
             if(emissionOnly)mask &= 5;
@@ -201,7 +202,7 @@ final class VastoCeroVisual {
             double alpha=1-smooth((time-5)/9.0);
             if(rear>=reach||from.distanceToSqr(to)<.001||alpha<=0)return;
             Vec3 start=from.lerp(to,rear),end=from.lerp(to,reach);
-            double radius=(primal?.34:.24)*(1-.65*smooth((time-4)/9));
+            double radius=(supreme?.46:primal?.34:.24)*(1-.65*smooth((time-4)/9));
             for(int j=0;j<12&&(mask&3)!=0;j++){
                 double a=j/12d,b=(j+1)/12d;
                 Vec3 p=start.lerp(end,a),q=start.lerp(end,b);
@@ -209,19 +210,20 @@ final class VastoCeroVisual {
                 for(int k=0;k<RING;k++){
                     double angle=k*Math.TAU/RING,next=(k+1)*Math.TAU/RING;
                     Vec3 d=radial(side,up,angle),e=radial(side,up,next);
-                    if((mask&1)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_CORE);shell(out,p,q,d,e,ra*.58,rb*.58,color(WHITE,alpha));}
+                    if((mask&1)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_CORE);shell(out,p,q,d,e,ra*.58,rb*.58,color(supreme?HOT:WHITE,alpha));}
                     if((mask&2)!=0){out.pickPrimitive(NATIVE_VASTO_BEAM_SHELL);
-                        shell(out,p,q,d,e,ra,rb,color(0x240619,alpha*.83));
+                        double corrugation=supreme?1+.13*Math.cos(angle*4+time*.8-j*.5):1;
+                        shell(out,p,q,d,e,ra*corrugation,rb*corrugation,color(0x240619,alpha*.83));
                         if((j+k)%4==0)shell(out,p,q,d,e,ra*1.09,rb*1.09,color(HOT,alpha*.72));
                     }
                 }
             }
             if((mask&4)!=0){
                 out.pickPrimitive(NATIVE_VASTO_BEAM_RINGS);
-                for(int i=0;i<(primal?4:2);i++){
+                for(int i=0;i<(supreme?6:primal?4:2);i++){
                     double t=(i*.24+time*.12)%1;
                     Vec3 center=start.lerp(end,t);
-                    double r=radius*(1.2+.8*t);
+                    double r=radius*(supreme?1.4+1.25*t:1.2+.8*t);
                     for(int k=0;k<RING;k++){
                         Vec3 a=center.add(radial(side,up,k*Math.TAU/RING).scale(r));
                         Vec3 b=center.add(radial(side,up,(k+1)*Math.TAU/RING).scale(r));

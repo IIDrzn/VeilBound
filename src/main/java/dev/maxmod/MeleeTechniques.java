@@ -15,7 +15,7 @@ final class MeleeTechniques {
     private static final Map<ServerPlayer,Move> MOVES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Red> REDS=new WeakHashMap<>();
     private static final class Move {
-        final ServerLevel level;final Spell spell;final LivingEntity target;final long start;final PvPBalance.Cast budget;int stage;double holdRange;
+        final ServerLevel level;final Spell spell;final LivingEntity target;final long start;final PvPBalance.Cast budget;int stage;double holdRange;boolean supreme,counter;
         Move(ServerPlayer p,Spell spell,LivingEntity target){level=p.level();this.spell=spell;this.target=target;budget=new PvPBalance.Cast(spell);start=level.getGameTime();holdRange=target==null?0:Math.clamp(p.distanceTo(target),5,13);}
     }
     private static final class Red {
@@ -93,7 +93,7 @@ final class MeleeTechniques {
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
         var profile=HollowProgression.profile(p);
         if(m.spell==Spell.POINT_BLANK_CERO){
-            var origin=switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.NONE;case SUDO->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;case VASTO,SUPREME->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;};
+            var origin=switch(profile){case ORDINARY->MagicNetwork.VisualOrigin.NONE;case SUDO->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;case VASTO->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;case SUPREME->MagicNetwork.VisualOrigin.POINT_BLANK_SUPREME;};
             MagicNetwork.studioEffect(p,effect,muzzle,at,-6,origin,-1);
         }else MagicNetwork.effect(p,effect,muzzle,at,1);
         if(m.spell==Spell.POINT_BLANK_CERO)p.level().playSound(null,p.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1f,1f);
@@ -118,7 +118,9 @@ final class MeleeTechniques {
         LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:s==Spell.KAGUNE_IMPALE?15:s==Spell.BRINGER_KICK?8:4.5);
         if(s!=Spell.RED_COUNTER&&t==null)return false;
         if((s==Spell.POINT_BLANK_CERO||s==Spell.KAGUNE_IMPALE)&&(t.getBbHeight()>3.2||t.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8))return false;
-        MOVES.put(p,new Move(p,s,t));MagicCasting.playPose(p,s,MagicNetwork.CastPhase.CHARGE);
+        Move move=new Move(p,s,t);
+        if(s==Spell.POINT_BLANK_CERO&&TrueVastoLorde.active(p)){move.supreme=true;move.counter=TrueVastoLorde.consumeGuard(p,t);}
+        MOVES.put(p,move);MagicCasting.playPose(p,s,MagicNetwork.CastPhase.CHARGE);
         if(s==Spell.POINT_BLANK_CERO)p.level().playSound(null,p.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1f,18f/32f);
         return true;
     }
@@ -135,7 +137,7 @@ final class MeleeTechniques {
     private static void tickMove(ServerPlayer p){
         Move m=MOVES.get(p);if(m==null)return;
         long age=p.level().getGameTime()-m.start;
-        if(m.level!=p.level()||!usable(p)||!unlocked(p,m.spell)||m.spell==Spell.BRINGER_KICK&&!FullbringManifest.form(p)||age>60){cancel(p);return;}
+        if(m.level!=p.level()||!usable(p)||m.supreme&&!TrueVastoLorde.active(p)||!unlocked(p,m.spell)||m.spell==Spell.BRINGER_KICK&&!FullbringManifest.form(p)||age>60){cancel(p);return;}
         if(m.spell==Spell.RED_COUNTER){if(age>14)cancel(p);return;}
         LivingEntity t=m.target;
         if(!valid(p,t,m.spell==Spell.KAGUNE_IMPALE?18:14)){cancel(p);return;}
@@ -176,7 +178,7 @@ final class MeleeTechniques {
                 Vec3 hold=p.position().add(p.getLookAngle().multiply(1,0,1).normalize().scale(1.65));
                 guide(p,t,hold,.38);
                 // The charge is drawn at the animated off hand, not at the target.
-                if(age>=32)finish(p,m,18,MagicNetwork.Effect.CERO);
+                if(age>=(m.counter?16:32))finish(p,m,18,MagicNetwork.Effect.CERO);
             }
             case KAGUNE_IMPALE -> {
                 if(age>=54){finish(p,m,14,MagicNetwork.Effect.STYLE_GHOUL_CONTACT);return;}
