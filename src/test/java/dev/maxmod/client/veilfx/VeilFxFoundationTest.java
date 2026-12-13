@@ -392,6 +392,17 @@ public final class VeilFxFoundationTest {
                     check(ordinary!=null&&ordinary!=phase&&ordinary.spell==phase.spell,"untagged physical effect selects ordinary counterpart "+phase);
                     check(VeilFxMoveProfiles.taggedPhase(phase.effect,Float.NaN,origin)==null,"invalid SSS scale");
                     check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,phase.sampleScale,origin)==null,"unrelated effect cannot select SSS phase");
+                }else if(origin==MagicNetwork.VisualOrigin.BALA_INCOMPLETE||origin==MagicNetwork.VisualOrigin.BALA_REBIRTH
+                        ||origin.transformedGran()||origin.transformedDoble()&&phase.effect==MagicNetwork.Effect.CERO_DOBLE){
+                    Phase ordinary=switch(phase.effect){
+                        case BALA->Phase.BALA_FLIGHT;
+                        case GRAN_CHARGE->Phase.GRAN_CHARGE;
+                        case GRAN_CERO->Phase.GRAN_RELEASE;
+                        case CERO_DOBLE->phase.sampleScale<0?Phase.DOBLE_RED:Phase.DOBLE_ORANGE;
+                        default->throw new AssertionError("Unexpected Hollow fallback "+phase);
+                    };
+                    check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==ordinary,
+                            "Untagged Hollow effect retains exact ordinary phase "+phase);
                 }else check(VeilFxMoveProfiles.phase(phase.effect,phase.sampleScale)==null,"untagged shared effect remains unbound "+phase);
                 check(Math.abs(VeilFxMoveProfiles.authoredAge(phase.effect,phase.sampleScale,origin,.25f,phase,0)-phase.duration*.25)<1e-8,"tagged authored clock "+phase);
             }
