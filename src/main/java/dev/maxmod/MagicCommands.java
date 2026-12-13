@@ -173,6 +173,8 @@ final class MagicCommands {
             .executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.report(p)),false);return 1;})
             .then(Commands.literal("forecast").executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(SupernaturalWeather.forecast(p)),false);return 1;}));
         weather.then(Commands.literal("survey").executes(ctx->{var p=ctx.getSource().getPlayerOrException();for(String line:SupernaturalWeather.survey(p))ctx.getSource().sendSuccess(()->Component.literal(line),false);return 1;}));
+        weather.then(Commands.literal("research").executes(ctx->{var p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal(WeatherResearch.interact(p,false)),false);return 1;}));
+        weather.then(Commands.literal("observe").executes(ctx->{var p=ctx.getSource().getPlayerOrException();String result=WeatherResearch.interact(p,true);ctx.getSource().sendSuccess(()->Component.literal(result),false);return 1;}));
         var visuals=Commands.literal("visuals");
         for(int mode=0;mode<3;mode++){
             final int value=mode;String name=new String[]{"off","reduced","full"}[mode];
