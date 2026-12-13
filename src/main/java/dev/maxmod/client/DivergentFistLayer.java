@@ -119,7 +119,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     @Override public void submit(PoseStack stack, SubmitNodeCollector collector, int light, AvatarRenderState player,
                                  float yaw, float pitch) {
         if (player.isInvisible || player.isSpectator) return;
-        boolean flame = (MagicClient.divergentArms(player.id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(player.id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(player.id), wind = windActive(player.id)||VeilFxPhaseProjects.windHandSample(player.id)!=null;
+        boolean flame = (MagicClient.divergentArms(player.id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(player.id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(player.id), wind = studioWind(player.id);
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
@@ -245,7 +245,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var game = Minecraft.getInstance();
         if (game.level == null || game.player == null) return;
         int id = game.player.getId();
-        boolean flame = (MagicClient.divergentArms(id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(id), wind = windActive(id)||VeilFxPhaseProjects.windHandSample(id)!=null;
+        boolean flame = (MagicClient.divergentArms(id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(id), wind = studioWind(id);
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
         if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive())
@@ -593,6 +593,10 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         stack.mulPose(new org.joml.Quaternionf().rotationTo(0,1,0,(float)d.x,(float)d.y,(float)d.z));
         submitFist(stack,collector,tick,true,(slim?4.8:5.8)/32d,5.7/32d,slim,true,1);
         stack.popPose();
+    }
+    private static boolean studioWind(int owner){
+        var draft=VeilFxPhaseProjects.previewForOwner(owner);
+        return draft==null?windActive(owner):VeilFxNativeImpactLayers.windHand(draft.phase());
     }
     private static Jet studioJet(int owner,long now){
         var draft=VeilFxPhaseProjects.previewForOwner(owner);
