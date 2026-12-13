@@ -126,13 +126,13 @@ public final class KaguneMotion {
 
     public record SwordAngles(float pitch, float roll, float torsoTurn, float lunge) {}
 
-    /** Shoulder-driven slash: idle is 45 degrees outward, pitched forward for blade clearance. */
+    /** Shoulder-driven slash: idle is lateral, with zero forward pitch. */
     public static SwordAngles swordAngles(float swing, boolean thrust, float step) {
         float t = Math.clamp(swing, 0, 1);
         float coil = ease(t / .21f) * (1 - ease((t - .21f) / .26f));
         float release = ease((t - .20f) / .36f) * (1 - ease((t - .60f) / .40f));
-        float pitch = -1.12f + .32f * coil - (thrust ? .43f : .72f) * release + step * .025f;
-        float roll = (float)(Math.PI / 4) + .66f * coil - (thrust ? .10f : .30f) * release;
+        float pitch = .18f * coil - (thrust ? 1.42f : 1.72f) * release;
+        float roll = 1.24f + .26f * coil - (thrust ? .14f : .46f) * release;
         return new SwordAngles(pitch, roll, -.53f * coil + .78f * release, release);
     }
 
@@ -141,7 +141,7 @@ public final class KaguneMotion {
         SwordAngles pose = swordAngles(swing, thrust, walk);
         float sign = rightHand ? 1 : -1;
         weaponArm.xRot = pose.pitch();
-        weaponArm.yRot = sign * (-.08f + 1.95f * pose.torsoTurn());
+        weaponArm.yRot = sign * 1.95f * pose.torsoTurn();
         weaponArm.zRot = sign * pose.roll();
         torso.yRot = sign * pose.torsoTurn() * .65f;
         freeArm.xRot = mix(freeArm.xRot, .30f, pose.lunge() * .60f);

@@ -138,7 +138,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         Vec3 feet = entity == null ? null : entity.getPosition(partialTick);
         double horizontal = entity == null ? 0 : Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
         boolean moving = preview!=null?preview.moving():horizontal > .018 || form.climbing() && entity != null && Math.abs(entity.getY() - entity.yo) > .02;
-        boolean floorAligned = form.alternate() && !form.evolved() && !refinedTendrils && preview==null;
+        boolean supportMotion = form.shape().extendedMovement(form.stage()) && form.striding();
+        boolean floorAligned = (form.alternate() && !form.evolved() && !refinedTendrils || supportMotion) && preview==null;
         int count = form.limbCount();
         int centipedes = form.centipedeCount();
         int previousCount = form.priorStage() == 0 ? 0 : limbCount(form.priorStage(), form.evolved(), form.water());
@@ -170,7 +171,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             } else if (form.anatomy() == 5 && !armor && !form.striding() && !form.climbing()) {
                 points = combinedTendril(side, upper, now + i * 5);
             }
-            if (refinedTendrils) {
+            if (refinedTendrils && !supportMotion) {
                 points = idle(side, upper, now + i * 8);
                 Vec3 anchor = points[0];
                 for (int j = 1; j < points.length; j++) {
@@ -179,10 +180,14 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                             .add(side * .18 * t, (.18 + .13 * Math.sin(now * .21 - j * .86 + i * 2)) * t,
                                     (.25 + .20 * Math.cos(now * .17 - j * .84 + i * 2)) * t);
                 }
-            } else if (form.anatomy() >= 6) {
+            } else if (form.anatomy() >= 6 && !supportMotion) {
                 points = advancedIdle(form.anatomy(), i, now, moving);
             }
-            if (blood) {
+            if(supportMotion) {
+                points=longLimbs(side,i/2%2==0,now+i*3,true,form.climbing(),moving,player.walkAnimationPos);
+                if(i>=4)for(int j=1;j<points.length;j++)points[j]=points[j].add(side*.35*j/5,0,.85*j/5);
+            }
+            if (blood && !supportMotion) {
                 Vec3 anchor = points[0];
                 double scale = KaguneForm.bloodLength(form.stage());
                 for (int j = 1; j < points.length; j++) {
@@ -202,14 +207,17 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if (form.evolved() && fullSwipe) {
                 int selected = Math.floorMod(form.limb(), centipedes);
                 float duration = count == 6 ? 9f : 17f;
-                lashScale = i == selected ? KaguneMotion.strikePulse(motionAge, duration) : 0;
+                lashScale = form.limb()==-2 ? KaguneMotion.strikePulse(motionAge,17f)*(armor?1f:.8f) : i == selected ? KaguneMotion.strikePulse(motionAge,duration) : 0;
                 individualAge = motionAge * 17f / duration;
             } else if (form.evolved() && form.motion() == MagicNetwork.TendrilMotion.BARRAGE) {
                 individualAge = KaguneMotion.staggerAge(motionAge, i, form.limb(), count, 6f);
                 lashScale = KaguneMotion.strikePulse(individualAge, 8f) * (armor ? 1f : .78f);
             }
+            if(blood && slamming && count==4)lashScale=KaguneMotion.strikePulse(motionAge,17);
+            if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3)lashScale=i==0?KaguneMotion.strikePulse(motionAge,14):0;
             Vec3[] strike = lashScale == 0 ? points : armor
                     ? armoredStrike(side, form.reach(), slamming, individualAge, form.alternate()) : strike(side, upper, form.reach(), form.alternate(), slamming);
+            if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3 && lashScale>0)for(int j=1;j<strike.length;j++)strike[j]=strike[j].add(0,-1.8*j/5,0);
             Vec3[] spring = spring(side, upper);
             if (vault) {
                 for (int j = 1; j < spring.length; j++) {
@@ -255,8 +263,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 }
                 if (growth < 1) points[j] = points[0].lerp(points[j], growth * growth);
             }
-            if (floorAligned && feet != null)
-                clipToFloor(game.level, entity, feet, player.bodyRot, points);
+            if(supportMotion && feet!=null && entity!=null && guard<.1f && lashScale<.1f)attachSupport(game.level,entity,feet,player.bodyRot,points,form.climbing());
+            else if (floorAligned && feet != null && !supportMotion) clipToFloor(game.level, entity, feet, player.bodyRot, points);
             limbs[i] = points;
             growths[i] = growth;
         }
@@ -688,6 +696,29 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         return points;
     }
 
+    private static void attachSupport(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.Entity entity,
+                                      Vec3 feet,float yaw,Vec3[] points,boolean climbing){
+        Vec3 forward=Vec3.directionFromRotation(0,yaw),right=forward.cross(new Vec3(0,1,0));
+        Vec3 tip=points[points.length-1],base=feet.add(0,1.50,0);
+        Vec3 column=base.add(right.scale(tip.x)).subtract(forward.scale(tip.z));
+        Vec3 start=climbing?base.add(right.scale(tip.x*.60)).add(0,-tip.y*.55,0):column.add(0,.8,0);
+        Vec3 end=climbing?start.add(forward.scale(4)):column.add(0,-5,0);
+        var hit=level.clip(new net.minecraft.world.level.ClipContext(start,end,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,entity));
+        var roof=level.clip(new net.minecraft.world.level.ClipContext(base,base.add(0,4.5,0),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,entity));
+        if(!climbing && roof.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK && roof.getDirection()==net.minecraft.core.Direction.DOWN){
+            Vec3 upper=base.add(right.scale(tip.x*.75)).subtract(forward.scale(tip.z*.65));
+            var candidate=level.clip(new net.minecraft.world.level.ClipContext(upper,upper.add(0,5,0),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,entity));
+            if(candidate.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK)hit=candidate;
+        }
+        if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK)return;
+        Vec3 offset=hit.getLocation().subtract(base);
+        Vec3 normal=Vec3.directionFromRotation(0,yaw); // world-space contact is lifted by the actual surface normal below
+        offset=offset.add(hit.getDirection().getStepX()*.045,hit.getDirection().getStepY()*.045,hit.getDirection().getStepZ()*.045);
+        Vec3 correction=new Vec3(offset.dot(right),-offset.y,-offset.dot(forward)).subtract(tip);
+        if(correction.lengthSqr()>36)return;
+        for(int j=1;j<points.length;j++)points[j]=points[j].add(correction.scale(Math.pow(j/(double)(points.length-1),2)));
+    }
+
     private static void clipToFloor(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.Entity entity,
                                     Vec3 feet, float yaw, Vec3[] points) {
         Vec3 forward = Vec3.directionFromRotation(0, yaw);
@@ -885,42 +916,46 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
                 .setNormal(pose,(float)normal.x,(float)normal.y,(float)normal.z);
     }
-    // Opaque, angular lower-face mask and single covered eye; all geometry is head-attached.
+    // Half-face Kakuja shell: jagged ridges, one red eye and a pointed cheek.
     private static void kanekiMask(PoseStack.Pose pose, VertexConsumer out, int stage, float strain, float reveal, int light) {
-        if (reveal < .14f) return;
-        int black = 0xff1b1920, edge = 0xff393039, metal = 0xffa7a3a1;
-        double z = -.292, front = -.322;
-        // Lower face: a bevel from nose bridge to jaw, not a full white skull.
-        maskQuad(pose,out,new Vec3(-.255,-.215,z),new Vec3(.255,-.215,z),
-                new Vec3(.215,-.025,z),new Vec3(-.215,-.025,z),black,light);
-        maskQuad(pose,out,new Vec3(-.255,-.215,z),new Vec3(0,-.255,front),
-                new Vec3(.255,-.215,z),new Vec3(.255,-.192,front),edge,light);
-        maskQuad(pose,out,new Vec3(-.205,-.192,front),new Vec3(.205,-.192,front),
-                new Vec3(.19,-.045,front),new Vec3(-.19,-.045,front),black,light);
-        for (int side : new int[]{-1,1}) {
-            maskQuad(pose,out,new Vec3(side*.255,-.215,z),new Vec3(side*.265,-.205,.18),
-                    new Vec3(side*.265,-.08,.18),new Vec3(side*.215,-.025,z),black,light);
+        if(reveal<.12f)return;
+        int dark=0xff19151f, purple=0xff392c49, ridge=0xff51405d, black=0xff0b090e;
+        double g=KaguneMotion.ease(reveal);
+        Vec3 a=new Vec3(.012,-.48,-.282), b=new Vec3(.255,-.47,-.277),
+             c=new Vec3(.269,-.21,-.282), d=new Vec3(.02,-.215,-.321);
+        maskQuad(pose,out,a,b,c,d,dark,light);
+        plate(pose,out,a,b,c,d,new Vec3(.139,-.338,-.39),purple,light);
+        for(int i=0;i<4;i++){
+            double x=.018+i*.061;
+            plate(pose,out,new Vec3(x,-.452,-.295),new Vec3(x+.064,-.45,-.29),
+                new Vec3(x+.056,-.36,-.31),new Vec3(x,-.37,-.32),
+                new Vec3(x+.027,-.49-(i==1?.105:.034)*g,-.34),i%2==0?purple:ridge,light);
         }
-        // Stylized metal zipper and recessed seam, with blocky teeth.
-        maskRect(pose,out,-.177,-.133,.177,-.084,front-.003,edge,light);
-        maskRect(pose,out,-.174,-.112,.174,-.105,front-.007,black,light);
-        for (int i=0;i<9;i++) {
-            double x=-.163+i*.037;
-            maskRect(pose,out,x,-.130,x+.023,-.115,front-.012,metal,light);
-            maskRect(pose,out,x+.011,-.101,x+.034,-.087,front-.012,metal,light);
-        }
-        maskRect(pose,out,.176,-.137,.202,-.076,front-.012,metal,light);
-        // The left half of the avatar's face is covered, leaving the other eye visible.
-        if (stage >= 4 || strain >= .18f) {
-            maskRect(pose,out,.023,-.407,.243,-.223,z,black,light);
-            maskRect(pose,out,.049,-.384,.223,-.244,front,edge,light);
-            maskRect(pose,out,.067,-.364,.204,-.261,front-.008,black,light);
-            maskQuad(pose,out,new Vec3(.252,-.391,z),new Vec3(.267,-.401,.26),
-                    new Vec3(.267,-.349,.26),new Vec3(.252,-.342,z),black,light);
-        }
-        if (stage == 5) {
-            maskQuad(pose,out,new Vec3(-.265,-.20,.18),new Vec3(.265,-.20,.18),
-                    new Vec3(.265,-.115,.27),new Vec3(-.265,-.115,.27),edge,light);
+        maskQuad(pose,out,new Vec3(.255,-.47,-.277),new Vec3(.294,-.43,.08),
+                new Vec3(.285,-.20,.035),new Vec3(.269,-.21,-.282),dark,light);
+        plate(pose,out,new Vec3(.27,-.43,-.02),new Vec3(.29,-.40,.13),new Vec3(.268,-.18,.11),
+                new Vec3(.269,-.25,-.15),new Vec3(.328,-.30,-.015),purple,light);
+        Vec3 cheek=new Vec3(-.065,-.20,-.335), outer=new Vec3(.266,-.23,-.306),
+                jaw=new Vec3(.17,-.01,-.35), point=new Vec3(.075,.13+.10*g,-.36);
+        plate(pose,out,cheek,outer,jaw,point,new Vec3(.097,-.10,-.425),dark,light);
+        maskQuad(pose,out,cheek,new Vec3(.06,-.235,-.412),jaw,point,purple,light);
+        Vec3 eye=new Vec3(.112,-.345,-.415);
+        maskDisk(pose,out,eye,.070,black,light);
+        maskDisk(pose,out,eye.add(0,0,-.005),.040,0xffa11130,0xf000f0);
+        maskDisk(pose,out,eye.add(0,0,-.009),.022,0xffff3752,0xf000f0);
+        maskDisk(pose,out,eye.add(0,0,-.013),.010,0xff360510,0xf000f0);
+        if(stage>=4)plate(pose,out,new Vec3(.254,-.17,-.28),new Vec3(.30,-.12,-.03),
+                new Vec3(.26,.01,-.10),jaw,new Vec3(.33,-.09,-.19),purple,light);
+        if(stage==5 && strain>.4f)maskQuad(pose,out,new Vec3(.26,-.43,.08),new Vec3(.24,-.40,.26),
+                new Vec3(.23,-.24,.26),new Vec3(.28,-.20,.08),dark,light);
+    }
+
+    private static void maskDisk(PoseStack.Pose pose,VertexConsumer out,Vec3 center,double radius,int color,int light){
+        Vec3 normal=new Vec3(0,0,-1);
+        for(int i=0;i<12;i++){
+            double a=i*Math.TAU/12,b=(i+1)*Math.TAU/12;
+            Vec3 p=center.add(Math.cos(a)*radius,Math.sin(a)*radius,0),q=center.add(Math.cos(b)*radius,Math.sin(b)*radius,0);
+            for(Vec3 v:new Vec3[]{center,q,p,p})coloredVertex(pose,out,v,.5f,.5f,normal,light,color);
         }
     }
 

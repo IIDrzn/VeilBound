@@ -1246,7 +1246,7 @@ public final class VeilFxFoundationTest {
                 check(Math.cos(pose.pitch()) * Math.cos(pose.roll()) < .51, "Sword stays above a steep drop throughout the slash");
             }
             var rest = dev.maxmod.client.KaguneMotion.swordAngles(0, thrust, 0);
-            check(Math.abs(rest.roll() - Math.PI / 4) < .001, "Sword idle shoulder rests at 45 degrees");
+            check(Math.abs(rest.pitch())<.001 && Math.abs(rest.roll()-1.24)<.001, "Sword idle strictly lateral");
             var coil = dev.maxmod.client.KaguneMotion.swordAngles(.21f, thrust, 0);
             var release = dev.maxmod.client.KaguneMotion.swordAngles(.60f, thrust, 0);
             check(coil.pitch() > rest.pitch() && release.pitch() < rest.pitch()
