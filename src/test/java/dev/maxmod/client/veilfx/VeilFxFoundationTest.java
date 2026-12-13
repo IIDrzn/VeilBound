@@ -1396,7 +1396,7 @@ public final class VeilFxFoundationTest {
         var doblePhases=List.of(Phase.DOBLE_INCOMPLETE_RIGHT_CHARGE,Phase.DOBLE_INCOMPLETE_LEFT_CHARGE,Phase.DOBLE_PRIMAL_RIGHT_CHARGE,Phase.DOBLE_PRIMAL_LEFT_CHARGE,Phase.DOBLE_INCOMPLETE_RIGHT_SWEEP,Phase.DOBLE_INCOMPLETE_LEFT_SWEEP,Phase.DOBLE_PRIMAL_RIGHT_SWEEP,Phase.DOBLE_PRIMAL_LEFT_SWEEP);
         for(var phase:doblePhases){
             var origin=phase.name().contains("PRIMAL")?MagicNetwork.VisualOrigin.DOBLE_REBIRTH:MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;
-            check(VeilFxMoveProfiles.taggedPhase(phase.effect,phase.scale,origin)==phase,
+            check(VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin)==phase,
                     "Transformed Doble routes distinct hand and form: "+phase);
             check(VeilFxNativeImpactLayers.defaults(phase).size()==(phase.effect==MagicNetwork.Effect.CERO_CHARGE?3:4),
                     "Transformed Doble exposes charge or sweep geometry and depth");

@@ -966,7 +966,7 @@ public final class VeilFxMoveProfiles {
             }
             case DOBLE_INCOMPLETE_RIGHT_SWEEP,DOBLE_INCOMPLETE_LEFT_SWEEP,DOBLE_PRIMAL_RIGHT_SWEEP,DOBLE_PRIMAL_LEFT_SWEEP -> {
                 double angle=age/Math.max(1,phase.duration-1)*Math.TAU;
-                Vec3 heading=facing.yRot((float)angle);
+                Vec3 heading=facing.yRot((float)-angle);
                 Vec3 side=new Vec3(heading.z,0,-heading.x).scale(Math.signum(scale));
                 start=feet.add(0,p.getBbHeight()*.77,0).add(side.scale(p.getBbWidth()*1.36));
                 end=start.add(side.scale(27));
