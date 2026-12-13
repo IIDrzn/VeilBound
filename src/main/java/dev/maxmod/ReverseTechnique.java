@@ -12,7 +12,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class ReverseTechnique {
     private static final Spell SPELL = Spell.REVERSE_CURSED_TECHNIQUE;
     private static final Map<ServerPlayer, Channel> CHANNELS = new WeakHashMap<>();
-    private record Channel(ServerLevel level, ServerPlayer target, int slot, long began) {}
+    private record Channel(ServerLevel level, ServerPlayer target, int slot, long began, boolean supreme) {}
 
     private ReverseTechnique() {}
 
@@ -20,9 +20,10 @@ final class ReverseTechnique {
         if (CHANNELS.containsKey(caster) || !canPay(caster)) return false;
         ServerPlayer target = alternate ? aimedAlly(caster) : caster;
         if (target == null || !validRecipient(caster,target) || target.getHealth() >= target.getMaxHealth()) return false;
-        CHANNELS.put(caster, new Channel(caster.level(), target, slot, caster.level().getGameTime()));
+        boolean supreme=target==caster&&HeianSupreme.active(caster);
+        CHANNELS.put(caster, new Channel(caster.level(), target, slot, caster.level().getGameTime(),supreme));
         MagicCasting.playPose(caster, SPELL, MagicNetwork.CastPhase.CHANNEL);
-        pulse(caster,target); // one useful pulse even on a tap; further pulses require holding
+        pulse(caster,target,supreme); // one useful pulse even on a tap; further pulses require holding
         return true;
     }
 
@@ -54,31 +55,32 @@ final class ReverseTechnique {
         long age = channel.level().getGameTime() - channel.began();
         var target = channel.target();
         if (caster.level() != channel.level() || !caster.isAlive() || Fullbring.sealed(caster) || caster.isSpectator()
-                || CurtainVeils.noMagic(caster) || !validRecipient(caster, target) || !canPay(caster)
+                || CurtainVeils.noMagic(caster) || channel.supreme()&&!HeianSupreme.active(caster) || !validRecipient(caster, target) || !canPay(caster)
                 || Spellbook.bound(caster, channel.slot()) != SPELL
-                || Spellbook.alternate(caster, channel.slot()) != (target != caster) || target.getHealth() >= target.getMaxHealth() || age >= 65) {
+                || Spellbook.alternate(caster, channel.slot()) != (target != caster) || target.getHealth() >= target.getMaxHealth() || age >= (channel.supreme()?43:65)) {
             clear(caster);
             return;
         }
         if (age % 6 == 0)
             MagicNetwork.effect(caster, MagicNetwork.Effect.REVERSE_HEAL, caster.getBoundingBox().getCenter(),
-                    target.getBoundingBox().getCenter().add(0,caster==target?.65:0,0), caster == target ? -.7f : .7f);
-        if (age < 18 || age % 18 != 0 || age > 54) return;
-        pulse(caster,target);
+                    target.getBoundingBox().getCenter().add(0,caster==target?.65:0,0), caster == target ? (channel.supreme()?-1.25f:-.7f) : .7f);
+        int interval=channel.supreme()?12:18;
+        if (age < interval || age % interval != 0 || age > 3*interval) return;
+        pulse(caster,target,channel.supreme());
     }
 
-    private static void pulse(ServerPlayer caster,ServerPlayer target){
+    private static void pulse(ServerPlayer caster,ServerPlayer target,boolean supreme){
         if(!canPay(caster)||target.getHealth()>=target.getMaxHealth())return;
         if (!caster.isCreative()) {
             if (VampireMagic.vampire(caster)) VampireMagic.spendBlood(caster, 1);
             else caster.getFoodData().setFoodLevel(caster.getFoodData().getFoodLevel() - 1);
         }
         float before = target.getHealth();
-        target.heal(AccessoryRolls.heal(caster, caster == target ? 2.5f : 3));
+        target.heal(AccessoryRolls.heal(caster, supreme?5f:caster == target ? 2.5f : 3));
         if (target.getHealth() > before) {
             AccessoryEffects.healing(caster, target);
             Vec3 torso = target.getBoundingBox().getCenter();
-            MagicNetwork.effect(caster, MagicNetwork.Effect.REVERSE_HEAL, torso, torso.add(0, .75, 0), 1.4f);
+            MagicNetwork.effect(caster, MagicNetwork.Effect.REVERSE_HEAL, torso, torso.add(0, .75, 0), supreme?2.2f:1.4f);
             Spellbook.practice(caster, SPELL);
         }
     }

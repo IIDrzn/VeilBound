@@ -229,14 +229,20 @@ final class CursedMagic {
         DisciplineAwakening.credit(player, Spell.SHRINE_MANIFESTATION, target);
     }
 
-    static boolean dismantle(ServerPlayer player) {
+    static boolean dismantle(ServerPlayer player) {return dismantle(player,0);}
+    static boolean dismantle(ServerPlayer player,int controls) {
         if (!knowsDismantle(player)) return false;
         Vec3 start = player.getEyePosition().add(0, -.25, 0);
         Vec3 direction = player.getLookAngle();
         int rank = Spellbook.rank(player, Spell.DISMANTLE);
-        boolean precise = rank >= 2 && player.isShiftKeyDown();
+        boolean horizontal=(controls&16)!=0||player.isShiftKeyDown();
+        boolean precise = rank >= 2 && horizontal;
         boolean awakened = DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION);
         boolean supreme=HeianSupreme.active(player);
+        boolean severance=supreme&&horizontal&&(controls&1)!=0;
+        if(severance&&!HeianSupreme.prepared(player)){
+            player.sendSystemMessage(Component.literal("Spatial Severance requires a prepared Supreme Incantation"),true);return false;
+        }
         Vec3 normalEnd = start.add(direction.scale(supreme?64:precise?35:29));
         Vec3 desired = awakened ? normalEnd.add(direction.scale(4)) : normalEnd;
         Vec3 end;
@@ -249,8 +255,15 @@ final class CursedMagic {
         if (start.distanceToSqr(end) < .10) return false;
         boolean chant=supreme&&HeianSupreme.consumeChant(player);
         if(supreme)AbilityTitles.release(player,Spell.DISMANTLE);
-        if(supreme&&player.mayBuild())fractureWorldCut(player,start,end,player.isShiftKeyDown());
-        MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?(player.isShiftKeyDown()?-13:13):awakened?4.0f:3.25f);
+        if(supreme&&player.mayBuild()){
+            fractureWorldCut(player,start,end,horizontal,severance?1600:3200);
+            if(severance)fractureWorldCut(player,start,end,!horizontal,1600);
+        }
+        MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?(horizontal?-13:13):awakened?4.0f:3.25f);
+        if(severance){
+            MagicNetwork.effect(player,MagicNetwork.Effect.HEIAN_SLASH,start,end,horizontal?13:-13);
+            player.sendSystemMessage(Component.literal("Spatial Severance"),true);
+        }
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(supreme?10:awakened?2.6:2.2),
                 victim -> AdvancedMagic.canHit(player, victim))) {
             double width = supreme?5:precise?.72:1.7;
@@ -260,13 +273,16 @@ final class CursedMagic {
                     && end.distanceToSqr(start) > normalEnd.distanceToSqr(start) ? normalEnd : end;
             if(supreme){
                 Vec3 side=new Vec3(0,1,0).cross(direction).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
-                Vec3 blade=player.isShiftKeyDown()?side:direction.cross(side).normalize();
+                Vec3 blade=horizontal?side:direction.cross(side).normalize();
                 Vec3 normal=direction.cross(blade).normalize(),d=target.getBoundingBox().getCenter().subtract(start);
                 double along=d.dot(direction),length=start.distanceTo(targetEnd);
                 if(along<-.5||along>length+.5)continue;
                 double span=9.1*Math.pow(Math.sin(Math.PI*Math.clamp(along/Math.max(.01,length),0,1)),.72);
-                if(Math.abs(d.dot(blade))>span+target.getBbHeight()*.5
-                        ||Math.abs(d.dot(normal))>1.1+target.getBbWidth()*.5+Math.abs(normal.y)*target.getBbHeight()*.5)continue;
+                boolean first=Math.abs(d.dot(blade))<=span+target.getBbHeight()*.5
+                        &&Math.abs(d.dot(normal))<=1.1+target.getBbWidth()*.5+Math.abs(normal.y)*target.getBbHeight()*.5;
+                boolean second=severance&&Math.abs(d.dot(normal))<=span+target.getBbHeight()*.5
+                        &&Math.abs(d.dot(blade))<=1.1+target.getBbWidth()*.5+Math.abs(blade.y)*target.getBbHeight()*.5;
+                if(!first&&!second)continue;
             }else if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
                     || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
             if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?HeianSupreme.CHANT_POWER:1f)*HeianSynergy.dismantlePower(player,target), start)) {
@@ -285,7 +301,7 @@ final class CursedMagic {
         return true;
     }
 
-    private static void fractureWorldCut(ServerPlayer player,Vec3 start,Vec3 end,boolean horizontal){
+    private static void fractureWorldCut(ServerPlayer player,Vec3 start,Vec3 end,boolean horizontal,int limit){
         Vec3 direction=end.subtract(start).normalize();
         Vec3 side=new Vec3(0,1,0).cross(direction).normalize();
         if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
@@ -294,14 +310,14 @@ final class CursedMagic {
         double length=start.distanceTo(end);
         var visited=new java.util.HashSet<BlockPos>();
         int steps=Math.min(140,(int)Math.ceil(length*2));
-        for(int i=0;i<=steps&&visited.size()<3200;i++){
+        for(int i=0;i<=steps&&visited.size()<limit;i++){
             double t=i/(double)Math.max(1,steps);
             Vec3 center=start.lerp(end,t);
             double span=9.1*Math.pow(Math.sin(Math.PI*t),.72);
             for(double offset=-span;offset<=span+.01;offset+=.5)
                 for(double depth:new double[]{-.28,.28}){
                     BlockPos pos=BlockPos.containing(center.add(blade.scale(offset)).add(normal.scale(depth)));
-                    if(visited.size()>=3200)return;
+                    if(visited.size()>=limit)return;
                     if(visited.add(pos))FracturedTerrain.clearObstacle(player,pos,FracturedTerrain.FIGHT_RECOVERY_TICKS);
                 }
         }

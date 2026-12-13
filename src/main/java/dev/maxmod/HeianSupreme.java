@@ -111,7 +111,7 @@ final class HeianSupreme {
     }
     static boolean bareHands(ServerPlayer p){return active(p)&&p.getMainHandItem().isEmpty()&&p.getOffhandItem().isEmpty();}
     static boolean guardCast(ServerPlayer p,Spell spell,int controls){
-        return active(p)&&(spell==Spell.DISMANTLE||spell==Spell.FUGA
+        return active(p)&&(spell==Spell.DISMANTLE||spell==Spell.FUGA||spell==Spell.REVERSE_CURSED_TECHNIQUE
                 ||spell==Spell.HEIAN_ERA&&((controls&16)!=0||p.isShiftKeyDown()));
     }
     static boolean chant(ServerPlayer p){

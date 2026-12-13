@@ -126,7 +126,12 @@ final class DodgeTechniques {
                 if (!kaguneVault(p, dir, controls)) return false;
             }
             case CURSED_REINFORCEMENT_STEP -> {
-                if(!blink(p,spell,dir,2.8,MagicNetwork.Effect.COMBAT_PURSUIT,1))return false;
+                boolean supreme=HeianSupreme.active(p);
+                if(supreme&&(!p.onGround()||(controls&16)!=0)){
+                    Vec3 thrust=gravityDirection(p,controls);
+                    if(!boost(p,spell,thrust,1.65,5.6))return false;
+                    MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_PURSUIT,from.add(0,.8,0),from.add(thrust.scale(5)).add(0,.8,0),1.4f);
+                }else if(!blink(p,spell,dir,supreme?5:2.8,MagicNetwork.Effect.COMBAT_PURSUIT,supreme?1.4f:1))return false;
                 Vec3 at=p.position();float tint=(HeianSupreme.active(p)||(Accessories.wornKinds(p)&Accessories.MARK)!=0)?-1:1;
                 MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_CURSED_AURA,at,at.add(0,p.getBbHeight(),0),tint);
                 MagicNetwork.effect(p.level(),MagicNetwork.Effect.DODGE_CURSED_AURA,from,from.add(0,p.getBbHeight(),0),-1,tint*.5f);

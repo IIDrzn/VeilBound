@@ -769,7 +769,7 @@ final class MagicCasting {
             }
             case SHADOW_CLONE_JUTSU -> { if (!ShadowMagic.clones(player)) return; }
             case EXPLOSIVE_TOUCH -> { if (!ExplosiveTouch.mark(player, alternate)) return; }
-            case DISMANTLE -> { if (!CursedMagic.dismantle(player)) return; }
+            case DISMANTLE -> { if (!CursedMagic.dismantle(player,controls)) return; }
             case LAVA_WALKER, FLAME_BLADE, SPEED_DEMON, SUPER_NOVA, FIRE_PALM, FIRE_CLONE, FLAME_SHIELD, FLAME_MIRAGE,
                     STONE_WALK, ROCK_THROW, EARTH_CARVE, EARTH_PRISON, ORE_EXTRACT, ORE_SMELT, LAVA_THROW,
                     LAVA_CARVE, LAVA_PRISON, FLOOR_IS_LAVA -> { if (!ElementalMagic.cast(player, spell, fireCast)) return; }
