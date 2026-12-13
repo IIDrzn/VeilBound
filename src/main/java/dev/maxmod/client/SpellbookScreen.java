@@ -824,12 +824,14 @@ final class SpellbookScreen extends MatrixScreen {
             double a=i*Math.PI*2/5;
             int lx=cx+(int)Math.round(Math.sin(a)*27),ly=cy-(int)Math.round(Math.cos(a)*27)-3;
             g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
-            point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*stat.axis(i)/(profile.label().equals("God of Speed")&&i==2?18d:5d));
-            point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*stat.axis(i)/(profile.label().equals("God of Speed")&&i==2?18d:5d));
+            // Deliberately overshoot the shared five-point radar for this exceptional mobility profile.
+            double extent=profile.label().equals("God of Speed")&&i==2?Math.min(1.75,stat.axis(i)/5d):stat.axis(i)/5d;
+            point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*extent);
+            point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*extent);
         }
         int color=0xff000000|profile.tier().color;
         // Scanline fill keeps the polygon legible without a custom render pipeline.
-        for(int py=cy-radius;py<=cy+radius;py++){
+        for(int py=java.util.Arrays.stream(point).mapToInt(p->p[1]).min().orElse(cy);py<=java.util.Arrays.stream(point).mapToInt(p->p[1]).max().orElse(cy);py++){
             double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
             for(int i=0;i<5;i++){int[] a=point[i],b=point[(i+1)%5];if((a[1]<=py&&b[1]>py)||(b[1]<=py&&a[1]>py)){double px=a[0]+(double)(py-a[1])*(b[0]-a[0])/(b[1]-a[1]);lo=Math.min(lo,px);hi=Math.max(hi,px);}}
             if(lo<=hi)g.fill((int)Math.ceil(lo),py,(int)Math.floor(hi)+1,py+1,0x50000000|profile.tier().color);
