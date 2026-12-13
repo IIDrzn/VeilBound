@@ -67,6 +67,7 @@ final class ChalkRitual {
 
     /** Manual activation uses the largest valid owner-matched ring touching the clicked chalk. */
     static boolean activate(ServerPlayer player,BlockPos mark){
+        if(HeavenlyRestriction.active(player))return false;
         var level=player.level();
         if(BindingVow.pending(player)&&BindingVow.open(player))return true;
         for(int radius=2;radius>=1;radius--){

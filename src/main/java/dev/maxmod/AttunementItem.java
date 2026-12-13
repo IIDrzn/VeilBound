@@ -17,6 +17,7 @@ final class AttunementItem extends Item {
 
     @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer server) {
+            if(HeavenlyRestriction.active(server))return InteractionResult.FAIL;
             boolean learned = eye ? EyeMagic.implant(server) : ElementalMagic.attune(server);
             if (!learned) return InteractionResult.FAIL;
             player.getItemInHand(hand).consume(1, player);

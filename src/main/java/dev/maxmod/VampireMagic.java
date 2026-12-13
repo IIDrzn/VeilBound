@@ -68,7 +68,7 @@ final class VampireMagic {
     }
 
     static boolean awaken(ServerPlayer player) {
-        if (owned(player)) return false;
+        if (HeavenlyRestriction.active(player)||owned(player)) return false;
         var tag = saved(player, true);
         tag.putBoolean(VAMPIRE, true);
         tag.putInt(BLOOD, 12);

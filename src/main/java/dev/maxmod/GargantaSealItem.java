@@ -17,6 +17,7 @@ final class GargantaSealItem extends BlockItem {
     @Override
     public InteractionResult place(BlockPlaceContext context) {
         if (context.getLevel().dimension() == (namek ? HuecoTravel.NAMEK : HuecoTravel.LEVEL)) return InteractionResult.FAIL;
+        if(context.getPlayer() instanceof ServerPlayer restricted&&HeavenlyRestriction.active(restricted))return InteractionResult.FAIL;
         if (context.getPlayer() instanceof ServerPlayer player && !player.isCreative()) {
             boolean unlocked = namek ? Spellbook.knows(player, Spell.GRAN_REY_CERO) : Spellbook.hasTwinAnchor(player);
             if (!unlocked) {

@@ -31,7 +31,7 @@ final class SoulReaperShikai {
     }
 
     static boolean active(ServerPlayer player) {
-        return player.isAlive() && RELEASED.contains(player) && learned(player) && !Fullbring.zanpakutoSealed(player)
+        return !HeavenlyRestriction.active(player)&&player.isAlive() && RELEASED.contains(player) && learned(player) && !Fullbring.zanpakutoSealed(player)
                 && !CurtainVeils.noMagic(player)
                 && AsauchiItem.owned(player, player.getMainHandItem());
     }
@@ -122,8 +122,11 @@ final class SoulReaperShikai {
                 dangai ? -4.52f : -.55f);
     }
 
+    static void restrict(ServerPlayer player){
+        RELEASED.remove(player);endBankai(player);RETURNING.remove(player);clearSpirit(player);
+    }
     static boolean toggle(ServerPlayer player) {
-        if (Dangai.active(player)) return false;
+        if (HeavenlyRestriction.active(player)||Dangai.active(player)) return false;
         if (!AsauchiItem.owned(player, player.getMainHandItem()) || !learned(player)) return false;
         if (Fullbring.zanpakutoSealed(player) || CurtainVeils.noMagic(player) || TemporalMagic.locked(player)) return false;
         if (endBankai(player)) return true;
@@ -141,7 +144,7 @@ final class SoulReaperShikai {
     }
 
     static void ensureSpirit(ServerPlayer player, BlockPos center, boolean innerHollow) {
-        if (player.tickCount % 20 != 0 || !player.isAlive() || player.isSpectator() || Fullbring.sealed(player)) return;
+        if (HeavenlyRestriction.active(player)||player.tickCount % 20 != 0 || !player.isAlive() || player.isSpectator() || Fullbring.sealed(player)) return;
         var level = player.level();
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
         var spirit = SPIRITS.get(player);

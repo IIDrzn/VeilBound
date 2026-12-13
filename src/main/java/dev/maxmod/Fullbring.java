@@ -96,6 +96,7 @@ final class Fullbring {
     }
 
     static boolean useBadge(ServerPlayer player) {
+        if(HeavenlyRestriction.active(player))return false;
         int stage = Spellbook.fullbringStage(player);
         if (stage == 0 || stage == 5 || player.isSpectator()) {
             tell(player, stage == 5 ? "complete" : "dormant", true);
@@ -388,7 +389,7 @@ final class Fullbring {
     }
 
     static boolean canManifestBadge(ServerPlayer player){
-        return !sealed(player)&&(Spellbook.fullbringStage(player)>=3||player.isCreative());
+        return !HeavenlyRestriction.active(player)&&!sealed(player)&&(Spellbook.fullbringStage(player)>=3||player.isCreative());
     }
     static boolean energyBlast(ServerPlayer player,int heldTicks){
         if(!canManifestBadge(player))return false;

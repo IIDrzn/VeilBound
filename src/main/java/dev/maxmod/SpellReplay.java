@@ -97,7 +97,9 @@ final class SpellReplay {
             add(state.last, player.level().getGameTime(), visual);
     }
 
+    static void restrict(ServerPlayer player){var state=STATES.get(player);if(state!=null)state.playback=null;}
     static boolean play(ServerPlayer player) {
+        if(HeavenlyRestriction.active(player))return false;
         var state = STATES.get(player);
         if (state == null || state.last == null) {
             player.sendSystemMessage(Component.translatable("message.maxmod.replay.empty"), true);

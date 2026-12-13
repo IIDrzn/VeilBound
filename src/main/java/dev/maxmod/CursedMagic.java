@@ -96,7 +96,7 @@ final class CursedMagic {
     }
 
     static boolean inflict(ServerPlayer player) {
-        if (owned(player)) return false;
+        if (HeavenlyRestriction.active(player)||owned(player)) return false;
         var tag = saved(player);
         tag.putBoolean(CURSE, true);
         tag.putLong(NEXT, time(player) + 20 * 60 * 20);

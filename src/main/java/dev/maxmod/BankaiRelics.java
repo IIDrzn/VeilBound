@@ -117,7 +117,7 @@ public final class BankaiRelics {
         return true;
     }
     private static boolean compatible(ServerPlayer player) {
-        return player.isAlive() && !player.isSpectator() && !player.isSleeping() && !player.isPassenger()
+        return !HeavenlyRestriction.active(player)&&player.isAlive() && !player.isSpectator() && !player.isSleeping() && !player.isPassenger()
                 && !Fullbring.sealed(player) && !TemporalMagic.locked(player) && !CurtainVeils.noMagic(player)
                 && !ClosedDomains.locked(player) && !ClosedDomains.forming(player) && !GravityMagic.infinity(player)
                 && !HollowMagic.active(player) && !HollowRebirth.active(player) && !HollowRebirth.entering(player)

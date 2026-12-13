@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 final class GumGumFruitItem extends Item {
     GumGumFruitItem(Properties properties){super(properties);}
     @Override public InteractionResult use(Level level,Player player,InteractionHand hand){
+        if(player instanceof ServerPlayer server&&HeavenlyRestriction.active(server))return InteractionResult.FAIL;
         if(player instanceof ServerPlayer server&&GumGumProgression.unlocked(server)){
             server.sendSystemMessage(Component.translatable("message.maxmod.gum_gum.already"),true);
             return InteractionResult.FAIL;
@@ -20,7 +21,7 @@ final class GumGumFruitItem extends Item {
         return super.use(level,player,hand);
     }
     @Override public ItemStack finishUsingItem(ItemStack stack,Level level,LivingEntity consumer){
-        if(consumer instanceof ServerPlayer player&&!GumGumProgression.begin(player))return stack;
+        if(consumer instanceof ServerPlayer player&&(HeavenlyRestriction.active(player)||!GumGumProgression.begin(player)))return stack;
         return super.finishUsingItem(stack,level,consumer);
     }
 }
