@@ -1410,6 +1410,16 @@ public final class VeilFxFoundationTest {
         for(var phase:List.of(Phase.POINT_BLANK_INCOMPLETE_BEAM,Phase.POINT_BLANK_PRIMAL_BEAM))
             check(VeilFxNativeImpactLayers.defaults(phase).size()==3&&phase.spell==Spell.POINT_BLANK_CERO
                     &&VeilFxNativeImpactLayers.vasto(phase),"Point Blank uses actual native core, shell and ring layers");
+        for(var phase:List.of(Phase.HIERRO_PLATE_ORDINARY,Phase.HIERRO_PLATE_INCOMPLETE,Phase.HIERRO_PLATE_PRIMAL,
+                Phase.GARGANTA_APERTURE_OPEN,Phase.GARGANTA_APERTURE_STABLE,Phase.GARGANTA_APERTURE_CLOSE)){
+            var origin=VeilFxMoveProfiles.origin(phase);
+            check(VeilFxMoveProfiles.taggedPhase(phase.effect,phase.sampleScale,origin)==phase
+                    &&VeilFxNativeImpactLayers.defaults(phase).size()==2,
+                    "Persistent Hollow utility native project "+phase);
+        }
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_WARD,110)==null
+                &&VeilFxMoveProfiles.phase(MagicNetwork.Effect.GATE_PORTAL,1)==null,
+                "Synthetic client utility phases do not alias ordinary untagged events");
         var hollowContacts = List.of(Phase.BALA_INCOMPLETE_MUZZLE,
                 Phase.BALA_PRIMAL_MUZZLE,
                 Phase.BALA_INCOMPLETE_CONTACT,

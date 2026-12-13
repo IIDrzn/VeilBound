@@ -399,7 +399,13 @@ public final class VeilFxMoveProfiles {
         DOBLE_PRIMAL_RIGHT_SWEEP(Spell.CERO_DOBLE,"Rebirth · right sweep",MagicNetwork.Effect.CERO_DOBLE,.8f,40,false),
         DOBLE_PRIMAL_LEFT_SWEEP(Spell.CERO_DOBLE,"Rebirth · left sweep",MagicNetwork.Effect.CERO_DOBLE,-.8f,40,false),
         POINT_BLANK_INCOMPLETE_BEAM(Spell.POINT_BLANK_CERO,"Incomplete · compressed beam",MagicNetwork.Effect.CERO,-6,14,false),
-        POINT_BLANK_PRIMAL_BEAM(Spell.POINT_BLANK_CERO,"Rebirth · compressed beam",MagicNetwork.Effect.CERO,-6,14,false);
+        POINT_BLANK_PRIMAL_BEAM(Spell.POINT_BLANK_CERO,"Rebirth · compressed beam",MagicNetwork.Effect.CERO,-6,14,false),
+        HIERRO_PLATE_ORDINARY(Spell.HIERRO,"Persistent armor · ordinary",MagicNetwork.Effect.HOLLOW_WARD,1,110,false),
+        HIERRO_PLATE_INCOMPLETE(Spell.HIERRO,"Persistent armor · Incomplete",MagicNetwork.Effect.HOLLOW_WARD,1,110,false),
+        HIERRO_PLATE_PRIMAL(Spell.HIERRO,"Persistent armor · Rebirth",MagicNetwork.Effect.HOLLOW_WARD,1,110,false),
+        GARGANTA_APERTURE_OPEN(Spell.GARGANTA_ECHO,"Opening aperture",MagicNetwork.Effect.GATE_PORTAL,1,18,false),
+        GARGANTA_APERTURE_STABLE(Spell.GARGANTA_ECHO,"Stable aperture",MagicNetwork.Effect.GATE_PORTAL,1,40,true),
+        GARGANTA_APERTURE_CLOSE(Spell.GARGANTA_ECHO,"Closing aperture",MagicNetwork.Effect.GATE_PORTAL,1,14,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -513,6 +519,8 @@ public final class VeilFxMoveProfiles {
             case KAMEHAMEHA_QUICK->switch(effect){case KI_CHARGE->Phase.QUICK_KAME_CHARGE;case KI_BEAM->Phase.QUICK_KAME_RELEASE;case SWEEP_BEAM->Phase.QUICK_KAME_CHANNEL;default->null;};
             case DESTRUCTO_DISC->switch(effect){case DISK_CHARGE->Phase.DISC_CHARGE;case KI_DISK->Phase.DISC_FLIGHT;default->null;};
             case DESTRUCTO_DISC_QUICK->switch(effect){case DISK_CHARGE->Phase.QUICK_DISC_CHARGE;case KI_DISK->Phase.QUICK_DISC_FLIGHT;default->null;};
+            case HIERRO_PLATE_ORDINARY,HIERRO_PLATE_INCOMPLETE,HIERRO_PLATE_REBIRTH->effect==MagicNetwork.Effect.HOLLOW_WARD&&scale>0&&Float.isFinite(scale)?switch(origin){case HIERRO_PLATE_ORDINARY->Phase.HIERRO_PLATE_ORDINARY;case HIERRO_PLATE_INCOMPLETE->Phase.HIERRO_PLATE_INCOMPLETE;default->Phase.HIERRO_PLATE_PRIMAL;}:null;
+            case GARGANTA_OPEN,GARGANTA_STABLE,GARGANTA_CLOSE->effect==MagicNetwork.Effect.GATE_PORTAL&&scale==1?switch(origin){case GARGANTA_OPEN->Phase.GARGANTA_APERTURE_OPEN;case GARGANTA_CLOSE->Phase.GARGANTA_APERTURE_CLOSE;default->Phase.GARGANTA_APERTURE_STABLE;}:null;
             case POINT_BLANK_INCOMPLETE,POINT_BLANK_REBIRTH->effect==MagicNetwork.Effect.CERO&&scale==-6?(origin==MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE?Phase.POINT_BLANK_INCOMPLETE_BEAM:Phase.POINT_BLANK_PRIMAL_BEAM):null;
             case DOBLE_INCOMPLETE,DOBLE_REBIRTH->!Float.isFinite(scale)||scale==0?null:switch(effect){
                 case CERO_CHARGE->Math.abs(scale)!=1?null:origin==MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE?(scale>0?Phase.DOBLE_INCOMPLETE_RIGHT_CHARGE:Phase.DOBLE_INCOMPLETE_LEFT_CHARGE):(scale>0?Phase.DOBLE_PRIMAL_RIGHT_CHARGE:Phase.DOBLE_PRIMAL_LEFT_CHARGE);
@@ -638,6 +646,12 @@ public final class VeilFxMoveProfiles {
             case QUICK_KAME_CHARGE,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL->MagicNetwork.VisualOrigin.KAMEHAMEHA_QUICK;
             case DISC_CHARGE,DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC;
             case QUICK_DISC_CHARGE,QUICK_DISC_FLIGHT->MagicNetwork.VisualOrigin.DESTRUCTO_DISC_QUICK;
+            case HIERRO_PLATE_ORDINARY->MagicNetwork.VisualOrigin.HIERRO_PLATE_ORDINARY;
+            case HIERRO_PLATE_INCOMPLETE->MagicNetwork.VisualOrigin.HIERRO_PLATE_INCOMPLETE;
+            case HIERRO_PLATE_PRIMAL->MagicNetwork.VisualOrigin.HIERRO_PLATE_REBIRTH;
+            case GARGANTA_APERTURE_OPEN->MagicNetwork.VisualOrigin.GARGANTA_OPEN;
+            case GARGANTA_APERTURE_STABLE->MagicNetwork.VisualOrigin.GARGANTA_STABLE;
+            case GARGANTA_APERTURE_CLOSE->MagicNetwork.VisualOrigin.GARGANTA_CLOSE;
             case POINT_BLANK_INCOMPLETE_BEAM->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;
             case POINT_BLANK_PRIMAL_BEAM->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;
             case DOBLE_INCOMPLETE_RIGHT_CHARGE,DOBLE_INCOMPLETE_LEFT_CHARGE,DOBLE_INCOMPLETE_RIGHT_SWEEP,DOBLE_INCOMPLETE_LEFT_SWEEP->MagicNetwork.VisualOrigin.DOBLE_INCOMPLETE;
@@ -728,6 +742,7 @@ public final class VeilFxMoveProfiles {
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
+            case HOLLOW_WARD,GATE_PORTAL -> {return null;}
             case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP,WIND_PRESSURE_SPHERE,SPATIAL_FOLD,SPATIAL_GATE,STEAM,STEAM_PRESSURE,STEAM_CLOUD,OCEAN_COLLAPSE_WATER,OCEAN_COLLAPSE_VAPOR,WATER_DRAW,OCEANIC_PATH,TIDAL_WALL,BLACK_BURN,ELEMENTAL_BURST,EARTH_BURST,ELEMENTAL_ORB,NOVA_RING,SPEEDSTER_ARC -> {return null;}
             case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
             case SPATIAL_ANCHOR -> {return scale==1?Phase.RIFT_ANCHOR_MARK:null;}
@@ -909,6 +924,10 @@ public final class VeilFxMoveProfiles {
             case PESQUISA_HOLLOW_SCAN,PESQUISA_INCOMPLETE_SCAN,PESQUISA_PRIMAL_SCAN -> {
                 start = feet;
                 end = start.add(0, phase == Phase.PESQUISA_HOLLOW_SCAN ? 27 : phase == Phase.PESQUISA_INCOMPLETE_SCAN ? 40.5 : 54, 0);
+            }
+            case HIERRO_PLATE_ORDINARY,HIERRO_PLATE_INCOMPLETE,HIERRO_PLATE_PRIMAL -> {start=feet;end=start.add(0,1,0);}
+            case GARGANTA_APERTURE_OPEN,GARGANTA_APERTURE_STABLE,GARGANTA_APERTURE_CLOSE -> {
+                start=feet.add(facing.scale(3)).add(0,23.0/32,0);end=start.subtract(facing);
             }
             case HIERRO_INCOMPLETE_FORM,HIERRO_PRIMAL_FORM,HIERRO_INCOMPLETE_HIT,HIERRO_PRIMAL_HIT -> {
                 start = feet.add(0,.9,0);

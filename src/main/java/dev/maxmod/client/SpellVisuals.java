@@ -1656,6 +1656,12 @@ public final class SpellVisuals {
         });
     }
 
+    static float hierroAge(int entityId,long now,float partialTick){
+        for(Active active:EFFECTS){var v=active.effect();if(v.source()==entityId&&v.effect()==MagicNetwork.Effect.HOLLOW_WARD&&v.scale()>0)
+            return Math.clamp((now-active.startedAt()+partialTick)/Math.max(1,active.lifetime()),0,1)*110;}
+        return 0;
+    }
+
     static float hierro(int entityId, long now, float partialTick) {
         for (Active active : EFFECTS) {
             var visual = active.effect();
@@ -3152,7 +3158,7 @@ public final class SpellVisuals {
                 }
             }
             case DRAGON_WISH -> {if(visual.scale()>2.5f)superDragon(pose,out,start,time,fade);else wishDragon(pose,out,start,time,fade,visual.scale()>1.5f);}
-            case GATE_PORTAL -> gateRift(pose,out,start,visual, tick+time%1);
+            case GATE_PORTAL -> {if(!visual.origin().garganta())gateRift(pose,out,start,visual,tick+time%1);}
             case DIVINE_CHARGE -> {
                 double r=.24+.10*Math.abs(visual.scale());boolean hakai=visual.scale()>1,base=visual.scale()<0;
                 int dark=base?0x14103e:hakai?0x210d38:0x451033,hot=base?0xded9ff:hakai?0xb76afc:0xff7ebd;

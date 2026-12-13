@@ -2,6 +2,12 @@ package dev.maxmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.maxmod.MaxMod;
+import dev.maxmod.MagicNetwork;
+import dev.maxmod.client.veilfx.VeilFxPhaseProjects;
+import dev.maxmod.client.veilfx.VeilFxStudioStage;
+import net.minecraft.world.phys.Vec3;
+import static dev.maxmod.client.veilfx.VeilFxGraph.Renderer.*;
+import dev.maxmod.client.veilfx.VeilFxGraph.Renderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -33,22 +39,40 @@ public final class HierroLayer extends RenderLayer<AvatarRenderState, PlayerMode
         var level = Minecraft.getInstance().level;
         if (level == null || state.isInvisible || state.isSpectator) return;
         float fade = SpellVisuals.hierro(state.id, level.getGameTime(), state.partialTick);
-        if (fade <= 0) return;
+        var draft=VeilFxPhaseProjects.previewForOwner(state.id);
+        if(VeilFxStudioStage.active()&&(draft==null||!draft.visual().origin().hierroPlate()))return;
         var model = getParentModel();
         boolean primal = MagicClient.reborn(state.id, level.getGameTime());
         boolean incomplete = !primal && MagicClient.vastoAppearance(state.id, level.getGameTime());
         int profile = primal ? 2 : incomplete ? 1 : 0;
-        plate(stack, collector, model.body, 0, .08f, .17f, .29f, .176f, fade, profile);
-        plate(stack, collector, model.rightArm, -.06f, .045f, .095f, .30f, .177f, fade, profile);
-        plate(stack, collector, model.leftArm, .06f, .045f, .095f, .30f, .177f, fade, profile);
+        MagicNetwork.Visual visual;
+        float age;
+        if(draft!=null&&draft.visual().origin().hierroPlate()){
+            visual=draft.visual();age=draft.age();
+            profile=visual.origin()==MagicNetwork.VisualOrigin.HIERRO_PLATE_REBIRTH?2:visual.origin()==MagicNetwork.VisualOrigin.HIERRO_PLATE_INCOMPLETE?1:0;
+            fade=Math.clamp(Math.min((age+1)/5,(draft.phase().duration-age)/8),0,1);
+        }else{
+            if(fade<=0)return;
+            var origin=profile==2?MagicNetwork.VisualOrigin.HIERRO_PLATE_REBIRTH:profile==1?MagicNetwork.VisualOrigin.HIERRO_PLATE_INCOMPLETE:MagicNetwork.VisualOrigin.HIERRO_PLATE_ORDINARY;
+            visual=new MagicNetwork.Visual(MagicNetwork.Effect.HOLLOW_WARD,Vec3.ZERO,new Vec3(0,1,0),state.id,1,origin,-1);
+            age=SpellVisuals.hierroAge(state.id,level.getGameTime(),state.partialTick);
+        }
+        if(fade<=0)return;
+        plate(stack,collector,model.body,0,.08f,.17f,.29f,.176f,fade,profile,visual,age);
+        plate(stack,collector,model.rightArm,-.06f,.045f,.095f,.30f,.177f,fade,profile,visual,age);
+        plate(stack,collector,model.leftArm,.06f,.045f,.095f,.30f,.177f,fade,profile,visual,age);
     }
 
     private static void plate(PoseStack stack, SubmitNodeCollector collector, ModelPart part,
-                              float x, float y, float width, float height, float depth, float fade, int profile) {
+                              float x, float y, float width, float height, float depth, float fade, int profile,MagicNetwork.Visual visual,float age) {
         stack.pushPose();
         part.translateAndRotate(stack);
         SpellGeometry.submit(collector, stack, SpellSurfaces.WHITE.layer, (pose, vertices) -> {
             var writer = new SpellSurfaces.Writer(pose, vertices, 0);
+            Vec3 center=new Vec3(x,y+height*.5,0);
+            writer.moveStyle(visual,center);
+            VeilFxNativeDraw.draw(writer,visual,center,new Vec3(1,0,0),new Vec3(0,1,0),new Vec3(0,0,1),age,
+                new Renderer[]{NATIVE_PASS_CORE,NATIVE_PASS_ACCENT},mask->{
             for (int side : new int[]{-1, 1}) {
                 float z = side * depth;
                 int slate = (int) (fade * (profile == 0 ? 175 : 220)) << 24 | (profile == 2 ? 0xc6bec4 : profile == 1 ? 0x827582 : 0x414055);
@@ -57,12 +81,14 @@ public final class HierroLayer extends RenderLayer<AvatarRenderState, PlayerMode
                 for (int band = 0; band < 3; band++) {
                     float top = y + height * band / 3;
                     float end = top + height * .29f;
+                    if((mask&1)!=0){writer.pickPrimitive(NATIVE_PASS_CORE);
                     writer.vertex(x - width, top, z, slate);
                     writer.vertex(x + width, top, z, slate);
                     writer.vertex(x + width * .72f, end, z, slate);
                     writer.vertex(x - width * .72f, end, z, slate);
+                    }
                     float lip = z + side * (profile == 0 ? .006f : .025f);
-                    if (profile != 0) {
+                    if ((mask&1)!=0 && profile != 0) {
                         // Beveled, model-attached outer face and side walls, rather than a flat recolor.
                         float inset = width * .13f;
                         float ridge = end - .012f;
@@ -79,12 +105,15 @@ public final class HierroLayer extends RenderLayer<AvatarRenderState, PlayerMode
                         writer.vertex(x + width * .66f, ridge, lip, edge);
                         writer.vertex(x - width * .66f, ridge, lip, edge);
                     }
+                    if((mask&2)!=0){writer.pickPrimitive(NATIVE_PASS_ACCENT);
                     writer.vertex(x - width, top, lip, edge);
                     writer.vertex(x + width, top, lip, edge);
                     writer.vertex(x + width * .95f, top + .016f, lip, edge);
                     writer.vertex(x - width * .95f, top + .016f, lip, edge);
+                    }
                 }
             }
+            });
         });
         stack.popPose();
     }
