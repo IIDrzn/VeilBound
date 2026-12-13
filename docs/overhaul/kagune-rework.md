@@ -1,5 +1,20 @@
 # Kaneki-inspired Kagune rework
 
+## Current combat and progression revision
+
+This revision replaces anatomy selection and Advanced Control in gameplay. The existing Kagune Studio, imported assets, profile files, and cosmetic preview remain available. World saves retain learned techniques and mastery. A legacy Complete Centipede preset or loadout binding becomes a normal Centipede binding.
+
+- Blood Tendrils start at full sanity. M1 and M2 have one tendril, M3 has two, M4 has three, and M5 has four. At zero sanity, all ranks manifest eight.
+- Centipede starts with one segmented tail. M3 opens the second tail at 60 sanity. M5 opens the combined stage at 25 sanity, with both segmented tails and four Blood Tendrils. Combat can advance a form during the same activation.
+- For Blood Tendrils and Centipede, a landed Kagune strike drains six sanity once per attack. Qualifying incoming combat damage drains eight. This pressure drains another three per second for up to five seconds. Empty sanity changes the available form without forcing a shutdown.
+- Refined Kagune unlocks at Centipede M5 as an SS form. Sneak-cast toggles claw and long-tendril stances while active. Long-tendril sneak attacks raise an aimed spike. Its alternate Impale places a temporary tunneling trap. Centipede remains S.
+- The SSS Dragon unlocks through a Super Shenron wish at Refined Kagune M5. Its 32-tick awakening attacks along an approved, collision-checked ground route before emerging in Guard. Sneak-cast switches to or from Blade. The route and attacks leave terrain intact. Refined and Dragon use existing persistent form recovery.
+- Kagune Barrage, Vault and Impale use the actual stance. Barrage shares one PvP budget across its repeated strikes or pillars. Dragon startup, travel and emergence have separate editable VeilFX phases.
+
+**0.75.43 — IMPLEMENTED — AWAITING USER TESTING.** Gradle packaging, sanity and progression tests, VeilFX foundation and generated-resource checks passed. Existing Technique and Effect ordinals were preserved. Use matching builds on client and server (protocol 122). The build is `build/libs/veil-bound-26.2-0.75.43.jar`. In-game checks are KAGUNE-01–05 in [the playtest checklist](../status/PLAYTEST_CHECKLIST.md). The catalog CSV includes all current spell IDs. Excel export remains outstanding. The next step is to apply gameplay, artwork, or balance feedback from those checks.
+
+The entries below record the earlier implementation and visual-authoring history.
+
 This specification supersedes the appendage-count and M5 visual-exemption portions of the older Blood overhaul. It does not replace Blood Vitality or introduce universal energy.
 
 ## First source pass

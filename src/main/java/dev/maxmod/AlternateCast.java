@@ -20,7 +20,6 @@ public enum AlternateCast {
     CERO_SPLIT(Spell.CERO, "Cero Split", "Fire two weaker Ceros at opposing angles."),
     KI_OVERDRIVE(Spell.KI_FLIGHT, "Ki Overdrive", "Fly much faster for eight seconds with wider turns."),
     ORBIT_BLUE(Spell.BLUE, "Maximum Blue", "Aim up to 32 blocks away. A huge gravity core orbits that point and tears up terrain."),
-    CENTIPEDE_ASCENDANT(Spell.CENTIPEDE, "Complete Centipede", "Two centipedes and four tendrils. Faster attacks and tall traversal."),
     FOCUS_RELEASE(Spell.BLACK_FLASH, "Focus Release", "Your next hit trades burst damage for a longer focus boost."),
     SWEEP_BEAM(Spell.KAMEHAMEHA, "Sweep Beam", "Steer a wider, weaker two-second beam while anchored."),
     BORROWED_SECONDS(Spell.THE_WORLD, "Borrowed Seconds", "Freeze nearby hostile mobs and their shots for three seconds."),
@@ -33,7 +32,14 @@ public enum AlternateCast {
     WIDE_BEAM(Spell.KAMEHAMEHA_QUICK, "Wide Beam", "Spread the regular Kamehameha across a wider, shorter path."),
     KI_VOLLEY(Spell.KI_BLAST, "Ki Volley", "Fire three weaker blasts that fan outward."),
     TRACKING_RED(Spell.REVERSAL_RED,"Tracking Red","Mastery 5. Steer a slow Red using your aim. Recast to send it back toward you."),
-    RED_SCALES_STACK(Spell.FLOWING_RED_SCALES,"Flowing Red Scales: Stack","Mastery 5. Sneak-cast or bind this alternate to enter Stack; stronger burst stats and higher Vitality upkeep.");
+    RED_SCALES_STACK(Spell.FLOWING_RED_SCALES,"Flowing Red Scales: Stack","Mastery 5. Sneak-cast or bind this alternate to enter Stack; stronger burst stats and higher Vitality upkeep."),
+    REFINED_STANCE(Spell.REFINED_KAGUNE, "Switch Refined stance", "Enter long tendrils or switch between claws and tendrils while active."),
+    DRAGON_STANCE(Spell.KAGUNE_DRAGON, "Switch Dragon stance", "Switch between guard and blade after the awakening attack."),
+    KAGUNE_TRAP(Spell.KAGUNE_IMPALE, "Tunneling Trap", "Use Refined Kagune’s long-tendril stance to arm a ground spike trap.");
+
+    public static boolean kaguneStanceOrTrap(Spell spell) {
+        return spell == Spell.REFINED_KAGUNE || spell == Spell.KAGUNE_DRAGON || spell == Spell.KAGUNE_IMPALE;
+    }
 
     public final Spell spell;
     public final String label;

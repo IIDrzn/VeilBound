@@ -226,11 +226,45 @@ public final class MagicClient {
     }
 
     record TendrilPose(long until, boolean guarding, long guardChanged, MagicNetwork.TendrilMotion motion,
-                      long motionAt, int limb, float reach, boolean evolved, long formedAt, boolean alternate, boolean striding, boolean climbing, boolean water,
+                      long motionAt, int limb, float reach, long formedAt, boolean alternate, boolean striding,
+                      boolean climbing, dev.maxmod.KaguneForm shape, int stage, int sanity, int priorStage, long stageAt,
                       int anatomy, int mentalDrain, float previousDrain, long drainAt) {
-        int centipedeCount() { return dev.maxmod.KaguneAnatomy.centipedes(anatomy); }
-        int limbCount() { return dev.maxmod.KaguneAnatomy.limbs(anatomy); }
+        int centipedeCount() { return evolved() ? Math.min(2, stage) : dev.maxmod.KaguneAnatomy.centipedes(anatomy); }
+        int limbCount() { return shape == dev.maxmod.KaguneForm.BLOOD ? stage : dev.maxmod.KaguneAnatomy.limbs(anatomy); }
         float drain(long now, float partial) { return Mth.lerp(Mth.clamp((now - drainAt + partial) / 20f, 0, 1), previousDrain, mentalDrain) / 100f; }
+        // Legacy Studio anatomy identities are independent of live stance selection.
+        TendrilPose(long until, boolean guarding, long guardChanged, MagicNetwork.TendrilMotion motion,
+                    long motionAt, int limb, float reach, boolean evolved, long formedAt, boolean alternate,
+                    boolean striding, boolean climbing, boolean water, int anatomy, int mentalDrain, float previousDrain, long drainAt) {
+            this(until, guarding, guardChanged, motion, motionAt, limb, reach, formedAt, alternate, striding, climbing,
+                    previewShape(anatomy, evolved, water), previewStage(anatomy, evolved, water), 100 - mentalDrain,
+                    0, formedAt, anatomy, mentalDrain, previousDrain, drainAt);
+        }
+        private static dev.maxmod.KaguneForm previewShape(int anatomy, boolean evolved, boolean water) {
+            if (water) return dev.maxmod.KaguneForm.WATER;
+            if (anatomy >= 3 && anatomy <= 5) return dev.maxmod.KaguneForm.CENTIPEDE;
+            return switch (anatomy) {
+                case 6 -> dev.maxmod.KaguneForm.REFINED_CLAW;
+                case 7 -> dev.maxmod.KaguneForm.DRAGON_GUARD;
+                case 8 -> dev.maxmod.KaguneForm.DRAGON_BLADE;
+                default -> dev.maxmod.KaguneForm.BLOOD;
+            };
+        }
+        private static int previewStage(int anatomy, boolean evolved, boolean water) {
+            return evolved && anatomy <= 5 ? Math.clamp(anatomy - 2, 1, 3)
+                    : water || anatomy <= 2 ? Math.max(1, dev.maxmod.KaguneAnatomy.limbs(anatomy)) : 1;
+        }
+        boolean evolved() { return shape == dev.maxmod.KaguneForm.CENTIPEDE; }
+        boolean water() { return shape == dev.maxmod.KaguneForm.WATER; }
+        Spell spell() {
+            return switch (shape) {
+                case CENTIPEDE -> Spell.CENTIPEDE;
+                case REFINED_CLAW, REFINED_TENDRIL -> Spell.REFINED_KAGUNE;
+                case DRAGON_GUARD, DRAGON_BLADE, DRAGON_BURROW -> Spell.KAGUNE_DRAGON;
+                case WATER -> Spell.WATER_TENTACLES;
+                default -> Spell.BLOOD_TENDRILS;
+            };
+        }
         float guardBlend(long now, float partialTick) {
             float f = Mth.clamp((now - guardChanged + partialTick) / 4, 0, 1);
             return guarding ? f : 1 - f;
@@ -876,6 +910,10 @@ public final class MagicClient {
         if (level == null) return;
         int id = event.getRenderState().id;
         long now = level.getGameTime();
+        if (kaguneBurrowHidesAvatar(id, now, event.getRenderState().partialTick)) {
+            event.setCanceled(true);
+            return;
+        }
         Long entry = SHADOW_ENTRY.get(id);
         boolean sinking = entry != null && now - entry < 9;
         if (BATS.getOrDefault(id, -1L) > now || !sinking && SHADOWS.getOrDefault(id, -1L) > now)
@@ -984,7 +1022,6 @@ public final class MagicClient {
             fireStage = 0;
             fireHeat = 0;
             bloodStatus = null;
-            kaguneSelection = new MagicNetwork.KaguneSelection(0,0,0,0);
             voidStarted = voidUntil = 0;
             blackFireProfile = false;
             fireStatus = null;
@@ -1330,11 +1367,6 @@ public final class MagicClient {
         fireStatus = status;
     }
 
-    static MagicNetwork.KaguneSelection kaguneSelection = new MagicNetwork.KaguneSelection(0,0,0,0);
-    public static void receive(MagicNetwork.KaguneSelection status) {
-        updateLevel(Minecraft.getInstance());
-        kaguneSelection = status;
-    }
     public static void receive(MagicNetwork.BloodStatus status) { bloodStatus = status; }
 
     public static void receive(MagicNetwork.VoidStatus status) {
@@ -1703,28 +1735,31 @@ public final class MagicClient {
         long now = game.level.getGameTime();
         if (form.ticksLeft() <= 0) {
             TendrilPose old = TENDRILS.remove(form.entityId());
-            if (old != null && !old.water()) RETRACTING_TENDRILS.put(form.entityId(),
+            if (old != null && !old.water() && old.shape() != dev.maxmod.KaguneForm.DRAGON_BURROW) RETRACTING_TENDRILS.put(form.entityId(),
                     new TendrilPose(now + 12, false, now - 4, MagicNetwork.TendrilMotion.NONE, now,
-                            -1, 0, old.evolved(), old.formedAt(), old.alternate(), false, false, false,
-                            old.anatomy(), form.anatomy()==old.anatomy()?form.mentalDrain():old.mentalDrain(), old.drain(now,0)*100, now));
-            if (game.player != null && game.player.getId() == form.entityId()) {
-                Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
-                READY_AT[spell.ordinal()] = now + cooldown(spell);
+                            -1, 0, old.formedAt(), old.alternate(), false, false, old.shape(), old.stage(), old.sanity(),
+                            old.stage(), now, old.anatomy(), old.mentalDrain(), old.drain(now, 0) * 100, now));
+            if (game.player != null && game.player.getId() == form.entityId() && old != null) {
+                Spell spell = old.spell();
+                READY_AT[spell.ordinal()] = Math.max(READY_AT[spell.ordinal()], now + cooldown(spell));
             }
             return;
         }
         RETRACTING_TENDRILS.remove(form.entityId());
         TendrilPose old = TENDRILS.get(form.entityId());
         long guardChanged = old == null ? now - 4 : old.guarding() == form.guarding() ? old.guardChanged() : now;
-        boolean sameMotion = form.motion() == MagicNetwork.TendrilMotion.NONE && old != null && old.evolved == form.evolved();
+        boolean sameShape = old != null && old.shape() == form.shape();
+        boolean sameStage = sameShape && old.stage() == form.stage();
+        boolean sameMotion = form.motion() == MagicNetwork.TendrilMotion.NONE && sameShape;
         boolean local = game.player != null && game.player.getId() == form.entityId();
         Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
         long start = form.water() ? (old == null ? now - Math.max(0, (local ? duration(spell, Spell.TENDRIL_DURATION) : Spell.TENDRIL_DURATION) - form.ticksLeft()) : old.formedAt()) : now - Math.max(0, form.age());
         boolean sameDrain = old != null && old.mentalDrain() == form.mentalDrain();
         TENDRILS.put(form.entityId(), new TendrilPose(now + form.ticksLeft(), form.guarding(), guardChanged,
                 sameMotion ? old.motion() : form.motion(), sameMotion ? old.motionAt() : now,
-                sameMotion ? old.limb() : form.limb(), sameMotion ? old.reach() : form.reach(), form.evolved(),
-                start, form.alternate(), form.striding(), form.climbing(), form.water(), form.anatomy(), form.mentalDrain(),
+                sameMotion ? old.limb() : form.limb(), sameMotion ? old.reach() : form.reach(), start,
+                form.alternate(), form.striding(), form.climbing(), form.shape(), form.stage(), form.sanity(),
+                sameStage ? old.priorStage() : sameShape ? old.stage() : 0, sameStage ? old.stageAt() : now, form.anatomy(), form.mentalDrain(),
                 sameDrain ? old.previousDrain() : old == null ? form.mentalDrain() : old.drain(now, 0) * 100,
                 sameDrain ? old.drainAt() : now));
     }
@@ -1849,13 +1884,13 @@ public final class MagicClient {
     public static float centipedeKneel(int entity, float gameTimeOffset) {
         TendrilPose form = tendrils(entity);
         var game = Minecraft.getInstance();
-        if (form == null || !form.evolved || form.anatomy() >= 6 || game.level == null) return 0;
+        if (form == null || !form.evolved() || game.level == null) return 0;
         return kneel(game.level.getGameTime() - form.formedAt + gameTimeOffset);
     }
 
     private static float centipedeKneel(int entity, long now) {
         TendrilPose form = TENDRILS.get(entity); // Preview must never affect real movement locking.
-        return form == null || !form.evolved || form.anatomy() >= 6 ? 0 : kneel(now - form.formedAt);
+        return form == null || !form.evolved() ? 0 : kneel(now - form.formedAt);
     }
 
     private static float kneel(float age) {
@@ -1895,7 +1930,7 @@ public final class MagicClient {
         TendrilPose form = tendrils(entity);
         float fade=1;
         if(form==null){form=retractingTendrils(entity);if(form!=null)fade=KaguneMotion.ease((form.until()-now-partial)/12f);}
-        if (form == null || form.water()) return 0;
+        if (form == null || form.water() || KagunePreviewScreen.current(entity) == null) return 0;
         var profile=KaguneProfiles.render(entity,form.anatomy());
         float severity = profile.strain(form.drain(now, partial));
         return Mth.clamp((severity - .12f) / .88f, 0, 1) * fade * profile.vision() * dev.maxmod.KaguneAnatomy.vision(form.anatomy())
@@ -1917,7 +1952,7 @@ public final class MagicClient {
     }
     public static float kaguneStrike(int id,float partial){
         var level=Minecraft.getInstance().level;var f=tendrils(id);
-        if(level==null||f==null||f.water()||f.motion()==MagicNetwork.TendrilMotion.NONE||f.motion()==MagicNetwork.TendrilMotion.JUMP)return 0;
+        if(level==null||f==null||f.water()||f.motion()==MagicNetwork.TendrilMotion.NONE||f.motion()==MagicNetwork.TendrilMotion.JUMP||f.motion()==MagicNetwork.TendrilMotion.MANIFEST)return 0;
         float t=Math.clamp((level.getGameTime()-f.motionAt()+partial)/17f,0,1);
         return (float)Math.sin(Math.PI*t);
     }
@@ -1943,7 +1978,7 @@ public final class MagicClient {
         double age=now-f.formedAt()+partial, duration=KaguneMotion.duration(f.anatomy());
         if(age<duration)return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.SUMMON,Math.clamp(age/duration,0,1));
         double motionAge=now-f.motionAt()+partial;
-        int motionDuration=switch(f.motion()){case STRIKE->12;case SWIPE,SLAM->17;default->0;};
+        int motionDuration=switch(f.motion()){case STRIKE -> 12; case BARRAGE -> 6; case SWIPE, SLAM, PILLAR, PIERCER -> 17;default->0;};
         if(motionDuration>0&&motionAge>=0&&motionAge<motionDuration)
             return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.STRIKE,motionAge/motionDuration);
         if(f.guardBlend(now,partial)>.01)return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.GUARD,f.guardBlend(now,partial));
@@ -1957,6 +1992,14 @@ public final class MagicClient {
     static TendrilPose retractingTendrils(int id) {
         var preview=KagunePreviewScreen.current(id);
         return preview==null?RETRACTING_TENDRILS.get(id):preview.sample(true);
+    }
+
+    static boolean kaguneBurrowHidesAvatar(int id, long now, float partial) {
+        if (KagunePreviewScreen.current(id) != null || dev.maxmod.client.veilfx.VeilFxStudioStage.active()) return false;
+        var form = tendrils(id);
+        if (form == null || form.shape() != dev.maxmod.KaguneForm.DRAGON_BURROW) return false;
+        float age = SpellVisuals.kaguneDragonAge(id, now, partial);
+        return age >= KaguneVisuals.BURROW_LAUNCH && age < KaguneVisuals.BURROW_EXIT;
     }
 
     public static void receive(MagicNetwork.Sensed sensed) {
@@ -2125,16 +2168,6 @@ public final class MagicClient {
             graphics.fill(0, 0, graphics.guiWidth(), border, 0xff10170c);
             graphics.fill(0, graphics.guiHeight() - border, graphics.guiWidth(), graphics.guiHeight(), 0xff10170c);
         }
-        var kagune = tendrils(game.player.getId());
-        if (!restricted()&&kagune != null && !kagune.water()) {
-            int sanity = Math.clamp(100 - Math.round(kagune.drain(game.level.getGameTime(), 0) * 100), 0, 100);
-            int x = 8, y = graphics.guiHeight() / 2 + 42, w = 86;
-            String name = dev.maxmod.KaguneAnatomy.name(kagune.anatomy());
-            graphics.text(game.font, name, x, y, 0xffe8cbd3, false);
-            graphics.text(game.font, "Sanity " + sanity + "%", x, y + 11, 0xffe5a0b0, false);
-            graphics.fill(x, y + 22, x + w, y + 25, 0xb52b1920);
-            graphics.fill(x, y + 22, x + w * sanity / 100, y + 25, 0xffc94b6c);
-        }
         if(!restricted()&&(dev.maxmod.Accessories.speedsterFlags(game.player)&2)!=0){
             int charge=Math.clamp(dev.maxmod.Accessories.speedforce(game.player),0,dev.maxmod.Speedster.MAX_SPEEDFORCE);
             int tier=dev.maxmod.Speedster.speedforceTier(charge),rgb=dev.maxmod.Accessories.speedsterColor(game.player);
@@ -2179,6 +2212,7 @@ public final class MagicClient {
         }
         var hud = MatrixTheme.get();
         var settings = hud.hud();
+        if (!restricted()) KaguneHud.draw(graphics, game, TENDRILS.get(game.player.getId()), fireStage > 0);
         int count = 0;
         for (int i = 0; i < slots.length; i++) if (spell(i) != null) count++;
         if (!restricted()&&fireStage > 0) {
@@ -2265,9 +2299,10 @@ public final class MagicClient {
                 int progress = pose.phase() == MagicNetwork.CastPhase.CHANNEL ? width : (int) (width * Math.min(
                         windup, game.level.getGameTime() - pose.start()) / windup);
                 graphics.fill(x, y + 18, x + progress, y + 20, accent);
-            } else if (form != null && spell == (form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS)) {
+            } else if (form != null && spell == form.spell()) {
                 long ticks = Math.max(0, form.until() - game.level.getGameTime());
-                int progress = (int) (width * ticks / duration(spell, Spell.TENDRIL_DURATION));
+                int total = Math.max(1, duration(spell, Spell.TENDRIL_DURATION));
+                int progress = (int) (width * Math.min(ticks, total) / total);
                 graphics.fill(x, y + 18, x + progress, y + 20, accent);
             } else if (spell.chargeTicks() > 0 && pose != null && pose.spell() == spell && pose.phase() == MagicNetwork.CastPhase.CHARGE) {
                 long elapsed = Math.max(0, game.level.getGameTime() - pose.start());

@@ -28,7 +28,7 @@ final class VeilCodexScreen extends MatrixScreen {
     private boolean showHelp;
     private final FilterDropdown<String> disciplines = new FilterDropdown<>(name -> name);
     private final TechniquePath path = new TechniquePath();
-    private Button previous, next, resetPath, pin, firePreview, kagunePreview;
+    private Button previous, next, resetPath, pin, firePreview;
     private boolean draggingPath;
     private double pressedX, pressedY;
     private int detailScroll, detailLines;
@@ -58,7 +58,6 @@ final class VeilCodexScreen extends MatrixScreen {
         next = button("›", 260, 68, 24, () -> changeTechnique(1));
         firePreview = button("Preview", 146, 196, 40, () ->
                 minecraft.setScreenAndShow(new FireFormPreviewScreen(this, techniques().get(techniqueIndex))));
-        kagunePreview = button("Forms", 146, 196, 40, () -> minecraft.setScreenAndShow(new KaguneSelectionScreen(this)));
         resetPath = button("Reset view", 73, 196, 70, path::reset);
         pin = button("Pin", 73, 196, 70, () -> {
             Spell spell = techniques().get(techniqueIndex);
@@ -85,7 +84,6 @@ final class VeilCodexScreen extends MatrixScreen {
         pin.visible = previous.visible && !hidden(MagicClient.knows(spell), spell);
         firePreview.visible = previous.visible && MagicClient.knows(spell)
                 && (spell == Spell.INFERNAL_MANIFESTATION || spell == Spell.BLACK_INFERNAL_MANIFESTATION);
-        kagunePreview.visible = previous.visible && MagicClient.knows(spell) && (spell == Spell.BLOOD_TENDRILS || spell == Spell.CENTIPEDE);
         pin.setMessage(Component.literal(MatrixTheme.get().pinned() == spell ? "Unpin" : "Pin"));
     }
 
@@ -233,7 +231,7 @@ final class VeilCodexScreen extends MatrixScreen {
             String objective = switch (spell) {
                 case CURSED_ENERGY -> "Successful Black Flashes " + credits + "/" + dev.maxmod.CurseBalance.blackFlashCompletion()
                         + " · Chance 1 in " + dev.maxmod.CurseBalance.blackFlashOdds(rank);
-                case CENTIPEDE -> "Land transformed melee attacks on hostile mobs";
+                case CENTIPEDE, REFINED_KAGUNE, KAGUNE_DRAGON -> "Land transformed Kagune attacks on hostile mobs";
                 case BLOOD_REGENERATION -> "Restore missing health through this passive";
                 case INFINITE_VOID, SHRINE_DOMAIN -> "Capture a hostile mob when the domain seals";
                 case SUDO_VASTO_LORDE -> "Land Hollow techniques on hostile mobs while transformed";
@@ -372,16 +370,21 @@ final class VeilCodexScreen extends MatrixScreen {
             String bloodDetail = switch (spell) {
                 case CRIMSON_EDGE -> "Recipe uses a Blood Gem and an iron sword.";
                 case BLOOD_BEAM -> "Recipe uses a Steam Beam fragment and two Blood Gems. Requires Crimson Edge M2.";
-                case BLOOD_TENDRILS -> "Recipe uses four Blood Gems. Requires Blood Beam M2. Practice by landing tendril hits or guarding against hostile mobs.";
+                case BLOOD_TENDRILS -> "Recipe uses four Blood Gems. Requires Blood Beam M2. M1–M2 manifest one limb, M3 two, M4 three, and M5 four. At zero sanity, eight manifest.";
                 case CRIMSON_BINDING -> "Recipe uses a lead and four Blood Gems. Requires Blood Tendrils M2.";
                 case SLICING_EXORCISM -> "Recipe uses a Blood Beam fragment, a Blood Gem, and an amethyst shard. Requires Crimson Edge M3.";
                 case CRIMSON_BLOOM -> "Recipe uses a Slicing Exorcism fragment, a Blood Gem, a Spirit Gem, and a ghast tear. Requires Crimson Binding and Blood Beam M3.";
-                case CENTIPEDE -> "Earn it from the Centipede Nest trial at Blood Tendrils M4. M1 manifests one centipede, M2 two. M4 unlocks Complete Centipede as the alternate cast. M5 unlocks Black Reaper; 15 and 40 advanced control credits unlock One-Eyed King and Post-Dragon. Select normal cast forms in Kagune Forms.";
+                case CENTIPEDE -> "Earn it from the Centipede Nest trial at Blood Tendrils M4. Starts with one tail. At M3, a second appears at 60% sanity. At M5, four blood tendrils join both tails at 25%.";
+                case REFINED_KAGUNE -> "Unlock at Centipede M5. Sneak-cast to switch stances. Claws hit hard nearby. Long tendrils strike quickly, and sneak + attack raises an aimed ground spike. Alternate Impale arms a tunneling trap.";
+                case KAGUNE_DRAGON -> "At Refined Kagune M5, wish for Dragon from Super Shenron. The awakening rush tunnels forward. Sneak-cast after emergence to switch between guard and blade.";
+                case KAGUNE_BARRAGE -> "Unlock with Blood Tendrils. Rapid lashes in Blood Tendrils, a broad Centipede sweep, a heavy claw sweep, rising spikes in long-tendril stance, a guard sweep, or a blade jab in Dragon.";
+                case KAGUNE_IMPALE -> "Technique variants depend on your active Kagune. Alternate Impale uses the long-tendril stance to arm a trap.";
+                case KAGUNE_VAULT -> "Uses the active appendage and stance for movement. Centipede pounces.";
                 case BLOOD_REGENERATION -> "Healing consumes hunger through exhaustion. At M5, Blood casts permanently stop using Vitality.";
                 default -> null;
             };
             if (bloodDetail != null) detail.append("\n").append(bloodDetail);
-            if (!spell.passive()) {
+            if (!spell.passive() && spell != Spell.KAGUNE_DRAGON && spell != Spell.KAGUNE_IMPALE && spell != Spell.KAGUNE_VAULT) {
                 String vitality = MagicClient.bloodVitalityLabel();
                 detail.append("\nBlood Vitality is spent once per successful cast.");
                 if (vitality != null) detail.append(" ").append(vitality);

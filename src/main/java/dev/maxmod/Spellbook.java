@@ -69,6 +69,7 @@ final class Spellbook {
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
+        if (spell == Spell.KAGUNE_BARRAGE && knows(player, Spell.BLOOD_TENDRILS)) return true;
         if(spell.gumGum())return GumGumProgression.knows(player,spell);
         if(spell.advancedDodge())return data(player).getBooleanOr(spell.id,false)||DodgeTechniques.unlocked(player,spell);
         if (spell == Spell.SPIRITUAL_POTENTIAL) return DragonWishes.potential(player);
@@ -718,11 +719,11 @@ static int cooldown(ServerPlayer player, Spell spell) {
     static boolean canBind(ServerPlayer player, Spell spell, boolean alternate) {
         if(alternate&&spell==Spell.FLOWING_RED_SCALES&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         if(alternate&&spell==Spell.REVERSAL_RED&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
-        if (spell == Spell.CENTIPEDE && alternate && spell.disciplineMasteryRank(masteryCredits(player, spell)) < 4)
-            return false;
+        if (alternate && spell == Spell.CENTIPEDE) return false;
         return spell != null && !spell.passive() && knows(player, spell)
                 && (!spell.creativeOnly() || player.isCreative())
-                && (!alternate || spell == Spell.INFERNAL_MANIFESTATION && ElementalMagic.blackFlame(player) || spell != Spell.INFERNAL_MANIFESTATION && AlternateCast.forSpell(spell) != null && (spell == Spell.HEILIG_BOGEN || rank(player, spell) >= 3)
+                && (!alternate || spell == Spell.INFERNAL_MANIFESTATION && ElementalMagic.blackFlame(player) || spell != Spell.INFERNAL_MANIFESTATION && AlternateCast.forSpell(spell) != null
+                        && (spell == Spell.HEILIG_BOGEN || AlternateCast.kaguneStanceOrTrap(spell) || rank(player, spell) >= 3)
                         && (!spell.blackFlameAlternate() || spell == Spell.FIREBALL || ElementalMagic.blackFlame(player)));
     }
 
@@ -835,6 +836,12 @@ static int cooldown(ServerPlayer player, Spell spell) {
         EarthProgression.unlockPassive(player, book);
         StaticCharge.unlock(player, book);
         BloodVitality.unlock(player, book);
+        if (!book.getBooleanOr(Spell.REFINED_KAGUNE.id, false) && knows(player, Spell.CENTIPEDE)
+                && WaterProgression.rank(player, Spell.CENTIPEDE) == 5) {
+            book.putBoolean(Spell.REFINED_KAGUNE.id, true);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.learned",
+                    Spell.REFINED_KAGUNE.nameText()), true);
+        }
         Ransotengai.unlock(player, book);
         QuincyMagic.unlock(player, book);
         ClosedDomains.unlock(player, book);
@@ -893,7 +900,6 @@ static int cooldown(ServerPlayer player, Spell spell) {
         MatrixRecords.progression(player, learned, mastery);
         FireProgression.sync(player);
         BloodVitality.sync(player);
-        BloodMagic.syncSelection(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.WaterStatus(WaterProgression.stage(player)));
         EyeMagic.sync(player);
         VampireMagic.sync(player);
@@ -910,6 +916,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             }
             migrateRemovedTechnique(book);
             migrateFullbring(book);
+            migrateKagune(book);
             BindingVow.retireFullbringSwordVows(player);
             QuincyMagic.migrate(player);
             BankaiRelics.recoverLogin(player);
@@ -976,6 +983,32 @@ static int cooldown(ServerPlayer player, Spell spell) {
         var loadouts = book.getCompoundOrEmpty("matrix_loadouts");
         for (String key : loadouts.keySet()) removeRetiredBindings(loadouts.getCompoundOrEmpty(key), retired);
         book.putInt("progression_version", 3);
+    }
+
+    private static void migrateKagune(CompoundTag book) {
+        if (book.getBooleanOr("kagune_sanity_migrated", false)) return;
+        migrateCentipedeBindings(book);
+        for (int preset = 1; preset < Spell.PRESET_COUNT; preset++)
+            migrateCentipedeBindings(book.getCompoundOrEmpty("preset" + preset));
+        var loadouts = book.getCompoundOrEmpty("matrix_loadouts");
+        for (String key : loadouts.keySet()) migrateCentipedeBindings(loadouts.getCompoundOrEmpty(key));
+        book.putBoolean("kagune_sanity_migrated", true);
+    }
+
+    private static void migrateCentipedeBindings(CompoundTag slots) {
+        boolean standard = false;
+        for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
+            if (Spell.CENTIPEDE.id.equals(slots.getStringOr("slot" + slot, ""))
+                    && !slots.getBooleanOr("alternate" + slot, false)) standard = true;
+        }
+        for (int slot = 0; slot < Spell.SLOT_COUNT; slot++) {
+            String key = "slot" + slot;
+            String variant = "alternate" + slot;
+            if (!Spell.CENTIPEDE.id.equals(slots.getStringOr(key, "")) || !slots.getBooleanOr(variant, false)) continue;
+            slots.remove(variant);
+            if (standard) slots.remove(key);
+            standard = true;
+        }
     }
 
     private static void removeRetiredBindings(CompoundTag slots, java.util.Set<String> retired) {

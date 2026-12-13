@@ -34,6 +34,8 @@ public final class FormBalance {
             case BLOOD_TENDRILS -> new Timing(90,20);
             case WATER_TENTACLES -> new Timing(75,30);
             case CENTIPEDE -> new Timing(90,120);
+            case REFINED_KAGUNE -> new Timing(90,240);
+            case KAGUNE_DRAGON -> new Timing(120,1800);
             case SUPER_SAIYAN,FULLBRING_CLAD -> new Timing(55,45);
             case HOLLOWFICATION,FULLBRING_MANTLE -> new Timing(60,60);
             case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN,JET_STREAM -> new Timing(75,120);
@@ -62,7 +64,13 @@ public final class FormBalance {
             case FULLBRING_CLAD -> new Profile(Spell.Tier.B,"Clad-Type Fullbring",new Stats(2,1,3,1,1),new Stats(.5,0,.5,0,0),"Spiritual blade and Bringer Light mobility.");
             case FULLBRING_MANTLE -> new Profile(Spell.Tier.A, "Fullbring Mantle", new Stats(3, 2, 2, 3, 1), new Stats(0.5, 0, 0, 0.5, 0), "Sword energy edge and Cross Fang release.");
             case SUDO_VASTO_LORDE -> new Profile(Spell.Tier.S, "Incomplete Vasto Lorde", new Stats(4, 3, 3, 2, 2), new Stats(0.5, 0.5, 0, 0, 0), "Evolved Hollow projectiles and reserve Sonido.");
-            case CENTIPEDE -> new Profile(Spell.Tier.S, "Centipede", new Stats(4, 3, 3, 3, 1), new Stats(0.5, 0, 0.5, 0, 0), "Kagune swipe, slam and unique locomotion.");
+            case CENTIPEDE -> new Profile(Spell.Tier.S, "Centipede", new Stats(4, 3, 3, 3, 1), new Stats(0.5, 0, 0.5, 0, 0), "Sanity and mastery determine how many tails manifest.");
+            case REFINED_KAGUNE -> stage == 2
+                    ? new Profile(Spell.Tier.SS, "Refined Kagune · Tendrils", new Stats(3, 2, 4, 5, 3), new Stats(.5, 0, 0, 0, .5), "Fast long-range strikes, tunneling traps and ground spikes.")
+                    : new Profile(Spell.Tier.SS, "Refined Kagune · Claws", new Stats(4.5, 4, 3, 2.5, 3), new Stats(.5, .5, 0, 0, 0), "Heavy close-range strikes and wide claw sweeps.");
+            case KAGUNE_DRAGON -> stage == 2
+                    ? new Profile(Spell.Tier.SSS, "Dragon · Blade", new Stats(5, 4, 4, 3, 4), new Stats(0, 0, .5, .5, 0), "Offensive blade and piercing jabs.")
+                    : new Profile(Spell.Tier.SSS, "Dragon · Guard", new Stats(4, 5, 3, 4, 4), new Stats(.5, 0, 0, .5, 0), "Defensive carapace and area sweeps.");
             case BANKAI -> new Profile(Spell.Tier.S, "Bankai", new Stats(4, 2, 3, 3, 2), new Stats(0.5, 0, 0, 0.5, 0), "Zanpakuto release and spirit technique variants.");
             case INFERNAL_MANIFESTATION -> new Profile(Spell.Tier.S, "Infernal Manifestation", new Stats(4, 3, 2, 3, 2), new Stats(0.5, 0, 0, 0.5, 0), "Fire awakening, heat interactions and enhanced casts.");
             case BLACK_INFERNAL_MANIFESTATION -> new Profile(Spell.Tier.SS, "Black Infernal", new Stats(5, 4, 2, 4, 2), new Stats(0, 0.5, 0, 0, 0.5), "Black Flame awakening.");

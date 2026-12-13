@@ -169,6 +169,8 @@ final class MagicCasting {
         if (Dangai.transforming(player)) return;
         if(HeianSupreme.entering(player)&&spell!=Spell.HEIAN_ERA)return;
         if(HeianSupreme.present(player)&&spell.category==Spell.Category.FORMS&&spell!=Spell.HEIAN_ERA)return;
+        if (BloodMagic.activeSpell(player) == Spell.KAGUNE_DRAGON && spell != Spell.KAGUNE_DRAGON
+                && (!BloodMagic.ready(player) || spell.category == Spell.Category.FORMS)) return;
         if (spell == Spell.MUGETSU) {
             var current = SESSIONS.get(player);
             if (Dangai.active(player) || current == null || current.pending == null) Dangai.cast(player);
@@ -219,12 +221,16 @@ final class MagicCasting {
         if (spell.category == Spell.Category.FORMS && HollowRebirth.active(player)) return;
         if(spell==Spell.BANKAI&&HollowMagic.sudo(player))return;
         boolean alternate = Spellbook.alternate(player, slot);
+        if ((controls & 16) != 0 || player.isShiftKeyDown()) {
+            if (spell == Spell.REFINED_KAGUNE || spell == Spell.KAGUNE_DRAGON) alternate = true;
+            if (spell == Spell.KAGUNE_IMPALE && BloodMagic.shape(player) == KaguneForm.REFINED_TENDRIL) alternate = true;
+        }
         if(spell==Spell.FLOWING_RED_SCALES&&((controls&16)!=0||player.isShiftKeyDown())&&spell.disciplineMasteryRank(Spellbook.masteryCredits(player,spell))==5)alternate=true;
         if(spell==Spell.REVERSAL_RED&&MeleeTechniques.returnRed(player))return;
         if(MeleeTechniques.busy(player))return;
         if(MeleeTechniques.handles(spell)||spell==Spell.REVERSAL_RED&&alternate){
             if(!Spellbook.knows(player,spell)||!relicAvailable(player)||accessoryCooldownRemaining(player,spell)>0)return;
-            if(MeleeTechniques.handles(spell)?MeleeTechniques.cast(player,spell):MeleeTechniques.trackingRed(player)){Speedster.resetCharge(player);recover(player,spell);}
+            if(MeleeTechniques.handles(spell)?MeleeTechniques.cast(player,spell,alternate):MeleeTechniques.trackingRed(player)){Speedster.resetCharge(player);recover(player,spell);}
             return;
         }
         if (spell == Spell.BLACK_FLASH && AnimeMagic.finishBlackFlash(player)) return;
@@ -297,9 +303,12 @@ final class MagicCasting {
             return;
         }
         if (spell == Spell.RECALL && session.pending == null && UtilityMagic.returnIfArmed(player)) return;
-        if ((spell == Spell.BLOOD_TENDRILS || spell == Spell.CENTIPEDE || spell == Spell.WATER_TENTACLES)
-                && BloodMagic.activeSpell(player) == spell) {
-            BloodMagic.end(player);
+        if (BloodMagic.activeSpell(player) == spell) {
+            if (alternate && (spell == Spell.REFINED_KAGUNE || spell == Spell.KAGUNE_DRAGON)) {
+                BloodMagic.switchStance(player, spell);
+            } else {
+                BloodMagic.end(player);
+            }
             return;
         }
         if (spell == Spell.HOLLOWFICATION && HollowMagic.end(player)) return;
@@ -366,6 +375,7 @@ final class MagicCasting {
         boolean bankaiDash = spell == Spell.FLASH_STEP && (SoulReaperShikai.bankai(player) || Dangai.active(player));
         boolean bankaiFollowup = onCooldown && bankaiDash && session.bankaiStep;
         if (session.pending != null || onCooldown && !noCooldowns && !ringFollowup && !hollowFollowup && !bankaiFollowup) return;
+        if (spell == Spell.KAGUNE_DRAGON && !KaguneCombat.canBeginDragon(player)) return;
         if (ClosedDomains.isDomain(spell)) {
             ClosedDomains.begin(player, spell);
             return;
@@ -528,14 +538,23 @@ final class MagicCasting {
                 session.startedAt = now;
                 session.remaining = AccessoryRolls.extend(player, AccessoryRolls.Stat.TECHNIQUE_DURATION, GRASP_TICKS);
             }
-            case BLOOD_TENDRILS, CENTIPEDE, WATER_TENTACLES -> {
+            case BLOOD_TENDRILS, CENTIPEDE, WATER_TENTACLES, REFINED_KAGUNE, KAGUNE_DRAGON -> {
                 AscendedMagic.end(player);
                 QuincyMagic.endForm(player);
                 Fullbring.endMantle(player);
                 HollowMagic.end(player);
                 SaiyanMagic.end(player);
-                BloodMagic.begin(player, spell, alternate);
-                BloodVitality.spend(player, bloodCost);
+                if (spell == Spell.KAGUNE_DRAGON) SoulReaperShikai.endBankai(player);
+                if (BloodMagic.begin(player, spell, alternate && spell != Spell.KAGUNE_DRAGON))
+                    BloodVitality.spend(player, bloodCost);
+                return;
+            }
+            case KAGUNE_BARRAGE -> {
+                if (KaguneCombat.barrage(player)) {
+                    Speedster.resetCharge(player);
+                    BloodVitality.spend(player, bloodCost);
+                    recover(player, spell);
+                }
                 return;
             }
             case BLOOD_BEAM -> {

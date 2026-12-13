@@ -1,7 +1,9 @@
 package dev.maxmod.client.veilfx;
 
+import dev.maxmod.KaguneForm;
 import dev.maxmod.MagicNetwork;
 import dev.maxmod.Spell;
+import dev.maxmod.TechniqueProgression;
 import dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase;
 import java.util.List;
 import java.util.UUID;
@@ -947,6 +949,7 @@ public final class VeilFxFoundationTest {
         check(st2Smooth.nodes().getFirst().width().keys().equals(st2Adjusted.nodes().getFirst().width().keys()),"interpolation preserves keys");
         var st2Renamed=VeilFxGraphEdits.rename(st2Source,0,"renamed");
         check(st2Renamed.nodes().getFirst().id().equals("renamed")&&st2Source.nodes().getFirst().id().equals("core"),"immutable rename");
+        checkKaguneProgression();
         Curve curve = new Curve(List.of(new Key(0, 0), new Key(1, 2)));
         check(curve.sample(-1) == 0 && curve.sample(.25) == .5 && curve.sample(2) == 2, "linear and clamped");
         invalid(() -> new Curve(List.of(new Key(.5, 1), new Key(.5, 2))));
@@ -1195,6 +1198,27 @@ public final class VeilFxFoundationTest {
         invalid(()->new dev.maxmod.client.KaguneProfiles.Atlas(List.of(a,"../bad.png"),3));
         doc.addProperty("schema",7);doc.add("forms",gson.toJsonTree(java.util.Map.of("5",animated)));
         check(dev.maxmod.client.KaguneProfiles.decode(gson.toJson(doc)).get(5).equals(animated),"Kagune schema 7 animated profile roundtrip");
+    }
+
+    private static void checkKaguneProgression() {
+        int[] expected = {1, 1, 2, 3, 4};
+        for (int rank = 1; rank <= 5; rank++) {
+            check(KaguneForm.bloodTendrils(rank, 1) == expected[rank - 1]
+                    && KaguneForm.bloodTendrils(rank, 0) == 8, "Blood Tendrils mastery and exhaustion");
+            check(KaguneForm.centipedeStage(rank, 100) == 1, "Every rank starts Centipede with one tail");
+        }
+        check(KaguneForm.centipedeStage(1, 0) == 1 && KaguneForm.centipedeStage(2, 0) == 1,
+                "Centipede sanity cannot bypass mastery");
+        check(KaguneForm.centipedeStage(3, 61) == 1 && KaguneForm.centipedeStage(3, 60) == 2
+                && KaguneForm.centipedeStage(4, 0) == 2, "Second Centipede tail threshold");
+        check(KaguneForm.centipedeStage(5, 26) == 2 && KaguneForm.centipedeStage(5, 25) == 3,
+                "Only mastered Centipede can reach the combined stage");
+        check(TechniqueProgression.forSpell(Spell.REFINED_KAGUNE).requirements()
+                .equals(List.of(new TechniqueProgression.Requirement(Spell.CENTIPEDE, Spell.CENTIPEDE.perfectedGoal()))),
+                "Refined Kagune unlock uses existing maximum Centipede progression");
+        check(TechniqueProgression.forSpell(Spell.KAGUNE_DRAGON).requirements()
+                .equals(List.of(new TechniqueProgression.Requirement(Spell.REFINED_KAGUNE, Spell.REFINED_KAGUNE.perfectedGoal()))),
+                "Dragon wish prerequisite matches Refined Kagune mastery");
     }
 
     private static void checkVastoPhases() {

@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("121");
+        var registrar = event.registrar("122");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -66,17 +66,6 @@ public final class MagicNetwork {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
         registrar.playToClient(WaterStatus.TYPE, WaterStatus.CODEC, (status, context) -> {
-            if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
-        });
-        registrar.playToServer(KaguneChoice.TYPE, KaguneChoice.CODEC, (choice, context) -> {
-            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)&&!HeavenlyRestriction.active(player)) {
-                if (!BloodMagic.selectAnatomy(player, choice.stage())) {
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Retract your form and meet the Kagune mastery requirement first."), true);
-                    BloodMagic.syncSelection(player);
-                }
-            }
-        });
-        registrar.playToClient(KaguneSelection.TYPE, KaguneSelection.CODEC, (status, context) -> {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
         registrar.playToClient(BloodStatus.TYPE, BloodStatus.CODEC, (status, context) -> {
@@ -427,20 +416,6 @@ public final class MagicNetwork {
         static final StreamCodec<FriendlyByteBuf, VoidStatus> CODEC = StreamCodec.of(
                 (buffer, status) -> buffer.writeVarInt(status.ticks), buffer -> new VoidStatus(buffer.readVarInt()));
         @Override public Type<VoidStatus> type() { return TYPE; }
-    }
-
-    public record KaguneChoice(int stage) implements CustomPacketPayload {
-        static final Type<KaguneChoice> TYPE = MagicNetwork.type("kagune_choice");
-        static final StreamCodec<FriendlyByteBuf, KaguneChoice> CODEC = StreamCodec.of(
-                (buffer, choice) -> buffer.writeByte(choice.stage), buffer -> new KaguneChoice(buffer.readUnsignedByte()));
-        @Override public Type<KaguneChoice> type() { return TYPE; }
-    }
-    public record KaguneSelection(int unlocked, int rinkaku, int centipede, int control) implements CustomPacketPayload {
-        static final Type<KaguneSelection> TYPE = MagicNetwork.type("kagune_selection");
-        static final StreamCodec<FriendlyByteBuf, KaguneSelection> CODEC = StreamCodec.of(
-                (buffer, status) -> buffer.writeVarInt(status.unlocked).writeByte(status.rinkaku).writeByte(status.centipede).writeByte(status.control),
-                buffer -> new KaguneSelection(buffer.readVarInt(), buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readUnsignedByte()));
-        @Override public Type<KaguneSelection> type() { return TYPE; }
     }
 
     public record BloodStatus(int points, int max, boolean exempt) implements CustomPacketPayload {
@@ -799,29 +774,29 @@ public final class MagicNetwork {
         @Override public Type<LockedTarget> type() { return TYPE; }
     }
 
-    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM }
+    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM, BARRAGE, POUNCE, MANIFEST, PILLAR, PIERCER }
 
-    public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb, float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing, boolean water, int anatomy, int mentalDrain, int age)
+    public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
+                           float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing,
+                           boolean water, KaguneForm shape, int stage, int sanity, int age)
             implements CustomPacketPayload {
-        public Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
-                        float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing) {
-            this(entityId, ticksLeft, guarding, motion, limb, reach, evolved, alternate, striding, climbing, false);
+        public Tendrils {
+            stage = Math.clamp(stage, 1, 8);
+            sanity = Math.clamp(sanity, 0, KaguneForm.MAX_SANITY);
+            age = Math.max(0, age);
         }
-        public Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
-                        float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing, boolean water) {
-            this(entityId, ticksLeft, guarding, motion, limb, reach, evolved, alternate, striding, climbing, water,
-                    water ? 0 : evolved ? (alternate ? 5 : 4) : 2, 0, 0);
-        }
+        public int anatomy() { return shape.legacyAnatomy(stage); }
+        public int mentalDrain() { return KaguneForm.MAX_SANITY - sanity; }
         static final Type<Tendrils> TYPE = MagicNetwork.type("tendrils");
         static final StreamCodec<FriendlyByteBuf, Tendrils> CODEC = StreamCodec.of(
                 (buffer, state) -> buffer.writeVarInt(state.entityId).writeVarInt(state.ticksLeft)
                         .writeBoolean(state.guarding).writeEnum(state.motion).writeByte(state.limb).writeFloat(state.reach)
-                        .writeBoolean(state.evolved).writeBoolean(state.alternate).writeBoolean(state.striding).writeBoolean(state.climbing).writeBoolean(state.water)
-                        .writeByte(state.anatomy).writeByte(state.mentalDrain).writeVarInt(state.age),
+                        .writeBoolean(state.evolved).writeBoolean(state.alternate).writeBoolean(state.striding).writeBoolean(state.climbing)
+                        .writeBoolean(state.water).writeEnum(state.shape).writeByte(state.stage).writeByte(state.sanity).writeVarInt(state.age),
                 buffer -> new Tendrils(buffer.readVarInt(), buffer.readVarInt(),
                         buffer.readBoolean(), buffer.readEnum(TendrilMotion.class), buffer.readByte(), buffer.readFloat(),
                         buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
-                        buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readVarInt()));
+                        buffer.readEnum(KaguneForm.class), buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readVarInt()));
 
         @Override public Type<Tendrils> type() { return TYPE; }
     }
@@ -844,7 +819,7 @@ public final class MagicNetwork {
         INSTINCT_AURA, INSTINCT_DODGE, INSTINCT_STEP, TOUCH_BLAST, SHADOW_HIDE, SHADOW_SHOW, CLEAVE_CONTACT, DISMANTLE_IMPACT,
         REPLAY_SHOT, REPLAY_PULSE, FLAME_SLASH, FLAME_CONE, ELEMENTAL_ORB, ELEMENTAL_BURST, ELEMENTAL_AURA,
         GRAVITY_HALO, GRAVITY_TETHER, SUSANOO, DIVERGENT_HANDS, TIDAL_WALL, TIME_FIELD, BLOOD_ARC, CAST_INLAY,
-        GRAVITY_DEBRIS, EARTH_BURST, FLAME_TRAIL, FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT, SUSANOO_SLAM, RIFT_SPIKE, PHASE_SWIRL, PETAL_CYCLONE, SHADOW_SINK, WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_FISTS, WIND_FISTS_END, WIND_HEAD, MEGA_WIND_CHARGE, CRIMSON_ORB, CRIMSON_RESTRAINT, TRANSMISSION_ECHO, FIREBALL_SHELL, FIRE_BODY, INFERNAL_SHIELD, INFERNAL_BODY, NOVA_RING, BLACK_BURN, FIRE_PALM_RING, BLACK_FLAME_FIELD, FIRE_CRESCENT, FIRE_AVATAR_RISE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT, JET_STREAM_END, WIND_UPDRAFT, WATER_DRAW, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION, TIDE_BODY, OCEAN_COLLAPSE_WATER, OCEAN_COLLAPSE_VAPOR, METAL_SWORD, LIGHTNING_FLIGHT, THUNDER_BODY, LIGHTNING_HANDS, THUNDER_RISE, LIGHTNING_CLOAK_TRAIL, CRIMSON_BLOOM_FIELD, CENTIPEDE_NEST_RIBS, CLOSED_DOMAIN, INFINITY_INTERCEPT, PURPLE_FLIGHT, CURSED_SWAP, REVERSE_HEAL, DOMAIN_GATHER, ZANPAKUTO_AWAKENING, ZANPAKUTO_MEDITATION, GETSUGA_ARC, BANKAI_RELEASE, RANSOTENGAI_THREADS, BANKAI_GOLD_SHOT, BANKAI_DRAGON, BANKAI_GOLD_IMPACT, BANKAI_ICE_FIELD, BANKAI_CRIMSON_BEAM, GETSUGA_WAVE, GRAVITY_SOVEREIGN_FIELD, PROJECTILE_CONTACT, CLASH_LINK, CLASH_CORE, GATE_PORTAL, DRAGON_WISH, DRAGON_SUMMON, SUPER_PLANET, DIVINE_CHARGE, HAKAI_IMPACT, GOD_SPLIT, BLACK_KI_BEAM, ROSE_AURA, DIVINE_SCYTHE, DIVINE_RIFT_FIELD, STYLE_CURSED_CONTACT, STYLE_GHOUL_CONTACT, STYLE_UNARMED_CONTACT, STYLE_SWORD_CONTACT, COMBAT_LAUNCH, COMBAT_PURSUIT, COMBAT_SLAM, DODGE_KAGUNE, DODGE_CURSED_AURA, GUM_LIMB, HEIAN_STATE, HEIAN_RISE, HEIAN_AURA, HEIAN_SLASH, HEIAN_CLEAVE, HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT, TRANSMUTATION_CIRCLE, BLOOD_RESONANCE, FULLBRING_SUMMON, FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_MANIFEST, FULLBRING_BLADE_EDGE, FULLBRING_GOLD, FULLBRING_KICK, FULLBRING_STEP, FULLBRING_CROSS_FLIGHT, FULLBRING_CROSS_CHARGE, FULLBRING_IMPACT, FULLBRING_GOLD_CHARGE, VASTO_CERO_CHARGE, CELESTIAL_FORGE_RING, CELESTIAL_GLACIER_CORRIDOR, CELESTIAL_ROOT_BLOOM, CELESTIAL_RELAY_CROSS, CELESTIAL_ASTRAL_SPOKE, FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT, HR_PRESSURE, HR_STEP, HR_BRACE, HR_SHOCKWAVE, SPATIAL_FOLD, SPATIAL_ANCHOR, SPATIAL_SHEAR, SPATIAL_GATE, HR_RISING, HR_CANNON, HR_COUNTER, HR_FLASH, HR_METEOR_DIVE, HR_METEOR_IMPACT, HR_WALL, HR_RUPTURE, HR_LIMIT, HR_ABSOLUTE_RISE, HR_ABSOLUTE_STEP, SPEEDSTER_ARC }
+        GRAVITY_DEBRIS, EARTH_BURST, FLAME_TRAIL, FUGA_CHARGE, FUGA_ARROW, FUGA_IMPACT, SUSANOO_SLAM, RIFT_SPIKE, PHASE_SWIRL, PETAL_CYCLONE, SHADOW_SINK, WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_FISTS, WIND_FISTS_END, WIND_HEAD, MEGA_WIND_CHARGE, CRIMSON_ORB, CRIMSON_RESTRAINT, TRANSMISSION_ECHO, FIREBALL_SHELL, FIRE_BODY, INFERNAL_SHIELD, INFERNAL_BODY, NOVA_RING, BLACK_BURN, FIRE_PALM_RING, BLACK_FLAME_FIELD, FIRE_CRESCENT, FIRE_AVATAR_RISE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT, JET_STREAM_END, WIND_UPDRAFT, WATER_DRAW, STEAM_CLOUD, STEAM_PRESSURE, OCEANIC_PATH, TIDE_TRANSITION, TIDE_BODY, OCEAN_COLLAPSE_WATER, OCEAN_COLLAPSE_VAPOR, METAL_SWORD, LIGHTNING_FLIGHT, THUNDER_BODY, LIGHTNING_HANDS, THUNDER_RISE, LIGHTNING_CLOAK_TRAIL, CRIMSON_BLOOM_FIELD, CENTIPEDE_NEST_RIBS, CLOSED_DOMAIN, INFINITY_INTERCEPT, PURPLE_FLIGHT, CURSED_SWAP, REVERSE_HEAL, DOMAIN_GATHER, ZANPAKUTO_AWAKENING, ZANPAKUTO_MEDITATION, GETSUGA_ARC, BANKAI_RELEASE, RANSOTENGAI_THREADS, BANKAI_GOLD_SHOT, BANKAI_DRAGON, BANKAI_GOLD_IMPACT, BANKAI_ICE_FIELD, BANKAI_CRIMSON_BEAM, GETSUGA_WAVE, GRAVITY_SOVEREIGN_FIELD, PROJECTILE_CONTACT, CLASH_LINK, CLASH_CORE, GATE_PORTAL, DRAGON_WISH, DRAGON_SUMMON, SUPER_PLANET, DIVINE_CHARGE, HAKAI_IMPACT, GOD_SPLIT, BLACK_KI_BEAM, ROSE_AURA, DIVINE_SCYTHE, DIVINE_RIFT_FIELD, STYLE_CURSED_CONTACT, STYLE_GHOUL_CONTACT, STYLE_UNARMED_CONTACT, STYLE_SWORD_CONTACT, COMBAT_LAUNCH, COMBAT_PURSUIT, COMBAT_SLAM, DODGE_KAGUNE, DODGE_CURSED_AURA, GUM_LIMB, HEIAN_STATE, HEIAN_RISE, HEIAN_AURA, HEIAN_SLASH, HEIAN_CLEAVE, HEIAN_FURNACE_CHARGE, HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT, TRANSMUTATION_CIRCLE, BLOOD_RESONANCE, FULLBRING_SUMMON, FULLBRING_BLADE_PROJECTILE, FULLBRING_GUARD, FULLBRING_MANIFEST, FULLBRING_BLADE_EDGE, FULLBRING_GOLD, FULLBRING_KICK, FULLBRING_STEP, FULLBRING_CROSS_FLIGHT, FULLBRING_CROSS_CHARGE, FULLBRING_IMPACT, FULLBRING_GOLD_CHARGE, VASTO_CERO_CHARGE, CELESTIAL_FORGE_RING, CELESTIAL_GLACIER_CORRIDOR, CELESTIAL_ROOT_BLOOM, CELESTIAL_RELAY_CROSS, CELESTIAL_ASTRAL_SPOKE, FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT, HR_PRESSURE, HR_STEP, HR_BRACE, HR_SHOCKWAVE, SPATIAL_FOLD, SPATIAL_ANCHOR, SPATIAL_SHEAR, SPATIAL_GATE, HR_RISING, HR_CANNON, HR_COUNTER, HR_FLASH, HR_METEOR_DIVE, HR_METEOR_IMPACT, HR_WALL, HR_RUPTURE, HR_LIMIT, HR_ABSOLUTE_RISE, HR_ABSOLUTE_STEP, SPEEDSTER_ARC, KAGUNE_MANIFEST, KAGUNE_GROUND }
 
     public record PlanetClick() implements CustomPacketPayload {
         static final Type<PlanetClick> TYPE=MagicNetwork.type("super_ball_click");

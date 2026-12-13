@@ -43,7 +43,8 @@ final class MeleeTechniques {
         return parent!=null&&Spellbook.knows(p,parent)&&parent.disciplineMasteryRank(Spellbook.masteryCredits(p,parent))>=3;
     }
     static boolean busy(ServerPlayer p){return MOVES.containsKey(p);}
-    static void cancel(ServerPlayer p){Move m=MOVES.remove(p);if(m!=null&&m.level==p.level()){
+    static void cancel(ServerPlayer p){if(HeavenlyRestriction.active(p))REDS.remove(p);
+        Move m=MOVES.remove(p);if(m!=null&&m.level==p.level()){
         if(m.spell==Spell.KAGUNE_IMPALE)MagicNetwork.effect(p,MagicNetwork.Effect.DODGE_KAGUNE,p.position(),p.position(),-7);
         if(m.spell==Spell.BLUE_IMPACT){Vec3 at=p.position();MagicNetwork.effect(p,MagicNetwork.Effect.BLUE_END,at,at.add(0,1,0),-.65f);}
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.CANCEL);
@@ -55,7 +56,8 @@ final class MeleeTechniques {
             &&!ExpansionMagic.shielded(p.level(),p,p.getEyePosition(),t);
     }
     private static boolean usable(ServerPlayer p){
-        return CombatControls.valid(p)&&!p.isPassenger()&&!p.isFallFlying()&&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p)&&!GravityMagic.infinity(p);
+        return CombatControls.valid(p)&&!HeavenlyRestriction.active(p)&&!KaguneCombat.burrowing(p)
+            &&!p.isPassenger()&&!p.isFallFlying()&&!Fullbring.sealed(p)&&!CurtainVeils.noMagic(p)&&!GravityMagic.infinity(p);
     }
     private static LivingEntity target(ServerPlayer p,double range){
         LivingEntity lock=TargetLock.target(p);if(valid(p,lock,range))return lock;
@@ -98,7 +100,15 @@ final class MeleeTechniques {
         MOVES.remove(p);
     }
     static boolean cast(ServerPlayer p,Spell s){
+        return cast(p, s, false);
+    }
+    static boolean cast(ServerPlayer p, Spell s, boolean alternate){
         if(!usable(p)||busy(p)||!unlocked(p,s)||s==Spell.BRINGER_KICK&&!FullbringManifest.form(p))return false;
+        if (s == Spell.KAGUNE_IMPALE) {
+            var shape = BloodMagic.shape(p);
+            if (shape != null && shape != KaguneForm.BLOOD && shape != KaguneForm.WATER)
+                return KaguneCombat.impale(p, shape, alternate);
+        }
         LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:s==Spell.KAGUNE_IMPALE?15:s==Spell.BRINGER_KICK?8:4.5);
         if(s!=Spell.RED_COUNTER&&t==null)return false;
         if((s==Spell.POINT_BLANK_CERO||s==Spell.KAGUNE_IMPALE)&&(t.getBbHeight()>3.2||t.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.8))return false;
@@ -227,7 +237,7 @@ final class MeleeTechniques {
     static boolean returnRed(ServerPlayer p){Red red=REDS.get(p);if(red==null||red.level!=p.level())return false;red.returning=true;return true;}
     private static void tickRed(ServerPlayer p){
         Red red=REDS.get(p);if(red==null)return;
-        if(red.level!=p.level()||!p.isAlive()||!Spellbook.knows(p,Spell.REVERSAL_RED)||CurtainVeils.noMagic(p)||p.level().getGameTime()>=red.end||red.at.distanceToSqr(p.position())>48*48){REDS.remove(p);return;}
+        if(red.level!=p.level()||!p.isAlive()||HeavenlyRestriction.active(p)||!Spellbook.knows(p,Spell.REVERSAL_RED)||CurtainVeils.noMagic(p)||p.level().getGameTime()>=red.end||red.at.distanceToSqr(p.position())>48*48){REDS.remove(p);return;}
         Vec3 goal=red.returning?p.getEyePosition():p.getEyePosition().add(p.getLookAngle().scale(28));
         Vec3 desire=goal.subtract(red.at);
         if(red.returning&&desire.length()<1.1){REDS.remove(p);return;}

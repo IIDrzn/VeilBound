@@ -139,7 +139,21 @@ abstract class HumanoidModelMixin {
         }
         MagicClient.Pose pose = dev.maxmod.client.KagunePreviewScreen.previewing(avatar.id)?null:studio==null?MagicClient.pose(avatar.id):
                 dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(studio,game.level.getGameTime());
-        if (studio == null && (pose == null || pose.spell() == Spell.BLOOD_TENDRILS || pose.spell() == Spell.CENTIPEDE)) {
+        float dragonAge = studio == null
+                ? dev.maxmod.client.SpellVisuals.kaguneDragonAge(avatar.id, game.level.getGameTime(), avatar.partialTick)
+                : switch (studio.phase()) {
+                    case KAGUNE_DRAGON_START -> studio.age();
+                    case KAGUNE_DRAGON_TRAVEL -> dev.maxmod.client.KaguneVisuals.BURROW_LAUNCH + studio.age();
+                    case KAGUNE_DRAGON_EMERGE -> dev.maxmod.client.KaguneVisuals.BURROW_EXIT + studio.age();
+                    default -> -1;
+                };
+        if (dragonAge >= 0) {
+            dev.maxmod.client.KaguneMotion.dragonAwakening(dragonAge, body, head, rightArm, leftArm, rightLeg, leftLeg);
+            return;
+        }
+        boolean normalKagunePose = pose == null || pose.spell() == Spell.BLOOD_TENDRILS || pose.spell() == Spell.CENTIPEDE
+                || pose.spell() == Spell.REFINED_KAGUNE || pose.spell() == Spell.KAGUNE_DRAGON;
+        if (studio == null && normalKagunePose) {
             int anatomy = MagicClient.kaguneAnatomy(avatar.id);
             float summon = MagicClient.kaguneSummon(avatar.id, avatar.partialTick);
             float retract = MagicClient.kaguneRetract(avatar.id, avatar.partialTick);
@@ -150,7 +164,7 @@ abstract class HumanoidModelMixin {
                 return;
             }
         }
-        if(studio==null&&(pose==null||pose.spell()==Spell.BLOOD_TENDRILS||pose.spell()==Spell.CENTIPEDE)
+        if(studio==null&&normalKagunePose
                 &&MagicClient.kaguneAnatomy(avatar.id)>0&&!player.isPassenger()){
             float speed=dev.maxmod.client.KagunePreviewScreen.movement(avatar.id,Math.clamp(avatar.walkAnimationSpeed,0,1));
             dev.maxmod.client.KaguneMotion.locomotion(MagicClient.kaguneAnatomy(avatar.id),avatar.ageInTicks,speed,

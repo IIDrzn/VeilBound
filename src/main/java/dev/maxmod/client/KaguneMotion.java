@@ -69,4 +69,21 @@ public final class KaguneMotion {
         left.xRot-=guard*.35f;
         if(!grounded){rleg.xRot+=.17f*move;lleg.xRot-=.14f*move;}
     }
+
+    public static void dragonAwakening(float tick, ModelPart body, ModelPart head, ModelPart right, ModelPart left,
+                                      ModelPart rightLeg, ModelPart leftLeg) {
+        float coil = ease(tick / KaguneVisuals.BURROW_LAUNCH);
+        float emerge = ease((tick - KaguneVisuals.BURROW_EXIT)
+                / (KaguneVisuals.BURROW_TICKS - KaguneVisuals.BURROW_EXIT));
+        float weight = coil * (1 - emerge);
+        float throwOpen = (float) Math.sin(emerge * Math.PI);
+        body.xRot = mix(body.xRot, .86f, weight);
+        head.xRot = mix(head.xRot, -.58f, weight);
+        right.xRot = mix(right.xRot, -1.14f, weight) + .35f * throwOpen;
+        left.xRot = mix(left.xRot, -.96f, weight) + .35f * throwOpen;
+        right.zRot = mix(right.zRot, .34f, weight) + .55f * throwOpen;
+        left.zRot = mix(left.zRot, -.34f, weight) - .55f * throwOpen;
+        rightLeg.xRot = mix(rightLeg.xRot, -.40f, weight);
+        leftLeg.xRot = mix(leftLeg.xRot, .48f, weight);
+    }
 }

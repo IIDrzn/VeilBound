@@ -1,6 +1,7 @@
 package dev.maxmod.mixin;
 
 import dev.maxmod.client.CentipedeScreen;
+
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;

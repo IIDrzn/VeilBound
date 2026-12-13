@@ -72,7 +72,6 @@ final class SpellbookScreen extends MatrixScreen {
     private Entry nextPage;
     private Button classProgress;
     private Button flameProfile;
-    private Button kaguneProfile;
 
     SpellbookScreen(MatrixNavigation navigation, MatrixNavigation.Section section) {
         super(navigation, section, section == MatrixNavigation.Section.TECHNIQUES
@@ -200,9 +199,6 @@ final class SpellbookScreen extends MatrixScreen {
                         new dev.maxmod.MagicNetwork.FlameChoice(!MagicClient.blackFireProfile)))
                 .bounds(px(181), py(206), span(181,259), 17)));
         flameProfile.setTooltip(Tooltip.create(Component.literal("Change Flame type. An active awakening keeps its original timer.")));
-        kaguneProfile = addRenderableWidget(themed(Button.builder(Component.literal("Kagune forms"), ignored ->
-                minecraft.setScreenAndShow(new KaguneSelectionScreen(this)))
-                .bounds(px(181), py(206), span(181,259), 17)));
         refreshFlameProfile();
     }
 
@@ -446,8 +442,6 @@ final class SpellbookScreen extends MatrixScreen {
                 && (selected.blackFlameAlternate() || selected == Spell.INFERNAL_MANIFESTATION
                 || selected == Spell.BLACK_INFERNAL_MANIFESTATION);
         flameProfile.setMessage(Component.literal(MagicClient.blackFireProfile ? "Black Flame" : "Normal Fire"));
-        if (kaguneProfile != null) kaguneProfile.visible = selected != null && MagicClient.knows(selected)
-                && (selected == Spell.BLOOD_TENDRILS || selected == Spell.CENTIPEDE);
     }
 
     private Spell spellAt(int row) {
@@ -504,8 +498,8 @@ final class SpellbookScreen extends MatrixScreen {
             AlternateCast alternate = selected == null ? null : AlternateCast.forSpell(selected);
             boolean color = dev.maxmod.FormColors.supports(selected);
             boolean passive = selected != null && selected.toggleablePassive();
-            castMode.visible = passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : (selected == Spell.CENTIPEDE || selected == Spell.FLOWING_RED_SCALES)
-                    ? selected.disciplineMasteryRank(MagicClient.masteryUses(selected)) == 5 : selected == Spell.HEILIG_BOGEN || selected.masteryRank(MagicClient.masteryUses(selected)) == 3)
+            castMode.visible = passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : selected == Spell.FLOWING_RED_SCALES
+                    ? selected.disciplineMasteryRank(MagicClient.masteryUses(selected)) == 5 : selected == Spell.HEILIG_BOGEN || AlternateCast.kaguneStanceOrTrap(selected) || selected.masteryRank(MagicClient.masteryUses(selected)) == 3)
                     && (!selected.blackFlameAlternate() || selected == Spell.FIREBALL
                             || MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT));
             castMode.active = castMode.visible;
@@ -779,6 +773,7 @@ final class SpellbookScreen extends MatrixScreen {
         if(spell==Spell.SUSANO_FORM)return Math.max(1,MagicClient.sharinganStatus.unlocked());
         if(spell==Spell.GUM_GEARS)return Math.max(1,MagicClient.gumUnlocked()-1);
         if(spell==Spell.PRIMORDIAL_TIDE)return 2;
+        if (spell == Spell.REFINED_KAGUNE || spell == Spell.KAGUNE_DRAGON) return 2;
         if(spell==Spell.FLOWING_RED_SCALES)return spell.disciplineMasteryRank(MagicClient.masteryUses(spell))==5?2:1;
         return 1;
     }

@@ -11,7 +11,7 @@ public enum Spell {
     SPIRIT_BALL("spirit_ball", 0x8ae8ff, Tier.S, Category.ULTIMATES, 600, "Charge overhead. Recast to throw."),
     FLASH_STEP("flash_step", 0xd3b3ff, Tier.B, Category.UTILITY, 45, "Long directional blink; alternate casts mark a return point."),
     DECAY_GRASP("decay_grasp", 0xc4d367, Tier.B, Category.COMBAT, 150, "Pull in and wither the closest target."),
-    BLOOD_TENDRILS("blood_tendrils", 0xd93257, Tier.C, Category.FORMS, 90, "Manifest two tendrils; four unlock at M2. Cast again to retract."),
+    BLOOD_TENDRILS("blood_tendrils", 0xd93257, Tier.C, Category.FORMS, 90, "Manifest one to four tendrils with mastery, or eight when sanity empties. Recast to dismiss."),
     BLOOD_BEAM("blood_beam", 0xff385a, Tier.B, Category.COMBAT, 120, "Channel a piercing beam. Recast to stop."),
     MUGETSU("mugetsu", 0xa990e5, Tier.SS, Category.FORMS, 0, "With Tensa Zangetsu released, enter Dangai. Recast to release Mugetsu."),
     HOLLOWFICATION("hollowfication", 0xf54a60, Tier.A, Category.FORMS, 1200, "Boost combat stats and regenerate. Mask coverage grows from one fifth at M1 to a complete mask at M5."),
@@ -40,7 +40,7 @@ public enum Spell {
     KI_BLAST("ki_blast", 0xffc676, Tier.B, Category.COMBAT, 58, "Fire a quick concentrated burst of ki."),
     DESTRUCTO_DISC("destructo_disc", 0xffdf69, Tier.S, Category.ULTIMATES, 460, "Grow a disc overhead. Recast to throw."),
     KI_BARRIER("ki_barrier", 0x8ce8f0, Tier.A, Category.UTILITY, 360, "Reduce damage from hostile mobs for five seconds."),
-    CENTIPEDE("centipede", 0xe23869, Tier.S, Category.FORMS, 320, "Manifest one centipede; two at M2. M4 alternate combines two centipedes and four tendrils."),
+    CENTIPEDE("centipede", 0xe23869, Tier.S, Category.FORMS, 320, "Enter with one Centipede tail. Mastery lets falling sanity unlock two tails, then the six-limb form."),
     KAMEHAMEHA_QUICK("kamehameha_quick", 0x68aaff, Tier.B, Category.COMBAT, 110, "Charge a narrow beam. M2 enables early release, M3 enables sneak-channel, and M4 unlocks Wide Beam."),
     DESTRUCTO_DISC_QUICK("destructo_disc_quick", 0xffdf69, Tier.B, Category.COMBAT, 150, "Throw a small ki disc that stops at cover."),
     SUPER_SAIYAN("super_saiyan", 0xffd864, Tier.B, Category.FORMS, 900, "Power up into Super Saiyan for 55 seconds."),
@@ -261,7 +261,7 @@ public enum Spell {
     WIND_STEP("wind_step", 0xb6ffe8, Tier.B, Category.DODGE, 100, "Airy directional dodge; range scales with Wind Momentum."),
     LIGHTNING_FLICKER("lightning_flicker", 0x8ce7ff, Tier.A, Category.DODGE, 240, "Four lightning-coated steps spaced half a second apart."),
     KI_BURST_STEP("ki_burst_step", 0xffdc8a, Tier.B, Category.DODGE, 100, "Boost in your full three-dimensional look direction."),
-    KAGUNE_VAULT("kagune_vault", 0xe54870, Tier.B, Category.DODGE, 120, "Push off using one opposing kagune tendril and gain a little height."),
+    KAGUNE_VAULT("kagune_vault", 0xe54870, Tier.B, Category.DODGE, 120, "Use your current Kagune stance to vault. Centipede pounces forward."),
     CURSED_REINFORCEMENT_STEP("cursed_reinforcement_step", 0x58b9ff, Tier.B, Category.DODGE, 120, "Short dodge with a full-body cursed aura; red when afflicted by Sukuna."),
     SHADOW_STEP("shadow_step", 0x68558d, Tier.B, Category.DODGE, 160, "Hop into the shadows and become invisible for 1.5 seconds."),
     GRAVITY_SHIFT("gravity_shift", 0xb4a1ff, Tier.A, Category.DODGE, 220, "Three omnidirectional steps with temporarily reduced gravity."),
@@ -280,7 +280,7 @@ public enum Spell {
     BLUE_IMPACT("blue_impact",0x408bff,Tier.B,Category.COMBAT,120,"Pull a target into melee range and start a combo."),
     METEOR_COMBINATION("meteor_combination",0xffc676,Tier.B,Category.COMBAT,150,"Deliver a rapid combination ending in knockback."),
     FLAME_FIST("flame_fist",0xff7033,Tier.B,Category.COMBAT,100,"Charge a fist with flame and finish with a burst."),
-    KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Manifest four tendrils at range. Aim to guide the restrained target, then throw it away."),
+    KAGUNE_IMPALE("kagune_impale",0xe54870,Tier.B,Category.COMBAT,200,"Use a stance-specific impale. Refined tendrils can cast a tunneling trap."),
     MAGIC_PULSE("magic_pulse",0x85dbff,Tier.D,Category.UTILITY,20,"Emit a harmless magic signal in a nine-by-nine area."),
     WALL_PLACEMENT("wall_placement",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two locations to build a one-block-high wall; sneak cast repeats one block higher."),
     FLOOR_PLACEMENT("floor_placement",0xe8be72,Tier.D,Category.UTILITY,20,"Mark two corners to build a floor; sneak cast repeats one block higher."),
@@ -328,7 +328,10 @@ public enum Spell {
     FLASH_TIME("flash_time",0xffdb43,Tier.A,Category.UTILITY,340,"Slow nearby time for five seconds. Shares Time Slow recovery."),
     TORNADO_SUMMON("tornado_summon",0xffdb43,Tier.A,Category.COMBAT,400,"Generate a tornado through rapid circular motion."),
     INFINITE_MASS_PUNCH("infinite_mass_punch",0xffdb43,Tier.S,Category.ULTIMATES,900,"Physically run repeated lightning circuits before dashing into a concentrated impact."),
-    GOD_OF_SPEED("god_of_speed",0xffdb43,Tier.SS,Category.FORMS,4800,"Build five Speedforce tiers by sprinting; each adds 30% compounded speed. Stopping or casting drains the bar. Full charge empowers the next Speedster technique to SS.");
+    GOD_OF_SPEED("god_of_speed",0xffdb43,Tier.SS,Category.FORMS,4800,"Build five Speedforce tiers by sprinting; each adds 30% compounded speed. Stopping or casting drains the bar. Full charge empowers the next Speedster technique to SS."),
+    REFINED_KAGUNE("refined_kagune",0xb92d53,Tier.SS,Category.FORMS,4800,"Manifest heavy claws or long, fast tendrils. Sneak-cast to enter or switch stances."),
+    KAGUNE_DRAGON("kagune_dragon",0xde405d,Tier.SSS,Category.FORMS,36000,"Awaken with a tunneling Dragon attack, then wield a defensive carapace or an offensive blade. Sneak-cast to switch stances."),
+    KAGUNE_BARRAGE("kagune_barrage",0xe54870,Tier.A,Category.COMBAT,160,"Unleash a rush, sweep, spike field, or precise jab depending on your active Kagune.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -437,7 +440,7 @@ public enum Spell {
             case BLUE_IMPACT -> School.CURSE;
             case METEOR_COMBINATION -> School.KI;
             case FLAME_FIST -> School.FIRE;
-            case KAGUNE_IMPALE -> School.BLOOD;
+            case KAGUNE_IMPALE, KAGUNE_BARRAGE -> School.BLOOD;
             case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> School.DEVIL_FRUIT;
             case SUBSTITUTION -> School.SHARINGAN;
             case WIND_STEP -> School.WIND;
@@ -471,7 +474,7 @@ public enum Spell {
             case MUGETSU, RIFT_PIN, FLASH_STEP, SENBONZAKURA_KAGEYOSHI, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI -> School.SPIRIT;
             case DANKU, HAINAWA -> School.KIDO;
             case CRIMSON_EDGE, SLICING_EXORCISM, CRIMSON_BINDING, CRIMSON_BLOOM, BLOOD_BEAM, BLOOD_REGENERATION, HARDENED_BLOOD, BLOOD_RETURN, FLOWING_RED_SCALES -> School.BLOOD;
-            case BLOOD_TENDRILS, CENTIPEDE -> School.BLOOD;
+            case BLOOD_TENDRILS, CENTIPEDE, REFINED_KAGUNE, KAGUNE_DRAGON -> School.BLOOD;
             case BLOOD_SUCK, FREEZING_GRASP -> School.VAMPIRISM;
             case HOLLOWFICATION, SONIDO, GRAN_REY_CERO, BALA, CERO, HIERRO, CERO_DOBLE, NEGACION,
                     CAJA_NEGACION, GARGANTA_ECHO, PESQUISA, HOLLOW_REBIRTH, HOLLOW_REHEARSAL, RESURRECCION, SUDO_VASTO_LORDE -> School.HOLLOW;
@@ -801,7 +804,8 @@ float damage(
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
         if(school()==School.SPEEDSTER||fullbringRequirement()>0||IceMagic.handles(this)||SpatialMagic.handles(this)||OriginPath.isPassive(this))return true;
-        if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
+        if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge()
+                ||this==REFINED_KAGUNE||this==KAGUNE_DRAGON||this==KAGUNE_BARRAGE)return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
                     WATER_VAPOR, STEAM_ENGINE, STEAM_SPLIT, PRESSURE_RELEASE, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE, BLOOD_REGENERATION -> true;
@@ -833,7 +837,8 @@ float damage(
         if(school()==School.SPEEDSTER||OriginPath.isPassive(this)||IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
         if(fullbringRequirement()>0)return false;
         if (tier == Tier.SSS) return false;
-        if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
+        if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge()
+                ||this==REFINED_KAGUNE||this==KAGUNE_BARRAGE)return false;
         if (this == HAKAI || this == DIVINE_KI || this == SUPER_SAIYAN_ROSE || this == SPIRITUAL_POTENTIAL || this == DIVINE_KNOWLEDGE || ClosedDomains.isDomain(this) || this == SUDO_VASTO_LORDE || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BANKAI || this == RANSOTENGAI) return false;
         return this != LEGACY_REMOVED_TECHNIQUE && this != HOLLOW_REBIRTH && this != CLEAVE && this != DISMANTLE && this != FUGA && this != BLOOD_SUCK && this != BLOOD_REGENERATION
                 && this != FREEZING_GRASP && this != BLACK_FLAME_ATTUNEMENT && school() != School.SHARINGAN

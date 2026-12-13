@@ -509,6 +509,21 @@
       "blood_tendrils:120"
     ]
   },
+  "refined_kagune": {
+    "objective": "HIT",
+    "requires": ["centipede:648"],
+    "mastery": {"m2": 15, "m3": 50, "m4": 120, "m5": 250, "interval_ticks": 40}
+  },
+  "kagune_dragon": {
+    "objective": "HIT",
+    "requires": ["refined_kagune:250"],
+    "mastery": {"m2": 15, "m3": 50, "m4": 120, "m5": 250, "interval_ticks": 40}
+  },
+  "kagune_barrage": {
+    "objective": "HIT",
+    "requires": ["blood_tendrils"],
+    "mastery": {"m2": 15, "m3": 50, "m4": 120, "m5": 250, "interval_ticks": 40}
+  },
   "gravity_grasp": {
     "objective": "DISPLACE"
   },

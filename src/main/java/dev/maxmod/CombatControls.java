@@ -57,7 +57,8 @@ final class CombatControls {
     }
     static boolean guarding(ServerPlayer p){
         State s=STATES.get(p);
-        return !BindingVow.has(p,VowKind.UNTOUCHABLE)&&s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()&&valid(p)&&!p.isUsingItem();
+        return !BindingVow.has(p,VowKind.UNTOUCHABLE)&&s!=null&&s.level==p.level()&&s.guardUntil>p.level().getGameTime()
+            &&valid(p)&&!KaguneCombat.burrowing(p)&&!p.isUsingItem();
     }
     /** Slow movement relative to the player's current speed, without changing other modifiers. */
     private static void guardMovement(ServerPlayer p,boolean raised){
@@ -124,6 +125,7 @@ final class CombatControls {
         State s=state(p);long now=p.level().getGameTime();
         if(input.action()==MagicNetwork.DefenseAction.RELEASE){s.guardUntil=0;if(s.guardPublished)publish(p,s,false);return;}
         if(!valid(p))return;
+        if(KaguneCombat.burrowing(p)&&input.action()!=MagicNetwork.DefenseAction.SELECT)return;
         switch(input.action()){
             case SELECT -> {
                 if(!StarterQuest.allowed(p))return;
@@ -236,7 +238,8 @@ final class CombatControls {
     }
     static boolean recentDodge(ServerPlayer p,long now){State s=STATES.get(p);if(s==null||now-s.dodgeSuccess>10||now<s.dodgeSuccess)return false;s.dodgeSuccess=-100;return true;}
     static void attack(AttackEntityEvent e){
-        if(e.getEntity() instanceof ServerPlayer p&&(CombatFlow.stunned(p)||guarding(p)||BetterCombatBridge.loaded()&&castingDodge(p)))e.setCanceled(true);
+        if(e.getEntity() instanceof ServerPlayer p&&(CombatFlow.stunned(p)||KaguneCombat.burrowing(p)
+            ||guarding(p)||BetterCombatBridge.loaded()&&castingDodge(p)))e.setCanceled(true);
     }
     static void damage(LivingIncomingDamageEvent e){
         if(e.isCanceled()||e.getAmount()<=0||!(e.getEntity() instanceof ServerPlayer p)||!guarding(p)

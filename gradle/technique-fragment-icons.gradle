@@ -34,14 +34,18 @@ def fragmentArt=[
     tidal_instinct: ['origin',0x55c8ed,'D'],
     stone_instinct: ['origin',0xb49a77,'D'],
     breeze_instinct: ['origin',0xa9e6d5,'D'],
-    spark_instinct: ['origin',0xaaa7ff,'D']
+    spark_instinct: ['origin',0xaaa7ff,'D'],
+    refined_kagune: ['kagune',0xb92d53,'SS'],
+    kagune_dragon: ['kagune',0xde405d,'SSS'],
+    kagune_barrage: ['kagune',0xe54870,'A']
 ]
 def shapes=[
     fullbring:[[12,3],[25,8],[28,19],[19,29],[5,24],[6,12]],
     ice:[[17,2],[26,8],[28,20],[16,30],[5,23],[7,11]],
     physical:[[15,3],[26,7],[28,19],[17,29],[5,24],[6,12]],
     spatial:[[16,3],[26,8],[28,21],[16,29],[4,23],[7,9]],
-    origin:[[18,3],[25,8],[27,21],[15,29],[5,24],[7,10]]
+    origin:[[18,3],[25,8],[27,21],[15,29],[5,24],[7,10]],
+    kagune:[[15,2],[26,7],[28,19],[18,30],[5,24],[6,11]]
 ]
 def iconTask=tasks.register('generateTechniqueFragmentIcons'){
     inputs.property('revision',1)

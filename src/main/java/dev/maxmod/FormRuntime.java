@@ -48,7 +48,11 @@ final class FormRuntime {
         else if (HollowMagic.active(p)) form=Spell.HOLLOWFICATION;
         else if (Fullbring.active(p)) form=Spell.FULLBRING_MANTLE;
         else if (FullbringManifest.clad(p)) form=Spell.FULLBRING_CLAD;
-        else if (BloodMagic.activeSpell(p)!=null) form=BloodMagic.activeSpell(p);
+        else if (BloodMagic.activeSpell(p)!=null) {
+            form = BloodMagic.activeSpell(p);
+            var shape = BloodMagic.shape(p);
+            if (shape == KaguneForm.REFINED_TENDRIL || shape == KaguneForm.DRAGON_BLADE) stage = 2;
+        }
         else if (GumGumProgression.gear(p)>1) {form=Spell.GUM_GEARS;stage=GumGumProgression.gear(p);}
         else if (SaiyanMagic.active(p)) form=Spell.SUPER_SAIYAN;
         if (form==null) return null;

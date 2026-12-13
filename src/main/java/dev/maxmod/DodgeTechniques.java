@@ -45,7 +45,8 @@ final class DodgeTechniques {
         return s;
     }
     private static boolean valid(ServerPlayer p){
-        return CombatControls.valid(p)&&!p.isPassenger()&&!p.isFallFlying()&&!p.isUsingItem()
+        return CombatControls.valid(p)&&!HeavenlyRestriction.active(p)&&!KaguneCombat.burrowing(p)
+            &&!p.isPassenger()&&!p.isFallFlying()&&!p.isUsingItem()
             &&!p.getAbilities().flying&&!Fullbring.sealed(p)&&!GravityMagic.infinity(p)
             &&!CurtainVeils.noMagic(p)&&MagicCasting.relicAvailable(p)
             &&((RotatedGravity)p).veilBound$gravityAxis()==null;
@@ -122,8 +123,7 @@ final class DodgeTechniques {
                 MagicNetwork.effect(p,MagicNetwork.Effect.COMBAT_PURSUIT,from.add(0,.85,0),from.add(look.scale(4)).add(0,.85,0),1);
             }
             case KAGUNE_VAULT -> {
-                if(!boost(p,spell,dir.add(0,.36,0),1.15,3.8))return false;
-                // DodgeMotion drives the existing four-tendril player render layer.
+                if (!kaguneVault(p, dir, controls)) return false;
             }
             case CURSED_REINFORCEMENT_STEP -> {
                 if(!blink(p,spell,dir,2.8,MagicNetwork.Effect.COMBAT_PURSUIT,1))return false;
@@ -155,6 +155,34 @@ final class DodgeTechniques {
         }
         return true;
     }
+    private static boolean kaguneVault(ServerPlayer player, Vec3 direction, int controls) {
+        var shape = BloodMagic.shape(player);
+        if (shape == null || shape == KaguneForm.WATER)
+            return boost(player, Spell.KAGUNE_VAULT, direction.add(0, .36, 0), 1.15, 3.8);
+        if (!BloodMagic.ready(player) || shape == KaguneForm.DRAGON_BURROW) return false;
+        double up = switch (shape) {
+            case CENTIPEDE -> player.onGround() ? .85 : .42;
+            case REFINED_CLAW -> .47;
+            case REFINED_TENDRIL -> .62;
+            case DRAGON_GUARD -> .37;
+            case DRAGON_BLADE -> .19;
+            default -> .36;
+        };
+        double speed = switch (shape) {
+            case CENTIPEDE -> 1.52;
+            case REFINED_CLAW -> 1.33;
+            case REFINED_TENDRIL -> 1.45;
+            case DRAGON_GUARD -> 1.19;
+            case DRAGON_BLADE -> 1.63;
+            default -> 1.15;
+        };
+        if ((controls & 15) == 0 && (shape == KaguneForm.CENTIPEDE || shape == KaguneForm.DRAGON_BLADE))
+            direction = Vec3.directionFromRotation(0, player.getYRot());
+        double probe = shape == KaguneForm.BLOOD ? 3.8 : 4.9;
+        if (!boost(player, Spell.KAGUNE_VAULT, direction.add(0, up, 0), speed, probe)) return false;
+        BloodMagic.motion(player, MagicNetwork.TendrilMotion.POUNCE, 0, (float) probe);
+        return true;
+    }
     private static boolean flicker(ServerPlayer p){
         Vec3 from=p.position();
         if(!blink(p,Spell.LIGHTNING_FLICKER,CombatControls.direction(p),3.2,MagicNetwork.Effect.COMBAT_PURSUIT,1))return false;
@@ -163,7 +191,8 @@ final class DodgeTechniques {
     }
     static void tick(ServerPlayer p){
         State s=STATES.get(p);if(s==null)return;
-        if(s.level!=p.level()||!p.isAlive()||p.isSpectator()){clear(p);return;}
+        if(s.level!=p.level()||!p.isAlive()||p.isSpectator()||HeavenlyRestriction.active(p)
+            ||KaguneCombat.burrowing(p)){clear(p);return;}
         long now=p.level().getGameTime();
         if(s.lightningRemaining>0&&now>=s.lightningAt){
             if(!valid(p)||CombatControls.guarding(p)||!FightingStyles.canDefend(p)||CombatControls.selected(p)!=Spell.LIGHTNING_FLICKER||!flicker(p))s.lightningRemaining=0;

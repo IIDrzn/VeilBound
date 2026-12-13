@@ -270,6 +270,9 @@ public final class VeilFxPhaseProjects {
             case FIREBALL_RELEASE_POSE,NOVA_RELEASE_POSE,HR_METEOR_LANDING,HR_SSS_METEOR_LANDING,SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE,RAIGO_FALL,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,KAME_RELEASE,QUICK_KAME_RELEASE,CHIDORI_CONTACT -> MagicNetwork.CastPhase.RELEASE;
             case KAME_SWEEP,QUICK_KAME_CHANNEL -> MagicNetwork.CastPhase.CHANNEL;
             case SPECIAL_CHARGE, FINAL_CHARGE,RAIGO_CHARGE -> MagicNetwork.CastPhase.START;
+            case KAGUNE_DRAGON_START -> MagicNetwork.CastPhase.START;
+            case KAGUNE_DRAGON_TRAVEL -> MagicNetwork.CastPhase.CHANNEL;
+            case KAGUNE_DRAGON_EMERGE -> MagicNetwork.CastPhase.RELEASE;
             default -> null;
         };
     }
@@ -393,6 +396,17 @@ public final class VeilFxPhaseProjects {
         var game=Minecraft.getInstance();
         if(game.level==null||game.player==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return null;
         var d=preview();if(d!=null)return new PoseSample(d.project.animation,Math.clamp(d.age/d.phase.duration,0,1));
+        float dragonAge = dev.maxmod.client.SpellVisuals.kaguneDragonAge(owner, game.level.getGameTime(), partial);
+        if (dragonAge >= 0) {
+            int stage = dev.maxmod.client.KaguneVisuals.dragonPhase(dragonAge);
+            Phase phase = switch (stage) {
+                case 1 -> Phase.KAGUNE_DRAGON_START;
+                case 2 -> Phase.KAGUNE_DRAGON_TRAVEL;
+                default -> Phase.KAGUNE_DRAGON_EMERGE;
+            };
+            double phaseAge = dragonAge - dev.maxmod.client.KaguneVisuals.phaseOffset(stage);
+            return new PoseSample(load(phase).animation, Math.clamp(phaseAge / phase.duration, 0, 1));
+        }
         if(contactLevel==game.level&&contactPhase!=null){
             double t=game.level.getGameTime()-contactTick+partial;
             if(t>=0&&t<contactPhase.duration){var clip=load(contactPhase).animation;if(!clip.keys().isEmpty())return new PoseSample(clip,t/contactPhase.duration);}

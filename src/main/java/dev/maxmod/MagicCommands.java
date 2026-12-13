@@ -143,29 +143,6 @@ final class MagicCommands {
                                     IntegerArgumentType.getInteger(context, "mastery")) ? 1 : 0)));
         }
         root.then(Commands.literal("preview").then(preview));
-        var kagune = Commands.literal("kagune");
-        String[] names = {"auto", "rinkaku", "awakened", "partial_centipede", "centipede", "", "black_reaper", "one_eyed_king", "post_dragon"};
-        for (int i = 0; i < names.length; i++) {
-            final int stage = i;
-            if (names[i].isEmpty()) continue;
-            kagune.then(Commands.literal(names[i]).executes(context -> {
-                var player = context.getSource().getPlayerOrException();
-                if (!BloodMagic.selectAnatomy(player, stage)) {
-                    context.getSource().sendFailure(Component.literal("Retract your current form and unlock the required Kagune mastery first."));
-                    return 0;
-                }
-                context.getSource().sendSuccess(() -> Component.literal("Kagune selection: " + BloodMagic.anatomyName(stage)
-                        + ". Applies to the next normal cast; alternate casts retain their special form."), false);
-                return Command.SINGLE_SUCCESS;
-            }));
-        }
-        kagune.then(Commands.literal("progress").executes(context -> {
-            var player = context.getSource().getPlayerOrException();
-            context.getSource().sendSuccess(() -> Component.literal("Advanced Kagune control: " + BloodMagic.advancedControl(player)
-                    + "/40. Black Reaper: Centipede M5; One-Eyed King: 15 control; Post-Dragon: 40 control."), false);
-            return Command.SINGLE_SUCCESS;
-        }));
-        root.then(kagune);
         root.then(DimensionalGates.commands());
         root.then(StarterQuest.commands());
         root.then(restrictionCommands("heavenlyrestriction"));

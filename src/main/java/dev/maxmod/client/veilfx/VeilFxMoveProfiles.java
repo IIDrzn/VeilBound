@@ -3,6 +3,7 @@ package dev.maxmod.client.veilfx;
 import dev.maxmod.MagicNetwork;
 import dev.maxmod.Spell;
 import dev.maxmod.client.MagicClient;
+import dev.maxmod.client.KaguneVisuals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.logging.LogUtils;
@@ -277,7 +278,18 @@ public final class VeilFxMoveProfiles {
         FLASH_TIME_POSE(Spell.FLASH_TIME,"Activation motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,18,false),
         TORNADO_SUMMON_POSE(Spell.TORNADO_SUMMON,"Circular running motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,24,false),
         INFINITE_MASS_PUNCH_POSE(Spell.INFINITE_MASS_PUNCH,"Circuit and return motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,42,false),
-        GOD_OF_SPEED_POSE(Spell.GOD_OF_SPEED,"Transformation motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,32,false);
+        GOD_OF_SPEED_POSE(Spell.GOD_OF_SPEED,"Transformation motion",MagicNetwork.Effect.SPEEDSTER_ARC,1,32,false),
+        KAGUNE_DRAGON_START(Spell.KAGUNE_DRAGON, "Kakuja manifestation", MagicNetwork.Effect.KAGUNE_MANIFEST, 1,
+                KaguneVisuals.BURROW_LAUNCH, false),
+        KAGUNE_DRAGON_TRAVEL(Spell.KAGUNE_DRAGON, "Burrow attack", MagicNetwork.Effect.KAGUNE_MANIFEST, 2,
+                KaguneVisuals.BURROW_EXIT - KaguneVisuals.BURROW_LAUNCH, false),
+        KAGUNE_DRAGON_EMERGE(Spell.KAGUNE_DRAGON, "Emergence", MagicNetwork.Effect.KAGUNE_MANIFEST, 3,
+                KaguneVisuals.BURROW_TICKS - KaguneVisuals.BURROW_EXIT, false),
+        KAGUNE_TRAP(Spell.KAGUNE_IMPALE, "Trap placement", MagicNetwork.Effect.KAGUNE_GROUND, -.35f, 16, false),
+        KAGUNE_TUNNEL(Spell.KAGUNE_IMPALE, "Tunneling tendril", MagicNetwork.Effect.KAGUNE_GROUND, -1,
+                KaguneVisuals.TUNNEL_TICKS, false),
+        KAGUNE_PILLAR(Spell.KAGUNE_IMPALE, "Ground impale", MagicNetwork.Effect.KAGUNE_GROUND, 2.7f,
+                KaguneVisuals.PILLAR_TICKS, false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -554,6 +566,13 @@ public final class VeilFxMoveProfiles {
             case REVERSE_HEAL -> {return scale==-.7f?Phase.REVERSE_SELF:scale==.7f?Phase.REVERSE_LINK:scale==1.4f?Phase.REVERSE_PULSE:null;}
             case CERO -> {return scale==-6?Phase.CERO_POINT_BLANK:Phase.CERO_RELEASE;}
             case CERO_DOBLE -> {return scale==0?Phase.DOBLE_RELEASE:scale<0?Phase.DOBLE_RED:Phase.DOBLE_ORANGE;}
+            case KAGUNE_MANIFEST -> {
+                return scale < 0 ? null : scale >= 3 ? Phase.KAGUNE_DRAGON_EMERGE
+                        : scale >= 2 ? Phase.KAGUNE_DRAGON_TRAVEL : Phase.KAGUNE_DRAGON_START;
+            }
+            case KAGUNE_GROUND -> {
+                return scale > 0 ? Phase.KAGUNE_PILLAR : scale < -.6f ? Phase.KAGUNE_TUNNEL : Phase.KAGUNE_TRAP;
+            }
             case REBIRTH_RITUAL -> { return scale < 0 ? Phase.SUDO_CHARGE : Phase.VASTO_RITUAL; }
             case REBIRTH_RISE -> { return scale < 0 ? Phase.SUDO_RISE : Phase.VASTO_RISE; }
             case VASTO_CERO_CHARGE -> {
@@ -651,6 +670,21 @@ public final class VeilFxMoveProfiles {
         Vec3 end=phase.aura?start.add(0,2.8,0):start.add(facing);
         float scale = phase.sampleScale;
         switch (phase) {
+            case KAGUNE_DRAGON_START, KAGUNE_DRAGON_TRAVEL, KAGUNE_DRAGON_EMERGE -> {
+                // The Studio avatar remains beside the Kakuja at the selected phase.
+                double shift = phase == Phase.KAGUNE_DRAGON_TRAVEL
+                        ? Math.clamp(age / phase.duration, 0, 1) * 8 : phase == Phase.KAGUNE_DRAGON_EMERGE ? 8 : 0;
+                start = feet.add(facing.scale(-shift));
+                end = start.add(facing.scale(8));
+            }
+            case KAGUNE_TRAP, KAGUNE_PILLAR -> {
+                start = feet.add(facing.scale(2.3));
+                end = phase == Phase.KAGUNE_PILLAR ? start.add(0, scale, 0) : start;
+            }
+            case KAGUNE_TUNNEL -> {
+                start = feet;
+                end = feet.add(facing.scale(5));
+            }
             case VASTO_CHARGE, SUDO_CERO_CHARGE -> {
                 start = p.getEyePosition().add(0, phase == Phase.VASTO_CHARGE ? .25 : -.24, 0)
                         .add(facing.scale(phase == Phase.VASTO_CHARGE ? 1.83 : 1));

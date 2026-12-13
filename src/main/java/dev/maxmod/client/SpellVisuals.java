@@ -89,6 +89,22 @@ public final class SpellVisuals {
     }
 
     static void add(MagicNetwork.Visual visual, long now, int age) {
+        if (visual.effect() == MagicNetwork.Effect.KAGUNE_MANIFEST && visual.scale() <= 1) {
+            Vec3 heading = Vec3.ZERO;
+            if (visual.scale() < 0) {
+                for (Active previous : EFFECTS) {
+                    if (previous.effect().effect() == visual.effect() && previous.effect().source() == visual.source())
+                        heading = previous.effect().end().subtract(previous.effect().start()).multiply(1, 0, 1).normalize();
+                }
+            }
+            EFFECTS.removeIf(active -> active.effect().effect() == visual.effect() && active.effect().source() == visual.source());
+            if (visual.scale() == 0) return;
+            if (visual.scale() < 0) {
+                add(new MagicNetwork.Visual(visual.effect(), visual.start().subtract(heading.scale(.15)),
+                        visual.start(), visual.source(), 3), now, KaguneVisuals.BURROW_EXIT);
+                return;
+            }
+        }
         if (visual.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE && visual.scale() == 0) {
             EFFECTS.removeIf(active -> active.effect().source() == visual.source()
                     && active.effect().effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE);
@@ -358,6 +374,9 @@ public final class SpellVisuals {
             case VASTO_SHOCK -> 22;
             case VASTO_CERO -> visual.scale() < 0 ? 20 : 33;
             case VASTO_CERO_CHARGE -> 6;
+            case KAGUNE_MANIFEST -> visual.scale() == 3 ? KaguneVisuals.BURROW_TICKS - KaguneVisuals.BURROW_EXIT : KaguneVisuals.BURROW_TICKS;
+            case KAGUNE_GROUND -> visual.scale() > 0 ? KaguneVisuals.PILLAR_TICKS
+                    : visual.scale() < -.6f ? KaguneVisuals.TUNNEL_TICKS : 16;
             case BOSS_WARNING -> 6;
             case BOSS_NOVA -> 25;
             case CELESTIAL_FORGE_RING, CELESTIAL_GLACIER_CORRIDOR, CELESTIAL_ROOT_BLOOM, CELESTIAL_RELAY_CROSS, CELESTIAL_ASTRAL_SPOKE -> 24;
@@ -454,7 +473,7 @@ public final class SpellVisuals {
             case BLOOD_ARC -> visual.scale() == 5 ? 28 : visual.scale() == 4 ? 8 : 13;
         };
         if (visual.effect()==MagicNetwork.Effect.HOLLOW_PURPLE_IMPACT)EFFECTS.removeIf(a->a.effect().effect()==MagicNetwork.Effect.PURPLE_FLIGHT&&a.effect().source()==visual.source());
-        if (visual.start().distanceToSqr(visual.end()) < 0.001) return;
+        if (visual.start().distanceToSqr(visual.end()) < 0.001 && !KaguneVisuals.supports(visual.effect())) return;
         if(visual.effect()==MagicNetwork.Effect.GATE_PORTAL){
             for(int i=0;i<EFFECTS.size();i++){Active prior=EFFECTS.get(i);if(prior.effect().effect()==visual.effect()&&prior.effect().start().distanceToSqr(visual.start())<.01){EFFECTS.set(i,new Active(visual,prior.startedAt(),now,duration,visual.start()));return;}}
         }
@@ -856,6 +875,14 @@ public final class SpellVisuals {
         for(var entry:EFFECTS)if(entry.effect().source()==entity&&entry.effect().effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE&&entry.effect().scale()<0&&now-entry.updatedAt()<entry.lifetime())return Math.clamp(-entry.effect().scale(),0,1);
         return 0;
     }
+    public static float kaguneDragonAge(int owner, long now, float partial) {
+        for (Active active : EFFECTS) {
+            if (active.effect().effect() == MagicNetwork.Effect.KAGUNE_MANIFEST && active.effect().source() == owner
+                    && now - active.updatedAt() < active.lifetime()) return now - active.startedAt() + partial;
+        }
+        return -1;
+    }
+
     public static float vastoChargeProgress(int entity) {
         for (var entry : EFFECTS) {
             var effect = entry.effect();
@@ -889,6 +916,10 @@ public final class SpellVisuals {
             long startedAt = effect.startedAt();
             // Earth and fixed planets belong to the distance-independent solar sky pass.
             if(visual.effect()==MagicNetwork.Effect.SUPER_PLANET&&(visual.source()==dev.maxmod.SpacePlanets.EARTH_VISUAL||dev.maxmod.CelestialBodies.forVisual(visual.source())!=null))continue;
+            if (visual.effect() == MagicNetwork.Effect.KAGUNE_MANIFEST && visual.scale() == 1) {
+                int phase = KaguneVisuals.dragonPhase(tick - startedAt + partial);
+                visual = new MagicNetwork.Visual(visual.effect(), visual.start(), visual.end(), visual.source(), phase);
+            }
             if (visual.effect() == MagicNetwork.Effect.VASTO_CERO_CHARGE && visual.source() >= 0) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
                         || !wearer.isAlive() || !MagicClient.vastoAppearance(visual.source(), tick)) continue;
@@ -1266,6 +1297,7 @@ public final class SpellVisuals {
             var project=dev.maxmod.client.veilfx.VeilFxPhaseProjects.forVisual(v);
             double age=tick-active.startedAt()+partial;
             if(studioSample!=null&&v==studioSample.visual())age=studioSample.age();
+            else if (v.effect() == MagicNetwork.Effect.KAGUNE_MANIFEST) age -= KaguneVisuals.phaseOffset(v.scale());
             var authored=dev.maxmod.client.veilfx.VeilFxPhaseProjects.frameForVisual(phase,project,v,age);
             if(authored!=null&&custom.size()<64)custom.add(authored);
         }
@@ -1341,7 +1373,8 @@ public final class SpellVisuals {
                 });
         var byMaterial = new java.util.EnumMap<SpellSurfaces, List<Active>>(SpellSurfaces.class);
         for (Active effect : frame.effects()) {
-            if(effect.effect().effect()==MagicNetwork.Effect.GUM_LIMB || VastoAwakeningVisual.supports(effect.effect().effect()))continue;
+            if(effect.effect().effect()==MagicNetwork.Effect.GUM_LIMB || VastoAwakeningVisual.supports(effect.effect().effect())
+                    || KaguneVisuals.supports(effect.effect().effect()))continue;
             if (WindSurfaces.water(effect.effect()) || effect.effect().effect() == MagicNetwork.Effect.STEAM
                     || effect.effect().effect() == MagicNetwork.Effect.WATER_CAGE) continue;
             byMaterial.computeIfAbsent(SpellSurfaces.forEffect(effect.effect()), key -> new ArrayList<>()).add(effect);
@@ -1385,6 +1418,7 @@ public final class SpellVisuals {
                 });
         SpellMaterials.submit(event.getSubmitNodeCollector(), event.getPoseStack(), frame.camera(), surfaces);
         SpellDepth.submit(event.getSubmitNodeCollector(), event.getPoseStack(), frame.camera(), surfaces);
+        KaguneVisuals.submit(event.getSubmitNodeCollector(), event.getPoseStack(), frame.camera(), surfaces);
         submitVeilFxEmission(event,frame);
     }
 
