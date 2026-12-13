@@ -19,6 +19,8 @@ public final class VeilFxStudioCamera {
     private static final double MIN_DISTANCE=1.0,MAX_STAGE_DISTANCE=128,MAX_WORLD_DISTANCE=32,MAX_PAN=128;
     private static VeilFxViewportMath.FrameRect viewport;
     private static double fov=70;
+    private static boolean framingClipped;
+    public static boolean framingClipped(){return framingClipped;}
     public enum Direction { FRONT, BACK, LEFT, RIGHT, TOP }
     public static void viewport(VeilFxViewportMath.FrameRect value,double verticalFov){viewport=value;fov=Math.clamp(verticalFov,1,179);}
     private static double maxDistance(){return VeilFxStudioStage.active()?MAX_STAGE_DISTANCE:MAX_WORLD_DISTANCE;}
@@ -47,9 +49,9 @@ public final class VeilFxStudioCamera {
         var origin=player.position().add(0,player.getBbHeight()*.62,0);
         var offset=center.subtract(origin);if(offset.lengthSqr()>MAX_PAN*MAX_PAN)return false;
         double required=viewport==null?radius*3.2:VeilFxViewportMath.frameDistance(radius,fov,viewport,.82);
-        pan=offset;distance=Math.clamp(Math.max(1.6,required),MIN_DISTANCE,maxDistance());return required<=maxDistance();
+        pan=offset;framingClipped=required>maxDistance();distance=Math.clamp(Math.max(1.6,required),MIN_DISTANCE,maxDistance());return true;
     }
-    public static void reset(){angle=180;pitch=12;pan=Vec3.ZERO;rendered=null;distance=4.5;
+    public static void reset(){angle=180;pitch=12;pan=Vec3.ZERO;rendered=null;distance=4.5;framingClipped=false;
         if(player!=null&&viewport!=null)distance=Math.clamp(Math.max(2.4,VeilFxViewportMath.frameDistance(player.getBbHeight()*.60,fov,viewport,.82)),MIN_DISTANCE,maxDistance());
     }
     public static View rendered(){return active()?rendered:null;}
