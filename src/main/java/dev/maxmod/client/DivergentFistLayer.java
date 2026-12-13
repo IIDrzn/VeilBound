@@ -95,7 +95,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         return JETS.get(id);
     }
 
-    private static boolean windActive(int id) {
+    public static boolean windActive(int id) {
         var level = Minecraft.getInstance().level;
         if (level == null) return false;
         WIND.values().removeIf(until -> until <= level.getGameTime());
@@ -115,7 +115,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
     @Override public void submit(PoseStack stack, SubmitNodeCollector collector, int light, AvatarRenderState player,
                                  float yaw, float pitch) {
         if (player.isInvisible || player.isSpectator) return;
-        boolean flame = (MagicClient.divergentArms(player.id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(player.id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(player.id), wind = windActive(player.id);
+        boolean flame = (MagicClient.divergentArms(player.id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(player.id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(player.id), wind = windActive(player.id)||VeilFxPhaseProjects.windHandSample(player.id)!=null;
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var model = getParentModel();
@@ -238,7 +238,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         var game = Minecraft.getInstance();
         if (game.level == null || game.player == null) return;
         int id = game.player.getId();
-        boolean flame = (MagicClient.divergentArms(id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(id), wind = windActive(id);
+        boolean flame = (MagicClient.divergentArms(id)||dev.maxmod.client.veilfx.VeilFxMoveProfiles.handPreview(id))&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.handOriginalVisible(id), wind = windActive(id)||VeilFxPhaseProjects.windHandSample(id)!=null;
         float time = game.player.tickCount + game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean right = arm.x < 0;
         if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive())
@@ -492,10 +492,47 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         }
         if (wind) {
             stack.translate(right ? -.049 : .049, .55, 0);
-            SpellGeometry.submit(collector, stack, PortalMaterials.WIND,
-                    (pose, out) -> WindSurfaces.limb(pose, out, tick, false, true));
+            submitWindFist(stack,collector,tick,owner,main);
         }
         stack.popPose();
+    }
+
+    private static void submitWindFist(PoseStack stack,SubmitNodeCollector collector,float tick,int owner,boolean main){
+        var sample=VeilFxPhaseProjects.windHandSample(owner);
+        if(sample==null){SpellGeometry.submit(collector,stack,PortalMaterials.WIND,(pose,out)->WindSurfaces.limb(pose,out,tick,false,true));return;}
+        if(!sample.project().originalVisible())return;
+        var draft=VeilFxPhaseProjects.previewForOwner(owner);
+        var style=draft==null?dev.maxmod.client.veilfx.VeilFxMoveProfiles.saved(sample.phase()):dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(draft.visual());
+        float clock=draft==null?tick:(float)(sample.normalized()*sample.phase().duration);
+        stack.pushPose();
+        try{
+            stack.scale((float)style.width(),(float)style.height(),(float)style.width());
+            if(draft==null&&VeilFxNativeImpactLayers.unmodified(sample.project().graph(),sample.phase())){
+                SpellGeometry.submit(collector,stack,PortalMaterials.WIND,(pose,out)->WindSurfaces.limb(pose,out,clock,false,true,3,0xffffff,style.opacity()));
+                return;
+            }
+            Attachment attachment=main?Attachment.MAIN_HAND:Attachment.OFF_HAND;
+            for(Node node:sample.project().graph().nodes()){
+                if(!node.renderer().nativeHand()||node.renderer().nativeHeld()||node.attachment()!=attachment||!node.enabled()||!node.window().active(sample.normalized()))continue;
+                double local=node.window().local(sample.normalized()),sx=node.width().sample(local),sy=node.height().sample(local),sz=node.depth().sample(local);
+                double alpha=Math.clamp(style.opacity()*node.opacity().sample(local)*node.nativeLook().strength(1),0,1);
+                if(sx<=0||sy<=0||sz<=0||alpha<=0)continue;
+                var spatial=node.spatialAt(local);
+                stack.pushPose();
+                try{
+                    stack.translate(spatial.x(),spatial.y(),spatial.z());
+                    stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)spatial.yaw()));
+                    stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees((float)spatial.pitch()));
+                    stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float)spatial.roll()));
+                    stack.scale((float)sx,(float)sy,(float)sz);
+                    int mask=node.renderer()==Renderer.NATIVE_HAND_WRAP?1:2,tint=node.nativeLook().tint(0xffffff);
+                    SpellGeometry.submit(collector,stack,PortalMaterials.WIND,(pose,out)->{
+                        VeilFxPickCapture.beginGraph(node);
+                        try{WindSurfaces.limb(pose,out,clock,false,true,mask,tint,alpha);}finally{VeilFxPickCapture.endGraph();}
+                    });
+                }finally{stack.popPose();}
+            }
+        }finally{stack.popPose();}
     }
 
     private static void submitFist(PoseStack stack,SubmitNodeCollector collector,float tick,boolean cursed,double width,double depth,boolean slim,boolean worldPass,double opacity){
