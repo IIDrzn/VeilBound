@@ -1746,7 +1746,7 @@ public final class SpellVisuals {
             case CENTIPEDE_ENTRY -> centipedeEntry(pose, out, start, time, fade);
             case SAIYAN_AURA, SAIYAN_CHARGE -> { } // Drawn by the layered flame material.
             case BLUE_ORB -> gravityOrb(pose, out, start, time, visual.scale());
-            case DANKU_WALL -> barrier(pose, out, start, side, up, time);
+            case DANKU_WALL -> barrier(pose, out, start, side, up, time,mask);
             case DRAGON_CHARGE -> {
                 if((mask&1)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_SPATIAL);solidOrb(pose, out, start, visual.scale() * .36, true);}
                 if((mask&2)!=0){out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);ring(pose, out, start, side, up, forward, visual.scale(), 0xffffcb57);}
@@ -2142,16 +2142,17 @@ public final class SpellVisuals {
             case QUINCY_ARROW -> {
                 Vec3 head = start.lerp(end, Math.min(1, (time + 1) / 4.0));
                 Vec3 tail = start.lerp(end, Math.max(0, (time - 4) / 11.0));
-                tubeStroke(pose, out, tail, head, .08 * visual.scale(), .008, shade(0x4ed9ff, fade));
-                tubeStroke(pose, out, tail, head, .038 * visual.scale(), .005, shade(0xe4fcff, fade));
+                if((mask&1)!=0){pickCore(out);tubeStroke(pose,out,tail,head,.08*visual.scale(),.008,shade(0x4ed9ff,fade));}
+                if((mask&2)!=0){pickDetail(out);tubeStroke(pose,out,tail,head,.038*visual.scale(),.005,shade(0xe4fcff,fade));}
             }
             case QUINCY_RAIN -> quincyRain(pose, out, start, time, visual.scale());
             case REISHI_STEP -> {
-                for (int n = 0; n < 7; n++) {
+                if((mask&1)!=0)pickCore(out);
+                for (int n = 0; (mask&1)!=0&&n < 7; n++) {
                     Vec3 point = start.lerp(end, n / 6.0).add(0, .035, 0);
                     ring(pose, out, point, side, forward, Y, .34 + (n % 2) * .12, shade(0xa6efff, fade));
                 }
-                tubeStroke(pose, out, start.add(0, .06, 0), end.add(0, .06, 0), .085, .04, shade(0x6de4ff, fade));
+                if((mask&2)!=0){pickDetail(out);tubeStroke(pose,out,start.add(0,.06,0),end.add(0,.06,0),.085,.04,shade(0x6de4ff,fade));}
             }
             case QUINCY_BLUT -> {
                 int color = visual.scale() > 0 ? 0x728fff : 0xff739f;
@@ -2174,9 +2175,8 @@ public final class SpellVisuals {
             }
             case CHIDORI_CHARGE -> { } // The charged orb is drawn with the animated hand.
             case CHIDORI_THRUST -> {
-                arcBolt(pose, out, start, end, time, .24 * visual.scale(), .13 * visual.scale(), 0x558eff, fade);
-                if (visual.scale() > 1) impactArcs(pose, out, end, forward, side, up, time, fade,
-                        visual.scale(), 0x575eff, 0xffffff);
+                if((mask&1)!=0){pickCore(out);arcBolt(pose,out,start,end,time,.24*visual.scale(),.13*visual.scale(),0x558eff,fade);}
+                if((mask&2)!=0&&visual.scale()>1){pickDetail(out);impactArcs(pose,out,end,forward,side,up,time,fade,visual.scale(),0x575eff,0xffffff);}
             }
             case LIGHTNING_FLIGHT -> {
                 float radius = visual.scale();
@@ -2530,9 +2530,8 @@ public final class SpellVisuals {
                 double progress = Math.clamp(time / (visual.scale() > 1 ? 14 : 7), 0, 1);
                 if (visual.scale() > 1) {
                     Vec3 pulse = start.lerp(end, progress);
-                    ring(pose, out, pulse, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y,
-                            .32 + .29 * Math.sin(progress * Math.PI), shade(0xbbfff3, fade * .7f));
-                    solidOrb(pose, out, pulse, .11 * fade, false, shade(0xe5ffff, fade));
+                    if((mask&1)!=0){pickCore(out);ring(pose,out,pulse,new Vec3(1,0,0),new Vec3(0,0,1),Y,.32+.29*Math.sin(progress*Math.PI),shade(0xbbfff3,fade*.7f));}
+                    if((mask&2)!=0){pickDetail(out);solidOrb(pose,out,pulse,.11*fade,false,shade(0xe5ffff,fade));}
                 } else {
                     boolean self = visual.scale() < 0;
                     for (int strand = 0; strand < 3; strand++) {
@@ -4399,19 +4398,23 @@ public final class SpellVisuals {
         }
     }
 
-    private static void barrier(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, Vec3 side, Vec3 up, float time) {
+    private static void barrier(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, Vec3 side, Vec3 up, float time,int mask) {
         Vec3 left = center.subtract(side.scale(1.7));
         Vec3 right = center.add(side.scale(1.7));
         Vec3 bottom = up.scale(-1.45);
         Vec3 top = up.scale(1.45);
-        strand(pose, out, left, right, up, 1.45, 1.45, 0x323393d5);
-        for (Vec3 height : new Vec3[]{bottom, top}) {
-            strand(pose, out, left.add(height), right.add(height), up, .035, .035, 0xffbffbff);
+        if((mask&1)!=0){pickCore(out);strand(pose,out,left,right,up,1.45,1.45,0x323393d5);}
+        if((mask&2)!=0){
+            pickDetail(out);
+            for (Vec3 height : new Vec3[]{bottom, top}) {
+                strand(pose, out, left.add(height), right.add(height), up, .035, .035, 0xffbffbff);
+            }
+            for (Vec3 edge : new Vec3[]{left, right}) {
+                strand(pose, out, edge.add(bottom), edge.add(top), side, .04, .04, 0xffbffbff);
+            }
         }
-        for (Vec3 edge : new Vec3[]{left, right}) {
-            strand(pose, out, edge.add(bottom), edge.add(top), side, .04, .04, 0xffbffbff);
-        }
-        for (int i = 0; i < 4; i++) {
+        if((mask&4)!=0)pickAccent(out);
+        for (int i = 0; (mask&4)!=0&&i < 4; i++) {
             Vec3 band = up.scale(-1.4 + 2.8 * Mth.frac(time * .016f + i * .25f));
             strand(pose, out, left.add(band), right.add(band), up, .018, .018, 0x9674dfff);
         }
