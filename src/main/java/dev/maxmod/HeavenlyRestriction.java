@@ -18,6 +18,7 @@ public final class HeavenlyRestriction {
     private HeavenlyRestriction(){}
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
     public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK->true;default->false;};}
+    public static boolean permits(boolean restricted,Spell s){return s!=null&&handles(s)==restricted;}
     static boolean knows(ServerPlayer p,Spell s){return s==Spell.HR_PRESSURE_STRIKE||Spellbook.data(p).getBooleanOr(s.id,false);}
     static void unlock(ServerPlayer p,CompoundTag book){
         book.putBoolean(Spell.HR_PRESSURE_STRIKE.id,true);

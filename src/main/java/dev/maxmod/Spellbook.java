@@ -63,9 +63,9 @@ final class Spellbook {
     }
 
     static boolean knows(ServerPlayer player, Spell spell) {
-        if(spell==null)return false;
-        if(HeavenlyRestriction.active(player))return HeavenlyRestriction.handles(spell)&&HeavenlyRestriction.knows(player,spell);
-        if(HeavenlyRestriction.handles(spell))return false;
+        boolean restricted=HeavenlyRestriction.active(player);
+        if(!HeavenlyRestriction.permits(restricted,spell))return false;
+        if(restricted)return HeavenlyRestriction.knows(player,spell);
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);

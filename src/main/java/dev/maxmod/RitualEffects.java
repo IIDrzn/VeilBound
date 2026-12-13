@@ -89,7 +89,7 @@ final class RitualEffects {
         if(now<mark.nextRain)return;
         mark.nextRain=now+20;
         var owner=level.getServer().getPlayerList().getPlayer(mark.owner);
-        if(owner==null||owner.level()!=level||!owner.isAlive()||owner.isSpectator()||!owner.mayBuild())return;
+        if(owner==null||HeavenlyRestriction.active(owner)||owner.level()!=level||!owner.isAlive()||owner.isSpectator()||!owner.mayBuild())return;
         boolean grow=now>=mark.nextGrowth;
         if(grow){mark.nextGrowth=now+100;mark.setChanged();}
         int radius=mark.rainRadius;

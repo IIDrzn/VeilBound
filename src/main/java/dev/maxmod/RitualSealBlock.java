@@ -191,6 +191,7 @@ final class RitualSealBlock extends BaseEntityBlock {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer owner) || !(level.getBlockEntity(pos) instanceof Seal seal)
                 || !owner.getUUID().equals(seal.owner)) return InteractionResult.PASS;
+        if(HeavenlyRestriction.active(owner))return InteractionResult.FAIL;
         if (!state.getValue(WAYSTONE)) {
             int stage = RitualDiscovery.stage(RitualDiscovery.discoveries(owner));
             if (owner.isShiftKeyDown() && stage >= 3 && canUse(owner, pos)) {
@@ -298,7 +299,7 @@ final class RitualSealBlock extends BaseEntityBlock {
         boolean powered=!current.isEmpty();
         if(state.getValue(POWERED)!=powered)level.setBlock(pos,state.setValue(POWERED,powered),Block.UPDATE_ALL);
         seal.inside.retainAll(current.stream().map(LivingEntity::getUUID).collect(java.util.stream.Collectors.toSet()));
-        if(player!=null&&player.level()==level&&player.isAlive()){
+        if(player!=null&&!HeavenlyRestriction.active(player)&&player.level()==level&&player.isAlive()){
             if(level.getGameTime()>=seal.nextAlert){
                 current.stream().filter(mob -> !seal.inside.contains(mob.getUUID())).findFirst().ifPresent(mob -> {
                     player.sendSystemMessage(Component.translatable("message.maxmod.ritual.sentry_alert", mob.getDisplayName(),

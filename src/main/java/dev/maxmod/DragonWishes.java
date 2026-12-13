@@ -153,6 +153,7 @@ public final class DragonWishes {
     private static boolean masteryEligible(ServerPlayer p,Spell spell){if(spell==null||spell.retired()||spell.creativeOnly()||spell.passive()||spell.category==Spell.Category.CLASS||spell.category==Spell.Category.FORMS||spell==Spell.KAMUI||spell==Spell.SUSANO_FORM||spell==Spell.MUGETSU||!Spellbook.knows(p,spell))return false;int credits=Spellbook.masteryCredits(p,spell);return spell.disciplineMasteryRank(credits)<5&&credits<EyeMagic.masteryCap(p,spell);}
     private static boolean damaged(ServerPlayer p){for(int i=0;i<p.getInventory().getContainerSize();i++)if(p.getInventory().getItem(i).getDamageValue()>0)return true;return false;}
     private static boolean available(ServerPlayer p,CompoundTag s,Wish w){
+        if(HeavenlyRestriction.active(p)&&(w==Wish.DIVINE_KNOWLEDGE||w==Wish.HEIAN_ASCENSION||w==Wish.SPIRITUAL_POTENTIAL||w==Wish.DIVINE_GUIDANCE))return false;
         boolean test=s.getBooleanOr("test",false),sup=s.getIntOr("dragon",0)==Dragon.SUPER.ordinal();
         if(s.getBooleanOr("mastery_claim",false))return w==Wish.MASTERY&&Arrays.stream(Spell.values()).anyMatch(x->masteryEligible(p,x));
         if(w==Wish.DIVINE_KNOWLEDGE)return sup&&(test||!Spellbook.knows(p,Spell.HAKAI));

@@ -58,15 +58,16 @@ final class MatrixTheme {
     dev.maxmod.Spell pinned() {
         var player = Minecraft.getInstance().player;
         if (player == null) return null;
-        String id = pinnedTechniques.get(player.getStringUUID());
-        return VeilCodexScreen.CATALOG.stream().filter(spell -> spell.id.equals(id)).findFirst().orElse(null);
+        String id = pinnedTechniques.get(pinKey(player.getStringUUID()));
+        return VeilCodexScreen.catalog().stream().filter(spell -> spell.id.equals(id)).findFirst().orElse(null);
     }
 
+    private static String pinKey(String uuid){return MagicClient.restricted()?uuid+":hr":uuid;}
     void pin(dev.maxmod.Spell spell) {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
-        if (spell == null) pinnedTechniques.remove(player.getStringUUID());
-        else pinnedTechniques.put(player.getStringUUID(), spell.id);
+        if (spell == null) pinnedTechniques.remove(pinKey(player.getStringUUID()));
+        else if(MagicClient.visibleTechnique(spell))pinnedTechniques.put(pinKey(player.getStringUUID()), spell.id);
         save();
     }
 

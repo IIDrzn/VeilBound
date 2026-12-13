@@ -54,7 +54,7 @@ public final class MagicNetwork {
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);
         });
         registrar.playToServer(FlameChoice.TYPE, FlameChoice.CODEC, (choice, context) -> {
-            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) FireProgression.selectFlame(player, choice.black());
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)&&!HeavenlyRestriction.active(player)) FireProgression.selectFlame(player, choice.black());
         });
         registrar.playToServer(PassiveChoice.TYPE, PassiveChoice.CODEC, (choice, context) -> {
             if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player))
@@ -67,7 +67,7 @@ public final class MagicNetwork {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
         registrar.playToServer(KaguneChoice.TYPE, KaguneChoice.CODEC, (choice, context) -> {
-            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) {
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)&&!HeavenlyRestriction.active(player)) {
                 if (!BloodMagic.selectAnatomy(player, choice.stage())) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Retract your form and meet the Kagune mastery requirement first."), true);
                     BloodMagic.syncSelection(player);
@@ -87,14 +87,14 @@ public final class MagicNetwork {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(status);
         });
         registrar.playToServer(FormColorChoice.TYPE, FormColorChoice.CODEC, (choice, context) -> {
-            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)) FormColors.choose(player, choice.spell(), choice.color());
+            if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)&&!HeavenlyRestriction.active(player)) FormColors.choose(player, choice.spell(), choice.color());
         });
         registrar.playToClient(FormColor.TYPE, FormColor.CODEC, (choice, context) -> {
             if (FMLEnvironment.getDist().isClient()) MagicClient.receive(choice);
         });
         if (PlayerClass.ENABLED) {
             registrar.playToServer(ClassChoice.TYPE, ClassChoice.CODEC, (choice, context) -> {
-                if (context.player() instanceof ServerPlayer player) ClassProgress.choose(player, choice.index());
+                if (context.player() instanceof ServerPlayer player&&!HeavenlyRestriction.active(player)) ClassProgress.choose(player, choice.index());
             });
             registrar.playToClient(ClassRecovery.TYPE, ClassRecovery.CODEC, (recovery, context) -> {
                 if (FMLEnvironment.getDist().isClient()) MagicClient.receive(recovery);
@@ -116,7 +116,7 @@ public final class MagicNetwork {
             if (FMLEnvironment.getDist().isClient()) dev.maxmod.client.RitualJournalScreen.open(journal.discoveries());
         });
         registrar.playToServer(StyleChoice.TYPE,StyleChoice.CODEC,(choice,context)->{
-            if(context.player() instanceof ServerPlayer p)FightingStyles.select(p,choice.id());
+            if(context.player() instanceof ServerPlayer p&&!HeavenlyRestriction.active(p))FightingStyles.select(p,choice.id());
         });
         registrar.playToClient(StyleSelection.TYPE,StyleSelection.CODEC,(choice,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(choice);

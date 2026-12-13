@@ -39,16 +39,18 @@ public final class MatrixLoadouts {
 
     public record Loadout(int id, String name, List<Slot> slots, int unavailable, int passives, boolean unavailablePassive) {}
 
-    public record State(List<Loadout> loadouts) implements CustomPacketPayload {
+    public record State(List<Loadout> loadouts,boolean restricted) implements CustomPacketPayload {
+        public State(List<Loadout> loadouts){this(loadouts,false);}
         private static final Type<State> TYPE = new Type<>(MaxMod.id("matrix_loadout_state"));
         private static final StreamCodec<FriendlyByteBuf, State> CODEC = StreamCodec.of((buffer, state) -> {
-            buffer.writeVarInt(state.loadouts.size());
+            buffer.writeBoolean(state.restricted).writeVarInt(state.loadouts.size());
             for (var loadout : state.loadouts) {
                 buffer.writeVarInt(loadout.id).writeUtf(loadout.name, NAME_LENGTH).writeVarInt(loadout.unavailable);
                 for (var slot : loadout.slots) buffer.writeUtf(slot.technique, 96).writeBoolean(slot.alternate);
                 buffer.writeVarInt(loadout.passives).writeBoolean(loadout.unavailablePassive);
             }
         }, buffer -> {
+            boolean restricted=buffer.readBoolean();
             int count = buffer.readVarInt();
             if (count < 0 || count > LIMIT) throw new io.netty.handler.codec.DecoderException("Invalid Matrix loadout count");
             List<Loadout> entries = new ArrayList<>(count);
@@ -61,7 +63,7 @@ public final class MatrixLoadouts {
                     slots.add(new Slot(buffer.readUtf(96), buffer.readBoolean()));
                 entries.add(new Loadout(id, name, List.copyOf(slots), unavailable, buffer.readVarInt(), buffer.readBoolean()));
             }
-            return new State(List.copyOf(entries));
+            return new State(List.copyOf(entries),restricted);
         });
         @Override public Type<State> type() { return TYPE; }
     }
@@ -123,7 +125,7 @@ public final class MatrixLoadouts {
             entries.add(new Loadout(id, data.getStringOr("name", "Loadout"), slots, Spellbook.unavailableLoadoutSlots(player, slots),
                     passives.size(), !Spellbook.validLoadoutPassives(player, passives)));
         }
-        PacketDistributor.sendToPlayer(player, new State(List.copyOf(entries)));
+        PacketDistributor.sendToPlayer(player, new State(List.copyOf(entries),HeavenlyRestriction.active(player)));
     }
 
     private static List<Slot> slots(CompoundTag data) {

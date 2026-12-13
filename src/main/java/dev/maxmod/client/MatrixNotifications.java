@@ -21,6 +21,7 @@ final class MatrixNotifications {
     }
 
     static void update(MatrixRecords.State old, MatrixRecords.State state) {
+        if(MagicClient.restricted())return;
         if (!initialized) {
             initialized = true;
             return;

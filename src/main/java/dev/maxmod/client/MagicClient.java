@@ -92,7 +92,7 @@ public final class MagicClient {
         records = state;
     }
 
-    public static void receive(dev.maxmod.MatrixLoadouts.State state) { savedLoadouts = state; }
+    public static void receive(dev.maxmod.MatrixLoadouts.State state) { if(state.restricted()==restricted())savedLoadouts = state; }
     static int[] disciplineStages = new int[0];
     private static int alternates;
     private static boolean sealed;
@@ -1349,7 +1349,11 @@ public final class MagicClient {
         favored = Spell.byIndex(book.favored());
         boolean priorRestriction=restricted();
         vowKind = dev.maxmod.VowKind.byIndex(book.vowKind());
-        if(priorRestriction!=restricted()&&game.gui.screen() instanceof MatrixScreen)game.setScreenAndShow(null);
+        if(priorRestriction!=restricted()){
+            savedLoadouts=new dev.maxmod.MatrixLoadouts.State(java.util.List.of(),restricted());
+            MatrixNotifications.clear();
+            if(game.gui.screen() instanceof MatrixScreen)game.setScreenAndShow(null);
+        }
         slots = book.slots();
         mugetsuSpent = book.mugetsuSpent();
         var level = game.level;
@@ -1418,7 +1422,7 @@ public final class MagicClient {
 
     static dev.maxmod.VowKind vowKind() { return vowKind; }
     static boolean restricted(){return vowKind==dev.maxmod.VowKind.HEAVENLY_RESTRICTION;}
-    static boolean visibleTechnique(Spell s){return s!=null&&(s.school()==Spell.School.HEAVENLY_RESTRICTION)==restricted();}
+    static boolean visibleTechnique(Spell s){return dev.maxmod.HeavenlyRestriction.permits(restricted(),s);}
 
     static boolean vowBlocks(int slot) { return vowKind != null && vowKind.locks(slot); }
 

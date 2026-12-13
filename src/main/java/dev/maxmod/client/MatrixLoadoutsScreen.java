@@ -29,7 +29,8 @@ final class MatrixLoadoutsScreen extends MatrixScreen {
         super.init();
         left = contentLeft();
         top = Math.max(4, (height - HEIGHT) / 2);
-        addRenderableWidget(themed(Button.builder(Component.literal(passiveLabel()), button -> {
+        if(MagicClient.restricted())includePassives=false;
+        else addRenderableWidget(themed(Button.builder(Component.literal(passiveLabel()), button -> {
             includePassives = !includePassives;
             button.setMessage(Component.literal(passiveLabel()));
         }).bounds(left + 151, top + 7, 132, 17)));
