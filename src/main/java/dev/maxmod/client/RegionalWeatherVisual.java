@@ -1,6 +1,7 @@
 package dev.maxmod.client;
 
 import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -10,8 +11,10 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.maxmod.MagicNetwork;
 import dev.maxmod.MaxMod;
 import dev.maxmod.WeatherCycle;
+import dev.maxmod.client.veilfx.VeilFxBloom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.context.ContextKey;
@@ -34,6 +37,20 @@ public final class RegionalWeatherVisual {
         .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL,false))
         .withCull(false).withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build();
     private static final RenderType LAYER=RenderType.create("maxmod_regional_weather",RenderSetup.builder(PIPELINE).sortOnUpload().createRenderSetup());
+    // Isolated HDR replay uses the existing opt-in world bloom, never the sky target.
+    private static final class Emission {
+        static final RenderPipeline PIPELINE=RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(MaxMod.id("pipeline/regional_weather_emission"))
+            .withVertexShader(MaxMod.id("core/portal_material")).withFragmentShader(MaxMod.id("core/regional_weather"))
+            .withShaderDefine("WEATHER_EMISSION")
+            .withShaderDefine("WEATHER_EMISSION_STRENGTH",VeilFxBloom.legacyIntensity())
+            .withVertexBinding(0,DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL,false))
+            .withCull(false).withColorTargetState(new ColorTargetState(java.util.Optional.of(BlendFunction.ADDITIVE),
+                GpuFormat.RGBA16_FLOAT,ColorTargetState.WRITE_ALL)).build();
+        static final RenderType LAYER=RenderType.create("maxmod_regional_weather_emission",RenderSetup.builder(PIPELINE)
+            .setOutputTarget(VeilFxBloom.emissionTarget()).sortOnUpload().createRenderSetup());
+    }
     private record Frame(WeatherCycle.Kind kind,float strength,int mode,float time){}
     private static final ContextKey<Frame> FRAME=new ContextKey<>(MaxMod.id("regional_weather"));
     private static WeatherCycle.Kind kind,requestedKind;
@@ -42,7 +59,10 @@ public final class RegionalWeatherVisual {
     private static float target,amount,previous;
     private static int mode,age;
     private RegionalWeatherVisual(){}
-    @SubscribeEvent public static void register(RegisterRenderPipelinesEvent e){e.registerPipeline(PIPELINE);}
+    @SubscribeEvent public static void register(RegisterRenderPipelinesEvent e){
+        e.registerPipeline(PIPELINE);
+        if(VeilFxBloom.legacyRequested())e.registerPipeline(Emission.PIPELINE);
+    }
     public static void receive(MagicNetwork.RegionalWeather status){
         var level=Minecraft.getInstance().level;
         if(level==null||!level.dimension().identifier().toString().equals(status.dimension()))return;
@@ -78,7 +98,7 @@ public final class RegionalWeatherVisual {
     }
     @SubscribeEvent public static void render(SubmitCustomGeometryEvent e){
         Frame frame=e.getLevelRenderState().getRenderData(FRAME);if(frame==null)return;
-        SpellGeometry.submit(e.getSubmitNodeCollector(),e.getPoseStack(),LAYER,(pose,vertices)->{
+        SubmitNodeCollector.CustomGeometryRenderer geometry=(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,frame.time());
             int rows=frame.mode()==1?6:12,cols=frame.mode()==1?32:64;
             double radius=42;
@@ -92,7 +112,10 @@ public final class RegionalWeatherVisual {
                 corner(out,frame.kind().ordinal(),x+1,y+1,cols,rows,radius,rgba);
                 corner(out,frame.kind().ordinal(),x,y+1,cols,rows,radius,rgba);
             }
-        });
+        };
+        SpellGeometry.submit(e.getSubmitNodeCollector(),e.getPoseStack(),LAYER,geometry);
+        if(frame.mode()==2&&VeilFxBloom.prepareLegacy())
+            SpellGeometry.submitEmission(e.getSubmitNodeCollector(),e.getPoseStack(),Emission.LAYER,geometry);
     }
     private static void corner(SpellSurfaces.Writer out,int material,int x,int y,int cols,int rows,double radius,int rgba){
         double a=x*Math.TAU/cols,el=.025+(Math.PI/2-.025)*y/rows,c=Math.cos(el);
