@@ -93,7 +93,7 @@ final class VeilFxNativeDraw {
             if(sx<=0||sy<=0||sz<=0||opacity<=0||emissionOnly&&(emission<=0||!VeilFxNativeImpactLayers.extraBloom(phase,n.renderer())))continue;
             var transform=base.local(n.spatialAt(local),1,1,1);
             out.pickNative(emissionOnly?null:n);
-            try{out.withLayer(p->{Vec3 delta=p.subtract(at);V v=transform.point(new V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));return new Vec3(v.x(),v.y(),v.z());},opacity,emission,()->{if(n.renderer()==Renderer.NATIVE_PASS_SHADER)out.withShaderTint(n.nativeLook().rgb(),()->original.accept(selection));else out.withTint(n.nativeLook().tint(0xffffff),()->original.accept(selection));});}
+            try{out.withLayer(p->{Vec3 delta=p.subtract(at);V v=transform.point(new V(delta.dot(side)*sx,delta.dot(up)*sy,delta.dot(forward)*sz));return new Vec3(v.x(),v.y(),v.z());},opacity,emission,()->{if(n.renderer()==Renderer.NATIVE_PASS_SHADER||VeilFxNativeImpactLayers.ice(phase))out.withShaderTint(n.nativeLook().rgb(),()->original.accept(selection));else out.withTint(n.nativeLook().tint(0xffffff),()->original.accept(selection));});}
             finally{out.pickNative(null);}
         }
     }
