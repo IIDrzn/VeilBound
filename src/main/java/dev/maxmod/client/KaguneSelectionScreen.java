@@ -51,7 +51,7 @@ final class KaguneSelectionScreen extends MatrixScreen {
             case 7 -> "15 control"; case 8 -> "40 control"; default -> "";
         };
     }
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial) {
+    @Override protected void matrixExtractBackground(GuiGraphicsExtractor g,int mx,int my,float partial) {
         matrixBackground(g,left,top,296,230);
         g.text(font,title,left+12,top+10,TEXT,false);
         g.text(font,"Advanced control: "+MagicClient.kaguneSelection.control()+"/40",left+12,top+23,MUTED,false);

@@ -35,6 +35,7 @@ abstract class MatrixScreen extends Screen {
     final int actualMatrixX(int x){return Math.round(x*viewport.scale());}
     final int actualMatrixY(int y){return Math.round(y*viewport.scale());}
 
+    boolean responsiveMatrixLayout() { return false; }
     int matrixContentWidth() { return CONTENT_WIDTH; }
     int matrixContentHeight() { return 235; }
     final int availableMatrixWidth() { return Math.max(CONTENT_WIDTH, matrixWidth() - (compact() ? COMPACT_WIDTH : FULL_WIDTH) - GAP - 12); }
@@ -113,7 +114,7 @@ abstract class MatrixScreen extends Screen {
     }
 
     @Override protected void init() {
-        viewport = section == MatrixNavigation.Section.TECHNIQUES ? MatrixViewport.fitResponsive(width,height) : MatrixViewport.fit(width,height);
+        viewport = responsiveMatrixLayout() ? MatrixViewport.fitResponsive(width,height) : MatrixViewport.fit(width,height);
         railWidth = compact() ? COMPACT_WIDTH : FULL_WIDTH;
         railX = contentLeft() - railWidth - GAP;
         railY = topFor(matrixContentHeight());

@@ -38,7 +38,7 @@ final class FireFormPreviewScreen extends MatrixScreen {
         return (black ? Spell.BLACK_INFERNAL_MANIFESTATION : Spell.INFERNAL_MANIFESTATION).nameText();
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+    @Override protected void matrixExtractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
         int left = contentLeft(), top = topFor(228);
         matrixBackground(graphics, left, top, 296, 228);
         graphics.centeredText(font, profile(), left + 148, top + 15, accent());
