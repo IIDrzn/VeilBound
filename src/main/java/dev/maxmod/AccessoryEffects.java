@@ -76,9 +76,11 @@ final class AccessoryEffects {
         player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(color, .8f),
                 player.getX(), player.getY() + .95, player.getZ(), count, .36, .48, .36, .04);
     }
+    static void restrict(ServerPlayer player){if(STATES.remove(player)!=null)Accessories.syncWindup(player,null,0);}
     @SubscribeEvent
     static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if(HeavenlyRestriction.active(player)){restrict(player);return;}
         State s = STATES.get(player);
         if (s == null && (equipped(player, Accessories.IRON_ARMLET) || equipped(player, Accessories.MOONWALK_SASH))) s = state(player);
         if (s == null) return;

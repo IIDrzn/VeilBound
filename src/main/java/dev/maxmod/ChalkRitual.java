@@ -113,7 +113,7 @@ final class ChalkRitual {
             RitualChalkBlock.refreshVisual(level,mark);
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(corner.owner);
         Vec3 at = Vec3.atBottomCenterOf(center);
-        if (owner == null || owner.level() != level || !owner.isAlive() || owner.isSpectator()
+        if (owner == null || HeavenlyRestriction.active(owner)||owner.level() != level || !owner.isAlive() || owner.isSpectator()
                 || !owner.mayBuild() || owner.distanceToSqr(at) > 10 * 10) return true;
 
         Offering offering = offering(level, owner, center, radius);

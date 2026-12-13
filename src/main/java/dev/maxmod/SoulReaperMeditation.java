@@ -63,6 +63,7 @@ final class SoulReaperMeditation {
             if (!leave(player)) SoulReaperTraining.tell(player, "return_blocked");
             return;
         }
+        if(HeavenlyRestriction.active(player))return;
         if (rank(player, Spell.FLASH_STEP) < 2 || rank(player, Spell.HAINAWA) < 2 || rank(player, Spell.DANKU) < 2) {
             SoulReaperTraining.tell(player, "meditation_mastery");
             return;
@@ -95,6 +96,11 @@ final class SoulReaperMeditation {
 
     static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if(HeavenlyRestriction.active(player)){
+            cancel(player);
+            if(player.level().dimension()==INNER_WORLD&&player.tickCount%20==0)leave(player);
+            return;
+        }
         SoulReaperShikai.outside(player);
         if (SoulReaperShikai.finishReturn(player)) return;
         var level = player.level();

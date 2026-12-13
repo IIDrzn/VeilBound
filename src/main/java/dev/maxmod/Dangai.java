@@ -47,11 +47,11 @@ final class Dangai {
 
     static boolean active(ServerPlayer player) {
         var state = state(player);
-        return state.contains("blade") && valid(player, state);
+        return !HeavenlyRestriction.active(player)&&state.contains("blade") && valid(player, state);
     }
 
     static boolean transforming(ServerPlayer player) {
-        return state(player).getIntOr("release", 0) > 0;
+        return !HeavenlyRestriction.active(player)&&state(player).getIntOr("release", 0) > 0;
     }
 
     static String weaponModel(ServerPlayer player) {
@@ -92,6 +92,7 @@ final class Dangai {
     }
 
     static void cast(ServerPlayer player) {
+        if(HeavenlyRestriction.active(player))return;
         var state = state(player);
         if (state.contains("blade")) {
             if (state.getIntOr("awakening", 0) == 0 && !transforming(player) && valid(player, state))

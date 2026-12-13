@@ -96,7 +96,7 @@ final class AsauchiItem extends Item {
     }
 
     static void applyManifestation(ServerPlayer player, ItemStack stack) {
-        boolean awakened = SoulReaperAwakening.revealed(player) && !Fullbring.zanpakutoSealed(player);
+        boolean awakened = !HeavenlyRestriction.active(player)&&SoulReaperAwakening.revealed(player) && !Fullbring.zanpakutoSealed(player);
         boolean shikai = awakened && stack == player.getMainHandItem() && SoulReaperShikai.active(player);
         boolean dangai = stack == player.getMainHandItem() && Dangai.active(player);
         // Vasto Lorde uses the Bankai model, not a second form or its stat budget.

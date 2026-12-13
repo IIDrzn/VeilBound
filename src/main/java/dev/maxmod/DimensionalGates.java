@@ -150,7 +150,7 @@ final class DimensionalGates {
     private static int find(ServerPlayer p){var g=nearest(p,1024);if(g==null){say(p,"No open "+(p.isCreative()?"real or simulated":"natural")+" dimensional gate within 1024 blocks.");return 0;}say(p,label(g)+" at "+g.origin.getX()+", "+g.origin.getY()+", "+g.origin.getZ()+" · "+Math.round(Math.sqrt(g.origin.distSqr(p.blockPosition())))+" blocks");return 1;}
     private static int enter(ServerPlayer p){var g=nearest(p,6);if(g==null){say(p,"Stand within six blocks of an open gate.");return 0;}if(p.isSpectator()||g.simulated&&!p.isCreative()){say(p,"Simulation requires Creative; real gates require Survival to enter.");return 0;}if(!g.simulated&&p.isCreative()){say(p,"Real gate located. Switch to Survival to enter and earn rewards.");return 0;}return begin(p,g);}
     static boolean wishGate(ServerPlayer p){
-        if(p.isCreative()||p.isSpectator()||p.level().dimension()!=Level.OVERWORLD||memberGate(p)!=null||dungeon(p.level())==null)return false;
+        if(HeavenlyRestriction.active(p)||p.isCreative()||p.isSpectator()||p.level().dimension()!=Level.OVERWORLD||memberGate(p)!=null||dungeon(p.level())==null)return false;
         var d=data(p.level());if(d.gates.size()>=100)return false;
         var pos=BlockPos.containing(p.position().add(Vec3.directionFromRotation(0,p.getYRot()).scale(5)));
         pos=pos.atY(p.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ()));

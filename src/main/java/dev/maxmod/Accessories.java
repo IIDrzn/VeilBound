@@ -92,6 +92,7 @@ public final class Accessories {
 
     public static Pouch pouch(Player player) { return player.getData(POUCH); }
     public static boolean wearing(Player player, int kind) {
+        if(player instanceof ServerPlayer server&&HeavenlyRestriction.active(server))return false;
         int flags = player instanceof ServerPlayer ? pouch(player).flags() : player.getData(WORN);
         return (flags & kind) == kind;
     }

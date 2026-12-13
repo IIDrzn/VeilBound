@@ -80,7 +80,7 @@ final class SoulReaperAwakening {
         var source = event.getSource();
         if (event.isCanceled() || !(source.getDirectEntity() instanceof ServerPlayer player)
                 || !source.is(DamageTypes.PLAYER_ATTACK) || !(event.getEntity() instanceof Enemy)
-                || player.isSpectator() || player.isCreative() || Fullbring.sealed(player)) return;
+                || player.isSpectator() || player.isCreative() || Fullbring.sealed(player)||HeavenlyRestriction.active(player)) return;
         var quest = Spellbook.soulReaper(player);
         if (!quest.getBooleanOr("equipped", false) || !AsauchiItem.owned(player, player.getMainHandItem())) return;
         if (quest.getBooleanOr("awakened", false)) {
@@ -107,7 +107,7 @@ final class SoulReaperAwakening {
 
     static void sense(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()
-                || player.tickCount % 20 != 0 || !awakened(player) || Fullbring.sealed(player)) return;
+                || player.tickCount % 20 != 0 || !awakened(player) || Fullbring.sealed(player)||HeavenlyRestriction.active(player)) return;
         var level = player.level();
         int[] targets = level.getEntitiesOfClass(HollowMob.class, player.getBoundingBox().inflate(15),
                 mob -> !mob.kind().namek() && mob.isAlive() && player.distanceToSqr(mob) <= 225 && player.hasLineOfSight(mob)

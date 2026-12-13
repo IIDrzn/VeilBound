@@ -350,6 +350,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static void passiveCredit(ServerPlayer player, Spell spell, int delta, boolean sendProgress) {
+        if(HeavenlyRestriction.active(player)&&!HeavenlyRestriction.handles(spell))return;
         if(DimensionalGates.simulated(player))return;
         if (player.isCreative() || player.isSpectator() || TrainingDummy.practicing(player)) return;
         int uses = masteryCredits(player, spell);
