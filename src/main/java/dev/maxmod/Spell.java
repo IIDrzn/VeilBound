@@ -320,7 +320,15 @@ public enum Spell {
     HR_WALL_KICK("hr_wall_kick",0xd7dce1,Tier.B,Category.UTILITY,90,"Push away from a nearby wall once per airborne excursion."),
     HR_GROUND_RUPTURE("hr_ground_rupture",0xd7dce1,Tier.A,Category.COMBAT,240,"Send a ground-level pressure wave forward and temporarily fracture eligible terrain."),
     HR_LIMIT_BREAK("hr_limit_break",0xd7dce1,Tier.S,Category.ULTIMATES,1200,"Temporarily amplify physical attack, movement and attack speed for twelve seconds without an aura."),
-    HR_ABSOLUTE_PHYSIQUE("hr_absolute_physique",0xd7dce1,Tier.SSS,Category.FORMS,3600,"Perfected physical form. Thirty seconds of enhanced physiology, cracked footsteps and amplified air shockwaves.");
+    HR_ABSOLUTE_PHYSIQUE("hr_absolute_physique",0xd7dce1,Tier.SSS,Category.FORMS,3600,"Perfected physical form. Thirty seconds of enhanced physiology, cracked footsteps and amplified air shockwaves."),
+    SPEED_BARRAGE("speed_barrage",0xffdb43,Tier.C,Category.COMBAT,100,"Unleash a rapid sequence of lightning-coated strikes."),
+    SPEED_DODGE("speed_dodge",0xffdb43,Tier.B,Category.DODGE,100,"Leave a lightning streak and strike enemies along a safe directional dodge."),
+    LIGHTNING_THROW("lightning_throw",0xffdb43,Tier.B,Category.COMBAT,140,"Throw a concentrated streak of Speedster lightning."),
+    VORTEX("speed_vortex",0xffdb43,Tier.A,Category.UTILITY,260,"Generate twin outward wind currents with spinning hands."),
+    FLASH_TIME("flash_time",0xffdb43,Tier.A,Category.UTILITY,340,"Slow nearby time for five seconds. Shares Time Slow recovery."),
+    TORNADO_SUMMON("tornado_summon",0xffdb43,Tier.A,Category.COMBAT,400,"Generate a tornado through rapid circular motion."),
+    INFINITE_MASS_PUNCH("infinite_mass_punch",0xffdb43,Tier.S,Category.ULTIMATES,900,"Simulate world circuits before releasing a concentrated impact."),
+    GOD_OF_SPEED("god_of_speed",0xffdb43,Tier.SS,Category.FORMS,4800,"A pure mobility transformation with personalized lightning.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -413,7 +421,7 @@ public enum Spell {
         QUINCY("Quincy"), LIGHTNING("Lightning"), SHADOW("Shadow"), CURSE("Curse"), TIME("Time"),
         FULLBRING("Fullbring"), ARCANE("Arcane"), HAMON("Hamon"), KIDO("Kidō"),
         NINJUTSU("Ninjutsu"), QUIRK("Quirk"), STAND("Stand"), VAMPIRISM("Vampirism"), KAGUNE("Kagune"),
-        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit"), CONSTRUCTION("Construction"), TRANSMUTATION("Transmutation"), HEAVENLY_RESTRICTION("Heavenly Restriction"), SPATIAL("Spatial");
+        ICE("Ice"), STEAM("Steam"), WITHER("Wither"), METAL("Metal"), DEVIL_FRUIT("Devil Fruit"), CONSTRUCTION("Construction"), TRANSMUTATION("Transmutation"), HEAVENLY_RESTRICTION("Heavenly Restriction"), SPATIAL("Spatial"), SPEEDSTER("Speedster");
 
         public final String label;
         School(String label) { this.label = label; }
@@ -457,6 +465,7 @@ public enum Spell {
             case ICE_MAKE_LANCE, FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> School.ICE;
             case HR_PRESSURE_STRIKE, HR_BURST_STEP, HR_IRON_STANCE, HR_SKYBREAK, HR_RISING_IMPACT, HR_AIR_CANNON, HR_COUNTER_STANCE, HR_FLASH_ASSAULT, HR_METEOR_CRASH, HR_WALL_KICK, HR_GROUND_RUPTURE, HR_LIMIT_BREAK, HR_ABSOLUTE_PHYSIQUE -> School.HEAVENLY_RESTRICTION;
             case SPATIAL_FOLD,RIFT_ANCHOR,SPATIAL_SHEAR,RIFT_GATE -> School.SPATIAL;
+            case SPEED_BARRAGE,SPEED_DODGE,LIGHTNING_THROW,VORTEX,FLASH_TIME,TORNADO_SUMMON,INFINITE_MASS_PUNCH,GOD_OF_SPEED -> School.SPEEDSTER;
             case DECAY_GRASP -> School.QUIRK;
             case UPDRAFT, FEATHERFALL, AEGIS_STEP, AIR_GUST, AIR_FIST, AIR_VORTEX, TORNADO, TRI_TORNADO, MEGA_TORNADO, AIR_WALK, AIR_BARRIER, SOUNDWAVE_DISRUPTION, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE -> School.WIND;
             case MUGETSU, RIFT_PIN, FLASH_STEP, SENBONZAKURA_KAGEYOSHI, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI -> School.SPIRIT;
@@ -523,7 +532,7 @@ public enum Spell {
                 case LAVA -> Element.LAVA;
                 case ICE -> Element.ICE;
                 case STEAM -> Element.STEAM;
-                case LIGHTNING -> Element.LIGHTNING;
+                case LIGHTNING, SPEEDSTER -> Element.LIGHTNING;
                 case GRAVITY -> Element.GRAVITY;
                 case BLOOD, KAGUNE, VAMPIRISM -> Element.BLOOD;
                 case SHADOW -> Element.SHADOW;
@@ -553,7 +562,7 @@ public enum Spell {
 
     public boolean gumGum(){return switch(this){case GUM_PISTOL,GUM_GATLING,GUM_BAZOOKA,GUM_ROCKET,GUM_GEARS,RUBBER_PHYSIOLOGY,RUBBER_REBOUND -> true;default -> false;};}
     public boolean advancedDodge(){return switch(this){
-        case SUBSTITUTION,WIND_STEP,LIGHTNING_FLICKER,KI_BURST_STEP,KAGUNE_VAULT,CURSED_REINFORCEMENT_STEP,SHADOW_STEP,GRAVITY_SHIFT,RUBBER_REBOUND,HR_BURST_STEP -> true;
+        case SUBSTITUTION,WIND_STEP,LIGHTNING_FLICKER,KI_BURST_STEP,KAGUNE_VAULT,CURSED_REINFORCEMENT_STEP,SHADOW_STEP,GRAVITY_SHIFT,RUBBER_REBOUND,HR_BURST_STEP,SPEED_DODGE -> true;
         default -> false;
     };}
 
@@ -705,7 +714,7 @@ float damage(
     }
 
     boolean usesStandardDisciplineRanks() {
-        return SpatialMagic.handles(this) || HeavenlyRestriction.handles(this) || MeleeTechniques.handles(this) || gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
+        return school()==School.SPEEDSTER || SpatialMagic.handles(this) || HeavenlyRestriction.handles(this) || MeleeTechniques.handles(this) || gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
                 || KiProgression.usesKiRanks(this) || WaterProgression.usesWaterRanks(this)
                 || EarthProgression.usesRanks(this) || WindTechniques.usesWindRanks(this)
                 || BloodTechniques.usesBloodRanks(this) || this == BLOOD_REGENERATION || HollowProgression.usesRanks(this)
@@ -788,7 +797,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
-        if(fullbringRequirement()>0||IceMagic.handles(this)||SpatialMagic.handles(this)||OriginPath.isPassive(this))return true;
+        if(school()==School.SPEEDSTER||fullbringRequirement()>0||IceMagic.handles(this)||SpatialMagic.handles(this)||OriginPath.isPassive(this))return true;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
@@ -818,7 +827,7 @@ float damage(
     }
 
     public boolean hasScroll() {
-        if(OriginPath.isPassive(this)||IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
+        if(school()==School.SPEEDSTER||OriginPath.isPassive(this)||IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
         if(fullbringRequirement()>0)return false;
         if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
