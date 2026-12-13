@@ -276,6 +276,22 @@ public final class VeilFxFoundationTest {
         check(VeilFxPhaseProjects.empty(Phase.JET_STREAM_STANDARD).graph().nodes().stream().filter(n->n.renderer().nativePass()).count()==1,"standard current has one native layer");
         check(VeilFxPhaseProjects.empty(Phase.JET_STREAM_ADVANCED).graph().nodes().stream().filter(n->n.renderer().nativePass()).count()==2,"advanced current has two native layers");
         check(VeilFxNativeImpactLayers.defaults(Phase.UPDRAFT_COLUMN).size()==1&&VeilFxNativeImpactLayers.supports(Phase.UPDRAFT_COLUMN,Renderer.NATIVE_PASS_ART),"Updraft binds actual artwork only");
+        for(var spatialPhase:List.of(Phase.SPATIAL_FOLD_APERTURES,Phase.RIFT_ANCHOR_MARK,Phase.SPATIAL_SHEAR_RELEASE,Phase.RIFT_GATE_OPEN,Phase.RIFT_GATE_ARRIVAL)){
+            var project=VeilFxPhaseProjects.empty(spatialPhase);
+            var graph=project.graph();
+            int expected=switch(spatialPhase){case RIFT_GATE_OPEN,SPATIAL_SHEAR_RELEASE->3;case RIFT_GATE_ARRIVAL->1;default->2;};
+            check(graph.nodes().stream().filter(n->n.renderer().nativePass()).count()==expected,"spatial native component count "+spatialPhase);
+            check(VeilFxNativeImpactLayers.unmodified(graph,spatialPhase),"spatial original route "+spatialPhase);
+            for(var part:graph.nodes().stream().filter(n->n.renderer().nativePass()).toList()){
+                check(VeilFxNativeImpactLayers.spatialEmission(spatialPhase,part.renderer()),"spatial material emission "+part.id());
+                if(expected>1)check(!VeilFxNativeImpactLayers.unmodified(VeilFxGraphEdits.isolate(graph,part.id()),spatialPhase),"spatial native solo "+part.id());
+            }
+            check(VeilFxPhaseProjects.decode(spatialPhase,VeilFxPhaseProjects.encode(spatialPhase,project)).equals(project),"spatial project roundtrip");
+        }
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPATIAL_FOLD,1,MagicNetwork.VisualOrigin.SPATIAL_FOLD)==Phase.SPATIAL_FOLD_APERTURES&&VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPATIAL_FOLD,1,MagicNetwork.VisualOrigin.RIFT_GATE_ARRIVAL)==Phase.RIFT_GATE_ARRIVAL,"fold and arrival have independent provenance");
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.SPATIAL_FOLD,1)==null&&VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPATIAL_GATE,0,MagicNetwork.VisualOrigin.RIFT_GATE_OPEN)==null,"legacy fold and gate stop remain unbound");
+        check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.SPATIAL_GATE,1,MagicNetwork.VisualOrigin.RIFT_GATE_ARRIVAL)==null,"reject mismatched spatial provenance");
+        check(Math.abs(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.SPATIAL_GATE,1,MagicNetwork.VisualOrigin.RIFT_GATE_OPEN,.75f,Phase.RIFT_GATE_OPEN,0)-90)<1e-8,"gate timeline follows actual six second lifetime");
         var frostWardGraph=VeilFxPhaseProjects.empty(Phase.FROST_WARD_FIELD).graph();
         check(frostWardGraph.looping()&&Math.abs(frostWardGraph.normalizedAge(65)-frostWardGraph.normalizedAge(5))<1e-8,"persistent ward authoring loops across repeated packets");
         check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
