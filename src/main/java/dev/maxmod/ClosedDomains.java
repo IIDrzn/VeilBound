@@ -432,6 +432,7 @@ public final class ClosedDomains {
                     boolean damaged = target.hurtServer(level,
                             AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, owner, origin), power);
                     if (damaged) {
+                        if(supreme)HeianSynergy.shrine(owner,target);
                         if(domain.authority==Authority.FURNACE){
                             int before=domain.fuel.pulses;domain.fuel.credit(now);
                             if(before<6&&domain.fuel.pulses==6)owner.sendSystemMessage(Component.literal("Shrine Authority · Furnace ready"),true);

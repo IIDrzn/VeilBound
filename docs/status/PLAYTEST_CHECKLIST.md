@@ -736,3 +736,8 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 ### Shrine Authority completion — 0.75.59
 - [ ] HEIAN-AUTH-02: Heian Shift+A+Shrine Open: walk, fly, teleport across boundary; entrants gain and leavers lose pulse eligibility, no arena floor or terrain conversion; no persistent shell/floor, shrine model remains. Test ordinary closed Shrine/Infinite Void unchanged, expiry and logout clear visuals. Check reentry does not refresh PvP budget.
 - [ ] HEIAN-AUTH-03: Shift+D+Shrine Sealed: ordinary-radius Supreme closed field, duration 1.5x, existing absolute containment; normal cooldown and per-target cap. Shift+S+Shrine Furnace: Expansion radius, 75% Supreme pulse raw damage, six distinct successful pulse ticks (not six victims) grant one 25% raw Fuga bonus at release. No fuel on miss/cancel or extra uses; expiry discards unused fuel. Confirm no separate HUD. Both forms preserve shared cooldowns and existing caps.
+
+
+### Heian linked Shrine arsenal — 0.75.60
+- [ ] HEIAN-CHAIN-01: In Heian, land Cleave then Dismantle on one mob; next Dismantle without fresh Cleave loses alternating bonus. Reverse order for Cleave PvE bonus; ordinary form and flat PvP Cleave unchanged. Check surface Cleave, misses, protected targets, different targets and caster isolation.
+- [ ] HEIAN-CHAIN-02: Land both cuts then Fuga within 15 seconds; only marked targets receive raw bonus. Successful Supreme Shrine pulse primes Dismantle or Fuga for five seconds. Test combined bonuses and reservation on launch, missed projectile, form expiration after release, dimension transfer and logout; no duplicate damage, cap bypass or unbounded marks. Check existing Furnace Authority and Incantations stack through existing power path.

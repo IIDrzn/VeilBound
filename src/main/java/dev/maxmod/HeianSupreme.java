@@ -46,6 +46,7 @@ final class HeianSupreme {
         FireProgression.finishInfernal(p);DisciplineAwakening.end(p,null);
         long time=now(p);
         FightingStyles.clearNativeCombo(p);
+        HeianSynergy.clear(p);
         FORMS.put(p,new Form(p.level(),time,time+ENTRY+BindingVow.formDuration(p,DURATION),p.getY()));
         Spellbook.data(p).putLong(READY,time+ENTRY+BindingVow.formDuration(p,DURATION)+BindingVow.formRecovery(p,RECOVERY));
         CHANTS.remove(p);CHANT_READY.remove(p);
@@ -59,6 +60,7 @@ final class HeianSupreme {
     static void transfer(ServerPlayer p){
         Form f=FORMS.get(p);
         if(f!=null&&f.level()!=p.level()){
+            HeianSynergy.clear(p);
             long time=now(p);
             if(time-f.start()<ENTRY||time>=f.end()||!p.isAlive()||p.isSpectator()
                     ||p.isPassenger()||!Spellbook.equipped(p,Spell.HEIAN_ERA)||Fullbring.sealed(p)||CurtainVeils.noMagic(p)){
@@ -75,6 +77,7 @@ final class HeianSupreme {
     }
     static void tick(ServerPlayer p){
         transfer(p);
+        HeianSynergy.tick(p);
         Form f=FORMS.get(p);
         if(f==null)return;
         long time=now(p),age=time-f.start();
@@ -94,6 +97,7 @@ final class HeianSupreme {
         if(age%20==0)sync(p);
     }
     static void end(ServerPlayer p){
+        HeianSynergy.clear(p);
         Form f=FORMS.remove(p);CHANTS.remove(p);CHANT_READY.remove(p);if(f==null)return;
         FightingStyles.clearNativeCombo(p);
         Spellbook.data(p).putLong(READY,now(p)+BindingVow.formRecovery(p,RECOVERY));

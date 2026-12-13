@@ -742,6 +742,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(ReverseTechnique::damaged);
         NeoForge.EVENT_BUS.addListener(RitualSpells::logout);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,CursedMagic::melee);
+        NeoForge.EVENT_BUS.addListener(HeianSynergy::landed);
         NeoForge.EVENT_BUS.addListener(CursedMagic::blockCleave);
         NeoForge.EVENT_BUS.addListener(CursedMagic::logout);
         NeoForge.EVENT_BUS.addListener(CursedMagic::loot);

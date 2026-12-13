@@ -186,8 +186,10 @@ final class CursedMagic {
             Vec3 d=contact.subtract(center);double depth=d.dot(normal);
             if(depth<-.3||depth>(normal.y>.5?1.45:1.9)||d.subtract(normal.scale(depth)).lengthSqr()>WEB_RADIUS*WEB_RADIUS
                     || ExpansionMagic.shielded(level,player,center,victim))continue;
-            if(QuincyMagic.damage(player,Spell.CLEAVE,victim,24,center)&&victim instanceof net.minecraft.world.entity.monster.Enemy)
-                Spellbook.practice(player,Spell.CLEAVE);
+            if(QuincyMagic.damage(player,Spell.CLEAVE,victim,24*HeianSynergy.cleavePower(player,victim),center)){
+                HeianSynergy.cleave(player,victim);
+                if(victim instanceof net.minecraft.world.entity.monster.Enemy)Spellbook.practice(player,Spell.CLEAVE);
+            }
         }
         if(player.mayBuild()){
             for(int a=-5;a<=5;a++)for(int b=-5;b<=5;b++){
@@ -212,7 +214,7 @@ final class CursedMagic {
         if (target instanceof net.minecraft.world.entity.monster.Enemy
                 && DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION)) extra = Math.min(9, extra * 1.25f);
         boolean supreme=HeianSupreme.active(player);
-        if(supreme)extra=target instanceof ServerPlayer ? 6f : extra*2.5f;
+        if(supreme)extra=(target instanceof ServerPlayer ? 6f : extra*2.5f)*HeianSynergy.cleavePower(player,target);
         event.setAmount(event.getAmount() + Spell.CLEAVE.meleeBonus(player,extra,target,supreme));
         Vec3 center = target.getBoundingBox().getCenter();
         Vec3 away = center.subtract(player.getEyePosition()).normalize()
@@ -267,7 +269,8 @@ final class CursedMagic {
                         ||Math.abs(d.dot(normal))>1.1+target.getBbWidth()*.5+Math.abs(normal.y)*target.getBbHeight()*.5)continue;
             }else if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
                     || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
-            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?HeianSupreme.CHANT_POWER:1f), start)) {
+            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?HeianSupreme.CHANT_POWER:1f)*HeianSynergy.dismantlePower(player,target), start)) {
+                if(supreme)HeianSynergy.dismantle(player,target);
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) {
                     Spellbook.practice(player, Spell.DISMANTLE);
                     if (supreme) Spellbook.practice(player, Spell.HEIAN_ERA);
