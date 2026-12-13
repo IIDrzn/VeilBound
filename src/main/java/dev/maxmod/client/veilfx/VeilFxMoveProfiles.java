@@ -127,7 +127,13 @@ public final class VeilFxMoveProfiles {
         BOW_DRAW(Spell.HEILIG_BOGEN,"Bow draw",MagicNetwork.Effect.QUINCY_BOW,1.2f,Spell.HEILIG_BOGEN_DRAW,false),
         BOW_BLUT_DRAW(Spell.HEILIG_BOGEN,"Blut-enhanced bow draw",MagicNetwork.Effect.QUINCY_BOW,-1.2f,Spell.HEILIG_BOGEN_DRAW,false),
         BOW_ASCENDED_DRAW(Spell.HEILIG_BOGEN,"Ascended bow draw",MagicNetwork.Effect.QUINCY_BOW,3.2f,Spell.HEILIG_BOGEN_DRAW,false),
-        BOW_ASCENDED_BLUT_DRAW(Spell.HEILIG_BOGEN,"Ascended Blut bow draw",MagicNetwork.Effect.QUINCY_BOW,-3.2f,Spell.HEILIG_BOGEN_DRAW,false);
+        BOW_ASCENDED_BLUT_DRAW(Spell.HEILIG_BOGEN,"Ascended Blut bow draw",MagicNetwork.Effect.QUINCY_BOW,-3.2f,Spell.HEILIG_BOGEN_DRAW,false),
+        ICE_LANCE_FLIGHT(Spell.ICE_MAKE_LANCE,"Lance release",MagicNetwork.Effect.ICE_LANCE,0,4,false),
+        ICE_LANCE_PIN(Spell.ICE_MAKE_LANCE,"Target pin",MagicNetwork.Effect.ICE_PIN,0,24,false),
+        FROST_NOVA_RELEASE(Spell.FROST_NOVA,"Frost ring",MagicNetwork.Effect.FROST_NOVA,3.5f,22,false),
+        FROST_WARD_FIELD(Spell.FROST_WARD,"Crystalline ward",MagicNetwork.Effect.FROST_WARD,1.1f,60,true),
+        GLACIAL_SURGE_RELEASE(Spell.GLACIAL_SURGE,"Crystal corridor",MagicNetwork.Effect.GLACIAL_SURGE,1.4f,28,false),
+        WHITEOUT_RELEASE(Spell.WHITEOUT,"Glacial burst",MagicNetwork.Effect.WHITEOUT,7,40,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -357,6 +363,10 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
+            case ICE_LANCE_FLIGHT -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(7));}
+            case ICE_LANCE_PIN -> {start=feet.add(facing.scale(4)).add(0,.85,0);end=start.add(0,1,0);}
+            case FROST_NOVA_RELEASE,FROST_WARD_FIELD,WHITEOUT_RELEASE -> {start=feet;end=start.add(0,phase==Phase.FROST_WARD_FIELD?1.9:1,0);}
+            case GLACIAL_SURGE_RELEASE -> {start=p.getEyePosition().add(facing.scale(.25));end=start.add(facing.scale(13));}
             case CHIDORI_HAND,CHIDORI_AWAKENED_HAND -> {scale=Math.copySign(.16f+.21f*Math.clamp(age/phase.duration,0,1),phase.sampleScale);}
             case BOW_DRAW,BOW_BLUT_DRAW,BOW_ASCENDED_DRAW,BOW_ASCENDED_BLUT_DRAW -> {scale=Math.copySign((Math.abs(phase.sampleScale)>=2?2:0)+.2f+Math.clamp(age/phase.duration,0,1),phase.sampleScale);}
             case SONIDO_STEP,REISHI_GLIDE -> {start=feet;end=feet.add(facing.scale(6));}
