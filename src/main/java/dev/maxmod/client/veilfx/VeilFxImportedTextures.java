@@ -58,6 +58,16 @@ public final class VeilFxImportedTextures {
             REGISTERED.add(id);
         }catch(RuntimeException ex){if(texture!=null)texture.close();else image.close();throw new IOException("Texture registration failed",ex);}
     }
+    public static void verifyLocal(String id,byte[] data)throws IOException{
+        if(data.length>MAX_BYTES||!filename(id).equals(hash(data)+".png"))throw new IOException("Invalid texture hash or size");
+        int[] d=dimensions(data);try(NativeImage image=NativeImage.read(new ByteArrayInputStream(data))){if(image.getWidth()!=d[0]||image.getHeight()!=d[1])throw new IOException("PNG decode mismatch");}
+    }
+    public static void installLocal(String id,byte[] data)throws IOException{
+        verifyLocal(id,data);Files.createDirectories(library());Path dest=library().resolve(filename(id));
+        if(Files.exists(dest,LinkOption.NOFOLLOW_LINKS)){if(!Arrays.equals(bytes(id),data))throw new IOException("Existing texture differs");}
+        else Files.write(dest,data,StandardOpenOption.CREATE_NEW);
+        register(id,data);
+    }
     public static boolean ensureLocal(String id){
         try{if(REGISTERED.contains(id))return true;byte[] data=bytes(id);dimensions(data);if(!filename(id).equals(hash(data)+".png"))return false;register(id,data);return true;}
         catch(Exception ex){return false;}

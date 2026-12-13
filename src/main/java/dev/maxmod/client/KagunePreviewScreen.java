@@ -120,11 +120,8 @@ public final class KagunePreviewScreen extends Screen {
             float[] lo={.5f,0,0,0},hi={2,1.5f,1.5f,1};
             for(int i=0;i<4;i++){final int c=i;slider(labels[i],r,49+i*20,w,lo[i],hi[i],profile(stage).value(i),v->draft(profile(stage).change(c,v)));}
             btn("Reset this form",r,130,w,()->{draft(KaguneProfiles.defaults(stage));rebuildWidgets();});
-            btn("Import draft",r,150,w,()->{
-                if(dirty()){status="Save or reset existing drafts before import";return;}
-                try{var incoming=KaguneProfiles.importDraft();drafts.putAll(incoming);closeArmed=false;status="Imported "+incoming.size()+" forms as drafts";rebuildWidgets();}
-                catch(Exception ex){status="Import rejected: "+ex.getMessage();}
-            });
+            btn("Import JSON",r,150,w/2-1,()->importProfiles(false));
+            btn("Import ZIP",r+w/2+1,150,w/2-1,()->importProfiles(true));
         }else if(tab==3){
             btn("Limb "+(limb+1)+" / "+KaguneAnatomy.limbs(stage),r,49,w,()->{limb=(limb+1)%KaguneAnatomy.limbs(stage);rebuildWidgets();});
             btn(endingCurve?"Retraction keys":"Summon keys",r,69,w,()->{endingCurve=!endingCurve;mode=endingCurve?Mode.RETRACT:Mode.SUMMON;playing=false;age=0;rebuildWidgets();});
@@ -196,10 +193,15 @@ public final class KagunePreviewScreen extends Screen {
             });
         }
         btn("Save all",r,188,w/2-1,()->{boolean ok=KaguneProfiles.save(drafts);status=ok?"Saved all visual profiles":"Save failed; drafts preserved";if(ok)drafts.clear();});
-        btn("Export",r+w/2+1,188,w/2-1,()->status=KaguneProfiles.export(drafts)?"Exported kagune-visual-profiles.json":"Export failed");
+        btn("Export ZIP",r+w/2+1,188,w/2-1,()->{try{KaguneProfileBundle.export(drafts);status="Exported Kagune ZIP bundle";}catch(Exception ex){status="Export failed: "+ex.getMessage();}});
         btn("Back",r,208,w,this::onClose);
         int tx=panel+8,tw=Math.max(50,width-2*tx);
         timeSlider=addRenderableWidget(new Timeline(tx,height-27,tw));
+    }
+    private void importProfiles(boolean bundle){
+        if(dirty()){status="Save or reset existing drafts before import";return;}
+        try{var incoming=bundle?KaguneProfileBundle.importDraft():KaguneProfiles.importDraft();drafts.putAll(incoming);closeArmed=false;status="Imported "+incoming.size()+" forms as drafts";rebuildWidgets();}
+        catch(Exception ex){status="Import rejected: "+ex.getMessage();}
     }
     private void seekPose(int direction){
         double current=normalized(),next=current;

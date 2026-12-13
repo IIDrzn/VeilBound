@@ -149,9 +149,12 @@ public final class KaguneProfiles {
         if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.size(path)>MAX)throw new java.io.IOException("Missing or oversized import");
         return decode(Files.readString(path));
     }
-    private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{
+    static String encode(Map<Integer,Profile> profiles){
         var root=new com.google.gson.JsonObject();root.addProperty("schema",6);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
-        String json=GSON.toJson(root);if(json.length()>MAX)throw new java.io.IOException("Profile exceeds limit");
+        String json=GSON.toJson(root);if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");return json;
+    }
+    private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{
+        String json=encode(profiles);
         Files.createDirectories(path.getParent());Path temp=Files.createTempFile(path.getParent(),"kagune-",".tmp");
         try{Files.writeString(temp,json);Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
         finally{Files.deleteIfExists(temp);}
@@ -162,6 +165,8 @@ public final class KaguneProfiles {
         try{var next=new HashMap<>(applied);next.putAll(drafts);write(file(),next);applied=Map.copyOf(next);return true;}
         catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("Kagune save rejected",ex);return false;}
     }
+    static Path exchangeFolder(){return folder();}
+    static Map<Integer,Profile> all(Map<Integer,Profile> drafts){var all=new HashMap<Integer,Profile>();for(int i=1;i<=8;i++)all.put(i,drafts.getOrDefault(i,get(i)));return Map.copyOf(all);}
     public static boolean export(Map<Integer,Profile> drafts){
         if(!VeilFxClient.studioAllowed())return false;
         try{var all=new HashMap<Integer,Profile>();for(int i=1;i<=8;i++)all.put(i,drafts.getOrDefault(i,get(i)));
