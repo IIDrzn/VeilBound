@@ -25,7 +25,8 @@ final class AccessoryBalance {
         IRON_RESISTANCE("ironPhysicalResistancePercent",10,0,40), SHADOW_REFUND("shadowCooldownRefundPercent",5,0,30),
         SHADOW_COOLDOWN("shadowRefundCooldownTicks",300,20,72000), DIVINE_WINDUP("divineWindupReductionPercent",15,0,40),
         MONARCH_DURATION("monarchGraceTicks",100,1,300), GOURD_DURATION("gourdAbsorptionTicks",300,1,1200),
-        GOURD_COOLDOWN("gourdCooldownTicks",900,20,72000);
+        GOURD_COOLDOWN("gourdCooldownTicks",900,20,72000),
+        SANDEVISTAN_COOLDOWN("sandevistanCooldownTicks",12000,12000,72000);
         final String key; final int initial, min, max;
         Unique(String key,int initial,int min,int max){this.key=key;this.initial=initial;this.min=min;this.max=max;}
     }
