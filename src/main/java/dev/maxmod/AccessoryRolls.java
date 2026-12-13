@@ -271,6 +271,7 @@ TECHNIQUE_DAMAGE(
         if(stack.is(MaxMod.NEUTRON_BRACE.get()))return java.util.Set.of(Stat.KNOCKBACK_RESISTANCE,Stat.ARMOR,Stat.ARMOR_TOUGHNESS);
         if(stack.is(MaxMod.ASTRAL_LENS.get()))return java.util.Set.of(Stat.LUCK,Stat.TECHNIQUE_RANGE,Stat.SPIRITUAL_RESISTANCE);
         if(stack.is(MaxMod.VOID_ANCHOR.get()))return java.util.Set.of(Stat.MAX_HEALTH,Stat.ARMOR_TOUGHNESS,Stat.KNOCKBACK_RESISTANCE);
+        if(stack.is(MaxMod.SANDEVISTAN.get()))return java.util.Set.of(Stat.MOVEMENT_SPEED,Stat.MAX_HEALTH,Stat.CASTING_SPEED);
         return java.util.Set.of();
     }
     private static Stat weightedStat(ServerPlayer player, ItemStack stack, List<Stat> available) {
