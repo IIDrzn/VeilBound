@@ -39,6 +39,15 @@ public final class VeilFxRigCapture {
     private static Matrix4f matrix(PoseStack stack,ModelPart part){
         stack.pushPose();try{part.translateAndRotate(stack);return new Matrix4f(stack.last().pose());}finally{stack.popPose();}
     }
+    /** Record the actual hand effect anchor after its grip translation and aim rotation. */
+    public static void captureHeld(PoseStack stack,int owner,Attachment attachment){
+        var d=VeilFxPhaseProjects.previewForOwner(owner);var view=VeilFxStudioCamera.rendered();var f=latest;
+        if(d==null||view==null||f==null||f.phase()!=d.phase()||Math.abs(f.age()-d.age())>.001f||!VeilFxNativeImpactLayers.held(d.phase())||attachment!=VeilFxNativeImpactLayers.heldAttachment(d.phase()))return;
+        V camera=new V(view.position().x,view.position().y,view.position().z);
+        var anchor=pose(stack.last().pose(),camera);if(anchor.origin().sub(f.model().origin()).lengthSquared()>16)return;
+        var attachments=new EnumMap<Attachment,Pose>(Attachment.class);attachments.putAll(f.attachments());attachments.put(attachment,anchor);
+        latest=new Frame(f.phase(),f.age(),f.model(),f.bones(),attachments);
+    }
     public static void capture(PoseStack stack,PlayerModel model,AvatarRenderState state){
         var draft=VeilFxPhaseProjects.previewForOwner(state.id);var view=VeilFxStudioCamera.rendered();
         boolean kagunePreview=dev.maxmod.client.KagunePreviewScreen.previewing(state.id);
