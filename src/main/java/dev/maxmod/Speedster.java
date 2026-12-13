@@ -50,6 +50,7 @@ public final class Speedster {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new MagicNetwork.CooldownClock(new int[]{Spell.TIME_SLOW.ordinal(),ticks,Spell.FLASH_TIME.ordinal(),ticks}));
     }
     static void clearRecovery(ServerPlayer p){sharedRecovery(p,0);}
+    static void reduceShared(ServerPlayer p,int ticks,boolean notify){int left=sharedRemaining(p);if(left<=0)return;ExtrasData.get(p).putLong(TIME_READY,now(p)+Math.max(0,left-ticks));if(notify)syncRecovery(p);}
     private static int rank(ServerPlayer p,Spell s){return Spellbook.knows(p,s)?s.disciplineMasteryRank(Spellbook.masteryCredits(p,s)):0;}
     private static boolean has(ServerPlayer p,Spell s,int n){return rank(p,s)>=n;}
     static void unlock(ServerPlayer p,net.minecraft.nbt.CompoundTag book){
@@ -178,7 +179,8 @@ public final class Speedster {
                 if(age==duration-1){hit(p,a,a.target,4);var push=a.target.position().subtract(p.position()).normalize();a.target.push(push.x*.8,.18,push.z*.8);}
             }
             case LIGHTNING_THROW -> {
-                if(age>14){ACTIONS.remove(p);return;}
+                if(age<5){arc(p,MagicNetwork.VisualOrigin.SPEED_THROW_FLIGHT,p.getEyePosition().add(0,-.35,0),p.getEyePosition().add(a.direction.scale(.7)));a.cursor=p.getEyePosition();return;}
+                if(age>19){ACTIONS.remove(p);return;}
                 Vec3 next=a.cursor.add(a.direction.scale(1.6));
                 var trace=p.level().clip(new net.minecraft.world.level.ClipContext(a.cursor,next,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
                 if(trace.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK)next=trace.getLocation();
@@ -197,6 +199,10 @@ public final class Speedster {
                     Vec3 ring=hand.add(f.scale(2)).add(side.scale(Math.cos(angle)*.7)).add(0,Math.sin(angle)*.7,0);
                     arc(p,MagicNetwork.VisualOrigin.SPEED_VORTEX_CURRENT,hand,ring);
                     dust(p,ring,3,.1);
+                }
+                for(var projectile:p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,p.getBoundingBox().inflate(5),e->e.getOwner()!=p&&p.hasLineOfSight(e))){
+                    Vec3 d=projectile.position().subtract(p.position());if(d.lengthSqr()>25||d.normalize().dot(f)<.25)continue;
+                    if(projectile.getDeltaMovement().dot(d)<0){projectile.setDeltaMovement(d.normalize().scale(Math.max(.45,projectile.getDeltaMovement().length())).add(0,.12,0));projectile.hurtMarked=true;}
                 }
                 for(var t:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(5),e->e!=p&&AdvancedMagic.canHit(p,e)&&p.hasLineOfSight(e))){
                     Vec3 d=t.position().subtract(p.position());if(d.lengthSqr()>25||d.normalize().dot(f)<.25)continue;
@@ -245,5 +251,6 @@ public final class Speedster {
         }
     }
     static void clear(ServerPlayer p){ACTIONS.remove(p);FLASHES.remove(p);Accessories.syncSpeedster(p,0,color(p));}
+    @SubscribeEvent public static void cloneState(PlayerEvent.Clone e){if(e.getOriginal() instanceof ServerPlayer old&&e.getEntity() instanceof ServerPlayer p){var source=ExtrasData.get(old);var destination=ExtrasData.get(p);destination.putInt(Spell.SPEED_BARRAGE.id+"_color",FormColors.get(old,Spell.SPEED_BARRAGE));destination.putLong(TIME_READY,source.getLongOr(TIME_READY,0));}}
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)clear(p);}
 }
