@@ -1339,7 +1339,7 @@ public final class SpellVisuals {
         if (frame == null || frame.effects().isEmpty()) return;
         var domains = frame.effects().stream().filter(active -> active.effect().effect() == MagicNetwork.Effect.CLOSED_DOMAIN).toList();
         boolean layeredDomain = dev.maxmod.CurseBalance.domainDepth();
-        var sealed = domains.stream().filter(active -> active.effect().end().y - active.effect().start().y == 1).toList();
+        var sealed = domains.stream().filter(active -> HeianVisuals.closedStage(active.effect().end().y - active.effect().start().y)).toList();
         if (layeredDomain && !sealed.isEmpty())
             event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), PortalMaterials.SEALED_DOMAIN,
                     (pose, vertices) -> {
@@ -1361,7 +1361,7 @@ public final class SpellVisuals {
                         double radius = Math.abs(visual.scale());
                         if (stage > 2) radius *= Math.clamp((age / stage - .23) / .6, .04, 1);
                         if (stage < 0) radius *= .65 + .35 * fade;
-                        if (stage!=2&&(!layeredDomain || stage != 1))
+                        if (stage!=2&&(!layeredDomain || !HeianVisuals.closedStage(stage)))
                             DomainVisuals.shell(pose, vertices, visual.start().subtract(frame.camera()), radius,
                                     visual.scale() < 0, fade * (stage > 2 ? .75f : 1), age, layeredDomain);
                         if (visual.scale() < 0 && stage < 2)
@@ -1372,7 +1372,8 @@ public final class SpellVisuals {
         var shrines = domains.stream().filter(active -> active.effect().scale() < 0).toList();
         for (Active active : shrines) {
             var visual = active.effect();
-            if (visual.end().y - visual.start().y != 1 && visual.end().y - visual.start().y != 2) continue;
+            double activeStage=visual.end().y-visual.start().y;
+            if (!HeianVisuals.closedStage(activeStage) && activeStage!=2) continue;
             event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), ShrineModel.SOLID,
                     (pose, vertices) -> {
                         Vec3 offset = new Vec3(visual.end().x - visual.start().x, 0, visual.end().z - visual.start().z);
@@ -1393,7 +1394,7 @@ public final class SpellVisuals {
                         Vec3 base = visual.start().add(offset).add(0, -dev.maxmod.ClosedDomains.FLOOR_OFFSET, 0).subtract(frame.camera());
                         Vec3 facing = offset.normalize().scale(-1);
                         float visibility = opacity(active, fresh);
-                        if(stage!=1&&stage!=2){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}
+                        if(!HeianVisuals.closedStage(stage)&&stage!=2){if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base,facing,rise,visibility);else ShrineModel.draw(pose, vertices, base, facing, rise, visibility);}
                         if (stage < 2 && visual.start().distanceToSqr(frame.camera()) < visual.scale() * visual.scale())
                             {if(offset.lengthSqr()>25)ShrineModel.incomplete(pose,vertices,base.add(0,-.035,0),facing,-.65f,visibility*.32f);else ShrineModel.draw(pose, vertices, base.add(0, -.035, 0), facing, -.65f, visibility * .32f);}
                     }
@@ -2730,7 +2731,7 @@ public final class SpellVisuals {
                 if (shrine) {
                     if (stage <= 2 && stage >= 0) {
                         shrineCuts(pose, out, start, radius, time, opacity, visual.source());
-                        if (start.lengthSqr() < radius * radius) shrineSilhouettes(pose, out, start, radius, opacity);
+                        if (stage!=2&&start.lengthSqr() < radius * radius) shrineSilhouettes(pose, out, start, radius, opacity);
                     }
                 }
                 if (!shrine && stage <= 2 && start.lengthSqr() < radius * radius) {
@@ -2804,14 +2805,9 @@ public final class SpellVisuals {
             case HEIAN_CLEAVE -> {
                 double r=Math.abs(visual.scale()),t=Math.clamp((time+1)/8,0,1);
                 if(visual.scale()<0)HeianVisuals.web(out,start,forward,r,t,fade);
-                else for(int i=-2;i<=2;i++){
-                    double extent=r*(.55+.45*t),offset=i*extent*.36;
-                    double half=extent*(1-.10*Math.abs(i));
-                    HeianVisuals.flatCut(out,start.add(up.scale(offset)),side,up,half,.095+.045*t,fade);
-                    HeianVisuals.flatCut(out,start.add(side.scale(offset)).add(forward.scale(.018)),up,side,half,.095+.045*t,fade);
-                }
+                else HeianVisuals.cataclysm(out,start,forward,side,up,r,time,fade);
             }
-            case HEIAN_FURNACE_CHARGE -> furnace(pose,out,visual,start,end,forward,side,up,time,fade);
+            case HEIAN_FURNACE_CHARGE -> HeianVisuals.furnace(out,visual,start,end,time,fade);
             case HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);
             case HEIAN_STATE -> {}
             case CURSED_SLASH -> {

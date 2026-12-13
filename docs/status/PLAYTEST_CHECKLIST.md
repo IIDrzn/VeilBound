@@ -757,3 +757,8 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 ### Heian visual pass — 0.75.63
 - [ ] HEIAN-VIS-01: Incarnate from side, overhead and ground views. Check converging ink slashes, sculpted crimson columns, final crown, original 160-tick timing and transition to six-lobe aura. Verify near/far culling, first-person view clearance, interruption and multiplayer cleanup; bloom on/off and shader compatibility.
 - [ ] HEIAN-VIS-02: Inspect face, chest and back in normal/slim skins, moving, guarding and casting. Ink remains dark with narrow animated crimson currents; abdominal marking integrated. Verify attachment, sleeve/clothing depth, emissive extraction and no clipping/bleed on nearby blocks. Check World Cutting Slash from grazing angle and crossed Severance alignment. Manual acceptance pending.
+
+
+### Heian technique visuals — 0.75.64
+- [ ] HEIAN-VIS-03: Compare all five Supreme Shrine configurations side by side, including active refresh, formation/cancel/expiry, multiple simultaneous domains, ordinary Shrine and Infinite Void. Expansion outward crown, Concentration inward rotating teeth, Sealed spherical ribs, Furnace flame vents, Open interrupted perimeter only. Verify closed barrier/floor and model still render, Open has no enclosed shell/floor or interior silhouettes, visual lifetime and bloom on/off. Check large radii and overhead views.
+- [ ] HEIAN-VIS-04: Compare Cataclysmic Cleave contact and surface web, Divine Furnace charge/flight/impact and black variant. Verify progressive cross-cut bevels, compact charge, sculpted impact crown, stable attachments, original timing/area, performance and no duplicate scene/overdraw artifacts. Manual acceptance pending.

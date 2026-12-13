@@ -479,8 +479,21 @@ public final class ClosedDomains {
         float radius = (float) domain.sphere.radius();
         float profile = domain.spell == Spell.SHRINE_DOMAIN ? -radius : radius;
         MagicNetwork.domainVisual(domain.level, at,
-                at.add(domain.shrineOffset).add(0, ending ? -DISSIPATION_TICKS.get() : domain.open()?2:1, 0), domain.castId, profile,
+                at.add(domain.shrineOffset).add(0, ending ? -DISSIPATION_TICKS.get() : visualStage(domain.authority), 0), domain.castId, profile,
                 ending ? 0 : (int) (domain.level.getGameTime() - domain.start));
+    }
+
+    // Preserve formation (>2), open (2), ending (<0), and ordinary closed (1)
+    // contracts. Fractional active stages identify the closed Supreme variants.
+    private static double visualStage(Authority authority){
+        return switch(authority){
+            case NORMAL -> 1;
+            case EXPANSION -> 1.125;
+            case CONCENTRATION -> 1.25;
+            case SEALED -> 1.375;
+            case FURNACE -> 1.4375;
+            case OPEN -> 2;
+        };
     }
 
     private static void sendVoid(ServerPlayer player, int ticks) {

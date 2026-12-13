@@ -11,6 +11,71 @@ final class HeianVisuals {
         case HEIAN_FURNACE_SHOT,HEIAN_FURNACE_IMPACT -> true;
         default -> false;
     };}
+    static boolean closedStage(double stage){return stage>=1&&stage<1.5;}
+    // Active stages are binary-exact fractions, so positions do not lose mode at world height.
+    static int authority(MagicNetwork.Visual v){
+        if(v.effect()!=MagicNetwork.Effect.CLOSED_DOMAIN||v.scale()>=0)return 0;
+        double stage=v.end().y-v.start().y;
+        if(stage==2)return 5;
+        if(stage==1.125)return 1;
+        if(stage==1.25)return 2;
+        if(stage==1.375)return 3;
+        if(stage==1.4375)return 4;
+        return 0;
+    }
+    static void authorityMesh(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 at,float age,float fade){
+        int mode=authority(v);if(mode==0)return;
+        double r=Math.abs(v.scale());
+        // Geometry is boundary-scaled; counts do not grow with the domain radius.
+        // Keep the fighting area clear of dense opaque surfaces.
+        if(mode==1){ // Expansion: outward, broken flaring crown.
+            for(int i=0;i<16;i++){
+                double a=i*Math.TAU/16;
+                Vec3 d=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-d.z,0,d.x);
+                double phase=(age*.025+i*.13)%1;
+                Vec3 root=at.add(d.scale(r*(.72+.22*phase))).add(0,-.72,0);
+                Vec3 tip=at.add(d.scale(r*.97)).add(t.scale(r*.055)).add(0,r*(.12+.08*phase),0);
+                flameRibbon(out,root,tip,d,t,Math.max(.14,r*.015),.18,age+i,fade*.62f);
+            }
+        }else if(mode==2){ // Concentration: inward teeth on two counter-rotating tiers.
+            for(int tier=0;tier<2;tier++)for(int i=0;i<12;i++){
+                double a=i*Math.TAU/12+age*(tier==0?.047:-.047);
+                Vec3 d=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-d.z,0,d.x);
+                Vec3 root=at.add(d.scale(r*.95)).add(0,tier==0?-.70:r*.13,0);
+                Vec3 tip=at.add(d.scale(r*.70)).add(t.scale(r*.055)).add(0,tier==0?r*.07:r*.20,0);
+                flameRibbon(out,root,tip,d,t,r*.019,.16,age+i,fade*.69f);
+            }
+        }else if(mode==3){ // Sealed: upright ribs tracing the existing spherical enclosure.
+            for(int i=0;i<12;i++){
+                double a=i*Math.TAU/12;
+                Vec3 d=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-d.z,0,d.x);
+                for(int j=0;j<8;j++){
+                    double q=j*Math.PI/16,Q=(j+1)*Math.PI/16;
+                    Vec3 x=at.add(d.scale(r*.985*Math.cos(q))).add(0,r*.985*Math.sin(q),0);
+                    Vec3 y=at.add(d.scale(r*.985*Math.cos(Q))).add(0,r*.985*Math.sin(Q),0);
+                    Vec3 w=t.scale(Math.max(.08,r*.008));
+                    face(out,x.subtract(w),y.subtract(w),y.add(w),x.add(w),
+                            tint(0xff304b,fade*(.42f+.22f*(float)Math.sin(age*.17-j*.8+i))),0,1,j/8f,(j+1)/8f);
+                }
+            }
+        }else if(mode==4){ // Furnace: perimeter flame vents, with the actual shrine still visible.
+            for(int i=0;i<12;i++){
+                double a=i*Math.TAU/12,phase=.5+.5*Math.sin(age*.15+i*.9);
+                Vec3 d=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-d.z,0,d.x);
+                Vec3 root=at.add(d.scale(r*.86)).add(0,-.75,0);
+                Vec3 tip=root.add(d.scale(r*.065)).add(0,r*(.14+.10*phase),0);
+                flameRibbon(out,root,tip,d,t,r*.025,r*.012,age+i*3,fade*.75f);
+            }
+        }else{ // Open: interrupted outward cuts only; no floor, ribs or enclosing shell.
+            for(int i=0;i<18;i++){
+                double a=i*Math.TAU/18+age*.008;
+                Vec3 d=new Vec3(Math.cos(a),0,Math.sin(a)),t=new Vec3(-d.z,0,d.x);
+                Vec3 root=at.add(d.scale(r*.94)).add(t.scale(-r*.045)).add(0,-.5,0);
+                Vec3 tip=at.add(d.scale(r*.985)).add(t.scale(r*.05)).add(0,.5+.45*Math.sin(age*.16+i),0);
+                flameRibbon(out,root,tip,d,t,Math.max(.10,r*.007),.10,age+i,fade*.58f);
+            }
+        }
+    }
     private static int tint(int rgb,float a){return (Math.round(255*Math.clamp(a,0,1))<<24)|(rgb&0xffffff);}
     private static Vec3 side(Vec3 axis){Vec3 x=axis.cross(UP).normalize();return x.lengthSqr()<.001?new Vec3(1,0,0):x;}
     private static void face(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float u,float U,float v,float V){
@@ -48,14 +113,26 @@ final class HeianVisuals {
         if(impact){
             double grow=Math.clamp((age+1)/14,0,1),radius=Math.abs(v.scale())*Math.clamp(age/24,0,1),height=(supreme?104:44)*grow;
             for(int i=0;i<4;i++){double q=Math.clamp((age-i*4)/32,0,1);if(q>0&&q<1)ring(out,a.add(0,.15+i*.3,0),q*Math.abs(v.scale()),(.65+i*.35)*scale,tint(core,fade*(float)(1-q)));}
-            for(int i=0;i<21;i++){
+            for(int i=0;i<(supreme?14:21);i++){
                 double angle=i*2.399963+age*.013;
                 Vec3 d=new Vec3(Math.cos(angle),0,Math.sin(angle));
                 Vec3 root=a.add(d.scale(radius*(.06+.045*(i%8))));
                 Vec3 tip=a.add(d.scale(radius*(.24+.085*(i%4)))).add(0,height*(.52+.08*(i%7)),0);
-                volume(out,root,tip,(1.4+radius*.11)*scale,.12,age+i,tint(i%3==0?core:hot,fade*.82f),12,12);
+                if(supreme){
+                    Vec3 tangent=new Vec3(-d.z,0,d.x);
+                    flameRibbon(out,root,tip,d,tangent,(1.8+radius*.12)*scale,(.7+radius*.045)*scale,age+i,fade*.86f);
+                }else volume(out,root,tip,(1.4+radius*.11)*scale,.12,age+i,tint(i%3==0?core:hot,fade*.82f),12,12);
             }
             volume(out,a,a.add(0,height*.92,0),Math.max(.1,radius*.13),.12,age,tint(core,fade*.88f),20,16);
+            if(supreme){
+                double crown=Math.clamp((age-7)/18,0,1);
+                for(int i=0;i<6;i++){
+                    double angle=i*Math.TAU/6+age*.012;Vec3 d=new Vec3(Math.cos(angle),0,Math.sin(angle));
+                    Vec3 t=new Vec3(-d.z,0,d.x),root=a.add(d.scale(radius*.14)).add(0,height*.38,0);
+                    Vec3 tip=a.add(d.scale(radius*.68*crown)).add(0,height*(.72+.14*(i%2)),0);
+                    flameRibbon(out,root,tip,d,t,Math.max(.1,radius*.07),Math.max(.05,radius*.027),age+i,fade*(float)crown*.78f);
+                }
+            }
             for(int i=0;i<3;i++){double q=Math.clamp((age-5-i*7)/45,0,1);if(q>0&&q<1)ring(out,a.add(0,.35+i*.22,0),Math.abs(v.scale())*q,1.2+i*.48,tint(dark,fade*(float)(1-q)));}
             return;
         }
@@ -140,6 +217,29 @@ final class HeianVisuals {
                 Vec3 tip=at.add(radial.scale(4.5+1.3*(i%2))).add(0,6.6+2*(i%3),0);
                 flameRibbon(out,root,tip,radial,tangent,.6,.24,age+i*17,fade*(float)crown*.83f);
             }
+        }
+    }
+    static void cataclysm(SpellSurfaces.Writer out,Vec3 center,Vec3 forward,Vec3 side,Vec3 up,double radius,float age,float fade){
+        // Progressive intersecting arcs; keep the original contact center and size.
+        for(int i=-2;i<=2;i++){
+            double progress=Math.clamp((age+1-Math.abs(i)*1.5)/6,0,1);
+            if(progress<=0)continue;
+            double extent=radius*(.54+.46*progress),offset=i*extent*.35,half=extent*(1-.10*Math.abs(i));
+            cutArc(out,center.add(up.scale(offset)),side,up,forward,half,progress,fade);
+            cutArc(out,center.add(side.scale(offset)).add(forward.scale(.04)),up,side,forward,half,progress,fade);
+        }
+    }
+    private static void cutArc(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,Vec3 depthAxis,double half,double progress,float fade){
+        for(int i=0;i<12;i++){
+            double t=i/12d,T=(i+1)/12d;if(t>=progress)break;T=Math.min(T,progress);
+            Vec3 a=center.add(axis.scale((2*t-1)*half)).add(depthAxis.scale(.18*Math.sin(t*Math.PI)));
+            Vec3 b=center.add(axis.scale((2*T-1)*half)).add(depthAxis.scale(.18*Math.sin(T*Math.PI)));
+            double w=.13*Math.pow(Math.max(.03,Math.sin(t*Math.PI)),.65),W=.13*Math.pow(Math.max(.03,Math.sin(T*Math.PI)),.65);
+            Vec3 x=widthAxis.scale(w),y=widthAxis.scale(W);
+            face(out,a.subtract(x),b.subtract(y),b.add(y),a.add(x),tint(0x190e18,fade),0,1,0,1);
+            Vec3 coreA=a.add(depthAxis.scale(.022)),coreB=b.add(depthAxis.scale(.022));
+            face(out,coreA.subtract(x.scale(.37)),coreB.subtract(y.scale(.37)),coreB.add(y.scale(.37)),coreA.add(x.scale(.37)),tint(0xfff1f2,fade),0,1,0,1);
+            face(out,a.add(x),b.add(y),b.add(depthAxis.scale(.06)),a.add(depthAxis.scale(.06)),tint(0xff657f,fade*.77f),0,1,0,1);
         }
     }
     static void flatCut(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,double length,double width,float fade){

@@ -50,6 +50,25 @@ final class SpellMaterials {
                     }
                 });
         }
+        var authorities=surfaces.stream().filter(s->HeianVisuals.authority(s.effect())!=0).toList();
+        if(!authorities.isEmpty()){
+            SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
+                var writer=new SpellSurfaces.Writer(pose,out,0);
+                for(Surface s:authorities){
+                    var v=s.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);
+                    writer.pickVisual(v);
+                    VeilFxNativeDraw.pass(writer,v,a,b,s.age(),SHADER,()->HeianVisuals.authorityMesh(writer,v,a,s.age(),s.opacity()));
+                }
+            });
+            if(dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                SpellGeometry.submitEmission(collector,stack,PortalMaterials.heianEmission(),(pose,out)->{
+                    var writer=new SpellSurfaces.Writer(pose,out,0);writer.suppressPicking();
+                    for(Surface s:authorities){
+                        var v=s.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);
+                        VeilFxNativeDraw.passEmission(writer,v,a,b,s.age(),SHADER,()->HeianVisuals.authorityMesh(writer,v,a,s.age(),s.opacity()));
+                    }
+                });
+        }
         var furnace=surfaces.stream().filter(surface->switch(surface.effect().effect()){
             case FUGA_CHARGE,FUGA_ARROW,FUGA_IMPACT,HEIAN_FURNACE_CHARGE -> true;
             default -> false;
