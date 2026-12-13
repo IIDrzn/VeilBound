@@ -323,11 +323,12 @@ AccessoryEffects.transformed(player, state.form);
     }
 
     static void sync(ServerPlayer player) {
-        int stage = stage(player);
-        float amount = heat(player);
+        boolean restricted=HeavenlyRestriction.active(player);
+        int stage = restricted?0:stage(player);
+        float amount = restricted?0:heat(player);
         var state = STATES.get(player);
         if (state != null) state.syncedHeat = Math.round(amount * 10);
-        PacketDistributor.sendToPlayer(player, new MagicNetwork.FireStatus(stage, amount, selectedBlack(player),
+        PacketDistributor.sendToPlayer(player, new MagicNetwork.FireStatus(stage, amount, !restricted&&selectedBlack(player),
                 FireBalance.CAPACITY.get(), (float) (double) FireBalance.NORMAL_COST.get(),
                 (float) (double) FireBalance.BLACK_COST.get(), (float) (double) FireBalance.MASTERY_DISCOUNT.get()));
     }

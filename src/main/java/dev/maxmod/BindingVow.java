@@ -104,6 +104,7 @@ final class BindingVow {
         if(values[slot*2]==-1){generate(p,false);open(p);return;}
         VowKind k=VowKind.byIndex(values[slot*2]);Spell chosen=Spell.byIndex(values[slot*2+1]);
         if(k==null||!k.allows(chosen)||!Spellbook.knows(p,chosen))return;
+        if(k==VowKind.HEAVENLY_RESTRICTION&&(ClosedDomains.locked(p)||ClosedDomains.forming(p)||CombatClashes.busy(p)||TemporalMagic.frozen(p)||DimensionalGates.simulated(p)))return;
         var tag=data(p);tag.putString(SPELL_KEY,k==VowKind.HEAVENLY_RESTRICTION?Spell.HR_PRESSURE_STRIKE.id:chosen.id);tag.putString(KIND_KEY,k.name());tag.remove(OFFERS);tag.remove(NONCE);save(p,tag);
         MatrixRecords.event(p,MatrixRecords.Kind.VOW,k==VowKind.HEAVENLY_RESTRICTION?Spell.HR_PRESSURE_STRIKE.id:chosen.id,k.ordinal()+1);
         if(k==VowKind.HEAVENLY_RESTRICTION)HeavenlyRestriction.enter(p);

@@ -894,7 +894,7 @@ public final class MagicClient {
     public static void bloodHud(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
         var game = Minecraft.getInstance();
         if (game.gameMode == null || !game.gameMode.canHurtPlayer() || game.gui.hud.isHidden()) return;
-        if (vampireBlood < 0 || !event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.FOOD_LEVEL)) return;
+        if (restricted()||vampireBlood < 0 || !event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.FOOD_LEVEL)) return;
         event.setCanceled(true);
         var graphics = event.getGuiGraphics();
         int x = graphics.guiWidth() / 2 + 90, y = graphics.guiHeight() - 39;
@@ -2051,10 +2051,10 @@ public final class MagicClient {
         if (game.level == null || game.player == null || game.gui.hud.isHidden() || game.gui.screen() != null || !starterUnlocked()) return;
         if (voidUntil > 0) drawVoidFragments(graphics, game, game.level.getGameTime());
         Pose pose = pose(game.player.getId());
-        if (pose != null && pose.spell() == Spell.MUGETSU
+        if (!restricted()&&pose != null && pose.spell() == Spell.MUGETSU
                 && pose.phase() != MagicNetwork.CastPhase.DANGAI_RISE && pose.phase() != MagicNetwork.CastPhase.DANGAI_PREVIEW)
             drawMugetsuFrame(graphics, pose, game.level.getGameTime());
-        if (pose != null && pose.spell() == Spell.CENTIPEDE && pose.phase() == MagicNetwork.CastPhase.START
+        if (!restricted()&&pose != null && pose.spell() == Spell.CENTIPEDE && pose.phase() == MagicNetwork.CastPhase.START
                 && game.options.screenEffectScale().get() > 0 && dev.maxmod.BloodVitality.overlayIntensity() > 0)
             drawCentipedeFrame(graphics, pose, game.level.getGameTime());
         if (glareAt != Long.MIN_VALUE && game.level.getGameTime() - glareAt < 10) {
@@ -2062,14 +2062,14 @@ public final class MagicClient {
             var mixed=dev.maxmod.client.veilfx.VeilFxCinematics.mix(java.util.List.of(new dev.maxmod.client.veilfx.VeilFxCinematics.Cue(50,0,0,0xffffff,opacity/255d)),MatrixVfxScreen.controls());
             if(mixed.argb()!=0)graphics.fill(0,0,graphics.guiWidth(),graphics.guiHeight(),mixed.argb());
         }
-        if (pose != null && pose.spell() == Spell.LEGENDARY_SUPER_SAIYAN && pose.phase() == MagicNetwork.CastPhase.CHARGE) {
+        if (!restricted()&&pose != null && pose.spell() == Spell.LEGENDARY_SUPER_SAIYAN && pose.phase() == MagicNetwork.CastPhase.CHARGE) {
             int time = (int) (game.level.getGameTime() - pose.start());
             int border = (int) (Math.min(graphics.guiHeight() * .075, 2 + time * .55));
             graphics.fill(0, 0, graphics.guiWidth(), border, 0xff10170c);
             graphics.fill(0, graphics.guiHeight() - border, graphics.guiWidth(), graphics.guiHeight(), 0xff10170c);
         }
         var kagune = tendrils(game.player.getId());
-        if (kagune != null && !kagune.water()) {
+        if (!restricted()&&kagune != null && !kagune.water()) {
             int sanity = Math.clamp(100 - Math.round(kagune.drain(game.level.getGameTime(), 0) * 100), 0, 100);
             int x = 8, y = graphics.guiHeight() / 2 + 42, w = 86;
             String name = dev.maxmod.KaguneAnatomy.name(kagune.anatomy());
@@ -2081,7 +2081,7 @@ public final class MagicClient {
         drawLock(graphics, game);
         clashHud(graphics,game);
         MatrixNotifications.draw(graphics, game.font);
-        if(instinct){
+        if(!restricted()&&instinct){
             int cx=graphics.guiWidth()/2, y=48;
             String name="ULTRA INSTINCT · ACTIVE";
             int w=game.font.width(name)+16;
@@ -2093,7 +2093,7 @@ public final class MagicClient {
         var settings = hud.hud();
         int count = 0;
         for (int i = 0; i < slots.length; i++) if (spell(i) != null) count++;
-        if (fireStage > 0) {
+        if (!restricted()&&fireStage > 0) {
             int width = graphics.guiWidth(), height = graphics.guiHeight();
             int x = Math.max(8, width / 2 - 174);
             int top = x + 68 >= width / 2 - 92 ? height - 71 : height - 16;

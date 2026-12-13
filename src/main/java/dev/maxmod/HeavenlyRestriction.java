@@ -34,10 +34,10 @@ public final class HeavenlyRestriction {
     static void enforce(ServerPlayer p){
         if(ENFORCED.get(p)==p.level())return;
         ENFORCED.put(p,p.level());
-        MagicCasting.suppress(p);BankaiRelics.clear(p);SoulReaperShikai.restrict(p);Dangai.cancel(p);SpellReplay.restrict(p);AccessoryEffects.restrict(p);MeleeTechniques.cancel(p);CombatControls.breakGuard(p);CombatControls.clearRingReserve(p);
         var book=Spellbook.data(p);var bank=book.getCompoundOrEmpty("hr_bindings");
         if(!bank.getBooleanOr("initialized",false)){bank.putBoolean("initialized",true);bank.putString("slot0",Spell.HR_PRESSURE_STRIKE.id);book.put("hr_bindings",bank);}
         unlock(p,book);
+        MagicCasting.suppress(p);BankaiRelics.clear(p);SoulReaperShikai.restrict(p);Dangai.cancel(p);SpellReplay.restrict(p);AccessoryEffects.restrict(p);MeleeTechniques.cancel(p);FightingStyles.interrupt(p);CombatControls.breakGuard(p);CombatControls.clearRingReserve(p);
     }
     static void leave(ServerPlayer p){ENFORCED.remove(p);MagicCasting.interruptCast(p);}
     static boolean cast(ServerPlayer p,Spell s){

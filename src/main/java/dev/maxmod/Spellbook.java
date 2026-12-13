@@ -773,6 +773,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static void sync(ServerPlayer player) {
+        if(HeavenlyRestriction.active(player))HeavenlyRestriction.enforce(player);
         HeianSupreme.sync(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(new int[]{
                 Spell.INFINITE_VOID.ordinal(), domainCooldownRemaining(player, Spell.INFINITE_VOID),

@@ -43,6 +43,7 @@ final class FightingStyles {
     }
     private FightingStyles(){}
     static FightingStyle selected(ServerPlayer p){
+        if(HeavenlyRestriction.active(p))return FightingStyle.UNARMED;
         var style=FightingStyle.byId(Spellbook.data(p).getStringOr(KEY,"unarmed"));
         return style==null?FightingStyle.UNARMED:style;
     }
@@ -50,7 +51,7 @@ final class FightingStyles {
         PacketDistributor.sendToPlayer(p,new MagicNetwork.StyleSelection(selected(p).id,CombatMastery.xp(p,FightingStyle.UNARMED),CombatMastery.xp(p,FightingStyle.CURSED_ENERGY),CombatMastery.xp(p,FightingStyle.GHOUL),CombatMastery.xp(p,FightingStyle.SWORDSMANSHIP)));
     }
     static void select(ServerPlayer p,String id){
-        if(CombatMode.STYLES_VAULTED)return;
+        if(HeavenlyRestriction.active(p)||CombatMode.STYLES_VAULTED)return;
         var style=FightingStyle.byId(id);
         if(style==null||!p.isAlive())return;
         if(selected(p)!=style){interrupt(p);Spellbook.data(p).putString(KEY,style.id);}

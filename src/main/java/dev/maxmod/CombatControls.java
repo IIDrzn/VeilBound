@@ -192,6 +192,7 @@ final class CombatControls {
         if(s.guardPublished)publish(p,s,false);
     }
     static void pursuitTrail(ServerPlayer p,Vec3 from,Vec3 to,boolean initial){
+        if(HeavenlyRestriction.active(p)){MagicNetwork.effect(p,MagicNetwork.Effect.HR_STEP,from,to,1);return;}
         Spell spell=selected(p);
         MagicNetwork.Effect effect=spell==null?MagicNetwork.Effect.COMBAT_PURSUIT:switch(spell){
             case FLASH_STEP -> MagicNetwork.Effect.FLASH;
