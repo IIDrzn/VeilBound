@@ -203,6 +203,7 @@ final class CombatControls {
             default -> MagicNetwork.Effect.COMBAT_PURSUIT;
         };
         if(spell==Spell.BRINGER_LIGHT)MagicNetwork.effect(p,effect,from,to,(Fullbring.active(p)?2:1)*(p.onGround()?1:-1));
+        else if(spell==Spell.WIND_STEP)MagicNetwork.studioEffect(p,effect,from.add(0,.8,0),to.add(0,.8,0),1,MagicNetwork.VisualOrigin.WIND_STEP,-1);
         else MagicNetwork.effect(p,effect,from.add(0,.8,0),to.add(0,.8,0),1);
         if(initial&&spell==Spell.FLASH_STEP)p.level().playSound(null,p.blockPosition(),MaxMod.FLASH_STEP_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1.12f);
         if(initial&&spell==Spell.SONIDO)p.level().playSound(null,p.blockPosition(),MaxMod.SONIDO_SOUND.get(),net.minecraft.sounds.SoundSource.PLAYERS,1.05f,1);
