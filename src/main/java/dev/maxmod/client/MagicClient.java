@@ -1083,6 +1083,7 @@ public final class MagicClient {
         if (dev.maxmod.FormColors.supports(spell)) FORM_COLORS.put(spell, packet.color());
     }
 
+    public static int speedsterPaletteIndex(){return formColor(Spell.SPEED_BARRAGE);}
     static int formColor(Spell spell) { return FORM_COLORS.getOrDefault(spell, 0); }
 
     static void cycleFormColor(Spell spell) {
