@@ -1632,8 +1632,8 @@ public final class SpellVisuals {
                 Vec3 head = start.lerp(end, Math.min(time, 1));
                 boolean black = visual.scale() < 0;
                 double size = Math.max(.4, Math.abs(visual.scale()));
-                solidOrb(pose, out, head, .24 * size, false, shade(black ? 0xad61ff : 0xff6b20, fade));
-                solidOrb(pose, out, head, .14 * size, false, shade(black ? 0x1a0d24 : 0xffe39a, fade));
+                if((mask&1)!=0){pickCore(out);solidOrb(pose,out,head,.24*size,false,shade(black?0xad61ff:0xff6b20,fade));}
+                if((mask&2)!=0){pickDetail(out);solidOrb(pose,out,head,.14*size,false,shade(black?0x1a0d24:0xffe39a,fade));}
             }
             case INFERNAL_BODY -> {
                 var level = Minecraft.getInstance().level;
