@@ -573,6 +573,13 @@ final class SpellbookScreen extends MatrixScreen {
                     button -> assign(slot)) {
                 @Override
                 protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+                    if(!MagicClient.abilitySlotUnlocked(slot)){
+                        control(g,x,y,slotWidth(),24,false,isHoveredOrFocused());
+                        String requirement=switch(slot){case 0->"Origin";case 1->"B tier";case 2->"A tier";case 3->"S tier";default->"SS tier";};
+                        g.centeredText(font,"Locked",x+slotWidth()/2,y+3,MUTED);
+                        g.centeredText(font,requirement,x+slotWidth()/2,y+13,GOLD);
+                        return;
+                    }
                     Spell bound = MagicClient.spell(slot);
                     int color = bound == null ? 0xff6a5768 : 0xff000000 | bound.color;
                     control(g, x, y, slotWidth(), 24, active, isHoveredOrFocused());
@@ -616,7 +623,11 @@ final class SpellbookScreen extends MatrixScreen {
     }
     private void updateDodgeSlots(){
         boolean dodge=category==Spell.Category.DODGE;
-        for(Entry entry:normalSlots)if(entry!=null)entry.visible=!dodge;
+        for(int i=0;i<normalSlots.length;i++){
+            Entry entry=normalSlots[i];if(entry==null)continue;
+            entry.visible=!dodge;entry.active=MagicClient.abilitySlotUnlocked(i);
+            entry.setTooltip(Tooltip.create(Component.literal(entry.active?"Cast slot "+(i+1):dev.maxmod.SlotProgression.abilityRequirement(i))));
+        }
         if(dodgeSlot!=null)dodgeSlot.visible=dodge;
     }
 
