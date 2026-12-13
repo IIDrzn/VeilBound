@@ -64,6 +64,10 @@ public final class Accessories {
 
     private static final java.util.function.Supplier<AttachmentType<Integer>> SPEEDSTER_STATE =
             TYPES.register("speedster_state",()->AttachmentType.builder(()->0).sync(ByteBufCodecs.VAR_INT).build());
+    private static final java.util.function.Supplier<AttachmentType<Integer>> SPEEDFORCE =
+            TYPES.register("speedforce",()->AttachmentType.builder(()->0).sync(ByteBufCodecs.VAR_INT).build());
+    public static int speedforce(Player p){return p.getData(SPEEDFORCE);}
+    static void syncSpeedforce(ServerPlayer p,int charge){if(p.getData(SPEEDFORCE)!=charge)p.setData(SPEEDFORCE,charge);}
     public static int speedsterFlags(Player p){return p.getData(SPEEDSTER_STATE)>>>24;}
     public static int speedsterColor(Player p){return p.getData(SPEEDSTER_STATE)&0xffffff;}
     static void syncSpeedster(ServerPlayer p,int flags,int color){int state=(flags<<24)|(color&0xffffff);if(p.getData(SPEEDSTER_STATE)!=state)p.setData(SPEEDSTER_STATE,state);}
