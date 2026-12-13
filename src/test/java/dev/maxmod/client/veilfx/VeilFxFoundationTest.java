@@ -415,6 +415,27 @@ public final class VeilFxFoundationTest {
         }
         VeilFxPhaseProjects.validateStructure(Phase.AIR_FIST_COATING,windHandProject);
         check(VeilFxPhaseProjects.decode(Phase.AIR_FIST_COATING,VeilFxPhaseProjects.encode(Phase.AIR_FIST_COATING,windHandProject)).equals(windHandProject),"Air Fist project roundtrip");
+        for(var limbPhase:List.of(Phase.JET_STREAM_LIMBS,Phase.JET_STREAM_STORM_LIMBS)){
+            var project=VeilFxPhaseProjects.empty(limbPhase);
+            var graph=project.graph();
+            int expected=limbPhase==Phase.JET_STREAM_STORM_LIMBS?3:2;
+            check(graph.looping()&&VeilFxNativeImpactLayers.unmodified(graph,limbPhase),"Jet limb current baseline");
+            for(var attachment:List.of(Attachment.RIGHT_ARM,Attachment.LEFT_ARM,Attachment.RIGHT_LEG,Attachment.LEFT_LEG)){
+                var parts=graph.nodes().stream().filter(n->n.renderer().nativeLimb()&&n.attachment()==attachment).toList();
+                check(parts.size()==expected,"Jet currents per posed limb "+attachment);
+                for(var part:parts){
+                    check(VeilFxPhaseProjects.supportsAttachment(limbPhase,part)&&!VeilFxPhaseProjects.supportsAttachment(Phase.AIR_FIST_COATING,part),"limb current phase and attachment isolation");
+                    var solo=VeilFxGraphEdits.isolate(graph,part.id());
+                    check(!VeilFxNativeImpactLayers.unmodified(solo,limbPhase)&&solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativeLimb()).count()==1,"limb solo");
+                }
+                var restored=VeilFxNativeImpactLayers.add(graph,Renderer.NATIVE_LIMB_PRIMARY,attachment);
+                check(restored.nodes().size()==graph.nodes().size()+1,"restore native limb component");
+            }
+            check(VeilFxNativeImpactLayers.supports(limbPhase,Renderer.NATIVE_LIMB_STORM)==(expected==3),"storm current only on Tempest");
+            VeilFxPhaseProjects.validateStructure(limbPhase,project);
+            check(VeilFxPhaseProjects.decode(limbPhase,VeilFxPhaseProjects.encode(limbPhase,project)).equals(project),"limb project roundtrip");
+        }
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,1)==Phase.JET_STREAM_STANDARD&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.JET_STREAM_CURRENT,-1)==Phase.JET_STREAM_ADVANCED,"world current dispatch independent of limb tracks");
         int windMaterialCount=0;
         for(var windMaterialPhase:Phase.values())if(VeilFxNativeImpactLayers.windMaterial(windMaterialPhase)){
             windMaterialCount++;
