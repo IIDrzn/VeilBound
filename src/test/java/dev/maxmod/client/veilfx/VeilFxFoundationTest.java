@@ -79,7 +79,30 @@ public final class VeilFxFoundationTest {
         check(dev.maxmod.TechniqueProgression.forSpell(Spell.HR_SKYBREAK).requirements().size()==3,"ultimate requires physical mastery");
     }
 
+    private static void checkSpatialAnchorBank(){
+        var book=new net.minecraft.nbt.CompoundTag();
+        var old=new net.minecraft.nbt.CompoundTag();old.putString("dimension","minecraft:nether");old.putLong("feet",123L);book.put("spatial_anchor",old);
+        var bank=dev.maxmod.SpatialAnchorBank.open(book);
+        check(bank.getCompoundOrEmpty("0").getLongOr("feet",0)==123L,"legacy spatial anchor migrates exactly");
+        var second=new net.minecraft.nbt.CompoundTag();second.putString("dimension","minecraft:overworld");second.putLong("feet",456L);bank.put("1",second);
+        bank.remove("0");
+        check(!dev.maxmod.SpatialAnchorBank.open(book).contains("0"),"legacy anchor cannot reappear after migration");
+        check(dev.maxmod.SpatialAnchorBank.open(book).getCompoundOrEmpty("1").getLongOr("feet",0)==456L,"independent second anchor persists");
+        book.putInt("spatial_selected",99);check(dev.maxmod.SpatialAnchorBank.selected(book)==2,"selected slot clamps");
+        book.putInt("spatial_selected",-1);check(dev.maxmod.SpatialAnchorBank.selected(book)==0,"negative slot clamps");
+        var center=new net.minecraft.world.phys.Vec3(4,64,8);var forward=new net.minecraft.world.phys.Vec3(0,0,1);
+        check(dev.maxmod.SpatialAnchorBank.apertureContains(center,forward,center.add(.5,0,.4)),"inside aperture");
+        check(!dev.maxmod.SpatialAnchorBank.apertureContains(center,forward,center.add(.8,0,0)),"side outside portal");
+        check(!dev.maxmod.SpatialAnchorBank.apertureContains(center,forward,center.add(0,0,.8)),"front outside portal");
+        check(!dev.maxmod.SpatialAnchorBank.apertureContains(center,forward,center.add(0,.5,0)),"wrong floor outside portal");
+        check(!dev.maxmod.SpatialAnchorBank.apertureContains(center,net.minecraft.world.phys.Vec3.ZERO,center),"invalid direction");
+        check(Spell.SPATIAL_FOLD.ordinal()==Spell.HR_SKYBREAK.ordinal()+1,"Spatial spell IDs append");
+        check(Spell.SPATIAL_FOLD.hasScroll()&&!Spell.RIFT_GATE.hasScroll(),"crafted entry and mastery-only gate");
+        check(dev.maxmod.TechniqueProgression.forSpell(Spell.RIFT_GATE).requirements().size()==3,"gate mastery prerequisites");
+    }
+
     public static void main(String[] args) {
+        checkSpatialAnchorBank();
         checkHeavenlyRestriction();
         checkIceDiscipline();
         checkVastoPhases();

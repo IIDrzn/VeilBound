@@ -348,7 +348,7 @@ final class MagicCasting {
             refreshDodgeCooldown(player,spell);
             return;
         }
-        boolean onCooldown = ClosedDomains.isDomain(spell)
+        boolean onCooldown = spell==Spell.RIFT_GATE?SpatialMagic.recovery(player)>0:ClosedDomains.isDomain(spell)
                 ? Spellbook.domainCooldownRemaining(player, spell) > 0 : now < session.readyAt[spell.ordinal()] || FormRecovery.remaining(player,spell)>0;
         boolean ringFollowup = onCooldown && ringReserve(player,spell);
         boolean hollowSonido = spell == Spell.SONIDO && HollowProgression.profile(player) != HollowProgression.Profile.ORDINARY;
@@ -821,6 +821,7 @@ final class MagicCasting {
             sendCooldown(player, Spell.BLUT_VENE, shared);
             sendCooldown(player, Spell.BLUT_ARTERIE, shared);
         }
+        if(spell==Spell.RIFT_GATE)SpatialMagic.syncRecovery(player);
         if (spell.movementDash()) {
             if (spell != Spell.BRINGER_LIGHT) AccessoryEffects.aerialDash(player, airborneBeforeCast);
             if (spell == Spell.FLASH_STEP) {
@@ -1435,7 +1436,9 @@ final class MagicCasting {
         ElementalMagic.tickBurns(level);
         WindTechniques.tick(level);
         var animeReady = new java.util.HashSet<ServerPlayer>();
-        for (ServerPlayer player : level.players()) {
+        // A successful Rift Gate can remove its owner from this level's live player list.
+        for (ServerPlayer player : java.util.List.copyOf(level.players())) {
+            if(player.level()!=level)continue;
             if(HeavenlyRestriction.active(player)){
                 HeavenlyRestriction.enforce(player);CombatControls.tick(player);continue;
             }
@@ -1592,6 +1595,7 @@ final class MagicCasting {
                 var spell = Spellbook.bound(player, i);
                 if (spell == null) continue;
                 slots.add(spell.ordinal());
+                if(spell==Spell.RIFT_GATE){slots.add(SpatialMagic.recovery(player));continue;}
                 if(spell==Spell.HEIAN_ERA){slots.add(HeianSupreme.remaining(player));continue;}
                 if(FormRecovery.managed(spell)){var form=FormRuntime.active(player);slots.add(form!=null&&(form.spell()==spell||FireProgression.isForm(form.spell())&&FireProgression.isForm(spell))?0:Math.max(FormRecovery.remaining(player,spell),(int)Math.max(0,session.readyAt[spell.ordinal()]-now)));continue;}
                 slots.add(session.dashReserves.contains(spell) || spell == Spell.SONIDO && session.sonidoReserve

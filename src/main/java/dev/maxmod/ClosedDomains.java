@@ -114,6 +114,8 @@ public final class ClosedDomains {
                 && entry.getValue().captured.containsKey(entity));
     }
 
+    static boolean containsPoint(ServerLevel level,Vec3 at){return ACTIVE.values().stream().anyMatch(active->active.level==level&&active.sphere.contains(at));}
+
     static Vec3 barrier(ServerLevel level, Vec3 from, Vec3 to) {
         double first = Double.POSITIVE_INFINITY;
         for (Active active : ACTIVE.values())

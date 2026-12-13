@@ -22,8 +22,8 @@ import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 
 /** Owner-only visited-location travel. Never accepts client coordinates or arbitrary dimension IDs. */
 final class SpatialMagic {
-    private static final String ANCHOR="spatial_anchor",ANCHORS="spatial_anchors",SELECTED="spatial_selected",GATE_READY="spatial_gate_ready";
-    static final int ANCHOR_COUNT=3;
+    private static final String GATE_READY="spatial_gate_ready";
+    static final int ANCHOR_COUNT=SpatialAnchorBank.COUNT;
     private static final Map<ServerPlayer,Gate> GATES=new WeakHashMap<>();
     private record Gate(ServerLevel level,Vec3 feet,Vec3 facing,long begins,long ends,boolean armed,int slot,Anchor target){}
     private record Anchor(String dimension,BlockPos feet){}
@@ -39,7 +39,8 @@ final class SpatialMagic {
         return p.isAlive()&&!p.isSpectator()&&!p.isPassenger()&&!p.isSleeping()&&!p.isFallFlying()
             &&!HeavenlyRestriction.active(p)&&!Fullbring.sealed(p)&&!TemporalMagic.locked(p)&&!CurtainVeils.noMagic(p)
             &&!ClosedDomains.locked(p)&&!ClosedDomains.forming(p)&&!CombatClashes.busy(p)&&!CombatFlow.stunned(p)&&!TemporalMagic.frozen(p)
-            &&!UtilityMagic.combatTagged(p)&&!DimensionalGates.simulated(p)&&!SpacePlanets.visitingPlanet(p);
+            &&!UtilityMagic.combatTagged(p)&&!DimensionalGates.simulated(p)&&!SpacePlanets.visitingPlanet(p)
+            &&!ClosedDomains.containsPoint(p.level(),p.position().add(0,.9,0));
     }
     private static long clock(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}
     static void unlock(ServerPlayer p,CompoundTag b){
@@ -56,7 +57,7 @@ final class SpatialMagic {
         BlockPos min=BlockPos.containing(box.minX,box.minY-.1,box.minZ),max=BlockPos.containing(box.maxX,box.maxY,box.maxZ);
         if(!level.isInWorldBounds(min)||!level.isInWorldBounds(max)||!level.hasChunksAt(min,max)
                 ||!level.getWorldBorder().isWithinBounds(box)||!level.mayInteract(p,feet)||!level.mayInteract(p,feet.below())
-                ||CurtainVeils.noMagic(level,at)||!level.getBlockState(feet.below()).isFaceSturdy(level,feet.below(),Direction.UP)
+                ||CurtainVeils.noMagic(level,at)||ClosedDomains.containsPoint(level,at.add(0,.9,0))||!level.getBlockState(feet.below()).isFaceSturdy(level,feet.below(),Direction.UP)
                 ||!level.getFluidState(feet).isEmpty()||!level.getFluidState(feet.above()).isEmpty()
                 ||level.getBlockState(feet).is(Blocks.FIRE)||level.getBlockState(feet).is(Blocks.SOUL_FIRE)
                 ||level.getBlockState(feet.below()).is(Blocks.MAGMA_BLOCK)||level.getBlockState(feet.below()).is(Blocks.CAMPFIRE)
@@ -64,16 +65,9 @@ final class SpatialMagic {
         return level.noCollision(p,box);
     }
     private static CompoundTag anchors(ServerPlayer p){
-        var book=Spellbook.data(p);var bank=book.getCompoundOrEmpty(ANCHORS);
-        // Migrate the original single-anchor layout once; preserve its exact destination.
-        if(!book.contains(ANCHORS)){
-            var old=book.getCompoundOrEmpty(ANCHOR);
-            if(old.contains("feet"))bank.put("0",old.copy());
-            book.put(ANCHORS,bank);
-        }
-        return bank;
+        return SpatialAnchorBank.open(Spellbook.data(p));
     }
-    private static int selected(ServerPlayer p){return Math.clamp(Spellbook.data(p).getIntOr(SELECTED,0),0,ANCHOR_COUNT-1);}
+    private static int selected(ServerPlayer p){return SpatialAnchorBank.selected(Spellbook.data(p));}
     private static Anchor anchor(ServerPlayer p,int slot){
         var tag=anchors(p).getCompoundOrEmpty(Integer.toString(slot));
         return tag.contains("feet")?new Anchor(tag.getStringOr("dimension",""),BlockPos.of(tag.getLongOr("feet",0))):null;
@@ -85,7 +79,7 @@ final class SpatialMagic {
     private static String label(Anchor a){return a==null?"Empty":a.dimension+" · "+a.feet.getX()+", "+a.feet.getY()+", "+a.feet.getZ();}
     static boolean select(ServerPlayer p,int slot){
         if(slot<0||slot>=ANCHOR_COUNT||!Spellbook.knows(p,Spell.RIFT_ANCHOR)||!travelAllowed(p))return false;
-        clear(p);Spellbook.data(p).putInt(SELECTED,slot);tell(p,"Rift Anchor "+(slot+1)+": "+label(anchor(p,slot)));return true;
+        clear(p);Spellbook.data(p).putInt(SpatialAnchorBank.SELECTED,slot);tell(p,"Rift Anchor "+(slot+1)+": "+label(anchor(p,slot)));return true;
     }
     static int report(ServerPlayer p){
         if(!Spellbook.knows(p,Spell.RIFT_ANCHOR))return 0;
@@ -104,10 +98,10 @@ final class SpatialMagic {
     static int recovery(ServerPlayer p){
         return Spellbook.noCooldowns(p)?0:(int)Math.clamp(Spellbook.data(p).getLongOr(GATE_READY,0)-clock(p),0,Integer.MAX_VALUE);
     }
-    static void resetRecovery(ServerPlayer p){Spellbook.data(p).remove(GATE_READY);}
+    static void resetRecovery(ServerPlayer p){Spellbook.data(p).remove(GATE_READY);syncRecovery(p);}
+    static void syncRecovery(ServerPlayer p){net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new MagicNetwork.CooldownClock(new int[]{Spell.RIFT_GATE.ordinal(),recovery(p)}));}
     private static boolean apertureContains(Gate gate,Vec3 at){
-        Vec3 d=at.subtract(gate.feet),side=new Vec3(0,1,0).cross(gate.facing);
-        return Math.abs(d.dot(side))<=.72&&Math.abs(d.dot(gate.facing))<=.65&&Math.abs(d.y)<=.3;
+        return SpatialAnchorBank.apertureContains(gate.feet,gate.facing,at);
     }
     static void clear(ServerPlayer p){Gate g=GATES.remove(p);if(g!=null)MagicNetwork.effect(g.level,MagicNetwork.Effect.SPATIAL_GATE,g.feet,g.feet.add(g.facing),p.getId(),0);}
     private static void portal(ServerPlayer p,Gate gate){
@@ -123,7 +117,7 @@ final class SpatialMagic {
         clear(p);
         if(!p.onGround()||!safe(p,p.level(),BlockPos.containing(gate.feet))){tell(p,"The departure point is no longer safe.");return;}
         ServerLevel to=destination(p,gate.target);BlockPos feet=gate.target.feet;
-        if(to==null||!to.isInWorldBounds(feet)||!to.getWorldBorder().isWithinBounds(feet)){tell(p,"The recorded anchor is unavailable.");return;}
+        if(to==null||!publicDimension(p,p.level())||!to.isInWorldBounds(feet)||!to.getWorldBorder().isWithinBounds(feet)){tell(p,"The recorded anchor is unavailable.");return;}
         // Only the bounded footprint around a previously recorded server-side anchor.
         for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)to.getChunk(feet.offset(x,0,z));
         if(!safe(p,to,feet)){tell(p,"Rift obstructed: the recorded landing is no longer safe.");return;}
@@ -133,6 +127,7 @@ final class SpatialMagic {
         if(!p.teleportTo(to,at.x,at.y,at.z,Set.of(),p.getYRot(),p.getXRot(),false)){tell(p,"Rift travel was blocked.");return;}
         p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
         mark(p,gate.slot,from,oldFeet);
+        syncRecovery(p);
         MagicNetwork.studioEffect(to,MagicNetwork.Effect.SPATIAL_FOLD,at,at.add(Vec3.directionFromRotation(0,p.getYRot()).scale(.02)),p.getId(),1,MagicNetwork.VisualOrigin.RIFT_GATE_ARRIVAL,-1);
         to.playSound(null,feet,SoundEvents.END_PORTAL_SPAWN,SoundSource.PLAYERS,.7f,1.3f);
         Spellbook.practice(p,Spell.RIFT_GATE);
@@ -198,7 +193,7 @@ final class SpatialMagic {
                 }
                 if(opening==null){tell(p,"Clear a two-block-high space directly ahead for the gate.");return false;}
                 clear(p);
-                book.putLong(GATE_READY,clock(p)+Spellbook.cooldown(p,s));
+                book.putLong(GATE_READY,clock(p)+(Spellbook.noCooldowns(p)?0:Spellbook.cooldown(p,s)));
                 long local=level.getGameTime();Gate gate=new Gate(level,center(opening),facing,local,local+120,false,slot,target);
                 GATES.put(p,gate);portal(p,gate);tell(p,"Rift to anchor "+(slot+1)+" · "+label(target)+" · walk into the aperture and sneak within six seconds.");
             }

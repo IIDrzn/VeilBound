@@ -855,6 +855,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
                 "", "", trialMask(player), RitualDiscovery.discoveries(player),
                 DisciplineStages.snapshot(player, book), enabledPassives, Dangai.hudTicks(player), Dangai.restorationPending(player)));
         CombatControls.sync(player);
+        SpatialMagic.syncRecovery(player);
         MatrixRecords.progression(player, learned, mastery);
         FireProgression.sync(player);
         BloodVitality.sync(player);
