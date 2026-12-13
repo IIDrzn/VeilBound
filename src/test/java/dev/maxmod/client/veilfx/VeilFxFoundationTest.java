@@ -36,6 +36,7 @@ public final class VeilFxFoundationTest {
 
     public static void main(String[] args) {
         checkVastoPhases();
+        checkKaguneProfiles();
         check(VeilFxPhaseProjects.motionForCast(Spell.FUGA,MagicNetwork.CastPhase.CHARGE,Phase.FUGA_BLACK_CHARGE)==Phase.FUGA_BLACK_CHARGE,"black variant cast motion");
         check(VeilFxPhaseProjects.motionForCast(Spell.FUGA,MagicNetwork.CastPhase.CHARGE,null)==null,"no guessed variant motion");
         check(VeilFxPhaseProjects.motionForCast(Spell.FUGA,MagicNetwork.CastPhase.CHARGE,Phase.HAKAI_IMPACT)==null,"unrelated impact cannot select cast motion");
@@ -590,6 +591,28 @@ public final class VeilFxFoundationTest {
         var capturedProject=new VeilFxPhaseProjects.Project(startupProject.graph(),capturedMotion,true);
         check(VeilFxPhaseProjects.decode(VeilFxMoveProfiles.Phase.FIST_STARTUP,VeilFxPhaseProjects.encode(VeilFxMoveProfiles.Phase.FIST_STARTUP,capturedProject)).equals(capturedProject),"absolute native animation export roundtrip");
         System.out.println("VeilFX foundation checks passed");
+    }
+
+    private static void checkKaguneProfiles(){
+        var defaults=dev.maxmod.client.KaguneProfiles.defaults(5);
+        check(defaults.limbs().size()==6,"Complete Centipede profile count");
+        var mat=defaults.material().withGlow(false,0).withGlow(true,1.75f);
+        check(mat.glow(false)==0&&mat.glow(true)==1.75f&&mat.withTint(true,0x334455).glow(true)==1.75f,"independent Kagune emission and tint");
+        invalid(()->mat.withGlow(false,Float.NaN));
+        var limb=defaults.at(0).point(2,new dev.maxmod.client.KaguneProfiles.Point(.1f,0,-.2f,1.25f));
+        invalid(()->limb.point(0,dev.maxmod.client.KaguneProfiles.Point.DEFAULT));
+        var curve=limb.curve(false).put(.5f,.25f);
+        check(curve.sample(.5f)==.25f&&curve.sample(0)==0&&curve.sample(1)==1,"Kagune growth curve endpoints");
+        var clip=VeilFxPoseClip.EMPTY.put(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.BODY,VeilFxPoseClip.Axis.PITCH,.5,24));
+        var edited=defaults.material(mat).limb(0,limb.curve(false,curve)).pose(dev.maxmod.client.KaguneProfiles.PosePhase.VAULT,clip);
+        var gson=new com.google.gson.Gson();
+        var doc=new com.google.gson.JsonObject();doc.addProperty("schema",5);doc.add("forms",gson.toJsonTree(java.util.Map.of("5",edited)));
+        check(dev.maxmod.client.KaguneProfiles.decode(gson.toJson(doc)).get(5).equals(edited),"Kagune schema 5 roundtrip");
+        var legacy=gson.toJsonTree(defaults).getAsJsonObject();legacy.getAsJsonObject("material").remove("fleshGlow");legacy.getAsJsonObject("material").remove("shellGlow");legacy.remove("poses");
+        doc.addProperty("schema",3);doc.add("forms",gson.toJsonTree(java.util.Map.of("5",legacy)));
+        check(dev.maxmod.client.KaguneProfiles.decode(gson.toJson(doc)).get(5).equals(defaults),"legacy Kagune material defaults to native glow");
+        doc.add("forms",gson.toJsonTree(java.util.Map.of("3",legacy)));
+        invalid(()->dev.maxmod.client.KaguneProfiles.decode(gson.toJson(doc)));
     }
 
     private static void checkVastoPhases() {

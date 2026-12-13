@@ -1646,7 +1646,7 @@ public final class MagicClient {
             if (old != null && !old.water()) RETRACTING_TENDRILS.put(form.entityId(),
                     new TendrilPose(now + 12, false, now - 4, MagicNetwork.TendrilMotion.NONE, now,
                             -1, 0, old.evolved(), old.formedAt(), old.alternate(), false, false, false,
-                            old.anatomy(), old.mentalDrain(), old.mentalDrain(), now));
+                            old.anatomy(), form.anatomy()==old.anatomy()?form.mentalDrain():old.mentalDrain(), old.drain(now,0)*100, now));
             if (game.player != null && game.player.getId() == form.entityId()) {
                 Spell spell = form.evolved() ? Spell.CENTIPEDE : form.water() ? Spell.WATER_TENTACLES : Spell.BLOOD_TENDRILS;
                 READY_AT[spell.ordinal()] = now + cooldown(spell);
@@ -1833,10 +1833,12 @@ public final class MagicClient {
 
     static float centipedeVision(int entity, long now, float partial) {
         TendrilPose form = tendrils(entity);
+        float fade=1;
+        if(form==null){form=retractingTendrils(entity);if(form!=null)fade=KaguneMotion.ease((form.until()-now-partial)/12f);}
         if (form == null || form.water()) return 0;
         var profile=KaguneProfiles.render(entity,form.anatomy());
         float severity = profile.strain(form.drain(now, partial));
-        return Mth.clamp((severity - .12f) / .88f, 0, 1) * profile.vision() * dev.maxmod.KaguneAnatomy.vision(form.anatomy())
+        return Mth.clamp((severity - .12f) / .88f, 0, 1) * fade * profile.vision() * dev.maxmod.KaguneAnatomy.vision(form.anatomy())
                 * dev.maxmod.BloodVitality.overlayIntensity();
     }
 

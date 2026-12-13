@@ -73,10 +73,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             var entity=game.level.getEntity(player.id);
             if(entity!=null){Vec3 target=entity.position().add(Vec3.directionFromRotation(0,player.bodyRot).scale(3)).add(0,.95,0);grab=new Grab(target,target,grabTick,-1);cast=preview.impalePose();}
         }
-        if(grab!=null&&cast!=null&&cast.spell()==dev.maxmod.Spell.KAGUNE_IMPALE&&cast.phase()==MagicNetwork.CastPhase.CHARGE){
-            submitGrab(stack,collector,light,player,grab,cast,form!=null&&!form.water()?form:null);return;
-        }
-        if(form==null&&!vault)return;
+        boolean impale=grab!=null&&cast!=null&&cast.spell()==dev.maxmod.Spell.KAGUNE_IMPALE&&cast.phase()==MagicNetwork.CastPhase.CHARGE;
+        if(form==null&&!vault&&!impale)return;
         if (form != null && form.centipedeCount() > 0) {
             float maskDrain = KaguneProfiles.render(player.id,form.anatomy()).strain(form.drain(game.level.getGameTime(), player.partialTick));
             float reveal = active == null ? Mth.clamp((form.until()-game.level.getGameTime()-player.partialTick)/12f,0,1)
@@ -89,6 +87,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 stack.popPose();
             }
         }
+        if(impale){submitGrab(stack,collector,light,player,grab,cast,form!=null&&!form.water()?form:null);return;}
         if(vault){submitVault(stack,collector,light,dodge,form!=null&&!form.water()?form:null,player.id);return;}
         long tick = game.level.getGameTime();
         float partialTick = game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -243,7 +242,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 for (int i = centipedes; i < limbs.length; i++)
                     if (growths[i] > .01f) {
                         double width = (form.alternate() && !form.evolved() ? 1.32 : 1)
-                                * growths[i] * (1 + .16 * drain) * profile.at(i).width() * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1);
+                                * growths[i] * (1 + .16 * drain) * (form.water()?1:profile.at(i).width()) * (form.anatomy() == 6 ? .72 : form.anatomy() == 7 ? 1.12 : form.anatomy() == 8 ? (moving ? .82 : 1.22) : 1);
                         if (form.water()) tube(pose, vertices, limbs[i], width, false, light, floorAligned);
                         else sculptTube(pose, vertices, limbs[i], width, false, light, floorAligned, form.anatomy(), drain, layered,profile.at(i),profile.material());
                     }
