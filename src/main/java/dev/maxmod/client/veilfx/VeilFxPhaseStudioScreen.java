@@ -963,7 +963,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             var item=placed.get(n.id());
             Pose base,local;
             if(n.renderer().nativeHand()){
-                var handPose=rig==null?null:rig.attachments().get(n.attachment());if(handPose==null)continue;
+                var handPose=n.renderer().nativeHeld()?VeilFxRigCapture.heldAt(phase,age,n.attachment()):rig==null?null:rig.attachments().get(n.attachment());if(handPose==null)continue;
                 base=new Pose(n.renderer().nativeHeld()?handPose.origin():handPose.point(new V(0,-.14,0)),handPose.right().mul(legacy.width()),handPose.up().mul(legacy.height()),handPose.forward().mul(legacy.width()));
                 local=base.local(n.spatialAt(n.window().local(phaseTime())),1,1,1);
             }else if(n.renderer().nativeAura()||n.renderer()==Renderer.NATIVE_VASTO_INK||n.renderer()==Renderer.NATIVE_VASTO_FLOW){base=world;local=base.local(n.spatialAt(n.window().local(phaseTime())),1,1,1);}
