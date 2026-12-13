@@ -59,7 +59,7 @@ final class DisciplineAwakening {
             MagicNetwork.effect(player, MagicNetwork.Effect.THUNDER_RISE, feet, chest, player.getScale());
         }
         visual(player, form, now);
-        if(spell==Spell.GOD_OF_SPEED)Speedster.syncVisual(player);
+        if(spell==Spell.GOD_OF_SPEED){Speedster.resetCharge(player);Speedster.syncVisual(player);}
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, .73f);
         return true;
     }
@@ -78,6 +78,7 @@ final class DisciplineAwakening {
         Form form = FORMS.get(player);
         if (form == null || expected != null && form.spell != expected) return false;
         FORMS.remove(player);
+        if(form.spell==Spell.GOD_OF_SPEED){Speedster.resetCharge(player);Speedster.syncVisual(player);}
         if(form.spell==Spell.FLOWING_RED_SCALES)FlowingScales.end(player);
         if (form.spell == Spell.PRIMORDIAL_TIDE) PrimordialTide.end(player);
         if (form.spell == Spell.THUNDER_ASCENSION)
