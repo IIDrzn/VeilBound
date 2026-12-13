@@ -2282,7 +2282,6 @@ public final class MagicClient {
         }
         var hud = MatrixTheme.get();
         var settings = hud.hud();
-        if (!restricted()) KaguneHud.draw(graphics, game, TENDRILS.get(game.player.getId()), fireStage > 0);
         int count = 0;
         for (int i = 0; i < slots.length; i++) if (spell(i) != null) count++;
         if (!restricted()&&fireStage > 0) {

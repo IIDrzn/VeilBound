@@ -1,5 +1,9 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.56 — Unobstructed Kagune view
+- Removed the dedicated Kagune HUD draw call for all forms, including form name, sanity, instability text, Refinement and Dominion meters. Resource synchronization, gameplay, anatomy feedback and Matrix technique names remain unchanged. Other HUDs and vanilla hunger remain unchanged. No network change.
+- 0.75.55 CI passed; runtime visual verification remains outstanding.
+
 ## 0.75.55 — Refined chaining and morph
 - Claw M1 carries the confirmed native combo index into alternating lateral sweep arcs and a wider third sweep; shift slam unchanged. Base recovery 12 ticks. 
 - A reversible 16-tick shared-path transition splits the Claw stalk into four tendrils and contracts them back into the palm. No stance-switch spawn reset. Attacks may interrupt the cosmetic morph.
