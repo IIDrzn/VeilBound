@@ -78,3 +78,6 @@ This is an audiovisual overhaul, not only an unlock/stat expansion. All eight st
 - Prior skeletal pass CI passed; current Java/GLSL and visual preview execution require validation.
 
 - Follow-up: preserve masks during Impale, prevent water width from using cosmetic Kagune profiles, fade sanity vision during retraction, and carry the server's final strain into the retraction interpolation. Added headless CI tests for profile count, independent emission/tint, root lock, growth curves, schema 5 roundtrip and older schema defaults.
+
+## Custom texture authoring
+- Schema 6 adds optional content-addressed PNG bindings for flexible, shell, mask and channel maps. Uses the existing VeilFX validated local PNG library, no external paths or URLs. Texture tab imports a single PNG from veilfx-studio/imports, previews and saves the binding per form, restores native slot independently. Both base shader and bloom use the same selected maps; native fallback if asset missing or render-layer budget reached. Custom maps currently use the layered renderer only and are static, not animated atlases. Exported JSON references local content-addressed assets; portable texture bundle and in-game testing remain pending.

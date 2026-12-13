@@ -82,7 +82,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if (reveal > .01f) {
                 stack.pushPose();
                 getParentModel().head.translateAndRotate(stack);
-                collector.submitCustomGeometry(stack, PortalMaterials.KAGUNE_MASK, (pose,out) ->
+                collector.submitCustomGeometry(stack, PortalMaterials.kaguneLayer(KaguneProfiles.render(player.id,form.anatomy()).material(),KaguneProfiles.TextureSlot.MASK,false), (pose,out) ->
                         sculptMask(pose,out,form.anatomy(),maskDrain,reveal,light));
                 stack.popPose();
             }
@@ -191,9 +191,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (plateBlend * bloom > .025f) {
             float coverage = Math.clamp(plateBlend * bloom * profile.armor(),0,1);
             SubmitNodeCollector.CustomGeometryRenderer plates=(pose,vertices)->kakujaPlates(pose, vertices, coverage, light, form.anatomy(), drain, layered,profile.material());
-            collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, plates);
+            collector.submitCustomGeometry(stack, layered?PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,false):ARMOR, plates);
             if(layered&&profile.material().glow(true)>0&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
-                SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneEmission(true),plates);
+                SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,true),plates);
         }
         // Additional surfaces physically unfold between the outer paired appendages.
         // Unlike scaling a tube, this produces a new defensive or movement silhouette.
@@ -202,9 +202,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             if (morph*bloom > .025f) {
                 final float shape = morph*bloom;
                 SubmitNodeCollector.CustomGeometryRenderer web=(pose,out)->adaptiveShell(pose,out,limbs,shape,guard,drain,form.anatomy(),light,layered,profile.material());
-                collector.submitCustomGeometry(stack, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, web);
+                collector.submitCustomGeometry(stack, layered?PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,false):ARMOR, web);
                 if(layered&&profile.material().glow(true)>0&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
-                    SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneEmission(true),web);
+                    SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,true),web);
             }
         }
         if (centipedes > 0) {
@@ -213,9 +213,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     sculptTube(pose, vertices, limbs[i], 2.55 * growths[i] * (1 + .22 * drain) * profile.at(i).width(),
                             true, light, floorAligned, form.anatomy(), drain, layered,profile.at(i),profile.material());
             };
-            collector.submitCustomGeometry(stack, layered ? PortalMaterials.KAGUNE_CHITIN : ARMOR, shell);
+            collector.submitCustomGeometry(stack, layered ? PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,false) : ARMOR, shell);
             if (layered && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
-                SpellGeometry.submitEmission(collector, stack, PortalMaterials.kaguneEmission(true), shell);
+                SpellGeometry.submitEmission(collector, stack, PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,true), shell);
             if (!layered) SpellGeometry.submit(collector, stack, SEAMS, (pose, vertices) -> {
                 var out = new SpellSurfaces.Writer(pose, vertices, 0);
                 for (int limb = 0; limb < centipedes; limb++) {
@@ -247,9 +247,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                         else sculptTube(pose, vertices, limbs[i], width, false, light, floorAligned, form.anatomy(), drain, layered,profile.at(i),profile.material());
                     }
             };
-            SpellGeometry.submit(collector, stack, form.water() ? WATER : layered ? PortalMaterials.KAGUNE_FLESH : KAGUNE, tissue);
+            SpellGeometry.submit(collector, stack, form.water() ? WATER : layered ? PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.FLEXIBLE,false) : KAGUNE, tissue);
             if (layered && dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
-                SpellGeometry.submitEmission(collector, stack, PortalMaterials.kaguneEmission(false), tissue);
+                SpellGeometry.submitEmission(collector, stack, PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.FLEXIBLE,true), tissue);
         }
         stack.popPose();
     }
@@ -266,9 +266,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         var profile=KaguneProfiles.render(player.getId(),form.anatomy());
         float drain = form.water()?0:profile.strain(form.drain(player.level().getGameTime(),event.getPartialTick()));
         if (form.centipedeCount() > 0)
-            submitGuard(event, layered?PortalMaterials.KAGUNE_CHITIN:ARMOR, form.centipedeCount(), true, form.alternate(), amount,form.anatomy(),drain,layered,false,profile,0);
+            submitGuard(event, layered?PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,false):ARMOR, form.centipedeCount(), true, form.alternate(), amount,form.anatomy(),drain,layered,false,profile,0);
         int flexible = form.limbCount() - form.centipedeCount();
-        if (flexible > 0) submitGuard(event, form.water() ? WATER : layered?PortalMaterials.KAGUNE_FLESH:KAGUNE,
+        if (flexible > 0) submitGuard(event, form.water() ? WATER : layered?PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.FLEXIBLE,false):KAGUNE,
                 flexible, false, form.alternate(), amount,form.anatomy(),drain,layered,form.water(),profile,form.centipedeCount());
     }
 
@@ -393,8 +393,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 for(int i=from;i<to;i++)
                     sculptTube(pose,out,limbs[i],width*(chitin?2.55:stage==6?.72:1)*profile.at(i).width(),chitin,light,false,stage,drain,layered,profile.at(i),profile.material());
             };
-            SpellGeometry.submit(collector,stack,chitin?(layered?PortalMaterials.KAGUNE_CHITIN:ARMOR):(layered?PortalMaterials.KAGUNE_FLESH:KAGUNE),geometry);
-            if(bloom)SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneEmission(chitin),geometry);
+            SpellGeometry.submit(collector,stack,chitin?(layered?PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.SHELL,false):ARMOR):(layered?PortalMaterials.kaguneLayer(profile.material(),KaguneProfiles.TextureSlot.FLEXIBLE,false):KAGUNE),geometry);
+            if(bloom)SpellGeometry.submitEmission(collector,stack,PortalMaterials.kaguneLayer(profile.material(),chitin?KaguneProfiles.TextureSlot.SHELL:KaguneProfiles.TextureSlot.FLEXIBLE,true),geometry);
         }
     }
 

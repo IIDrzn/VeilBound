@@ -25,6 +25,8 @@ public final class KagunePreviewScreen extends Screen {
     private int limb=0,tab=0,keyTick=50;
     private boolean endingCurve=false, shellTint=false;
     private int point=1;
+    private KaguneProfiles.TextureSlot textureSlot=KaguneProfiles.TextureSlot.FLEXIBLE;
+    private String textureFilename="kagune.png";
     private Joint joint=Joint.BODY;
     private Axis axis=Axis.PITCH;
     private boolean absolutePose=false;
@@ -93,7 +95,7 @@ public final class KagunePreviewScreen extends Screen {
         for(var m:Mode.values()){
             int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=tab!=6;rebuildWidgets();});y+=20;
         }
-        String[] tabs={"View","Limb","Form","Keys","Points","Material","Player","Glow"};
+        String[] tabs={"View","Limb","Form","Keys","Points","Material","Player","Glow","Textures"};
         btn("‹",r,27,18,()->{tab=Math.floorMod(tab-1,tabs.length);if(tab==6)playing=false;rebuildWidgets();});
         btn(tabs[tab],r+20,27,w-40,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
         btn("›",r+w-18,27,18,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
@@ -172,11 +174,26 @@ public final class KagunePreviewScreen extends Screen {
                 double limit=axis.ordinal()<3?180:32;
                 putPose(Math.clamp(nativeAxis(),-limit,limit),true);rebuildWidgets();
             });
-        }else{
+        }else if(tab==7){
             slider("Flexible emission",r,49,w,0,2,profile(stage).material().glow(false),v->draft(profile(stage).material(profile(stage).material().withGlow(false,v))));
             slider("Shell emission",r,69,w,0,2,profile(stage).material().glow(true),v->draft(profile(stage).material(profile(stage).material().withGlow(true,v))));
             slider("Sanity",r,89,w,0,100,sanity,v->sanity=Math.round(v));
             btn("Reset glow",r,109,w,()->{draft(profile(stage).material(profile(stage).material().withGlow(false,1).withGlow(true,1)));rebuildWidgets();});
+        }else{
+            btn(textureSlot.name(),r,49,w,()->{textureSlot=KaguneProfiles.TextureSlot.values()[(textureSlot.ordinal()+1)%4];rebuildWidgets();});
+            var name=new net.minecraft.client.gui.components.EditBox(font,r,70,w,18,Component.literal("PNG filename"));
+            name.setMaxLength(104);name.setValue(textureFilename);name.setResponder(v->textureFilename=v);addRenderableWidget(name);
+            btn("Import PNG",r,92,w,()->{
+                try{var asset=dev.maxmod.client.veilfx.VeilFxImportedTextures.importPng(textureFilename,1,1,dev.maxmod.client.veilfx.VeilFxGraph.Shape.QUAD,0xffffff);
+                    draft(profile(stage).material(profile(stage).material().texture(textureSlot,asset.texture())));status="PNG bound to "+textureSlot;rebuildWidgets();}
+                catch(Exception ex){status="PNG rejected: "+ex.getMessage();}
+            });
+            btn("Restore native",r,113,w,()->{draft(profile(stage).material(profile(stage).material().texture(textureSlot,null)));rebuildWidgets();});
+            btn("Reload PNG",r,134,w,()->{
+                try{var asset=dev.maxmod.client.veilfx.VeilFxImportedTextures.importPng(textureFilename,1,1,dev.maxmod.client.veilfx.VeilFxGraph.Shape.QUAD,0xffffff);
+                    draft(profile(stage).material(profile(stage).material().texture(textureSlot,asset.texture())));status="Reloaded content-addressed PNG";rebuildWidgets();}
+                catch(Exception ex){status="PNG rejected: "+ex.getMessage();}
+            });
         }
         btn("Save all",r,188,w/2-1,()->{boolean ok=KaguneProfiles.save(drafts);status=ok?"Saved all visual profiles":"Save failed; drafts preserved";if(ok)drafts.clear();});
         btn("Export",r+w/2+1,188,w/2-1,()->status=KaguneProfiles.export(drafts)?"Exported kagune-visual-profiles.json":"Export failed");
@@ -231,6 +248,9 @@ public final class KagunePreviewScreen extends Screen {
         g.text(font,font.plainSubstrByWidth(KaguneAnatomy.name(stage),p-8),6,50,0xfff0dae2,false);
         g.text(font,dirty()?"UNSAVED DRAFT":"VISUAL PROFILE",width-p-6,10,0xfff7b3c5,false);
         g.centeredText(font,font.plainSubstrByWidth(status,Math.max(30,width-2*p-18)),width/2,height-42,0xfff0dae2);
+        if(tab==8){
+            int x=width-p-6;g.text(font,"veilfx-studio/imports",x,156,0xffe8c5d1,false);g.text(font,profile(stage).material().textures().containsKey(textureSlot)?"Custom PNG active":"Native texture",x,168,0xffe8c5d1,false);
+        }
         if(tab==6){
             int gx=width-p-2,gy=230,gw=p-12;
             if(gy+15<height){g.fill(gx,gy,gx+gw,gy+12,0xff221c2c);for(var k:poseClip().keys())if(k.joint()==joint&&k.axis()==axis){int x=gx+(int)Math.round(k.time()*gw);g.fill(x-1,gy,x+2,gy+12,0xffe46686);}int x=gx+(int)Math.round(normalized()*gw);g.fill(x,gy,x+1,gy+12,0xffffffff);}

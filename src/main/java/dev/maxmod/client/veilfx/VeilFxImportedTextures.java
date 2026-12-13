@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 import static dev.maxmod.client.veilfx.VeilFxGraph.*;
 
 /** Content-addressed, local-only texture library. No remote URL or arbitrary-path loading. */
-final class VeilFxImportedTextures {
+public final class VeilFxImportedTextures {
     private VeilFxImportedTextures(){}
     private static final String PREFIX="maxmod:textures/veilfx/imported/";
     private static final int MAX_BYTES=2*1024*1024,MAX_TEXTURES=64;
@@ -23,7 +23,7 @@ final class VeilFxImportedTextures {
         if(!name.matches("[0-9a-f]{64}\\.png"))throw new IllegalArgumentException("Invalid texture ID");
         return name;
     }
-    static byte[] bytes(String id)throws IOException{
+    public static byte[] bytes(String id)throws IOException{
         if(id.startsWith(PREFIX)){
             Path file=library().resolve(filename(id));
             if(!Files.isRegularFile(file)||Files.isSymbolicLink(file)||Files.size(file)>MAX_BYTES)throw new IOException("Missing or oversized imported PNG");
@@ -33,7 +33,7 @@ final class VeilFxImportedTextures {
             byte[] data=in.readNBytes(MAX_BYTES+1);if(data.length>MAX_BYTES)throw new IOException("Texture too large");return data;
         }
     }
-    private static int[] dimensions(byte[] data)throws IOException{
+    public static int[] dimensions(byte[] data)throws IOException{
         try(var in=new DataInputStream(new ByteArrayInputStream(data))){
             if(in.readLong()!=0x89504e470d0a1a0aL||in.readInt()!=13||in.readInt()!=0x49484452)throw new IOException("Not a PNG");
             int w=in.readInt(),h=in.readInt();if(w<1||h<1||w>1024||h>1024||(long)w*h>262144)throw new IOException("Atlas too large");
@@ -58,6 +58,10 @@ final class VeilFxImportedTextures {
             REGISTERED.add(id);
         }catch(RuntimeException ex){if(texture!=null)texture.close();else image.close();throw new IOException("Texture registration failed",ex);}
     }
+    public static boolean ensureLocal(String id){
+        try{if(REGISTERED.contains(id))return true;byte[] data=bytes(id);dimensions(data);if(!filename(id).equals(hash(data)+".png"))return false;register(id,data);return true;}
+        catch(Exception ex){return false;}
+    }
     /** Validate before importing a move bundle; no arbitrary path extraction. */
     static void verifyBundleAsset(Asset asset,byte[] data)throws IOException{
         if(data.length>MAX_BYTES)throw new IOException("Texture too large");
@@ -81,7 +85,7 @@ final class VeilFxImportedTextures {
     private static String hash(byte[] data)throws IOException{
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}catch(java.security.NoSuchAlgorithmException ex){throw new IOException(ex);}
     }
-    static Asset importPng(String name,int columns,int rows,Shape shape,int rgb)throws IOException{
+    public static Asset importPng(String name,int columns,int rows,Shape shape,int rgb)throws IOException{
         if(!VeilFxClient.studioAllowed())throw new IOException("Studio unavailable");
         if(!name.matches("[A-Za-z0-9_. -]{1,100}\\.png")||name.contains(".."))throw new IOException("Use a PNG filename in the imports folder");
         Path inbox=VeilFxPhaseProjects.directory().resolve("imports");Files.createDirectories(inbox);

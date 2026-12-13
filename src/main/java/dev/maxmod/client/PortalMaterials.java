@@ -130,6 +130,25 @@ final class PortalMaterials {
         private static final RenderType CRYSTAL_AURA_LAYER=emissionLayer("crystal_aura",CRYSTAL_AURA,"effect/surfaces/crystal","effect/surfaces/current");
         private static final RenderType VASTO_FLOW_LAYER=emissionLayer("vasto_awakening_flow",VASTO_FLOW,"effect/surfaces/aether","effect/surfaces/current");
     }
+    private record KaguneTextureKey(KaguneProfiles.TextureSlot slot,String surface,String channels,boolean emission){}
+    private static final java.util.Map<KaguneTextureKey,RenderType> KAGUNE_TEXTURES=new java.util.HashMap<>();
+    static RenderType kaguneLayer(KaguneProfiles.Material material,KaguneProfiles.TextureSlot slot,boolean emission){
+        String surface=material.textures().get(slot),channels=material.textures().get(KaguneProfiles.TextureSlot.CHANNELS);
+        if(surface!=null&&!dev.maxmod.client.veilfx.VeilFxImportedTextures.ensureLocal(surface))surface=null;
+        if(channels!=null&&!dev.maxmod.client.veilfx.VeilFxImportedTextures.ensureLocal(channels))channels=null;
+        boolean shell=slot==KaguneProfiles.TextureSlot.SHELL,mask=slot==KaguneProfiles.TextureSlot.MASK;
+        RenderType fallback=emission?kaguneEmission(shell):mask?KAGUNE_MASK:shell?KAGUNE_CHITIN:KAGUNE_FLESH;
+        if(surface==null&&channels==null)return fallback;
+        var key=new KaguneTextureKey(slot,surface,channels,emission);
+        var existing=KAGUNE_TEXTURES.get(key);if(existing!=null)return existing;
+        if(KAGUNE_TEXTURES.size()>=256)return fallback;
+        var base=surface==null?MaxMod.id("textures/entity/kagune/reworked_"+(mask?"mask":shell?"chitin":"rinkaku")+".png"):net.minecraft.resources.Identifier.tryParse(surface);
+        var inside=channels==null?MaxMod.id("textures/entity/kagune/reworked_channels.png"):net.minecraft.resources.Identifier.tryParse(channels);
+        var pipeline=emission?(shell?BloomVariants.KAGUNE_CHITIN:BloomVariants.KAGUNE_FLESH):mask?KAGUNE_MASK_PIPELINE:shell?KAGUNE_CHITIN_PIPELINE:KAGUNE_FLESH_PIPELINE;
+        var builder=RenderSetup.builder(pipeline).withTexture("Sampler0",base).withTexture("Sampler1",inside);
+        if(emission)builder.setOutputTarget(dev.maxmod.client.veilfx.VeilFxBloom.emissionTarget()).sortOnUpload();
+        var layer=RenderType.create("kagune_custom_"+KAGUNE_TEXTURES.size(),builder.createRenderSetup());KAGUNE_TEXTURES.put(key,layer);return layer;
+    }
     static RenderType kaguneEmission(boolean chitin){return chitin?BloomVariants.KAGUNE_CHITIN_LAYER:BloomVariants.KAGUNE_FLESH_LAYER;}
     static RenderType auraEmission(){return BloomVariants.AURA_LAYER;}
     static RenderType fistEmission(){return BloomVariants.FIST_LAYER;}
