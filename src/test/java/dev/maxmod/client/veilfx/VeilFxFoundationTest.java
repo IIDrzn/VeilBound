@@ -1351,6 +1351,22 @@ public final class VeilFxFoundationTest {
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 12) == Phase.PESQUISA_PRIMAL_SCAN
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 11.5f) == null,
                 "Private Hollow perception phases resolve independently");
+        var hierroPhases = List.of(Phase.HIERRO_INCOMPLETE_FORM, Phase.HIERRO_PRIMAL_FORM,
+                Phase.HIERRO_INCOMPLETE_HIT, Phase.HIERRO_PRIMAL_HIT);
+        for (int i = 0; i < hierroPhases.size(); i++) {
+            Phase phase = hierroPhases.get(i);
+            check(dev.maxmod.HollowReiatsu.Beat.byId(17 + i).id == 17 + i
+                    && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 17 + i) == phase
+                    && VeilFxMoveProfiles.phases(Spell.HIERRO).contains(phase),
+                    "Hierro server beat maps to independent Studio phase " + phase);
+            var layers = VeilFxNativeImpactLayers.defaults(phase);
+            check(layers.stream().anyMatch(n -> n.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_INK)
+                    && layers.stream().anyMatch(n -> n.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_FLOW),
+                    "Hierro native phase retains separate ink and flow " + phase);
+        }
+        check(dev.maxmod.HollowReiatsu.Beat.byId(21) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 21) == null,
+                "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, -7) == Phase.HOLLOW_INCOMPLETE_SWORD
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 11) == Phase.HOLLOW_PRIMAL_MELEE
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 16) == null,
