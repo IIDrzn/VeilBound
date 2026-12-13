@@ -331,7 +331,8 @@ public enum Spell {
     GOD_OF_SPEED("god_of_speed",0xffdb43,Tier.SS,Category.FORMS,4800,"Build five Speedforce tiers by sprinting; each adds 30% compounded speed. Stopping or casting drains the bar. Full charge empowers the next Speedster technique to SS."),
     REFINED_KAGUNE("refined_kagune",0xb92d53,Tier.SS,Category.FORMS,4800,"Manifest heavy claws or long, fast tendrils. Sneak-cast to enter or switch stances."),
     KAGUNE_DRAGON("kagune_dragon",0xde405d,Tier.SSS,Category.FORMS,36000,"Awaken with a tunneling Dragon attack. Sneak-cast to switch between Multi Sword Form and Sword Form."),
-    KAGUNE_BARRAGE("kagune_barrage",0xe54870,Tier.A,Category.COMBAT,160,"Unleash a rush, sweep, spike field, or precise jab depending on your active Kagune.");
+    KAGUNE_BARRAGE("kagune_barrage",0xe54870,Tier.A,Category.COMBAT,160,"Unleash a rush, sweep, spike field, or precise jab depending on your active Kagune."),
+    TRUE_VASTO_LORDE("true_vasto_lorde",0xc41e44,Tier.SSS,Category.FORMS,36000,"Controlled perfected Hollow form. Development preview until the Supreme arsenal is complete.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -477,7 +478,7 @@ public enum Spell {
             case BLOOD_TENDRILS, CENTIPEDE, REFINED_KAGUNE, KAGUNE_DRAGON -> School.BLOOD;
             case BLOOD_SUCK, FREEZING_GRASP -> School.VAMPIRISM;
             case HOLLOWFICATION, SONIDO, GRAN_REY_CERO, BALA, CERO, HIERRO, CERO_DOBLE, NEGACION,
-                    CAJA_NEGACION, GARGANTA_ECHO, PESQUISA, HOLLOW_REBIRTH, HOLLOW_REHEARSAL, RESURRECCION, SUDO_VASTO_LORDE -> School.HOLLOW;
+                    CAJA_NEGACION, GARGANTA_ECHO, PESQUISA, HOLLOW_REBIRTH, HOLLOW_REHEARSAL, RESURRECCION, SUDO_VASTO_LORDE, TRUE_VASTO_LORDE -> School.HOLLOW;
             case SPIRIT_BALL, KI_FLIGHT, SOLAR_FLARE, KAMEHAMEHA, KI_BLAST, DESTRUCTO_DISC, KI_BARRIER,
                     KAMEHAMEHA_QUICK, DESTRUCTO_DISC_QUICK, SUPER_SAIYAN, DRAGON_FIST, INSTANT_TRANSMISSION,
                     SPECIAL_BEAM_CANNON, FINAL_EXPLOSION, LEGENDARY_SUPER_SAIYAN, ULTRA_INSTINCT, DIVINE_KI, GOD_SPLIT_CUT, BLACK_KAMEHAMEHA, SUPER_SAIYAN_ROSE, DIVINE_ENERGY_SCYTHE, DIVINE_RIFT, HAKAI -> School.KI;
@@ -780,6 +781,7 @@ float damage(
         if(HeavenlyRestriction.handles(this))return Component.literal(switch(this){case HR_PRESSURE_STRIKE->"Pressure Strike";case HR_BURST_STEP->"Burst Step";case HR_IRON_STANCE->"Iron Stance";case HR_SKYBREAK->"Skybreak";case HR_RISING_IMPACT->"Rising Impact";case HR_AIR_CANNON->"Air Cannon";case HR_COUNTER_STANCE->"Counter Stance";case HR_FLASH_ASSAULT->"Flash Assault";case HR_METEOR_CRASH->"Meteor Crash";case HR_WALL_KICK->"Wall Kick";case HR_GROUND_RUPTURE->"Ground Rupture";case HR_LIMIT_BREAK->"Limit Break";case HR_ABSOLUTE_PHYSIQUE->"Absolute Physique";default->id;});
         if(this==GARGANTA_ECHO)return Component.literal("Garganta");
         if(this==HEIAN_ERA)return Component.literal("Heian Era Sukuna");
+        if(this==TRUE_VASTO_LORDE)return Component.literal("True Vasto Lorde");
         if(this==CURSED_INCANTATION)return Component.literal("Cursed Incantation");
         if(this==CRESCENT_FANG)return Component.literal("Energy Blast");
         if(this==CROSS_FANG)return Component.literal("Cross Fang");

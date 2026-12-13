@@ -66,6 +66,7 @@ final class VastoHeadMesh {
     private static final List<Face> RIGHT_HORN = horn(1, false, false);
     private static final List<Face> INCOMPLETE_HORN = horn(-1, true, false);
     private static final List<Face> STUB = horn(1, true, true);
+    private static final List<Face> SUPREME_LEFT=horn(-1,false,false,true),SUPREME_RIGHT=horn(1,false,false,true);
     private static final List<Lock> MANE = List.of(
             lock(-3.45,-6.7,1.85,-1,15,MANE_LIGHT),lock(3.45,-6.7,1.85,1,15,MANE_LIGHT),
             lock(-3.05,-7.25,3.25,-1,20,MANE_SHADE),lock(3.05,-7.25,3.25,1,20,MANE_SHADE),
@@ -78,12 +79,12 @@ final class VastoHeadMesh {
     private VastoHeadMesh() {}
 
     static void submit(PoseStack stack, SubmitNodeCollector collector, ModelPart head, int light, float time,
-                       boolean broken, float reveal) {
+                       boolean broken, float reveal,boolean supreme) {
         stack.pushPose();
         head.translateAndRotate(stack);
         submitFaces(stack, collector, light, broken ? BROKEN : COMPLETE);
-        submitHorn(stack, collector, light, broken ? INCOMPLETE_HORN : LEFT_HORN, -1, reveal);
-        submitHorn(stack, collector, light, broken ? STUB : RIGHT_HORN, 1, reveal);
+        submitHorn(stack, collector, light, broken ? INCOMPLETE_HORN : supreme?SUPREME_LEFT:LEFT_HORN, -1, reveal);
+        submitHorn(stack, collector, light, broken ? STUB : supreme?SUPREME_RIGHT:RIGHT_HORN, 1, reveal);
         if (!broken && reveal > .18f) {
             float settle = Math.clamp((reveal - .18f) / .82f, 0, 1);
             for (Lock lock : MANE) lock.submit(stack, collector, light, time, settle);
@@ -172,7 +173,8 @@ final class VastoHeadMesh {
     /** Connected angular horn; the terminal taper points exactly along head-local -Z,
      * independent of the outer elbow. A 3D transported ring frame avoids collapsed
      * cross sections when a segment points straight forward. */
-    private static List<Face> horn(int side,boolean incomplete,boolean broken) {
+    private static List<Face> horn(int side,boolean incomplete,boolean broken){return horn(side,incomplete,broken,false);}
+    private static List<Face> horn(int side,boolean incomplete,boolean broken,boolean supreme) {
         var faces=new ArrayList<Face>();
         double[][] full={
             {HORN_ROOT_X,HORN_ROOT_Y,HORN_ROOT_Z,1.06,.76},
@@ -183,6 +185,7 @@ final class VastoHeadMesh {
             {6.93,-4.55,-12.05,.37,.28},
             {6.93,-4.55,-dev.maxmod.HollowAnatomy.REBIRTH_HORN_TIP_PIXELS,.025,.025}
         };
+        if(supreme){full=new double[][]{full[0],{5.82,-9.22,-3.95,1.18,.84},{8.67,-7.82,-5.20,1.04,.72},{6.85,-5.05,-7.82,.9,.64},{7.20,-4.30,-10.25,.65,.48},{7.20,-4.30,-13.70,.36,.27},{7.20,-4.30,-16.25,.025,.025}};}
         double[][] spine=broken?new double[][]{full[0],full[1],
             {6.06,-8.30,-5.63,.69,.53},{6.06,-8.30,-7.50,.43,.33}}
             : incomplete ? new double[][]{full[0],{5.41,-8.42,-4.00,.91,.59},{7.10,-7.34,-4.95,.79,.54},

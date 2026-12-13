@@ -1,0 +1,21 @@
+# True Vasto Lorde — recovered SSS specification
+User-supplied COMPLETE HOLLOW OVERHAUL sections 8–17. Preserve existing cinematics and IDs; no anatomy adaptation or permanent HUD. 
+- SSS, controlled complete Rebirth-related anatomy, more menacing forward horns. M1 axes 5/4/5/3/3; 120 seconds and 30 minutes recovery, shared scaling.
+- M5 Hollowfication, Incomplete Vasto, Cero, Gran Rey, Sonido, Hierro; eligible-only Super Shenron wish. No Rebirth RNG prerequisite. No other SSS, sword compatibility.
+- Absolute Reiatsu: bounded hostile suppression/weak retreat, projectile disruption, idle distortion, Sonido/Cero/melee reactions.
+- Hollow Instinct: M1→Sonido→M1, Sonido→Bala, perfect guard→Point Blank, Doble→Gran Rey, third M1 pressure, Sonido→Cero, aerial M1→Sonido, melee→Hollow cast. Confirmed actions, bounded transition windows, expiry, cooldown, recovery and blend. Doble synergy is Reiatsu, not absorption.
+| Base | Supreme | Required distinction |
+|---|---|---|
+| Cero | Cero Oscuras | black core, crimson boundary, independent release/impact |
+| Gran Rey Cero | Supreme Gran Rey Cero | kneeling, unique compression and silhouette |
+| Sonido | Phantom Sonido | disappearance, distortion, validated transitions |
+| Hierro | Absolute Hierro | enhanced bounded guard and follow-up |
+| Bala | Bala Storm | bounded volley, shared accounting |
+| Pesquisa | Spiritual Perception | enhanced private detection |
+| Garganta | Spatial Rupture | unique portal, original travel restrictions |
+| Cero Doble | Supreme Cero Doble | distinct dual composition, expiring Gran synergy |
+| Point Blank Cero | Supreme Point Blank Cero | perfect-guard counter and discharge |
+| Caja Negación | Supreme Caja Negación | enhanced bounded seal |
+| retired Negación | Supreme Negación | bounded projectile interference only, no old progression |
+All variants require independent native VeilFX/animation, purposeful meshes, appropriate GLSL, selective emission, synchronization, performance and manual acceptance.
+Current: creative-only controlled form foundation and partial pressure. Remaining: full body anatomy, staged pose and release, projectile interactions, all transitions, eleven variants, final eligibility enablement and integrated visual verification.

@@ -405,7 +405,9 @@ public final class VeilFxMoveProfiles {
         HIERRO_PLATE_PRIMAL(Spell.HIERRO,"Persistent armor · Rebirth",MagicNetwork.Effect.HOLLOW_WARD,1,110,false),
         GARGANTA_APERTURE_OPEN(Spell.GARGANTA_ECHO,"Opening aperture",MagicNetwork.Effect.GATE_PORTAL,1,18,false),
         GARGANTA_APERTURE_STABLE(Spell.GARGANTA_ECHO,"Stable aperture",MagicNetwork.Effect.GATE_PORTAL,1,40,true),
-        GARGANTA_APERTURE_CLOSE(Spell.GARGANTA_ECHO,"Closing aperture",MagicNetwork.Effect.GATE_PORTAL,1,14,false);
+        GARGANTA_APERTURE_CLOSE(Spell.GARGANTA_ECHO,"Closing aperture",MagicNetwork.Effect.GATE_PORTAL,1,14,false),
+        TRUE_VASTO_CONVERGENCE(Spell.TRUE_VASTO_LORDE,"Controlled Reiatsu convergence",MagicNetwork.Effect.REBIRTH_AURA,3,100,false),
+        TRUE_VASTO_AURA(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu",MagicNetwork.Effect.REBIRTH_AURA,2,48,true);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -773,7 +775,7 @@ public final class VeilFxMoveProfiles {
                 return scale == 0 ? null : scale < 0 ? Phase.SUDO_CERO_CHARGE : Phase.VASTO_CHARGE;
             }
             case VASTO_CERO -> { return scale < 0 ? Phase.SUDO_CERO_RELEASE : Phase.VASTO_RELEASE; }
-            case REBIRTH_AURA -> { return scale < 0 ? Phase.HOLLOW_MASK_AURA : Phase.HOLLOW_PRIMAL_AURA; }
+            case REBIRTH_AURA -> { return scale<0?Phase.HOLLOW_MASK_AURA:scale==2?Phase.TRUE_VASTO_AURA:scale==3?Phase.TRUE_VASTO_CONVERGENCE:Phase.HOLLOW_PRIMAL_AURA; }
             case CAJA_BIND -> { return Phase.CAJA_HOLLOW_BIND; }
             case SONIDO -> {
                 return switch (Math.round(scale)) {

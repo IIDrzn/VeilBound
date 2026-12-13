@@ -1007,7 +1007,7 @@ public final class SpellVisuals {
                         || wearer.isInvisible()) continue;
                 boolean isMask = visual.scale() < 0;
                 if (isMask ? MagicClient.hollowMaskRank(visual.source(), tick) == 0
-                        || MagicClient.sheddingHollowMask(visual.source(), tick) : !MagicClient.reborn(visual.source(), tick)) continue;
+                        || MagicClient.sheddingHollowMask(visual.source(), tick) : visual.scale()>=2?!MagicClient.trueVasto(visual.source(),tick):!MagicClient.reborn(visual.source(), tick)) continue;
                 Vec3 base = wearer.getPosition(partial);
                 visual = new MagicNetwork.Visual(visual.effect(), base, base.add(0, wearer.getBbHeight(), 0),
                         visual.source(), visual.scale());

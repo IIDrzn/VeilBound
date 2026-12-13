@@ -562,13 +562,14 @@ public final class MagicNetwork {
         @Override public Type<Stasis> type() { return TYPE; }
     }
 
-    public record Rebirth(int entityId, long riseAt, long expires, boolean sudo, boolean brokenMask) implements CustomPacketPayload {
-        public Rebirth(int entityId, long riseAt, long expires) { this(entityId, riseAt, expires, false, false); }
+    public record Rebirth(int entityId, long riseAt, long expires, boolean sudo, boolean brokenMask,boolean supreme) implements CustomPacketPayload {
+        public Rebirth(int entityId,long riseAt,long expires,boolean sudo,boolean brokenMask){this(entityId,riseAt,expires,sudo,brokenMask,false);}
+        public Rebirth(int entityId, long riseAt, long expires) { this(entityId, riseAt, expires, false, false,false); }
         static final Type<Rebirth> TYPE = MagicNetwork.type("rebirth");
         static final StreamCodec<FriendlyByteBuf, Rebirth> CODEC = StreamCodec.of(
                 (buf, status) -> buf.writeVarInt(status.entityId).writeVarLong(status.riseAt).writeVarLong(status.expires)
-                        .writeBoolean(status.sudo).writeBoolean(status.brokenMask),
-                buf -> new Rebirth(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean(), buf.readBoolean()));
+                        .writeBoolean(status.sudo).writeBoolean(status.brokenMask).writeBoolean(status.supreme),
+                buf -> new Rebirth(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean(), buf.readBoolean(),buf.readBoolean()));
         @Override public Type<Rebirth> type() { return TYPE; }
     }
 

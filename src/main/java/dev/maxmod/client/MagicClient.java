@@ -1319,12 +1319,12 @@ public final class MagicClient {
 
     public static long rebirthRemaining(int entityId, long now) {
         var form = REBIRTHS.get(entityId);
-        return form == null ? 0 : Math.max(0, form.riseAt() - now);
+        return form == null || form.supreme() ? 0 : Math.max(0, form.riseAt() - now);
     }
 
     private static boolean rebirthDriving(int entityId, long now) {
         var form = REBIRTHS.get(entityId);
-        return form != null && !form.sudo() && now >= form.riseAt() && now < form.expires();
+        return form != null && !form.sudo() && !form.supreme() && now >= form.riseAt() && now < form.expires();
     }
 
     public static float rebirthLean(int entityId, long now) {
@@ -1336,14 +1336,15 @@ public final class MagicClient {
 
     static boolean reborn(int entityId, long now) {
         var form = REBIRTHS.get(entityId);
-        return form != null && !form.sudo() && vastoAppearance(entityId, now);
+        return form != null && !form.sudo() && !form.supreme() && vastoAppearance(entityId, now);
     }
 
     static boolean vastoAppearance(int entityId, long now) {
         var form = REBIRTHS.get(entityId);
-        return form != null && now >= form.riseAt() - 14 && now < form.expires();
+        return form != null && now >= form.riseAt() - (form.supreme()?36:14) && now < form.expires();
     }
 
+    static boolean trueVasto(int entityId,long now){var form=REBIRTHS.get(entityId);return form!=null&&form.supreme()&&now<form.expires();}
     public static final int SUDO_REVEAL_TICKS = 23;
     public static final int SUDO_MASK_REVEAL_TICK = 9;
 
@@ -1365,6 +1366,7 @@ public final class MagicClient {
         if (preview != null) return Mth.clamp((preview.age() - from) / (to - from), 0, 1);
         if (!vastoAppearance(entityId, now)) return 0;
         var form = REBIRTHS.get(entityId);
+        if(form.supreme())return Mth.clamp((now-form.riseAt()+36+partialTick-from)/(to-from+12),0,1);
         return form.sudo() ? Mth.clamp((now - form.riseAt() + partialTick - from) / (to - from), 0, 1) : 1;
     }
 

@@ -35,7 +35,7 @@ public final class FormBalance {
             case WATER_TENTACLES -> new Timing(75,30);
             case CENTIPEDE -> new Timing(90,120);
             case REFINED_KAGUNE -> new Timing(90,240);
-            case KAGUNE_DRAGON -> new Timing(120,1800);
+            case KAGUNE_DRAGON,TRUE_VASTO_LORDE -> new Timing(120,1800);
             case SUPER_SAIYAN,FULLBRING_CLAD -> new Timing(55,45);
             case HOLLOWFICATION,FULLBRING_MANTLE -> new Timing(60,60);
             case BANKAI,VOLLSTANDIG,SUDO_VASTO_LORDE,THUNDER_ASCENSION,GRAVITY_SOVEREIGN,JET_STREAM -> new Timing(75,120);
@@ -85,6 +85,7 @@ public final class FormBalance {
             case GOD_OF_SPEED -> new Profile(Spell.Tier.SS,"God of Speed",new Stats(0,0,17,0,0),new Stats(0,0,1,0,0),"All form points allocated to mobility. Five sprint-built Speedforce tiers; full charge empowers one Speedster technique to SS." );
             case ULTRA_INSTINCT -> new Profile(Spell.Tier.SS, "Ultra Instinct", new Stats(4, 4, 5, 1, 3), new Stats(0.5, 0.5, 0, 0, 0), "Automatic evasion and fatigue.");
             case SUPER_SAIYAN_ROSE -> new Profile(Spell.Tier.SS, "Super Saiyan Rose", new Stats(5, 2, 4, 4, 2), new Stats(0, 0.5, 0, 0, 0.5), "Divine blade, scythe and rupture mechanics.");
+            case TRUE_VASTO_LORDE -> new Profile(Spell.Tier.SSS,"True Vasto Lorde",new Stats(5,4,5,3,3),new Stats(0,.5,0,.25,.25),"Absolute Reiatsu and controlled Hollow combat.");
             case HEIAN_ERA -> new Profile(Spell.Tier.SSS, "Heian Era", new Stats(5, 3, 3, 5, 4), new Stats(0, 0.5, 0, 0, 0.5), "Supreme Shrine variants and enhanced incantations.");
             case SUSANO_FORM -> switch(Math.clamp(stage,1,5)) {
                 case 1 -> new Profile(Spell.Tier.C, "Susanoo I", new Stats(0, 3, 0, 1, 1), new Stats(0, 0.5, 0, 0, 0.5), "Guardian defense; no independent guardian attack.");

@@ -69,6 +69,7 @@ final class Spellbook {
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
+        if(spell==Spell.TRUE_VASTO_LORDE)return TrueVastoLorde.unlocked(player);
         if (spell == Spell.KAGUNE_BARRAGE && knows(player, Spell.BLOOD_TENDRILS)) return true;
         if(spell.gumGum())return GumGumProgression.knows(player,spell);
         if(spell.advancedDodge())return data(player).getBooleanOr(spell.id,false)||DodgeTechniques.unlocked(player,spell);
@@ -423,6 +424,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         }
         GumGumProgression.debugUnlock(player);
         HeianSupreme.debugUnlock(player);
+        if(player.isCreative())TrueVastoLorde.debugUnlock(player);
         CompoundTag book = data(player);
         CompoundTag progress = book.getCompoundOrEmpty("mastery");
         if (!knows(player, Spell.INFINITE_VOID)) learned++;

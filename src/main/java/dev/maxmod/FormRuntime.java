@@ -28,7 +28,8 @@ final class FormRuntime {
     static Active active(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator() || Fullbring.sealed(p) || CurtainVeils.noMagic(p)) return null;
         Spell form = null; int stage = 1;
-        if (HeianSupreme.active(p)) form = Spell.HEIAN_ERA;
+        if (TrueVastoLorde.active(p)) form=Spell.TRUE_VASTO_LORDE;
+        else if (HeianSupreme.active(p)) form = Spell.HEIAN_ERA;
         else if (HollowRebirth.active(p) && !HollowRebirth.entering(p)) form = Spell.HOLLOW_REBIRTH;
         else if (Dangai.active(p)) form = Spell.MUGETSU;
         else if (EyeMagic.activeStage(p)>0) {form=Spell.SUSANO_FORM;stage=EyeMagic.activeStage(p);}

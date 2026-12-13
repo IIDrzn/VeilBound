@@ -43,7 +43,8 @@ public final class DragonWishes {
         SUPREME_TREASURE("Supreme Treasure","Receive ten eligible rare Artifact rewards."),
         DIMENSIONAL_DOMINION("Dimensional Dominion","Receive ten authentic SS Gate Keys."),
         HEIAN_ASCENSION("Heian Era Sukuna","Permanently unlock the Heian Era Supreme form after perfecting Shrine techniques."),
-        KAGUNE_ASCENSION("Kakuja Dragon", "Permanently unlock the Dragon Supreme form after mastering Refined Kagune.");
+        KAGUNE_ASCENSION("Kakuja Dragon", "Permanently unlock the Dragon Supreme form after mastering Refined Kagune."),
+        TRUE_VASTO_ASCENSION("True Vasto Lorde","Permanently unlock perfected Hollow power after mastering six Hollow techniques.");
         public final String title,detail; Wish(String t,String d){title=t;detail=d;}
         String id(){return name().toLowerCase(Locale.ROOT);}
     }
@@ -159,6 +160,7 @@ public final class DragonWishes {
         if(s.getBooleanOr("mastery_claim",false))return w==Wish.MASTERY&&Arrays.stream(Spell.values()).anyMatch(x->masteryEligible(p,x));
         if(w==Wish.DIVINE_KNOWLEDGE)return sup&&(test||!Spellbook.knows(p,Spell.HAKAI));
         if(w==Wish.HEIAN_ASCENSION)return sup&&(test||HeianSupreme.eligible(p));
+        if(w==Wish.TRUE_VASTO_ASCENSION)return sup&&TrueVastoLorde.survivalReady()&&TrueVastoLorde.eligible(p);
         if (w == Wish.KAGUNE_ASCENSION)
             return sup && (test || !Spellbook.knows(p, Spell.KAGUNE_DRAGON)
                     && WaterProgression.rank(p, Spell.REFINED_KAGUNE) == 5);
@@ -185,6 +187,7 @@ public final class DragonWishes {
             case DIVINE_GUIDANCE->grant(p,GUIDANCE);
             case DIVINE_KNOWLEDGE->grant(p,"super_hakai");
             case HEIAN_ASCENSION->HeianSupreme.grant(p);
+            case TRUE_VASTO_ASCENSION->TrueVastoLorde.grant(p);
             case KAGUNE_ASCENSION -> {
                 Spellbook.data(p).putBoolean(Spell.KAGUNE_DRAGON.id, true);
                 Spellbook.sync(p);

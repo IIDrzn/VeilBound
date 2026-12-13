@@ -168,6 +168,8 @@ final class MagicCasting {
         if (spell == null || spell.retired() || CurtainVeils.noMagic(player) || ReverseTechnique.active(player) || !canCast(player) || TemporalMagic.locked(player) || CursedMagic.taken(player)
                 || !Fullbring.canCast(player, spell)) return;
         if (Dangai.transforming(player)) return;
+        if(TrueVastoLorde.entering(player)&&spell!=Spell.TRUE_VASTO_LORDE)return;
+        if(TrueVastoLorde.present(player)&&spell!=Spell.TRUE_VASTO_LORDE&&(spell.category==Spell.Category.FORMS||spell==Spell.MUGETSU||spell==Spell.BANKAI))return;
         if(HeianSupreme.entering(player)&&spell!=Spell.HEIAN_ERA)return;
         if(HeianSupreme.present(player)&&spell.category==Spell.Category.FORMS&&spell!=Spell.HEIAN_ERA)return;
         if (BloodMagic.activeSpell(player) == Spell.KAGUNE_DRAGON && spell != Spell.KAGUNE_DRAGON
@@ -339,6 +341,7 @@ final class MagicCasting {
             return;
         }
         boolean noCooldowns = Spellbook.noCooldowns(player);
+        if(spell==Spell.TRUE_VASTO_LORDE){if(session.pending==null)TrueVastoLorde.cast(player);return;}
         if(spell==Spell.HEIAN_ERA){
             if(session.pending==null){
                 if(HeianSupreme.active(player)&&((controls&16)!=0||player.isShiftKeyDown())){
@@ -1209,6 +1212,7 @@ final class MagicCasting {
         if(HeavenlyRestriction.active(player)){HeavenlyMotion.prune(player);HeavenlySupreme.prune(player);}
         if(!Spellbook.equipped(player,Spell.RIFT_GATE))SpatialMagic.clear(player);
         if(!Spellbook.equipped(player,Spell.HEIAN_ERA))HeianSupreme.end(player);
+        if(!Spellbook.equipped(player,Spell.TRUE_VASTO_LORDE))TrueVastoLorde.end(player);
         GumGumProgression.prune(player);
         VampireMagic.prune(player);
         DivineCombat.prune(player);
@@ -1287,6 +1291,7 @@ final class MagicCasting {
     static void clearLife(ServerPlayer player) {
         Speedster.clear(player);
         FormRuntime.clear(player);
+        TrueVastoLorde.end(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
         GravityShrine.clear(player);
@@ -1344,6 +1349,7 @@ final class MagicCasting {
     private static void stopMagic(ServerPlayer player, boolean seal) {
         DisciplineAwakening.end(player,Spell.FLOWING_RED_SCALES);
         FormRuntime.clear(player);
+        TrueVastoLorde.end(player);
         HeianSupreme.end(player);
         DivineCombat.endRose(player);
         SoulReaperShikai.endBankai(player);
@@ -1464,6 +1470,7 @@ final class MagicCasting {
         ExplosiveTouch.transfer(player);
         KiMagic.transfer(player);
         BankaiRelics.dimensionTransfer(player);
+        TrueVastoLorde.transfer(player);
         HeianSupreme.transfer(player);
         HollowRebirth.transfer(player);
         DivineCombat.transfer(player);
@@ -1503,6 +1510,7 @@ final class MagicCasting {
             if(HeavenlyRestriction.active(player)){
                 HeavenlyRestriction.enforce(player);HeavenlyPhysiology.tick(player);HeavenlyReflexes.tick(player);HeavenlyMotion.tick(player);HeavenlySupreme.tick(player);CombatControls.tick(player);continue;
             }
+            TrueVastoLorde.tick(player);
             FormRuntime.tick(player);
             MeleeTechniques.tick(player);
             HeianSupreme.tick(player);

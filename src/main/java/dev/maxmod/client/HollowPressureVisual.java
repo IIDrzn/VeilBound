@@ -27,21 +27,24 @@ final class HollowPressureVisual {
                 double height = Math.clamp(end.y - at.y, .3, 5);
                 boolean masked = visual.scale() < 0;
                 int rank = Math.clamp(Math.round(-visual.scale()), 1, 5);
-                int tongues = masked ? 3 + rank : 9;
+                boolean supreme=visual.scale()>=2;
+                boolean convergence=visual.scale()==3;
+                int tongues = masked ? 3 + rank : supreme?15:9;
                 for (int tongue = 0; tongue < tongues; tongue++) {
-                    double angle = tongue * 2.399963 + age * (.08 + tongue % 3 * .013);
+                    double angle = tongue * 2.399963 + age * (supreme?-.045:.08 + tongue % 3 * .013);
                     Vec3 radial = side.scale(Math.cos(angle)).add(back.scale(Math.sin(angle)));
                     Vec3 tangent = Y.cross(radial);
                     double drift = .15 * Math.sin(age * .19 + tongue);
-                    Vec3 root = at.add(radial.scale(.41 + tongue % 3 * .11)).add(0, .14 + (tongue % 3) * .19, 0);
+                    Vec3 root = at.add(radial.scale((supreme?.66:.41) + tongue % 3 * .11)).add(0, .14 + (tongue % 3) * .19, 0);
                     double length = height * (.43 + .21 * Math.sin(age*.16 + tongue*1.47));
                     double width = (luminous ? .024 : .115) * (1 + tongue % 3 * .15);
                     if (masked) {
                         length *= .35 + rank * .07;
                         width *= .65;
                     }
-                    Vec3 middle = root.add(radial.scale(.38 + drift)).add(tangent.scale(.15 + drift)).add(0,length*.57,0);
-                    Vec3 tip = middle.add(radial.scale(.15)).add(tangent.scale(drift+.17)).add(0,length*.50,0);
+                    if(supreme)length*=1.22;
+                    Vec3 middle = root.add(radial.scale((convergence?-.32:.38) + drift)).add(tangent.scale(.15 + drift)).add(0,length*.57,0);
+                    Vec3 tip = middle.add(radial.scale(convergence?-.22:.15)).add(tangent.scale(drift+.17)).add(0,length*.50,0);
                     int base = rgba(luminous ? 0xbb123b : 0x0f0613, opacity*(luminous ? .45 : .76));
                     int flare = rgba(luminous ? 0xf95b78 : 0x24091d, opacity*(luminous ? .69 : .58));
                     int vanish = luminous ? 0xf95b78 : 0x140617;
@@ -53,6 +56,20 @@ final class HollowPressureVisual {
                     out.vertex(middle.add(tangent.scale(width*.64)),flare,1,.53f);
                     out.vertex(tip,vanish,1,1);
                     out.vertex(tip,vanish,0,1);
+                }
+                if(supreme){
+                    for(int ring=0;ring<3;ring++){
+                        double progress=(age*.045+ring/3d)%1,radius=convergence?2.5-1.9*progress:.75+2.4*progress;
+                        int tint=rgba(luminous?0xff4569:0x160512,opacity*(float)(1-progress)*(luminous?.52f:.63f));
+                        double width=luminous?.018:.10;
+                        for(int i=0;i<48;i++){
+                            double a=i*Math.TAU/48,b=(i+1)*Math.TAU/48;
+                            Vec3 ra=new Vec3(Math.cos(a),0,Math.sin(a)),rb=new Vec3(Math.cos(b),0,Math.sin(b));
+                            Vec3 center=at.add(0,.045+ring*.038,0);
+                            out.vertex(center.add(ra.scale(radius-width)),tint,0,0);out.vertex(center.add(rb.scale(radius-width)),tint,1,0);
+                            out.vertex(center.add(rb.scale(radius+width)),tint,1,1);out.vertex(center.add(ra.scale(radius+width)),tint,0,1);
+                        }
+                    }
                 }
             }
         });
