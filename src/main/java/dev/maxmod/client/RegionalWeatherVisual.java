@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.maxmod.MagicNetwork;
 import dev.maxmod.MaxMod;
 import dev.maxmod.WeatherCycle;
+import dev.maxmod.WeatherVisualTransition;
 import dev.maxmod.client.veilfx.VeilFxBloom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -53,10 +54,9 @@ public final class RegionalWeatherVisual {
     }
     private record Frame(WeatherCycle.Kind kind,float strength,int mode,float time){}
     private static final ContextKey<Frame> FRAME=new ContextKey<>(MaxMod.id("regional_weather"));
-    private static WeatherCycle.Kind kind,requestedKind;
+    private static final WeatherVisualTransition TRANSITION=new WeatherVisualTransition();
     private static String dimension="";
     private static Object world;
-    private static float target,amount,previous;
     private static int mode,age;
     private RegionalWeatherVisual(){}
     @SubscribeEvent public static void register(RegisterRenderPipelinesEvent e){
@@ -71,28 +71,22 @@ public final class RegionalWeatherVisual {
         if(mode==0){reset();world=level;return;}
         WeatherCycle.Kind next=null;
         for(var k:WeatherCycle.Kind.values())if(k.id().equals(status.kind())){next=k;break;}
-        requestedKind=next;
-        if(kind==null&&next!=null){kind=next;amount=previous=0;}
-        target=next==null||!Float.isFinite(status.strength())?0:Math.clamp(status.strength(),0,1);
+        TRANSITION.accept(next,status.strength());
     }
-    private static void reset(){kind=requestedKind=null;target=amount=previous=0;age=0;mode=0;dimension="";}
+    private static void reset(){TRANSITION.reset();age=0;mode=0;dimension="";}
     @SubscribeEvent public static void tick(ClientTickEvent.Post e){
         var level=Minecraft.getInstance().level;
         if(world!=level){reset();world=level;}
         if(level==null||!dimension.equals(level.dimension().identifier().toString())){reset();return;}
-        if(++age>65){target=0;requestedKind=null;}
-        previous=amount;
-        // Fade the outgoing identity before activating a new region's material.
-        // Repeated packets update the pending strength without resetting the fade.
-        float goal=kind==requestedKind?target:0;
-        amount+=(goal-amount)*.16f;
-        if(amount<.003f&&goal==0){amount=previous=0;kind=requestedKind;}
+        if(++age>65)TRANSITION.accept(null,0);
+        TRANSITION.tick();
     }
     @SubscribeEvent public static void extract(ExtractLevelRenderStateEvent e){
         var game=Minecraft.getInstance();
+        var kind=TRANSITION.kind();
         if(game.level==null||kind==null||mode==0||dev.maxmod.client.veilfx.VeilFxStudioStage.active())return;
         if(!dimension.equals(game.level.dimension().identifier().toString()))return;
-        float partial=e.getDeltaTracker().getGameTimeDeltaPartialTick(false),strength=previous+(amount-previous)*partial;
+        float partial=e.getDeltaTracker().getGameTimeDeltaPartialTick(false),strength=TRANSITION.interpolated(partial);
         if(strength<.003f)return;
         e.getRenderState().setRenderData(FRAME,new Frame(kind,strength,mode,(game.level.getGameTime()%24000+partial)/20f));
     }
