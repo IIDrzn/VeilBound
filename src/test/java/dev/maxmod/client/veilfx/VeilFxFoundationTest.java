@@ -483,6 +483,20 @@ public final class VeilFxFoundationTest {
         check(VeilFxPhaseProjects.motionForCast(Spell.SPATIAL_SHEAR,MagicNetwork.CastPhase.START,null)==Phase.SPATIAL_SHEAR_RELEASE,"native shear motion");
         check(VeilFxPhaseProjects.nativeCastPhase(Phase.RIFT_GATE_ARRIVAL)==null&&VeilFxPhaseProjects.nativeCastPhase(Phase.RIFT_GATE_OPEN)==null,"arrival and long gate visual do not replay opening pose");
         check(VeilFxPhaseProjects.nativeCastPhase(Phase.MEGA_TORNADO_CHARGE)==null&&VeilFxPhaseProjects.nativeCastPhase(Phase.TORNADO_TRAVEL)==null,"long funnel effects remain separate from initial cast motion");
+        for(var water:List.of(Phase.TIDAL_WAVE_ORDINARY,Phase.TIDAL_WAVE_LIQUID,Phase.TIDAL_WAVE_VAPOR,Phase.WATERLUNG_TRAIL,Phase.OCEAN_PATH_DRAW,Phase.OCEAN_PATH_LIQUID,Phase.OCEAN_PATH_VAPOR,Phase.WATER_PILLAR_SECONDARY,Phase.WATER_PILLAR_CLOUD)){
+            var origin=VeilFxMoveProfiles.origin(water);
+            check(VeilFxMoveProfiles.taggedPhase(water.effect,water.sampleScale,origin)==water,"water producer identity "+water);
+            check(VeilFxMoveProfiles.taggedPhase(water.effect,Float.NaN,origin)==null,"invalid water scale");
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,water.sampleScale,origin)==null,"mismatched water tag");
+            check(VeilFxMoveProfiles.phase(water.effect,water.sampleScale)==null,"untagged shared water effects unchanged");
+            var project=VeilFxPhaseProjects.empty(water);
+            var material=water==Phase.WATER_PILLAR_CLOUD?Renderer.NATIVE_PASS_STEAM_MATERIAL:Renderer.NATIVE_PASS_WATER_MATERIAL;
+            check(VeilFxNativeImpactLayers.supports(water,material),"actual water material");
+            check(VeilFxNativeImpactLayers.unmodified(project.graph(),water),"native water unchanged");
+            check(VeilFxPhaseProjects.decode(water,VeilFxPhaseProjects.encode(water,project)).equals(project),"water roundtrip");
+        }
+        check(VeilFxMoveProfiles.platformAge(150,300,60)==30,"configured platform lifetime clock");
+        check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.TIDAL_WALL,6,MagicNetwork.VisualOrigin.TIDAL_WAVE_LIQUID,.5f,Phase.TIDAL_WAVE_LIQUID,0)==14.5,"normalized tidal travel");
         var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
         for(var ocean:oceanPhases){
             var origin=VeilFxMoveProfiles.origin(ocean);

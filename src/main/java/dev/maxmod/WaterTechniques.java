@@ -82,8 +82,8 @@ final class WaterTechniques {
         diveSpeed(player, swift);
         if (swift && player.level().getGameTime() % 6 == 0 && player.getDeltaMovement().lengthSqr() > .01) {
             Vec3 at = player.getBoundingBox().getCenter();
-            MagicNetwork.effect(player, MagicNetwork.Effect.WATER_DRAW,
-                    at.subtract(player.getDeltaMovement().scale(4)), at, .6f);
+            MagicNetwork.studioEffect(player, MagicNetwork.Effect.WATER_DRAW,
+                    at.subtract(player.getDeltaMovement().scale(4)), at, .6f, MagicNetwork.VisualOrigin.WATERLUNG_TRAIL,-1);
         }
         if (dive != null && (dive.level != player.level() || dive.ends <= player.level().getGameTime()
                 || !player.hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING))) {
@@ -157,10 +157,11 @@ final class WaterTechniques {
         }
         if (created) {
             Vec3 surface = Vec3.atBottomCenterOf(feet).add(0, 1.02, 0);
-            MagicNetwork.effect(player, MagicNetwork.Effect.WATER_DRAW,
-                    surface.add(0, -.65, 0), surface, 1.1f);
-            MagicNetwork.effect(player, MagicNetwork.Effect.OCEANIC_PATH, surface,
-                    surface.add(0, platformTicks(), 0), path.profile == PrimordialTide.Profile.LIQUID ? 1.48f : 1.29f);
+            MagicNetwork.studioEffect(player, MagicNetwork.Effect.WATER_DRAW,
+                    surface.add(0, -.65, 0), surface, 1.1f, MagicNetwork.VisualOrigin.OCEAN_PATH_DRAW,-1);
+            MagicNetwork.studioEffect(player, MagicNetwork.Effect.OCEANIC_PATH, surface,
+                    surface.add(0, platformTicks(), 0), path.profile == PrimordialTide.Profile.LIQUID ? 1.48f : 1.29f,
+                    path.profile == PrimordialTide.Profile.LIQUID ? MagicNetwork.VisualOrigin.OCEAN_PATH_LIQUID : MagicNetwork.VisualOrigin.OCEAN_PATH_VAPOR,-1);
             path.level.sendParticles(ParticleTypes.SPLASH, surface.x, surface.y, surface.z, 8, .75, .08, .75, .035);
         }
     }
@@ -287,9 +288,9 @@ final class WaterTechniques {
             }
             if (pillar.level.getGameTime() % 8 == 0) {
                 Vec3 crest = Vec3.atBottomCenterOf(cap).add(0, 1, 0);
-                MagicNetwork.effect(player, MagicNetwork.Effect.WATER_DRAW,
-                        Vec3.atBottomCenterOf(cap.atY(base)), crest, liquid ? 1.4f : .8f);
-                if (!liquid) MagicNetwork.effect(player, MagicNetwork.Effect.STEAM_CLOUD, crest, crest.add(0, 1, 0), .9f);
+                MagicNetwork.studioEffect(player, MagicNetwork.Effect.WATER_DRAW,
+                        Vec3.atBottomCenterOf(cap.atY(base)), crest, liquid ? 1.4f : .8f,MagicNetwork.VisualOrigin.WATER_PILLAR_SECONDARY,-1);
+                if (!liquid) MagicNetwork.studioEffect(player, MagicNetwork.Effect.STEAM_CLOUD, crest, crest.add(0, 1, 0), .9f,MagicNetwork.VisualOrigin.WATER_PILLAR_CLOUD,-1);
             }
         }
     }
@@ -321,7 +322,8 @@ final class WaterTechniques {
         Vec3 mid = at.add(0, 1.45 * size, 0);
         double width = (2 + age * .08) * size * (wave.focused && size == 1 ? .58 : 1) * wave.radiusBonus;
         if (age % 2 == 0) {
-            MagicNetwork.effect(caster, MagicNetwork.Effect.TIDAL_WALL, at, at.add(wave.aim).add(0, size - 1, 0), (float) width);
+            var origin=switch(wave.profile){case ORDINARY->MagicNetwork.VisualOrigin.TIDAL_WAVE_ORDINARY;case LIQUID->MagicNetwork.VisualOrigin.TIDAL_WAVE_LIQUID;case VAPOR->MagicNetwork.VisualOrigin.TIDAL_WAVE_VAPOR;};
+            MagicNetwork.studioEffect(caster, MagicNetwork.Effect.TIDAL_WALL, at, at.add(wave.aim).add(0, size - 1, 0), (float) width,origin,Math.clamp(age/(float)Math.max(1,wave.travelTicks),0,1));
             Vec3 crest = at.add(wave.aim.scale(1.3)).add(0, 2.48 * size, 0);
             Vec3 across = wave.aim.cross(new Vec3(0, 1, 0));
             for (int drop = -2; drop <= 2; drop++) {
