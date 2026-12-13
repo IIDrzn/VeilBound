@@ -178,6 +178,8 @@ abstract class HumanoidModelMixin {
                 case SPATIAL_SHEAR -> 20;
                 case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE -> 14;
             case HR_SKYBREAK -> 26;
+            case HR_RISING_IMPACT,HR_COUNTER_STANCE -> 16;
+            case HR_AIR_CANNON -> 22;
             case FROST_NOVA,FROST_WARD -> 22;
             case GLACIAL_SURGE -> 28;
             case WHITEOUT -> 40;
@@ -524,6 +526,21 @@ abstract class HumanoidModelMixin {
                 off.yRot=Mth.lerp(w,off.yRot,-sign*(gate?-.48f:.22f));
                 main.zRot=Mth.lerp(w,main.zRot,sign*(gate?.56f:anchor?.20f:shear?.85f:.22f));
                 off.zRot=Mth.lerp(w,off.zRot,-sign*(gate?.56f:.18f));
+            }
+            case HR_RISING_IMPACT,HR_AIR_CANNON,HR_COUNTER_STANCE -> {
+                boolean rising=pose.spell()==Spell.HR_RISING_IMPACT,counter=pose.spell()==Spell.HR_COUNTER_STANCE;
+                float enter=Mth.clamp((elapsed+1)/3f,0,1);
+                float recover=1-Mth.clamp((elapsed-5)/(counter||rising?9f:15f),0,1);
+                float w=blend*enter*recover;
+                float lift=Mth.clamp(elapsed/5f,0,1);
+                body.xRot=Mth.lerp(w,body.xRot,counter?.18f:rising?.24f-.32f*lift:.16f);
+                body.yRot=Mth.lerp(w,body.yRot,rising?-.24f*sign:0);
+                main.xRot=Mth.lerp(w,main.xRot,counter?-1.15f:rising?-.45f-1.75f*lift:-1.50f);
+                off.xRot=Mth.lerp(w,off.xRot,counter?-1.15f:rising?-.65f:-1.50f);
+                main.yRot=Mth.lerp(w,main.yRot,sign*(counter?.48f:.16f));
+                off.yRot=Mth.lerp(w,off.yRot,-sign*(counter?.48f:.16f));
+                main.zRot=Mth.lerp(w,main.zRot,sign*(rising?.27f:.12f));
+                off.zRot=Mth.lerp(w,off.zRot,-sign*.12f);
             }
             case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK -> {
                 boolean step=pose.spell()==Spell.HR_BURST_STEP,brace=pose.spell()==Spell.HR_IRON_STANCE,wide=pose.spell()==Spell.HR_SKYBREAK;

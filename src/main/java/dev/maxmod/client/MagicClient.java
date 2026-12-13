@@ -162,6 +162,8 @@ public final class MagicClient {
                 case SPATIAL_SHEAR -> 20;
                 case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE -> 14;
                 case HR_SKYBREAK -> 26;
+                case HR_RISING_IMPACT,HR_COUNTER_STANCE -> 16;
+                case HR_AIR_CANNON -> 22;
                 case FROST_NOVA,FROST_WARD -> 22;
                 case GLACIAL_SURGE -> 28;
                 case WHITEOUT -> 40;
