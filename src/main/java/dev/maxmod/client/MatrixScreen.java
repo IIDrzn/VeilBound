@@ -89,7 +89,7 @@ abstract class MatrixScreen extends Screen {
             y += stride;
         }
         for (var target : MatrixNavigation.Section.values()) {
-            if (target == MatrixNavigation.Section.FORMS) continue;
+            if (target == MatrixNavigation.Section.FORMS||!MatrixNavigation.allowed(target)) continue;
             if(dev.maxmod.CombatMode.STYLES_VAULTED&&target==MatrixNavigation.Section.FIGHTING_STYLE||target==MatrixNavigation.Section.VOWS&&MagicClient.vowKind()==null)continue;
             var button = navButton(target.label, target.icon, y, stride - 1, section == target, () -> navigation.show(target));
             button.setTooltip(Tooltip.create(Component.literal(target.label)));
@@ -123,6 +123,17 @@ abstract class MatrixScreen extends Screen {
         graphics.fill(0, 0, width, height, MatrixTheme.alpha(0x071020, MatrixTheme.get().dimming));
         panel(graphics, left, top, panelWidth, panelHeight);
         panel(graphics, railX, railY, railWidth, railHeight);
+        if(MagicClient.restricted()){
+            crack(graphics,left+panelWidth-4,top+2,left+panelWidth-39,top+27,left+panelWidth-33,top+47,left+panelWidth-72,top+63);
+            crack(graphics,left+2,top+panelHeight-3,left+28,top+panelHeight-30,left+20,top+panelHeight-49,left+46,top+panelHeight-72);
+            crack(graphics,railX+railWidth-1,railY+5,railX+railWidth-8,railY+21,railX+railWidth-4,railY+33,railX+railWidth-15,railY+45);
+        }
+    }
+
+    private static void crack(GuiGraphicsExtractor g,int... points){
+        for(int j=0;j+3<points.length;j+=2){int x=points[j],y=points[j+1],dx=points[j+2]-x,dy=points[j+3]-y,n=Math.max(Math.abs(dx),Math.abs(dy));
+            for(int i=0;i<=n;i++){int xx=x+dx*i/Math.max(1,n),yy=y+dy*i/Math.max(1,n);g.fill(xx,yy,xx+2,yy+2,0xff101015);g.fill(xx+1,yy+1,xx+2,yy+2,0xff8c8990);}
+        }
     }
 
     static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {

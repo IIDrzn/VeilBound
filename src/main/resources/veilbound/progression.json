@@ -1103,5 +1103,57 @@
       "m5": 250,
       "interval_ticks": 600
     }
+  },
+  "hr_pressure_strike": {
+    "objective": "HIT",
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_burst_step": {
+    "objective": "CAST",
+    "requires": [
+      "hr_pressure_strike:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_iron_stance": {
+    "objective": "CAST",
+    "requires": [
+      "hr_pressure_strike:50",
+      "hr_burst_step:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_skybreak": {
+    "objective": "HIT",
+    "requires": [
+      "hr_pressure_strike:120",
+      "hr_burst_step:50",
+      "hr_iron_stance:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
   }
 }

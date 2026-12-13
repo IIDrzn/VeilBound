@@ -19,8 +19,8 @@ final class VeilCodexScreen extends MatrixScreen {
     private static final int MUTED = 0xffbfb3c7;
     static final List<Spell> CATALOG = Arrays.stream(Spell.values())
             .filter(spell -> !spell.retired() && spell != Spell.SENBONZAKURA_KAGEYOSHI && !spell.creativeOnly() && spell.category != Spell.Category.CLASS).toList();
-    private static final List<String> DISCIPLINES = CATALOG.stream().map(TechniqueProgression::discipline)
-            .distinct().sorted().toList();
+    static List<Spell> catalog(){return CATALOG.stream().filter(MagicClient::visibleTechnique).toList();}
+    private final List<String> DISCIPLINES = catalog().stream().map(TechniqueProgression::discipline).distinct().sorted().toList();
 
     private int left, top, disciplineIndex, techniqueIndex;
     private boolean showTrials;
@@ -37,7 +37,7 @@ final class VeilCodexScreen extends MatrixScreen {
         super(navigation, MatrixNavigation.Section.CODEX, Component.literal("Veil Codex"));
         for (int i = 0; i < DISCIPLINES.size(); i++) {
             String candidate = DISCIPLINES.get(i);
-            if (CATALOG.stream().anyMatch(spell -> candidate.equals(TechniqueProgression.discipline(spell))
+            if (catalog().stream().anyMatch(spell -> candidate.equals(TechniqueProgression.discipline(spell))
                     && MagicClient.knows(spell))) {
                 disciplineIndex = i;
                 break;
@@ -65,10 +65,11 @@ final class VeilCodexScreen extends MatrixScreen {
             var theme = MatrixTheme.get();
             theme.pin(theme.pinned() == spell ? null : spell);
         });
-        button("Trials", 12, 196, 56, () -> {
+        var trials=button("Trials", 12, 196, 56, () -> {
             showTrials = !showTrials;
             showPath = false;
         });
+        trials.visible=!MagicClient.restricted();
         button("Path", 12, 7, 50, () -> {
             showPath = !showPath;
             showTrials = false;
@@ -132,7 +133,7 @@ final class VeilCodexScreen extends MatrixScreen {
 
     private List<Spell> techniques() {
         String discipline = DISCIPLINES.get(disciplineIndex);
-        return CATALOG.stream().filter(spell -> discipline.equals(TechniqueProgression.discipline(spell))).toList();
+        return catalog().stream().filter(spell -> discipline.equals(TechniqueProgression.discipline(spell))).toList();
     }
 
     @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {

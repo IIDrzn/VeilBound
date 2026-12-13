@@ -53,6 +53,8 @@ public final class DisciplineStages {
         int[] stages = new int[PATHS.size()];
         for (int i = 0; i < stages.length; i++) {
             Path path = PATHS.get(i);
+            if(HeavenlyRestriction.active(player)&&!path.discipline().equals("Heavenly Restriction"))continue;
+            if(!HeavenlyRestriction.active(player)&&path.discipline().equals("Heavenly Restriction"))continue;
             int stage = path.discipline().equalsIgnoreCase("Gravity") || path.discipline().equalsIgnoreCase("Temporal") ? 0 : Math.clamp(saved.getIntOr(path.discipline(), 0), 0, path.milestones().size());
             while (stage < path.milestones().size()) {
                 Milestone next = path.milestones().get(stage);

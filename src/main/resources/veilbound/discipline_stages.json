@@ -124,5 +124,11 @@
     "FROST_WARD:3",
     "GLACIAL_SURGE:4",
     "WHITEOUT:5"
+  ],
+  "Heavenly Restriction": [
+    "HR_PRESSURE_STRIKE",
+    "HR_BURST_STEP",
+    "HR_IRON_STANCE",
+    "HR_SKYBREAK"
   ]
 }

@@ -41,13 +41,13 @@ final class MatrixOverviewScreen extends MatrixScreen {
         }
 
         int learned = 0, perfected = 0;
-        for (Spell spell : VeilCodexScreen.CATALOG) {
+        for (Spell spell : VeilCodexScreen.catalog()) {
             if (!MagicClient.knows(spell)) continue;
             learned++;
             if (TechniqueProgression.forSpell(spell).objective() != TechniqueProgression.Objective.DISCOVER
                     && spell.disciplineMasteryRank(MagicClient.masteryUses(spell)) == 5) perfected++;
         }
-        int total = VeilCodexScreen.CATALOG.size();
+        int total = VeilCodexScreen.catalog().size();
         stat(g, 39, "Techniques learned", learned + " / " + total);
         stat(g, 74, "Techniques perfected", perfected + " / " + total);
         int equipped = Accessories.wornKinds(player);

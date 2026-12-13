@@ -1345,7 +1345,9 @@ public final class MagicClient {
         enabledPassives.clear();
         enabledPassives.or(book.enabledPassives());
         favored = Spell.byIndex(book.favored());
+        boolean priorRestriction=restricted();
         vowKind = dev.maxmod.VowKind.byIndex(book.vowKind());
+        if(priorRestriction!=restricted()&&game.gui.screen() instanceof MatrixScreen)game.setScreenAndShow(null);
         slots = book.slots();
         mugetsuSpent = book.mugetsuSpent();
         var level = game.level;
@@ -1413,6 +1415,8 @@ public final class MagicClient {
     static boolean hasOtherCurse() { return knows(Spell.CLEAVE) || knows(Spell.BLOOD_SUCK); }
 
     static dev.maxmod.VowKind vowKind() { return vowKind; }
+    static boolean restricted(){return vowKind==dev.maxmod.VowKind.HEAVENLY_RESTRICTION;}
+    static boolean visibleTechnique(Spell s){return s!=null&&(s.school()==Spell.School.HEAVENLY_RESTRICTION)==restricted();}
 
     static boolean vowBlocks(int slot) { return vowKind != null && vowKind.locks(slot); }
 
@@ -1952,7 +1956,7 @@ public final class MagicClient {
     }
 
     static boolean knows(Spell spell) {
-        return learned.get(spell.ordinal()) && (!spell.creativeOnly()
+        return visibleTechnique(spell)&&learned.get(spell.ordinal()) && (!spell.creativeOnly()
                 || Minecraft.getInstance().player != null && Minecraft.getInstance().player.isCreative());
     }
 

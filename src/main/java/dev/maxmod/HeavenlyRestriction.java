@@ -21,12 +21,13 @@ public final class HeavenlyRestriction {
     static boolean knows(ServerPlayer p,Spell s){return s==Spell.HR_PRESSURE_STRIKE||Spellbook.data(p).getBooleanOr(s.id,false);}
     static void unlock(ServerPlayer p,CompoundTag book){
         book.putBoolean(Spell.HR_PRESSURE_STRIKE.id,true);
-        int pressure=Spellbook.masteryCredits(p,Spell.HR_PRESSURE_STRIKE),step=Spellbook.masteryCredits(p,Spell.HR_BURST_STEP),stance=Spellbook.masteryCredits(p,Spell.HR_IRON_STANCE);
-        grant(p,book,Spell.HR_BURST_STEP,pressure>=15);
-        grant(p,book,Spell.HR_IRON_STANCE,pressure>=50&&step>=15);
-        grant(p,book,Spell.HR_SKYBREAK,pressure>=120&&step>=50&&stance>=50);
+        for(Spell s:new Spell[]{Spell.HR_BURST_STEP,Spell.HR_IRON_STANCE,Spell.HR_SKYBREAK}){
+            if(book.getBooleanOr(s.id,false))continue;
+            if(!TechniqueProgression.forSpell(s).requirements().stream().allMatch(r->knows(p,r.spell())&&Spellbook.masteryCredits(p,r.spell())>=r.credits()))continue;
+            book.putBoolean(s.id,true);
+            p.sendSystemMessage(Component.translatable("message.maxmod.learned",s.nameText()),true);
+        }
     }
-    private static void grant(ServerPlayer p,CompoundTag b,Spell s,boolean eligible){if(eligible&&!b.getBooleanOr(s.id,false)){b.putBoolean(s.id,true);p.sendSystemMessage(Component.translatable("message.maxmod.learned",s.nameText()),true);}}
     static void enter(ServerPlayer p){ENFORCED.remove(p);enforce(p);}
     static void enforce(ServerPlayer p){
         if(ENFORCED.get(p)==p.level())return;

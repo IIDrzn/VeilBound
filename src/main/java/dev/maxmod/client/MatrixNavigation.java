@@ -47,13 +47,15 @@ final class MatrixNavigation {
     int rituals() { return ritualSnapshot == null ? MagicClient.ritualDiscoveries : ritualSnapshot | MagicClient.ritualDiscoveries; }
 
     void openTechnique(dev.maxmod.Spell spell) {
-        if(!MagicClient.starterUnlocked())return;
+        if(!MagicClient.starterUnlocked()||!MagicClient.visibleTechnique(spell))return;
         show(Section.CODEX);
         ((VeilCodexScreen) screens.get(Section.CODEX)).openTechnique(spell);
     }
 
+    static boolean allowed(Section section){return !MagicClient.restricted()||switch(section){case OVERVIEW,TECHNIQUES,LOADOUTS,CODEX,VOWS,SETTINGS->true;default->false;};}
     void show(Section section) {
         if(!MagicClient.starterUnlocked())return;
+        if(!allowed(section))section=Section.TECHNIQUES;
         boolean legacyForms = section == Section.FORMS;
         if (legacyForms) section = Section.TECHNIQUES;
         if(dev.maxmod.CombatMode.STYLES_VAULTED&&section==Section.FIGHTING_STYLE)section=Section.TECHNIQUES;
