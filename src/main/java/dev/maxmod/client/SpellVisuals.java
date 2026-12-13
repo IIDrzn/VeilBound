@@ -850,7 +850,7 @@ public final class SpellVisuals {
         boolean studio(Active active){return preview!=null&&preview.visual()==active.effect();}
         float age(Active active){return studio(active)?preview.age():tick-active.startedAt()+partial;}
         float fresh(Active active){return studio(active)?preview.aura()?0:preview.age():tick-active.updatedAt()+partial;}
-        long clock(Active active){if(!studio(active))return tick%24000;return switch(active.effect().effect()){case WIND_BARRIER,WIND_HEAD,MEGA_WIND_CHARGE->(long)preview.age();default->0;};}
+        long clock(Active active){if(!studio(active))return tick%24000;return switch(active.effect().effect()){case WIND_BARRIER,WIND_HEAD,MEGA_WIND_CHARGE,WIND_FUNNEL->(long)preview.age();default->0;};}
     }
     private static final ContextKey<Frame> FRAME = new ContextKey<>(MaxMod.id("spell_visuals"));
 
@@ -3819,6 +3819,7 @@ public final class SpellVisuals {
                     visual.scale() * (.32 + time * .032), shade(0xc3f5e9, .67f * fade));
         } else {
             for (int i = 0; i < 4; i++) {
+                if((mask&(i%2==0?1:2))==0)continue;
                 double t = Math.min(1, (1 + time + i * .65) / 11);
                 Vec3 at = start.lerp(end, t);
                 ring(pose, out, at, side, up, forward, visual.scale() * (.2 + t * (.50 + .14 * i)),
