@@ -103,7 +103,8 @@ final class HeianVisuals {
             face(out,at.add(x.scale(r)),at.add(y.scale(r)),at.add(y.scale(Math.max(0,r-width))),at.add(x.scale(Math.max(0,r-width))),color,i/64f,(i+1)/64f,0,1);
         }
     }
-    static void furnace(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 a,Vec3 b,float age,float fade){
+    static void furnace(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 a,Vec3 b,float age,float fade){furnace(out,v,a,b,age,fade,7,false);}
+    static void furnace(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 a,Vec3 b,float age,float fade,int mask,boolean pick){
         Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;
         boolean supreme=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_SHOT||v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_IMPACT;
         boolean charge=v.effect()==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||v.effect()==MagicNetwork.Effect.FUGA_CHARGE;
@@ -112,8 +113,10 @@ final class HeianVisuals {
         double scale=supreme?1.65:1;
         if(impact){
             double grow=Math.clamp((age+1)/14,0,1),radius=Math.abs(v.scale())*Math.clamp(age/24,0,1),height=(supreme?104:44)*grow;
-            for(int i=0;i<4;i++){double q=Math.clamp((age-i*4)/32,0,1);if(q>0&&q<1)ring(out,a.add(0,.15+i*.3,0),q*Math.abs(v.scale()),(.65+i*.35)*scale,tint(core,fade*(float)(1-q)));}
-            for(int i=0;i<(supreme?14:21);i++){
+            if(pick&&(mask&4)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);
+            for(int i=0;i<4&&(mask&4)!=0;i++){double q=Math.clamp((age-i*4)/32,0,1);if(q>0&&q<1)ring(out,a.add(0,.15+i*.3,0),q*Math.abs(v.scale()),(.65+i*.35)*scale,tint(core,fade*(float)(1-q)));}
+            if(pick&&(mask&2)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);
+            for(int i=0;i<(supreme?14:21)&&(mask&2)!=0;i++){
                 double angle=i*2.399963+age*.013;
                 Vec3 d=new Vec3(Math.cos(angle),0,Math.sin(angle));
                 Vec3 root=a.add(d.scale(radius*(.06+.045*(i%8))));
@@ -123,8 +126,9 @@ final class HeianVisuals {
                     flameRibbon(out,root,tip,d,tangent,(1.8+radius*.12)*scale,(.7+radius*.045)*scale,age+i,fade*.86f);
                 }else volume(out,root,tip,(1.4+radius*.11)*scale,.12,age+i,tint(i%3==0?core:hot,fade*.82f),12,12);
             }
-            volume(out,a,a.add(0,height*.92,0),Math.max(.1,radius*.13),.12,age,tint(core,fade*.88f),20,16);
-            if(supreme){
+            if((mask&1)!=0){if(pick)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);volume(out,a,a.add(0,height*.92,0),Math.max(.1,radius*.13),.12,age,tint(core,fade*.88f),20,16);}
+            if(pick&&(mask&4)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);
+            if(supreme&&(mask&4)!=0){
                 double crown=Math.clamp((age-7)/18,0,1);
                 for(int i=0;i<6;i++){
                     double angle=i*Math.TAU/6+age*.012;Vec3 d=new Vec3(Math.cos(angle),0,Math.sin(angle));
@@ -133,7 +137,7 @@ final class HeianVisuals {
                     flameRibbon(out,root,tip,d,t,Math.max(.1,radius*.07),Math.max(.05,radius*.027),age+i,fade*(float)crown*.78f);
                 }
             }
-            for(int i=0;i<3;i++){double q=Math.clamp((age-5-i*7)/45,0,1);if(q>0&&q<1)ring(out,a.add(0,.35+i*.22,0),Math.abs(v.scale())*q,1.2+i*.48,tint(dark,fade*(float)(1-q)));}
+            for(int i=0;i<3&&(mask&4)!=0;i++){double q=Math.clamp((age-5-i*7)/45,0,1);if(q>0&&q<1)ring(out,a.add(0,.35+i*.22,0),Math.abs(v.scale())*q,1.2+i*.48,tint(dark,fade*(float)(1-q)));}
             return;
         }
         Vec3 x=side(axis),y=axis.cross(x).normalize();
@@ -142,18 +146,20 @@ final class HeianVisuals {
             // Hand-scale flame formation: one compact mass, not a shaft obscuring the player.
             double size=(supreme?.48:.34)*(.28+.72*power);
             Vec3 root=a.add(0,-size*.66,0),tip=a.add(0,size*.9,0).add(axis.scale(.10));
-            for(int i=0;i<9;i++){
+            if(pick&&(mask&2)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);
+            for(int i=0;i<9&&(mask&2)!=0;i++){
                 double q=i*Math.TAU/9+age*.13;
                 Vec3 d=x.scale(Math.cos(q)).add(axis.scale(Math.sin(q)));
                 Vec3 from=root.add(d.scale(size*.18));
                 Vec3 to=tip.add(d.scale(size*(.28+.10*(i%3)))).add(0,size*.14*Math.sin(age*.2+i),0);
                 volume(out,from,to,size*.17,.012,age+i,tint(i%3==0?core:hot,fade*.82f),8,8);
             }
-            volume(out,root,tip,size*.20,.022,age,tint(core,fade*.90f),12,10);
+            if((mask&1)!=0){if(pick)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);volume(out,root,tip,size*.20,.022,age,tint(core,fade*.90f),12,10);}
         }else{
             Vec3 tail=a.subtract(axis.scale(.8*scale)),tip=b.add(axis.scale(1.45*scale)),neck=tip.subtract(axis.scale(.9*scale));
-            volume(out,tail,tip,.18*scale,.025,age,tint(core,fade),16,10);
-            if(supreme){
+            if((mask&1)!=0){if(pick)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);volume(out,tail,tip,.18*scale,.025,age,tint(core,fade),16,10);}
+            if(supreme&&(mask&4)!=0){
+                if(pick)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);
                 // Four tapered, curling exhaust vanes extend back from the moving arrow.
                 for(int i=0;i<4;i++){
                     double q=i*Math.TAU/4+age*.09;
@@ -163,7 +169,8 @@ final class HeianVisuals {
                     flameRibbon(out,root,trail,radial,tangent,.15*scale,.09*scale,age+i*5,fade*.73f);
                 }
             }
-            for(int i=0;i<4;i++){double q=i*Math.TAU/4;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
+            if(pick&&(mask&2)!=0)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);
+            for(int i=0;i<4&&(mask&2)!=0;i++){double q=i*Math.TAU/4;Vec3 d=x.scale(Math.cos(q)).add(y.scale(Math.sin(q)));
                 volume(out,neck.add(d.scale(.57*scale)),tip,.17*scale,.015,age+i,tint(hot,fade),10,8);
                 volume(out,tail.add(d.scale(.35*scale)),neck,.13*scale,.025,age+i,tint(dark,fade*.83f),8,8);}
         }

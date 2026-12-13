@@ -51,3 +51,7 @@ Mapped real Supreme closed formation, open formation, and closed dissipation to 
 
 ## 0.75.69 continuation
 0.75.68 compilation completed but veilFxTest failed because constructing MagicNetwork.Visual initialized MaxMod's deferred registries before Minecraft bootstrap. Extracted pure Shrine stage decoder; actual payload routing calls it and headless tests exercise it with varied world heights, ordinary Shrine, stop frames and positive-radius Void isolation. Added native split callbacks for Heian Cleave contact/web and both World Cutting Slash orientations (dark body, luminous edge, bevel), preserving legacy aggregate editability through the existing split migration path. Additional-arm animation editor, remaining aura/Furnace sublayers, rendered acceptance and Excel synchronization remain outstanding. No gameplay changes or Hollow Wicker Basket.
+
+
+## 0.75.70 continuation
+Split native spatial geometry of Heian incarnation (gather, column, pressure/sparks), mantle (silhouette, side layers, scraps) and Divine Furnace normal/black charge (core/flames), travel (core/head-tail/exhaust) and impact (column/lobes/crown-rings). The existing separate GLSL material remains an aggregate shader layer; hiding a spatial sublayer does not necessarily hide its corresponding material geometry. Retain existing native aggregate compatibility and default meshes. No damage, radius, timings or new IDs. Additional-arm rig and shader subprimitive editing remain outstanding; CI/manual rendering and Excel pending.

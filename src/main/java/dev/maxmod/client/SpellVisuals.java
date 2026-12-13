@@ -1905,7 +1905,7 @@ public final class SpellVisuals {
                 }
             }
             case DODGE_CURSED_AURA -> CursedAuraVisuals.draw(out,start,end,time,fade,visual.scale());
-            case HEIAN_AURA -> CursedAuraVisuals.draw(out,start,end,time,fade*(visual.scale()>=2?1:Math.min(1,visual.scale()*1.8f)),-1,true);
+            case HEIAN_AURA -> CursedAuraVisuals.draw(out,start,end,time,fade*(visual.scale()>=2?1:Math.min(1,visual.scale()*1.8f)),-1,true,mask);
             case COMBAT_PURSUIT -> {
                 double t=Math.clamp(time/7f,0,1);
                 Vec3 travel=end.subtract(start);
@@ -2792,7 +2792,8 @@ public final class SpellVisuals {
                 double gather=Math.clamp(time/76,0,1);
                 double burst=Math.clamp((time-88)/8,0,1)*(1-Math.clamp((time-119)/32,0,1));
                 Vec3 x=new Vec3(1,0,0),z=new Vec3(0,0,1);
-                for(int j=0;j<8;j++){
+                if((mask&1)!=0)pickCore(out);
+                for(int j=0;j<8&&(mask&1)!=0;j++){
                     double angle=j*Math.TAU/8-time*.022,r=(3.1+j%2*.65)*(1-.48*gather);
                     Vec3 a=start.add(Math.cos(angle)*r,.10,Math.sin(angle)*r);
                     Vec3 b=start.add(Math.cos(angle+.35)*r*.84,.15+gather*.65,Math.sin(angle+.35)*r*.84);
@@ -2800,14 +2801,18 @@ public final class SpellVisuals {
                     tubeStroke(pose,out,a,b,.05,.11,shade(0x651027,(float)(gather*(1-burst*.3))));
                     tubeStroke(pose,out,b,c,.11,.012,shade(0xff566b,(float)(gather*(1-burst*.3))));
                 }
-                if(burst>0){
+                if(burst>0&&(mask&2)!=0){
+                    pickDetail(out);
                     Vec3 top=start.add(0,96*burst,0);
                     tubeStroke(pose,out,start,top,2.5*burst,1.35*burst,shade(0xde1037,(float)burst));
                     tubeStroke(pose,out,start,top,.85*burst,.58*burst,shade(0xffb3bc,(float)burst));
+                }
+                if((mask&4)!=0)pickAccent(out);
+                if(burst>0&&(mask&4)!=0){
                     for(int j=0;j<7;j++){double q=Math.clamp((time-88-j*4)/42,0,1);if(q>0&&q<1)ring(pose,out,start.add(0,.12+j*.28,0),x,z,Y,2+q*(35+j*3),shade(0xff304b,(float)(1-q)));}
                     for(int i=0;i<36;i++){double a=i*2.399963+time*.017,r=(5+i%6*1.55)*burst;Vec3 foot=start.add(Math.cos(a)*r,.07,Math.sin(a)*r);tubeStroke(pose,out,foot,foot.add(0,(16+i%9*5)*burst,0),.08+burst*.14,0,shade(i%4==0?0xff8d9c:0xba092a,(float)burst));}
                 }
-                for(int j=0;j<32;j++){double a=j*2.399963+time*.045,ph=(time*.025+j*.381966)%1,r=(1.2+j%6*.44)*(1+.9*burst);Vec3 p=start.add(Math.cos(a)*r,.2+ph*5.8,Math.sin(a)*r);tubeStroke(pose,out,p,p.add(0,.12+.38*ph,0),.022,.005,shade(0xff314c,(float)(Math.sin(Math.PI*ph)*gather)));}
+                for(int j=0;j<32&&(mask&4)!=0;j++){double a=j*2.399963+time*.045,ph=(time*.025+j*.381966)%1,r=(1.2+j%6*.44)*(1+.9*burst);Vec3 p=start.add(Math.cos(a)*r,.2+ph*5.8,Math.sin(a)*r);tubeStroke(pose,out,p,p.add(0,.12+.38*ph,0),.022,.005,shade(0xff314c,(float)(Math.sin(Math.PI*ph)*gather)));}
             }
             case HEIAN_SLASH -> {
                 Vec3 blade=visual.scale()<0?side:up;
@@ -2818,8 +2823,8 @@ public final class SpellVisuals {
                 if(visual.scale()<0)HeianVisuals.web(out,start,forward,r,t,fade,mask);
                 else HeianVisuals.cataclysm(out,start,forward,side,up,r,time,fade,mask);
             }
-            case HEIAN_FURNACE_CHARGE -> HeianVisuals.furnace(out,visual,start,end,time,fade);
-            case HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade);
+            case HEIAN_FURNACE_CHARGE -> HeianVisuals.furnace(out,visual,start,end,time,fade,mask,true);
+            case HEIAN_FURNACE_SHOT, HEIAN_FURNACE_IMPACT -> HeianVisuals.furnace(out,visual,start,end,time,fade,mask,true);
             case HEIAN_STATE -> {}
             case CURSED_SLASH -> {
                 Vec3 cut = start.lerp(end, Mth.clamp((time + 1) / 5f, 0, 1));

@@ -20,7 +20,8 @@ final class CursedAuraVisuals {
         out.vertex(center.subtract(x).add(y),style,0,1);
     }
     static void draw(SpellSurfaces.Writer out,Vec3 feet,Vec3 top,float age,float fade,float variant){draw(out,feet,top,age,fade,variant,false);}
-    static void draw(SpellSurfaces.Writer out,Vec3 feet,Vec3 top,float age,float fade,float variant,boolean supreme){
+    static void draw(SpellSurfaces.Writer out,Vec3 feet,Vec3 top,float age,float fade,float variant,boolean supreme){draw(out,feet,top,age,fade,variant,supreme,7);}
+    static void draw(SpellSurfaces.Writer out,Vec3 feet,Vec3 top,float age,float fade,float variant,boolean supreme,int mask){
         boolean red=variant<0,echo=Math.abs(variant)<.75f;
         double height=Math.max(1.1,feet.distanceTo(top)),unit=height/1.8;
         Vec3 center=feet.add(0,height*.58,0),toward=center.scale(-1).normalize();
@@ -38,16 +39,18 @@ final class CursedAuraVisuals {
         if(supreme){w*=1+.045*Math.sin(age*.31);h*=1+.06*Math.cos(age*.41);}
         // The primary sprite is behind the body; side billboards provide
         // thickness and a soft transparent pressure layer without obscuring it.
-        sprite(out,center.subtract(horizontal.scale(.30*unit)),right,axis,w,h,style(red,false,23,alpha*.94));
+        if((mask&1)!=0){if(supreme)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_CORE);sprite(out,center.subtract(horizontal.scale(.30*unit)),right,axis,w,h,style(red,false,23,alpha*.94));}
         if(echo)return;
-        for(int i=0;i<2;i++){
+        if((mask&2)!=0){if(supreme)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_PROCEDURAL_DETAIL);}
+        for(int i=0;i<2&&(mask&2)!=0;i++){
             int side=i==0?-1:1;
             Vec3 c=center.add(right.scale(side*.39*unit)).subtract(horizontal.scale(.06*unit)).add(0,side*.08*unit,0);
             sprite(out,c,right,axis,w*.53,h*.81,style(red,false,79+i*65,alpha*.49));
         }
         // Small individual sprite particles: rise, rotate around the wearer,
         // grow and fade on separate deterministic cycles.
-        for(int i=0;i<(supreme?20:9);i++){
+        if((mask&4)!=0&&supreme)out.pickPrimitive(dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_ACCENT);
+        for(int i=0;i<(supreme?20:9)&&(mask&4)!=0;i++){
             double phase=(age*.10+i*.381966)%1,angle=i*2.399963+age*.035;
             double r=unit*(.74+.20*Math.sin(angle*2+i))*(supreme?1.6:1);
             Vec3 at=feet.add(Math.cos(angle)*r,height*(.16+phase*1.35),Math.sin(angle)*r);

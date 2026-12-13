@@ -786,3 +786,7 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 
 ### Heian cut sublayers — 0.75.69
 - [ ] HEIAN-STUDIO-04: Select Cleave contact/web and vertical/horizontal slash; independently select, tint, transform and hide body/edge/bevel. Verify default render unchanged, legacy aggregate project still renders, split migration preserves authored channels, no duplicate geometry and correct pick target. Compare actual cast and Studio. Run headless suite without registry initialization.
+
+
+### Heian aura and Furnace spatial layer split — 0.75.70
+- [ ] HEIAN-STUDIO-05: Edit incarnation gather/column/pressure, mantle primary/side/scraps, normal and black Furnace charge/travel/impact spatial sublayers. Compare default render, individual picking, transforms, hiding, legacy aggregate migration and separate shader layer. Verify default bloom and that ordinary cursed aura/ordinary Fuga are unchanged. Shader geometry remains aggregate and can be hidden separately.
