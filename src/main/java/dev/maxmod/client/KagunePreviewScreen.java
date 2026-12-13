@@ -47,7 +47,7 @@ public final class KagunePreviewScreen extends Screen {
         V root=world(mat,Vec3.ZERO,camera);
         var basis=List.of(world(mat,new Vec3(1,0,0),camera).sub(root),world(mat,new Vec3(0,1,0),camera).sub(root),world(mat,new Vec3(0,0,1),camera).sub(root));
         var list=new ArrayList<Handle>();
-        for(int i=0;i<limbs.length;i++)for(int j=1;j<limbs[i].length&&j<=5;j++)list.add(new Handle(null,i,j,world(mat,limbs[i][j],camera),basis));
+        for(int i=0;i<Math.min(limbs.length,KaguneAnatomy.limbs(screen.stage));i++)for(int j=1;j<limbs[i].length&&j<=5;j++)list.add(new Handle(null,i,j,world(mat,limbs[i][j],camera),basis));
         screen.splineHandles=List.copyOf(list);
     }
     private static V vec(Vec3 v){return new V(v.x,v.y,v.z);}
@@ -118,11 +118,11 @@ public final class KagunePreviewScreen extends Screen {
         poseSlider=null;axes=List.of();handles=List.of();
         if(width<380||height<260){btn("Reduce GUI scale to edit Kagune",6,8,width-12,this::onClose);return;}
         int panel=Math.min(150,width/3),x=6,r=width-panel-6,w=panel-8;
-        btn("‹ Form",x,27,w/2-1,()->{stage=stage==1?8:stage-1;age=0;limb=0;rebuildWidgets();});
-        btn("Form ›",x+w/2+1,27,w/2-1,()->{stage=stage==8?1:stage+1;age=0;limb=0;rebuildWidgets();});
+        btn("‹ Form",x,27,w/2-1,()->{stage=stage==1?8:stage-1;age=0;limb=0;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});
+        btn("Form ›",x+w/2+1,27,w/2-1,()->{stage=stage==8?1:stage+1;age=0;limb=0;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});
         int y=70;
         for(var m:Mode.values()){
-            int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=tab!=6;rebuildWidgets();});y+=20;
+            int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=tab!=6;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});y+=20;
         }
         String[] tabs={"View","Limb","Form","Keys","Points","Material","Player","Glow","Textures","Atlas"};
         btn("‹",r,27,18,()->{tab=Math.floorMod(tab-1,tabs.length);if(tab==6)playing=false;rebuildWidgets();});
@@ -226,7 +226,7 @@ public final class KagunePreviewScreen extends Screen {
             name.setMaxLength(104);name.setValue(textureFilename);name.setResponder(v->textureFilename=v);addRenderableWidget(name);
             slider("Columns",r,89,w,1,8,atlasColumns,v->atlasColumns=Math.round(v));
             slider("Rows",r,109,w,1,8,atlasRows,v->atlasRows=Math.round(v));
-            slider("Ticks / frame",r,129,w,1,40,atlasTicks,v->atlasTicks=Math.round(v));
+            slider("Ticks / frame",r,129,w,1,40,profile(stage).material().atlases().containsKey(textureSlot)?profile(stage).material().atlases().get(textureSlot).ticks():atlasTicks,v->{atlasTicks=Math.round(v);var a=profile(stage).material().atlases().get(textureSlot);if(a!=null)draft(profile(stage).material(profile(stage).material().atlas(textureSlot,new KaguneProfiles.Atlas(a.frames(),atlasTicks))));});
             btn("Import atlas",r,150,w,()->{
                 try{var frames=dev.maxmod.client.veilfx.VeilFxImportedTextures.importFrames(textureFilename,atlasColumns,atlasRows);
                     draft(profile(stage).material(profile(stage).material().atlas(textureSlot,new KaguneProfiles.Atlas(frames,atlasTicks))));status="Imported "+frames.size()+" atlas frames";rebuildWidgets();}

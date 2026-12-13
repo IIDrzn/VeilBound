@@ -691,6 +691,17 @@ public final class VeilFxFoundationTest {
         check(dev.maxmod.client.KaguneProfiles.decode(gson.toJson(doc)).get(5).equals(defaults),"legacy Kagune material defaults to native glow");
         doc.add("forms",gson.toJsonTree(java.util.Map.of("3",legacy)));
         invalid(()->dev.maxmod.client.KaguneProfiles.decode(gson.toJson(doc)));
+        var slot=dev.maxmod.client.KaguneProfiles.TextureSlot.FLEXIBLE;
+        String a="maxmod:textures/veilfx/imported/"+"a".repeat(64)+".png",b="maxmod:textures/veilfx/imported/"+"b".repeat(64)+".png";
+        var atlas=new dev.maxmod.client.KaguneProfiles.Atlas(List.of(a,b),3);
+        var animated=edited.material(edited.material().atlas(slot,atlas));
+        check(animated.material().textureAt(slot,0).equals(a)&&animated.material().textureAt(slot,3).equals(b)&&animated.material().textureAt(slot,6).equals(a),"Kagune atlas frame selection loops");
+        check(animated.material().withGlow(false,.5f).atlases().get(slot).equals(atlas),"material edits preserve atlas");
+        check(animated.material().texture(slot,a).atlases().isEmpty(),"static replacement clears atlas");
+        invalid(()->new dev.maxmod.client.KaguneProfiles.Atlas(List.of(a),3));
+        invalid(()->new dev.maxmod.client.KaguneProfiles.Atlas(List.of(a,"../bad.png"),3));
+        doc.addProperty("schema",7);doc.add("forms",gson.toJsonTree(java.util.Map.of("5",animated)));
+        check(dev.maxmod.client.KaguneProfiles.decode(gson.toJson(doc)).get(5).equals(animated),"Kagune schema 7 animated profile roundtrip");
     }
 
     private static void checkVastoPhases() {

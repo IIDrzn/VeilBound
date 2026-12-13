@@ -343,7 +343,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             limbs[i]=points;
         }
         stack.pushPose();body.translateAndRotate(stack);
-        submitAbilityAnatomy(stack,collector,light,limbs,armored,stage,drain,Math.max(.02,reveal),KaguneProfiles.render(player.id,stage),true);
+        submitAbilityAnatomy(stack,collector,light,limbs,armored,stage,drain,Math.max(.02,reveal),KaguneProfiles.render(player.id,stage),true,player.id);
         stack.popPose();
     }
     private static float pulse(float elapsed, float duration) {
@@ -376,14 +376,15 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         final float width=Math.max(.02f,reveal);
         stack.pushPose();
         getParentModel().body.translateAndRotate(stack);
-        submitAbilityAnatomy(stack,collector,light,limbs,armored,stage,drain,width,KaguneProfiles.render(owner,stage),false);
+        submitAbilityAnatomy(stack,collector,light,limbs,armored,stage,drain,width,KaguneProfiles.render(owner,stage),false,owner);
         stack.popPose();
     }
 
     private static void submitAbilityAnatomy(PoseStack stack,SubmitNodeCollector collector,int light,
-                                             Vec3[][] limbs,int armored,int stage,float rawDrain,double width,KaguneProfiles.Profile profile,boolean preserveTarget){
+                                             Vec3[][] limbs,int armored,int stage,float rawDrain,double width,KaguneProfiles.Profile profile,boolean preserveTarget,int owner){
         float drain=profile.strain(rawDrain);
         for(int i=0;i<limbs.length;i++)shape(limbs[i],profile.at(i),preserveTarget&&i>=armored&&i<armored+4?1:0);
+        KagunePreviewScreen.captureSpline(owner,stack,limbs);
         boolean layered=dev.maxmod.BloodVitality.layeredMaterial();
         boolean bloom=layered&&dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy();
         for(int group=0;group<2;group++){
