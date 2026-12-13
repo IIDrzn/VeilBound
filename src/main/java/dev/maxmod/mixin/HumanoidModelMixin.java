@@ -52,6 +52,9 @@ abstract class HumanoidModelMixin {
         }
         float guard=MagicClient.guardBlend(avatar.id,avatar.partialTick);
         if(guard>0)dev.maxmod.client.GuardPose.apply(player,guard,state.ageInTicks,body,head,rightArm,leftArm,rightLeg,leftLeg);
+        var activePose=MagicClient.pose(avatar.id);
+        if(activePose==null||activePose.spell()==Spell.BLOOD_TENDRILS||activePose.spell()==Spell.CENTIPEDE)
+            dev.maxmod.client.KagunePlayerTracks.apply(avatar.id,avatar.partialTick,avatar.walkAnimationSpeed,head,body,rightArm,leftArm,rightLeg,leftLeg);
     }
 
     private void maxmod$abilityPose(net.minecraft.client.renderer.entity.state.HumanoidRenderState state) {

@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonParser;
 import dev.maxmod.KaguneAnatomy;
 import dev.maxmod.client.veilfx.VeilFxClient;
+import dev.maxmod.client.veilfx.VeilFxPoseClip;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,8 @@ import net.minecraft.client.Minecraft;
 public final class KaguneProfiles {
     private KaguneProfiles(){}
     private static final Gson GSON=new Gson();
-    private static final int MAX=131072;
+    private static final int MAX=2*1024*1024;
+    public enum PosePhase { SUMMON, IDLE, RETRACT, GUARD, MOVE, STRIKE }
     private static Map<Integer,Profile> applied=Map.of();
     private static boolean loaded,blocked;
     public record Key(float time,float value){
@@ -81,16 +83,21 @@ public final class KaguneProfiles {
         public Curve curve(boolean ending){return ending?retract:summon;}
         public float value(int c){return switch(c){case 0->length;case 1->width;case 2->spread;case 3->lift;default->delay;};}
     }
-    public record Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision,Material material){
+    public record Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision,Material material,Map<PosePhase,VeilFxPoseClip> poses){
+        public Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision,Material material){this(limbs,strainCurve,strainShape,armor,vision,material,Map.of());}
         public Profile(List<Limb> limbs,float strainCurve,float strainShape,float armor,float vision){this(limbs,strainCurve,strainShape,armor,vision,Material.DEFAULT);}
         public Profile{
             limbs=List.copyOf(limbs);if(limbs.isEmpty()||limbs.size()>8)throw new IllegalArgumentException("Invalid appendage count");
             material=material==null?Material.DEFAULT:material;
+            poses=poses==null?Map.of():Map.copyOf(poses);
+            for(var clip:poses.values())if(clip.keys().size()>256)throw new IllegalArgumentException("Too many Kagune skeletal keys in one phase");
             check(strainCurve,.5f,2);check(strainShape,0,1.5f);check(armor,0,1.5f);check(vision,0,1);
         }
-        public Profile limb(int i,Limb l){var copy=new ArrayList<>(limbs);copy.set(i,l);return new Profile(copy,strainCurve,strainShape,armor,vision,material);}
-        public Profile change(int c,float v){return new Profile(limbs,c==0?v:strainCurve,c==1?v:strainShape,c==2?v:armor,c==3?v:vision,material);}
-        public Profile material(Material m){return new Profile(limbs,strainCurve,strainShape,armor,vision,m);}
+        public Profile limb(int i,Limb l){var copy=new ArrayList<>(limbs);copy.set(i,l);return new Profile(copy,strainCurve,strainShape,armor,vision,material,poses);}
+        public Profile change(int c,float v){return new Profile(limbs,c==0?v:strainCurve,c==1?v:strainShape,c==2?v:armor,c==3?v:vision,material,poses);}
+        public Profile material(Material m){return new Profile(limbs,strainCurve,strainShape,armor,vision,m,poses);}
+        public VeilFxPoseClip pose(PosePhase phase){return poses.getOrDefault(phase,VeilFxPoseClip.EMPTY);}
+        public Profile pose(PosePhase phase,VeilFxPoseClip clip){var copy=new EnumMap<PosePhase,VeilFxPoseClip>(PosePhase.class);copy.putAll(poses);if(clip.keys().isEmpty())copy.remove(phase);else copy.put(phase,clip);return new Profile(limbs,strainCurve,strainShape,armor,vision,material,copy);}
         public float value(int c){return switch(c){case 0->strainCurve;case 1->strainShape;case 2->armor;default->vision;};}
         public float strain(float d){return (float)Math.pow(Math.clamp(d,0,1),strainCurve);}
         public Limb at(int i){return i>=0&&i<limbs.size()?limbs.get(i):Limb.DEFAULT;}
@@ -117,7 +124,7 @@ public final class KaguneProfiles {
     public static Map<Integer,Profile> decode(String json){
         if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");
         var root=JsonParser.parseString(json).getAsJsonObject();
-        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3)throw new IllegalArgumentException("Unsupported schema");
+        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4)throw new IllegalArgumentException("Unsupported schema");
         var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
         if(forms.size()>8)throw new IllegalArgumentException("Too many forms");
         for(var row:forms.entrySet()){
@@ -137,7 +144,7 @@ public final class KaguneProfiles {
         return decode(Files.readString(path));
     }
     private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{
-        var root=new com.google.gson.JsonObject();root.addProperty("schema",3);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
+        var root=new com.google.gson.JsonObject();root.addProperty("schema",4);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
         String json=GSON.toJson(root);if(json.length()>MAX)throw new java.io.IOException("Profile exceeds limit");
         Files.createDirectories(path.getParent());Path temp=Files.createTempFile(path.getParent(),"kagune-",".tmp");
         try{Files.writeString(temp,json);Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}

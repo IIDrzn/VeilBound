@@ -1859,6 +1859,27 @@ public final class MagicClient {
         float t=Math.clamp((level.getGameTime()-f.motionAt()+partial)/17f,0,1);
         return (float)Math.sin(Math.PI*t);
     }
+    public record KagunePoseSample(int stage,KaguneProfiles.PosePhase phase,double normalized){}
+    public static KagunePoseSample kagunePoseSample(int id,float partial,float speed){
+        var preview=KagunePreviewScreen.current(id);
+        if(preview!=null)return new KagunePoseSample(kaguneAnatomy(id),preview.posePhase(),preview.normalized());
+        var level=Minecraft.getInstance().level;if(level==null)return null;
+        long now=level.getGameTime();
+        var f=TENDRILS.get(id);var ending=RETRACTING_TENDRILS.get(id);
+        if(f==null){
+            if(ending==null||ending.water()||ending.until()<=now)return null;
+            return new KagunePoseSample(ending.anatomy(),KaguneProfiles.PosePhase.RETRACT,Math.clamp((12-(ending.until()-now-partial))/12d,0,1));
+        }
+        if(f.water())return null;
+        double age=now-f.formedAt()+partial, duration=KaguneMotion.duration(f.anatomy());
+        if(age<duration)return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.SUMMON,Math.clamp(age/duration,0,1));
+        double motionAge=now-f.motionAt()+partial;
+        int motionDuration=switch(f.motion()){case STRIKE->12;case SWIPE,SLAM->17;default->0;};
+        if(motionDuration>0&&motionAge>=0&&motionAge<motionDuration)
+            return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.STRIKE,motionAge/motionDuration);
+        if(f.guardBlend(now,partial)>.01)return new KagunePoseSample(f.anatomy(),KaguneProfiles.PosePhase.GUARD,f.guardBlend(now,partial));
+        return new KagunePoseSample(f.anatomy(),speed>.08f||f.striding()||f.climbing()?KaguneProfiles.PosePhase.MOVE:KaguneProfiles.PosePhase.IDLE,((now%40)+partial)/40d);
+    }
     static TendrilPose tendrils(int id) {
         var preview=KagunePreviewScreen.current(id);
         return preview==null?TENDRILS.get(id):preview.sample(false);

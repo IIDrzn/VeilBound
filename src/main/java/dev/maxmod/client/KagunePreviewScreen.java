@@ -4,6 +4,8 @@ import dev.maxmod.KaguneAnatomy;
 import dev.maxmod.MagicNetwork;
 import dev.maxmod.client.veilfx.VeilFxClient;
 import dev.maxmod.client.veilfx.VeilFxStudioCamera;
+import dev.maxmod.client.veilfx.VeilFxPoseClip;
+import static dev.maxmod.client.veilfx.VeilFxPoseClip.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -23,6 +25,23 @@ public final class KagunePreviewScreen extends Screen {
     private int limb=0,tab=0,keyTick=50;
     private boolean endingCurve=false, shellTint=false;
     private int point=1;
+    private Joint joint=Joint.BODY;
+    private Axis axis=Axis.PITCH;
+    private boolean absolutePose=false;
+    private PoseSlider poseSlider;
+    private double[] nativeValues;
+    private int nativeStage=-1,nativeAge=-1;
+    private Mode nativeMode;
+    private VeilFxPoseClip poseClip(){return profile(stage).pose(posePhase());}
+    KaguneProfiles.PosePhase posePhase(){return KaguneProfiles.PosePhase.valueOf(mode.name());}
+    double normalized(){return age/(double)duration();}
+    void nativePose(double[] values){nativeValues=values;nativeStage=stage;nativeMode=mode;nativeAge=age;}
+    private boolean nativeReady(){return nativeValues!=null&&nativeStage==stage&&nativeMode==mode&&nativeAge==age;}
+    private double nativeAxis(){return nativeReady()?nativeValues[joint.ordinal()*Axis.values().length+axis.ordinal()]:0;}
+    private boolean trackExists(){return poseClip().keys().stream().anyMatch(k->k.joint()==joint&&k.axis()==axis);}
+    private boolean absoluteTrack(){return trackExists()?poseClip().absolute(joint,axis):absolutePose;}
+    private void poseEdit(VeilFxPoseClip clip){try{draft(profile(stage).pose(posePhase(),clip));}catch(IllegalArgumentException ex){status=ex.getMessage();}}
+    private void putPose(double value,boolean absolute){try{poseEdit(poseClip().put(new Key(joint,axis,normalized(),value,absolute)));status="Pose key at "+age+"t";}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private String status="Edits are local until Save All";
     private boolean closeArmed;
     KaguneProfiles.Profile profile(int id){return drafts.getOrDefault(id,KaguneProfiles.get(id));}
@@ -61,6 +80,7 @@ public final class KagunePreviewScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal(text),b->action.run()).bounds(x,y,w,18).build());
     }
     @Override protected void init(){
+        poseSlider=null;
         if(width<380||height<260){btn("Reduce GUI scale to edit Kagune",6,8,width-12,this::onClose);return;}
         int panel=Math.min(150,width/3),x=6,r=width-panel-6,w=panel-8;
         btn("‹ Form",x,27,w/2-1,()->{stage=stage==1?8:stage-1;age=0;limb=0;rebuildWidgets();});
@@ -69,10 +89,10 @@ public final class KagunePreviewScreen extends Screen {
         for(var m:Mode.values()){
             int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=true;rebuildWidgets();});y+=20;
         }
-        String[] tabs={"View","Limb","Form","Keys","Points","Material"};
-        btn("‹",r,27,18,()->{tab=Math.floorMod(tab-1,tabs.length);rebuildWidgets();});
-        btn(tabs[tab],r+20,27,w-40,()->{tab=(tab+1)%tabs.length;rebuildWidgets();});
-        btn("›",r+w-18,27,18,()->{tab=(tab+1)%tabs.length;rebuildWidgets();});
+        String[] tabs={"View","Limb","Form","Keys","Points","Material","Player"};
+        btn("‹",r,27,18,()->{tab=Math.floorMod(tab-1,tabs.length);if(tab==6)playing=false;rebuildWidgets();});
+        btn(tabs[tab],r+20,27,w-40,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
+        btn("›",r+w-18,27,18,()->{tab=(tab+1)%tabs.length;if(tab==6)playing=false;rebuildWidgets();});
         if(tab==0){
             btn("Orbit left",r,49,w/2-1,()->VeilFxStudioCamera.orbit(-30));
             btn("Orbit right",r+w/2+1,49,w/2-1,()->VeilFxStudioCamera.orbit(30));
@@ -118,7 +138,7 @@ public final class KagunePreviewScreen extends Screen {
             for(int i=0;i<4;i++){final int c=i;slider(labels[i],r,89+i*19,w,i==3?.4f:-.65f,i==3?1.8f:.65f,
                 profile(stage).at(limb).point(point).value(i),v->draft(profile(stage).limb(limb,profile(stage).at(limb).point(point,profile(stage).at(limb).point(point).change(c,v)))));}
             btn("Reset point",r,166,w,()->{draft(profile(stage).limb(limb,profile(stage).at(limb).point(point,KaguneProfiles.Point.DEFAULT)));rebuildWidgets();});
-        }else{
+        }else if(tab==5){
             btn(shellTint?"Shell tint":"Flexible tint",r,49,w,()->{shellTint=!shellTint;rebuildWidgets();});
             int rgb=profile(stage).material().tint(shellTint,TendrilLayer.nativeTint(stage,shellTint));
             String[] labels={"Red","Green","Blue"};
@@ -129,12 +149,46 @@ public final class KagunePreviewScreen extends Screen {
             slider("Ridge depth",r,126,w,0,2,profile(stage).material().ridge(),v->draft(profile(stage).material(profile(stage).material().shape(0,v))));
             slider("Cross section",r,145,w,.65f,1.25f,profile(stage).material().aspect(),v->draft(profile(stage).material(profile(stage).material().shape(1,v))));
             btn("Reset material",r,166,w,()->{draft(profile(stage).material(KaguneProfiles.Material.DEFAULT));rebuildWidgets();});
+        }else{
+            btn(joint.name().replace('_',' '),r,49,w,()->{joint=Joint.values()[(joint.ordinal()+1)%Joint.values().length];rebuildWidgets();});
+            btn("Axis: "+axis.name(),r,69,w,()->{axis=Axis.values()[(axis.ordinal()+1)%Axis.values().length];rebuildWidgets();});
+            btn(absoluteTrack()?"Absolute":"Additive",r,89,w,()->{
+                if(trackExists()){status="Reset axis before changing its mode";return;}
+                absolutePose=!absolutePose;rebuildWidgets();
+            });
+            poseSlider=addRenderableWidget(new PoseSlider(r,109,w));
+            btn("Prev key",r,129,w/2-1,()->seekPose(-1));
+            btn("Next key",r+w/2+1,129,w/2-1,()->seekPose(1));
+            btn("Delete key",r,149,w/2-1,()->{poseEdit(poseClip().remove(joint,axis,normalized()));rebuildWidgets();});
+            btn("Reset axis",r+w/2+1,149,w/2-1,()->{poseEdit(poseClip().resetAxis(joint,axis));rebuildWidgets();});
+            btn("Copy native",r,168,w,()->{
+                if(!nativeReady()){status="Native frame not available yet";return;}
+                if(trackExists()&&!absoluteTrack()){status="Reset additive axis before copying";return;}
+                absolutePose=true;
+                double limit=axis.ordinal()<3?180:32;
+                putPose(Math.clamp(nativeAxis(),-limit,limit),true);rebuildWidgets();
+            });
         }
         btn("Save all",r,188,w/2-1,()->{boolean ok=KaguneProfiles.save(drafts);status=ok?"Saved all visual profiles":"Save failed; drafts preserved";if(ok)drafts.clear();});
         btn("Export",r+w/2+1,188,w/2-1,()->status=KaguneProfiles.export(drafts)?"Exported kagune-visual-profiles.json":"Export failed");
         btn("Back",r,208,w,this::onClose);
         int tx=panel+8,tw=Math.max(50,width-2*tx);
         timeSlider=addRenderableWidget(new Timeline(tx,height-27,tw));
+    }
+    private void seekPose(int direction){
+        double current=normalized(),next=current;
+        for(var k:poseClip().keys())if(k.joint()==joint&&k.axis()==axis){
+            double t=k.time();if(direction<0&&t<current-1e-7&&(next==current||t>next))next=t;
+            if(direction>0&&t>current+1e-7&&(next==current||t<next))next=t;
+        }
+        playing=false;age=(int)Math.round(next*duration());rebuildWidgets();
+    }
+    private final class PoseSlider extends AbstractSliderButton{
+        PoseSlider(int x,int y,int w){super(x,y,w,18,Component.empty(),.5);sync();}
+        private double limit(){return axis.ordinal()<3?180:absoluteTrack()?32:8;}
+        void sync(){value=(Math.clamp(poseClip().sample(joint,axis,normalized()),-limit(),limit())/limit()+1)*.5;updateMessage();}
+        @Override protected void updateMessage(){setMessage(Component.literal(String.format(java.util.Locale.ROOT,"%s %.1f",axis.name(),(value*2-1)*limit())));}
+        @Override protected void applyValue(){playing=false;putPose((value*2-1)*limit(),absoluteTrack());}
     }
     private void seekKey(int direction){
         var keys=curve().keys();int next=keyTick;
@@ -152,7 +206,7 @@ public final class KagunePreviewScreen extends Screen {
         Timeline(int x,int y,int w){super(x,y,w,18,Component.literal("Timeline "+age+"t"),age/(double)duration());}
         void sync(){value=age/(double)duration();updateMessage();}
         @Override protected void updateMessage(){setMessage(Component.literal("Timeline "+Math.round(value*duration())+"t"));}
-        @Override protected void applyValue(){age=(int)Math.round(value*duration());playing=false;}
+        @Override protected void applyValue(){age=(int)Math.round(value*duration());playing=false;if(poseSlider!=null)poseSlider.sync();}
     }
     @Override public void tick(){
         if(!VeilFxClient.studioAllowed()){onClose();return;}
@@ -167,6 +221,10 @@ public final class KagunePreviewScreen extends Screen {
         g.text(font,font.plainSubstrByWidth(KaguneAnatomy.name(stage),p-8),6,50,0xfff0dae2,false);
         g.text(font,dirty()?"UNSAVED DRAFT":"VISUAL PROFILE",width-p-6,10,0xfff7b3c5,false);
         g.centeredText(font,font.plainSubstrByWidth(status,Math.max(30,width-2*p-18)),width/2,height-42,0xfff0dae2);
+        if(tab==6){
+            int gx=width-p-2,gy=230,gw=p-12;
+            if(gy+15<height){g.fill(gx,gy,gx+gw,gy+12,0xff221c2c);for(var k:poseClip().keys())if(k.joint()==joint&&k.axis()==axis){int x=gx+(int)Math.round(k.time()*gw);g.fill(x-1,gy,x+2,gy+12,0xffe46686);}int x=gx+(int)Math.round(normalized()*gw);g.fill(x,gy,x+1,gy+12,0xffffffff);}
+        }
         if(tab==3){
             int gx=width-p-2,gy=230,gw=p-12,gh=Math.min(38,height-gy-7);
             if(gh>8){
