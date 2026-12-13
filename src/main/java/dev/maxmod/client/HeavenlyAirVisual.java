@@ -8,9 +8,28 @@ final class HeavenlyAirVisual {
     private static int color(float a){return ((int)(Math.clamp(a,0,1)*255)<<24)|0xd9dce0;}
     private static void quad(SpellSurfaces.Writer out,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color){out.vertex(a,color);out.vertex(b,color);out.vertex(c,color);out.vertex(d,color);}
     private static Vec3 point(Vec3 c,Vec3 x,Vec3 y,double a,double r){return c.add(x.scale(Math.cos(a)*r)).add(y.scale(Math.sin(a)*r));}
+    /** Feathered, curved annular air shell rather than a flat, solid white outline.
+     * Independent native layer masks remain intact; only neutral translucent geometry is emitted. */
     private static void ring(SpellSurfaces.Writer out,Vec3 c,Vec3 x,Vec3 y,double r,double width,float fade){
-        int n=48;for(int i=0;i<n;i++){double a=i*Math.TAU/n,b=(i+1)*Math.TAU/n;float alpha=fade*(float)(.45+.35*Math.sin(a*5)*Math.sin(a*5));
-            quad(out,point(c,x,y,a,r),point(c,x,y,b,r),point(c,x,y,b,Math.max(0,r-width)),point(c,x,y,a,Math.max(0,r-width)),color(alpha));}
+        if(!Double.isFinite(r)||!Double.isFinite(width)||r<=.001||width<=0||fade<=0)return;
+        Vec3 normal=x.cross(y).normalize();
+        if(normal.lengthSqr()<.1)return;
+        int n=Math.clamp((int)Math.ceil(r*18),28,80);
+        double w=Math.min(r*.8,width*(1+Math.min(1,r*.25)));
+        double depth=Math.min(.15,Math.max(.012,w*.8));
+        for(int i=0;i<n;i++){
+            double a=i*Math.TAU/n,b=(i+1)*Math.TAU/n;
+            float alphaA=fade*(float)(.46+.24*Math.sin(a*5)*Math.sin(a*5));
+            float alphaB=fade*(float)(.46+.24*Math.sin(b*5)*Math.sin(b*5));
+            for(int sign:new int[]{-1,1}){
+                Vec3 ca=c.add(normal.scale(depth*sign));
+                Vec3 outerA=point(c,x,y,a,r),outerB=point(c,x,y,b,r);
+                Vec3 ridgeA=point(ca,x,y,a,r-w*.42),ridgeB=point(ca,x,y,b,r-w*.42);
+                Vec3 innerA=point(c,x,y,a,r-w),innerB=point(c,x,y,b,r-w);
+                out.vertex(outerA,color(0));out.vertex(outerB,color(0));out.vertex(ridgeB,color(alphaB*.68f));out.vertex(ridgeA,color(alphaA*.68f));
+                out.vertex(ridgeA,color(alphaA*.68f));out.vertex(ridgeB,color(alphaB*.68f));out.vertex(innerB,color(0));out.vertex(innerA,color(0));
+            }
+        }
     }
     static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade,int mask){
         Vec3 up=new Vec3(0,1,0),horizontal=new Vec3(1,0,0),depth=new Vec3(0,0,1);
@@ -81,8 +100,21 @@ final class HeavenlyAirVisual {
         }
         if(v.effect()==MagicNetwork.Effect.HR_SHOCKWAVE){double r=Math.max(.1,v.scale()*Math.clamp((age+1)/13.0,0,1));if((mask&1)!=0)ring(out,start.add(0,.16,0),horizontal,depth,r,.10,fade*.65f);if((mask&2)!=0)ring(out,start.add(0,.42,0),horizontal,depth,r*.78,.065,fade*.45f);return;}
         if(v.effect()==MagicNetwork.Effect.HR_BRACE){if((mask&1)!=0)ring(out,start.add(0,.13,0),horizontal,depth,.4+age*.055,.04,fade*.45f);return;}
-        Vec3 axis=end.subtract(start).normalize(),side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;Vec3 vertical=axis.cross(side).normalize();
+        Vec3 axis=end.subtract(start).normalize();if(axis.lengthSqr()<.1)axis=depth;
+        Vec3 side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;Vec3 vertical=axis.cross(side).normalize();
         if(v.effect()==MagicNetwork.Effect.HR_PRESSURE){double t=Math.clamp((age+1)/7.0,0,1);Vec3 c=start.lerp(end,t);if((mask&1)!=0)ring(out,c,side,vertical,.25+v.scale()*t,.07,fade*.67f);if((mask&2)!=0)ring(out,c.subtract(axis.scale(.24)),side,vertical,.18+v.scale()*t*.74,.04,fade*.36f);}
-        else for(int i=0;i<6;i++){if((mask&(i%2==0?1:2))==0)continue;double a=i*Math.TAU/6;Vec3 n=side.scale(Math.cos(a)*.48).add(vertical.scale(Math.sin(a)*.48));Vec3 p=start.add(n).add(0,.65,0),q=end.add(n.scale(.7)).add(0,.65,0);quad(out,p,p.add(up.scale(.035)),q.add(up.scale(.012)),q,color(fade*.35f));}
+        else for(int i=0;i<8;i++){
+            if((mask&(i%2==0?1:2))==0)continue;
+            double a=i*Math.TAU/8,t=Math.clamp((age+1)/10.0,0,1);
+            Vec3 radial=side.scale(Math.cos(a)).add(vertical.scale(Math.sin(a)));
+            Vec3 tangent=axis.cross(radial).normalize();
+            Vec3 p=start.lerp(end,Math.max(0,t-.72)).add(radial.scale(.48)).add(0,.65,0);
+            Vec3 q=start.lerp(end,t).add(radial.scale(.35)).add(0,.65,0);
+            Vec3 mid=p.lerp(q,.58);
+            for(Vec3 across:new Vec3[]{radial,tangent}){
+                out.vertex(p,color(0));out.vertex(mid.add(across.scale(.045)),color(fade*.48f));
+                out.vertex(q,color(0));out.vertex(mid.subtract(across.scale(.045)),color(fade*.48f));
+            }
+        }
     }
 }

@@ -3,8 +3,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
@@ -68,9 +66,11 @@ public final class HeavenlyRestriction {
         ENFORCED.put(p,p.level());
         HeavenlyMotion.clear(p);
         HeavenlyReflexes.clear(p);
+        HeavenlyPhysiology.clear(p);
         var book=Spellbook.data(p);var bank=book.getCompoundOrEmpty("hr_bindings");
         if(!bank.getBooleanOr("initialized",false)){bank.putBoolean("initialized",true);bank.putString("slot0",Spell.HR_PRESSURE_STRIKE.id);book.put("hr_bindings",bank);}
         unlock(p,book);
+        HeavenlyPhysiology.refresh(p);
         MagicCasting.suppress(p);BankaiRelics.clear(p);SoulReaperShikai.restrict(p);Dangai.cancel(p);SpellReplay.restrict(p);AccessoryEffects.restrict(p);MeleeTechniques.cancel(p);FightingStyles.interrupt(p);CombatControls.breakGuard(p);CombatControls.clearRingReserve(p);
     }
     static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);HeavenlyReflexes.clear(p);HeavenlyMotion.clear(p);MagicCasting.interruptCast(p);}
@@ -123,7 +123,7 @@ public final class HeavenlyRestriction {
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_RISING,at,at.add(0,2.4,0),.85f);
             if(targets instanceof Enemy)Spellbook.practice(p,s);
         }else if(s==Spell.HR_IRON_STANCE){
-            if(!p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,Math.min(100,Spellbook.duration(p,s,65)),0,false,false,true)))return false;
+            if(!HeavenlyPhysiology.brace(p,Math.min(100,Spellbook.duration(p,s,65))))return false;
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_BRACE,feet,feet.add(0,1.8,0),1.0f);Spellbook.practice(p,s);
         }else{
             boolean area=s==Spell.HR_SKYBREAK,cannon=s==Spell.HR_AIR_CANNON;float radius=area?5:cannon?.85f:1.15f;
@@ -132,9 +132,8 @@ public final class HeavenlyRestriction {
             if(!area&&end.distanceToSqr(origin)<.2)return false;
             var budget=new PvPBalance.Cast(s);boolean trained=false;
             for(LivingEntity target:level.getEntitiesOfClass(LivingEntity.class,new AABB(origin,end).inflate(radius),e->(e instanceof Enemy||e instanceof ServerPlayer)&&AdvancedMagic.canHit(p,e))){
-                Vec3 at=target.getBoundingBox().getCenter(),axis=end.subtract(origin);
-                Vec3 nearest=area?origin:origin.add(axis.scale(Math.clamp(at.subtract(origin).dot(axis)/axis.lengthSqr(),0,1)));
-                if(at.distanceToSqr(nearest)>radius*radius||!p.hasLineOfSight(target)||CurtainVeils.projectileHit(level,origin,at)!=null||ClosedDomains.barrier(level,origin,at)!=null||ExpansionMagic.shielded(level,p,origin,target))continue;
+                Vec3 at=target.getBoundingBox().getCenter();
+                if(corridorDistance(origin,end,at)>radius*radius||!targetAllowed(p,target,origin))continue;
                 if(!hit(p,s,budget,target,area?14:cannon?11:7))continue;
                 CombatFlow.landed(p,target,"light",6);
                 trained|=target instanceof Enemy;

@@ -42,6 +42,7 @@ final class HeavenlyReflexes {
         long now=p.level().getGameTime();
         if(w.level!=p.level()||!HeavenlyRestriction.active(p)||!CombatControls.valid(p)
                 ||CombatControls.guarding(p)||p.isPassenger()||p.isFallFlying()
+                ||CurtainVeils.noMagic(p)||!Spellbook.equipped(p,w.brace?Spell.HR_COUNTER_STANCE:Spell.HR_BURST_STEP)
                 ||(w.spent?now>=w.counterUntil:now>=w.evadeUntil)){
             clear(p);return null;
         }
@@ -70,7 +71,7 @@ final class HeavenlyReflexes {
                     MagicCasting.refundAccessoryCooldown(p,Spell.HR_BURST_STEP,5);
                     MagicNetwork.effect(p,MagicNetwork.Effect.HR_BRACE,p.position(),p.position().add(0,1,0),1);
                     p.sendSystemMessage(Component.literal("Perfect Dodge"),true);
-                    Spellbook.practice(p,Spell.HR_BURST_STEP);
+                    if(attacker instanceof Enemy)Spellbook.practice(p,Spell.HR_BURST_STEP);
                 }
                 return;
             }

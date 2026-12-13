@@ -105,8 +105,8 @@ final class HeavenlyMotion {
                 if(p.onGround())return false;
                 Vec3 down=new Vec3(0,-1,0),probe=AdvancedMagic.stepOffset(p,down,6);
                 // Require actual terrain beneath the player and room to descend.
-                Vec3 floor=AdvancedMagic.trace(p,feet.add(0,.1,0),feet.add(0,-6,0));
-                if(probe.lengthSqr()<.25||floor.distanceToSqr(feet.add(0,-6,0))<.01
+                var floor=AdvancedMagic.traceBlock(p,feet.add(0,.1,0),feet.add(0,-6,0));
+                if(probe.lengthSqr()<.25||floor.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK
                         ||!CombatControls.pathAllowed(p,feet.add(probe)))return false;
                 s.action=spell;s.started=now;s.previous=feet;s.budget=new PvPBalance.Cast(spell);
                 p.setDeltaMovement(new Vec3(0,-1.15,0));p.hurtMarked=true;p.resetFallDistance();
@@ -117,8 +117,9 @@ final class HeavenlyMotion {
                 if(p.onGround()||s.wallUsed)return false;
                 Vec3 at=feet.add(0,.8,0),wall=null;double nearest=.9;
                 for(Vec3 axis:WALL_AXES){
-                    Vec3 end=at.add(axis.scale(.9)),hit=AdvancedMagic.trace(p,at,end);
-                    double distance=hit.distanceTo(at);
+                    var hit=AdvancedMagic.traceBlock(p,at,at.add(axis.scale(.9)));
+                    if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK)continue;
+                    double distance=hit.getLocation().distanceTo(at);
                     if(distance<nearest-.001){nearest=distance;wall=axis;}
                 }
                 if(wall==null)return false;
@@ -189,23 +190,25 @@ final class HeavenlyMotion {
             if(now<s.next)return;
             boolean last=s.impacts==FLASH_HITS-1;
             Vec3 at=s.target.getBoundingBox().getCenter(),from=p.getEyePosition();
-            if(HeavenlyRestriction.hit(p,s.action,s.budget,s.target,last?5:3)){
+            boolean landed=HeavenlyRestriction.hit(p,s.action,s.budget,s.target,last?5:3);
+            if(landed){
                 CombatFlow.landed(p,s.target,last?"heavy":"light",last?8:4);
                 if(s.target instanceof Enemy&&!s.trained){s.trained=true;Spellbook.practice(p,s.action);}
             }
-            MagicNetwork.effect(p,MagicNetwork.Effect.HR_FLASH,from,at,last?1.1f:.65f);
-            MagicCasting.playPose(p,s.action,MagicNetwork.CastPhase.START);sound(p,last?.72f:1.2f);
+            if(landed){MagicNetwork.effect(p,MagicNetwork.Effect.HR_FLASH,from,at,last?1.1f:.65f);sound(p,last?.72f:1.2f);}
+            MagicCasting.playPose(p,s.action,MagicNetwork.CastPhase.START);
             s.impacts++;s.next=now+FLASH_GAP;
             if(last)finish(s);
         }else if(s.action==Spell.HR_METEOR_CRASH){
-            if(now-s.started>METEOR_MAX||!CombatControls.pathAllowed(p,s.previous)){cancelAction(p);return;}
+            if(now-s.started>METEOR_MAX||s.previous==null||s.previous.distanceToSqr(p.position())>16||!CombatControls.pathAllowed(p,s.previous)){cancelAction(p);return;}
             p.resetFallDistance();
             if(!p.onGround()){s.previous=p.position();return;}
             if(now<=s.started)return;
             Vec3 at=p.position().add(0,.12,0);
             Spell spell=s.action;
-            if(area(p,spell,s.budget,at,at,4.2f,13))Spellbook.practice(p,spell);
-            fracture(p,at,at,4.2,true);
+            boolean hit=area(p,spell,s.budget,at,at,4.2f,13);
+            int broken=fracture(p,at,at,4.2,true);
+            if(hit||broken>0)Spellbook.practice(p,spell);
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_METEOR_IMPACT,at,at.add(0,1,0),4.2f);
             MagicCasting.playPose(p,spell,MagicNetwork.CastPhase.RELEASE);sound(p,.58f);finish(s);
         }
