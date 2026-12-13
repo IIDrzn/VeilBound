@@ -1064,7 +1064,7 @@
   "item.maxmod.astral_lens": "Astral Lens",
   "item.maxmod.astral_lens.hint": "Adds 1 luck on Aetherion.",
   "item.maxmod.sandevistan": "Sandevistan",
-  "item.maxmod.sandevistan.hint": "When health falls to half, nearby time slows for 10 seconds. Long internal cooldown (10 minutes by default). Worn on the back.",
+  "item.maxmod.sandevistan.hint": "When health falls to half, nearby time slows for 10 seconds. 25-second recovery after the effect ends (default). Worn on the back.",
   "item.maxmod.void_anchor": "Void Anchor",
   "item.maxmod.void_anchor.hint": "Reduces fall damage by 30% on the five celestial planets.",
   "item.maxmod.meteorite_helmet": "Meteorite Helmet",
