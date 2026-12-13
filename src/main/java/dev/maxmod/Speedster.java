@@ -24,16 +24,16 @@ public final class Speedster {
     private static final Map<ServerPlayer,Action> ACTIONS=new WeakHashMap<>();
     private static final Map<ServerPlayer,Flash> FLASHES=new WeakHashMap<>();
     private record Flash(ServerLevel level,long end){}
-    public static final int TICKS_PER_TIER=20, MAX_SPEEDFORCE=5*TICKS_PER_TIER;
+    public static final int TICKS_PER_TIER=SpeedforceCharge.TICKS_PER_TIER, MAX_SPEEDFORCE=SpeedforceCharge.MAX;
     private static final net.minecraft.resources.Identifier SPEEDFORCE_MOD=MaxMod.id("speedforce");
     private static final Map<ServerPlayer,Run> RUNS=new WeakHashMap<>();
     private static final class Run {
-        final ServerLevel level; Vec3 last; int charge;
+        final ServerLevel level; Vec3 last; final SpeedforceCharge charge=new SpeedforceCharge();
         Run(ServerPlayer p){level=p.level();last=p.position();}
     }
     public static int speedforceTier(int charge){return Math.clamp(charge/TICKS_PER_TIER,0,5);}
     public static double speedforceMultiplier(int tier){return Math.pow(1.3,Math.clamp(tier,0,5));}
-    private static boolean full(ServerPlayer p){Run r=RUNS.get(p);return r!=null&&r.level==p.level()&&r.charge>=MAX_SPEEDFORCE&&DisciplineAwakening.active(p,Spell.GOD_OF_SPEED);}
+    private static boolean full(ServerPlayer p){Run r=RUNS.get(p);return r!=null&&r.level==p.level()&&r.charge.value()>=MAX_SPEEDFORCE&&DisciplineAwakening.active(p,Spell.GOD_OF_SPEED);}
     private static void applyCharge(ServerPlayer p,int charge){
         Accessories.syncSpeedforce(p,charge);
         var attr=p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -55,18 +55,20 @@ public final class Speedster {
         resetCharge(p);
     }
     private static void tickCharge(ServerPlayer p){
-        if(!valid(p)||!DisciplineAwakening.active(p,Spell.GOD_OF_SPEED)||p.isPassenger()||p.isFallFlying()||p.isSwimming()||TemporalMagic.frozen(p)){
+        if(!valid(p)||!DisciplineAwakening.active(p,Spell.GOD_OF_SPEED)||p.isPassenger()||p.isFallFlying()||p.isSwimming()||p.getAbilities().flying||TemporalMagic.frozen(p)){
             resetCharge(p);return;
         }
         Run r=RUNS.get(p);
         if(r==null||r.level!=p.level()){r=new Run(p);RUNS.put(p,r);applyCharge(p,0);return;}
         Vec3 movement=p.position().subtract(r.last);r.last=p.position();
-        if(ACTIONS.containsKey(p)||!p.isSprinting()||movement.horizontalDistanceSqr()<.0025||movement.horizontalDistanceSqr()>64){
-            if(r.charge!=0){r.charge=0;applyCharge(p,0);}return;
-        }
-        int old=speedforceTier(r.charge);
-        if(r.charge<MAX_SPEEDFORCE){r.charge++;applyCharge(p,r.charge);}
-        int tier=speedforceTier(r.charge);
+        var input=p.getLastClientInput();
+        boolean directional=(input.forward()!=input.backward()||input.left()!=input.right())&&!input.shift();
+        double distanceSq=movement.horizontalDistanceSqr();
+        int previous=r.charge.value();
+        int old=speedforceTier(previous);
+        int charge=r.charge.tick(directional&&!ACTIONS.containsKey(p),input.sprint()||p.isSprinting(),distanceSq>=.0004,distanceSq>1024);
+        if(charge!=previous)applyCharge(p,charge);
+        int tier=speedforceTier(charge);
         if(tier>old){
             Vec3 feet=p.position();
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_ABSOLUTE_STEP,feet,feet.add(0,.5,0),1.1f+tier*.48f);
