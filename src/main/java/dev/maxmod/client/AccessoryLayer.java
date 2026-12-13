@@ -59,6 +59,9 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         // Resolve the current avatar pose before capturing attached geometry.
         // Child skin overlays retain their bind pose; accessories use the parent anchor.
         float heian=MagicClient.heian(player.id);
+        var armDraft=dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(player.id);
+        boolean armPreview=armDraft!=null&&dev.maxmod.client.veilfx.VeilFxPhaseProjects.heianRig(armDraft.phase());
+        if(armPreview)heian=armDraft.phase()==dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.HEIAN_INCARNATION?Math.max(.01f,armDraft.age()/armDraft.phase().duration):2;
         if(RubberLimbVisuals.controls(player.id))model.setupAnim(player);
         var bends = BendAttachments.capture(player,wearer,model);
         boolean right = player.mainArm == HumanoidArm.RIGHT;
@@ -66,10 +69,10 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
         boolean leftSleeve = wearer.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
         double face = wearer.isModelPartShown(PlayerModelPart.HAT) ? -.284 : -.253;
         double chest = wearer.isModelPartShown(PlayerModelPart.JACKET) ? -.144 : -.128;
-        if(heian>.35f){
+        if(heian>.35f||armPreview){
             float reveal=Math.clamp((heian-.35f)/.25f,0,1);
             float time=player.ageInTicks;
-            var cast=MagicClient.pose(player.id);
+            var cast=armPreview?dev.maxmod.client.veilfx.VeilFxPhaseProjects.nativePreviewPose(armDraft,level.getGameTime()):MagicClient.pose(player.id);
             boolean chanting=cast!=null&&(cast.spell()==dev.maxmod.Spell.FUGA||cast.spell()==dev.maxmod.Spell.CURSED_INCANTATION||cast.spell()==dev.maxmod.Spell.REVERSE_CURSED_TECHNIQUE);
             boolean domain=cast!=null&&cast.spell()==dev.maxmod.Spell.SHRINE_DOMAIN;
             float guard=MagicClient.guardBlend(player.id,player.partialTick);
@@ -77,11 +80,14 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             float rightSwing=model.rightArm.xRot,leftSwing=model.leftArm.xRot;
             boolean slim=wearer instanceof AbstractClientPlayer ap&&ap.getSkin().model().name().equalsIgnoreCase("SLIM");
             int action=MagicClient.heianAction(player.id);float actionWeight=MagicClient.heianActionWeight(player.id,player.partialTick);
-            var arms=heianArms(time,reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,slim,action,actionWeight);
+            var arms=HeianArmTracks.apply(player.id,player.partialTick,heianArms(time,armPreview?Math.max(.02f,reveal):reveal,heian,chanting,slashing,domain,guard,rightSwing,leftSwing,slim,action,actionWeight));
+            if(armPreview)dev.maxmod.client.veilfx.VeilFxRigCapture.capture(stack,model,player);
+            if(reveal>.02f){
             if(wearer instanceof AbstractClientPlayer skinPlayer){
                 stack.pushPose();model.body.translateAndRotate(stack);
                 for(var a:arms){
-                    boolean isRight=a.shoulder().x<0;
+                    boolean isRight=arms.indexOf(a)==0;
+                    if(armPreview)dev.maxmod.client.veilfx.VeilFxRigCapture.captureHeian(stack,player.id,HeianArmTracks.shoulder(isRight),HeianArmTracks.elbow(isRight),a.shoulder(),a.elbow(),a.hand());
                     duplicateSkinArm(stack,collector,light,skinPlayer,a,isRight,slim,isRight?rightSleeve:leftSleeve);
                 }
                 stack.popPose();
@@ -100,7 +106,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
                 box(out,.101,-.318,face-.036,.145,-.300,face-.030,0xffe33d45);
                 box(out,.147,-.238,face-.036,.181,-.220,face-.030,0xffe33d45);
             });
-
+            }
         }
         if (heian<=.35f&&worn(player.id, Accessories.MARK)) {
             geometry(bends, stack, collector, model.head, ACCESSORY_MARKING, light, out -> markFace(out, face));

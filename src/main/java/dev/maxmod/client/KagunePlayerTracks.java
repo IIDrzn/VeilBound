@@ -17,12 +17,12 @@ public final class KagunePlayerTracks {
         ModelPart[] parts={head,body,right,left,rleg,lleg};
         if(preview!=null){
             double[] values=new double[36];
-            for(Joint j:Joint.values())for(Axis a:Axis.values())values[j.ordinal()*6+a.ordinal()]=read(parts[j.ordinal()],a);
+            for(Joint j:Joint.vanilla())for(Axis a:Axis.values())values[j.ordinal()*6+a.ordinal()]=read(parts[j.ordinal()],a);
             preview.nativePose(values);
         }
         if(clip.keys().isEmpty())return;
         var sampler=CACHE.computeIfAbsent(clip,VeilFxPoseClip::sampler);
-        for(Joint j:Joint.values())for(Axis a:Axis.values())if(sampler.has(j,a)){
+        for(Joint j:Joint.vanilla())for(Axis a:Axis.values())if(sampler.has(j,a)){
             var p=parts[j.ordinal()];write(p,a,sampler.resolve(j,a,sample.normalized(),read(p,a)));
         }
     }

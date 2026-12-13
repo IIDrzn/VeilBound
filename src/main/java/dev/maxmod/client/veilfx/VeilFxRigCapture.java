@@ -52,6 +52,28 @@ public final class VeilFxRigCapture {
         var feet=player.position();if(anchor.origin().sub(new V(feet.x,feet.y,feet.z)).lengthSquared()>16)return;
         heldAnchor=new HeldAnchor(d.phase(),d.age(),attachment,anchor);
     }
+    /** Capture actual accessory endpoints for the preview's joint selection handles. */
+    public static void captureHeian(PoseStack body,int owner,Joint shoulder,Joint elbow,
+                                    net.minecraft.world.phys.Vec3 start,net.minecraft.world.phys.Vec3 middle,net.minecraft.world.phys.Vec3 end){
+        var draft=VeilFxPhaseProjects.previewForOwner(owner);var view=VeilFxStudioCamera.rendered();var frame=latest;
+        if(draft==null||view==null||frame==null||frame.phase()!=draft.phase()||Math.abs(frame.age()-draft.age())>=.001f)return;
+        V camera=new V(view.position().x,view.position().y,view.position().z);
+        Matrix4f m=body.last().pose();
+        var bones=new EnumMap<Joint,Bone>(Joint.class);bones.putAll(frame.bones());
+        bones.put(shoulder,accessoryBone(m,camera,start,middle));
+        bones.put(elbow,accessoryBone(m,camera,middle,end));
+        latest=new Frame(frame.phase(),frame.age(),frame.model(),bones,frame.attachments());
+    }
+    private static Bone accessoryBone(Matrix4f m,V camera,net.minecraft.world.phys.Vec3 a,net.minecraft.world.phys.Vec3 b){
+        var up=b.subtract(a).normalize();if(up.lengthSqr()<.0001)up=new net.minecraft.world.phys.Vec3(0,1,0);
+        var right=up.cross(new net.minecraft.world.phys.Vec3(0,0,1)).normalize();if(right.lengthSqr()<.0001)right=new net.minecraft.world.phys.Vec3(1,0,0);
+        var forward=right.cross(up).normalize();
+        V at=new V(a.x,a.y,a.z),o=point(m,at,camera);
+        Pose p=new Pose(o,point(m,new V(a.x+right.x,a.y+right.y,a.z+right.z),camera).sub(o),
+                point(m,new V(a.x+up.x,a.y+up.y,a.z+up.z),camera).sub(o),
+                point(m,new V(a.x+forward.x,a.y+forward.y,a.z+forward.z),camera).sub(o));
+        return new Bone(p,point(m,new V(b.x,b.y,b.z),camera));
+    }
     public static void capture(PoseStack stack,PlayerModel model,AvatarRenderState state){
         var draft=VeilFxPhaseProjects.previewForOwner(state.id);var view=VeilFxStudioCamera.rendered();
         boolean kagunePreview=dev.maxmod.client.KagunePreviewScreen.previewing(state.id);
@@ -65,8 +87,8 @@ public final class VeilFxRigCapture {
         var bones=new EnumMap<Joint,Bone>(Joint.class);
         var attachments=new EnumMap<Attachment,Pose>(Attachment.class);
         boolean rightMain=state.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT;
-        for(Joint j:Joint.values()){
-            ModelPart part=switch(j){case HEAD->model.head;case BODY->model.body;case RIGHT_ARM->model.rightArm;case LEFT_ARM->model.leftArm;case RIGHT_LEG->model.rightLeg;case LEFT_LEG->model.leftLeg;};
+        for(Joint j:Joint.vanilla()){
+            ModelPart part=switch(j){case HEAD->model.head;case BODY->model.body;case RIGHT_ARM->model.rightArm;case LEFT_ARM->model.leftArm;case RIGHT_LEG->model.rightLeg;case LEFT_LEG->model.leftLeg;default->throw new IllegalArgumentException("Accessory joint");};
             Matrix4f m=matrix(stack,part);Pose p=pose(m,camera);
             var cube=part.getRandomCube(CUBE);
             double x=(cube.minX+cube.maxX)/32d,y=j==Joint.HEAD?cube.minY/16d:cube.maxY/16d,z=(cube.minZ+cube.maxZ)/32d;

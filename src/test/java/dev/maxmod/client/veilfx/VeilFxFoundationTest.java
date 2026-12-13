@@ -450,10 +450,20 @@ public final class VeilFxFoundationTest {
             var edited=VeilFxGraphEdits.putKey(graph,1,VeilFxGraphEdits.Channel.OPACITY,.5,0);
             check(!VeilFxNativeImpactLayers.unmodified(edited,phase),"Vasto edited adapter");
         }
+        check(VeilFxPoseClip.Joint.vanilla().length==6&&VeilFxPoseClip.Joint.heianArms().length==4,"Heian additional joints isolated from vanilla rig");
+        var heianBase=VeilFxPhaseProjects.empty(Phase.HEIAN_MANTLE);
+        var heianClip=heianBase.animation().put(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.HEIAN_RIGHT_SHOULDER,VeilFxPoseClip.Axis.PITCH,0,20))
+                .put(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.HEIAN_RIGHT_ELBOW,VeilFxPoseClip.Axis.ROLL,1,-15));
+        var heianProject=new VeilFxPhaseProjects.Project(heianBase.graph(),heianClip,true);
+        VeilFxPhaseProjects.validateStructure(Phase.HEIAN_MANTLE,heianProject);
+        check(VeilFxPhaseProjects.decode(Phase.HEIAN_MANTLE,VeilFxPhaseProjects.encode(Phase.HEIAN_MANTLE,heianProject)).equals(heianProject),"Heian additional joint project roundtrip");
+        check(heianClip.sampler().resolve(VeilFxPoseClip.Joint.HEIAN_RIGHT_SHOULDER,VeilFxPoseClip.Axis.PITCH,.5,10)==30,"Heian shoulder additive motion");
+        invalid(()->VeilFxPhaseProjects.validateStructure(Phase.FIST_DELAYED,new VeilFxPhaseProjects.Project(VeilFxPhaseProjects.empty(Phase.FIST_DELAYED).graph(),heianClip,true)));
         for(var shaderPhase:Phase.values())if(VeilFxNativeImpactLayers.shaderPass(shaderPhase)){
             var freshShader=VeilFxPhaseProjects.empty(shaderPhase);
             var graphShader=freshShader.graph();
-            int shaderIndex=graphShader.nodes().size()-1;
+            int shaderIndex=-1;for(int i=0;i<graphShader.nodes().size();i++)if(graphShader.nodes().get(i).renderer()==Renderer.NATIVE_PASS_SHADER){shaderIndex=i;break;}
+            check(shaderIndex>=0,"shader exists in "+shaderPhase);
             var shaderNode=graphShader.nodes().get(shaderIndex);
             check(shaderNode.renderer()==Renderer.NATIVE_PASS_SHADER,"native shader layer in "+shaderPhase);
             check(VeilFxNativeImpactLayers.extraBloomStrength(shaderNode,.5)==0,"unmodified shader adds no emission");

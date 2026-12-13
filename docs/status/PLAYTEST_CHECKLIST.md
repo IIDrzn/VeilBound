@@ -790,3 +790,8 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 
 ### Heian aura and Furnace spatial layer split — 0.75.70
 - [ ] HEIAN-STUDIO-05: Edit incarnation gather/column/pressure, mantle primary/side/scraps, normal and black Furnace charge/travel/impact spatial sublayers. Compare default render, individual picking, transforms, hiding, legacy aggregate migration and separate shader layer. Verify default bloom and that ordinary cursed aura/ordinary Fuga are unchanged. Shader geometry remains aggregate and can be hidden separately.
+
+
+### Heian additional-arm editor — 0.75.71
+- [ ] HEIAN-RIG-01: F9 Heian incarnation/mantle and both Furnace charge phases -> Player -> Additional arms. Capture original reference, key each lower shoulder and elbow separately; scrub, save/reload, mirror, original/reset, direct handles and whole-rig capture. Shoulder carries elbow/hand; elbow rotates forearm; translations use model units. Verify stable skin, limb lengths for rotation-only edits, no early incarnation reveal, no edits on other players or unrelated phases, and Kagune six-joint editor unaffected. Verify live mantle and Furnace playback in single-player and no change to guard or damage.
+- [ ] HEIAN-REG-03: Run veilFxTest; check Shrine default shader IDs and schema 7 restoration, modern deletion preserved, all native phases and additional-joint serialization. CI and manual acceptance pending.

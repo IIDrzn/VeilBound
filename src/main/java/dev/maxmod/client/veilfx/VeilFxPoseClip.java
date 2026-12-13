@@ -7,7 +7,13 @@ import java.util.TreeMap;
 
 /** Model-space keys in degrees and model units; legacy additive and captured absolute tracks. */
 public record VeilFxPoseClip(List<Key> keys) {
-    public enum Joint { HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG }
+    public enum Joint {
+        HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG,
+        HEIAN_RIGHT_SHOULDER, HEIAN_RIGHT_ELBOW, HEIAN_LEFT_SHOULDER, HEIAN_LEFT_ELBOW;
+        public boolean heian(){return ordinal()>=6;}
+        public static Joint[] vanilla(){return new Joint[]{HEAD,BODY,RIGHT_ARM,LEFT_ARM,RIGHT_LEG,LEFT_LEG};}
+        public static Joint[] heianArms(){return new Joint[]{HEIAN_RIGHT_SHOULDER,HEIAN_RIGHT_ELBOW,HEIAN_LEFT_SHOULDER,HEIAN_LEFT_ELBOW};}
+    }
     public enum Axis { PITCH, YAW, ROLL, X, Y, Z }
     public record Key(Joint joint,Axis axis,double time,double value,boolean absolute) {
         public Key(Joint joint,Axis axis,double time,double value){this(joint,axis,time,value,false);}

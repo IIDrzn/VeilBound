@@ -47,6 +47,7 @@ public final class VeilFxPhaseProjects {
         for(var n:project.graph.nodes())if(n.asset()!=null)VeilFxImportedTextures.validate(n.asset());
     }
     static void validateStructure(Phase p,Project project){
+        if(!heianRig(p)&&project.animation().keys().stream().anyMatch(k->k.joint().heian()))throw new IllegalArgumentException("Additional Heian joints in unrelated phase");
         if(!project.graph.id().equals(id(p))||project.graph.durationTicks()!=p.duration||project.graph.looping()!=p.aura)
             throw new IllegalArgumentException("Project phase or duration mismatch");
         if(project.graph.nodes().stream().filter(n->n.renderer().nativeImpact()).count()>VeilFxNativeImpactLayers.MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");
@@ -283,7 +284,8 @@ public final class VeilFxPhaseProjects {
         var candidates=VeilFxMoveProfiles.phases(spell).stream().filter(p->nativeCastPhase(p)==cast&&!requiresVisualMotion(p)).toList();
         return candidates.size()==1?candidates.getFirst():null;
     }
-    public static boolean hasNativeMotion(Phase phase){return phase==Phase.VASTO_CHARGE||nativeCastPhase(phase)!=null;}
+    public static boolean heianRig(Phase phase){return phase==Phase.HEIAN_INCARNATION||phase==Phase.HEIAN_MANTLE||phase==Phase.HEIAN_FUGA_CHARGE||phase==Phase.HEIAN_FUGA_BLACK_CHARGE;}
+    public static boolean hasNativeMotion(Phase phase){return heianRig(phase)||phase==Phase.VASTO_CHARGE||nativeCastPhase(phase)!=null;}
     public static dev.maxmod.client.MagicClient.Pose nativePreviewPose(Draft draft,long now){
         var cast=nativeCastPhase(draft.phase());
         return cast==null?null:new dev.maxmod.client.MagicClient.Pose(draft.phase().spell,now-(long)draft.age(),cast);
@@ -430,6 +432,7 @@ public final class VeilFxPhaseProjects {
             if(wind!=null&&!wind.project().animation().keys().isEmpty())return new PoseSample(wind.project().animation(),wind.normalized());
             var jet=jetLimbSample(owner);
             if(jet!=null&&!jet.project().animation().keys().isEmpty())return new PoseSample(jet.project().animation(),jet.normalized());
+            if(dev.maxmod.client.MagicClient.heian(owner)>=2){var clip=load(Phase.HEIAN_MANTLE).animation();if(!clip.keys().isEmpty())return new PoseSample(clip,((game.level.getGameTime()+partial)%Phase.HEIAN_MANTLE.duration)/Phase.HEIAN_MANTLE.duration);}
             return null;
         }
         Phase phase=null;

@@ -239,7 +239,7 @@ public final class KagunePreviewScreen extends Screen {
             slider("Cross section",r,145,w,.65f,1.25f,profile(stage).material().aspect(),v->draft(profile(stage).material(profile(stage).material().shape(1,v))));
             btn("Reset material",r,166,w,()->{draft(profile(stage).material(KaguneProfiles.Material.DEFAULT));rebuildWidgets();});
         }else if(tab==6){
-            btn(joint.name().replace('_',' '),r,49,w,()->{joint=Joint.values()[(joint.ordinal()+1)%Joint.values().length];rebuildWidgets();});
+            btn(joint.name().replace('_',' '),r,49,w,()->{joint=Joint.vanilla()[(joint.ordinal()+1)%Joint.vanilla().length];rebuildWidgets();});
             btn("Axis: "+axis.name(),r,69,w,()->{axis=Axis.values()[(axis.ordinal()+1)%Axis.values().length];rebuildWidgets();});
             btn(absoluteTrack()?"Absolute":"Additive",r,89,w,()->{
                 if(trackExists()){status="Reset axis before changing its mode";return;}
