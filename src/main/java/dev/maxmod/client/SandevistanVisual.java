@@ -143,7 +143,7 @@ public final class SandevistanVisual {
     }
     public static void renderVision(GraphicsResourceAllocator resources){
         var game=Minecraft.getInstance();
-        if(game.player==null||game.level==null||!active(game.player)||game.options.screenEffectScale().get()<=0)return;
+        if(game.player==null||game.level==null||!Accessories.sandevistanActive(game.player)||!game.player.isAlive()||game.options.screenEffectScale().get()<=0)return;
         var shader=game.getShaderManager().getPostChain(MaxMod.id("sandevistan_vision"),LevelTargetBundle.MAIN_TARGETS);
         if(shader!=null)shader.process(game.gameRenderer.mainRenderTarget(),resources);
     }
