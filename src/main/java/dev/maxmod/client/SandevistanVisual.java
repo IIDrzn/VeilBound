@@ -31,7 +31,7 @@ public final class SandevistanVisual {
     private static final int LIFE=24, MAX_GHOSTS=26;
     private static final double SAMPLE_INTERVAL=.8, MIN_TRAVEL_SQUARED=.0121, MIN_POSE_CHANGE_SQUARED=.0064;
     private static final int[][] FACES={{0,1,2,3},{4,7,6,5},{0,4,5,1},{3,2,6,7},{0,3,7,4},{1,5,6,2}};
-    private record Ghost(double tick,Vec3 feet,List<List<Vec3>> boxes){}
+    private record Ghost(double tick,Vec3 feet,List<List<Vec3>> boxes,int color){}
     private record Frame(Vec3 camera,double tick,List<Ghost> ghosts){}
     private static final ContextKey<Frame> KEY=new ContextKey<>(MaxMod.id("sandevistan_ghosts"));
     private static final Map<UUID,ArrayDeque<Ghost>> HISTORY=new HashMap<>();
@@ -40,11 +40,11 @@ public final class SandevistanVisual {
     private static final net.minecraft.util.RandomSource CUBES=net.minecraft.util.RandomSource.create(0);
     private SandevistanVisual(){}
 
-    private static boolean active(Player p){return p.isAlive()&&!p.isInvisible()&&Accessories.sandevistanActive(p);}
+    private static boolean active(Player p){return p.isAlive()&&!p.isInvisible()&&(Accessories.sandevistanActive(p)||Accessories.speedsterFlags(p)!=0);}
     public static boolean skipEntity(Entity e){
         var game=Minecraft.getInstance();
         if(game.level==null||e instanceof Player||e.isPassenger()||e.isVehicle()||e.isRemoved()||game.level.getGameTime()%Sandevistan.DIVISOR==0)return false;
-        for(var p:game.level.players())if(p.isAlive()&&Accessories.sandevistanActive(p)&&p.distanceToSqr(e)<=Sandevistan.RADIUS*Sandevistan.RADIUS)return true;
+        for(var p:game.level.players())if(p.isAlive()&&(Accessories.sandevistanActive(p)&&p.distanceToSqr(e)<=Sandevistan.RADIUS*Sandevistan.RADIUS||(Accessories.speedsterFlags(p)&1)!=0&&p.distanceToSqr(e)<=dev.maxmod.Speedster.FLASH_RADIUS*dev.maxmod.Speedster.FLASH_RADIUS))return true;
         return false;
     }
     private static void reset(ClientLevel current){if(level!=current){level=current;HISTORY.clear();camera=null;}}
@@ -85,11 +85,11 @@ public final class SandevistanVisual {
                         for(int j=0;j<8;j++)points.add(prev.boxes().get(i).get(j).lerp(boxes.get(i).get(j),t));
                         intermediate.add(List.copyOf(points));
                     }
-                    q.addLast(new Ghost(prev.tick()+elapsed*t,prev.feet().lerp(feet,t),List.copyOf(intermediate)));
+                    q.addLast(new Ghost(prev.tick()+elapsed*t,prev.feet().lerp(feet,t),List.copyOf(intermediate),prev.color()));
                 }
             }
         }
-        q.addLast(new Ghost(tick,feet,List.copyOf(boxes)));
+        q.addLast(new Ghost(tick,feet,List.copyOf(boxes),Accessories.speedsterFlags(p)!=0?Accessories.speedsterColor(p):-1));
         while(q.size()>MAX_GHOSTS)q.removeFirst();
     }
     /** Capture the original avatar model after animation, not a trail of upright clones. */
@@ -169,7 +169,7 @@ public final class SandevistanVisual {
                 int[] near={0x429dff,0x2066ce,0x57c7ff,0x1449a5,0x277ae4,0x328ded};
                 int[] far={0x40e6df,0x178aaf,0x9af9f3,0x1a7597,0x35cddc,0x2ca5bd};
                 for(var b:g.boxes())for(int i=0;i<FACES.length;i++){
-                    int rgb=blend(near[i],far[i],Math.min(1,age*1.5));
+                    int rgb=g.color()<0?blend(near[i],far[i],Math.min(1,age*1.5)):blend(g.color(),i%2==0?0xffffff:0x000000,i%2==0?.20+age*.28:.25);
                     for(int index:FACES[i])writer.vertex(b.get(index).subtract(f.camera()),alpha<<24|rgb);
                 }
             }
