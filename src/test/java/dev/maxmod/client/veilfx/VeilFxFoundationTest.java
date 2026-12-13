@@ -1377,6 +1377,22 @@ public final class VeilFxFoundationTest {
                 && VeilFxNativeImpactLayers.defaults(Phase.BALA_INCOMPLETE_FLIGHT).size()==3
                 && VeilFxNativeImpactLayers.defaults(Phase.BALA_REBIRTH_FLIGHT).size()==3,
                 "Transformed Bala rejects unrelated effects and exposes three original geometry layers");
+        for(var origin:List.of(MagicNetwork.VisualOrigin.GRAN_INCOMPLETE,MagicNetwork.VisualOrigin.GRAN_REBIRTH)){
+            var charge=VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.GRAN_CHARGE,.5f,origin);
+            var release=VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.GRAN_CERO,5f,origin);
+            check(charge==(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_CHARGE:Phase.GRAN_PRIMAL_CHARGE)
+                    &&release==(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_RELEASE:Phase.GRAN_PRIMAL_RELEASE)
+                    && VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO,5f,origin)==null,
+                    "Gran Rey form origin maps to charge and release only");
+            check(VeilFxNativeImpactLayers.defaults(charge).size()==3
+                    &&VeilFxNativeImpactLayers.defaults(release).size()==4
+                    &&VeilFxPhaseProjects.nativeCastPhase(charge)==MagicNetwork.CastPhase.CHARGE
+                    &&VeilFxPhaseProjects.nativeCastPhase(release)==MagicNetwork.CastPhase.RELEASE,
+                    "Gran transformed charge, volume, spirals, pressure and depth are independently editable");
+        }
+        check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.GRAN_CHARGE,.5f)==Phase.GRAN_CHARGE
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.GRAN_CERO,5f)==Phase.GRAN_RELEASE,
+                "Ordinary Gran Rey profile remains unchanged");
         var hollowContacts = List.of(Phase.BALA_INCOMPLETE_MUZZLE,
                 Phase.BALA_PRIMAL_MUZZLE,
                 Phase.BALA_INCOMPLETE_CONTACT,

@@ -132,6 +132,7 @@ final class SpellDepth {
         if(AnimeArtVisuals.adaptiveBeam(effect.effect())&&support<=.002f)return;
         boolean whip = effect.effect() == MagicNetwork.Effect.BLACK_WHIP;
         boolean gran = effect.effect() == MagicNetwork.Effect.GRAN_CERO;
+        boolean hollowGran=gran&&effect.origin().transformedGran();
         boolean ki = effect.effect() == MagicNetwork.Effect.KI_BEAM || effect.effect() == MagicNetwork.Effect.SWEEP_BEAM;
         boolean dual = effect.effect() == MagicNetwork.Effect.CERO_DOBLE;
         boolean sustained = dual && effect.scale() != 0;
@@ -150,19 +151,19 @@ final class SpellDepth {
         DoubleUnaryOperator shape = t -> gran ? SpellVisuals.granRadius(width, t)
                 : width * ((ki ? .42 : .31) + (ki ? .58 : .69) * Math.min(1, t * 4)) * roundedTip(t);
         int hue = switch (effect.effect()) {
-            case GRAN_CERO -> 0x97e8ff;
+            case GRAN_CERO -> hollowGran?0xff345c:0x97e8ff;
             case KI_BEAM, SWEEP_BEAM -> 0x417dff;
             case CERO_DOBLE -> effect.scale() < 0 ? 0xf02146 : 0xff8c27;
             default -> 0xff2746;
         };
-        int plasma = gran ? 0xc2f0ff : ki ? 0x71baff : dual && effect.scale() >= 0 ? 0xffb34d : 0xff4359;
+        int plasma = gran ? (hollowGran?0xff869b:0xc2f0ff) : ki ? 0x71baff : dual && effect.scale() >= 0 ? 0xffb34d : 0xff4359;
         double distance = Math.min(start.lengthSqr(), tip.lengthSqr());
         int sides = ki ? 16 : Math.max(8, dev.maxmod.HollowBalance.beamSides() / (distance > 1024 ? 2 : 1));
         cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .52,
                 color(0xffffff, Math.min(1f, fade * 1.85f) * (AnimeArtVisuals.adaptiveBeam(effect.effect())?support:(support<1?.55f:1))), 0, 2);
         if (!ki) {
             cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * .73,
-                    color(gran ? 0x24598f : dual && effect.scale() >= 0 ? 0x8d310e : 0x66102b, fade * .83f * support),
+                    color(gran ? (hollowGran?0x35071d:0x24598f) : dual && effect.scale() >= 0 ? 0x8d310e : 0x66102b, fade * .83f * support),
                     -age * .29f, 0);
             cylinder(pose, out, start, tip, sides, t -> shape.applyAsDouble(t) * 1.45,
                     color(hue, fade * .23f * support), age * .23f, 0);

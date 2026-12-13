@@ -207,8 +207,9 @@ final class HuecoMagic {
             float progress=Math.clamp(elapsed/(float)Math.max(1,windup-1),0,1);
             Vec3 center=GranReyPose.chargeCenter(player.position(),player.getEyePosition(),player.getYRot(),player.getXRot(),
                     player.getScale(),player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1,progress,false,player.onGround());
-            double radius=GranReyPose.radius(progress)*player.getScale();
-            MagicNetwork.effect(player,MagicNetwork.Effect.GRAN_CHARGE,center,center.add(player.getLookAngle().scale(radius)),progress);
+            var origin=HeavyKi.granOrigin(HollowProgression.profile(player));
+            double radius=GranReyPose.radius(progress)*player.getScale()*origin.granChargeScale();
+            MagicNetwork.studioEffect(player,MagicNetwork.Effect.GRAN_CHARGE,center,center.add(player.getLookAngle().scale(radius)),progress,origin,progress);
             return;
         }
         if (elapsed % 3 != 0) return;

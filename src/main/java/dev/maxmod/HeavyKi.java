@@ -269,6 +269,10 @@ final class HeavyKi {
         return false;
     }
 
+    static MagicNetwork.VisualOrigin granOrigin(HollowProgression.Profile profile){
+        return switch(profile){case ORDINARY -> MagicNetwork.VisualOrigin.NONE;case SUDO -> MagicNetwork.VisualOrigin.GRAN_INCOMPLETE;case VASTO -> MagicNetwork.VisualOrigin.GRAN_REBIRTH;};
+    }
+
     static void granRey(ServerPlayer player) {
         if (!canUseGranRey(player)) return;
         if (!player.isCreative()) player.setHealth(player.getHealth() - 6);
@@ -301,7 +305,8 @@ final class HeavyKi {
             tip = next;
         }
         hitArea(player, Spell.GRAN_REY_CERO, start, tip, distance -> coneRadius(distance) * width, false, 56, new HashSet<>());
-        MagicNetwork.effect(player, MagicNetwork.Effect.GRAN_CERO, start, tip, (float) (coneRadius(start.distanceTo(tip)) * width));
+        MagicNetwork.studioEffect(player, MagicNetwork.Effect.GRAN_CERO, start, tip,
+                (float) (coneRadius(start.distanceTo(tip)) * width), granOrigin(profile), -1);
         HollowReiatsu.release(player, HollowReiatsu.Beat.GRAN_REY, start, tip);
         HollowReiatsu.techniqueDetail(player,profile,HollowReiatsu.Beat.GRAN_CONTACT,tip,tip.add(tip.subtract(start).normalize()));
         var level = player.level();
