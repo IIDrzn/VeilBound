@@ -131,7 +131,7 @@ public final class TechniqueBalance {
     /** Only explicitly audited single-impact handlers use the new direct-hit PvP ceiling. */
     public static boolean singleImpact(String id) {
         return switch (id) {
-            case "fire_palm", "flame_blade", "zoltraak", "crimson_edge", "slicing_exorcism", "gum_pistol", "flame_fist", "ice_make_lance", "cero", "crescent_fang", "cross_fang", "energy_barrage", "fullbring_getsuga", "bringer_kick", "dragon_fist", "dismantle", "fuga", "hakai", "final_explosion", "special_beam_cannon", "crimson_bloom", "oceanic_collapse", "ultimate_planetary_ball", "hollow_purple", "susano_form", "hollow_rebirth", "mugetsu", "spirit_ball", "fireball", "water_bullets", "rock_throw", "lava_throw", "ki_blast", "lightning_bolt", "reversal_red", "gran_rey_cero", "antithesis" -> true;
+            case "frost_nova", "glacial_surge", "whiteout", "fire_palm", "flame_blade", "zoltraak", "crimson_edge", "slicing_exorcism", "gum_pistol", "flame_fist", "ice_make_lance", "cero", "crescent_fang", "cross_fang", "energy_barrage", "fullbring_getsuga", "bringer_kick", "dragon_fist", "dismantle", "fuga", "hakai", "final_explosion", "special_beam_cannon", "crimson_bloom", "oceanic_collapse", "ultimate_planetary_ball", "hollow_purple", "susano_form", "hollow_rebirth", "mugetsu", "spirit_ball", "fireball", "water_bullets", "rock_throw", "lava_throw", "ki_blast", "lightning_bolt", "reversal_red", "gran_rey_cero", "antithesis" -> true;
             default -> false;
         };
     }

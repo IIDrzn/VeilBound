@@ -780,6 +780,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         EyeMagic.updateUnlocks(player, book);
         unlockFireTechniques(player, book);
         WindProgression.unlockAutomatic(player, book);
+        IceMagic.unlock(player,book);
         WaterProgression.unlockPassives(player, book);
         EarthProgression.unlockPassive(player, book);
         StaticCharge.unlock(player, book);

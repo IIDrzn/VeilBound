@@ -307,6 +307,10 @@ public final class SpellVisuals {
             case SAIYAN_CHARGE -> 7;
             case DIVERGENT_HIT -> visual.scale() >= 10 ? Math.max(1, Math.round(visual.scale() - 10)) : visual.scale() < 0 ? 16 : visual.scale() < 1 ? 5 : 15;
             case ZOLTRAAK_BOLT -> visual.scale()<0?13:5;
+            case FROST_NOVA -> 22;
+            case FROST_WARD -> 22;
+            case GLACIAL_SURGE -> 28;
+            case WHITEOUT -> 40;
             case ICE_LANCE -> 4;
             case ICE_PIN, HAINAWA_ROPE -> 24;
             case HAMON_SPARK, SPECIAL_CHARGE, PETAL_CHARGE -> 8;
@@ -2019,6 +2023,7 @@ public final class SpellVisuals {
                     tubeStroke(pose,out,brow,brow.add(forward.scale(.18)),.065,.06,shade(0x3888cf,fade));
                 }
             }
+            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> IceDisciplineVisual.draw(out,visual,start,end,time,fade);
             case ICE_LANCE -> {
                 Vec3 shaft = start.lerp(end, .29);
                 strand(pose, out, start, shaft, up, .04, .21, shade(0x367dab, fade));

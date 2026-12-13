@@ -148,10 +148,7 @@
     ]
   },
   "ice_make_lance": {
-    "objective": "CAST",
-    "requires": [
-      "water_bullets"
-    ]
+    "objective": "CAST"
   },
   "rock_throw": {
     "objective": "HIT",
@@ -476,11 +473,16 @@
   },
   "flowing_red_scales": {
     "objective": "CONTROL_FORM",
-    "requires": ["crimson_edge:50", "hardened_blood:15"]
+    "requires": [
+      "crimson_edge:50",
+      "hardened_blood:15"
+    ]
   },
   "blood_return": {
     "objective": "CAST",
-    "requires": ["crimson_edge:15"]
+    "requires": [
+      "crimson_edge:15"
+    ]
   },
   "crimson_binding": {
     "objective": "RESTRAIN",
@@ -1047,5 +1049,59 @@
   },
   "construction_fill": {
     "objective": "CAST"
+  },
+  "frost_nova": {
+    "objective": "HIT",
+    "requires": [
+      "ice_make_lance:200"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "frost_ward": {
+    "objective": "CAST",
+    "requires": [
+      "frost_nova:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "glacial_surge": {
+    "objective": "HIT",
+    "requires": [
+      "frost_nova:50",
+      "frost_ward:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "whiteout": {
+    "objective": "HIT",
+    "requires": [
+      "glacial_surge:120",
+      "frost_ward:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
   }
 }

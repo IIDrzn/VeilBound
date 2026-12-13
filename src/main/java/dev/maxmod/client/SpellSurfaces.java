@@ -26,7 +26,7 @@ enum SpellSurfaces {
     EMBER(PortalMaterials.FIRE), MAGMA(PortalMaterials.MAGMA), WATER(PortalMaterials.WATER), BASALT, CURRENT, LIGHTNING, SHADOW,
     MUGETSU_WAVE(PortalMaterials.MUGETSU_WAVE), DIVINE(PortalMaterials.DIVINE), BLACK_KI_BASE(PortalMaterials.BLACK_KI_BASE), ROSE_FLAME(PortalMaterials.ROSE_FLAME), CURSED_AURA(PortalMaterials.CURSED_AURA), DIVINE_RIFT(PortalMaterials.DIVINE_RIFT),
     SUSANOO(PortalMaterials.SUSANOO), HAKAI(PortalMaterials.HAKAI), GATE(PortalMaterials.GATE), CRYSTAL, CURSE, BLOOD(PortalMaterials.BLOOD), TIME, AETHER, STONE, WHITE(true),
-    CELESTIAL_FORGE(CelestialSignatureMaterials.FORGE), CELESTIAL_GLACIER(CelestialSignatureMaterials.GLACIER),
+    ICE_DISCIPLINE(IceDisciplineVisual.MATERIAL), CELESTIAL_FORGE(CelestialSignatureMaterials.FORGE), CELESTIAL_GLACIER(CelestialSignatureMaterials.GLACIER),
     CELESTIAL_ROOT(CelestialSignatureMaterials.ROOT), CELESTIAL_RELAY(CelestialSignatureMaterials.RELAY), CELESTIAL_ASTRAL(CelestialSignatureMaterials.ASTRAL),
     GRAN_REY_CHARGE(PortalMaterials.GRAN_REY_CHARGE), FULLBRING_INK(PortalMaterials.FULLBRING_INK), FULLBRING_SOLID(PortalMaterials.FULLBRING_CLOTH);
 
@@ -79,6 +79,7 @@ enum SpellSurfaces {
 
     static SpellSurfaces forEffect(Visual visual) {
         return switch (visual.effect()) {
+            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> ICE_DISCIPLINE;
             case CELESTIAL_FORGE_RING -> CELESTIAL_FORGE;
             case CELESTIAL_GLACIER_CORRIDOR -> CELESTIAL_GLACIER;
             case CELESTIAL_ROOT_BLOOM -> CELESTIAL_ROOT;

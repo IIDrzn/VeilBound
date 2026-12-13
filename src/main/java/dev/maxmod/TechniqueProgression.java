@@ -177,7 +177,7 @@ public final class TechniqueProgression {
             case RIFT_PIN -> "Spatial";
             case HOLLOWFICATION -> "Soul Reaper";
             default -> switch (spell.school()) {
-                case STEAM, ICE -> "Water";
+                case STEAM -> "Water";
                 case WIND -> "Air";
                 case SPIRIT, KIDO -> "Soul Reaper";
                 case KAGUNE -> "Blood";

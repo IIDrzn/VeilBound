@@ -586,6 +586,9 @@ final class MagicCasting {
                 if (!ExpansionMagic.cast(player, spell, alternate)) return;
                 if (spell == Spell.BOOGIE_WOOGIE && player.isShiftKeyDown()) return;
             }
+            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> {
+                if (!IceMagic.cast(player,spell)) return;
+            }
             case WATER_WALKING, ZOLTRAAK, HAINAWA, ICE_MAKE_LANCE, BLACK_FLASH, REVERSAL_RED -> {
                 if (!AnimeMagic.cast(player, spell, alternate)) return;
             }
@@ -781,7 +784,7 @@ final class MagicCasting {
             case WATER_BULLETS, STEAM_BEAM, DECAY_GRASP, BLACK_WHIP -> true;
             default -> false;
         }) {
-            if (!LightningTechniques.handles(spell) && spell != Spell.SUMMON_SWORDS && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.OCEANIC_COLLAPSE && !MasteredMagic.requiresOutcome(spell) && !StormMagic.handles(spell)
+            if (!LightningTechniques.handles(spell) && spell != Spell.SUMMON_SWORDS && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.OCEANIC_COLLAPSE && !MasteredMagic.requiresOutcome(spell) && !StormMagic.handles(spell) && !IceMagic.handles(spell)
                     && (spell != Spell.BLACK_WHIP || session.whip != null))
                 Spellbook.practice(player, spell);
         }

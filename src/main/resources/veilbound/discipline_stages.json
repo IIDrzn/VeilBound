@@ -117,5 +117,12 @@
     "FREEZING_GRASP:2",
     "HAMON_OVERDRIVE:3",
     "HAMON_OVERDRIVE:5"
+  ],
+  "Ice": [
+    "ICE_MAKE_LANCE",
+    "FROST_NOVA:2",
+    "FROST_WARD:3",
+    "GLACIAL_SURGE:4",
+    "WHITEOUT:5"
   ]
 }

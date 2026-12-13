@@ -294,7 +294,11 @@ public enum Spell {
     BRINGER_KICK("bringer_kick",0x39e89c,Tier.C,Category.COMBAT,120,"A Bringer Light melee combo finisher."),
     FULLBRING_GETSUGA("fullbring_getsuga",0xedae32,Tier.A,Category.ULTIMATES,280,"Release a golden spirit crescent in Complete Fullbring."),
     ENERGY_INFUSION("energy_infusion",0xed354f,Tier.C,Category.TOGGLES,120,"Infuse the manifested weapon. Mutually exclusive melee coating."),
-    ENERGY_BARRAGE("energy_barrage",0xed354f,Tier.S,Category.ULTIMATES,560,"Release three six-bladed spiritual projectiles with a shared damage budget. Consumes Complete Fullbring.");
+    ENERGY_BARRAGE("energy_barrage",0xed354f,Tier.S,Category.ULTIMATES,560,"Release three six-bladed spiritual projectiles with a shared damage budget. Consumes Complete Fullbring."),
+    FROST_NOVA("frost_nova",0x8fddff,Tier.C,Category.COMBAT,160,"Release a close-range ring of frost that slows enemies."),
+    FROST_WARD("frost_ward",0xb7edff,Tier.B,Category.UTILITY,360,"Briefly gain Resistance behind a crystalline shell."),
+    GLACIAL_SURGE("glacial_surge",0x74c8f1,Tier.A,Category.COMBAT,420,"Send crystalline spires down a short, unobstructed corridor."),
+    WHITEOUT("whiteout",0xc3f4ff,Tier.S,Category.ULTIMATES,880,"Release a wide glacial burst that slows hostile targets.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -428,7 +432,7 @@ public enum Spell {
             case SHADOW_CLONE_JUTSU, CHIDORI, KIRIN, ULTIMATE_PLANETARY_BALL -> School.NINJUTSU;
             case TIDAL_WAVE, WATER_PILLAR, WATER_TENTACLES, WATER_BULLETS, WATERLUNG, WATER_PRISON, WATER_WALKING, WATER_VAPOR, PRIMORDIAL_TIDE, OCEANIC_COLLAPSE -> School.WATER;
             case STEAM_BEAM, STEAM_ENGINE, STEAM_SPLIT, STEAM_VEIL, PRESSURE_RELEASE -> School.STEAM;
-            case ICE_MAKE_LANCE -> School.ICE;
+            case ICE_MAKE_LANCE, FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> School.ICE;
             case DECAY_GRASP -> School.QUIRK;
             case UPDRAFT, FEATHERFALL, AEGIS_STEP, AIR_GUST, AIR_FIST, AIR_VORTEX, TORNADO, TRI_TORNADO, MEGA_TORNADO, AIR_WALK, AIR_BARRIER, SOUNDWAVE_DISRUPTION, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE -> School.WIND;
             case MUGETSU, RIFT_PIN, FLASH_STEP, SENBONZAKURA_KAGEYOSHI, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI -> School.SPIRIT;
@@ -758,7 +762,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
-        if(fullbringRequirement()>0)return true;
+        if(fullbringRequirement()>0||IceMagic.handles(this))return true;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
@@ -776,6 +780,7 @@ float damage(
     }
 
     public boolean hasScroll() {
+        if(IceMagic.handles(this))return false;
         if(fullbringRequirement()>0)return false;
         if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;
