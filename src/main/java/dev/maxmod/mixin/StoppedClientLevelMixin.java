@@ -12,12 +12,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class StoppedClientLevelMixin {
     @Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true)
     private void maxmod$pauseEntities(Entity entity, CallbackInfo ci) {
-        if (MagicClient.pauseEntity(entity)) ci.cancel();
+        if (MagicClient.pauseEntity(entity) || dev.maxmod.client.SandevistanVisual.skipEntity(entity)) ci.cancel();
     }
 
     @Inject(method = "tickPassenger", at = @At("HEAD"), cancellable = true)
     private void maxmod$pausePassengers(Entity vehicle, Entity entity, CallbackInfo ci) {
-        if (MagicClient.pauseEntity(entity)) ci.cancel();
+        if (MagicClient.pauseEntity(entity) || dev.maxmod.client.SandevistanVisual.skipEntity(entity)) ci.cancel();
     }
 }
 
