@@ -35,5 +35,6 @@ abstract class GameRendererMixin {
         if(dev.maxmod.client.veilfx.VeilFxStudioStage.active()){dev.maxmod.client.veilfx.VeilFxStudioViewport.capture();return;}
         CentipedeScreen.render(time.getGameTimeDeltaPartialTick(false), resourcePool);
         dev.maxmod.client.AwakeningScreen.render(time.getGameTimeDeltaPartialTick(false), resourcePool);
+        dev.maxmod.client.SandevistanVisual.renderVision(resourcePool);
     }
 }
