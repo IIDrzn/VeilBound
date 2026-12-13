@@ -106,7 +106,7 @@ final class MeleeTechniques {
         if(!usable(p)||busy(p)||!unlocked(p,s)||s==Spell.BRINGER_KICK&&!FullbringManifest.form(p))return false;
         if (s == Spell.KAGUNE_IMPALE) {
             var shape = BloodMagic.shape(p);
-            if (shape != null && shape != KaguneForm.BLOOD && shape != KaguneForm.WATER)
+            if (shape != null && shape != KaguneForm.WATER)
                 return KaguneCombat.impale(p, shape, alternate);
         }
         LivingEntity t=s==Spell.RED_COUNTER?null:target(p,s==Spell.FLASH_STEP_ASSAULT?10:s==Spell.BLUE_IMPACT?12:s==Spell.KAGUNE_IMPALE?15:s==Spell.BRINGER_KICK?8:4.5);

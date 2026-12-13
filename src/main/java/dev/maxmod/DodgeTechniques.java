@@ -160,27 +160,24 @@ final class DodgeTechniques {
         if (shape == null || shape == KaguneForm.WATER)
             return boost(player, Spell.KAGUNE_VAULT, direction.add(0, .36, 0), 1.15, 3.8);
         if (!BloodMagic.ready(player) || shape == KaguneForm.DRAGON_BURROW) return false;
-        double up = switch (shape) {
-            case CENTIPEDE -> player.onGround() ? .85 : .42;
-            case REFINED_CLAW -> .47;
-            case REFINED_TENDRIL -> .62;
-            case DRAGON_GUARD -> .37;
-            case DRAGON_BLADE -> .19;
-            default -> .36;
-        };
-        double speed = switch (shape) {
-            case CENTIPEDE -> 1.52;
-            case REFINED_CLAW -> 1.33;
-            case REFINED_TENDRIL -> 1.45;
-            case DRAGON_GUARD -> 1.19;
-            case DRAGON_BLADE -> 1.63;
-            default -> 1.15;
-        };
-        if ((controls & 15) == 0 && (shape == KaguneForm.CENTIPEDE || shape == KaguneForm.DRAGON_BLADE))
-            direction = Vec3.directionFromRotation(0, player.getYRot());
-        double probe = shape == KaguneForm.BLOOD ? 3.8 : 4.9;
-        if (!boost(player, Spell.KAGUNE_VAULT, direction.add(0, up, 0), speed, probe)) return false;
-        BloodMagic.motion(player, MagicNetwork.TendrilMotion.POUNCE, 0, (float) probe);
+        var variant=KaguneTechnique.of(shape,BloodMagic.stage(player));
+        if(variant==null)return false;
+        double lift=variant.lift;
+        if(!player.onGround()&&shape==KaguneForm.CENTIPEDE)lift*=.55;
+        if((controls&15)==0&&(shape==KaguneForm.CENTIPEDE||shape==KaguneForm.DRAGON_BLADE))direction=Vec3.directionFromRotation(0,player.getYRot());
+        if(variant==KaguneTechnique.CLAW&&(controls&16)!=0)lift=1.5;
+        if(variant==KaguneTechnique.REFINED||variant==KaguneTechnique.FRAYED||variant==KaguneTechnique.CENTIPEDE_III){
+            Vec3 eye=player.getEyePosition(),look=direction.add(0,(controls&16)!=0?1:0).normalize();
+            var support=AdvancedMagic.traceBlock(player,eye,eye.add(look.scale(7)));
+            if(support.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK){
+                Vec3 pull=support.getLocation().subtract(eye).normalize();
+                direction=pull;lift=.08;
+            }
+        }
+        if(!boost(player,Spell.KAGUNE_VAULT,direction.add(0,lift,0),variant.speed,variant.probe))return false;
+        BloodMagic.motion(player,MagicNetwork.TendrilMotion.POUNCE,-2,(float)variant.probe);
+        KaguneCombat.variantVisual(player,variant,Spell.KAGUNE_VAULT,player.position().add(direction.scale(variant.probe)));
+        if(variant==KaguneTechnique.LARGE)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(direction.scale(2)));
         return true;
     }
     private static boolean flicker(ServerPlayer p){

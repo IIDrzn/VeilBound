@@ -45,6 +45,8 @@ final class KaguneCombat {
     private static final Map<ServerPlayer, ArrayList<GroundAttack>> GROUND = new WeakHashMap<>();
     private static final Map<ServerPlayer, Dragon> DRAGONS = new WeakHashMap<>();
 
+    private static final Map<ServerPlayer, ImpaleSequence> IMPALES = new WeakHashMap<>();
+    private record ImpaleSequence(ServerLevel level,KaguneTechnique variant,LivingEntity target,HitCast attack,long start) {}
     private static final Map<ServerPlayer, Secondary> SECONDARY = new WeakHashMap<>();
     private static final Map<ServerPlayer, ArrayList<Seed>> SEEDS = new WeakHashMap<>();
     private enum SecondaryKind { SLAM, POUNCE, WHIP, BLADES, GRAB }
@@ -63,7 +65,7 @@ final class KaguneCombat {
     private record Seed(ServerLevel level, LivingEntity target, long due, HitCast attack) {}
     private KaguneCombat() {}
 
-    static boolean secondaryBusy(ServerPlayer player) { return SECONDARY.containsKey(player); }
+    static boolean secondaryBusy(ServerPlayer player) { return SECONDARY.containsKey(player)||IMPALES.containsKey(player)||BARRAGES.containsKey(player); }
 
     static boolean launcherForm(KaguneForm shape, int stage) {
         return shape == KaguneForm.DRAGON_BLADE || shape == KaguneForm.DRAGON_GUARD
@@ -181,7 +183,7 @@ final class KaguneCombat {
 
     private static void seed(ServerPlayer player, LivingEntity target, HitCast original) {
         var pending=SEEDS.computeIfAbsent(player,p->new ArrayList<>());
-        if (pending.size()>=24 || pending.stream().anyMatch(s->s.target()==target && s.attack()==original)) return;
+        if (pending.size()>=24 || pending.stream().anyMatch(s->s.target()==target)) return;
         pending.add(new Seed(player.level(),target,player.level().getGameTime()+80,original));
     }
     private static void tickSeeds(ServerPlayer player,long now) {
@@ -225,7 +227,7 @@ final class KaguneCombat {
             if (!allowedHit(player, target, origin) || !repeated && landed.contains(target.getId())) return false;
             var source = AdvancedMagic.damage(player.level(), repeated ? BARRAGE_DAMAGE : DAMAGE, player, origin);
             if (!budget.hit(player.level(), target, source, spell.damage(player, raw, target))) return false;
-            if (landed.add(target.getId())) {
+            if (landed.add(target.getId()) || repeated && reaction != null) {
                 CombatFlow.landed(player, target, reaction != null ? reaction : heavy ? "heavy" : "light", heavy ? 13 : 8);
                 if (seed) KaguneCombat.seed(player,target,this);
             }
@@ -250,11 +252,13 @@ final class KaguneCombat {
         final ServerLevel level;
         final long started;
         final HitCast attack = new HitCast(Spell.KAGUNE_BARRAGE, false);
+        final KaguneTechnique variant;
+        final Vec3 focus;
         int pulses;
 
-        Barrage(ServerPlayer player) {
-            level = player.level();
-            started = level.getGameTime();
+        Barrage(ServerPlayer player,KaguneTechnique variant,Vec3 focus) {
+            level=player.level();started=level.getGameTime();this.variant=variant;this.focus=focus;
+            attack.seed=variant.shape.dragon();
         }
     }
 
@@ -354,44 +358,78 @@ final class KaguneCombat {
         };
     }
 
+    static void variantVisual(ServerPlayer player,KaguneTechnique variant,Spell spell,Vec3 end) {
+        MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,player.position().add(0,.95,0),end,variant.visualScale(spell));
+    }
     static boolean barrage(ServerPlayer player) {
-        KaguneForm shape = BloodMagic.shape(player);
-        if (!usable(player) || !BloodMagic.ready(player) || shape == null || shape == KaguneForm.WATER
-                || shape == KaguneForm.DRAGON_BURROW) return false;
-        HitCast attack = new HitCast(Spell.KAGUNE_BARRAGE, false);
-        switch (shape) {
-            case BLOOD -> {
-                if (BARRAGES.containsKey(player)) return false;
-                var barrage = new Barrage(player);
-                BARRAGES.put(player, barrage);
-                pulse(player, barrage);
-            }
-            case CENTIPEDE -> sweep(player, attack, BloodMagic.stage(player) == 3 ? 7.2 : 5.9, -1, 13, true,
-                    MagicNetwork.TendrilMotion.BARRAGE);
-            case REFINED_CLAW -> sweep(player, attack, 5.5, -.20, 17, true, MagicNetwork.TendrilMotion.BARRAGE);
-            case REFINED_TENDRIL -> {
-                if (!ringPillars(player, attack)) return false;
-            }
-            case DRAGON_GUARD -> sweep(player, attack, 6.9, -1, 15, true, MagicNetwork.TendrilMotion.BARRAGE);
-            case DRAGON_BLADE -> jab(player, attack, 10.5, .68, 23, true, false, MagicNetwork.TendrilMotion.PIERCER);
-            default -> { return false; }
-        }
+        var variant=KaguneTechnique.of(BloodMagic.shape(player),BloodMagic.stage(player));
+        if(variant==null||!usable(player)||!BloodMagic.ready(player)||secondaryBusy(player))return false;
+        Vec3 focus=variant==KaguneTechnique.REFINED?aimedGround(player,15):player.getEyePosition().add(TargetLock.aim(player,player.getEyePosition()).scale(8));
+        if(focus==null)return false;
+        var barrage=new Barrage(player,variant,focus);
+        BARRAGES.put(player,barrage);
+        variantVisual(player,variant,Spell.KAGUNE_BARRAGE,focus);
+        pulse(player,barrage);
         return true;
     }
-
-    static boolean impale(ServerPlayer player, KaguneForm shape, boolean alternate) {
-        if (!usable(player) || !BloodMagic.ready(player)) return false;
-        HitCast attack = new HitCast(Spell.KAGUNE_IMPALE, false);
-        boolean cast = switch (shape) {
-            case CENTIPEDE -> thrust(player, attack, 8, .70, 15, MagicNetwork.TendrilMotion.SLAM);
-            case REFINED_CLAW -> thrust(player, attack, 4.6, .68, 18, MagicNetwork.TendrilMotion.PIERCER);
-            case REFINED_TENDRIL -> groundImpale(player, attack, 15, 3.2f, 17, alternate);
-            case DRAGON_GUARD -> thrust(player, attack, 6, 1.08, 14, MagicNetwork.TendrilMotion.PIERCER);
-            case DRAGON_BLADE -> thrust(player, attack, 12, .53, 24, MagicNetwork.TendrilMotion.PIERCER);
-            default -> false;
-        };
-        if (cast) MagicCasting.playPose(player, Spell.KAGUNE_IMPALE, MagicNetwork.CastPhase.RELEASE);
-        return cast;
+    static boolean impale(ServerPlayer player,KaguneForm shape,boolean alternate) {
+        var variant=KaguneTechnique.of(shape,BloodMagic.stage(player));
+        if(variant==null||!usable(player)||!BloodMagic.ready(player)||secondaryBusy(player))return false;
+        HitCast attack=new HitCast(Spell.KAGUNE_IMPALE,false);
+        attack.seed=shape.dragon();
+        if(variant==KaguneTechnique.REFINED){
+            if(!groundImpale(player,attack,15,3.2f,17,alternate))return false;
+            Vec3 focus=aimedGround(player,15);
+            variantVisual(player,variant,Spell.KAGUNE_IMPALE,focus==null?player.position():focus);
+            return true;
+        }
+        Vec3 eye=player.getEyePosition();
+        double reach=variant==KaguneTechnique.CLAW?5.5:variant==KaguneTechnique.SWORD?12:9;
+        Vec3 end=AdvancedMagic.traceAttack(player,eye,eye.add(TargetLock.aim(player,eye).scale(reach)));
+        var ray=ProjectileUtil.getEntityHitResult(player.level(),player,eye,end,new AABB(eye,end).inflate(.65),
+                e->e instanceof LivingEntity t&&allowedHit(player,t,eye)&&player.hasLineOfSight(t),.65f);
+        if(ray==null||!(ray.getEntity() instanceof LivingEntity target))return false;
+        IMPALES.put(player,new ImpaleSequence(player.level(),variant,target,attack,player.level().getGameTime()));
+        variantVisual(player,variant,Spell.KAGUNE_IMPALE,target.getBoundingBox().getCenter());
+        BloodMagic.motion(player,MagicNetwork.TendrilMotion.PIERCER,variant.limbs>1?-2:0,(float)reach);
+        return true;
+    }
+    private static boolean tickImpale(ServerPlayer player,ImpaleSequence move,long now){
+        var v=move.variant();var target=move.target();var attack=move.attack();long age=now-move.start();
+        Vec3 eye=player.getEyePosition(),center=target.getBoundingBox().getCenter();
+        if(move.level()!=player.level()||BloodMagic.shape(player)!=v.shape||!usable(player)||!Spellbook.equipped(player,Spell.KAGUNE_IMPALE)
+                ||target.level()!=player.level()||!target.isAlive()||player.distanceToSqr(target)>16*16
+                ||!allowedHit(player,target,eye)||!player.hasLineOfSight(target))return true;
+        if(v==KaguneTechnique.SWORD&&age==5){
+            Vec3 delta=target.position().subtract(player.position()).multiply(1,0,1);
+            Vec3 step=AdvancedMagic.stepOffset(player,delta.normalize(),Math.min(5,Math.max(0,delta.length()-2)));
+            if(step.lengthSqr()>.04&&CombatControls.approve(player,player.position().add(step))){
+                player.setDeltaMovement(step.normalize().scale(Math.min(1.4,step.length()*.6)));player.hurtMarked=true;
+            }
+        }
+        int contact=switch(v){case SINGLE->4;case CENTIPEDE_I->7;case SWORD->12;default->9;};
+        if(age==contact){
+            attack.reaction=switch(v){case FOUR,LARGE,CENTIPEDE_II,CLAW->"launcher";case SWORD,CENTIPEDE_I,MULTI->"heavy";default->"light";};
+            float damage=switch(v){case SINGLE->10;case FOUR->13;case LARGE,CENTIPEDE_II->17;case FRAYED->12;case CENTIPEDE_I->15;case CENTIPEDE_III->20;case CLAW->18;case MULTI->21;case SWORD->24;default->14;};
+            if(v==KaguneTechnique.LARGE){
+                Vec3 floor=groundAt(player,target.position().add(0,.4,0),2);
+                if(floor!=null)for(int i=0;i<4;i++){
+                    Vec3 root=floor.add(Math.cos(i*Math.PI/2)*.55,0,Math.sin(i*Math.PI/2)*.55);
+                    MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,root,center.add(0,1.5,0),3);
+                }
+            }
+            BloodMagic.motion(player,MagicNetwork.TendrilMotion.PIERCER,v.limbs>1?-2:0,(float)eye.distanceTo(center));
+            if(attack.hit(player,target,eye,damage,true,false)){
+                FightingStyles.techniqueCombo(player,target,false);
+                if(v==KaguneTechnique.CLAW||v==KaguneTechnique.FRAYED||v==KaguneTechnique.CENTIPEDE_III)return false;
+            }
+            return true;
+        }
+        if(age>contact&&(v==KaguneTechnique.CLAW||v==KaguneTechnique.FRAYED||v==KaguneTechnique.CENTIPEDE_III)&&age>=18){
+            if(v==KaguneTechnique.CLAW&&allowedHit(player,target,eye))CombatFlow.landed(player,target,"air_knockback",8);
+            return true;
+        }
+        return age>24;
     }
 
     private static boolean thrust(ServerPlayer player, HitCast attack, double reach, double width, float damage,
@@ -435,7 +473,7 @@ final class KaguneCombat {
             Vec3 offset = center.subtract(origin).multiply(1, 0, 1);
             if (offset.lengthSqr() > reach * reach || forward.dot(offset.normalize()) < arc
                     || AdvancedMagic.traceAttack(player, origin, center).distanceToSqr(center) > .12) continue;
-            if (attack.hit(player, target, origin, damage, heavy, false)) {
+            if (attack.hit(player, target, origin, damage, heavy, attack.spell==Spell.KAGUNE_BARRAGE)) {
                 landed = true;
                 if (attack.reaction == null) push(target, offset.normalize().scale(heavy ? .62 : .32).add(0, heavy ? .24 : .12, 0));
             }
@@ -572,9 +610,47 @@ final class KaguneCombat {
         return true;
     }
 
-    private static void pulse(ServerPlayer player, Barrage barrage) {
-        jab(player, barrage.attack, 8.0, .50, 2.8f, false, true, MagicNetwork.TendrilMotion.BARRAGE);
-        barrage.pulses++;
+    private static void pulse(ServerPlayer player,Barrage b){
+        var v=b.variant;int i=b.pulses++;boolean last=i==v.pulses-1;
+        var attack=b.attack;attack.reaction=last?"heavy":"light";
+        switch(v){
+            case SINGLE,FOUR -> {
+                jab(player,attack,8,.50,v==KaguneTechnique.SINGLE?3:3.5f,false,true,MagicNetwork.TendrilMotion.BARRAGE);
+                BloodMagic.motion(player,MagicNetwork.TendrilMotion.BARRAGE,i%v.limbs,8);
+            }
+            case LARGE,CENTIPEDE_II,CENTIPEDE_III,CLAW,SWORD,CENTIPEDE_I,FRAYED -> {
+                boolean slam=last&&(v==KaguneTechnique.LARGE||v==KaguneTechnique.CENTIPEDE_II||v==KaguneTechnique.CENTIPEDE_III||v==KaguneTechnique.CLAW);
+                boolean rise=(v==KaguneTechnique.CLAW||v==KaguneTechnique.SWORD)&&i==2;
+                attack.reaction=slam?"slam":rise?"launcher":last?"heavy":"light";
+                double reach=v==KaguneTechnique.SWORD?8:v==KaguneTechnique.FRAYED?6.8:6;
+                float damage=last?9:v==KaguneTechnique.FRAYED?2.7f:5;
+                if(v==KaguneTechnique.CENTIPEDE_III&&!last&&i%3!=2){
+                    jab(player,attack,8,.55,3.5f,false,true,MagicNetwork.TendrilMotion.BARRAGE);
+                    BloodMagic.motion(player,MagicNetwork.TendrilMotion.BARRAGE,2+i%4,8);
+                }else{
+                    sweep(player,attack,reach,v==KaguneTechnique.FRAYED||slam?-1:.05,damage,last,
+                            slam?MagicNetwork.TendrilMotion.SLAM:rise?MagicNetwork.TendrilMotion.PIERCER:MagicNetwork.TendrilMotion.SWIPE);
+                    int limb=slam?-2:rise?-3:v==KaguneTechnique.CENTIPEDE_III?i/3%2:i%v.limbs;
+                    BloodMagic.motion(player,slam?MagicNetwork.TendrilMotion.SLAM:rise?MagicNetwork.TendrilMotion.PIERCER:MagicNetwork.TendrilMotion.SWIPE,limb,(float)reach);
+                }
+                if(slam)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(reach)));
+            }
+            case MULTI -> {
+                jab(player,attack,16,.65,4.5f,false,true,MagicNetwork.TendrilMotion.BARRAGE);
+                BloodMagic.motion(player,MagicNetwork.TendrilMotion.BARRAGE,i%6,16);
+            }
+            case REFINED -> {
+                double angle=i*2.399963;
+                Vec3 site=groundAt(player,b.focus.add(Math.cos(angle)*(i==0?0:2.6),1.3,Math.sin(angle)*(i==0?0:2.6)),4);
+                if(site!=null&&permitted(player,site)&&permittedPath(player,player.position(),site)){
+                    Vec3 tip=AdvancedMagic.traceAttack(player,site,site.add(0,3.5,0));
+                    MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,site,tip,3.5f);
+                    attack.reaction="launcher";
+                    for(var t:victims(player,site,1.55,3.5))attack.hit(player,t,site,7,false,true);
+                    BloodMagic.motion(player,MagicNetwork.TendrilMotion.PILLAR,i%4,8);
+                }
+            }
+        }
     }
 
     static int beginDragon(ServerPlayer player) {
@@ -729,18 +805,20 @@ final class KaguneCombat {
         long now = player.level().getGameTime();
         var secondary=SECONDARY.get(player);
         if(secondary!=null && secondaryTick(player,secondary,now))SECONDARY.remove(player);
+        var impale=IMPALES.get(player);
+        if(impale!=null&&tickImpale(player,impale,now))IMPALES.remove(player);
         tickSeeds(player,now);
         var dragon = DRAGONS.get(player);
         if (dragon != null) dragonTick(player, dragon, now);
         var barrage = BARRAGES.get(player);
         var shape = BloodMagic.shape(player);
         if (barrage != null) {
-            if (shape != KaguneForm.BLOOD || player.level() != barrage.level || !usable(player)
+            if (shape != barrage.variant.shape || player.level() != barrage.level || !usable(player)
                     || !Spellbook.equipped(player, Spell.KAGUNE_BARRAGE)) {
                 BARRAGES.remove(player);
-            } else if (now >= barrage.started + barrage.pulses * BARRAGE_INTERVAL) {
+            } else if (now >= barrage.started + barrage.pulses * barrage.variant.interval) {
                 pulse(player, barrage);
-                if (barrage.pulses >= BARRAGE_PULSES) BARRAGES.remove(player);
+                if (barrage.pulses >= barrage.variant.pulses) BARRAGES.remove(player);
             }
         }
         var ground = GROUND.get(player);
@@ -760,6 +838,7 @@ final class KaguneCombat {
         BARRAGES.remove(player);
         GROUND.remove(player);
         SECONDARY.remove(player);
+        IMPALES.remove(player);
         SEEDS.remove(player);
     }
 

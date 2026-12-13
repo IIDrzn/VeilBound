@@ -2156,6 +2156,9 @@ public final class MagicClient {
 
     static net.minecraft.network.chat.Component spellName(Spell spell) {
         var local=Minecraft.getInstance().player;
+        var kagune=local==null?null:tendrils(local.getId());
+        var variant=kagune==null?null:dev.maxmod.KaguneTechnique.of(kagune.shape(),kagune.stage());
+        if(variant!=null&&dev.maxmod.KaguneTechnique.slot(spell)>=0)return net.minecraft.network.chat.Component.literal(variant.name(spell));
         if(local!=null&&heian(local.getId())>=2){String name=switch(spell){case DISMANTLE->"World Cutting Slash";case CLEAVE->"Cataclysmic Cleave";case FUGA->"Divine Furnace";case SHRINE_DOMAIN->"Incomplete Malevolent Shrine";default->null;};if(name!=null)return net.minecraft.network.chat.Component.literal(name);}
         if(spell.gumGum()){
             var status=localGum();int g=status==null?1:Math.clamp(status.gear(),1,4);
@@ -2175,6 +2178,10 @@ public final class MagicClient {
     }
 
     static String spellDescription(Spell spell) {
+        var local=Minecraft.getInstance().player;
+        var kagune=local==null?null:tendrils(local.getId());
+        var variant=kagune==null?null:dev.maxmod.KaguneTechnique.of(kagune.shape(),kagune.stage());
+        if(variant!=null&&dev.maxmod.KaguneTechnique.slot(spell)>=0)return variant.description(spell);
         if(spell.gumGum()){
             var status=localGum();int n=status==null?0:status.training(),unlocked=status==null?0:status.unlocked();
             if(spell==Spell.GUM_GEARS)return spell.description+" | Gear "+unlocked+" unlocked. Gear Third: form M2 (15); Fourth: form M3 (50). Train with your highest unlocked gear against hostile mobs.";
