@@ -74,7 +74,7 @@ final class SpellMaterials {
         }
         var wind = surfaces.stream().filter(surface -> WindSurfaces.supports(surface.effect().effect()) && !WindSurfaces.steam(surface.effect().effect()) && !WindSurfaces.water(surface.effect())).toList();
         if (!wind.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.WIND, (pose, out) -> {
-            for (Surface surface : wind) WindSurfaces.world(pose, out, surface, camera);
+            for (Surface surface : wind) VeilFxNativeDraw.raw(surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_WIND_MATERIAL,()->WindSurfaces.world(pose,out,surface,camera));
         });
         var water = surfaces.stream().filter(surface -> WindSurfaces.water(surface.effect())).toList();
         if (!water.isEmpty()) SpellGeometry.submit(collector, stack, PortalMaterials.WATER, (pose, out) -> {
