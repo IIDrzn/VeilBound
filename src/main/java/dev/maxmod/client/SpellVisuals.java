@@ -2030,7 +2030,7 @@ public final class SpellVisuals {
                     tubeStroke(pose,out,brow,brow.add(forward.scale(.18)),.065,.06,shade(0x3888cf,fade));
                 }
             }
-            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT, ICE_LANCE, ICE_PIN -> IceDisciplineVisual.draw(out,visual,start,end,time,fade);
+            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT, ICE_LANCE, ICE_PIN -> IceDisciplineVisual.draw(out,visual,start,end,time,fade,mask);
             case HAINAWA_ROPE -> {
                 tubeStroke(pose, out, start, end, .178, .154, shade(0xffbc21, fade));
                 tubeStroke(pose, out, start, end, .077, .063, shade(0xfff299, fade));
