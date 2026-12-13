@@ -399,6 +399,7 @@ TECHNIQUE_DAMAGE(
         if (player.isSpectator()) return totals;
         var counted = new HashSet<Item>();
         for (int i = 0; i < Accessories.COUNT; i++) {
+            if(!SlotProgression.accessoryUnlocked(player,i))continue;
             ItemStack stack = Accessories.pouch(player).getItem(i);
             if (!Accessories.accepts(stack)) continue;
             if (roll) ensureRoll(player, stack);
@@ -428,6 +429,7 @@ TECHNIQUE_DAMAGE(
         int total = 0;
         var counted = new HashSet<Item>();
         for (int i = 0; i < Accessories.COUNT; i++) {
+            if(!SlotProgression.accessoryUnlocked(player,i))continue;
             var stack = Accessories.pouch(player).getItem(i);
             if (!Accessories.accepts(stack)) continue;
             var data = tag(stack);
