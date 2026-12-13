@@ -323,6 +323,7 @@ public final class SpellVisuals {
             case HR_LIMIT -> 20;
             case HR_ABSOLUTE_RISE -> 36;
             case HR_ABSOLUTE_STEP -> 12;
+            case SPEEDSTER_ARC -> 7;
             case HR_SHOCKWAVE -> 26;
             case FROST_NOVA -> 22;
             case FROST_WARD -> 12;
@@ -1575,6 +1576,12 @@ public final class SpellVisuals {
                 tubeStroke(pose, out, start.add(side.scale(.012)), tip, .012, .003, shade(0xf2fcff, fade));
             }
             case WATER_DRAW, TIDAL_WALL, STEAM -> { } // Rendered by the water and steam materials.
+            case SPEEDSTER_ARC -> {
+                int color=dev.maxmod.FormColors.speedRgb(Math.round(visual.scale())-1);
+                double length=start.distanceTo(end);
+                arcBolt(pose,out,start,end,time,Math.min(.55,length*.16),.045,color,fade);
+                if(length>.75){Vec3 middle=start.lerp(end,.56);arcBolt(pose,out,middle,end.add(side.scale(.22)),time+4,.16,.019,color,fade*.7f);}
+            }
             case LIGHTNING_CLOAK_TRAIL -> {
                 double profile = visual.scale();
                 Vec3 travel = end.subtract(start);
