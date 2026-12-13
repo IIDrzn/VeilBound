@@ -183,8 +183,10 @@ public final class SandevistanVisual {
     }
     public static void renderVision(GraphicsResourceAllocator resources){
         var game=Minecraft.getInstance();
-        if(game.player==null||game.level==null||!Accessories.sandevistanActive(game.player)||!game.player.isAlive()||game.options.screenEffectScale().get()<=0)return;
-        var shader=game.getShaderManager().getPostChain(MaxMod.id("sandevistan_vision"),LevelTargetBundle.MAIN_TARGETS);
+        if(game.player==null||game.level==null||!game.player.isAlive()||game.options.screenEffectScale().get()<=0)return;
+        boolean flash=(Accessories.speedsterFlags(game.player)&1)!=0;
+        if(!flash&&!Accessories.sandevistanActive(game.player))return;
+        var shader=game.getShaderManager().getPostChain(MaxMod.id(flash?"flash_time_vision":"sandevistan_vision"),LevelTargetBundle.MAIN_TARGETS);
         if(shader!=null)shader.process(game.gameRenderer.mainRenderTarget(),resources);
     }
 }
