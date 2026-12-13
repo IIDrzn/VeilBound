@@ -74,6 +74,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private double[][] rigClipboard;
     private boolean rigTools,poseAxisTracks,exactPose;
     private final String[] exactPoseValues={"","",""};
+    private final EditBox[] exactPoseFields=new EditBox[3];
+    private double exactPoseTime=Double.NaN;
+    private boolean exactPoseDirty,syncingExactPose;
     private VeilFxPoseClip.Axis poseAxis=VeilFxPoseClip.Axis.PITCH;
     private boolean pointerDown,sliderGesture,curveMode;
     private record KeyClipboard(VeilFxGraphEdits.Channel channel,double value,Curve curve){}
@@ -197,10 +200,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private void deleteLayer(){try{colorMode=false;channelMenu=false;if(node().id().equals("root")){status="Root is the coordinate anchor";return;}changed(withGraph(project,VeilFxGraphEdits.removeNode(project.graph(),selected)));selected=Math.min(selected,project.graph().nodes().size()-1);revealSelectedLayer();refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private void duplicateLayer(){try{colorMode=false;channelMenu=false;if(node().renderer().nativeImpact()&&project.graph().nodes().stream().filter(n->n.renderer().nativeImpact()).count()>=VeilFxNativeImpactLayers.MAX_LAYERS)throw new IllegalArgumentException("Native impact layer budget exceeded");changed(withGraph(project,VeilFxGraphEdits.duplicate(project.graph(),selected)));selected=project.graph().nodes().size()-1;revealSelectedLayer();trackOffset=Math.max(0,selected-5);refreshKeyValue();rebuildWidgets();}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     @Override protected void init(){
-        timeline=null;poseSliders.clear();
+        timeline=null;poseSliders.clear();java.util.Arrays.fill(exactPoseFields,null);exactPoseDirty=false;exactPoseTime=Double.NaN;
         if(width<380||height<265){btn("Reduce GUI scale or enlarge window",8,8,width-16,20,this::onClose);return;}
         left=Math.clamp(width/4,112,164);right=Math.clamp(width/3,150,202);rx=width-right-6;mid=left+12;mw=rx-mid-6;
         if(!viewportLayoutInitialized){widePreview=height<340;viewportLayoutInitialized=true;}
+        updateCameraViewport();
         int third=(left-12)/3;
         btn("Moves",10,25,third,18,()->{leaveGallery();browser=Browser.MOVES;rebuildWidgets();});
         btn("Phases",12+third,25,third,18,()->{leaveGallery();browser=Browser.PHASES;rebuildWidgets();});
@@ -282,7 +286,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             btn(loop?"Loop":"Once",mid+2*(w+2),27,w,18,()->{loop=!loop;rebuildWidgets();});btn("Frame selected (F); Home resets",mid+3*(w+2),27,w,18,this::frameSelection);
             btn(VeilFxStudioStage.active()?"World":"Stage",mid,47,w,18,()->{VeilFxStudioStage.set(!VeilFxStudioStage.active());status=VeilFxStudioStage.active()?"Dedicated stage; World restores terrain":"World camera restored";rebuildWidgets();});
             if(!templateBrowserActive())btn(widePreview?"Tracks":"Expand",mid+w+2,47,w,18,()->{widePreview=!widePreview;rebuildWidgets();});
-            btn("+",mid+2*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(-.6));btn("−",mid+3*(w+2),47,w,18,()->VeilFxStudioCamera.zoom(.6));
+            btn("Zoom in (+ / wheel)",mid+2*(w+2),47,w,18,()->VeilFxStudioCamera.zoomSteps(1));btn("Zoom out (- / wheel)",mid+3*(w+2),47,w,18,()->VeilFxStudioCamera.zoomSteps(-1));
             if(!templateBrowserActive())btn(viewportTool.name(),mid,67,w*2+2,18,()->{viewportTool=Tool.values()[(viewportTool.ordinal()+1)%Tool.values().length];rebuildWidgets();});
             if(tracksVisible()){
                 btn("Time -",mid+2*(w+2),67,w,18,()->zoomTracks(2));btn("Time +",mid+3*(w+2),67,w,18,()->zoomTracks(.5));
@@ -723,17 +727,19 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private void exactPoseControls(int y){
         var axes=VeilFxPoseClip.Axis.values();
+        exactPoseTime=poseTime();exactPoseDirty=false;
         for(int i=0;i<3;i++){
             final int row=i;var axis=axes[(translationMode?3:0)+i];
             var frame=VeilFxPlayerAnimation.nativeAt(phase,age);
             double base=frame==null?reference().sample(joint,axis,poseTime()):frame.value(joint,axis);
             double value=original?base:project.animation().resolve(joint,axis,poseTime(),base);
             exactPoseValues[i]=String.format(Locale.ROOT,"%.4f",value);
-            field(exactPoseValues[i],axis.name(),rx+right/2,y+22+i*21,right/2-4,16,v->exactPoseValues[row]=v);
+            exactPoseFields[i]=field(exactPoseValues[i],axis.name(),rx+right/2,y+22+i*21,right/2-4,16,v->{exactPoseValues[row]=v;if(!syncingExactPose){playing=false;exactPoseDirty=true;}});
         }
         btn("Apply 3 exact keys",rx+4,y+89,right-8,18,()->{
             cancelCapture();playing=false;
             try{
+                if(exactPoseTime!=poseTime()){syncExactPose();throw new IllegalArgumentException("Playhead changed; values refreshed");}
                 var clip=project.animation();
                 for(int i=0;i<3;i++){double v=Double.parseDouble(exactPoseValues[i]);if(!Double.isFinite(v))throw new IllegalArgumentException("Enter finite pose values");clip=authorPoseAxis(clip,joint,axes[(translationMode?3:0)+i],v);}
                 changed(new Project(project.graph(),clip,project.originalVisible()));status="Applied exact joint keys";rebuildWidgets();
@@ -810,7 +816,8 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private boolean translationMode;
     private void syncPose(){
-        if(tab!=Tab.PLAYER||rigTools||exactPose||sliderGesture||jointGesture!=null)return;
+        if(tab!=Tab.PLAYER||rigTools||sliderGesture||jointGesture!=null)return;
+        if(exactPose){syncExactPose();return;}
         var frame=VeilFxPlayerAnimation.nativeAt(phase,age);if(hasNativeMotion(phase)&&frame==null&&reference().keys().isEmpty())return;
         var axes=VeilFxPoseClip.Axis.values();
         for(int i=0;i<poseSliders.size();i++){
@@ -818,6 +825,25 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             double base=frame==null?reference().sample(joint,axis,poseTime()):frame.value(joint,axis);
             poseSliders.get(i).sync(original?base:project.animation().resolve(joint,axis,poseTime(),base));
         }
+    }
+    private void syncExactPose(){
+        if(exactPoseFields[0]==null||captureJoint!=null)return;
+        double time=poseTime();
+        if(exactPoseDirty&&exactPoseTime==time)return;
+        if(exactPoseDirty){status="Playhead changed; unapplied exact values cleared";exactPoseDirty=false;}
+        exactPoseTime=time;
+        var frame=VeilFxPlayerAnimation.nativeAt(phase,age);
+        if(hasNativeMotion(phase)&&frame==null&&reference().keys().isEmpty())return;
+        syncingExactPose=true;
+        try{
+            var axes=VeilFxPoseClip.Axis.values();
+            for(int i=0;i<3;i++){
+                var axis=axes[(translationMode?3:0)+i];
+                double base=frame==null?reference().sample(joint,axis,time):frame.value(joint,axis);
+                String value=String.format(Locale.ROOT,"%.4f",original?base:project.animation().resolve(joint,axis,time,base));
+                if(!value.equals(exactPoseValues[i])){exactPoseValues[i]=value;exactPoseFields[i].setValue(value);}
+            }
+        }finally{syncingExactPose=false;}
     }
     private void startCapture(boolean all){
         if(captureJoint!=null){cancelCapture();return;}
@@ -871,6 +897,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
         if(width<380||height<265)return;
+        updateCameraViewport();
         if(VeilFxStudioViewport.ready()&&!curveOpen()&&mw>=68&&viewportBottom()>87){
             // Only the viewport shows captured color; opaque UI chrome never leaks the world behind it.
             g.fill(0,0,width,height,0xff101923);
@@ -898,6 +925,11 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         var f=Vec3.directionFromRotation(view.pitch(),view.yaw());var r=Vec3.directionFromRotation(0,view.yaw()+90);var u=r.cross(f).normalize();
         var source=VeilFxViewportMath.project(world,v(view.position()),v(r),v(u),v(f),Minecraft.getInstance().options.fov().get(),width,height);
         return dedicatedViewport()?frameRect().toPanel(source):source;
+    }
+    private void updateCameraViewport(){
+        if(width<=0||height<=0||mw<68)return;
+        var rect=VeilFxStudioStage.active()||!VeilFxStudioCamera.active()?frameRect():new VeilFxViewportMath.FrameRect(0,0,width,height,width,height);
+        VeilFxStudioCamera.viewport(rect,Minecraft.getInstance().options.fov().get());
     }
     private boolean dedicatedViewport(){return VeilFxStudioViewport.ready()&&!curveOpen()&&mw>=68&&viewportBottom()>87;}
     private VeilFxViewportMath.FrameRect frameRect(){return new VeilFxViewportMath.FrameRect(mid,87,mw,Math.max(1,viewportBottom()-87),width,height);}
@@ -1101,6 +1133,18 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         }
         return best;
     }
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
+        if(!curveOpen()&&mw>=68&&x>=mid&&x<mid+mw&&y>=87&&y<viewportBottom()){
+            VeilFxStudioCamera.zoomSteps(vertical);return true;
+        }
+        if(tracksVisible()&&x>=mid&&x<mid+mw&&y>=trackTop()&&y<trackTop()+60){
+            if(Math.abs(horizontal)>0)panTracks(horizontal*.15);
+            else if(tab==Tab.PLAYER)zoomTracks(Math.pow(1.25,-vertical));
+            else scrollTracks(vertical>0?-1:1);
+            return true;
+        }
+        return super.mouseScrolled(x,y,horizontal,vertical);
+    }
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
         if(colorDrag!=0){applyColorDrag(e.x(),e.y());return true;}
         if(curveGesture!=null){dragCurve(e.x(),e.y());return true;}
@@ -1195,6 +1239,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             case GLFW.GLFW_KEY_RIGHT->{step(1);return true;}
             case GLFW.GLFW_KEY_HOME->{VeilFxStudioCamera.reset();status="Player view reset";return true;}
             case GLFW.GLFW_KEY_F->{frameSelection();return true;}
+            case GLFW.GLFW_KEY_KP_ADD,GLFW.GLFW_KEY_EQUAL->{VeilFxStudioCamera.zoomSteps(1);return true;}
+            case GLFW.GLFW_KEY_KP_SUBTRACT,GLFW.GLFW_KEY_MINUS->{VeilFxStudioCamera.zoomSteps(-1);return true;}
+            case GLFW.GLFW_KEY_KP_1,GLFW.GLFW_KEY_KP_2,GLFW.GLFW_KEY_KP_3,GLFW.GLFW_KEY_KP_4,GLFW.GLFW_KEY_KP_5->{var direction=VeilFxStudioCamera.Direction.values()[e.key()-GLFW.GLFW_KEY_KP_1];VeilFxStudioCamera.direction(direction);status=direction.name()+" inspection view";return true;}
             case GLFW.GLFW_KEY_DELETE->{if(tab==Tab.PLAYER)deletePoseKeys();else if(tab==Tab.KEYS)removeGraphKey();else deleteLayer();return true;}
             default->{}
         }
