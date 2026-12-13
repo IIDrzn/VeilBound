@@ -403,6 +403,18 @@ public final class VeilFxFoundationTest {
             var restored=VeilFxNativeImpactLayers.migrateShader(noSpatial,shaderPhase);
             check(restored.nodes().stream().noneMatch(n->n.renderer()==Renderer.NATIVE_PASS_SPATIAL),"shader migration does not restore deleted spatial nodes");
         }
+        var windHandProject=VeilFxPhaseProjects.empty(Phase.AIR_FIST_COATING);
+        var windHandGraph=windHandProject.graph();
+        check(VeilFxNativeImpactLayers.windHand(Phase.AIR_FIST_COATING)&&!VeilFxNativeImpactLayers.hand(Phase.AIR_FIST_COATING),"Air Fist does not select Divergent Fist renderer");
+        check(windHandGraph.looping()&&VeilFxNativeImpactLayers.unmodified(windHandGraph,Phase.AIR_FIST_COATING),"Air Fist original currents loop");
+        check(windHandGraph.nodes().stream().filter(n->n.renderer().nativeHand()).count()==4,"Air Fist two currents per hand");
+        for(var part:windHandGraph.nodes().stream().filter(n->n.renderer().nativeHand()).toList()){
+            check(VeilFxPhaseProjects.supportsAttachment(Phase.AIR_FIST_COATING,part),"Air Fist accepts its native hand anchors");
+            var isolated=VeilFxGraphEdits.isolate(windHandGraph,part.id());
+            check(isolated.nodes().stream().filter(n->n.enabled()&&n.renderer().nativeHand()).count()==1&&!VeilFxNativeImpactLayers.unmodified(isolated,Phase.AIR_FIST_COATING),"Air Fist independent current");
+        }
+        VeilFxPhaseProjects.validateStructure(Phase.AIR_FIST_COATING,windHandProject);
+        check(VeilFxPhaseProjects.decode(Phase.AIR_FIST_COATING,VeilFxPhaseProjects.encode(Phase.AIR_FIST_COATING,windHandProject)).equals(windHandProject),"Air Fist project roundtrip");
         int windMaterialCount=0;
         for(var windMaterialPhase:Phase.values())if(VeilFxNativeImpactLayers.windMaterial(windMaterialPhase)){
             windMaterialCount++;
