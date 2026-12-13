@@ -1237,17 +1237,239 @@
     "requires": [
       "lightning_bolt:15"
     ]
+  },
+  "hr_rising_impact": {
+    "objective": "HIT",
+    "requires": [
+      "hr_pressure_strike:15",
+      "hr_burst_step:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_air_cannon": {
+    "objective": "HIT",
+    "requires": [
+      "hr_pressure_strike:50",
+      "hr_rising_impact:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_counter_stance": {
+    "objective": "COUNTER",
+    "requires": [
+      "hr_iron_stance:15",
+      "hr_burst_step:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_flash_assault": {
+    "objective": "HIT",
+    "requires": [
+      "hr_burst_step:50",
+      "hr_rising_impact:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_meteor_crash": {
+    "objective": "HIT",
+    "requires": [
+      "hr_rising_impact:50",
+      "hr_wall_kick:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_wall_kick": {
+    "objective": "CAST",
+    "requires": [
+      "hr_burst_step:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_ground_rupture": {
+    "objective": "EXCAVATE",
+    "requires": [
+      "hr_pressure_strike:120",
+      "hr_air_cannon:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_limit_break": {
+    "objective": "CAST",
+    "requires": [
+      "hr_skybreak:50",
+      "hr_meteor_crash:15",
+      "hr_flash_assault:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "hr_absolute_physique": {
+    "objective": "CAST",
+    "requires": [
+      "hr_skybreak:250",
+      "hr_limit_break:120",
+      "hr_ground_rupture:50",
+      "hr_counter_stance:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "speed_barrage": {
+    "objective": "HIT",
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "speed_dodge": {
+    "objective": "DODGE",
+    "requires": [
+      "speed_barrage:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "lightning_throw": {
+    "objective": "HIT",
+    "requires": [
+      "speed_barrage:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "speed_vortex": {
+    "objective": "DISPLACE",
+    "requires": [
+      "speed_barrage:50",
+      "speed_dodge:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "flash_time": {
+    "objective": "CAST",
+    "requires": [
+      "speed_dodge:50",
+      "lightning_throw:15"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "tornado_summon": {
+    "objective": "HIT",
+    "requires": [
+      "speed_vortex:50",
+      "speed_dodge:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "infinite_mass_punch": {
+    "objective": "HIT",
+    "requires": [
+      "speed_barrage:250",
+      "speed_dodge:120",
+      "tornado_summon:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
+  },
+  "god_of_speed": {
+    "objective": "CONTROL_FORM",
+    "requires": [
+      "infinite_mass_punch:50"
+    ],
+    "mastery": {
+      "m2": 15,
+      "m3": 50,
+      "m4": 120,
+      "m5": 250,
+      "interval_ticks": 600
+    }
   }
-,
-  "hr_rising_impact": {"objective":"HIT","requires":["hr_pressure_strike:15","hr_burst_step:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
-  "hr_air_cannon": {"objective":"HIT","requires":["hr_pressure_strike:50","hr_rising_impact:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
-  "hr_counter_stance": {"objective":"COUNTER","requires":["hr_iron_stance:15","hr_burst_step:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}}
-,
-  "hr_flash_assault": {"objective":"HIT","requires":["hr_burst_step:50","hr_rising_impact:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
-  "hr_meteor_crash": {"objective":"HIT","requires":["hr_rising_impact:50","hr_wall_kick:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
-  "hr_wall_kick": {"objective":"CAST","requires":["hr_burst_step:15"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
-  "hr_ground_rupture": {"objective":"EXCAVATE","requires":["hr_pressure_strike:120","hr_air_cannon:50"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}},
-  "hr_limit_break": {"objective":"CAST","requires":["hr_skybreak:50","hr_meteor_crash:15","hr_flash_assault:50"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}}
-,
-  "hr_absolute_physique": {"objective":"CAST","requires":["hr_skybreak:250","hr_limit_break:120","hr_ground_rupture:50","hr_counter_stance:50"],"mastery":{"m2":15,"m3":50,"m4":120,"m5":250,"interval_ticks":600}}
 }
