@@ -202,6 +202,7 @@ final class MagicCasting {
         if (ElementalMagic.charging(player)) return;
         if (spell == Spell.SHADOW_SNEAK) {
             ShadowMagic.toggle(player);
+            Speedster.resetCharge(player);
             return;
         }
         if (spell == Spell.EXPLOSIVE_TOUCH && !Spellbook.alternate(player, slot) && ExplosiveTouch.detonateIfMarked(player)) return;
@@ -210,6 +211,7 @@ final class MagicCasting {
         if (spell == Spell.GUIDING_LIGHT && RitualSpells.extinguish(player)) return;
         if (spell == Spell.CLEAVE) {
             CursedMagic.toggle(player);
+            Speedster.resetCharge(player);
             return;
         }
         if (spell == Spell.VOLLSTANDIG && QuincyMagic.endForm(player)) return;
@@ -222,17 +224,19 @@ final class MagicCasting {
         if(MeleeTechniques.busy(player))return;
         if(MeleeTechniques.handles(spell)||spell==Spell.REVERSAL_RED&&alternate){
             if(!Spellbook.knows(player,spell)||!relicAvailable(player)||accessoryCooldownRemaining(player,spell)>0)return;
-            if(MeleeTechniques.handles(spell)?MeleeTechniques.cast(player,spell):MeleeTechniques.trackingRed(player))recover(player,spell);
+            if(MeleeTechniques.handles(spell)?MeleeTechniques.cast(player,spell):MeleeTechniques.trackingRed(player)){Speedster.resetCharge(player);recover(player,spell);}
             return;
         }
         if (spell == Spell.BLACK_FLASH && AnimeMagic.finishBlackFlash(player)) return;
         if (spell == Spell.DIVERGENT_FIST) {
             ExpansionMagic.toggleDivergence(player);
+            Speedster.resetCharge(player);
             return;
         }
         if (spell == Spell.BLUE && ExpansionMagic.cancelBlue(player)) return;
         if (spell == Spell.PROSPECTOR || spell == Spell.PESQUISA) {
             UtilityMagic.toggleScan(player, spell, alternate);
+            Speedster.resetCharge(player);
             playPose(player, spell, MagicNetwork.CastPhase.RELEASE);
             return;
         }
@@ -333,6 +337,7 @@ final class MagicCasting {
         if(spell.gumGum()&&!spell.advancedDodge()){
             if(session.pending!=null||(!noCooldowns&&now<session.readyAt[spell.ordinal()]))return;
             if(GumGumProgression.cast(player,spell)){
+                Speedster.resetCharge(player);
                 session.readyAt[spell.ordinal()]=now+GumGumProgression.cooldown(player,spell);
                 sendCooldown(player,spell,noCooldowns?0:(int)(session.readyAt[spell.ordinal()]-now));
             }
@@ -345,6 +350,7 @@ final class MagicCasting {
             boolean bonus=cooling&&!follow&&ringReserve(player,spell);
             if(cooling&&!follow&&!bonus)return;
             if(!DodgeTechniques.cast(player,spell,controls))return;
+            if(spell!=Spell.SPEED_DODGE)Speedster.resetCharge(player);
             if(spell==Spell.SPEED_DODGE)playPose(player,spell,MagicNetwork.CastPhase.START);
             if(bonus)session.dashReserves.remove(spell);
             else if(!follow){session.readyAt[spell.ordinal()]=now+Spellbook.cooldown(player,spell);Spellbook.practice(player,spell);armRing(player,session,spell);}
@@ -790,6 +796,7 @@ final class MagicCasting {
             if (spell == Spell.FIREBALL) playPose(player, spell, MagicNetwork.CastPhase.CHARGE);
             return;
         }
+        if(!Speedster.handles(spell))Speedster.resetCharge(player);
         water.commit(player);
         earth.consume(player);
         BloodVitality.spend(player, bloodCost);
