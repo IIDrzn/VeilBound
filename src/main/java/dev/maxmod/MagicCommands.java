@@ -191,7 +191,7 @@ final class MagicCommands {
                     ctx.getSource().sendSuccess(()->Component.literal("Heavenly Restriction "+(give?"granted to ":"removed from ")+p.getGameProfile().name()),true);return 1;
                 })));
         root.then(Commands.literal("status").then(Commands.argument("player",EntityArgument.player()).executes(ctx->{
-            var p=EntityArgument.getPlayer(ctx,"player");ctx.getSource().sendSuccess(()->Component.literal(p.getGameProfile().name()+": "+(HeavenlyRestriction.active(p)?"Heavenly Restriction active":"Heavenly Restriction inactive")),false);return 1;
+            var p=EntityArgument.getPlayer(ctx,"player");ctx.getSource().sendSuccess(()->Component.literal(p.getGameProfile().name()+": "+HeavenlyRestriction.report(p)),false);return 1;
         })));
         return root;
     }

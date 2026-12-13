@@ -16,6 +16,33 @@ import net.minecraft.sounds.SoundSource;
 public final class HeavenlyRestriction {
     private static final java.util.Map<ServerPlayer,ServerLevel> ENFORCED=new java.util.WeakHashMap<>();
     private HeavenlyRestriction(){}
+    // Five stages follow the same milestones as the Matrix. No separate XP or energy pool.
+    static int stage(ServerPlayer p){
+        if(!active(p))return 0;
+        int stage=0;
+        for(var path:DisciplineStages.PATHS){
+            if(!path.discipline().equals("Heavenly Restriction"))continue;
+            for(var milestone:path.milestones()){
+                if(!knows(p,milestone.spell())||milestone.spell().disciplineMasteryRank(Spellbook.masteryCredits(p,milestone.spell()))<milestone.rank())break;
+                stage++;
+            }
+            break;
+        }
+        return Math.clamp(stage,1,5);
+    }
+    static String stageName(int stage){
+        return switch(stage){case 1->"Restricted";case 2->"Enhanced";case 3->"Superhuman";case 4->"Transcendent";case 5->"Perfected";default->"Inactive";};
+    }
+    static int dodgeRecovery(ServerPlayer p,int ticks){
+        int stage=stage(p);
+        return stage==0||ticks<=0?ticks:Math.max(1,Math.round(ticks*(1f-.04f*stage)));
+    }
+    static float defense(ServerPlayer p){return .04f*stage(p);}
+    static String report(ServerPlayer p){
+        int stage=stage(p);
+        if(stage==0)return "Heavenly Restriction inactive";
+        return "Heavenly Restriction: "+stageName(stage)+" ("+stage+"/5) | melee +"+(stage*6)+"% | speed +"+(stage*4)+"% | hostile damage reduction "+(stage*4)+"% | knockback resistance +"+(stage*5)+"% | dodge recovery -"+(stage*4)+"%"+(stage>=4?" | Enhanced Regeneration":"");
+    }
     public static boolean active(ServerPlayer p){return BindingVow.has(p,VowKind.HEAVENLY_RESTRICTION);}
     public static boolean handles(Spell s){return s!=null&&switch(s){case HR_PRESSURE_STRIKE,HR_BURST_STEP,HR_IRON_STANCE,HR_SKYBREAK->true;default->false;};}
     public static boolean permits(boolean restricted,Spell s){return s!=null&&handles(s)==restricted;}
@@ -39,7 +66,7 @@ public final class HeavenlyRestriction {
         unlock(p,book);
         MagicCasting.suppress(p);BankaiRelics.clear(p);SoulReaperShikai.restrict(p);Dangai.cancel(p);SpellReplay.restrict(p);AccessoryEffects.restrict(p);MeleeTechniques.cancel(p);FightingStyles.interrupt(p);CombatControls.breakGuard(p);CombatControls.clearRingReserve(p);
     }
-    static void leave(ServerPlayer p){ENFORCED.remove(p);MagicCasting.interruptCast(p);}
+    static void leave(ServerPlayer p){ENFORCED.remove(p);HeavenlyPhysiology.clear(p);MagicCasting.interruptCast(p);}
     static boolean cast(ServerPlayer p,Spell s){
         if(!active(p)||!handles(s)||!Spellbook.knows(p,s))return false;
         Vec3 feet=p.position(),look=p.getLookAngle(),eye=p.getEyePosition();ServerLevel level=p.level();

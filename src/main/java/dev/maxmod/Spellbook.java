@@ -260,6 +260,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         );
     }
 
+    if(spell==Spell.HR_BURST_STEP)return HeavenlyRestriction.dodgeRecovery(player,EquipmentEnchantments.dodge(player,ticks));
     return spell.movementDash()?FlowingScales.dodge(player,EquipmentEnchantments.dodge(player,ticks)):spell.category==Spell.Category.FORMS?BindingVow.formRecovery(player,ticks):ticks;
 }
 
@@ -817,7 +818,10 @@ static int cooldown(ServerPlayer player, Spell spell) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new MagicNetwork.FormColor(form.ordinal(), FormColors.get(player, form)));
         CompoundTag book = data(player);
-        if(HeavenlyRestriction.active(player))HeavenlyRestriction.unlock(player,book);
+        if(HeavenlyRestriction.active(player)){
+            HeavenlyRestriction.unlock(player,book);
+            HeavenlyPhysiology.refresh(player);
+        }
         else {
         GumGumProgression.refresh(player);
         EyeMagic.updateUnlocks(player, book);

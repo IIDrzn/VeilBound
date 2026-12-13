@@ -784,6 +784,8 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(BloodMagic::damage);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,CombatControls::damage);
         NeoForge.EVENT_BUS.addListener(CombatControls::logout);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,HeavenlyPhysiology::damage);
+        NeoForge.EVENT_BUS.addListener(HeavenlyPhysiology::logout);
         NeoForge.EVENT_BUS.addListener(CombatControls::startTracking);
         NeoForge.EVENT_BUS.addListener(BloodMagic::tendrilMelee);
         NeoForge.EVENT_BUS.addListener(BloodMagic::safeLanding);

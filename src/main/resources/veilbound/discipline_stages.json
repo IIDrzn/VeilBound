@@ -130,7 +130,7 @@
     "HR_BURST_STEP",
     "HR_IRON_STANCE",
     "HR_SKYBREAK"
-  ],
+  , "HR_SKYBREAK:5"],
   "Spatial": [
     "SPATIAL_FOLD",
     "RIFT_ANCHOR",
