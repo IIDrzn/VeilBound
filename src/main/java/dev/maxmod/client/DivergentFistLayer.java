@@ -95,6 +95,10 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         return JETS.get(id);
     }
 
+    public static dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase jetLimbPhase(int id,long now){
+        Jet jet=airflow(id,now);
+        return jet==null?null:jet.storm()?dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.JET_STREAM_STORM_LIMBS:dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.JET_STREAM_LIMBS;
+    }
     public static boolean windActive(int id) {
         var level = Minecraft.getInstance().level;
         if (level == null) return false;
@@ -128,8 +132,11 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
                     dev.maxmod.client.veilfx.VeilFxGraph.Attachment.MAIN_HAND);
             dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,off,player.id,
                     dev.maxmod.client.veilfx.VeilFxGraph.Attachment.OFF_HAND);
-            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,model.head,player.id,
-                    dev.maxmod.client.veilfx.VeilFxGraph.Attachment.HEAD);
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,model.head,player.id,Attachment.HEAD);
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,model.rightArm,player.id,Attachment.RIGHT_ARM);
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,model.leftArm,player.id,Attachment.LEFT_ARM);
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,model.rightLeg,player.id,Attachment.RIGHT_LEG);
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,model.leftLeg,player.id,Attachment.LEFT_LEG);
         }
         if(level.getEntity(player.id) instanceof net.minecraft.world.entity.LivingEntity scaled){
             var effect=scaled.getEffect(MaxMod.FLOWING_SCALES_EFFECT);
@@ -182,7 +189,7 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         float thunder = thunderStrength(player.id, level.getGameTime());
         float lightning = handLightning(player.id, level.getGameTime());
         float cloak = cloakStrength(player.id, level.getGameTime());
-        Jet jet = airflow(player.id, level.getGameTime());
+        Jet jet = studioJet(player.id,level.getGameTime());
         if (!flame && !wind && jet == null && charge == 0 && thunder <= 0 && lightning <= 0 && cloak <= 0) return;
         if (cloak > 0 && thunder <= 0) {
             float time = player.ageInTicks * 1.45f;
@@ -220,11 +227,11 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
             stack.popPose();
         }
         if (jet != null) {
-            windLimb(stack, collector, model.rightLeg, player.ageInTicks, jet.storm(), false);
-            windLimb(stack, collector, model.leftLeg, player.ageInTicks + 7, jet.storm(), false);
+            windLimb(stack,collector,model.rightLeg,player.ageInTicks,jet.storm(),player.id,Attachment.RIGHT_LEG);
+            windLimb(stack,collector,model.leftLeg,player.ageInTicks+7,jet.storm(),player.id,Attachment.LEFT_LEG);
             if (!wind) {
-                windLimb(stack, collector, model.rightArm, player.ageInTicks, jet.storm(), false);
-                windLimb(stack, collector, model.leftArm, player.ageInTicks + 7, jet.storm(), false);
+                windLimb(stack,collector,model.rightArm,player.ageInTicks,jet.storm(),player.id,Attachment.RIGHT_ARM);
+                windLimb(stack,collector,model.leftArm,player.ageInTicks+7,jet.storm(),player.id,Attachment.LEFT_ARM);
             }
         }
         boolean rightMain = player.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT;
@@ -262,8 +269,11 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         }
         if (right == (game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
             handCharge(stack,collector,arm,right,time,SpellVisuals.chidoriCharge(id,game.level.getGameTime()),id);
-        Jet jet = airflow(id, game.level.getGameTime());
-        if (jet != null && !wind) windLimb(stack, collector, arm, time, jet.storm(), false);
+        Jet jet = studioJet(id,game.level.getGameTime());
+        Attachment limb=right?Attachment.RIGHT_ARM:Attachment.LEFT_ARM;
+        if(dev.maxmod.client.veilfx.VeilFxClient.renderSessionActive())
+            dev.maxmod.client.veilfx.VeilFxRenderer.submitAttachment(stack,collector,arm,id,limb);
+        if(jet!=null&&!wind)windLimb(stack,collector,arm,time,jet.storm(),id,limb);
         if (!flame && !wind) return;
         fist(stack, collector, arm, time,
                 arm.x < 0, MagicClient.heian(id)>.35f||AccessoryLayer.worn(id, dev.maxmod.Accessories.MARK), flame, wind,false,dev.maxmod.client.veilfx.VeilFxMoveProfiles.handStyle(id),dev.maxmod.client.veilfx.VeilFxMoveProfiles.handAge(id,time),id,right==(game.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT));
@@ -584,14 +594,53 @@ public final class DivergentFistLayer extends RenderLayer<AvatarRenderState, Pla
         submitFist(stack,collector,tick,true,(slim?4.8:5.8)/32d,5.7/32d,slim,true,1);
         stack.popPose();
     }
-    private static void windLimb(PoseStack stack, SubmitNodeCollector collector, ModelPart limb,
-                                 float time, boolean storm, boolean fist) {
+    private static Jet studioJet(int owner,long now){
+        var draft=VeilFxPhaseProjects.previewForOwner(owner);
+        if(draft!=null){
+            if(!VeilFxNativeImpactLayers.jetLimbs(draft.phase()))return null;
+            return new Jet(now+1,draft.phase()==dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.JET_STREAM_STORM_LIMBS);
+        }
+        return airflow(owner,now);
+    }
+    private static void windLimb(PoseStack stack,SubmitNodeCollector collector,ModelPart limb,
+                                 float time,boolean storm,int owner,Attachment attachment){
         stack.pushPose();
-        limb.translateAndRotate(stack);
-        stack.translate(0, .53, 0);
-        SpellGeometry.submit(collector, stack, PortalMaterials.WIND,
-                (pose, out) -> WindSurfaces.limb(pose, out, time, storm, fist));
-        stack.popPose();
+        try{
+            limb.translateAndRotate(stack);
+            stack.translate(0,.53,0);
+            var sample=VeilFxPhaseProjects.jetLimbSample(owner);
+            if(sample==null){SpellGeometry.submit(collector,stack,PortalMaterials.WIND,(pose,out)->WindSurfaces.limb(pose,out,time,storm,false));return;}
+            if(!sample.project().originalVisible())return;
+            var draft=VeilFxPhaseProjects.previewForOwner(owner);
+            var style=draft==null?dev.maxmod.client.veilfx.VeilFxMoveProfiles.saved(sample.phase()):dev.maxmod.client.veilfx.VeilFxMoveProfiles.style(draft.visual());
+            float clock=draft==null?time:(float)(sample.normalized()*sample.phase().duration)+(attachment==Attachment.LEFT_ARM||attachment==Attachment.LEFT_LEG?7:0);
+            stack.scale((float)style.width(),(float)style.height(),(float)style.width());
+            if(draft==null&&VeilFxNativeImpactLayers.unmodified(sample.project().graph(),sample.phase())){
+                SpellGeometry.submit(collector,stack,PortalMaterials.WIND,(pose,out)->WindSurfaces.limb(pose,out,clock,storm,false,7,0xffffff,style.opacity()));
+                return;
+            }
+            for(Node node:sample.project().graph().nodes()){
+                if(!node.renderer().nativeLimb()||node.attachment()!=attachment||!node.enabled()||!node.window().active(sample.normalized()))continue;
+                double local=node.window().local(sample.normalized()),sx=node.width().sample(local),sy=node.height().sample(local),sz=node.depth().sample(local);
+                double alpha=Math.clamp(style.opacity()*node.opacity().sample(local)*node.nativeLook().strength(1),0,1);
+                if(sx<=0||sy<=0||sz<=0||alpha<=0)continue;
+                var spatial=node.spatialAt(local);
+                stack.pushPose();
+                try{
+                    stack.translate(spatial.x(),spatial.y(),spatial.z());
+                    stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)spatial.yaw()));
+                    stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees((float)spatial.pitch()));
+                    stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float)spatial.roll()));
+                    stack.scale((float)sx,(float)sy,(float)sz);
+                    int mask=switch(node.renderer()){case NATIVE_LIMB_PRIMARY->1;case NATIVE_LIMB_SECONDARY->2;case NATIVE_LIMB_STORM->4;default->0;};
+                    int tint=node.nativeLook().tint(0xffffff);
+                    SpellGeometry.submit(collector,stack,PortalMaterials.WIND,(pose,out)->{
+                        VeilFxPickCapture.beginGraph(node);
+                        try{WindSurfaces.limb(pose,out,clock,storm,false,mask,tint,alpha);}finally{VeilFxPickCapture.endGraph();}
+                    });
+                }finally{stack.popPose();}
+            }
+        }finally{stack.popPose();}
     }
 
     private static void wrap(PoseStack.Pose pose, VertexConsumer out, float tick, int color, double width, double depth, boolean slim){wrap(pose,out,tick,color,width,depth,slim,OverlayTexture.NO_OVERLAY);}
