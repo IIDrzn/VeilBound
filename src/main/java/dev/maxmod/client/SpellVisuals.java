@@ -4544,7 +4544,7 @@ public final class SpellVisuals {
     }
 
     static void pointBlankCharge(PoseStack.Pose pose,SpellSurfaces.Writer out,float time,float growth){
-        ceroCoil(pose,out,Vec3.ZERO,.13+.10*growth,time,.95f,false,0,7);
+        ceroCoil(pose,out,Vec3.ZERO,.13+.10*growth,time,.95f,false,0,MagicNetwork.VisualOrigin.NONE,7);
     }
     private static void energyOrb(PoseStack.Pose pose, SpellSurfaces.Writer out, Vec3 center, double radius,
                                   float time, int shadow, int hot, float opacity) {
