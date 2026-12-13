@@ -1341,7 +1341,11 @@ public final class MagicClient {
     static int chosenOrigin=-2;
     public static void receive(MagicNetwork.OriginStatus status){
         updateLevel(Minecraft.getInstance());
+        boolean previouslyChosen=dev.maxmod.OriginPath.byIndex(chosenOrigin)!=null;
         chosenOrigin=status.chosen()>=-1&&status.chosen()<dev.maxmod.OriginPath.values().length?status.chosen():-2;
+        if(previouslyChosen!=(dev.maxmod.OriginPath.byIndex(chosenOrigin)!=null)
+                && Minecraft.getInstance().gui.screen() instanceof MatrixScreen matrix
+                && !(matrix instanceof MatrixOriginScreen))matrix.refreshOriginNavigation();
     }
     private static MagicNetwork.StarterStatus starter = new MagicNetwork.StarterStatus(-1,0,false);
     static boolean starterUnlocked(){return starter.phase()==4;}

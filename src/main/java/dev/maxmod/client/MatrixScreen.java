@@ -139,10 +139,13 @@ abstract class MatrixScreen extends Screen {
         railHeight = y - railY + 3;
     }
 
+    final void refreshOriginNavigation(){rebuildWidgets();}
+
     private static boolean visibleSection(MatrixNavigation.Section target){
         return target!=MatrixNavigation.Section.FORMS&&MatrixNavigation.allowed(target)
             &&!(dev.maxmod.CombatMode.STYLES_VAULTED&&target==MatrixNavigation.Section.FIGHTING_STYLE)
-            &&!(target==MatrixNavigation.Section.VOWS&&MagicClient.vowKind()==null);
+            &&!(target==MatrixNavigation.Section.VOWS&&MagicClient.vowKind()==null)
+            &&!(target==MatrixNavigation.Section.ORIGINS&&dev.maxmod.OriginPath.byIndex(MagicClient.chosenOrigin)!=null);
     }
 
     private Button navButton(String label, String icon, int y, int rowHeight, boolean selected, Runnable action) {

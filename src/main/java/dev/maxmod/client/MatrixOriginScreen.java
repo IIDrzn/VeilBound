@@ -9,7 +9,6 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 final class MatrixOriginScreen extends MatrixScreen {
     private int left,top,selection=-1,last=-3;
-    private boolean submitted;
     MatrixOriginScreen(MatrixNavigation navigation){super(navigation,MatrixNavigation.Section.ORIGINS,Component.literal("Origins"));}
     @Override protected void init(){
         super.init();left=contentLeft();top=topFor(226);last=MagicClient.chosenOrigin;
@@ -22,13 +21,13 @@ final class MatrixOriginScreen extends MatrixScreen {
         var path=OriginPath.byIndex(selection);
         addRenderableWidget(themed(Button.builder(Component.literal(last>=0?"Continue to Matrix":last==-2?"Synchronizing":"Confirm "+path.label+" origin"),ignored->{
             if(last>=0){navigation.show(MatrixNavigation.Section.TECHNIQUES);return;}
-            submitted=true;ClientPacketDistributor.sendToServer(new MagicNetwork.OriginChoice(selection));
+            ClientPacketDistributor.sendToServer(new MagicNetwork.OriginChoice(selection));
         }).bounds(left+108,top+189,176,21))).active=last>=-1&&!MagicClient.restricted();
     }
     @Override public void tick(){
         super.tick();
         if(last!=MagicClient.chosenOrigin){
-            if(submitted&&last==-1&&MagicClient.chosenOrigin>=0){submitted=false;navigation.show(MatrixNavigation.Section.TECHNIQUES);return;}
+            if(last<0&&OriginPath.byIndex(MagicClient.chosenOrigin)!=null){navigation.show(MatrixNavigation.Section.TECHNIQUES);return;}
             rebuildWidgets();
         }
     }
