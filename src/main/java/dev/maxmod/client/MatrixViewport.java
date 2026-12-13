@@ -4,7 +4,6 @@ package dev.maxmod.client;
 record MatrixViewport(int width,int height,float scale){
     private static final int FULL_CANVAS_W=406, COMPACT_CANVAS_W=332, CANVAS_H=245;
     static MatrixViewport identity(int width,int height){return new MatrixViewport(Math.max(1,width),Math.max(1,height),1f);}
-    static MatrixViewport fit(int width,int height){return fit(width,height,2.5f);}
     static MatrixViewport fitResponsive(int width,int height){return fit(width,height,1f);}
     private static MatrixViewport fit(int width,int height,float maxScale){
         int w=Math.max(1,width),h=Math.max(1,height);

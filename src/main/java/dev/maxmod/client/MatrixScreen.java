@@ -48,10 +48,19 @@ abstract class MatrixScreen extends Screen {
         }finally{g.pose().popMatrix();}
     }
 
-    boolean responsiveMatrixLayout() { return false; }
     int matrixContentWidth() { return CONTENT_WIDTH; }
     int matrixContentHeight() { return 235; }
     final int availableMatrixWidth() { return Math.max(CONTENT_WIDTH, matrixWidth() - (compact() ? COMPACT_WIDTH : FULL_WIDTH) - GAP - 12); }
+
+    // One shared frame, sized exactly like Techniques, regardless of the active page.
+    final int matrixFrameWidth(){return Math.min(620,availableMatrixWidth());}
+    final int matrixFrameHeight(){return Math.max(235,Math.min(390,matrixHeight()-10));}
+    final int matrixFrameLeft(){
+        int side=compact()?COMPACT_WIDTH:FULL_WIDTH;
+        int total=matrixFrameWidth()+GAP+side;
+        return Math.max(0,(matrixWidth()-total)/2)+side+GAP;
+    }
+    final int matrixFrameTop(){return topFor(matrixFrameHeight());}
 
     private boolean compact() { return MatrixTheme.get().collapseSidebar || !canExpand(); }
 
@@ -121,19 +130,17 @@ abstract class MatrixScreen extends Screen {
     }
 
     final int contentLeft() {
-        int content = matrixContentWidth();
-        int total = content + GAP + (compact() ? COMPACT_WIDTH : FULL_WIDTH);
-        return Math.max(0, (matrixWidth() - total) / 2) + total - content;
+        return matrixFrameLeft()+(matrixFrameWidth()-matrixContentWidth())/2;
     }
 
     @Override protected void init() {
-        viewport = responsiveMatrixLayout() ? MatrixViewport.fitResponsive(width,height) : MatrixViewport.fit(width,height);
+        viewport = MatrixViewport.fitResponsive(width,height);
         railWidth = compact() ? COMPACT_WIDTH : FULL_WIDTH;
-        railX = contentLeft() - railWidth - GAP;
-        railY = topFor(matrixContentHeight());
+        railX = matrixFrameLeft() - railWidth - GAP;
+        railY = matrixFrameTop();
         int y = railY + 4;
         int rows=(int)java.util.Arrays.stream(MatrixNavigation.Section.values()).filter(MatrixScreen::visibleSection).count()+(canExpand()?1:0);
-        int stride = Math.clamp((Math.min(matrixContentHeight(),matrixHeight() - railY - 2) - 8) / Math.max(1,rows), 10, 18);
+        int stride = Math.clamp((Math.min(matrixFrameHeight(),matrixHeight() - railY - 2) - 8) / Math.max(1,rows), 10, 18);
         if (canExpand()) {
             var resize = navButton("Sidebar", compact() ? "›" : "‹", y, stride - 1, false, () -> {
                 MatrixTheme.get().collapseSidebar = !MatrixTheme.get().collapseSidebar;
@@ -149,7 +156,7 @@ abstract class MatrixScreen extends Screen {
             button.setTooltip(Tooltip.create(Component.literal(target.label)));
             y += stride;
         }
-        railHeight = y - railY + 3;
+        railHeight = matrixFrameHeight();
     }
 
     final void refreshOriginNavigation(){rebuildWidgets();}
@@ -184,12 +191,13 @@ abstract class MatrixScreen extends Screen {
             graphics.blurBeforeThisStratum();
         }
         graphics.fill(0, 0, matrixWidth()+1, matrixHeight()+1, MatrixTheme.alpha(0x071020, MatrixTheme.get().dimming));
-        int frameTop=Math.min(top,railY), frameBottom=Math.max(top+panelHeight,railY+railHeight);
-        panel(graphics, left, frameTop, panelWidth, frameBottom-frameTop);
+        int frameLeft=matrixFrameLeft(), frameTop=matrixFrameTop();
+        int frameWidth=matrixFrameWidth(), frameHeight=matrixFrameHeight();
+        panel(graphics, frameLeft, frameTop, frameWidth, frameHeight);
         panel(graphics, railX, railY, railWidth, railHeight);
         if(MagicClient.restricted()){
-            crack(graphics,left+panelWidth-4,top+2,left+panelWidth-39,top+27,left+panelWidth-33,top+47,left+panelWidth-72,top+63);
-            crack(graphics,left+2,top+panelHeight-3,left+28,top+panelHeight-30,left+20,top+panelHeight-49,left+46,top+panelHeight-72);
+            crack(graphics,frameLeft+frameWidth-4,frameTop+2,frameLeft+frameWidth-39,frameTop+27,frameLeft+frameWidth-33,frameTop+47,frameLeft+frameWidth-72,frameTop+63);
+            crack(graphics,frameLeft+2,frameTop+frameHeight-3,frameLeft+28,frameTop+frameHeight-30,frameLeft+20,frameTop+frameHeight-49,frameLeft+46,frameTop+frameHeight-72);
             crack(graphics,railX+railWidth-1,railY+5,railX+railWidth-8,railY+21,railX+railWidth-4,railY+33,railX+railWidth-15,railY+45);
         }
     }

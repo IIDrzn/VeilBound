@@ -21,9 +21,8 @@ final class SpellbookScreen extends MatrixScreen {
     private static final int PANEL_HEIGHT = 235;
     private static final int LEGACY_ROWS = 5, TECHNIQUE_ROWS = 20;
     private static final int DISCIPLINE_ROWS = TECHNIQUE_ROWS;
-    @Override boolean responsiveMatrixLayout(){return compactTechniques();}
-    @Override int matrixContentWidth(){return compactTechniques()?Math.min(620,availableMatrixWidth()):PANEL_WIDTH;}
-    @Override int matrixContentHeight(){return compactTechniques()?Math.max(PANEL_HEIGHT,Math.min(390,matrixHeight()-10)):PANEL_HEIGHT;}
+    @Override int matrixContentWidth(){return compactTechniques()?matrixFrameWidth():PANEL_WIDTH;}
+    @Override int matrixContentHeight(){return compactTechniques()?matrixFrameHeight():PANEL_HEIGHT;}
     private int extraW(){return matrixContentWidth()-PANEL_WIDTH;}
     private int extraH(){return matrixContentHeight()-PANEL_HEIGHT;}
     private int px(int base){return left+base+Math.round(extraW()*base/296f);}
