@@ -49,15 +49,18 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
 
     public enum Renderer {
         TRANSFORM, MESH, SPRITE, EMITTER, BEAM, TRAIL,
-        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE, NATIVE_INITIAL_STREAKS, NATIVE_PENDING_STREAKS, NATIVE_HAND_WRAP, NATIVE_HAND_WISPS, NATIVE_AURA_SILHOUETTE, NATIVE_AURA_FIELD, NATIVE_AURA_CURRENTS, NATIVE_VASTO_INK, NATIVE_VASTO_FLOW, NATIVE_VASTO_ORB, NATIVE_VASTO_INTAKE, NATIVE_VASTO_SPARKS, NATIVE_VASTO_BEAM_CORE, NATIVE_VASTO_BEAM_SHELL, NATIVE_VASTO_BEAM_RINGS, NATIVE_VASTO_PRESSURE, NATIVE_PASS_SPATIAL, NATIVE_PASS_ART, NATIVE_PASS_DEPTH, NATIVE_PASS_FILAMENT, NATIVE_PASS_PROCEDURAL_DETAIL, NATIVE_PASS_CORE, NATIVE_PASS_ACCENT, NATIVE_PASS_SHADER, NATIVE_HELD_CORE, NATIVE_HELD_DETAIL, NATIVE_HELD_ACCENT, NATIVE_PASS_WIND_MATERIAL;
+        NATIVE_IMPACT_CORE, NATIVE_IMPACT_STREAKS, NATIVE_IMPACT_RING, NATIVE_IMPACT_SHOCKWAVE, NATIVE_INITIAL_STREAKS, NATIVE_PENDING_STREAKS, NATIVE_HAND_WRAP, NATIVE_HAND_WISPS, NATIVE_AURA_SILHOUETTE, NATIVE_AURA_FIELD, NATIVE_AURA_CURRENTS, NATIVE_VASTO_INK, NATIVE_VASTO_FLOW, NATIVE_VASTO_ORB, NATIVE_VASTO_INTAKE, NATIVE_VASTO_SPARKS, NATIVE_VASTO_BEAM_CORE, NATIVE_VASTO_BEAM_SHELL, NATIVE_VASTO_BEAM_RINGS, NATIVE_VASTO_PRESSURE, NATIVE_PASS_SPATIAL, NATIVE_PASS_ART, NATIVE_PASS_DEPTH, NATIVE_PASS_FILAMENT, NATIVE_PASS_PROCEDURAL_DETAIL, NATIVE_PASS_CORE, NATIVE_PASS_ACCENT, NATIVE_PASS_SHADER, NATIVE_HELD_CORE, NATIVE_HELD_DETAIL, NATIVE_HELD_ACCENT, NATIVE_PASS_WIND_MATERIAL, NATIVE_LIMB_PRIMARY, NATIVE_LIMB_SECONDARY, NATIVE_LIMB_STORM;
         public boolean nativePass(){return name().startsWith("NATIVE_PASS_");}
         public boolean nativeVasto(){return name().startsWith("NATIVE_VASTO_");}
         public boolean nativeAura(){return this==NATIVE_AURA_SILHOUETTE||this==NATIVE_AURA_FIELD||this==NATIVE_AURA_CURRENTS;}
         public boolean nativeHeld(){return this==NATIVE_HELD_CORE||this==NATIVE_HELD_DETAIL||this==NATIVE_HELD_ACCENT;}
+        public boolean nativeLimb(){return this==NATIVE_LIMB_PRIMARY||this==NATIVE_LIMB_SECONDARY||this==NATIVE_LIMB_STORM;}
         public boolean nativeHand(){return this==NATIVE_HAND_WRAP||this==NATIVE_HAND_WISPS||nativeHeld();}
-        public boolean nativeImpact(){return this==NATIVE_IMPACT_CORE||this==NATIVE_IMPACT_STREAKS||this==NATIVE_IMPACT_RING||this==NATIVE_IMPACT_SHOCKWAVE||this==NATIVE_INITIAL_STREAKS||this==NATIVE_PENDING_STREAKS||nativeHand()||nativeAura()||nativeVasto()||nativePass();}
+        public boolean nativeImpact(){return this==NATIVE_IMPACT_CORE||this==NATIVE_IMPACT_STREAKS||this==NATIVE_IMPACT_RING||this==NATIVE_IMPACT_SHOCKWAVE||this==NATIVE_INITIAL_STREAKS||this==NATIVE_PENDING_STREAKS||nativeHand()||nativeLimb()||nativeAura()||nativeVasto()||nativePass();}
     }
-    public enum Attachment { WORLD, ENTITY, MAIN_HAND, OFF_HAND, HEAD, WEAPON }
+    public enum Attachment { WORLD, ENTITY, MAIN_HAND, OFF_HAND, HEAD, WEAPON, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG;
+        public boolean limb(){return this==RIGHT_ARM||this==LEFT_ARM||this==RIGHT_LEG||this==LEFT_LEG;}
+    }
     public enum Orientation { FIXED, HORIZONTAL, VERTICAL, BILLBOARD, VERTICAL_BILLBOARD, ADAPTIVE }
     public enum Blend { ALPHA, ADDITIVE, DARK_NON_ADDITIVE }
 
@@ -234,7 +237,7 @@ public record VeilFxGraph(String id, int schemaVersion, int durationTicks,
             if(asset!=null && (frameCount>asset.columns()*asset.rows() || (renderer==Renderer.SPRITE && asset.shape()!=Shape.QUAD) || (renderer==Renderer.MESH && !asset.shape().mesh())))
                 throw new IllegalArgumentException("Incompatible visual asset");
             if (renderer != Renderer.TRANSFORM&&!renderer.nativeImpact()) Objects.requireNonNull(material);
-            if(renderer.nativeImpact()&&(material!=null||asset!=null||parent!=null||(renderer.nativeHand()?attachment!=Attachment.MAIN_HAND&&attachment!=Attachment.OFF_HAND:attachment!=Attachment.WORLD)||orientation!=Orientation.FIXED||maxParticles!=0||frameCount!=1||framesPerTick!=0))throw new IllegalArgumentException("Native impact layers use the original impact material and anchor");
+            if(renderer.nativeImpact()&&(material!=null||asset!=null||parent!=null||(renderer.nativeLimb()?!attachment.limb():renderer.nativeHand()?attachment!=Attachment.MAIN_HAND&&attachment!=Attachment.OFF_HAND:attachment!=Attachment.WORLD)||orientation!=Orientation.FIXED||maxParticles!=0||frameCount!=1||framesPerTick!=0))throw new IllegalArgumentException("Native impact layers use the original impact material and anchor");
             boundedCurve(width, 0, 128, "width");
             boundedCurve(height, 0, 128, "height");
             boundedCurve(depth, 0, 128, "depth");
