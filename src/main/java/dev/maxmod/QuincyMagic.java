@@ -214,9 +214,8 @@ final class QuincyMagic {
     private static void bowShape(ServerPlayer player, State state, float draw) {
         Vec3 look = player.getLookAngle();
         Vec3 from = eye(player).add(look.scale(.63));
-        MagicNetwork.effect(player, MagicNetwork.Effect.QUINCY_BOW, from, from.add(look),
-                (state.attackUntil > state.level.getGameTime() ? -1 : 1) *
-                        ((state.formUntil > state.level.getGameTime() ? 2f : 0f) + .2f + draw));
+        MagicNetwork.studioEffect(player,MagicNetwork.Effect.QUINCY_BOW,from,from.add(look),
+                (state.attackUntil > state.level.getGameTime() ? -1 : 1)*((state.formUntil > state.level.getGameTime()?2f:0f)+.2f+draw),MagicNetwork.VisualOrigin.NONE,Math.clamp(draw,0,1));
     }
 
     static boolean glide(ServerPlayer player, int controls) {
