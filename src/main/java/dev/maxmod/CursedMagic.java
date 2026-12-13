@@ -234,7 +234,7 @@ final class CursedMagic {
         int rank = Spellbook.rank(player, Spell.DISMANTLE);
         boolean precise = rank >= 2 && player.isShiftKeyDown();
         boolean awakened = DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION);
-        boolean supreme=HeianSupreme.active(player),chant=HeianSupreme.consumeChant(player);
+        boolean supreme=HeianSupreme.active(player);
         Vec3 normalEnd = start.add(direction.scale(supreme?64:precise?35:29));
         Vec3 desired = awakened ? normalEnd.add(direction.scale(4)) : normalEnd;
         Vec3 end;
@@ -245,6 +245,7 @@ final class CursedMagic {
             Vec3 domain=ClosedDomains.barrier(player.level(),start,end);if(domain!=null)end=domain;
         }else end=player.mayBuild()&&!precise?FracturedTerrain.beam(player,start,desired,13).end():AdvancedMagic.traceAttack(player,start,desired);
         if (start.distanceToSqr(end) < .10) return false;
+        boolean chant=supreme&&HeianSupreme.consumeChant(player);
         if(supreme)AbilityTitles.release(player,Spell.DISMANTLE);
         if(supreme&&player.mayBuild())fractureWorldCut(player,start,end,player.isShiftKeyDown());
         MagicNetwork.effect(player, supreme?MagicNetwork.Effect.HEIAN_SLASH:MagicNetwork.Effect.CURSED_SLASH, start, end, supreme?(player.isShiftKeyDown()?-13:13):awakened?4.0f:3.25f);
@@ -266,7 +267,7 @@ final class CursedMagic {
                         ||Math.abs(d.dot(normal))>1.1+target.getBbWidth()*.5+Math.abs(normal.y)*target.getBbHeight()*.5)continue;
             }else if ((!box.contains(start) && box.clip(start, targetEnd).isEmpty()) || !player.hasLineOfSight(target)
                     || ExpansionMagic.shielded(player.level(), player, start, target)) continue;
-            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?1.35f:1f), start)) {
+            if (QuincyMagic.damage(player, Spell.DISMANTLE, target, (supreme?78:38)*(chant?HeianSupreme.CHANT_POWER:1f), start)) {
                 if (target instanceof net.minecraft.world.entity.monster.Enemy) {
                     Spellbook.practice(player, Spell.DISMANTLE);
                     if (supreme) Spellbook.practice(player, Spell.HEIAN_ERA);

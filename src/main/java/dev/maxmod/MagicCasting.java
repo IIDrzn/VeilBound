@@ -338,7 +338,14 @@ final class MagicCasting {
             return;
         }
         boolean noCooldowns = Spellbook.noCooldowns(player);
-        if(spell==Spell.HEIAN_ERA){if(session.pending==null)HeianSupreme.cast(player);return;}
+        if(spell==Spell.HEIAN_ERA){
+            if(session.pending==null){
+                if(HeianSupreme.active(player)&&((controls&16)!=0||player.isShiftKeyDown())){
+                    if(HeianSupreme.chant(player))Speedster.resetCharge(player);
+                }else HeianSupreme.cast(player);
+            }
+            return;
+        }
 
         if(spell==Spell.GUM_GEARS){
             if(session.pending==null)GumGumProgression.cycle(player,(controls&16)!=0||player.isShiftKeyDown());

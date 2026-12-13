@@ -16,6 +16,9 @@ final class HeianSupreme {
     private static final String READY="heian_ready", TEST="heian_test_unlock";
     private record Form(ServerLevel level,long start,long end,double originY){}
     private record Chant(ServerLevel level,long end,int charges){}
+    static final int CHANT_WINDOW=240, CHANT_RECOVERY=600;
+    static final float CHANT_POWER=1.35f;
+    private static final WeakHashMap<ServerPlayer,Long> CHANT_READY=new WeakHashMap<>();
     private static final WeakHashMap<ServerPlayer,Form> FORMS=new WeakHashMap<>();
     private static final WeakHashMap<ServerPlayer,Chant> CHANTS=new WeakHashMap<>();
     private HeianSupreme(){}
@@ -44,7 +47,7 @@ final class HeianSupreme {
         long time=now(p);
         FORMS.put(p,new Form(p.level(),time,time+ENTRY+BindingVow.formDuration(p,DURATION),p.getY()));
         Spellbook.data(p).putLong(READY,time+ENTRY+BindingVow.formDuration(p,DURATION)+BindingVow.formRecovery(p,RECOVERY));
-        CHANTS.remove(p);
+        CHANTS.remove(p);CHANT_READY.remove(p);
         MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CHARGE);
         Vec3 at=p.position();
         MagicNetwork.effect(p,MagicNetwork.Effect.HEIAN_RISE,at,at.add(0,96,0),1);
@@ -90,22 +93,29 @@ final class HeianSupreme {
         if(age%20==0)sync(p);
     }
     static void end(ServerPlayer p){
-        Form f=FORMS.remove(p);CHANTS.remove(p);if(f==null)return;
+        Form f=FORMS.remove(p);CHANTS.remove(p);CHANT_READY.remove(p);if(f==null)return;
         Spellbook.data(p).putLong(READY,now(p)+BindingVow.formRecovery(p,RECOVERY));
         state(p,0);MagicCasting.playPose(p,Spell.HEIAN_ERA,MagicNetwork.CastPhase.CANCEL);sync(p);
     }
     static boolean chant(ServerPlayer p){
-        if(!chantKnown(p))return false;
-        CHANTS.put(p,new Chant(p.level(),now(p)+240,active(p)?2:1));
+        if(!active(p)||!chantKnown(p)||!Spellbook.equipped(p,Spell.HEIAN_ERA))return false;
+        long time=now(p);
+        if(prepared(p)||(!Spellbook.noCooldowns(p)&&time<CHANT_READY.getOrDefault(p,0L)))return false;
+        CHANTS.put(p,new Chant(p.level(),time+CHANT_WINDOW,2));
+        CHANT_READY.put(p,time+CHANT_RECOVERY);
         Vec3 at=p.position();
-        MagicNetwork.effect(p,MagicNetwork.Effect.CURSE_WARNING,at,at.add(0,2,0),active(p)?2:1);
+        MagicNetwork.effect(p,MagicNetwork.Effect.CURSE_WARNING,at,at.add(0,2,0),2);
+        p.level().playSound(null,p.blockPosition(),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.PLAYERS,1,.8f);
+        p.sendSystemMessage(Component.literal("Supreme Incantation · 2 prepared casts"),true);
         return true;
     }
     static boolean consumeChant(ServerPlayer p){
         Chant c=CHANTS.get(p);if(c==null)return false;
-        if(c.level()!=p.level()||c.end()<=now(p)){CHANTS.remove(p);return false;}
-        if(c.charges()>1&&active(p))CHANTS.put(p,new Chant(c.level(),c.end(),c.charges()-1));else CHANTS.remove(p);
+        if(!active(p)||c.level()!=p.level()||c.end()<=now(p)){CHANTS.remove(p);return false;}
+        int remaining=c.charges()-1;
+        if(remaining>0)CHANTS.put(p,new Chant(p.level(),c.end(),remaining));else CHANTS.remove(p);
+        p.sendSystemMessage(Component.literal("Supreme Incantation · "+remaining+" remaining"),true);
         return true;
     }
-    static boolean prepared(ServerPlayer p){Chant c=CHANTS.get(p);return c!=null&&c.level()==p.level()&&c.end()>now(p);}
+    static boolean prepared(ServerPlayer p){Chant c=CHANTS.get(p);return active(p)&&c!=null&&c.level()==p.level()&&c.end()>now(p);}
 }

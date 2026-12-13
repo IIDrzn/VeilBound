@@ -37,10 +37,10 @@ public final class ClosedDomains {
     }
     private static final java.util.concurrent.atomic.AtomicInteger CAST_IDS = new java.util.concurrent.atomic.AtomicInteger(-1);
     private record Formation(ServerLevel level, Spell spell, long start, int duration, int radius,
-                             Vec3 origin, Vec3 shrineOffset, int castId) {}
+                             Vec3 origin, Vec3 shrineOffset, int castId, boolean supreme, boolean chanted) {}
     private record Active(ServerLevel level, Spell spell, DomainSphere sphere, long start, long ends,
                           float damage, int pulseTicks, Map<LivingEntity, Vec3> captured, Vec3 shrineOffset,
-                          int castId, DomainTerrain terrain, Map<java.util.UUID, Float> pvpSpent) {}
+                          int castId, DomainTerrain terrain, Map<java.util.UUID, Float> pvpSpent, boolean supreme) {}
     private static final Map<ServerPlayer, Formation> FORMING = new HashMap<>();
     private static final Map<ServerPlayer, Active> ACTIVE = new HashMap<>();
 
@@ -75,7 +75,8 @@ public final class ClosedDomains {
         Vec3 at = player.getBoundingBox().getCenter();
         int castId = CAST_IDS.decrementAndGet();
         int radius = balance(player, spell).radius.get() * (supreme?4:2);
-        Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId);
+        boolean chanted=supreme&&HeianSupreme.consumeChant(player);
+        Formation formation = new Formation(player.level(), spell, player.level().getGameTime(), ticks, radius, at, offset, castId,supreme,chanted);
         FORMING.put(player, formation);
         showFormation(formation, 0);
         MagicNetwork.effect(player, MagicNetwork.Effect.DOMAIN_GATHER, at, at.add(0, Math.max(1, ticks * .31), 0),
@@ -318,8 +319,8 @@ public final class ClosedDomains {
             }
             captured.put(owner, owner.position());
             long ends = now + (cast.spell == Spell.INFINITE_VOID ? balance.voidSeconds.get() : balance.shrineSeconds.get()) * 20L;
-            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.shrineOffset.lengthSqr()>25?2.4f:1f),
-                    SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, new DomainTerrain(owner, sphere), new HashMap<>());
+            Active domain = new Active(level, cast.spell, sphere, now, ends, balance.damage.get().floatValue()*(cast.supreme?2.4f:1f)*(cast.chanted?HeianSupreme.CHANT_POWER:1f),
+                    SHRINE_PULSE_TICKS.get(), captured, cast.shrineOffset, cast.castId, new DomainTerrain(owner, sphere), new HashMap<>(),cast.supreme);
             ACTIVE.put(owner, domain);
             show(owner, domain, false);
             level.playSound(null, net.minecraft.core.BlockPos.containing(center),
@@ -379,7 +380,7 @@ public final class ClosedDomains {
                     Vec3 origin = domain.sphere.center();
                     if (!domain.sphere.contains(at) || domain.damage <= 0
                             || ExpansionMagic.barrierHit(level, owner, origin, at) != null) continue;
-                    boolean supreme = domain.shrineOffset.lengthSqr() > 25;
+                    boolean supreme = domain.supreme;
                     float power = Spell.SHRINE_DOMAIN.damage(owner, domain.damage, target, supreme);
                     // Each formed domain owns a per-victim budget, independent of later form expiry.
                     if (target instanceof ServerPlayer) {
