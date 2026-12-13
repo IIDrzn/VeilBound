@@ -2780,7 +2780,14 @@ public final class SpellVisuals {
                 double gather=Math.clamp(time/76,0,1);
                 double burst=Math.clamp((time-88)/8,0,1)*(1-Math.clamp((time-119)/32,0,1));
                 Vec3 x=new Vec3(1,0,0),z=new Vec3(0,0,1);
-                for(int j=0;j<5;j++){double r=(2.6+j*1.35)*(1-.52*gather);ring(pose,out,start.add(0,.1+j*.09,0),x,z,Y,r,shade(0xa81839,(float)(.8*gather*(1-burst*.3))));}
+                for(int j=0;j<8;j++){
+                    double angle=j*Math.TAU/8-time*.022,r=(3.1+j%2*.65)*(1-.48*gather);
+                    Vec3 a=start.add(Math.cos(angle)*r,.10,Math.sin(angle)*r);
+                    Vec3 b=start.add(Math.cos(angle+.35)*r*.84,.15+gather*.65,Math.sin(angle+.35)*r*.84);
+                    Vec3 c=start.add(Math.cos(angle+.66)*r*.52,.25+gather*1.35,Math.sin(angle+.66)*r*.52);
+                    tubeStroke(pose,out,a,b,.05,.11,shade(0x651027,(float)(gather*(1-burst*.3))));
+                    tubeStroke(pose,out,b,c,.11,.012,shade(0xff566b,(float)(gather*(1-burst*.3))));
+                }
                 if(burst>0){
                     Vec3 top=start.add(0,96*burst,0);
                     tubeStroke(pose,out,start,top,2.5*burst,1.35*burst,shade(0xde1037,(float)burst));

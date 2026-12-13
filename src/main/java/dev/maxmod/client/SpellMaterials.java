@@ -30,23 +30,26 @@ final class SpellMaterials {
             for (Surface surface : surfaces) VeilFxNativeDraw.raw(surface.effect(),surface.effect().start().subtract(camera),surface.effect().end().subtract(camera),surface.age(),dev.maxmod.client.veilfx.VeilFxGraph.Renderer.NATIVE_PASS_FILAMENT,()->draw(pose,out,surface,camera));
         });
         AnimeArtVisuals.submit(collector,stack,camera,surfaces);
-        var heian=surfaces.stream().filter(surface->surface.effect().effect()==MagicNetwork.Effect.HEIAN_RISE).toList();
-        if(!heian.isEmpty())SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
-            for(Surface surface:heian){
-                float age=surface.age();
-                double burst=Math.clamp((age-88)/8,0,1)*(1-Math.clamp((age-119)/32,0,1));
-                if(burst<=.001)continue;
-                Vec3 at=surface.effect().start().subtract(camera);
+        var heian=surfaces.stream().filter(surface->surface.effect().effect()==MagicNetwork.Effect.HEIAN_RISE
+                ||surface.effect().effect()==MagicNetwork.Effect.HEIAN_AURA).toList();
+        if(!heian.isEmpty()){
+            SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,(pose,out)->{
                 var writer=new SpellSurfaces.Writer(pose,out,0);
-                for(int j=0;j<48;j++)for(int k=0;k<24;k++){
-                    float u0=j/48f,u1=(j+1)/48f,v0=k/24f,v1=(k+1)/24f;
-                    writer.vertex(heianPoint(at,u0,v0,age,burst),0xdfff3248,u0,v0);
-                    writer.vertex(heianPoint(at,u1,v0,age,burst),0xdfff3248,u1,v0);
-                    writer.vertex(heianPoint(at,u1,v1,age,burst),0xdfff3248,u1,v1);
-                    writer.vertex(heianPoint(at,u0,v1,age,burst),0xdfff3248,u0,v1);
+                for(Surface surface:heian){
+                    var v=surface.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);
+                    writer.pickVisual(v);
+                    VeilFxNativeDraw.pass(writer,v,a,b,surface.age(),SHADER,()->heianVolume(writer,surface,a,b));
                 }
-            }
-        });
+            });
+            if(dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+                SpellGeometry.submitEmission(collector,stack,PortalMaterials.heianEmission(),(pose,out)->{
+                    var writer=new SpellSurfaces.Writer(pose,out,0);writer.suppressPicking();
+                    for(Surface surface:heian){
+                        var v=surface.effect();Vec3 a=v.start().subtract(camera),b=v.end().subtract(camera);
+                        VeilFxNativeDraw.passEmission(writer,v,a,b,surface.age(),SHADER,()->heianVolume(writer,surface,a,b));
+                    }
+                });
+        }
         var furnace=surfaces.stream().filter(surface->switch(surface.effect().effect()){
             case FUGA_CHARGE,FUGA_ARROW,FUGA_IMPACT,HEIAN_FURNACE_CHARGE -> true;
             default -> false;
@@ -101,9 +104,10 @@ final class SpellMaterials {
         }
     }
 
-    private static Vec3 heianPoint(Vec3 root,float u,float v,float age,double burst){
-        double a=u*Math.TAU,r=burst*(7.2-3.1*v+.72*Math.sin(a*9-v*16+age*.23));
-        return root.add(Math.cos(a)*r,v*96*burst,Math.sin(a)*r);
+    private static void heianVolume(SpellSurfaces.Writer writer,Surface surface,Vec3 a,Vec3 b){
+        if(surface.effect().effect()==MagicNetwork.Effect.HEIAN_AURA)
+            HeianVisuals.mantle(writer,a,b,surface.age(),surface.opacity(),surface.effect().scale());
+        else HeianVisuals.incarnation(writer,a,surface.age(),surface.opacity());
     }
     private static void flamePlumes(PoseStack.Pose pose, VertexConsumer out, Surface surface, Vec3 camera) {
         Vec3 start = surface.effect().start().subtract(camera), end = surface.effect().end().subtract(camera);

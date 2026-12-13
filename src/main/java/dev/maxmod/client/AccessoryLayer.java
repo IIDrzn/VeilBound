@@ -86,7 +86,10 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
                 }
                 stack.popPose();
             }
-            geometry(bends,stack,collector,model.body,ACCESSORY_MARKING,light,out->markTorso(out,chest));
+            geometry(bends,stack,collector,model.body,ACCESSORY_MARKING,light,out->{markTorso(out,chest);heianTorso(out,chest);});
+            float markPulse=reveal*(.42f+.28f*(float)Math.sin(time*.17)+.30f*actionWeight);
+            heianMarkMaterial(bends,stack,collector,model.head,out->heianFaceCurrent(out,face,markPulse));
+            heianMarkMaterial(bends,stack,collector,model.body,out->heianTorsoCurrent(out,chest,markPulse));
             if(MagicClient.divergentArms(player.id)){
                 stack.pushPose();model.body.translateAndRotate(stack);
                 for(var a:arms)DivergentFistLayer.heianWrist(stack,collector,a.elbow(),a.hand(),time+(a.hand().x<0?7:13),slim);
@@ -705,6 +708,48 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState, PlayerM
             Vec3 offset = b.subtract(a).cross(new Vec3(0,0,1)).normalize().scale(width);
             quad(out,a.add(offset),b.add(offset),b.subtract(offset),a.subtract(offset),color);
         }
+    }
+    // Surface-locked ink channels with an independent native parallax/emission pass.
+    // Black markings remain the solid baseline; only the narrow inner current glows.
+    private static void heianMarkMaterial(BendAttachments.Frame bends,PoseStack stack,SubmitNodeCollector collector,
+                                          ModelPart part,java.util.function.Consumer<SpellSurfaces.Writer> render){
+        var deform=BendAttachments.mapping(bends,part,Vec3.ZERO);
+        stack.pushPose();part.translateAndRotate(stack);
+        SpellGeometry.submit(collector,stack,PortalMaterials.HEIAN,
+                (pose,vertices)->render.accept(new SpellSurfaces.Writer(pose,vertices,0).deform(deform)));
+        if(dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())
+            SpellGeometry.submitEmission(collector,stack,PortalMaterials.heianEmission(),
+                    (pose,vertices)->render.accept(new SpellSurfaces.Writer(pose,vertices,0).deform(deform)));
+        stack.popPose();
+    }
+    private static void current(SpellSurfaces.Writer out,double z,double x1,double y1,double x2,double y2,double width,float alpha){
+        Vec3 a=new Vec3(x1,y1,z),b=new Vec3(x2,y2,z);
+        Vec3 w=b.subtract(a).cross(new Vec3(0,0,1)).normalize().scale(width);
+        int color=(Math.round(255*Math.clamp(alpha,0,1))<<24)|0xff5265;
+        if(z<0){
+            out.vertex(a.subtract(w),color,0,0);out.vertex(b.subtract(w),color,0,1);
+            out.vertex(b.add(w),color,1,1);out.vertex(a.add(w),color,1,0);
+        }else{
+            out.vertex(a.add(w),color,0,0);out.vertex(b.add(w),color,0,1);
+            out.vertex(b.subtract(w),color,1,1);out.vertex(a.subtract(w),color,1,0);
+        }
+    }
+    private static void heianFaceCurrent(SpellSurfaces.Writer out,double z,float alpha){
+        current(out,z-.036,.095,-.345,.195,-.363,.0035,alpha);
+        current(out,z-.036,.145,-.265,.218,-.278,.003,alpha);
+    }
+    private static void heianTorsoCurrent(SpellSurfaces.Writer out,double z,float alpha){
+        for(int s:new int[]{-1,1}){
+            current(out,z-.003,s*.102,.008,s*.102,.065,.006,alpha);
+            current(out,z-.003,s*.109,.087,s*.142,.142,.007,alpha);
+            current(out,z-.003,s*.153,.170,s*.185,.239,.008,alpha);
+            current(out,z-.003,s*.185,.239,s*.121,.288,.008,alpha);
+            current(out,-z+.003,s*.123,.008,s*.134,.098,.007,alpha);
+            current(out,-z+.003,s*.145,.128,s*.162,.212,.007,alpha);
+            current(out,-z+.003,s*.137,.321,s*.084,.428,.006,alpha);
+        }
+        current(out,z-.008,-.145,.425,0,.466,.004,alpha);
+        current(out,z-.008,0,.466,.145,.425,.004,alpha);
     }
     private static void heianFace(SpellSurfaces.Writer out,double z){
         markFace(out,z-.003);

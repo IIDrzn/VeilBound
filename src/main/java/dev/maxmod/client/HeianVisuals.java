@@ -81,6 +81,67 @@ final class HeianVisuals {
                 volume(out,tail.add(d.scale(.35*scale)),neck,.13*scale,.025,age+i,tint(dark,fade*.83f),8,8);}
         }
     }
+    // Shader-backed, world-space flame lobes. Retain the camera-compensated ink sprite
+    // as the broad silhouette; these slender meshes give it genuine depth from every angle.
+    static void mantle(SpellSurfaces.Writer out,Vec3 feet,Vec3 top,float age,float fade,float phase){
+        double height=Math.max(1.1,feet.distanceTo(top)),unit=height/1.8;
+        double reveal=phase>=2?1:Math.clamp((phase-.28)/.72,0,1);
+        if(reveal<.01)return;
+        for(int i=0;i<6;i++){
+            double angle=i*Math.TAU/6+.12*Math.sin(age*.09+i),sway=.18*Math.sin(age*.22+i*1.7);
+            Vec3 radial=new Vec3(Math.cos(angle),0,Math.sin(angle));
+            Vec3 tangent=new Vec3(-radial.z,0,radial.x);
+            Vec3 root=feet.add(radial.scale(.73*unit)).add(0,.16*unit,0);
+            Vec3 tip=feet.add(radial.scale((1.12+.16*(i%2))*unit)).add(tangent.scale(sway*unit))
+                    .add(0,height*(1.18+.12*Math.sin(age*.13+i)),0);
+            flameRibbon(out,root,tip,radial,tangent,.20*unit,.12*unit,age+i*7,fade*(float)reveal*.70f);
+        }
+    }
+    // Closed elliptical cross-section, warped spine and tapered tip. Explicit UVs
+    // run along each lobe so the native parallax shader never samples a flat sheet.
+    private static void flameRibbon(SpellSurfaces.Writer out,Vec3 root,Vec3 tip,Vec3 radial,Vec3 tangent,
+                                     double width,double depth,float age,float fade){
+        int sides=10,rows=12;
+        for(int i=0;i<sides;i++)for(int j=0;j<rows;j++){
+            float u=i/(float)sides,U=(i+1)/(float)sides,v=j/(float)rows,V=(j+1)/(float)rows;
+            face(out,ribbonPoint(root,tip,radial,tangent,width,depth,age,u,v),
+                ribbonPoint(root,tip,radial,tangent,width,depth,age,U,v),
+                ribbonPoint(root,tip,radial,tangent,width,depth,age,U,V),
+                ribbonPoint(root,tip,radial,tangent,width,depth,age,u,V),
+                tint(0xff344a,fade),u,U,v,V);
+        }
+    }
+    private static Vec3 ribbonPoint(Vec3 root,Vec3 tip,Vec3 radial,Vec3 tangent,double width,double depth,float age,float u,float v){
+        double a=u*Math.TAU,shape=Math.pow(Math.max(.015,Math.sin(Math.PI*v)),.63);
+        double curl=Math.sin(v*Math.PI)*Math.sin(v*7-age*.14)*width*.8;
+        return root.lerp(tip,v).add(tangent.scale(curl+Math.cos(a)*width*shape))
+                .add(radial.scale(Math.sin(a)*depth*shape));
+    }
+    static void incarnation(SpellSurfaces.Writer out,Vec3 at,float age,float fade){
+        double gather=Math.clamp((age-12)/65,0,1);
+        double burst=Math.clamp((age-88)/8,0,1)*(1-Math.clamp((age-119)/32,0,1));
+        double crown=Math.clamp((age-110)/9,0,1)*(1-Math.clamp((age-143)/16,0,1));
+        for(int i=0;i<8;i++){
+            double a=i*Math.TAU/8-age*.018;
+            Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a)),tangent=new Vec3(-radial.z,0,radial.x);
+            if(gather>0&&age<96){
+                double r=3.5-2.2*gather;
+                Vec3 root=at.add(radial.scale(r)).add(0,.12,0);
+                Vec3 tip=at.add(radial.scale(.65+.20*(i%2))).add(0,3.2+1.6*gather,0);
+                flameRibbon(out,root,tip,radial,tangent,.35+.35*gather,.18,age+i*11,fade*(float)(gather*(1-burst)));
+            }
+            if(burst>.01){
+                Vec3 root=at.add(radial.scale(1.5+burst*1.6));
+                Vec3 tip=at.add(radial.scale((8+2*(i%3))*burst)).add(0,(38+7*(i%4))*burst,0);
+                flameRibbon(out,root,tip,radial,tangent,1.0+burst*1.9,.52+burst*.7,age+i*13,fade*(float)burst);
+            }
+            if(crown>.01){
+                Vec3 root=at.add(radial.scale(.65)).add(0,2.2,0);
+                Vec3 tip=at.add(radial.scale(4.5+1.3*(i%2))).add(0,6.6+2*(i%3),0);
+                flameRibbon(out,root,tip,radial,tangent,.6,.24,age+i*17,fade*(float)crown*.83f);
+            }
+        }
+    }
     static void flatCut(SpellSurfaces.Writer out,Vec3 center,Vec3 axis,Vec3 widthAxis,double length,double width,float fade){
         Vec3 a=center.subtract(axis.scale(length)),b=center.add(axis.scale(length)),w=widthAxis.normalize().scale(width);
         face(out,a,center.subtract(w),b,center.add(w),tint(0x190e18,fade),0,1,0,1);
@@ -89,6 +150,8 @@ final class HeianVisuals {
     }
     static void spatialCut(SpellSurfaces.Writer out,Vec3 start,Vec3 end,Vec3 blade,double span,float age,float fade){
         double progress=Math.clamp((age+1)/5,0,1);
+        Vec3 normal=end.subtract(start).normalize().cross(blade).normalize();
+        double thickness=.07+.14*Math.max(0,1-age/14f);
         for(int i=0;i<30;i++){
             double a=i/30d,b=(i+1)/30d;if(a>=progress)break;b=Math.min(b,progress);
             Vec3 p=start.lerp(end,a),q=start.lerp(end,b);
@@ -98,6 +161,9 @@ final class HeianVisuals {
                 face(out,p,q,v,u,tint(0x190f1c,fade*.86f),(float)a,(float)b,0,1);
                 Vec3 inner=p.add(blade.scale(sign*w*.94)),in=q.add(blade.scale(sign*W*.94));
                 face(out,inner,in,v,u,tint(0xfff5f3,fade),(float)a,(float)b,0,1);
+                // A thin bevel makes the cut readable from its grazing side without a second hit plane.
+                Vec3 lip=normal.scale(thickness*Math.sin(Math.PI*a)),nextLip=normal.scale(thickness*Math.sin(Math.PI*b));
+                face(out,u.add(lip),v.add(nextLip),v.subtract(nextLip),u.subtract(lip),tint(0xffb9c8,fade*.9f),(float)a,(float)b,0,1);
             }
         }
     }

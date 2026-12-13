@@ -752,3 +752,8 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 ### Heian independent hands and focused incantations — 0.75.62
 - [ ] HEIAN-HANDS-01: Heian unarmed M1 while ordinary guard held; native cadence and four-hit route, no duplicate damage. Verify guard remains directional; badge guard and weapons retain original restrictions. Hold guard through Fuga windup/self RCT, refresh beyond 12 ticks, test native M1 routing and lower-arm animation, ordinary relic/dodge exclusivity, stuns and form exit. Better Combat on/off; client guard/pose composition requires manual verification.
 - [ ] HEIAN-CHANT-04: Shift+left/right/back+form selects Dismantle/Fuga/Shrine focus; one 1.60x raw activation, matching spell only, ordinary two-charge mode unchanged. Nonmatching casts do not consume focus; Spatial Severance requires matching or universal charge. Verify cooldown, expiration, snapshots, transfer and damage caps.
+
+
+### Heian visual pass — 0.75.63
+- [ ] HEIAN-VIS-01: Incarnate from side, overhead and ground views. Check converging ink slashes, sculpted crimson columns, final crown, original 160-tick timing and transition to six-lobe aura. Verify near/far culling, first-person view clearance, interruption and multiplayer cleanup; bloom on/off and shader compatibility.
+- [ ] HEIAN-VIS-02: Inspect face, chest and back in normal/slim skins, moving, guarding and casting. Ink remains dark with narrow animated crimson currents; abdominal marking integrated. Verify attachment, sleeve/clothing depth, emissive extraction and no clipping/bleed on nearby blocks. Check World Cutting Slash from grazing angle and crossed Severance alignment. Manual acceptance pending.
