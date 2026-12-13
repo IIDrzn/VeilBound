@@ -74,7 +74,7 @@ public final class FormBalance {
             case HOLLOW_REBIRTH -> new Profile(Spell.Tier.SS, "Hollow Rebirth", new Stats(5, 3, 4, 3, 2), new Stats(0, 0.5, 0, 0.5, 0), "Secret rebirth and evolved Cero.");
             case HOLLOW_REHEARSAL -> new Profile(Spell.Tier.SS, "Hollow Rehearsal", new Stats(5, 3, 4, 3, 2), new Stats(0, 0.5, 0, 0.5, 0), "Creative preview of Hollow Rebirth.");
             case LEGENDARY_SUPER_SAIYAN -> new Profile(Spell.Tier.SS, "Legendary Super Saiyan", new Stats(5, 4, 2, 4, 2), new Stats(0, 0.5, 0.5, 0, 0), "Escalating combat stages and idle limitation.");
-            case GOD_OF_SPEED -> new Profile(Spell.Tier.SS,"God of Speed",new Stats(0,0,17,0,0),new Stats(0,0,1,0,0),"All form points allocated to mobility; personalized lightning." );
+            case GOD_OF_SPEED -> new Profile(Spell.Tier.SS,"God of Speed",new Stats(0,0,17,0,0),new Stats(0,0,1,0,0),"All form points allocated to mobility. Five sprint-built Speedforce tiers; full charge empowers one Speedster technique to SS." );
             case ULTRA_INSTINCT -> new Profile(Spell.Tier.SS, "Ultra Instinct", new Stats(4, 4, 5, 1, 3), new Stats(0.5, 0.5, 0, 0, 0), "Automatic evasion and fatigue.");
             case SUPER_SAIYAN_ROSE -> new Profile(Spell.Tier.SS, "Super Saiyan Rose", new Stats(5, 2, 4, 4, 2), new Stats(0, 0.5, 0, 0, 0.5), "Divine blade, scythe and rupture mechanics.");
             case HEIAN_ERA -> new Profile(Spell.Tier.SSS, "Heian Era", new Stats(5, 3, 3, 5, 4), new Stats(0, 0.5, 0, 0, 0.5), "Supreme Shrine variants and enhanced incantations.");
