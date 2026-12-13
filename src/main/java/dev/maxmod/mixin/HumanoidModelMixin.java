@@ -173,6 +173,9 @@ abstract class HumanoidModelMixin {
                 case START -> Spell.MUGETSU_TRANSFORM_TICKS + 2;
                 default -> Spell.MUGETSU_DISSIPATION_TICKS;
             };
+            case FROST_NOVA,FROST_WARD -> 22;
+            case GLACIAL_SURGE -> 28;
+            case WHITEOUT -> 40;
             case GARGANTA_ECHO -> 24;
             case HOLLOWFICATION -> 28;
             case FULLBRING_MANTLE -> Spell.FULLBRING_SUMMON_TICKS;
@@ -503,6 +506,21 @@ abstract class HumanoidModelMixin {
                 main.yRot = Mth.lerp(blend, main.yRot, -.29f * sign);
                 off.yRot = Mth.lerp(blend, off.yRot, .29f * sign);
                 body.yRot = Mth.lerp(blend, body.yRot, .23f * sign * stroke);
+            }
+            case FROST_NOVA, FROST_WARD, GLACIAL_SURGE, WHITEOUT -> {
+                boolean ward=pose.spell()==Spell.FROST_WARD,surge=pose.spell()==Spell.GLACIAL_SURGE,white=pose.spell()==Spell.WHITEOUT;
+                // Instant server activation: release immediately, then recover. No fictitious charge delay.
+                float opening=Mth.clamp((elapsed+1)/3,0,1);
+                float recover=Mth.clamp((elapsed-5)/(white?21f:ward?10f:surge?14f:11f),0,1);
+                float w=blend*opening*(1-.72f*recover);
+                body.xRot=Mth.lerp(w,body.xRot,surge?.24f:white?-.12f:.10f);
+                body.yRot=Mth.lerp(w,body.yRot,surge?-.22f*sign:0);
+                main.xRot=Mth.lerp(w,main.xRot,surge?-1.66f:ward?-1.18f:white?-1.75f:-.58f);
+                off.xRot=Mth.lerp(w,off.xRot,surge?-.36f:ward?-1.18f:white?-1.75f:-.58f);
+                main.yRot=Mth.lerp(w,main.yRot,sign*(ward?.38f:surge?-.14f:0));
+                off.yRot=Mth.lerp(w,off.yRot,-sign*(ward?.38f:0));
+                main.zRot=Mth.lerp(w,main.zRot,sign*(white?.92f:ward?.15f:surge?.10f:.96f));
+                off.zRot=Mth.lerp(w,off.zRot,-sign*(white?.92f:ward?.15f:surge?.45f:.96f));
             }
             case ZOLTRAAK, HAINAWA, ICE_MAKE_LANCE, REVERSAL_RED -> {
                 main.xRot = Mth.lerp(blend, main.xRot, -1.62f + pitch * Mth.DEG_TO_RAD);
