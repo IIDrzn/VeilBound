@@ -11,7 +11,7 @@ public enum Spell {
     SPIRIT_BALL("spirit_ball", 0x8ae8ff, Tier.S, Category.ULTIMATES, 600, "Charge overhead. Recast to throw."),
     FLASH_STEP("flash_step", 0xd3b3ff, Tier.B, Category.UTILITY, 45, "Long directional blink; alternate casts mark a return point."),
     DECAY_GRASP("decay_grasp", 0xc4d367, Tier.B, Category.COMBAT, 150, "Pull in and wither the closest target."),
-    BLOOD_TENDRILS("blood_tendrils", 0xd93257, Tier.C, Category.FORMS, 90, "Manifest one to four tendrils with mastery, or eight when sanity empties. Recast to dismiss."),
+    BLOOD_TENDRILS("blood_tendrils", 0xd93257, Tier.C, Category.FORMS, 90, "Start with one tendril. Falling sanity and mastery unlock Frayed, Four Tendrils, Four Fold Guard and Eight Tendrils. Recast to dismiss."),
     BLOOD_BEAM("blood_beam", 0xff385a, Tier.B, Category.COMBAT, 120, "Channel a piercing beam. Recast to stop."),
     MUGETSU("mugetsu", 0xa990e5, Tier.SS, Category.FORMS, 0, "With Tensa Zangetsu released, enter Dangai. Recast to release Mugetsu."),
     HOLLOWFICATION("hollowfication", 0xf54a60, Tier.A, Category.FORMS, 1200, "Boost combat stats and regenerate. Mask coverage grows from one fifth at M1 to a complete mask at M5."),

@@ -111,18 +111,28 @@ public final class KaguneMotion {
         }
     }
 
+    /** Every appendage has its own clock; the entire sequence fits inside the move. */
+    public static float staggerAge(float age, int index, int lead, int count, float window) {
+        int order = Math.floorMod(index - Math.floorMod(lead, count), count);
+        return age - order * window / count;
+    }
+
+    public static float strikePulse(float age, float duration) {
+        return age >= 0 && age < duration ? (float)Math.sin(Math.PI * age / duration) : 0;
+    }
+
     public static final int SWORD_THRUST_TICKS = 15;
 
     public record SwordAngles(float pitch, float roll, float torsoTurn, float lunge) {}
 
-    /** The blade runs along local +Y. Keep that axis roughly horizontal through the entire sweep. */
+    /** Shoulder-driven slash: idle is 45 degrees outward, pitched forward for blade clearance. */
     public static SwordAngles swordAngles(float swing, boolean thrust, float step) {
         float t = Math.clamp(swing, 0, 1);
         float coil = ease(t / .21f) * (1 - ease((t - .21f) / .26f));
         float release = ease((t - .20f) / .36f) * (1 - ease((t - .60f) / .40f));
-        float pitch = -.19f + .63f * coil - (thrust ? 1.35f : 1.10f) * release + step * .045f;
-        float roll = 1.62f + .22f * coil - .075f * release;
-        return new SwordAngles(pitch, roll, -.23f * coil + .43f * release, release);
+        float pitch = -.91f + .36f * coil - (thrust ? .65f : .93f) * release + step * .025f;
+        float roll = (float)(Math.PI / 4) + .76f * coil + (thrust ? .10f : .55f) * release;
+        return new SwordAngles(pitch, roll, -.48f * coil + .74f * release, release);
     }
 
     public static void swordArm(float swing, boolean thrust, float walk, boolean rightHand,
@@ -130,7 +140,7 @@ public final class KaguneMotion {
         SwordAngles pose = swordAngles(swing, thrust, walk);
         float sign = rightHand ? 1 : -1;
         weaponArm.xRot = pose.pitch();
-        weaponArm.yRot = 0;
+        weaponArm.yRot = sign * (-.13f + .95f * pose.torsoTurn());
         weaponArm.zRot = sign * pose.roll();
         torso.yRot += sign * pose.torsoTurn();
         freeArm.xRot = mix(freeArm.xRot, .30f, pose.lunge() * .60f);

@@ -158,12 +158,14 @@ final class KaguneCombat {
         if (!usable(player)) return false;
         HitCast attack = new HitCast(shape.refined() ? Spell.REFINED_KAGUNE : Spell.KAGUNE_DRAGON, true);
         return switch (shape) {
-            case REFINED_CLAW -> sweep(player, attack, 3.8, .24, 11, true, MagicNetwork.TendrilMotion.SWIPE);
+            case REFINED_CLAW -> sweep(player, attack, 3.8, .24, 11, true,
+                    player.isShiftKeyDown() ? MagicNetwork.TendrilMotion.SLAM : MagicNetwork.TendrilMotion.SWIPE);
             case REFINED_TENDRIL -> player.isShiftKeyDown()
                     ? groundImpale(player, attack, 10, 2.7f, 12, false)
                     : jab(player, attack, 8.5, .30, 6, false, true, MagicNetwork.TendrilMotion.STRIKE);
             case DRAGON_GUARD -> sweep(player, attack, 4.5, .12, 9, false, MagicNetwork.TendrilMotion.SWIPE);
-            case DRAGON_BLADE -> jab(player, attack, 7.2, .46, 14, true, false, MagicNetwork.TendrilMotion.PIERCER);
+            case DRAGON_BLADE -> jab(player, attack, 7.2, .46, 14, true, false,
+                    player.isShiftKeyDown() ? MagicNetwork.TendrilMotion.PIERCER : MagicNetwork.TendrilMotion.SWIPE);
             default -> false;
         };
     }
@@ -223,7 +225,7 @@ final class KaguneCombat {
                 new AABB(start, end).inflate(width), candidate -> candidate instanceof LivingEntity living
                         && allowedHit(player, living, start) && player.hasLineOfSight(living), (float) width);
         Vec3 tip = hit == null ? end : hit.getLocation();
-        int limbs = BloodMagic.shape(player) == KaguneForm.BLOOD ? Math.max(1, BloodMagic.stage(player)) : 1;
+        int limbs = BloodMagic.shape(player) == KaguneForm.BLOOD ? KaguneForm.bloodLimbCount(BloodMagic.stage(player)) : 1;
         int limb = player.level().getRandom().nextInt(limbs);
         BloodMagic.motion(player, motion, limb, (float) start.distanceTo(tip));
         if (repeated) {

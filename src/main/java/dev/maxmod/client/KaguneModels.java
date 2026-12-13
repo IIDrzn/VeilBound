@@ -49,9 +49,16 @@ public final class KaguneModels {
         for (int i = 0; i < limbs.length; i++) {
             int side = i % 2 == 0 ? -1 : 1;
             if (form.shape() == KaguneForm.DRAGON_GUARD) {
-                limbs[i] = swordFan(side, i / 2, tick, guard, hit, reach, spring, dodge);
+                float age = KaguneMotion.staggerAge(motionAge, i, form.limb(), 6, 7f);
+                double individual = hit > 0 || motionAge < 15 && motionAge >= 0 && form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SWIPE
+                        ? KaguneMotion.strikePulse(age, 5f) : 0;
+                if (form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.BARRAGE
+                        || form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.PIERCER)
+                    individual = KaguneMotion.strikePulse(age, 7f);
+                limbs[i] = swordFan(side, i / 2, tick, guard, individual, reach, spring, dodge);
             } else if (form.shape() == KaguneForm.REFINED_CLAW) {
-                limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge);
+                limbs[i] = clawArm(left ? 1 : -1, tick, guard, hit, reach, spring, dodge,
+                        form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SLAM ? motionAge : -1);
             }
             Vec3 attachedEnd = limbs[i][5];
             edit(limbs[i], profile.at(i));
@@ -203,7 +210,7 @@ public final class KaguneModels {
     }
 
     private static Vec3[] clawArm(int side, float tick, double guard, double hit, double reach,
-                                  double spring, MagicClient.DirectionalDodge dodge) {
+                                  double spring, MagicClient.DirectionalDodge dodge, float slamAge) {
         double sway = Math.sin(tick * .14 + side) * .13;
         Vec3 root = new Vec3(side * .06, .62, .17);
         Vec3[] path = {root, new Vec3(side * .49, .65, .63), new Vec3(side * 1.02, .10, .95),
@@ -214,7 +221,15 @@ public final class KaguneModels {
             Vec3 strike = root.add(side * (1.23 * Math.sin(t * 2.45) + .18 * t), -.52 * Math.sin(t * 2.22),
                     -Math.min(reach * .8, 4.1) * t);
             Vec3 brace = root.add(side * (1.08 * Math.sin(t * 2.42)), -.46 * t, -1.10 * t);
-            path[i] = path[i].lerp(strike, hit).lerp(brace, guard).lerp(root.lerp(vaultPoint(root, side, dodge), t), spring);
+            if (slamAge >= 0 && slamAge < 15) {
+                double raise = KaguneMotion.ease(slamAge / 4f);
+                double impact = KaguneMotion.ease((slamAge - 4f) / 4f);
+                double recovery = 1 - KaguneMotion.ease((slamAge - 9f) / 6f);
+                Vec3 overhead = root.add(side * .64 * t, -2.50 * t, -.50 * t);
+                Vec3 ground = root.add(side * .45 * t, 1.05 * t, -Math.min(reach, 3.0) * t);
+                path[i] = path[i].lerp(overhead.lerp(ground, impact), raise * recovery);
+            } else path[i] = path[i].lerp(strike, hit);
+            path[i] = path[i].lerp(brace, guard).lerp(root.lerp(vaultPoint(root, side, dodge), t), spring);
         }
         return path;
     }

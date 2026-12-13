@@ -69,9 +69,9 @@ abstract class HumanoidModelMixin {
         if (!dev.maxmod.client.KaguneModels.showsArmSword(avatar.id)) return;
         float thrust = MagicClient.kaguneSwordThrust(avatar.id, avatar.partialTick);
         boolean right = avatar.mainArm == HumanoidArm.RIGHT;
-        float swing = avatar.attackTime > .001f ? avatar.attackTime : thrust;
+        float swing = thrust >= 0 ? thrust : 0;
         float stride = (float) Math.sin(avatar.walkAnimationPos) * Math.clamp(avatar.walkAnimationSpeed, 0, 1);
-        dev.maxmod.client.KaguneMotion.swordArm(swing, thrust >= 0 && avatar.attackTime <= .001f,
+        dev.maxmod.client.KaguneMotion.swordArm(swing, thrust >= 0 && MagicClient.kaguneSwordIsThrust(avatar.id),
                 stride, right, body, right ? rightArm : leftArm, right ? leftArm : rightArm);
     }
 

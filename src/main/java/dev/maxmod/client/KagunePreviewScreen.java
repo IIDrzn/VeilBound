@@ -98,7 +98,7 @@ public final class KagunePreviewScreen extends Screen {
     boolean moving(){return mode==Mode.MOVE;}
     boolean originalMesh(){return originalMesh;}
     private String formName(){
-        if (stage <= 2 && sanity == 0) return "Eight Tendrils";
+        if (stage <= 2) return dev.maxmod.KaguneForm.bloodStageName(dev.maxmod.KaguneForm.bloodStage(5, sanity));
         return stage == 6 && longTendrils ? "Refined Long Tendril Form" : KaguneAnatomy.name(stage);
     }
     public static boolean impalePreview(int owner){var p=current(owner);return p!=null&&p.mode==Mode.IMPALE;}
@@ -117,10 +117,11 @@ public final class KagunePreviewScreen extends Screen {
             default -> MagicNetwork.TendrilMotion.NONE;
         };
         long formed=now-(mode==Mode.SUMMON?age:KaguneMotion.duration(stage)+5);
-        if (stage <= 2 && sanity == 0) {
+        if (stage <= 2) {
+            int bloodStage = dev.maxmod.KaguneForm.bloodStage(5, sanity);
             return new MagicClient.TendrilPose(retract ? now + 12 - age : now + 100, guarding,
                     guarding ? now - age : now - 4, motion, now - age, limb, 3.5f, formed, false, moving(),
-                    false, dev.maxmod.KaguneForm.BLOOD, 8, 0, 0, formed, 2, drain, drain, now);
+                    false, dev.maxmod.KaguneForm.BLOOD, bloodStage, sanity, 0, formed, bloodStage == 1 ? 1 : 2, drain, drain, now);
         }
         if (stage == 6 && longTendrils) {
             return new MagicClient.TendrilPose(retract ? now + 12 - age : now + 100, guarding,

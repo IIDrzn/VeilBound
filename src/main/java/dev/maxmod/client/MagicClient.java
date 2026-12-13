@@ -230,7 +230,7 @@ public final class MagicClient {
                       boolean climbing, dev.maxmod.KaguneForm shape, int stage, int sanity, int priorStage, long stageAt,
                       int anatomy, int mentalDrain, float previousDrain, long drainAt) {
         int centipedeCount() { return evolved() ? Math.min(2, stage) : dev.maxmod.KaguneAnatomy.centipedes(anatomy); }
-        int limbCount() { return shape == dev.maxmod.KaguneForm.BLOOD ? stage : dev.maxmod.KaguneAnatomy.limbs(anatomy); }
+        int limbCount() { return shape == dev.maxmod.KaguneForm.BLOOD ? dev.maxmod.KaguneForm.bloodLimbCount(stage) : dev.maxmod.KaguneAnatomy.limbs(anatomy); }
         float drain(long now, float partial) { return Mth.lerp(Mth.clamp((now - drainAt + partial) / 20f, 0, 1), previousDrain, mentalDrain) / 100f; }
         // Legacy Studio anatomy identities are independent of live stance selection.
         TendrilPose(long until, boolean guarding, long guardChanged, MagicNetwork.TendrilMotion motion,
@@ -252,7 +252,7 @@ public final class MagicClient {
         }
         private static int previewStage(int anatomy, boolean evolved, boolean water) {
             return evolved && anatomy <= 5 ? Math.clamp(anatomy - 2, 1, 3)
-                    : water || anatomy <= 2 ? Math.max(1, dev.maxmod.KaguneAnatomy.limbs(anatomy)) : 1;
+                    : water ? 4 : anatomy <= 2 ? (anatomy == 1 ? 1 : 3) : 1;
         }
         boolean evolved() { return shape == dev.maxmod.KaguneForm.CENTIPEDE; }
         boolean water() { return shape == dev.maxmod.KaguneForm.WATER; }
@@ -1964,6 +1964,10 @@ public final class MagicClient {
         if(level==null||f==null||f.water()||f.motion()==MagicNetwork.TendrilMotion.NONE||f.motion()==MagicNetwork.TendrilMotion.JUMP||f.motion()==MagicNetwork.TendrilMotion.MANIFEST)return 0;
         float t=Math.clamp((level.getGameTime()-f.motionAt()+partial)/17f,0,1);
         return (float)Math.sin(Math.PI*t);
+    }
+    public static boolean kaguneSwordIsThrust(int id) {
+        var f = tendrils(id);
+        return f != null && f.motion() == MagicNetwork.TendrilMotion.PIERCER;
     }
     public static float kaguneSwordThrust(int id, float partial) {
         var level = Minecraft.getInstance().level;

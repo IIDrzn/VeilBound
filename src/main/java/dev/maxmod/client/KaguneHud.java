@@ -12,7 +12,8 @@ final class KaguneHud {
         String formName = Component.translatable("hud.maxmod.kagune." + form.shape().name().toLowerCase(java.util.Locale.ROOT))
                 .getString();
         boolean buffered = form.shape() == dev.maxmod.KaguneForm.BLOOD || form.evolved();
-        if (buffered) formName += " " + form.stage();
+        if (form.shape() == dev.maxmod.KaguneForm.BLOOD) formName = dev.maxmod.KaguneForm.bloodStageName(form.stage());
+        else if (buffered) formName += " " + form.stage();
         String sanity = Component.translatable("hud.maxmod.kagune.sanity", form.sanity()).getString();
         int width = Math.max(86, Math.max(game.font.width(formName), game.font.width(sanity)) + 10);
         int x = Math.max(6, graphics.guiWidth() / 2 - 101 - width);

@@ -1,5 +1,12 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.46 — live feedback follow-up
+
+- Blood starts with one tendril at every mastery. At M2/75 sanity, eight fine frayed strands; M3/50, four full tendrils; M4/25, four-fold braced silhouette; M5/0, eight full tendrils. The existing manual guard and damage values are unchanged. Protocol 123 is required because stage IDs now represent anatomy rather than raw counts.
+- Sword Form uses an outward 45-degree shoulder roll and forward clearance pitch; server motion drives shoulder, torso and first-person movement. Multi Sword and multi-tail Centipede use staggered per-appendage clocks. Refined Claw crouch-M1 uses an overhead slam pose with unchanged hit budget.
+- Default Centipede mask is now an original angular dark lower-face mask with an asymmetric covered eye and metallic zipper motif, retaining the custom-mask fallback.
+- Source changes only until CI and live model/animation checks. Verify blade clearance at rest and across the swing, six distinct sword arcs, two independent tail arcs, combined tail/tendril sequence, mask fit and all five Blood stages.
+
 ## Current combat and progression revision
 
 This revision replaces anatomy selection and Advanced Control in gameplay. The existing Kagune Studio, imported assets, profile files, and cosmetic preview remain available. World saves retain learned techniques and mastery. A legacy Complete Centipede preset or loadout binding becomes a normal Centipede binding.

@@ -52,12 +52,13 @@ abstract class GuardHandMixin {
         if (hand == InteractionHand.MAIN_HAND && !player.isUsingItem() && !item.is(Items.FILLED_MAP)
                 && dev.maxmod.client.KaguneModels.showsArmSword(player.getId())) {
             float thrust = MagicClient.kaguneSwordThrust(player.getId(), partial);
-            var slash = dev.maxmod.client.KaguneMotion.swordAngles(attack > .001f ? attack : thrust,
-                    thrust >= 0 && attack <= .001f, 0);
+            var slash = dev.maxmod.client.KaguneMotion.swordAngles(thrust >= 0 ? thrust : 0,
+                    thrust >= 0 && MagicClient.kaguneSwordIsThrust(player.getId()), 0);
             float sign = arm == HumanoidArm.RIGHT ? 1 : -1;
-            pose.translate(sign * (.12f - .18f * slash.lunge()), .062f * slash.lunge(), -.17f * slash.lunge());
-            pose.mulPose(Axis.YP.rotationDegrees(sign * (-12f + 54f * slash.torsoTurn())));
-            pose.mulPose(Axis.XP.rotationDegrees(-16f * slash.lunge()));
+            pose.translate(sign * (.21f - .46f * slash.lunge()), .10f * slash.lunge(), -.22f * slash.lunge());
+            pose.mulPose(Axis.YP.rotationDegrees(sign * (-16f + 82f * slash.torsoTurn())));
+            pose.mulPose(Axis.ZP.rotationDegrees(sign * (float)Math.toDegrees(slash.roll() - Math.PI / 4)));
+            pose.mulPose(Axis.XP.rotationDegrees((float)Math.toDegrees(slash.pitch() + .91f)));
         }
         var bloodEdge=MagicClient.pose(player.getId());
         if(hand==InteractionHand.MAIN_HAND&&bloodEdge!=null&&bloodEdge.spell()==dev.maxmod.Spell.CRIMSON_EDGE

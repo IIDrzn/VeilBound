@@ -29,8 +29,38 @@ public enum KaguneForm {
         };
     }
 
+    // Stage IDs are not counts: frayed and final eight-tendril forms differ.
+    public static final int BLOOD_SINGLE = 1, BLOOD_FRAYED = 2, BLOOD_FOUR = 3,
+            BLOOD_FOUR_FOLD = 4, BLOOD_EIGHT = 8;
+
+    public static int bloodStage(int rank, int sanity) {
+        if (rank >= 5 && sanity <= 0) return BLOOD_EIGHT;
+        if (rank >= 4 && sanity <= 25) return BLOOD_FOUR_FOLD;
+        if (rank >= 3 && sanity <= 50) return BLOOD_FOUR;
+        if (rank >= 2 && sanity <= 75) return BLOOD_FRAYED;
+        return BLOOD_SINGLE;
+    }
+
+    public static int bloodLimbCount(int stage) {
+        return switch (stage) {
+            case BLOOD_FRAYED, BLOOD_EIGHT -> 8;
+            case BLOOD_FOUR, BLOOD_FOUR_FOLD -> 4;
+            default -> 1;
+        };
+    }
+
     public static int bloodTendrils(int rank, int sanity) {
-        return sanity <= 0 ? 8 : Math.clamp(rank - 1, 1, 4);
+        return bloodLimbCount(bloodStage(rank, sanity));
+    }
+
+    public static String bloodStageName(int stage) {
+        return switch (stage) {
+            case BLOOD_FRAYED -> "Frayed Tendrils";
+            case BLOOD_FOUR -> "Four Tendrils";
+            case BLOOD_FOUR_FOLD -> "Four Fold Guard";
+            case BLOOD_EIGHT -> "Eight Tendrils";
+            default -> "Blood Tendril";
+        };
     }
 
     public static int centipedeStage(int rank, int sanity) {

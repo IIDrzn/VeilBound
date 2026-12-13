@@ -289,7 +289,7 @@ final class BloodMagic {
     private static int stage(ServerPlayer player, Form form) {
         if (!form.usesSanity()) return 1;
         int rank = form.spell.disciplineMasteryRank(Spellbook.masteryCredits(player, form.spell));
-        return form.shape == KaguneForm.BLOOD ? KaguneForm.bloodTendrils(rank, form.sanity)
+        return form.shape == KaguneForm.BLOOD ? KaguneForm.bloodStage(rank, form.sanity)
                 : KaguneForm.centipedeStage(rank, form.sanity);
     }
 
@@ -477,7 +477,7 @@ final class BloodMagic {
     }
 
     private static void strikeMotion(ServerPlayer player, Form form, Vec3 start, Vec3 end) {
-        int limb = form.level.getRandom().nextInt(form.water() ? 4 : form.stage);
+        int limb = form.level.getRandom().nextInt(form.water() ? 4 : KaguneForm.bloodLimbCount(form.stage));
         motion(player, MagicNetwork.TendrilMotion.STRIKE, limb, (float) start.distanceTo(end));
         if(form.water())MagicNetwork.effect(player,MagicNetwork.Effect.LASH,start,end,1);
         else {
@@ -526,8 +526,7 @@ final class BloodMagic {
             }
         }
         var motion = slam ? MagicNetwork.TendrilMotion.SLAM : MagicNetwork.TendrilMotion.SWIPE;
-        int count = form.stage == 3 ? 6 : form.stage;
-        int limb = slam ? (form.stage == 3 ? 4 : 0) : form.level.getRandom().nextInt(count);
+        int limb = form.level.getRandom().nextInt(form.stage == 1 ? 1 : 2);
         motion(player, motion, limb, (float) reach);
         if (struck != null) recordStrike(player, struck);
         if (slam) MagicNetwork.effect(player, MagicNetwork.Effect.CENTIPEDE_SLAM, origin, tip);

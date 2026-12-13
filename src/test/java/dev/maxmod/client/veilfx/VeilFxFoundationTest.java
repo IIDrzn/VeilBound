@@ -1201,12 +1201,18 @@ public final class VeilFxFoundationTest {
     }
 
     private static void checkKaguneProgression() {
-        int[] expected = {1, 1, 2, 3, 4};
+        int[] expected = {1, 8, 4, 4, 8};
         for (int rank = 1; rank <= 5; rank++) {
-            check(KaguneForm.bloodTendrils(rank, 1) == expected[rank - 1]
-                    && KaguneForm.bloodTendrils(rank, 0) == 8, "Blood Tendrils mastery and exhaustion");
+            check(KaguneForm.bloodTendrils(rank, 100) == 1
+                    && KaguneForm.bloodTendrils(rank, 0) == expected[rank - 1], "Blood Tendrils mastery and exhaustion");
             check(KaguneForm.centipedeStage(rank, 100) == 1, "Every rank starts Centipede with one tail");
         }
+        check(KaguneForm.bloodStage(5,76)==1 && KaguneForm.bloodStage(5,75)==2
+                && KaguneForm.bloodStage(5,50)==3 && KaguneForm.bloodStage(5,25)==4
+                && KaguneForm.bloodStage(5,0)==8, "Blood sanity stages");
+        check(KaguneForm.bloodStage(2,0)==2 && KaguneForm.bloodStage(3,0)==3, "Blood mastery gates");
+        check(dev.maxmod.client.KaguneMotion.staggerAge(5,0,0,6,7) >
+                dev.maxmod.client.KaguneMotion.staggerAge(5,1,0,6,7), "Independent appendage clocks");
         check(KaguneForm.centipedeStage(1, 0) == 1 && KaguneForm.centipedeStage(2, 0) == 1,
                 "Centipede sanity cannot bypass mastery");
         check(KaguneForm.centipedeStage(3, 61) == 1 && KaguneForm.centipedeStage(3, 60) == 2
@@ -1223,9 +1229,10 @@ public final class VeilFxFoundationTest {
             for (int sample = 0; sample <= 100; sample++) {
                 var pose = dev.maxmod.client.KaguneMotion.swordAngles(sample / 100f, thrust, 1);
                 // With the blade along the arm, a strong downward axis would drive the tip into the ground.
-                check(Math.cos(pose.pitch()) * Math.cos(pose.roll()) < .07, "Sword stays above a steep drop throughout the slash");
+                check(Math.cos(pose.pitch()) * Math.cos(pose.roll()) < .51, "Sword stays above a steep drop throughout the slash");
             }
             var rest = dev.maxmod.client.KaguneMotion.swordAngles(0, thrust, 0);
+            check(Math.abs(rest.roll() - Math.PI / 4) < .001, "Sword idle shoulder rests at 45 degrees");
             var coil = dev.maxmod.client.KaguneMotion.swordAngles(.21f, thrust, 0);
             var release = dev.maxmod.client.KaguneMotion.swordAngles(.60f, thrust, 0);
             check(coil.pitch() > rest.pitch() && release.pitch() < rest.pitch()
