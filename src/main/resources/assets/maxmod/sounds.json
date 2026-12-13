@@ -46,5 +46,23 @@
     "sounds": [
       "maxmod:cero_release"
     ]
+  },
+  "kagune_manifest": {
+    "subtitle": "subtitle.maxmod.kagune_manifest",
+    "sounds": [
+      "maxmod:kagune_manifest"
+    ]
+  },
+  "kagune_shell": {
+    "subtitle": "subtitle.maxmod.kagune_shell",
+    "sounds": [
+      "maxmod:kagune_shell"
+    ]
+  },
+  "kagune_retract": {
+    "subtitle": "subtitle.maxmod.kagune_retract",
+    "sounds": [
+      "maxmod:kagune_retract"
+    ]
   }
 }

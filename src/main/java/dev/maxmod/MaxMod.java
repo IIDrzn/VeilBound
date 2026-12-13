@@ -189,6 +189,9 @@ public final class MaxMod {
             STRUCTURES.register("gravity_shrine", () -> () -> GravityShrineStructure.CODEC);
     private static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.SOUND_EVENT, ID);
+    static final java.util.function.Supplier<SoundEvent> KAGUNE_MANIFEST_SOUND = SOUNDS.register("kagune_manifest",()->SoundEvent.createVariableRangeEvent(id("kagune_manifest")));
+    static final java.util.function.Supplier<SoundEvent> KAGUNE_SHELL_SOUND = SOUNDS.register("kagune_shell",()->SoundEvent.createVariableRangeEvent(id("kagune_shell")));
+    static final java.util.function.Supplier<SoundEvent> KAGUNE_RETRACT_SOUND = SOUNDS.register("kagune_retract",()->SoundEvent.createVariableRangeEvent(id("kagune_retract")));
     static final java.util.function.Supplier<SoundEvent> FLASH_STEP_SOUND =
             SOUNDS.register("flash_step", () -> SoundEvent.createVariableRangeEvent(id("flash_step")));
     static final java.util.function.Supplier<SoundEvent> SONIDO_SOUND =

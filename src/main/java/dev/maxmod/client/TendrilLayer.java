@@ -583,6 +583,18 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
         }
         int color=layered?anatomyColor(stage,armor,drain,material):0xffffffff;
+        // Close both ends of the mesh rather than exposing the unrendered interior.
+        float band=layered?glowOffset(material.glow(armor)):0;
+        for(int cap:new int[]{0,count-1}){
+            Vec3 n=spine[cap].subtract(spine[cap==0?1:count-2]).normalize();
+            for(int k=0;k<sides;k++){
+                int j=(k+1)%sides;Vec3 p=ring[cap][k],q=ring[cap][j];
+                float u=band+k/(float)sides,v=band+(k+1)/(float)sides;
+                if(cap==0){Vec3 swap=p;p=q;q=swap;float f=u;u=v;v=f;}
+                coloredVertex(pose,out,p,u,0,n,light,color);coloredVertex(pose,out,q,v,0,n,light,color);
+                coloredVertex(pose,out,spine[cap],(u+v)*.5f,.5f,n,light,color);coloredVertex(pose,out,spine[cap],(u+v)*.5f,.5f,n,light,color);
+            }
+        }
         for(int i=1;i<count;i++){
             float v0=layered?(i-1)/(float)detail:(i-1)%detail/(float)detail;
             float v1=v0+1f/detail;
@@ -633,7 +645,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             double growth=Math.clamp(reveal*1.4-row*.045-col*.018,0,1);
             if(growth<.05)continue;
             double x0=(col-4)*.064,x1=x0+.064,y0=-.50+row*.064,y1=y0+.064;
-            double ridge=(stage==5?.038:.018)*growth;
+            double edge=Math.abs(col-3.5)/3.5;
+            double ridge=(stage==5?.040:.020)*growth*(1+.32*edge);
             double z0=-.268-ridge-(row==1||row==4?.018:0);
             int color=(row>=5&&col>=2&&col<=5)?0xffb4a5a0:0xffe1d7cd;
             Vec3 a=new Vec3(x0,y0,z0),b=new Vec3(x1,y0,z0),c=new Vec3(x1,y1,z0),d=new Vec3(x0,y1,z0);
@@ -642,8 +655,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             for(int k=0;k<4;k++){
                 Vec3 p=v[k],q=v[(k+1)%4],n=q.subtract(p).cross(mid.subtract(p)).normalize();
                 if(n.z>0)n=n.scale(-1);
-                coloredVertex(pose,out,p,0,0,n,light,color);coloredVertex(pose,out,q,1,0,n,light,color);
-                coloredVertex(pose,out,mid,.5f,1,n,light,color);coloredVertex(pose,out,mid,.5f,1,n,light,color);
+                maskVertex(pose,out,p,n,light,color);maskVertex(pose,out,q,n,light,color);
+                maskVertex(pose,out,mid,n,light,color);maskVertex(pose,out,mid,n,light,color);
             }
         }
         // Complete Centipede closes the shell around the temples and back at high strain.
@@ -677,6 +690,9 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
     }
 
+    private static void maskVertex(PoseStack.Pose pose,VertexConsumer out,Vec3 p,Vec3 n,int light,int color){
+        coloredVertex(pose,out,p,(float)((p.x+.256)/.512),(float)((p.y+.50)/.512),n,light,color);
+    }
     private static void tube(PoseStack.Pose pose, VertexConsumer output, Vec3[] points, double width,
                              boolean armor, int light, boolean floorAligned) {
         int detail = dev.maxmod.BloodVitality.segments(armor);

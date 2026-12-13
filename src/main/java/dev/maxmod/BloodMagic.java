@@ -227,8 +227,13 @@ final class BloodMagic {
         Form form = new Form(player, spell, combined || alternate && spell == Spell.BLOOD_TENDRILS);
         FORMS.put(player, form);
         if (spell == Spell.CENTIPEDE) AccessoryEffects.transformed(player, spell);
-        sound(player, SoundEvents.WARDEN_HEARTBEAT, 1, switch (form.anatomy) { case 1 -> .95f; case 2 -> .82f; case 3 -> .70f; case 4 -> .58f; case 5 -> .48f; case 6 -> .88f; case 7 -> .74f; case 8 -> .62f; default -> .65f; });
-        dust(form.level, player.getBoundingBox().getCenter(), form.water() ? 0x68d9ff : BRIGHT_RED, 1.4f, 32, 0.52);
+        if(form.water()){
+            sound(player,SoundEvents.WARDEN_HEARTBEAT,1,.65f);
+            dust(form.level,player.getBoundingBox().getCenter(),0x68d9ff,1.4f,32,.52);
+        }else{
+            sound(player,MaxMod.KAGUNE_MANIFEST_SOUND.get(),.78f,kagunePitch(form.anatomy));
+            if(form.anatomy>=3&&form.anatomy<=5)sound(player,SoundEvents.WARDEN_HEARTBEAT,.32f,kagunePitch(form.anatomy));
+        }
         boolean evolved = spell == Spell.CENTIPEDE;
         if (form.water()) {
             form.level.sendParticles(ParticleTypes.SPLASH, player.getX(), player.getY() + .65, player.getZ(), 36, .65, .55, .65, .18);
@@ -247,7 +252,7 @@ final class BloodMagic {
                     new MagicNetwork.Tendrils(player.getId(), 0, false, MagicNetwork.TendrilMotion.NONE, -1, 0,
                             ended.spell == Spell.CENTIPEDE, ended.alternate, false, false, ended.water(),
                             ended.anatomy, ended.mentalDrain, (int)(ended.level.getGameTime() - ended.formedAt)));
-            if (!ended.water()) MagicCasting.playPose(player, ended.spell, MagicNetwork.CastPhase.CANCEL);
+            if (!ended.water()) {MagicCasting.playPose(player, ended.spell, MagicNetwork.CastPhase.CANCEL);sound(player,MaxMod.KAGUNE_RETRACT_SOUND.get(),.58f,kagunePitch(ended.anatomy));}
         }
     }
 
@@ -303,17 +308,18 @@ final class BloodMagic {
             player.hurtMarked = true;
         }
         if (form.spell == Spell.BLOOD_TENDRILS && now == form.readyAt) {
-            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, .55f, form.anatomy == 1 ? 1.25f : .95f);
+            sound(player,MaxMod.KAGUNE_SHELL_SOUND.get(),.48f,kagunePitch(form.anatomy)*1.30f);
         }
         if (form.spell == Spell.CENTIPEDE && now == form.readyAt) {
-            sound(player, SoundEvents.RAVAGER_ROAR, .84f, .52f);
-            dust(form.level, player.position().add(0, 1, 0), BRIGHT_RED, 1.7f, 52, .86);
+            sound(player,MaxMod.KAGUNE_SHELL_SOUND.get(),form.anatomy<=5?.82f:.52f,kagunePitch(form.anatomy));
         }
         if (!form.water() && now - form.drainUpdated >= 20) {
             form.drainUpdated = now;
             int mastery = form.spell.disciplineMasteryRank(Spellbook.masteryCredits(player, form.spell));
             int rate = KaguneAnatomy.drainRate(form.anatomy, mastery);
+            int before=form.mentalDrain;
             form.mentalDrain = Math.clamp(form.mentalDrain + rate, 0, 100);
+            if(before<80&&form.mentalDrain>=80)sound(player,MaxMod.KAGUNE_SHELL_SOUND.get(),.32f,.65f);
             saveDrain(player, form);
             if (form.mentalDrain >= 100) { end(player); return; }
             publish(player, form, MagicNetwork.TendrilMotion.NONE);
@@ -646,6 +652,7 @@ final class BloodMagic {
         if (opening) sound(caster, SoundEvents.TRIDENT_THROW.value(), 0.9f, 0.8f);
     }
 
+    private static float kagunePitch(int anatomy){return switch(anatomy){case 1->1.24f;case 2->1.08f;case 3->.92f;case 4->.80f;case 5->.68f;case 6->1.38f;case 7->1.14f;case 8->.98f;default->1f;};}
     private static void sound(ServerPlayer player, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
         player.level().playSound(null, BlockPos.containing(player.position()), sound, SoundSource.PLAYERS, volume, pitch);
     }

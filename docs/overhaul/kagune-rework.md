@@ -89,3 +89,7 @@ This is an audiovisual overhaul, not only an unlock/stat expansion. All eight st
 
 ## Animated atlas authoring
 - Schema 7: per-slot row-major animated atlases of 2–8 frames, 1–40 ticks per frame. Import crops validated sheet into content-addressed PNG frames, never loads arbitrary paths. Active layered shader and emission select the same frame; preview scrubbing uses the preview clock. ZIP bundles include the referenced frames (64 unique assets maximum, 40 MiB total). Native fallback on unavailable textures/layer cache limit; no interpolation between frames. Static bindings and legacy schemas remain valid. Runtime validation pending.
+
+## Audiovisual refinement pass
+- Three original short procedural Vorbis cues (manifest, shell shift, retract), registered sound events and English subtitles. Eight anatomy-specific pitch profiles and timed ready/retraction cues; high strain threshold warning. Water keeps its previous sound and entry particles. Removed generic non-water entry/ready dust bursts in favor of the authored mesh animation. Actual audio mix requires in-game audition.
+- Closed sculpted mesh ends, strengthened faceted mask edge shape, continuous front mask UVs instead of repeating the entire texture in each tile. Earlier animated atlas and direct manipulation work is now on main; atlas integration CI passed. In-game verification is still outstanding: shader compile on real GPU, viewport picking, clipping, mask art, movement/ability continuity and sound quality. No claim of final artistic approval before visual inspection.
