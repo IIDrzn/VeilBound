@@ -36,7 +36,7 @@ public final class RegionalWeatherVisual {
     private static final RenderType LAYER=RenderType.create("maxmod_regional_weather",RenderSetup.builder(PIPELINE).sortOnUpload().createRenderSetup());
     private record Frame(WeatherCycle.Kind kind,float strength,int mode,float time){}
     private static final ContextKey<Frame> FRAME=new ContextKey<>(MaxMod.id("regional_weather"));
-    private static WeatherCycle.Kind kind;
+    private static WeatherCycle.Kind kind,requestedKind;
     private static String dimension="";
     private static Object world;
     private static float target,amount,previous;
@@ -51,17 +51,22 @@ public final class RegionalWeatherVisual {
         if(mode==0){reset();world=level;return;}
         WeatherCycle.Kind next=null;
         for(var k:WeatherCycle.Kind.values())if(k.id().equals(status.kind())){next=k;break;}
-        if(next!=null&&next!=kind){kind=next;amount=previous=0;}
+        requestedKind=next;
+        if(kind==null&&next!=null){kind=next;amount=previous=0;}
         target=next==null||!Float.isFinite(status.strength())?0:Math.clamp(status.strength(),0,1);
     }
-    private static void reset(){kind=null;target=amount=previous=0;age=0;mode=0;dimension="";}
+    private static void reset(){kind=requestedKind=null;target=amount=previous=0;age=0;mode=0;dimension="";}
     @SubscribeEvent public static void tick(ClientTickEvent.Post e){
         var level=Minecraft.getInstance().level;
         if(world!=level){reset();world=level;}
         if(level==null||!dimension.equals(level.dimension().identifier().toString())){reset();return;}
-        if(++age>65)target=0;
-        previous=amount;amount+=(target-amount)*.16f;
-        if(amount<.001f&&target==0){amount=previous=0;kind=null;}
+        if(++age>65){target=0;requestedKind=null;}
+        previous=amount;
+        // Fade the outgoing identity before activating a new region's material.
+        // Repeated packets update the pending strength without resetting the fade.
+        float goal=kind==requestedKind?target:0;
+        amount+=(goal-amount)*.16f;
+        if(amount<.003f&&goal==0){amount=previous=0;kind=requestedKind;}
     }
     @SubscribeEvent public static void extract(ExtractLevelRenderStateEvent e){
         var game=Minecraft.getInstance();
@@ -75,10 +80,10 @@ public final class RegionalWeatherVisual {
         Frame frame=e.getLevelRenderState().getRenderData(FRAME);if(frame==null)return;
         SpellGeometry.submit(e.getSubmitNodeCollector(),e.getPoseStack(),LAYER,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,frame.time());
-            int rows=8,cols=48;
+            int rows=frame.mode()==1?6:12,cols=frame.mode()==1?32:64;
             double radius=42;
             int rgb=frame.kind().color;
-            float opacity=frame.strength()*(frame.mode()==1?.13f:.34f);
+            float opacity=frame.strength()*(frame.mode()==1?.13f:.39f);
             int rgba=((int)(opacity*255)<<24)|rgb;
             // Camera-relative upper dome. Depth-test against terrain, roofs and ships.
             for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){
