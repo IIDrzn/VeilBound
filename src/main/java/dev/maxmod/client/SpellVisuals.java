@@ -377,7 +377,7 @@ public final class SpellVisuals {
             case KAGUNE_MANIFEST -> visual.scale() == 3 ? KaguneVisuals.BURROW_TICKS - KaguneVisuals.BURROW_EXIT : KaguneVisuals.BURROW_TICKS;
             case KAGUNE_GROUND -> {
                 var variant=dev.maxmod.KaguneTechnique.visual(visual.scale());
-                yield variant!=null?variant.duration():visual.scale()>0?KaguneVisuals.PILLAR_TICKS:visual.scale()<-.6f?KaguneVisuals.TUNNEL_TICKS:16;
+                yield variant!=null?variant.duration():visual.scale()<=-6f&&visual.scale()>=-9f?dev.maxmod.KaguneMastery.SEED_TRACK_INTERVAL:visual.scale()>0?KaguneVisuals.PILLAR_TICKS:visual.scale()<-.6f?KaguneVisuals.TUNNEL_TICKS:16;
             }
             case BOSS_WARNING -> 6;
             case BOSS_NOVA -> 25;

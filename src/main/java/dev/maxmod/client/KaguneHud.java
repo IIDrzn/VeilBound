@@ -17,9 +17,10 @@ final class KaguneHud {
         String sanity = Component.translatable("hud.maxmod.kagune.sanity", form.sanity()).getString()+" · "+dev.maxmod.KaguneInstinct.state(form.sanity());
         if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.INSTABILITY&&game.level.getGameTime()-form.motionAt()<12)sanity="Kagune control disrupted";
         boolean mastered=form.shape().refined()||form.shape().dragon();
-        int meter=MagicClient.kaguneResource(game.player.getId()),max=form.shape().refined()?4:8;
+        int meter=MagicClient.kaguneResource(game.player.getId()),max=form.shape().refined()?4:dev.maxmod.KaguneMastery.NODE_MAX;
         if(mastered)sanity=form.shape().refined()?(meter==4?"Refinement · Enhanced ready":"Refinement "+meter+"/4"):
-                "Dominion "+meter+"/8 · "+new String[]{"Manifestation","Expansion","Assimilation","Dominion"}[dev.maxmod.KaguneMastery.dominion(meter)-1];
+                "Dominion "+meter+"/"+max+" · "+new String[]{"Manifestation","Expansion","Assimilation","Dominion"}[dev.maxmod.KaguneMastery.dominion(meter)-1];
+        if(form.shape().dragon()&&meter==max)sanity="Dominion "+meter+"/"+max+" · Collective ready";
         int width = Math.max(86, Math.max(game.font.width(formName), game.font.width(sanity)) + 10);
         int x = Math.max(6, graphics.guiWidth() / 2 - 101 - width);
         int y = graphics.guiHeight() - (hasHeat ? 88 : 55);

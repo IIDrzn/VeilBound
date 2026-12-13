@@ -1,5 +1,10 @@
 # Kaneki-inspired Kagune rework
 
+## 0.75.54 — Dominion expansion
+- Node and pending-seed caps 15; Collective requires 15 established nodes and spends them. Existing stage thresholds 3/5/7, starter nodes, lifetimes and damage unchanged.
+- Owner/node retention and seed eruption range 40 → 120 blocks; node acquisition and attack radius 9 → 27; Dragon-only lock-on 28 → 84. Seed visual position refresh every three ticks instead of ten. Long-range locked Impale can activate valid remote nodes without extending the direct attack hitbox. Ordinary lock-on range unchanged.
+- HUD and packet resource limit support all 15. Remote visuals explicitly reach owner outside the ordinary broadcast radius. No force-loading chunks or bypassing protection/visibility. Protocol 129; build/runtime verification pending.
+
 ## 0.75.53 — Anatomical Refinement and Kagune Dominion
 - Four Refinement segments from confirmed native heavy/air finish, perfect guard, pursuit and confirmed post-switch combo hit. Two reduces M1 recovery; three increases reach; four consumed by next accepted Vault/Impale/Barrage. Six enhanced techniques, independent VeilFX phase IDs and anatomy keys, stance morph, resource HUD/Matrix. No new spell IDs.
 - Eight established Dragon nodes, up to three starter positions along actual one-time entry route, four-second target seeds and twenty-second ground nodes. Sword heavy and Dragon offensive techniques seed targets. Nodes assist Vault/Impale/Barrage from three; at five remote impact increases. Barrage partitions remote nodes into three successive waves with one shared remote damage budget and refreshes participating nodes. Impale only converges on the selected target from valid nodes. Shift+cast on alternate-bound Dragon slot activates Collective Manifestation at eight. Regular alternate switch unchanged.

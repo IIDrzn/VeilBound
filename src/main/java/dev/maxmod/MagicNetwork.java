@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("128");
+        var registrar = event.registrar("129");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -331,6 +331,13 @@ public final class MagicNetwork {
         Vec3 middle = visual.start().lerp(visual.end(), 0.5);
         PacketDistributor.sendToPlayersNear(level, null, middle.x, middle.y, middle.z, 96,
                 visual);
+        // The owner may now control a Dominion node beyond ordinary effect broadcast distance.
+        if(visual.effect()==Effect.KAGUNE_GROUND&&visual.source()>=0
+                &&level.getEntity(visual.source()) instanceof ServerPlayer owner
+                &&owner.position().distanceToSqr(middle)>=96*96){
+            var shape=BloodMagic.shape(owner);
+            if(shape!=null&&shape.dragon())PacketDistributor.sendToPlayer(owner,visual);
+        }
     }
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String id) {
@@ -785,7 +792,7 @@ public final class MagicNetwork {
             stage = Math.clamp(stage, 1, 8);
             sanity = Math.clamp(sanity, 0, KaguneForm.MAX_SANITY);
             age = Math.max(0, age);
-            resource=Math.clamp(resource,0,shape.refined()?4:shape.dragon()?8:0);
+            resource=Math.clamp(resource,0,shape.refined()?KaguneMastery.REFINEMENT_MAX:shape.dragon()?KaguneMastery.NODE_MAX:0);
         }
         public Tendrils(int entityId,int ticksLeft,boolean guarding,TendrilMotion motion,int limb,float reach,boolean evolved,boolean alternate,boolean striding,boolean climbing,boolean water,KaguneForm shape,int stage,int sanity,int age){this(entityId,ticksLeft,guarding,motion,limb,reach,evolved,alternate,striding,climbing,water,shape,stage,sanity,age,0);}
         public int anatomy() { return shape.legacyAnatomy(stage); }

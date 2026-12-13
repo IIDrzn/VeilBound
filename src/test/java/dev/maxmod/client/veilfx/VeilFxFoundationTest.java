@@ -1238,6 +1238,8 @@ public final class VeilFxFoundationTest {
             }
         check(codes.size()==39,"All 39 standard and enhanced variants");
         check(dev.maxmod.KaguneMastery.dominion(2)==1&&dev.maxmod.KaguneMastery.dominion(3)==2&&dev.maxmod.KaguneMastery.dominion(5)==3&&dev.maxmod.KaguneMastery.dominion(8)==4,"Dominion stages");
+        check(dev.maxmod.KaguneMastery.NODE_MAX==15&&dev.maxmod.KaguneMastery.DOMINION_RANGE_SQ==14400&&dev.maxmod.KaguneMastery.DOMINION_NODE_RANGE_SQ==729&&dev.maxmod.KaguneMastery.DOMINION_LOCK_RANGE==84,"Expanded Dominion range and node cap");
+        check(!dev.maxmod.KaguneMastery.collectiveReady(14)&&dev.maxmod.KaguneMastery.collectiveReady(15),"Collective requires full expanded network");
         check(dev.maxmod.KaguneMastery.recovery(15,2)<15&&dev.maxmod.KaguneMastery.reach(3)>1,"Refinement stage benefits");
         var feet=new net.minecraft.world.phys.Vec3(2,64,3);
         for(int limb=0;limb<6;limb++){

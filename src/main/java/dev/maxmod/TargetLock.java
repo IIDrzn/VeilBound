@@ -12,6 +12,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 final class TargetLock {
     private static final double RANGE = 28;
+    private static double range(ServerPlayer p){var shape=BloodMagic.shape(p);return shape!=null&&shape.dragon()?KaguneMastery.DOMINION_LOCK_RANGE:RANGE;}
     private static final Map<ServerPlayer, Lock> LOCKS = new WeakHashMap<>();
 
     private TargetLock() {}
@@ -29,15 +30,16 @@ final class TargetLock {
             return;
         }
         if (!player.isAlive() || player.isSpectator() || player.isSleeping()) return;
+        double range=range(player);
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         LivingEntity target = player.level().getEntitiesOfClass(LivingEntity.class,
-                        player.getBoundingBox().inflate(RANGE), entity -> lockable(player, entity)
-                                && player.distanceToSqr(entity) <= RANGE * RANGE
+                        player.getBoundingBox().inflate(range), entity -> lockable(player, entity)
+                                && player.distanceToSqr(entity) <= range * range
                                 && look.dot(direction(eye, entity)) > 0.86
                                 && player.hasLineOfSight(entity))
                 .stream().max(Comparator.comparingDouble(entity -> look.dot(direction(eye, entity))
-                        - player.distanceTo(entity) / (RANGE * 8))).orElse(null);
+                        - player.distanceTo(entity) / (range * 8))).orElse(null);
         if (target == null) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.no_target"), true);
             return;
@@ -82,9 +84,10 @@ final class TargetLock {
     static LivingEntity target(ServerPlayer player) {
         if (!Spellbook.passiveEnabled(player, Spell.LOCK_ON)) return null;
         Lock lock = LOCKS.get(player);
+        double range=range(player);
         if (lock == null || player.level() != lock.level()) return null;
         if (lock.level().getEntity(lock.entity()) instanceof LivingEntity target
-                && lockable(player, target) && player.distanceToSqr(target) <= RANGE * RANGE) return target;
+                && lockable(player, target) && player.distanceToSqr(target) <= range * range) return target;
         return null;
     }
 

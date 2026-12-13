@@ -53,7 +53,7 @@ final class KaguneCombat {
     private record Node(ServerLevel level,Vec3 point,long expires){}
     static int nodeCount(ServerPlayer p){
         var nodes=NODES.get(p);if(nodes==null)return 0;long now=p.level().getGameTime();
-        return (int)nodes.stream().filter(n->n.level()==p.level()&&n.expires()>now).count();
+        return (int)nodes.stream().filter(n->n.level()==p.level()&&n.expires()>now&&p.position().distanceToSqr(n.point())<=KaguneMastery.DOMINION_RANGE_SQ&&permitted(p,n.point())).count();
     }
     private static void establish(ServerPlayer p,Vec3 point){
         if(!permitted(p,point))return;
@@ -65,13 +65,13 @@ final class KaguneCombat {
     private static void tickNodes(ServerPlayer p,long now){
         var nodes=NODES.get(p);if(nodes==null)return;
         if(BloodMagic.shape(p)==null||!BloodMagic.shape(p).dragon()){NODES.remove(p);return;}
-        if(nodes.removeIf(n->n.level()!=p.level()||n.expires()<=now||p.position().distanceToSqr(n.point())>1600||!permitted(p,n.point())))BloodMagic.refreshResource(p);
+        if(nodes.removeIf(n->n.level()!=p.level()||n.expires()<=now||p.position().distanceToSqr(n.point())>KaguneMastery.DOMINION_RANGE_SQ||!permitted(p,n.point())))BloodMagic.refreshResource(p);
         if(now%10==0)for(var n:nodes)MagicNetwork.effect(p,MagicNetwork.Effect.KAGUNE_GROUND,n.point(),n.point().add(0,1.5,0),-5f);
         if(nodes.isEmpty())NODES.remove(p);
     }
     static boolean collective(ServerPlayer p){
-        if(!BloodMagic.ready(p)||!usable(p)||secondaryBusy(p)||nodeCount(p)<8){
-            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Collective Manifestation requires eight active nodes."),true);return false;
+        if(!BloodMagic.ready(p)||!usable(p)||secondaryBusy(p)||!KaguneMastery.collectiveReady(nodeCount(p))){
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Collective Manifestation requires "+KaguneMastery.NODE_MAX+" active nodes."),true);return false;
         }
         remote(p,Spell.KAGUNE_DRAGON,null,true);NODES.remove(p);BloodMagic.refreshResource(p);return true;
     }
@@ -82,17 +82,17 @@ final class KaguneCombat {
         var shape=BloodMagic.shape(p);
         if(shape==null||!shape.dragon()||shape==KaguneForm.DRAGON_BURROW||!usable(p))return;
         var nodes=NODES.get(p);int count=nodeCount(p);
-        if(nodes==null||count<(collective?8:3))return;
+        if(nodes==null||count<(collective?KaguneMastery.NODE_MAX:3))return;
         attack.reaction=collective?"heavy":spell==Spell.KAGUNE_IMPALE?"launcher":"light";
         int stage=KaguneMastery.dominion(count);long now=p.level().getGameTime();
         for(int i=0;i<nodes.size();i++){
             if(wave>=0&&i%3!=wave%3)continue;
             Node n=nodes.get(i);Vec3 from=n.point().add(0,.65,0);
-            if(n.level()!=p.level()||n.expires()<=now||p.position().distanceToSqr(from)>1600||!permitted(p,n.point())||!permittedPath(p,p.position(),from))continue;
+            if(n.level()!=p.level()||n.expires()<=now||p.position().distanceToSqr(n.point())>KaguneMastery.DOMINION_RANGE_SQ||!permitted(p,n.point())||!permittedPath(p,p.position(),from))continue;
             if(collective)MagicNetwork.effect(p,MagicNetwork.Effect.KAGUNE_GROUND,p.position().add(0,1,0),from,-10f);
             LivingEntity target=focus;
             if(spell==Spell.KAGUNE_IMPALE&&(target==null||!remoteValid(p,target,from)))continue;
-            if(target==null||!remoteValid(p,target,from))target=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(from,from).inflate(9),t->remoteValid(p,t,from)).stream().min(java.util.Comparator.comparingDouble(t->t.distanceToSqr(from))).orElse(null);
+            if(target==null||!remoteValid(p,target,from))target=p.level().getEntitiesOfClass(LivingEntity.class,new AABB(from,from).inflate(KaguneMastery.DOMINION_NODE_RANGE),t->remoteValid(p,t,from)).stream().min(java.util.Comparator.comparingDouble(t->t.distanceToSqr(from))).orElse(null);
             Vec3 end=target==null?AdvancedMagic.traceAttack(p,from,from.add(facing(p).scale(3))):target.getBoundingBox().getCenter();
             if(!permittedPath(p,from,end))continue;
             float visual=spell==Spell.KAGUNE_IMPALE?-12f:shape==KaguneForm.DRAGON_GUARD?-4f:-11f;
@@ -101,9 +101,16 @@ final class KaguneCombat {
             if(spell==Spell.KAGUNE_BARRAGE&&!collective)nodes.set(i,new Node(n.level(),n.point(),now+400));
         }
     }
+    private static boolean remoteReachable(ServerPlayer p,LivingEntity target){
+        var nodes=NODES.get(p);if(nodes==null)return false;
+        long now=p.level().getGameTime();
+        return nodes.stream().anyMatch(n->n.level()==p.level()&&n.expires()>now
+                &&p.position().distanceToSqr(n.point())<=KaguneMastery.DOMINION_RANGE_SQ&&permitted(p,n.point())
+                &&permittedPath(p,p.position(),n.point().add(0,.65,0))&&remoteValid(p,target,n.point().add(0,.65,0)));
+    }
     private static boolean remoteValid(ServerPlayer p,LivingEntity t,Vec3 from){
         Vec3 end=t.getBoundingBox().getCenter();
-        return t.isAlive()&&t.level()==p.level()&&p.distanceToSqr(t)<=1600&&from.distanceToSqr(end)<=81&&allowedHit(p,t,from)&&permittedPath(p,from,end)&&AdvancedMagic.traceAttack(p,from,end).distanceToSqr(end)<.16;
+        return t.isAlive()&&t.level()==p.level()&&p.distanceToSqr(t)<=KaguneMastery.DOMINION_RANGE_SQ&&from.distanceToSqr(end)<=KaguneMastery.DOMINION_NODE_RANGE_SQ&&allowedHit(p,t,from)&&permittedPath(p,from,end)&&AdvancedMagic.traceAttack(p,from,end).distanceToSqr(end)<.16;
     }
     private enum SecondaryKind { SLAM, POUNCE, WHIP, BLADES, GRAB }
     private static final class Secondary {
@@ -244,7 +251,7 @@ final class KaguneCombat {
 
     private static void seed(ServerPlayer player, LivingEntity target, HitCast original) {
         var pending=SEEDS.computeIfAbsent(player,p->new ArrayList<>());
-        if (pending.size()>=8 || pending.stream().anyMatch(s->s.target()==target)) return;
+        if (pending.size()>=KaguneMastery.NODE_MAX || pending.stream().anyMatch(s->s.target()==target)) return;
         pending.add(new Seed(player.level(),target,player.level().getGameTime()+80,original));
     }
     private static void tickSeeds(ServerPlayer player,long now) {
@@ -255,11 +262,11 @@ final class KaguneCombat {
             if(s.level()!=player.level()||!target.isAlive()||target.level()!=player.level()||!BloodMagic.active(player))return true;
             if(now<s.due()){
                 long age=80-(s.due()-now);
-                if(age%10==0&&player.distanceToSqr(target)<=1600){Vec3 at=target.getBoundingBox().getCenter();MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,at,at.add(0,.6,0),-6f-(int)(age/20));}
+                if(age%KaguneMastery.SEED_TRACK_INTERVAL==0&&player.distanceToSqr(target)<=KaguneMastery.DOMINION_RANGE_SQ){Vec3 at=target.getBoundingBox().getCenter();MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,at,at.add(0,.6,0),-6f-(int)(age/20));}
                 return false;
             }
             Vec3 center=target.getBoundingBox().getCenter();
-            if(player.distanceToSqr(target)<=40*40 && permitted(player,center) && permittedPath(player,player.position(),center)
+            if(player.distanceToSqr(target)<=KaguneMastery.DOMINION_RANGE_SQ && permitted(player,center) && permittedPath(player,player.position(),center)
                     && allowedHit(player,target,center)) {
                 HitCast eruption=new HitCast(Spell.KAGUNE_DRAGON,true);
                 eruption.reaction="light";
@@ -484,6 +491,13 @@ final class KaguneCombat {
         Vec3 eye=player.getEyePosition();
         double reach=variant==KaguneTechnique.CLAW?5.5*refinementReach:variant==KaguneTechnique.SWORD?12:9;
         LivingEntity target=aimedVictim(player,reach,.80);
+        if(shape.dragon()&&nodeCount(player)>=3){
+            LivingEntity locked=TargetLock.target(player);
+            if(locked!=null&&locked!=target&&remoteReachable(player,locked)){
+                remote(player,Spell.KAGUNE_IMPALE,locked,false);
+                return true;
+            }
+        }
         if(target==null)return false;
         if(attack.enhanced)BloodMagic.spendRefinement(player);
         IMPALES.put(player,new ImpaleSequence(player.level(),variant,target,attack,player.level().getGameTime()));
