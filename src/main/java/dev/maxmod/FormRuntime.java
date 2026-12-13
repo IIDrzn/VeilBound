@@ -40,6 +40,7 @@ final class FormRuntime {
         else if (DisciplineAwakening.active(p,Spell.PRIMORDIAL_TIDE)) {form=Spell.PRIMORDIAL_TIDE;stage=PrimordialTide.profile(p)==PrimordialTide.Profile.VAPOR?2:1;}
         else if (DisciplineAwakening.active(p,Spell.JET_STREAM)) form=Spell.JET_STREAM;
         else if (DisciplineAwakening.active(p,Spell.THUNDER_ASCENSION)) form=Spell.THUNDER_ASCENSION;
+        else if (DisciplineAwakening.active(p,Spell.GOD_OF_SPEED)) form=Spell.GOD_OF_SPEED;
         else if (DisciplineAwakening.active(p,Spell.GRAVITY_SOVEREIGN)) form=Spell.GRAVITY_SOVEREIGN;
         else if (QuincyMagic.vollstandigActive(p)) form=Spell.VOLLSTANDIG;
         else if (SoulReaperShikai.bankai(p)) form=Spell.BANKAI;
