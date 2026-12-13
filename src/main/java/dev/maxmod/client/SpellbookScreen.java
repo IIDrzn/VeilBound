@@ -826,7 +826,11 @@ final class SpellbookScreen extends MatrixScreen {
             int lx=cx+(int)Math.round(Math.sin(a)*27),ly=cy-(int)Math.round(Math.cos(a)*27)-3;
             g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
             // Deliberately overshoot the shared five-point radar for this exceptional mobility profile.
-            double extent=speedProfile&&i==2?Math.min(1.60,stat.axis(i)/5d):stat.axis(i)/5d;
+            // God of Speed has a cosmetic one-point floor on the other axes.
+            // Never modify the actual profile, tooltip values or stat total.
+            double extent=speedProfile
+                    ?(i==2?Math.min(1.60,stat.axis(i)/5d):Math.max(1d,stat.axis(i))/5d)
+                    :stat.axis(i)/5d;
             point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*extent);
             point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*extent);
         }
