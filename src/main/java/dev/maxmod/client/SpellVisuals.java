@@ -1583,7 +1583,7 @@ public final class SpellVisuals {
                 if (time >= 14) ring(pose, out, end, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y,
                         (.1 + (time - 14) * .24) * scale, shade(0xa0deff, fade));
             }
-            case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE -> HeavenlyAirVisual.draw(out,visual,start,end,time,fade);
+            case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE -> HeavenlyAirVisual.draw(out,visual,start,end,time,fade,mask);
             case WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_HEAD, MEGA_WIND_CHARGE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT ->
                     wind(pose, out, visual, start, end, forward, side, up, time, fade, tick);
             case LEGENDARY_RISE, INSTINCT_RISE -> ascended(pose, out, visual, start, time, fade);
