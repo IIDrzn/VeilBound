@@ -262,8 +262,8 @@ public final class WindTechniques {
                         Spellbook.practice(caster, Spell.AIR_WALK);
                         state.walkOrigin = caster.position();
                     }
-                    if (now % 6 == 0) MagicNetwork.effect(caster, MagicNetwork.Effect.WIND_STEP,
-                            caster.position().add(0, -.12, 0), caster.position().add(0, 1, 0), caster.getScale());
+                    if (now % 6 == 0) MagicNetwork.studioEffect(caster, MagicNetwork.Effect.WIND_STEP,
+                            caster.position().add(0, -.12, 0), caster.position().add(0, 1, 0), caster.getScale(), MagicNetwork.VisualOrigin.AIR_WALK,-1);
                 }
             }
             if (state.fist && now % 10 == 0) fists(caster, true);
@@ -418,7 +418,10 @@ public final class WindTechniques {
         }
         double radius = AccessoryRolls.radius(caster, baseRadius * funnel.profile.size());
         double height = baseHeight * funnel.profile.size();
-        if (age % 4 == 0) MagicNetwork.effect(caster, MagicNetwork.Effect.WIND_FUNNEL, at, at.add(0, height, 0), (float) radius);
+        if (age % 4 == 0) {
+            var origin = funnel.aftermath ? MagicNetwork.VisualOrigin.COLLAPSE_AFTERMATH : mega ? MagicNetwork.VisualOrigin.MEGA_TORNADO : large ? MagicNetwork.VisualOrigin.TORNADO : MagicNetwork.VisualOrigin.TRI_TORNADO;
+            MagicNetwork.studioEffect(caster, MagicNetwork.Effect.WIND_FUNNEL, at, at.add(0, height, 0), (float) radius, origin, Math.clamp(age/(float)lifetime,0,1));
+        }
         if (age % 4 != 0) return true;
         for (int p = 0; p < (mega ? 14 : 6); p++) {
             double rise = (p + 1d) / (mega ? 15 : 7);
@@ -512,7 +515,7 @@ public final class WindTechniques {
         Vec3 away = target.position().subtract(caster.position()).multiply(1, 0, 1).normalize();
         if (away.lengthSqr() < .01) away = facing(caster);
         Vec3 at = target.getBoundingBox().getCenter();
-        MagicNetwork.effect(caster, MagicNetwork.Effect.WIND_GUST, at, at.add(away.scale(1.8)), .58f);
+        MagicNetwork.studioEffect(caster, MagicNetwork.Effect.WIND_GUST, at, at.add(away.scale(1.8)), .58f, MagicNetwork.VisualOrigin.AIR_FIST_CONTACT,-1);
         AtmosphericCollapse.secondary(caster, at, Vec3.ZERO, 2.4f * stateFistSize(caster));
     }
 
@@ -573,7 +576,7 @@ public final class WindTechniques {
         State state=ACTIVE.get(selected);if(state.barrierIntegrity<=0)state.barrierIntegrity=CombatInteractionBalance.airDurability();state.barrierIntegrity-=strength;
         if(state.barrierIntegrity<=0)state.barrierUntil=0;
         selected.sendSystemMessage(net.minecraft.network.chat.Component.literal(state.barrierIntegrity<=0?"Air Barrier shattered":"Air Barrier integrity: "+Math.ceil(state.barrierIntegrity)),true);
-        MagicNetwork.effect(level,MagicNetwork.Effect.WIND_GUST,point,point.add(0,1,0),selected.getId(),1);return true;
+        MagicNetwork.studioEffect(level,MagicNetwork.Effect.WIND_GUST,point,point.add(0,1,0),selected.getId(),1,MagicNetwork.VisualOrigin.AIR_BARRIER_CONTACT,-1);return true;
     }
     static Vec3 barrierHit(ServerLevel level, Entity attacker, Vec3 start, Vec3 end) {
         Vec3 closest = null;
