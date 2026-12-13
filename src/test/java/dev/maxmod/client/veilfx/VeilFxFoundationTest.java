@@ -503,6 +503,18 @@ public final class VeilFxFoundationTest {
         }
         check(VeilFxMoveProfiles.platformAge(150,300,60)==30,"configured platform lifetime clock");
         check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.TIDAL_WALL,6,MagicNetwork.VisualOrigin.TIDAL_WAVE_LIQUID,.5f,Phase.TIDAL_WAVE_LIQUID,0)==14.5,"normalized tidal travel");
+        for(var fire:List.of(Phase.FIREBALL_BLACK_CHARGE,Phase.FIREBALL_IMPACT,Phase.BLACK_FIREBALL_IMPACT)){
+            var origin=VeilFxMoveProfiles.origin(fire);
+            check(VeilFxMoveProfiles.taggedPhase(fire.effect,fire.sampleScale,origin)==fire,"actual Fireball charge/impact identity");
+            check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.STEAM,fire.sampleScale,origin)==null,"unrelated Fireball origin rejected");
+            check(VeilFxMoveProfiles.phase(fire.effect,fire.sampleScale)==null,"untagged shared fire effects unchanged");
+            var project=VeilFxPhaseProjects.empty(fire);
+            check(VeilFxNativeImpactLayers.unmodified(project.graph(),fire),"original fireball phase layers");
+            check(VeilFxNativeImpactLayers.supports(fire,Renderer.NATIVE_PASS_SHADER),"native flame material");
+            check(VeilFxNativeImpactLayers.defaults(fire).size()==(fire==Phase.FIREBALL_BLACK_CHARGE?1:4),"actual native phase count");
+            check(VeilFxPhaseProjects.decode(fire,VeilFxPhaseProjects.encode(fire,project)).equals(project),"fireball charge/impact roundtrip");
+        }
+        check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.BLACK_BURN,-.85f,MagicNetwork.VisualOrigin.FIREBALL_BLACK_CHARGE,.5f,Phase.FIREBALL_BLACK_CHARGE,0)==12,"normalized black charge");
         var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
         for(var ocean:oceanPhases){
             var origin=VeilFxMoveProfiles.origin(ocean);

@@ -391,6 +391,7 @@ final class MagicCasting {
                 session.pending = spell;
                 session.remaining = 1;
                 session.fireball = fireCast;
+                session.startedAt = now;
                 session.chargedFireball = player.isShiftKeyDown()
                         && spell.disciplineMasteryRank(Spellbook.masteryCredits(player, spell)) == 5;
                 session.releaseAt = now + AccessoryEffects.windup(player, spell, session.chargedFireball ? 24 : 8);
@@ -1874,7 +1875,7 @@ final class MagicCasting {
             }
             case FIREBALL, WATER_BULLETS -> {
                 if (now < session.releaseAt) {
-                    if (session.pending == Spell.FIREBALL) kindle(level, player, session.fireball.black());
+                    if (session.pending == Spell.FIREBALL) kindle(level, player, session.fireball.black(), Math.clamp(elapsed/(float)Math.max(1,session.releaseAt-session.startedAt),0,1));
                     return;
                 }
                 boolean fire = session.pending == Spell.FIREBALL;
@@ -1947,13 +1948,13 @@ final class MagicCasting {
         playPose(player, Spell.BLOOD_BEAM, MagicNetwork.CastPhase.CANCEL);
     }
 
-    private static void kindle(ServerLevel level, ServerPlayer player, boolean black) {
+    private static void kindle(ServerLevel level, ServerPlayer player, boolean black,float progress) {
         Vec3 look = player.getLookAngle();
         double side = player.getMainArm() == HumanoidArm.RIGHT ? 0.44 : -0.44;
         Vec3 focus = player.getEyePosition().add(look.scale(0.95))
                 .add(look.cross(new Vec3(0, 1, 0)).normalize().scale(side)).add(0, -0.25, 0);
         if (black) {
-            MagicNetwork.effect(player, MagicNetwork.Effect.BLACK_BURN, focus.add(0, -.25, 0), focus.add(0, .35, 0), -.85f);
+            MagicNetwork.studioEffect(player, MagicNetwork.Effect.BLACK_BURN, focus.add(0, -.25, 0), focus.add(0, .35, 0), -.85f,MagicNetwork.VisualOrigin.FIREBALL_BLACK_CHARGE,progress);
             return;
         }
         particle(level, focus, ParticleTypes.FLAME, 4, 0.14);
@@ -2052,8 +2053,8 @@ final class MagicCasting {
             if (shot.heat.black() && barrier == null && (domainBoundary == null || hit != null))
                 ElementalMagic.blackField(owner, impact, 1.55 * projectileScale, 120,
                         shot.heat.scale() * shot.heat.damageMultiplier(), shot.pvpBudget);
-            if (fire) MagicNetwork.effect(level, MagicNetwork.Effect.ELEMENTAL_BURST, impact, impact.add(0, 1, 0), -1,
-                    (shot.heat.black() ? -1 : 1) * projectileScale);
+            if (fire) MagicNetwork.studioEffect(level, MagicNetwork.Effect.ELEMENTAL_BURST, impact, impact.add(0, 1, 0), -1,
+                    (shot.heat.black() ? -1 : 1) * projectileScale,MagicNetwork.VisualOrigin.FIREBALL_IMPACT,-1);
             ring(level, impact, (fire ? 0.95 : 0.43) * shot.heat.scale(), shot.spell, fire ? 18 : 9);
             particle(level, impact, fire ? shot.heat.black() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.LAVA : ParticleTypes.SPLASH, fire ? 9 : 13, 0.24);
             level.playSound(null, BlockPos.containing(impact), fire ? SoundEvents.FIRECHARGE_USE : SoundEvents.PLAYER_SPLASH,

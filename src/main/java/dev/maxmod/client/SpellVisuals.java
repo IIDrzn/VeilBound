@@ -1021,7 +1021,7 @@ public final class SpellVisuals {
                 visual = new MagicNetwork.Visual(visual.effect(), at, at.add(look), visual.source(), visual.scale());
             }
             if ((visual.effect() == MagicNetwork.Effect.FIRE_BODY || visual.effect() == MagicNetwork.Effect.INFERNAL_BODY
-                    || visual.effect() == MagicNetwork.Effect.BLACK_BURN)
+                    || visual.effect() == MagicNetwork.Effect.BLACK_BURN && visual.origin()!=MagicNetwork.VisualOrigin.FIREBALL_BLACK_CHARGE)
                     && game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer) {
                 if (visual.effect() == MagicNetwork.Effect.INFERNAL_BODY && wearer == game.player
                         && game.options.getCameraType().isFirstPerson()) continue;
@@ -2294,8 +2294,8 @@ public final class SpellVisuals {
                 boolean earth = visual.effect() == MagicNetwork.Effect.EARTH_BURST;
                 int heat = earth ? 0xac805c : visual.scale() < 0 ? 0x8f64aa : 0xff7f3f;
                 double radius = Math.abs(visual.scale()) * Math.min(1, (time + 1) / 28);
-                rayBurst(pose, out, start, time, radius, 24, heat, earth ? 0xdec5a1 : 0xffd5a2, fade);
-                ring(pose, out, start, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y, radius, shade(heat, fade * .7f));
+                if((mask&1)!=0)rayBurst(pose, out, start, time, radius, 24, heat, earth ? 0xdec5a1 : 0xffd5a2, fade);
+                if((mask&2)!=0)ring(pose, out, start, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Y, radius, shade(heat, fade * .7f));
             }
             case INFERNAL_SHIELD -> {
                 double scale = Math.abs(visual.scale());
