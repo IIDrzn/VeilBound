@@ -12,7 +12,8 @@ public final class HollowReiatsu {
     public enum Beat {
         MASK_CAST(0), ENTRY(1), FINISHER(2), SONIDO(3), GUARD(4), CERO(5), GRAN_REY(6), LANDING(7),
         BALA_MUZZLE(8), BALA_CONTACT(9), PESQUISA(10), PESQUISA_INCOMPLETE(11), PESQUISA_PRIMAL(12),
-        CAJA_RETURN(13), POINT_BLANK(14), CERO_CONTACT(15), GRAN_CONTACT(16);
+        CAJA_RETURN(13), POINT_BLANK(14), CERO_CONTACT(15), GRAN_CONTACT(16),
+        HIERRO_INCOMPLETE_FORM(17), HIERRO_PRIMAL_FORM(18), HIERRO_INCOMPLETE_HIT(19), HIERRO_PRIMAL_HIT(20);
         public final int id;
         Beat(int id) { this.id = id; }
         public static Beat byId(int id) {
@@ -36,15 +37,24 @@ public final class HollowReiatsu {
         MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_PRESSURE, start, end, beat.id);
     }
 
-    static void pesquisa(ServerPlayer player) {
+    static void pesquisa(ServerPlayer player, double radius) {
         Beat beat = switch (HollowProgression.profile(player)) {
             case ORDINARY -> Beat.PESQUISA;
             case SUDO -> Beat.PESQUISA_INCOMPLETE;
             case VASTO -> Beat.PESQUISA_PRIMAL;
         };
-        Vec3 start = player.position().add(0,.12,0);
+        Vec3 start = player.position();
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                new MagicNetwork.Visual(MagicNetwork.Effect.HOLLOW_PRESSURE,start,start.add(0,1,0),player.getId(),beat.id));
+                new MagicNetwork.Visual(MagicNetwork.Effect.HOLLOW_PRESSURE,start,start.add(0,radius,0),player.getId(),beat.id));
+    }
+
+    static void hierro(ServerPlayer player, HollowProgression.Profile profile, boolean hit, Vec3 start, Vec3 end) {
+        Beat beat = switch (profile) {
+            case ORDINARY -> null;
+            case SUDO -> hit ? Beat.HIERRO_INCOMPLETE_HIT : Beat.HIERRO_INCOMPLETE_FORM;
+            case VASTO -> hit ? Beat.HIERRO_PRIMAL_HIT : Beat.HIERRO_PRIMAL_FORM;
+        };
+        if (beat != null) detail(player, beat, start, end);
     }
 
     static void melee(ServerPlayer player, boolean primal, int combo) {

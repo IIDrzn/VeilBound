@@ -89,8 +89,14 @@ final class HollowPressureVisual {
         Beat beat = melee ? Beat.FINISHER : Beat.byId(Math.round(visual.scale()));
         if (beat == null) return;
         boolean scan = beat == Beat.PESQUISA || beat == Beat.PESQUISA_INCOMPLETE || beat == Beat.PESQUISA_PRIMAL;
-        boolean floor = beat == Beat.ENTRY || beat == Beat.LANDING || scan || beat == Beat.CAJA_RETURN;
-        boolean guard = beat == Beat.GUARD || beat == Beat.POINT_BLANK;
+        if (scan) {
+            scanShell(out, at, at.distanceTo(end), beat, t, fade, luminous);
+            return;
+        }
+        boolean armor = beat == Beat.HIERRO_INCOMPLETE_FORM || beat == Beat.HIERRO_PRIMAL_FORM;
+        boolean floor = beat == Beat.ENTRY || beat == Beat.LANDING || beat == Beat.CAJA_RETURN;
+        boolean guard = beat == Beat.GUARD || beat == Beat.POINT_BLANK
+                || beat == Beat.HIERRO_INCOMPLETE_HIT || beat == Beat.HIERRO_PRIMAL_HIT;
         boolean blink = beat == Beat.SONIDO;
         boolean fan = beat == Beat.FINISHER || guard;
         double extent = switch (beat) {
@@ -110,10 +116,14 @@ final class HollowPressureVisual {
             case POINT_BLANK -> 1.28;
             case CERO_CONTACT -> 1.09;
             case GRAN_CONTACT -> 2.41;
+            case HIERRO_INCOMPLETE_FORM -> .92;
+            case HIERRO_PRIMAL_FORM -> 1.22;
+            case HIERRO_INCOMPLETE_HIT -> 1.42;
+            case HIERRO_PRIMAL_HIT -> 1.87;
         };
         double radius = extent * (.17 + .83 * Math.pow(t, .68));
-        Vec3 right = floor ? new Vec3(1, 0, 0) : side;
-        Vec3 vertical = floor ? new Vec3(0, 0, 1) : up;
+        Vec3 right = floor || armor ? new Vec3(1, 0, 0) : side;
+        Vec3 vertical = floor || armor ? new Vec3(0, 0, 1) : up;
         double swing = Math.abs(visual.scale()) % 4 == 2 ? -1 : 1;
         double sweep = fan ? (guard ? 2.35 : 3.80) : Math.TAU;
         int seams = fan ? 16 : 22;
@@ -125,11 +135,14 @@ final class HollowPressureVisual {
             case CAJA_RETURN -> 0x8764d8;
             case BALA_MUZZLE, BALA_CONTACT -> 0xff9654;
             case GRAN_CONTACT -> 0xf7c1ee;
+            case HIERRO_INCOMPLETE_FORM, HIERRO_INCOMPLETE_HIT -> 0xfca1ac;
+            case HIERRO_PRIMAL_FORM, HIERRO_PRIMAL_HIT -> 0xff456d;
             default -> 0xf93556;
         };
         for (int ring = 0; ring < rings; ring++) {
             double shell = radius * (1 - ring * .21);
-            Vec3 center = floor ? at.add(0, .08 + ring * .14, 0)
+            Vec3 center = armor ? at.add(0, -.38 + ring * .42, 0)
+                    : floor ? at.add(0, .08 + ring * .14, 0)
                     : blink ? at.lerp(end, Math.min(1, t * 1.2 + ring * .18))
                     : at.add(axis.scale((fan ? .62 : .27) + (beat == Beat.CERO ? .59 : 1.28) * t + ring * .19));
             for (int n = 0; n < seams; n++) {
@@ -148,6 +161,38 @@ final class HollowPressureVisual {
                 int shadow = rgba(luminous ? 0x8e0d3a : 0x310921, falloff * .39);
                 out.vertex(p, crown, 0, n*.22f); out.vertex(q, crown, 0, (n+1)*.22f);
                 out.vertex(r, shadow, 1, (n+1)*.22f); out.vertex(s, shadow, 1, n*.22f);
+            }
+        }
+    }
+
+    /** Sparse world-space spherical wave. The outer radius is the exact server detection radius. */
+    private static void scanShell(SpellSurfaces.Writer out, Vec3 center, double reach, Beat beat,
+                                  float t, double fade, boolean luminous) {
+        if (!Double.isFinite(reach) || reach <= 0) return;
+        double radius = reach * Math.min(1, t / .82);
+        if (radius < .01) return;
+        int color = switch (beat) {
+            case PESQUISA_INCOMPLETE -> 0xd92d56;
+            case PESQUISA_PRIMAL -> 0xff456d;
+            default -> 0x72d4ed;
+        };
+        int bands = beat == Beat.PESQUISA ? 3 : beat == Beat.PESQUISA_INCOMPLETE ? 5 : 7;
+        for (int band = 0; band < bands; band++) {
+            double tilt = Math.PI * band / bands + t * .12;
+            Vec3 side = new Vec3(Math.cos(tilt), Math.sin(tilt), 0);
+            Vec3 up = new Vec3(0, 0, 1);
+            double width = Math.min(radius * .08, luminous ? .10 : .25);
+            int edge = rgba(luminous ? color : 0x220d27, fade * (luminous ? .40 : .24));
+            int inner = rgba(luminous ? color : 0x220d27, fade * .035);
+            for (int n = 0; n < 64; n++) {
+                if (band != 0 && (n + band * 3) % 13 < 2) continue;
+                double a = Math.TAU * n / 64, b = Math.TAU * (n + 1) / 64;
+                Vec3 p = side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                Vec3 q = side.scale(Math.cos(b)).add(up.scale(Math.sin(b)));
+                out.vertex(center.add(p.scale(radius)), edge, 0, n / 8f);
+                out.vertex(center.add(q.scale(radius)), edge, 0, (n + 1) / 8f);
+                out.vertex(center.add(q.scale(radius - width)), inner, 1, (n + 1) / 8f);
+                out.vertex(center.add(p.scale(radius - width)), inner, 1, n / 8f);
             }
         }
     }

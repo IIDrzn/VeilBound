@@ -17,3 +17,9 @@ Build passed with Java 25 for Minecraft 26.2 and NeoForge 26.2.0.95. The version
 Use HOL-73-01 through 04 in [the cumulative checklist](PLAYTEST_CHECKLIST.md). Spreadsheet source rows updated in BALANCE_REGISTRY.csv. Excel workbook export is outstanding.
 
 The next implementation step is to bind authored form-specific effects to the existing real technique events and finish the foundation verification.
+
+## Continuation — source only
+
+- Pesquisa now sends the exact resolved detection radius in its private visual packet and renders a sparse expanding three-dimensional boundary with separate native ink/flow layers; Studio uses representative M3 radii. Target filters, sorting and the 64-target cap are unchanged.
+- Hierro snapshots its damage multiplier, rejects a stale guard before damage resolution, and cancels its active guard when the captured form/mask state no longer matches. Incomplete and Rebirth have distinct native formation and contact phases, plus beveled model-attached plating. The persistent plating itself is not yet editable in Studio. No spell/effect registry IDs were changed.
+- This continuation has not been compiled or tested in Minecraft. The last verified build remains 0.75.73 at 9c972263. Phase 4 remains open; do not advance True Vasto or claim the visual quality floor has been verified.

@@ -36,7 +36,14 @@ final class HuecoMagic {
 
     private HuecoMagic() {}
 
-    private record Guard(ServerLevel level, long until, Spell spell, HollowProgression.Profile profile) {}
+    private record Guard(ServerLevel level, long until, Spell spell, HollowProgression.Profile profile,
+                         boolean masked, float damageMultiplier) {
+        boolean current(ServerPlayer player) {
+            return level == player.level() && until > player.level().getGameTime()
+                    && profile == HollowProgression.profile(player) && Spellbook.equipped(player, spell)
+                    && (spell != Spell.HIERRO || masked == HollowMagic.active(player));
+        }
+    }
 
     static boolean cast(ServerPlayer player, Spell spell, int controls) {
         ServerLevel level = player.level();
@@ -53,9 +60,14 @@ final class HuecoMagic {
             case HIERRO, NEGACION, KI_BARRIER -> {
                 var profile = HollowProgression.profile(player);
                 int duration = spell == Spell.HIERRO ? HollowBalance.hierroDuration() : spell == Spell.KI_BARRIER ? 100 : 125;
-                GUARDS.put(player, new Guard(level, level.getGameTime() + duration, spell, profile));
+                float multiplier = spell == Spell.HIERRO ? (float) (.35 / HollowProgression.technique(player,HIERRO))
+                        : spell == Spell.KI_BARRIER ? .62f : .43f;
+                GUARDS.put(player, new Guard(level, level.getGameTime() + duration, spell, profile,
+                        HollowMagic.active(player), multiplier));
                 MagicNetwork.effect(player, spell == Spell.KI_BARRIER ? MagicNetwork.Effect.KI_AURA : MagicNetwork.Effect.HOLLOW_WARD,
                         player.position(), player.position().add(0, 2.2, 0), spell == Spell.HIERRO ? duration : 0);
+                if (spell == Spell.HIERRO) HollowReiatsu.hierro(player, profile, false, player.position().add(0, .9, 0),
+                        player.position().add(player.getLookAngle()).add(0, .9, 0));
                 yield true;
             }
             case CAJA_NEGACION -> bindMob(player);
@@ -67,15 +79,15 @@ final class HuecoMagic {
     }
 
     static void sense(ServerPlayer player) {
-        MagicNetwork.sense(player, sensedHostiles(player));
-        if (Math.floorMod(player.level().getGameTime() + player.getId(), 40) == 0) HollowReiatsu.pesquisa(player);
+        double radius = pesquisaRadius(player);
+        MagicNetwork.sense(player, sensedHostiles(player, radius));
+        if (Math.floorMod(player.level().getGameTime() + player.getId(), 40) == 0) HollowReiatsu.pesquisa(player, radius);
     }
 
     static void tickGuard(ServerPlayer player) {
         Guard guard = GUARDS.get(player);
         if (guard == null) return;
-        if (guard.level == player.level() && guard.until > player.level().getGameTime()
-                && guard.profile == HollowProgression.profile(player) && Spellbook.equipped(player, guard.spell)) return;
+        if (guard.current(player)) return;
         GUARDS.remove(player);
         if (guard.spell == Spell.HIERRO && guard.level == player.level() && guard.until > player.level().getGameTime()) {
             var at = player.position();
@@ -83,9 +95,13 @@ final class HuecoMagic {
         }
     }
 
-    static int[] sensedHostiles(ServerPlayer player) {
-        int reach = 21 + 2 * Spellbook.rank(player, Spell.PESQUISA);
-        double radius = reach * HollowProgression.technique(player,DETECTION);
+    private static double pesquisaRadius(ServerPlayer player) {
+        return (21 + 2 * Spellbook.rank(player, Spell.PESQUISA)) * HollowProgression.technique(player,DETECTION);
+    }
+
+    static int[] sensedHostiles(ServerPlayer player) { return sensedHostiles(player, pesquisaRadius(player)); }
+
+    private static int[] sensedHostiles(ServerPlayer player, double radius) {
         var nearby = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
                 target -> target instanceof Enemy && AdvancedMagic.canHit(player,target) && player.distanceToSqr(target) <= radius * radius
                         && !CurtainVeils.blocksSight(player.level(), player.position(), target.position()));
@@ -150,18 +166,17 @@ final class HuecoMagic {
         IMPACTS.remove(player);
         if (!(source.getEntity() instanceof Enemy) || !(source.getEntity() instanceof Mob) || event.getAmount() <= 0) return;
         Guard guard = GUARDS.get(player);
-        if (guard == null || guard.level != player.level() || guard.until <= player.level().getGameTime()) return;
+        if (guard == null || !guard.current(player)) return;
         if (guard.spell == Spell.NEGACION && !source.is(DamageTypeTags.IS_PROJECTILE)) return;
-        float multiplier = guard.spell == Spell.HIERRO ? (float) (.35 / HollowProgression.technique(player,HIERRO))
-                : guard.spell == Spell.KI_BARRIER ? .62f : .43f;
-        event.setAmount(event.getAmount() * multiplier);
+        event.setAmount(event.getAmount() * guard.damageMultiplier);
         if (guard.spell == Spell.HIERRO) {
             HollowProgression.landed(player, Spell.HIERRO, (LivingEntity) source.getEntity());
             GUARDS.remove(player);
             IMPACTS.put(player, player.level().getGameTime());
             Vec3 impact = player.position().add(0, player.getBbHeight() * .64, 0);
-            MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_WARD, impact,
-                    source.getSourcePosition() == null ? impact.add(0, 1, 0) : source.getSourcePosition(), -1);
+            Vec3 contact = source.getSourcePosition() == null ? impact.add(0, 1, 0) : source.getSourcePosition();
+            MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_WARD, impact, contact, -1);
+            HollowReiatsu.hierro(player, guard.profile, true, impact, contact);
         }
         UtilityMagic.personalTrail(player, player.getEyePosition(), guard.spell.color);
     }

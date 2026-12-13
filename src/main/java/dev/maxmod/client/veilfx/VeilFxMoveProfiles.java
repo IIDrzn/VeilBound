@@ -369,7 +369,11 @@ public final class VeilFxMoveProfiles {
         CAJA_HOLLOW_RETURN(Spell.CAJA_NEGACION,"Containment expiry",MagicNetwork.Effect.HOLLOW_PRESSURE,13,22,false),
         POINT_BLANK_HOLLOW_CONTACT(Spell.POINT_BLANK_CERO,"Target contact",MagicNetwork.Effect.HOLLOW_PRESSURE,14,22,false),
         CERO_HOLLOW_CONTACT(Spell.CERO,"Beam contact",MagicNetwork.Effect.HOLLOW_PRESSURE,15,22,false),
-        GRAN_HOLLOW_CONTACT(Spell.GRAN_REY_CERO,"Beam contact",MagicNetwork.Effect.HOLLOW_PRESSURE,16,22,false);
+        GRAN_HOLLOW_CONTACT(Spell.GRAN_REY_CERO,"Beam contact",MagicNetwork.Effect.HOLLOW_PRESSURE,16,22,false),
+        HIERRO_INCOMPLETE_FORM(Spell.HIERRO,"Incomplete Vasto · plating formation",MagicNetwork.Effect.HOLLOW_PRESSURE,17,22,false),
+        HIERRO_PRIMAL_FORM(Spell.HIERRO,"Rebirth · plating formation",MagicNetwork.Effect.HOLLOW_PRESSURE,18,22,false),
+        HIERRO_INCOMPLETE_HIT(Spell.HIERRO,"Incomplete Vasto · guard contact",MagicNetwork.Effect.HOLLOW_PRESSURE,19,22,false),
+        HIERRO_PRIMAL_HIT(Spell.HIERRO,"Rebirth · guard contact",MagicNetwork.Effect.HOLLOW_PRESSURE,20,22,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -732,6 +736,8 @@ public final class VeilFxMoveProfiles {
                     case 12 -> Phase.PESQUISA_PRIMAL_SCAN; case 13 -> Phase.CAJA_HOLLOW_RETURN;
                     case 14 -> Phase.POINT_BLANK_HOLLOW_CONTACT; case 15 -> Phase.CERO_HOLLOW_CONTACT;
                     case 16 -> Phase.GRAN_HOLLOW_CONTACT;
+                    case 17 -> Phase.HIERRO_INCOMPLETE_FORM; case 18 -> Phase.HIERRO_PRIMAL_FORM;
+                    case 19 -> Phase.HIERRO_INCOMPLETE_HIT; case 20 -> Phase.HIERRO_PRIMAL_HIT;
                     default -> null;
                 };
             }
@@ -842,10 +848,17 @@ public final class VeilFxMoveProfiles {
             end=start.add(facing.scale(kagune.slot()==0?kagune.variant().probe:5.0));
         }
         switch (phase) {
-            case HOLLOW_REIATSU_ENTRY,HOLLOW_REIATSU_LANDING,PESQUISA_HOLLOW_SCAN,PESQUISA_INCOMPLETE_SCAN,
-                    PESQUISA_PRIMAL_SCAN -> {
+            case HOLLOW_REIATSU_ENTRY,HOLLOW_REIATSU_LANDING -> {
                 start = feet.add(0,.10,0);
                 end = start.add(0,1,0);
+            }
+            case PESQUISA_HOLLOW_SCAN,PESQUISA_INCOMPLETE_SCAN,PESQUISA_PRIMAL_SCAN -> {
+                start = feet;
+                end = start.add(0, phase == Phase.PESQUISA_HOLLOW_SCAN ? 27 : phase == Phase.PESQUISA_INCOMPLETE_SCAN ? 40.5 : 54, 0);
+            }
+            case HIERRO_INCOMPLETE_FORM,HIERRO_PRIMAL_FORM,HIERRO_INCOMPLETE_HIT,HIERRO_PRIMAL_HIT -> {
+                start = feet.add(0,.9,0);
+                end = start.add(facing);
             }
             case HOLLOW_REIATSU_STEP -> { start = feet; end = feet.add(facing.scale(6)); }
             case CAJA_HOLLOW_BIND, CAJA_HOLLOW_RETURN -> {
