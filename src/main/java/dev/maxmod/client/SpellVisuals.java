@@ -1000,7 +1000,7 @@ public final class SpellVisuals {
                 float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
                 focus = partialForm ? focus.add(0, -.24, 0).add(aim)
                         : dev.maxmod.HollowAnatomy.rebirthFocus(focus, pitch, yaw, wearer.getScale());
-                visual = new MagicNetwork.Visual(visual.effect(), focus, focus.add(aim), visual.source(), visual.scale(),visual.origin(),visual.progress());
+                visual = new MagicNetwork.Visual(visual.effect(), focus, focus.add(aim), visual.source(), visual.scale(),visual.origin(),visual.studioProgress());
             }
             if (visual.effect() == MagicNetwork.Effect.REBIRTH_AURA && visual.source() >= 0) {
                 if (!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity wearer)
