@@ -19,7 +19,8 @@ float fbm(vec2 p){
     return .57*noise(p)+.29*noise(p*2.03+13.7)+.14*noise(p*4.11-7.2);
 }
 float line(float d,float width){return 1.0-smoothstep(width*.35,width,abs(d));}
-float ribbon(float e,float center,float width){return exp(-pow((e-center)/width,2.0));}
+float square(float x){return x*x;}
+float ribbon(float e,float center,float width){return exp(-square((e-center)/width));}
 float ridge(float v,float power){return pow(max(0.0,1.0-abs(sin(v))),power);}
 vec2 orbit(float t){return vec2(cos(t),sin(t));}
 vec3 accentFor(int k){
@@ -112,13 +113,15 @@ void main(){
         for(int i=0;i<5;i++){
             float j=float(i),az=j*1.25663706+.21*sin(j*17.0);
             float da=atan(sin(a-az),cos(a-az));
-            float travel=.43+.23*sin(t*3.0+j*2.3);
+            float phase=fract(t/TAU*3.0+j*.382);
+            float travel=mix(.78,.24,phase);
+            float visibility=smoothstep(0.0,.15,phase)*(1.0-smoothstep(.78,1.0,phase));
             float head=travel+.25*da;
             float along=e-head;
-            float trail=exp(-pow((da+.38*along)/.025,2.0));
-            float life=smoothstep(-.01,.018,along)*(1.0-smoothstep(.08,.24,along));
+            float trail=exp(-square((da+.38*along)/.025));
+            float life=smoothstep(-.01,.018,along)*(1.0-smoothstep(.08,.24,along))*visibility;
             core=max(core,trail*life);
-            haze=max(haze,.25*exp(-pow((da+.38*along)/.06,2.0))*life);
+            haze=max(haze,.25*exp(-square((da+.38*along)/.06))*life);
         }
     }else if(k==13){ // Veil Collapse: sparse fractured lattice with dark intervening clouds.
         float warp=n*3.0+sin(a*3.0+t*2.0);
@@ -143,5 +146,13 @@ void main(){
     vec3 body=mix(base*.42,base,clamp(n+.15,0.0,1.0));
     vec3 rgb=mix(body,accent,core/(haze+core+.08));
     float alpha=clamp(.73*haze+.85*core,0.0,1.0)*surfaceColor.a*edge;
+    #ifdef WEATHER_EMISSION
+    // Only luminous event highlights enter the separate floating-point target.
+    // Dust, shadow and overcast density never contribute emission.
+    float energy=core*surfaceColor.a*edge*float(WEATHER_EMISSION_STRENGTH);
+    if(k==0||k==2||k==9||k==11)energy*=.18;
+    fragColor=vec4(accent*energy*4.0,clamp(energy,0.0,1.0))*ColorModulator;
+    #else
     fragColor=vec4(rgb,alpha)*ColorModulator;
+    #endif
 }
