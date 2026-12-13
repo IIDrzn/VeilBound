@@ -29,6 +29,7 @@ public final class Speedster {
     private static final Map<ServerPlayer,Run> RUNS=new WeakHashMap<>();
     private static final class Run {
         final ServerLevel level; Vec3 last; final SpeedforceCharge charge=new SpeedforceCharge();
+        final Map<UUID,Long> contactReady=new HashMap<>();
         Run(ServerPlayer p){level=p.level();last=p.position();}
     }
     public static int speedforceTier(int charge){return Math.clamp(charge/TICKS_PER_TIER,0,5);}
@@ -60,7 +61,7 @@ public final class Speedster {
         }
         Run r=RUNS.get(p);
         if(r==null||r.level!=p.level()){r=new Run(p);RUNS.put(p,r);applyCharge(p,0);return;}
-        Vec3 movement=p.position().subtract(r.last);r.last=p.position();
+        Vec3 from=r.last,to=p.position(),movement=to.subtract(from);r.last=to;
         var input=p.getLastClientInput();
         boolean directional=(input.forward()!=input.backward()||input.left()!=input.right())&&!input.shift();
         double distanceSq=movement.horizontalDistanceSqr();
@@ -69,10 +70,59 @@ public final class Speedster {
         int charge=r.charge.tick(directional&&!ACTIONS.containsKey(p),input.sprint()||p.isSprinting(),distanceSq>=.0004,distanceSq>1024);
         if(charge!=previous)applyCharge(p,charge);
         int tier=speedforceTier(charge);
+        if(charge>0&&directional&&distanceSq>=.0004&&distanceSq<=1024&&!ACTIONS.containsKey(p)){
+            runTrail(p,from,to,tier);
+            if(old>0)runContact(p,r,from,to,old);
+        }
         if(tier>old){
             Vec3 feet=p.position();
             MagicNetwork.effect(p,MagicNetwork.Effect.HR_ABSOLUTE_STEP,feet,feet.add(0,.5,0),1.1f+tier*.48f);
             aura(p,true);
+        }
+    }
+    /** Connect real world-space foot positions, not camera yaw or unreliable server velocity. */
+    private static void runTrail(ServerPlayer p,Vec3 from,Vec3 to,int tier){
+        Vec3 travel=to.subtract(from);
+        Vec3 flat=travel.multiply(1,0,1);
+        if(flat.lengthSqr()<.0004)return;
+        Vec3 side=flat.normalize().cross(new Vec3(0,1,0));
+        Vec3 head=to.add(0,p.getBbHeight()*.57,0);
+        Vec3 tail=from.add(0,p.getBbHeight()*.57,0);
+        arc(p,MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL,tail,head);
+        // Additional parallel streaks stay aligned with the actual running path.
+        if(tier>=2){
+            Vec3 offset=side.scale(.18+tier*.025);
+            arc(p,MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL,tail.add(offset).add(0,-.24,0),head.add(offset).add(0,-.24,0));
+        }
+        if(tier>=4){
+            Vec3 offset=side.scale(-.28);
+            arc(p,MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL,tail.add(offset).add(0,.22,0),head.add(offset).add(0,.22,0));
+        }
+    }
+    /** Only actual swept avatar contact can deal damage; no proximity aura or terrain damage. */
+    private static void runContact(ServerPlayer p,Run run,Vec3 from,Vec3 to,int tier){
+        Vec3 travel=to.subtract(from);
+        if(travel.horizontalDistanceSqr()<.0004||travel.horizontalDistanceSqr()>64)return;
+        double halfWidth=p.getBbWidth()*.5,halfHeight=p.getBbHeight()*.5;
+        Vec3 start=from.add(0,halfHeight,0),end=to.add(0,halfHeight,0);
+        AABB swept=new AABB(start,end).inflate(halfWidth+.1,halfHeight+.05,halfWidth+.1);
+        long now=p.level().getGameTime();
+        run.contactReady.entrySet().removeIf(e->e.getValue()<=now);
+        for(var t:p.level().getEntitiesOfClass(LivingEntity.class,swept,e->AdvancedMagic.canHit(p,e))){
+            if(run.contactReady.containsKey(t.getUUID())||!p.hasLineOfSight(t))continue;
+            AABB contact=t.getBoundingBox().inflate(halfWidth+.05,halfHeight,halfWidth+.05);
+            if(!contact.contains(start)&&!contact.contains(end)&&contact.clip(start,end).isEmpty())continue;
+            // Ignore targets behind the runner unless the swept body actually enters them.
+            if(t.getBoundingBox().getCenter().subtract(start).dot(travel)<0&&!contact.contains(end))continue;
+            float damage=(float)(4*speedforceMultiplier(tier));
+            if(t instanceof Player)damage=Math.min(damage,PvPBalance.directBudget(Spell.Tier.SS));
+            run.contactReady.put(t.getUUID(),now+15);
+            if(t.hurtServer(p.level(),p.damageSources().playerAttack(p),damage)){
+                Vec3 impact=t.getBoundingBox().getCenter();
+                arc(p,MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL,end,impact);
+                dust(p,impact,4+tier*2,.12+tier*.04);
+                if(t instanceof Enemy)Spellbook.practice(p,Spell.GOD_OF_SPEED);
+            }
         }
     }
     private static final class Action {
@@ -208,8 +258,10 @@ public final class Speedster {
             Vec3 from=center.add(Math.cos(t)*.55*intensity,-.65,Math.sin(t)*.55*intensity);
             arc(p,god?MagicNetwork.VisualOrigin.SPEED_GOD_AURA:MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,from,center.add(Math.cos(t+1.7)*.7*intensity,.9,Math.sin(t+1.7)*.7*intensity));
         }
-        Vec3 trail=p.getDeltaMovement().scale(-2*intensity);
-        if(trail.lengthSqr()>.02)arc(p,god?MagicNetwork.VisualOrigin.SPEED_GOD_TRAIL:MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,center,center.add(trail));
+        if(!god){
+            Vec3 trail=p.getDeltaMovement().scale(-2*intensity);
+            if(trail.lengthSqr()>.02)arc(p,MagicNetwork.VisualOrigin.SPEED_FLASH_AURA,center,center.add(trail));
+        }
     }
     static void tick(ServerPlayer p){
         tickCharge(p);
