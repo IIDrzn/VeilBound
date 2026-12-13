@@ -49,12 +49,18 @@ public final class Accessories {
     public static final int NEUTRON_BRACE=1 << 27;
     public static final int ASTRAL_LENS=1 << 28;
     public static final int VOID_ANCHOR=1 << 29;
+    public static final int SANDEVISTAN=1 << 30;
     public static final int PENDANT_BOW_SLOT = -2;
     static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MaxMod.ID);
     private static final java.util.function.Supplier<AttachmentType<Pouch>> POUCH =
             TYPES.register("accessories", () -> AttachmentType.serializable(holder -> new Pouch((Player) holder)).copyOnDeath().build());
     private static final java.util.function.Supplier<AttachmentType<Integer>> WORN =
             TYPES.register("accessory_appearance", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+
+    private static final java.util.function.Supplier<AttachmentType<Integer>> SANDE_STATE =
+            TYPES.register("sandevistan_active", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    public static boolean sandevistanActive(Player player){return player.getData(SANDE_STATE)!=0;}
+    static void syncSandevistan(ServerPlayer player,boolean active){int value=active?1:0;if(player.getData(SANDE_STATE)!=value)player.setData(SANDE_STATE,value);}
 
     private static final java.util.function.Supplier<AttachmentType<Integer>> BONUSES =
             TYPES.register("accessory_bonuses", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
@@ -134,6 +140,7 @@ public final class Accessories {
         if(stack.is(MaxMod.NEUTRON_BRACE.get()))return NEUTRON_BRACE;
         if(stack.is(MaxMod.ASTRAL_LENS.get()))return ASTRAL_LENS;
         if(stack.is(MaxMod.VOID_ANCHOR.get()))return VOID_ANCHOR;
+        if(stack.is(MaxMod.SANDEVISTAN.get()))return SANDEVISTAN;
         return 0;
     }
 
