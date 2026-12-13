@@ -66,7 +66,7 @@ public final class Sandevistan {
     @SubscribeEvent
     public static void tick(PlayerTickEvent.Post e){
         if(!(e.getEntity() instanceof ServerPlayer p))return;
-        if(!eligible(p)){stop(p);ABOVE.remove(p);modifier(p,false);return;}
+        if(!eligible(p)){stop(p);ABOVE.remove(p);modifier(p,p.isAlive()&&!p.isSpectator()&&inside(p.level(),p.position()));return;}
         if(!valid(p,ACTIVE.get(p)))stop(p);
         boolean above=above(p);
         if(Boolean.TRUE.equals(ABOVE.put(p,above))&&!above)activate(p);
