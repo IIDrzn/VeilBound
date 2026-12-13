@@ -1201,6 +1201,14 @@ public final class VeilFxFoundationTest {
     }
 
     private static void checkKaguneProgression() {
+        check(dev.maxmod.KaguneInstinct.exhaustion(0)>dev.maxmod.KaguneInstinct.exhaustion(25)
+                &&dev.maxmod.KaguneInstinct.exhaustion(25)>dev.maxmod.KaguneInstinct.exhaustion(100),"Sanity hunger scaling");
+        check(dev.maxmod.KaguneInstinct.interruptionTicks(26)==0
+                &&dev.maxmod.KaguneInstinct.interruptionTicks(25)==8
+                &&dev.maxmod.KaguneInstinct.interruptionTicks(0)==12,"Bounded instability interruption");
+        check(dev.maxmod.KaguneInstinct.fraying(100)==0
+                &&dev.maxmod.KaguneInstinct.fraying(50)>0
+                &&dev.maxmod.KaguneInstinct.fraying(0)==1,"Continuous fraying");
         var codes=new java.util.HashSet<Float>();
         for(var v:dev.maxmod.KaguneTechnique.values()){
             check(dev.maxmod.KaguneTechnique.of(v.shape,v.stage)==v,"Kagune live stage lookup");

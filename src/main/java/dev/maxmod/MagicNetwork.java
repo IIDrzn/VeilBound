@@ -775,7 +775,7 @@ public final class MagicNetwork {
         @Override public Type<LockedTarget> type() { return TYPE; }
     }
 
-    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM, BARRAGE, POUNCE, MANIFEST, PILLAR, PIERCER, GRAB, BLADE_SHOT, INSTABILITY, CLAW_COMBO }
+    public enum TendrilMotion { NONE, STRIKE, JUMP, SWIPE, SLAM, BARRAGE, POUNCE, MANIFEST, PILLAR, PIERCER, GRAB, BLADE_SHOT, INSTABILITY, CLAW_COMBO, REFINED_WHIP }
 
     public record Tendrils(int entityId, int ticksLeft, boolean guarding, TendrilMotion motion, int limb,
                            float reach, boolean evolved, boolean alternate, boolean striding, boolean climbing,

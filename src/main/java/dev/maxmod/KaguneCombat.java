@@ -267,6 +267,8 @@ final class KaguneCombat {
         final KaguneTechnique variant;
         final Vec3 focus;
         int pulses;
+        int clawContact=-1;
+        long clawContactAt;
 
         Barrage(ServerPlayer player,KaguneTechnique variant,Vec3 focus) {
             level=player.level();started=level.getGameTime();this.variant=variant;this.focus=focus;
@@ -508,7 +510,7 @@ final class KaguneCombat {
         Vec3 eye=player.getEyePosition();
         if(target!=null&&player.distanceToSqr(target)<=KaguneInstinct.CLOSE_RANGE*KaguneInstinct.CLOSE_RANGE){
             int limb=BloodMagic.nextAppendage(player,4);
-            BloodMagic.motion(player,heavy?MagicNetwork.TendrilMotion.SWIPE:MagicNetwork.TendrilMotion.STRIKE,limb,(float)eye.distanceTo(target.getBoundingBox().getCenter()));
+            BloodMagic.motion(player,MagicNetwork.TendrilMotion.REFINED_WHIP,target.getId()*4+limb,(float)eye.distanceTo(target.getBoundingBox().getCenter()));
             return attack.hit(player,target,eye,damage,heavy,repeat);
         }
         Vec3 site=target==null?aimedGround(player,range):groundAt(player,target.position().add(0,.6,0),3);
@@ -709,12 +711,9 @@ final class KaguneCombat {
                 BloodMagic.motion(player,MagicNetwork.TendrilMotion.BARRAGE,i%v.limbs,8);
             }
             case CLAW -> {
-                attack.reaction=i==2?"launcher":last?"slam":"light";
-                LivingEntity target=aimedVictim(player,6,1.1);
-                if(target!=null)attack.hit(player,target,player.getEyePosition(),last?9:5,last,true);
-                else sweep(player,attack,6,-.1,last?9:5,last,MagicNetwork.TendrilMotion.CLAW_COMBO);
+                b.clawContact=i;
+                b.clawContactAt=player.level().getGameTime()+3;
                 BloodMagic.motion(player,MagicNetwork.TendrilMotion.CLAW_COMBO,i,6);
-                if(last)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(3)));
             }
             case LARGE,CENTIPEDE_II,CENTIPEDE_III,SWORD,CENTIPEDE_I,FRAYED -> {
                 boolean slam=last&&(v==KaguneTechnique.LARGE||v==KaguneTechnique.CENTIPEDE_II||v==KaguneTechnique.CENTIPEDE_III||v==KaguneTechnique.CLAW);
@@ -752,6 +751,26 @@ final class KaguneCombat {
                 }
             }
         }
+    }
+
+    private static void clawContact(ServerPlayer player,Barrage b){
+        int phase=b.clawContact;b.clawContact=-1;
+        boolean last=phase==3;
+        var attack=b.attack;
+        attack.reaction=phase==2?"launcher":last?"slam":"light";
+        var target=aimedVictim(player,6,1.1);
+        if(target!=null)attack.hit(player,target,player.getEyePosition(),last?9:5,last,true);
+        else {
+            Vec3 origin=player.position().add(0,.95,0);
+            for(var victim:player.level().getEntitiesOfClass(LivingEntity.class,new AABB(origin,origin).inflate(6,3,6),
+                    t->allowedHit(player,t,origin)&&player.hasLineOfSight(t))){
+                Vec3 offset=victim.getBoundingBox().getCenter().subtract(origin);
+                if(offset.lengthSqr()<=36&&facing(player).dot(offset.normalize())>=-.1
+                        &&AdvancedMagic.traceAttack(player,origin,victim.getBoundingBox().getCenter()).distanceToSqr(victim.getBoundingBox().getCenter())<.16)
+                    attack.hit(player,victim,origin,last?9:5,last,true);
+            }
+        }
+        if(last)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(3)));
     }
 
     static int beginDragon(ServerPlayer player) {
@@ -924,9 +943,10 @@ final class KaguneCombat {
             if (shape != barrage.variant.shape || player.level() != barrage.level || !usable(player)
                     || !Spellbook.equipped(player, Spell.KAGUNE_BARRAGE)) {
                 BARRAGES.remove(player);
-            } else if (now >= barrage.started + barrage.pulses * barrage.variant.interval) {
-                pulse(player, barrage);
-                if (barrage.pulses >= barrage.variant.pulses) BARRAGES.remove(player);
+            } else {
+                if(barrage.clawContact>=0&&now>=barrage.clawContactAt)clawContact(player,barrage);
+                if(barrage.pulses<barrage.variant.pulses&&now>=barrage.started+barrage.pulses*barrage.variant.interval)pulse(player,barrage);
+                if(barrage.pulses>=barrage.variant.pulses&&barrage.clawContact<0)BARRAGES.remove(player);
             }
         }
         var ground = GROUND.get(player);

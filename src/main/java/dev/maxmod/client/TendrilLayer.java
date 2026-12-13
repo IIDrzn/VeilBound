@@ -126,6 +126,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         if (bloom <= .001f) return;
         float lash = switch (form.motion()) {
             case STRIKE -> pulse(motionAge, 12);
+            case REFINED_WHIP -> pulse(motionAge,12);
             case BARRAGE -> pulse(motionAge + 1, 6);
             case SWIPE, SLAM -> pulse(motionAge, 17);
             case PIERCER -> pulse(motionAge, 14);
@@ -215,6 +216,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
             }
             if(form.limb()==-2 && form.motion()==MagicNetwork.TendrilMotion.PIERCER)
                 lashScale=KaguneMotion.strikePulse(motionAge-i*.65f,14);
+            if(refinedTendrils && form.motion()==MagicNetwork.TendrilMotion.REFINED_WHIP)lashScale=i==Math.floorMod(form.limb(),4)?lash:0;
             if(refinedTendrils && form.motion()==MagicNetwork.TendrilMotion.SWIPE)lashScale=i==Math.floorMod(form.limb(),count)?lash:0;
             if(blood && slamming && count==4)lashScale=KaguneMotion.strikePulse(motionAge,17);
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3)lashScale=i==0?KaguneMotion.strikePulse(motionAge,14):0;
@@ -222,6 +224,17 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     ? armoredStrike(side, form.reach(), slamming, individualAge, form.alternate()) : strike(side, upper, form.reach(), form.alternate(), slamming);
             if(refinedTendrils&&form.motion()!=MagicNetwork.TendrilMotion.PILLAR&&lashScale>0){
                 for(int j=1;j<strike.length;j++){double t=j/(double)(strike.length-1);strike[j]=strike[j].add(side*Math.sin(Math.PI*t)*1.05*Math.cos(motionAge*.22),-.42*Math.sin(Math.PI*t),0);}
+            }
+            if(refinedTendrils&&form.motion()==MagicNetwork.TendrilMotion.REFINED_WHIP&&lashScale>0&&feet!=null){
+                var victim=game.level.getEntity(Math.floorDiv(form.limb(),4));
+                if(victim!=null){
+                    Vec3 center=victim.getPosition(partialTick).add(0,victim.getBbHeight()*.5,0);
+                    Vec3 contact=dev.maxmod.KaguneAnchors.local(feet,player.bodyRot,center);
+                    Vec3 root=points[0];
+                    for(int j=0;j<strike.length;j++){double t=j/(double)(strike.length-1);
+                        strike[j]=root.lerp(contact,t).add(side*Math.sin(Math.PI*t)*1.25*Math.cos(motionAge*.23),-.55*Math.sin(Math.PI*t),.24*Math.sin(Math.PI*t));
+                    }
+                }
             }
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER && form.limb()==-3 && lashScale>0)for(int j=1;j<strike.length;j++)strike[j]=strike[j].add(0,-1.8*j/5,0);
             if(form.motion()==MagicNetwork.TendrilMotion.PIERCER&&form.limb()==-2&&lashScale>0){
@@ -400,7 +413,7 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         }
         float frayAmount=dev.maxmod.KaguneInstinct.fraying(form.sanity());
         if ((blood||form.evolved())&&frayAmount>0 && (preview == null || !preview.originalMesh())) {
-            submitFrays(stack, collector, light, limbs, profile, now, i -> i<centipedes?0:growths[i]*frayAmount);
+            submitFrays(stack, collector, light, limbs, profile, now, i -> growths[i]*frayAmount*(i<centipedes?.36:1));
         }
         stack.popPose();
     }
@@ -956,39 +969,53 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
                 .setNormal(pose,(float)normal.x,(float)normal.y,(float)normal.z);
     }
-    // Kakuja half-mask: a black sculpted shell, a single red eye, hooked crown and long asymmetric jaw.
+    // Reference silhouette: one eye in a domed orbital shell, a hooked outer temple,
+    // a split curved cheek ridge and a single long tapered lower plate. Not a cloth mask.
     private static void kanekiMask(PoseStack.Pose pose, VertexConsumer out, int stage, float strain, float reveal, int light) {
         if(reveal<.12f)return;
-        int dark=0xff100e16,black=0xff09080d,mid=0xff231c31,ridge=0xff3b304d;
+        int ink=0xff0d0b13, shell=0xff191321, lilac=0xff36283f, edge=0xff50405e;
         double g=KaguneMotion.ease(reveal);
-        Vec3 forehead=new Vec3(.015,-.49,-.288), temple=new Vec3(.27,-.45,-.286);
-        Vec3 outer=new Vec3(.285,-.185,-.29), inner=new Vec3(-.045,-.275,-.322);
-        maskQuad(pose,out,forehead,temple,outer,inner,dark,light);
-        plate(pose,out,forehead,temple,outer,inner,new Vec3(.135,-.35,-.385),mid,light);
-        // Four swept ridges deliberately vary in height and hook back around the temple.
-        double[] heights={.045,.14,.077,.055};
-        for(int i=0;i<4;i++){
-            double x=-.018+i*.072;
-            Vec3 p=new Vec3(x,-.447,-.29),q=new Vec3(x+.078,-.441,-.29);
-            Vec3 u=new Vec3(x+.069,-.35,-.345),v=new Vec3(x-.015,-.36,-.33);
-            plate(pose,out,p,q,u,v,new Vec3(x+.029,-.49-heights[i]*g,-.36),i==1?ridge:mid,light);
+        // A continuous curved face surface wraps from the centerline around the outside temple.
+        Vec3[][] bands={
+            {new Vec3(-.025,-.475,-.300),new Vec3(.085,-.507,-.340),new Vec3(.186,-.486,-.333),new Vec3(.265,-.457,-.285),new Vec3(.302,-.435,-.13),new Vec3(.301,-.42,.045)},
+            {new Vec3(-.058,-.356,-.326),new Vec3(.044,-.388,-.398),new Vec3(.164,-.385,-.416),new Vec3(.265,-.36,-.348),new Vec3(.314,-.342,-.16),new Vec3(.320,-.33,.09)},
+            {new Vec3(-.098,-.241,-.341),new Vec3(.035,-.254,-.411),new Vec3(.171,-.254,-.390),new Vec3(.270,-.24,-.306),new Vec3(.320,-.23,-.13),new Vec3(.293,-.205,.095)},
+            {new Vec3(-.123,-.177,-.372),new Vec3(.023,-.162,-.435),new Vec3(.144,-.172,-.388),new Vec3(.231,-.166,-.305),new Vec3(.259,-.17,-.125),new Vec3(.254,-.148,.055)}
+        };
+        for(int y=0;y<bands.length-1;y++)for(int x=0;x<bands[y].length-1;x++)
+            maskQuad(pose,out,bands[y][x],bands[y][x+1],bands[y+1][x+1],bands[y+1][x],
+                    x==1&&y==0?lilac:y==1&&x==2?lilac:x==0?ink:shell,light);
+        // Uneven hooked crown segments, joined to the upper edge of the main shell.
+        double[] height={.066,.115,.056,.081,.04};
+        for(int i=0;i<5;i++){
+            Vec3 p=bands[0][i],q=bands[0][i+1];
+            Vec3 apex=p.lerp(q,.48).add(i==3?.035:0,-height[i]*g,.025);
+            plate(pose,out,p,q,bands[1][i+1],bands[1][i],apex,i%2==0?lilac:shell,light);
         }
-        Vec3 hook=new Vec3(.34,-.09,.025);
-        maskQuad(pose,out,temple,new Vec3(.31,-.45,.075),hook,outer,dark,light);
-        plate(pose,out,temple,new Vec3(.31,-.43,.10),hook,outer,new Vec3(.37,-.30,-.06),mid,light);
-        // Angular cheek slopes inward over the nose; a narrow central spear continues below the chin.
-        Vec3 nose=new Vec3(-.115,-.19,-.35), cheek=new Vec3(.272,-.205,-.31);
-        Vec3 jaw=new Vec3(.16,.012,-.34),tip=new Vec3(.035,.21+.085*g,-.38);
-        Vec3 left=new Vec3(-.055,-.005,-.36),shoulder=new Vec3(-.14,-.095,-.39);
-        plate(pose,out,nose,cheek,jaw,left,new Vec3(.06,-.095,-.44),dark,light);
-        plate(pose,out,shoulder,left,tip,jaw,new Vec3(.041,.025,-.446),mid,light);
-        maskQuad(pose,out,left,new Vec3(.035,.015,-.448),tip,new Vec3(.015,.10,-.405),black,light);
-        Vec3 eye=new Vec3(.123,-.315,-.431);
-        maskDisk(pose,out,eye,.082,black,light);
-        maskDisk(pose,out,eye.add(0,0,-.005),.046,0xff5b0b21,0xf000f0);
-        maskDisk(pose,out,eye.add(0,0,-.009),.028,0xffea2443,0xf000f0);
-        maskDisk(pose,out,eye.add(0,0,-.013),.011,0xff24060c,0xf000f0);
-        if(stage>=4)plate(pose,out,cheek,hook,new Vec3(.27,.04,.035),jaw,new Vec3(.335,-.065,-.15),dark,light);
+        Vec3 hook=new Vec3(.303,-.10,.055);
+        plate(pose,out,bands[1][4],bands[1][5],hook,bands[2][4],new Vec3(.365,-.235,-.025),shell,light);
+        // Two swept cheek planes converge on the tapered plate below the jaw.
+        Vec3 nose=new Vec3(-.123,-.177,-.372),crease=new Vec3(.025,-.10,-.464),outer=bands[3][3];
+        Vec3 jawL=new Vec3(-.060,-.005,-.368),jawR=new Vec3(.135,.017,-.381),tip=new Vec3(.025,.245*g,-.394);
+        plate(pose,out,nose,bands[3][1],outer,jawR,crease,lilac,light);
+        maskQuad(pose,out,nose,crease,jawR,jawL,ink,light);
+        plate(pose,out,jawL,crease,jawR,tip,new Vec3(.031,.039,-.450),shell,light);
+        maskQuad(pose,out,jawL,new Vec3(.027,.035,-.453),tip,new Vec3(.005,.102,-.408),ink,light);
+        if(stage>=4)plate(pose,out,outer,bands[3][4],hook,jawR,new Vec3(.28,-.08,-.19),shell,light);
+        // Raised orbital ring with an inset black eye and small luminous crimson iris.
+        Vec3 eye=new Vec3(.124,-.323,-.432);
+        for(int i=0;i<16;i++){
+            double u=i*Math.TAU/16,v=(i+1)*Math.TAU/16;
+            Vec3 a=eye.add(Math.cos(u)*.096,Math.sin(u)*.090,.018);
+            Vec3 b=eye.add(Math.cos(v)*.096,Math.sin(v)*.090,.018);
+            Vec3 c=eye.add(Math.cos(v)*.071,Math.sin(v)*.066,-.012);
+            Vec3 d=eye.add(Math.cos(u)*.071,Math.sin(u)*.066,-.012);
+            maskQuad(pose,out,a,b,c,d,i<8?lilac:edge,light);
+        }
+        maskDisk(pose,out,eye.add(0,0,-.014),.071,ink,light);
+        maskDisk(pose,out,eye.add(0,0,-.017),.037,0xff9e1534,0xf000f0);
+        maskDisk(pose,out,eye.add(0,0,-.019),.023,0xffff3851,0xf000f0);
+        maskDisk(pose,out,eye.add(0,0,-.022),.010,0xff27090f,0xf000f0);
     }
 
     private static void maskDisk(PoseStack.Pose pose,VertexConsumer out,Vec3 center,double radius,int color,int light){

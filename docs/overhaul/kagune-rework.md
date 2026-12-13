@@ -3,7 +3,7 @@
 ## 0.75.51 — Psychological Descent
 - Blood/Centipede retain existing sanity loss, mastery gates and anatomy thresholds. Added tiered Minecraft food exhaustion, capped combat food recovery (1 point per 30 ticks; bite 2 per 12 ticks), blocked normal food use while manifested, heartbeat, progressive organic fraying, and short low-sanity combat interruptions (8–12 ticks, minimum 80-tick gap). No involuntary targeting. Creative exempt from hunger changes. Recovery begins after eight seconds out of combat: 1 sanity/sec or 2 guarding. Refined and Dragon retain mastered anatomy without sanity penalties.
 - Refined Tendrils close within five blocks use whip attacks, beyond use terrain travel. Valid lock-on targets selected directly; delayed ground attacks revalidate and follow the lock at emergence. No through-wall or out-of-range guaranteed hits. Existing right-click trap preserved.
-- Claw Impale uses attached capture/lift/release; Barrage receives four different claw trajectories. Timings/ranges provisional. Protocol 127. Source only until CI and visual testing.
+- Claw Impale uses attached capture/lift/release; Barrage receives four different claw trajectories with delayed contact frames. Refined whip packets encode target and appendage for actual interpolated attachment. Default Centipede mask now uses continuous curved face bands, swept cheek and orbital ring rather than separate pyramidal face plates. Timings/ranges provisional. Protocol 127. Source only until CI and visual testing.
 
 ## 0.75.50 — combat and visual feedback
 - Normal Kagune M1s explicitly route confirmed hits through the shared native light/light/heavy combo and aerial routes. Sword M1 uses three distinct shoulder/torso arcs with 12-tick recovery.
