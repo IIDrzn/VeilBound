@@ -68,7 +68,8 @@ final class Spellbook {
         if(restricted)return HeavenlyRestriction.knows(player,spell);
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
-        if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
+        if(spell==Spell.FLASH_TIME)spell=Spell.TIME_SLOW;
+    if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
         if(spell.gumGum())return GumGumProgression.knows(player,spell);
         if(spell.advancedDodge())return data(player).getBooleanOr(spell.id,false)||DodgeTechniques.unlocked(player,spell);
         if (spell == Spell.SPIRITUAL_POTENTIAL) return DragonWishes.potential(player);
@@ -228,6 +229,7 @@ static boolean accessoryCooldownEligible(Spell spell) {
 }
 
 static int cooldown(ServerPlayer player, Spell spell) {
+    if(spell==Spell.FLASH_TIME)spell=Spell.TIME_SLOW;
     if(spell==Spell.HEIAN_ERA)return BindingVow.formRecovery(player,HeianSupreme.RECOVERY);
     if(spell==Spell.FLOWING_RED_SCALES)return 40;
     var timing=FormBalance.timing(spell);
