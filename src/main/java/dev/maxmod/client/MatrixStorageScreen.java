@@ -156,7 +156,7 @@ final class MatrixStorageScreen extends MatrixScreen {
     private Action equipmentAction(Slot slot) {
         if (slot == null || vault != Vault.ACCESSORIES || item(slot).isEmpty()) return null;
         return switch (slot.area()) {
-            case STORAGE -> Action.EQUIP;
+            case STORAGE -> dev.maxmod.SlotProgression.hasFreeAccessory(minecraft.player,i->state!=null&&state.worn().get(i).isEmpty())?Action.EQUIP:null;
             case WORN -> Action.UNEQUIP;
             default -> null;
         };
@@ -308,6 +308,13 @@ final class MatrixStorageScreen extends MatrixScreen {
                     slot.equals(selected) || hovered ? accent() : MatrixTheme.get().border());
             g.fill(sx + 1, sy + 1, sx + CELL - 1, sy + CELL - 1, 0xff151e2d);
             var stack = item(slot);
+            if(area==Area.WORN&&!dev.maxmod.SlotProgression.accessoryUnlocked(minecraft.player,slot.index())){
+                if(!stack.isEmpty()){g.item(stack,sx+1,sy+1);g.fill(sx+1,sy+1,sx+CELL-1,sy+CELL-1,0x99151e2d);}
+                String label=switch(slot.index()){case 0->"Fe";case 1->"N";case 2->"E";default->"H";};
+                g.centeredText(font,label,sx+CELL/2,sy+5,0xffd5a96e);
+                if(hovered)g.text(font,dev.maxmod.SlotProgression.accessoryRequirement(slot.index()),left+186,top+130,TEXT,false);
+                continue;
+            }
             if (stack.isEmpty() || slot.equals(dragging) && moved) continue;
             g.item(stack, sx + 1, sy + 1);
             g.itemDecorations(font, stack, sx + 1, sy + 1);
