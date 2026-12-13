@@ -176,6 +176,21 @@ public final class VeilFxFoundationTest {
             check(VeilFxPhaseProjects.decode(fireballPhase,VeilFxPhaseProjects.encode(fireballPhase,fireball)).equals(fireball),"fireball graph roundtrip");
         }
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.FIREBALL_SHELL,0)==null&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.FIREBALL_SHELL,Float.NaN)==null,"invalid fireball scale stays unbound");
+        for(var airPhase:List.of(Phase.HR_PRESSURE_RELEASE,Phase.HR_STEP_RELEASE,Phase.HR_BRACE_RELEASE,Phase.HR_SKYBREAK_RELEASE)){
+            var air=VeilFxPhaseProjects.empty(airPhase);
+            check(VeilFxMoveProfiles.phase(airPhase.effect,airPhase.sampleScale)==airPhase,"air phase identity "+airPhase);
+            check(VeilFxNativeImpactLayers.unmodified(air.graph(),airPhase),"air original geometry "+airPhase);
+            var nativeAir=air.graph().nodes().stream().filter(n->n.renderer().nativePass()).toList();
+            check(nativeAir.size()==(airPhase==Phase.HR_BRACE_RELEASE?1:2),"air component count "+airPhase);
+            for(var part:nativeAir){
+                check(!VeilFxNativeImpactLayers.extraBloom(airPhase,part.renderer()),"air does not expose native HDR "+airPhase);
+                if(nativeAir.size()>1){
+                    var solo=VeilFxGraphEdits.isolate(air.graph(),part.id());
+                    check(solo.nodes().stream().filter(n->n.enabled()&&n.renderer().nativePass()).count()==1,"independent air component "+part.id());
+                }
+            }
+            check(VeilFxPhaseProjects.decode(airPhase,VeilFxPhaseProjects.encode(airPhase,air)).equals(air),"air project roundtrip "+airPhase);
+        }
         var frostWardGraph=VeilFxPhaseProjects.empty(Phase.FROST_WARD_FIELD).graph();
         check(frostWardGraph.looping()&&Math.abs(frostWardGraph.normalizedAge(65)-frostWardGraph.normalizedAge(5))<1e-8,"persistent ward authoring loops across repeated packets");
         check(!VeilFxNativeImpactLayers.iceEmission(Phase.FROST_NOVA_RELEASE,Renderer.NATIVE_PASS_ACCENT)&&!VeilFxNativeImpactLayers.iceEmission(Phase.FIST_COATING,Renderer.NATIVE_HAND_WRAP),"ice bloom controls limited to emitted groups");
