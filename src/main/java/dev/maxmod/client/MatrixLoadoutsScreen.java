@@ -101,7 +101,7 @@ final class MatrixLoadoutsScreen extends MatrixScreen {
 
     private void request(Operation action) {
         confirmDelete = false;
-        ClientPacketDistributor.sendToServer(new MatrixLoadouts.Action(action, selected, draft, includePassives));
+        ClientPacketDistributor.sendToServer(new MatrixLoadouts.Action(action, selected, draft, includePassives,MagicClient.restricted()));
         if (action == Operation.DELETE) {
             selected = -1;
             name.setValue("");
@@ -109,7 +109,7 @@ final class MatrixLoadoutsScreen extends MatrixScreen {
     }
 
     static void refreshSaved() {
-        ClientPacketDistributor.sendToServer(new MatrixLoadouts.Action(Operation.OPEN, -1, "", false));
+        ClientPacketDistributor.sendToServer(new MatrixLoadouts.Action(Operation.OPEN, -1, "", false,MagicClient.restricted()));
     }
 
     private String passiveLabel() { return includePassives ? "Save with passives" : "Save techniques only"; }

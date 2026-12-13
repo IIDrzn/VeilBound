@@ -56,7 +56,31 @@ public final class VeilFxFoundationTest {
         check(dev.maxmod.CombatClassification.role(Spell.WHITEOUT)==dev.maxmod.CombatClassification.Role.BURST,"whiteout burst classification");
     }
 
+    private static void checkHeavenlyRestriction(){
+        var techniques=List.of(Spell.HR_PRESSURE_STRIKE,Spell.HR_BURST_STEP,Spell.HR_IRON_STANCE,Spell.HR_SKYBREAK);
+        check(Spell.HR_PRESSURE_STRIKE.ordinal()==Spell.WHITEOUT.ordinal()+1,"restriction techniques append after Ice");
+        check(MagicNetwork.Effect.HR_PRESSURE.ordinal()==MagicNetwork.Effect.WHITEOUT.ordinal()+1,"restriction effect IDs append after Ice");
+        check(dev.maxmod.VowKind.HEAVENLY_RESTRICTION.ordinal()==dev.maxmod.VowKind.SINGLE_OPPORTUNITY.ordinal()+1,"existing covenant ordinals preserved");
+        check(!dev.maxmod.HeavenlyRestriction.permits(true,null)&&!dev.maxmod.HeavenlyRestriction.permits(false,null),"null is never a technique");
+        for(Spell s:Spell.values()){
+            check(dev.maxmod.HeavenlyRestriction.permits(true,s)==techniques.contains(s),"exclusive restricted eligibility "+s);
+            check(dev.maxmod.HeavenlyRestriction.permits(false,s)!=techniques.contains(s),"restored ordinary eligibility "+s);
+        }
+        check(!dev.maxmod.HeavenlyRestriction.loadoutKey(true).equals(dev.maxmod.HeavenlyRestriction.loadoutKey(false)),"independent persistent loadout keys");
+        for(Spell s:techniques){
+            check(!s.hasScroll()&&s.school()==Spell.School.HEAVENLY_RESTRICTION&&s.element()==Spell.Element.PHYSICAL,"physical covenant-only acquisition "+s);
+            check(s.disciplineMasteryRank(15)==2&&s.disciplineMasteryRank(250)==5,"standard mastery "+s);
+        }
+        for(var phase:List.of(Phase.HR_PRESSURE_RELEASE,Phase.HR_STEP_RELEASE,Phase.HR_BRACE_RELEASE,Phase.HR_SKYBREAK_RELEASE)){
+            check(VeilFxPhaseProjects.motionForCast(phase.spell,MagicNetwork.CastPhase.START,null)==phase,"exclusive physical cast pose "+phase);
+            check(VeilFxPhaseProjects.motionForCast(phase.spell,MagicNetwork.CastPhase.CHARGE,null)==null,"no fabricated magical charge "+phase);
+        }
+        check(dev.maxmod.DisciplineStages.PATHS.stream().anyMatch(p->p.discipline().equals("Heavenly Restriction")&&p.milestones().size()==4),"physical path");
+        check(dev.maxmod.TechniqueProgression.forSpell(Spell.HR_SKYBREAK).requirements().size()==3,"ultimate requires physical mastery");
+    }
+
     public static void main(String[] args) {
+        checkHeavenlyRestriction();
         checkIceDiscipline();
         checkVastoPhases();
         checkKaguneProfiles();

@@ -21,12 +21,13 @@ public final class MatrixLoadouts {
 
     public enum Operation { OPEN, CREATE, RENAME, UPDATE, DUPLICATE, DELETE, APPLY }
 
-    public record Action(Operation operation, int id, String name, boolean includePassives) implements CustomPacketPayload {
+    public record Action(Operation operation, int id, String name, boolean includePassives, boolean restricted) implements CustomPacketPayload {
+        public Action(Operation operation,int id,String name,boolean includePassives){this(operation,id,name,includePassives,false);}
         private static final Type<Action> TYPE = new Type<>(MaxMod.id("matrix_loadout_action"));
         private static final StreamCodec<FriendlyByteBuf, Action> CODEC = StreamCodec.of(
                 (buffer, action) -> buffer.writeEnum(action.operation).writeVarInt(action.id).writeUtf(action.name, NAME_LENGTH)
-                        .writeBoolean(action.includePassives),
-                buffer -> new Action(buffer.readEnum(Operation.class), buffer.readVarInt(), buffer.readUtf(NAME_LENGTH), buffer.readBoolean()));
+                        .writeBoolean(action.includePassives).writeBoolean(action.restricted),
+                buffer -> new Action(buffer.readEnum(Operation.class), buffer.readVarInt(), buffer.readUtf(NAME_LENGTH), buffer.readBoolean(),buffer.readBoolean()));
         @Override public Type<Action> type() { return TYPE; }
     }
 
@@ -78,6 +79,7 @@ public final class MatrixLoadouts {
     }
 
     private static void handle(ServerPlayer player, Action action) {
+        if(action.restricted!=HeavenlyRestriction.active(player))return;
         CompoundTag store = Spellbook.savedLoadouts(player);
         if (action.operation != Operation.OPEN) {
             if (!player.isAlive() || player.isSpectator() || TemporalMagic.locked(player)) return;

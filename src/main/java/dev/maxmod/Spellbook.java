@@ -612,7 +612,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
 
     static CompoundTag savedLoadouts(ServerPlayer player) {
         var book = data(player);
-        String key=HeavenlyRestriction.active(player)?"hr_loadouts":"matrix_loadouts";
+        String key=HeavenlyRestriction.loadoutKey(HeavenlyRestriction.active(player));
         var store = book.getCompoundOrEmpty(key);
         book.put(key, store);
         return store;

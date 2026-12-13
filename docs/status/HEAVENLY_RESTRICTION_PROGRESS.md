@@ -1,2 +1,9 @@
 # Heavenly Restriction — initial source
 Append-only covenant, four exclusive physical skills, separate preset and saved loadout banks, standard mastery progression, neutral air/shockwaves. Ordinary stored knowledge retained. Central cast/knowledge gates, special combat packet gate and entry cleanup are present. Remaining: Matrix presentation, Codex filtering, progression metadata, icons, cast animations, Studio, direct item/relic/ritual/passive hook audit, tests and CI. Not complete anti-bypass enforcement; runtime unverified. Names and tuning provisional.
+
+## Integration checkpoint
+- Initial server, fractured Matrix, four native air-phase adapters and first bypass hardening passed CI. The dedicated pose/icon and second hardening commits also passed CI.
+- Shared exclusive-technique predicate now covers server knowledge and client catalog. Separate ordinary/restricted pin namespaces preserve pinned techniques on severance. Saved loadout state and action packets carry covenant mode; stale packets are rejected and client state is cleared on transition. Protocol bumped to 101; both client and server require matching builds, no persistent-data format change.
+- Existing waystone travel, sentry alerts, rain rituals and power-granting dragon wishes disabled during the covenant. Other world rewards and ordinary physical statistics remain available; existing stored progress not erased.
+- Regression assertions cover append-only IDs, exclusive eligibility, distinct storage keys, mastery thresholds, and actual Studio cast motion selection. These are source-level/standalone tests, not a Minecraft server transition simulation.
+- Remaining acceptance: complete in-world accept/sever/reaccept/death/rejoin/dimension-change matrix, direct item and external event coverage, physical ability balance and neutral visual review. No claim of full runtime verification or exhaustive bypass prevention.
