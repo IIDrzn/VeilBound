@@ -475,7 +475,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             int half=(right-10)/2;
             btn("+ Main wrap",rx+4,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.MAIN_HAND));btn("+ Off wrap",rx+6+half,y+64,half,17,()->addNative(Renderer.NATIVE_HAND_WRAP,Attachment.OFF_HAND));
             btn("+ Main wisps",rx+4,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.MAIN_HAND));btn("+ Off wisps",rx+6+half,y+83,half,17,()->addNative(Renderer.NATIVE_HAND_WISPS,Attachment.OFF_HAND));
-        }else if(VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase)){
+        }else if(VeilFxNativeImpactLayers.windHand(phase)||VeilFxNativeImpactLayers.jetLimbs(phase)||VeilFxNativeImpactLayers.held(phase)||VeilFxNativeImpactLayers.vasto(phase)||VeilFxNativeImpactLayers.passes(phase)){
             var layers=VeilFxNativeImpactLayers.defaults(phase);for(int i=0;i<layers.size();i++){var layer=layers.get(i);btn("+ "+layer.id().replace('_',' '),rx+4,y+64+i*19,right-8,17,()->addNative(layer.renderer(),layer.attachment()));}
         }else if(VeilFxNativeImpactLayers.aura(phase)){
             btn("+ Aura silhouette",rx+4,y+64,right-8,17,()->addNative(Renderer.NATIVE_AURA_SILHOUETTE));
@@ -547,7 +547,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         slider("Height",y+19,0,8,n.height().sample(keyTime()),v->dimensions(1,v));
         slider("Depth",y+38,0,8,n.depth().sample(keyTime()),v->dimensions(2,v));
         slider("Opacity",y+57,0,1,n.opacity().sample(keyTime()),v->dimensions(3,v));
-        if(n.renderer().nativeImpact()){btn(n.renderer().nativeHand()?"Anchor: "+n.attachment():"Native impact orientation",rx+4,y+76,right-8,17,()->{status="Use Move tab to rotate native geometry";});return;}
+        if(n.renderer().nativeImpact()){btn((n.renderer().nativeHand()||n.renderer().nativeLimb())?"Anchor: "+n.attachment():"Native impact orientation",rx+4,y+76,right-8,17,()->{status="Use Move tab to rotate native geometry";});return;}
         btn("Facing: "+n.orientation().name(),rx+4,y+76,right-8,17,()->{modify(a->copy(a,a.material(),a.asset(),a.spatial(),Orientation.values()[(a.orientation().ordinal()+1)%Orientation.values().length],a.width(),a.height(),a.depth(),a.opacity(),a.frameCount(),a.framesPerTick(),a.emitter(),a.window()));rebuildWidgets();});
         btn("Anchor: "+n.attachment().name(),rx+4,y+95,right-8,17,this::cycleAttachment);
         if(n.renderer()==Renderer.MESH&&n.asset()!=null)btn("Mesh: "+n.asset().shape(),rx+4,y+114,right-8,17,this::cycleMesh);
@@ -610,7 +610,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private void cycleAttachment(){
         var n=node();if(n.parent()!=null||n.id().equals("root")){status="Select an independent visual layer";return;}
-        var attachments=List.of(Attachment.WORLD,Attachment.ENTITY,Attachment.MAIN_HAND,Attachment.OFF_HAND,Attachment.HEAD);
+        var attachments=List.of(Attachment.WORLD,Attachment.ENTITY,Attachment.MAIN_HAND,Attachment.OFF_HAND,Attachment.HEAD,Attachment.RIGHT_ARM,Attachment.LEFT_ARM,Attachment.RIGHT_LEG,Attachment.LEFT_LEG);
         for(int step=1;step<=attachments.size();step++){
             var a=attachments.get((Math.max(0,attachments.indexOf(n.attachment()))+step)%attachments.size());
             var orientation=a==Attachment.WORLD||a==Attachment.ENTITY?n.orientation():Orientation.FIXED;
@@ -962,7 +962,10 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             if(n.id().equals("root"))continue;
             var item=placed.get(n.id());
             Pose base,local;
-            if(n.renderer().nativeHand()){
+            if(n.renderer().nativeLimb()){
+                var limb=rig==null?null:rig.attachments().get(n.attachment());if(limb==null)continue;
+                base=new Pose(limb.origin(),limb.right().mul(legacy.width()),limb.up().mul(legacy.height()),limb.forward().mul(legacy.width()));local=base.local(n.spatialAt(n.window().local(phaseTime())),1,1,1);
+            }else if(n.renderer().nativeHand()){
                 var handPose=n.renderer().nativeHeld()?VeilFxRigCapture.heldAt(phase,age,n.attachment()):rig==null?null:rig.attachments().get(n.attachment());if(handPose==null)continue;
                 base=new Pose(n.renderer().nativeHeld()?handPose.origin():handPose.point(new V(0,-.14,0)),handPose.right().mul(legacy.width()),handPose.up().mul(legacy.height()),handPose.forward().mul(legacy.width()));
                 local=base.local(n.spatialAt(n.window().local(phaseTime())),1,1,1);
