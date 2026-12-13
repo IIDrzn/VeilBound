@@ -574,7 +574,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         slider("Strength",y+21,0,n.renderer()==Renderer.NATIVE_IMPACT_SHOCKWAVE?1:2,look.strength(fallback),v->nativeLook(1,v));
         if(hand||n.renderer().nativeAura()||n.renderer().nativeVasto()||n.renderer().nativePass()){
             boolean extra=VeilFxNativeImpactLayers.extraBloom(phase,n.renderer());
-            boolean emission=extra||!n.renderer().nativeHeld()&&!n.renderer().nativePass()&&(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW);
+            boolean emission=extra||VeilFxNativeImpactLayers.iceEmission(phase,n.renderer())||!n.renderer().nativeHeld()&&!n.renderer().nativePass()&&(!n.renderer().nativeVasto()||n.renderer()==Renderer.NATIVE_VASTO_FLOW);
             if(emission)slider(extra?(VeilFxBloom.legacyRequested()&&VeilFxBloom.available()?"Extra glow (1=original)":"Extra glow (GPU gated)"):(VeilFxBloom.available()?"Emission multiplier":"Emission (GPU gated)"),y+42,0,32,n.emissiveMultiplier().sample(keyTime()),this::nativeEmission);
             btn("Inherit original look",rx+4,y+63,right-8,17,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
             if(extra)btn("Reset glow curve",rx+4,y+83,right-8,18,()->{
