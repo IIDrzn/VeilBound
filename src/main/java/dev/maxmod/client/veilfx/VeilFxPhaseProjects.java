@@ -58,6 +58,7 @@ public final class VeilFxPhaseProjects {
     }
     static boolean supportsAttachment(Phase phase,Node node){
         if(node.attachment()==Attachment.WORLD)return true;
+        if(node.renderer().nativeHeld())return VeilFxNativeImpactLayers.held(phase)&&node.attachment()==VeilFxNativeImpactLayers.heldAttachment(phase);
         if(node.renderer().nativeImpact())return node.renderer().nativeHand()&&VeilFxNativeImpactLayers.hand(phase)&&(node.attachment()==Attachment.MAIN_HAND||node.attachment()==Attachment.OFF_HAND);
         if(node.attachment()==Attachment.ENTITY)return true;
         return node.attachment()!=Attachment.WEAPON&&node.renderer()!=Renderer.EMITTER&&
@@ -68,6 +69,10 @@ public final class VeilFxPhaseProjects {
         if(game.level==null||game.player==null||game.getSingleplayerServer()==null)return false;
         var d=preview();
         if(d!=null)return d.project.graph.nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD);
+        for(var effect:List.of(MagicNetwork.Effect.CHIDORI_CHARGE,MagicNetwork.Effect.QUINCY_BOW)){
+            var sample=heldSample(game.player.getId(),liveHeldVisual(game.player.getId(),effect,game.level.getGameTime()));
+            if(sample!=null&&sample.project().graph().nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD&&!n.renderer().nativeImpact()))return true;
+        }
         var pose=dev.maxmod.client.MagicClient.pose(game.player.getId());
         boolean startup=pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START;
         return (startup&&load(Phase.FIST_STARTUP).graph.nodes().stream().anyMatch(n->n.attachment()!=Attachment.WORLD))
@@ -236,8 +241,8 @@ public final class VeilFxPhaseProjects {
     /** Existing native cast evaluator, selected for rendering only. Contacts/coating have no dedicated cast pose. */
     public static MagicNetwork.CastPhase nativeCastPhase(Phase phase){
         return switch(phase){
-            case FIST_STARTUP,CERO_CHARGE,DOBLE_CHARGE -> MagicNetwork.CastPhase.START;
-            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE,FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,SPIRIT_CHARGE -> MagicNetwork.CastPhase.CHARGE;
+            case FIST_STARTUP,CERO_CHARGE,DOBLE_CHARGE,CHIDORI_HAND,CHIDORI_AWAKENED_HAND -> MagicNetwork.CastPhase.START;
+            case SSJ_CHARGE, SUDO_CHARGE, SUDO_CERO_CHARGE, GRAN_CHARGE, PURPLE_DIRECT_CHARGE,FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,SPIRIT_CHARGE,BOW_DRAW,BOW_BLUT_DRAW,BOW_ASCENDED_DRAW,BOW_ASCENDED_BLUT_DRAW -> MagicNetwork.CastPhase.CHARGE;
             case SUDO_RISE, GRAN_RELEASE, SPECIAL_RELEASE, PURPLE_TRAVEL, FINAL_WAVE,RAIGO_FALL,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,KAME_RELEASE,QUICK_KAME_RELEASE -> MagicNetwork.CastPhase.RELEASE;
             case KAME_SWEEP,QUICK_KAME_CHANNEL -> MagicNetwork.CastPhase.CHANNEL;
             case SPECIAL_CHARGE, FINAL_CHARGE,RAIGO_CHARGE -> MagicNetwork.CastPhase.START;
@@ -245,7 +250,7 @@ public final class VeilFxPhaseProjects {
         };
     }
     /** Variant motion must be selected from the actual current cast visual, never inferred from enum order. */
-    public static boolean requiresVisualMotion(Phase phase){return switch(phase){case FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,CERO_CHARGE,DOBLE_CHARGE,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,SPIRIT_CHARGE,KAME_RELEASE,QUICK_KAME_RELEASE,KAME_SWEEP,QUICK_KAME_CHANNEL->true;default->false;};}
+    public static boolean requiresVisualMotion(Phase phase){return switch(phase){case CHIDORI_HAND,CHIDORI_AWAKENED_HAND,BOW_DRAW,BOW_BLUT_DRAW,BOW_ASCENDED_DRAW,BOW_ASCENDED_BLUT_DRAW,FUGA_CHARGE,FUGA_BLACK_CHARGE,HEIAN_FUGA_CHARGE,HEIAN_FUGA_BLACK_CHARGE,HAKAI_IMPACT,GOD_SPLIT_BASE,GOD_SPLIT_ROSE,BLACK_BEAM_BASE,BLACK_BEAM_ROSE,CERO_CHARGE,DOBLE_CHARGE,KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,SPIRIT_CHARGE,KAME_RELEASE,QUICK_KAME_RELEASE,KAME_SWEEP,QUICK_KAME_CHANNEL->true;default->false;};}
     public static Phase motionForCast(dev.maxmod.Spell spell,MagicNetwork.CastPhase cast,Phase observed){
         if(observed!=null&&observed.spell==spell&&nativeCastPhase(observed)==cast)return observed;
         var candidates=VeilFxMoveProfiles.phases(spell).stream().filter(p->nativeCastPhase(p)==cast&&!requiresVisualMotion(p)).toList();
@@ -271,11 +276,15 @@ public final class VeilFxPhaseProjects {
         if(game.level==null||game.player==null||game.getSingleplayerServer()==null)return List.of();
         var p=game.player;var draft=preview();var out=new ArrayList<VeilFxRuntime.Frame>();
         if(draft!=null){
-            if(draft.phase==Phase.FIST_STARTUP||draft.phase==Phase.FIST_COATING){
+            if(draft.phase==Phase.FIST_STARTUP||draft.phase==Phase.FIST_COATING||VeilFxNativeImpactLayers.held(draft.phase)){
                 var f=frame(draft.phase,draft.project,p.getPosition((float)partial),draft.age);
                 if(f!=null)out.add(f);
             }
             return List.copyOf(out);
+        }
+        for(var effect:List.of(MagicNetwork.Effect.CHIDORI_CHARGE,MagicNetwork.Effect.QUINCY_BOW)){
+            var v=liveHeldVisual(p.getId(),effect,tick);var sample=heldSample(p.getId(),v);
+            if(sample!=null){var f=frame(sample.phase(),sample.project(),p.getPosition((float)partial),sample.normalized()*sample.phase().duration);if(f!=null)out.add(f);}
         }
         var pose=dev.maxmod.client.MagicClient.pose(p.getId());
         if(pose!=null&&pose.spell()==dev.maxmod.Spell.DIVERGENT_FIST&&pose.phase()==MagicNetwork.CastPhase.START){
@@ -290,6 +299,25 @@ public final class VeilFxPhaseProjects {
             if(f!=null)out.add(f);
         }
         return List.copyOf(out);
+    }
+    public record HeldSample(Phase phase,Project project,double normalized,VeilFxMoveProfiles.Style style,MagicNetwork.Visual visual){}
+    private static MagicNetwork.Visual liveHeldVisual(int owner,MagicNetwork.Effect effect,long tick){
+        return effect==MagicNetwork.Effect.CHIDORI_CHARGE?dev.maxmod.client.SpellVisuals.chidoriVisual(owner,tick):dev.maxmod.client.QuincyBowLayer.studioVisual(owner);
+    }
+    public static MagicNetwork.Visual heldVisual(int owner,MagicNetwork.Effect effect,MagicNetwork.Visual original){
+        var d=previewForOwner(owner);
+        return d==null?original:d.visual().effect()==effect?d.visual():null;
+    }
+    public static HeldSample heldSample(int owner,MagicNetwork.Visual visual){
+        var game=Minecraft.getInstance();
+        if(visual==null||game.player==null||game.level==null||game.player.getId()!=owner||game.getSingleplayerServer()==null)return null;
+        var d=previewForOwner(owner);
+        if(d!=null){
+            if(!VeilFxNativeImpactLayers.held(d.phase())||d.visual()!=visual)return null;
+            return new HeldSample(d.phase(),d.project(),Math.clamp(d.age()/d.phase().duration,0,1),VeilFxMoveProfiles.style(visual),visual);
+        }
+        var phase=VeilFxMoveProfiles.phase(visual);if(!VeilFxNativeImpactLayers.held(phase))return null;
+        return new HeldSample(phase,load(phase),VeilFxMoveProfiles.heldProgress(visual.effect(),visual.scale(),visual.studioProgress()),VeilFxMoveProfiles.saved(phase),visual);
     }
     public record HandSample(Phase phase,Project project,double normalized){}
     public static HandSample handSample(int owner){
@@ -325,6 +353,11 @@ public final class VeilFxPhaseProjects {
             if (pose.phase() == MagicNetwork.CastPhase.CHARGE) phase = Phase.SUDO_CHARGE;
             if (pose.phase() == MagicNetwork.CastPhase.RELEASE) phase = Phase.SUDO_RISE;
         }
+        if(pose.spell()==dev.maxmod.Spell.CHIDORI||pose.spell()==dev.maxmod.Spell.HEILIG_BOGEN){
+            var effect=pose.spell()==dev.maxmod.Spell.CHIDORI?MagicNetwork.Effect.CHIDORI_CHARGE:MagicNetwork.Effect.QUINCY_BOW;
+            var sample=heldSample(owner,liveHeldVisual(owner,effect,game.level.getGameTime()));
+            if(sample!=null&&nativeCastPhase(sample.phase())==pose.phase())return new PoseSample(sample.project().animation(),sample.normalized());
+        }
         var castVisual=dev.maxmod.client.SpellVisuals.activeStudioCastVisual(owner,pose);
         if(phase==null){phase=motionForCast(pose.spell(),pose.phase(),castVisual==null?null:VeilFxMoveProfiles.phase(castVisual));}
         if(phase==null)return null;
@@ -340,6 +373,7 @@ public final class VeilFxPhaseProjects {
         var game=Minecraft.getInstance();return frame(phase,project,at,age,game.player==null?null:game.player.getUUID());
     }
     public static VeilFxRuntime.Frame frameForVisual(Phase phase,Project project,MagicNetwork.Visual visual,double age){
+        if(VeilFxNativeImpactLayers.held(phase))return null; // emitted once via avatarFrames
         var game=Minecraft.getInstance();if(game.level==null||game.player==null)return null;
         var d=preview();var entity=d!=null&&d.visual()==visual?game.player:game.level.getEntity(visual.source());
         return frame(phase,project,visual.start(),VeilFxMoveProfiles.authoredAge(visual,phase,age),entity==null?null:entity.getUUID());
