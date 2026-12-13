@@ -132,7 +132,7 @@ final class DisciplineAwakening {
         Vec3 at = player.position();
         double age = now - form.started;
         switch (form.spell) {
-            case GOD_OF_SPEED -> Speedster.aura(player);
+            case GOD_OF_SPEED -> Speedster.aura(player,true);
             case THUNDER_ASCENSION -> {
                 int capacity = LightningBalance.CAPACITY.get();
                 float fill = Math.clamp(ExtrasData.get(player).getIntOr("lightning_static", 0), 0, capacity) / (float) capacity;
