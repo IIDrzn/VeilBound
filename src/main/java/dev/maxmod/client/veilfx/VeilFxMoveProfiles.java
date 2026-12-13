@@ -236,7 +236,7 @@ public final class VeilFxMoveProfiles {
         NOVA_BLACK_IMPACT(Spell.SUPER_NOVA,"Black-flame impact",MagicNetwork.Effect.ELEMENTAL_BURST,-9,36,false),
         NOVA_AWAKENED_RING(Spell.SUPER_NOVA,"Awakened expanding front",MagicNetwork.Effect.NOVA_RING,12,40,false),
         NOVA_BLACK_RING(Spell.SUPER_NOVA,"Black-flame expanding front",MagicNetwork.Effect.NOVA_RING,-12,40,false),
-        FIREBALL_CHARGE_POSE(Spell.FIREBALL,"Charge animation",MagicNetwork.Effect.BLACK_BURN,1,24,false),
+        FIREBALL_CHARGE_POSE(Spell.FIREBALL,"Charge animation & ordinary particles",MagicNetwork.Effect.BLACK_BURN,1,24,false),
         FIREBALL_RELEASE_POSE(Spell.FIREBALL,"Release animation",MagicNetwork.Effect.FIREBALL_SHELL,1,17,false),
         NOVA_RELEASE_POSE(Spell.SUPER_NOVA,"Release animation",MagicNetwork.Effect.ELEMENTAL_ORB,4,17,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
@@ -678,7 +678,7 @@ public final class VeilFxMoveProfiles {
             case HR_METEOR_LANDING -> {start=feet;end=start.add(0,1,0);}
             case HR_WALL_RELEASE -> {start=feet.add(facing.scale(.7)).add(0,.8,0);end=feet.subtract(facing.scale(1.3)).add(0,1.9,0);}
             case HR_RUPTURE_RELEASE -> {start=feet.add(0,.18,0);end=start.add(facing.multiply(1,0,1).normalize().scale(7));}
-            case FIREBALL_BLACK_CHARGE -> {
+            case FIREBALL_CHARGE_POSE,FIREBALL_BLACK_CHARGE -> {
                 Vec3 look=p.getLookAngle();double side=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?.44:-.44;
                 Vec3 focus=p.getEyePosition().add(look.scale(.95)).add(look.cross(new Vec3(0,1,0)).normalize().scale(side)).add(0,-.25,0);
                 start=focus.add(0,-.25,0);end=focus.add(0,.35,0);

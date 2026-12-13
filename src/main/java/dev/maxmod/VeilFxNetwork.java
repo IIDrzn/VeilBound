@@ -44,7 +44,29 @@ public final class VeilFxNetwork {
     }
     private static void writeUuid(FriendlyByteBuf b,UUID id){b.writeBoolean(id!=null);if(id!=null)b.writeUUID(id);}
     private static UUID readUuid(FriendlyByteBuf b){return b.readBoolean()?b.readUUID():null;}
+    /** Cosmetic charge emission; dedicated servers retain vanilla particle packets. */
+    public record FireballParticles(Vec3 focus,float progress) implements CustomPacketPayload {
+        public static final Type<FireballParticles> TYPE=new Type<>(MaxMod.id("veilfx_fireball_particles"));
+        public static final StreamCodec<FriendlyByteBuf,FireballParticles> CODEC=StreamCodec.of((b,e)->{
+            Vec3.STREAM_CODEC.encode(b,e.focus);b.writeFloat(e.progress);
+        },b->new FireballParticles(Vec3.STREAM_CODEC.decode(b),b.readFloat()));
+        public FireballParticles{
+            Objects.requireNonNull(focus);
+            if(!Double.isFinite(focus.x)||!Double.isFinite(focus.y)||!Double.isFinite(focus.z)
+                    ||Math.abs(focus.x)>32000000||Math.abs(focus.y)>32000000||Math.abs(focus.z)>32000000
+                    ||!Float.isFinite(progress)||progress<0||progress>1)throw new IllegalArgumentException("Invalid cosmetic particle emission");
+        }
+        @Override public Type<FireballParticles> type(){return TYPE;}
+    }
+    static boolean fireballParticles(net.minecraft.server.level.ServerLevel level,Vec3 at,float progress){
+        if(level.getServer().isDedicatedServer())return false;
+        PacketDistributor.sendToPlayersNear(level,null,at.x,at.y,at.z,32,new FireballParticles(at,progress));
+        return true;
+    }
     static void register(PayloadRegistrar registrar){
+        registrar.playToClient(FireballParticles.TYPE,FireballParticles.CODEC,(event,context)->{
+            if(FMLEnvironment.getDist().isClient())dev.maxmod.client.veilfx.VeilFxNativeParticles.receive(event);
+        });
         registrar.optional().playToClient(Event.TYPE,Event.CODEC,(event,context)->{
             if(FMLEnvironment.getDist().isClient())dev.maxmod.client.veilfx.VeilFxClient.receive(event);
         });

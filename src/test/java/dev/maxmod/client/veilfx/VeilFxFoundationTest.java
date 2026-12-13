@@ -545,10 +545,21 @@ public final class VeilFxFoundationTest {
         for(var motion:List.of(Phase.FIREBALL_CHARGE_POSE,Phase.FIREBALL_RELEASE_POSE,Phase.NOVA_RELEASE_POSE)){
             check(VeilFxMoveProfiles.castOnly(motion),"motion-only phase");
             check(VeilFxPhaseProjects.motionForCast(motion.spell,VeilFxPhaseProjects.nativeCastPhase(motion),null)==motion,"actual cast phase identity");
-            check(VeilFxPhaseProjects.empty(motion).graph().nodes().size()==1,"motion does not invent native visual");
+            check(VeilFxPhaseProjects.empty(motion).graph().nodes().size()==(motion==Phase.FIREBALL_CHARGE_POSE?3:1),"motion exposes only actual native particle groups");
         }
         check(VeilFxPhaseProjects.motionForCast(Spell.SUPER_NOVA,MagicNetwork.CastPhase.CHARGE,Phase.NOVA_BLACK_CHARGE)==Phase.NOVA_BLACK_CHARGE,"black Nova charge pose identity");
         check(VeilFxPhaseProjects.motionForCast(Spell.SUPER_NOVA,MagicNetwork.CastPhase.CHARGE,null)==null,"Nova charge never guesses form");
+        var chargeParticles=VeilFxPhaseProjects.empty(Phase.FIREBALL_CHARGE_POSE);
+        var bursts=VeilFxNativeParticles.bursts(chargeParticles,.5);
+        check(bursts.size()==2&&bursts.get(0).count()==4&&bursts.get(1).count()==3,"original Fireball particle counts");
+        check(bursts.get(0).x()==.14&&bursts.get(1).x()==.10&&bursts.get(1).size()==1.2f,"original Fireball particle spread and dust size");
+        var muted=VeilFxPhaseProjects.withGraph(chargeParticles,VeilFxGraphEdits.removeNode(chargeParticles.graph(),1));
+        check(VeilFxNativeParticles.bursts(muted,.5).size()==1&&VeilFxNativeParticles.bursts(muted,.5).getFirst().dust(),"flame deletion independent of dust");
+        var oldCharge=VeilFxPhaseProjects.withGraph(muted,VeilFxGraphEdits.removeNode(muted.graph(),1));
+        var oldJson=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(Phase.FIREBALL_CHARGE_POSE,oldCharge)).getAsJsonObject();oldJson.addProperty("schema",9);
+        check(VeilFxPhaseProjects.decode(Phase.FIREBALL_CHARGE_POSE,oldJson.toString()).equals(chargeParticles),"schema 9 charge restores previously implicit particles");
+        check(VeilFxPhaseProjects.decode(Phase.FIREBALL_CHARGE_POSE,VeilFxPhaseProjects.encode(Phase.FIREBALL_CHARGE_POSE,muted)).equals(muted),"schema 10 particle deletion survives");
+        check(VeilFxNativeParticles.preview(chargeParticles,12).graph().nodes().stream().filter(n->n.renderer()==Renderer.EMITTER).count()==2,"bounded preview uses both layers");
         var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
         for(var ocean:oceanPhases){
             var origin=VeilFxMoveProfiles.origin(ocean);

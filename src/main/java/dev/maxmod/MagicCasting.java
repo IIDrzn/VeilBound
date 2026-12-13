@@ -1958,8 +1958,10 @@ final class MagicCasting {
             MagicNetwork.studioEffect(player, MagicNetwork.Effect.BLACK_BURN, focus.add(0, -.25, 0), focus.add(0, .35, 0), -.85f,MagicNetwork.VisualOrigin.FIREBALL_BLACK_CHARGE,progress);
             return;
         }
-        particle(level, focus, ParticleTypes.FLAME, 4, 0.14);
-        particle(level, focus, dust(Spell.FIREBALL, 1.2f), 3, 0.10);
+        if(!VeilFxNetwork.fireballParticles(level,focus,progress)){
+            particle(level, focus, ParticleTypes.FLAME, 4, 0.14);
+            particle(level, focus, dust(Spell.FIREBALL, 1.2f), 3, 0.10);
+        }
     }
 
     private static void launch(ServerLevel level, ServerPlayer player, Spell spell) {
