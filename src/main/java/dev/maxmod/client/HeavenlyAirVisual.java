@@ -12,12 +12,12 @@ final class HeavenlyAirVisual {
         int n=48;for(int i=0;i<n;i++){double a=i*Math.TAU/n,b=(i+1)*Math.TAU/n;float alpha=fade*(float)(.45+.35*Math.sin(a*5)*Math.sin(a*5));
             quad(out,point(c,x,y,a,r),point(c,x,y,b,r),point(c,x,y,b,Math.max(0,r-width)),point(c,x,y,a,Math.max(0,r-width)),color(alpha));}
     }
-    static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade){
+    static void draw(SpellSurfaces.Writer out,MagicNetwork.Visual v,Vec3 start,Vec3 end,float age,float fade,int mask){
         Vec3 up=new Vec3(0,1,0),horizontal=new Vec3(1,0,0),depth=new Vec3(0,0,1);
-        if(v.effect()==MagicNetwork.Effect.HR_SHOCKWAVE){double r=Math.max(.1,v.scale()*Math.clamp((age+1)/13.0,0,1));ring(out,start.add(0,.16,0),horizontal,depth,r,.10,fade*.65f);ring(out,start.add(0,.42,0),horizontal,depth,r*.78,.065,fade*.45f);return;}
-        if(v.effect()==MagicNetwork.Effect.HR_BRACE){ring(out,start.add(0,.13,0),horizontal,depth,.4+age*.055,.04,fade*.45f);return;}
+        if(v.effect()==MagicNetwork.Effect.HR_SHOCKWAVE){double r=Math.max(.1,v.scale()*Math.clamp((age+1)/13.0,0,1));if((mask&1)!=0)ring(out,start.add(0,.16,0),horizontal,depth,r,.10,fade*.65f);if((mask&2)!=0)ring(out,start.add(0,.42,0),horizontal,depth,r*.78,.065,fade*.45f);return;}
+        if(v.effect()==MagicNetwork.Effect.HR_BRACE){if((mask&1)!=0)ring(out,start.add(0,.13,0),horizontal,depth,.4+age*.055,.04,fade*.45f);return;}
         Vec3 axis=end.subtract(start).normalize(),side=up.cross(axis).normalize();if(side.lengthSqr()<.1)side=horizontal;Vec3 vertical=axis.cross(side).normalize();
-        if(v.effect()==MagicNetwork.Effect.HR_PRESSURE){double t=Math.clamp((age+1)/7.0,0,1);Vec3 c=start.lerp(end,t);ring(out,c,side,vertical,.25+v.scale()*t,.07,fade*.67f);ring(out,c.subtract(axis.scale(.24)),side,vertical,.18+v.scale()*t*.74,.04,fade*.36f);}
-        else for(int i=0;i<6;i++){double a=i*Math.TAU/6;Vec3 n=side.scale(Math.cos(a)*.48).add(vertical.scale(Math.sin(a)*.48));Vec3 p=start.add(n).add(0,.65,0),q=end.add(n.scale(.7)).add(0,.65,0);quad(out,p,p.add(up.scale(.035)),q.add(up.scale(.012)),q,color(fade*.35f));}
+        if(v.effect()==MagicNetwork.Effect.HR_PRESSURE){double t=Math.clamp((age+1)/7.0,0,1);Vec3 c=start.lerp(end,t);if((mask&1)!=0)ring(out,c,side,vertical,.25+v.scale()*t,.07,fade*.67f);if((mask&2)!=0)ring(out,c.subtract(axis.scale(.24)),side,vertical,.18+v.scale()*t*.74,.04,fade*.36f);}
+        else for(int i=0;i<6;i++){if((mask&(i%2==0?1:2))==0)continue;double a=i*Math.TAU/6;Vec3 n=side.scale(Math.cos(a)*.48).add(vertical.scale(Math.sin(a)*.48));Vec3 p=start.add(n).add(0,.65,0),q=end.add(n.scale(.7)).add(0,.65,0);quad(out,p,p.add(up.scale(.035)),q.add(up.scale(.012)),q,color(fade*.35f));}
     }
 }
