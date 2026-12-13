@@ -316,11 +316,12 @@ final class HuecoMagic {
         double width=(spell==Spell.KI_BLAST?.19+Spellbook.rank(player,spell)*.015:.40)*(spell==Spell.KI_BLAST?1:HollowProgression.technique(player,CERO_WIDTH));
         float base=switch(spell){case CERO->16;case CERO_DOBLE->11;case KI_BLAST->8;default->0;};
         Vec3 desired=start.add(aim.scale(range));
+        var profile = HollowProgression.profile(player);
         CombatClashes.beam(player,spell,start,desired,width,base*power,(spell==Spell.CERO&&power>=1||spell==Spell.CERO_DOBLE&&visualScale==0),
-                ()->releaseBeam(player,spell,start,desired,power,hitIds,visualScale,terrainBudget,width));
+                ()->releaseBeam(player,spell,start,desired,power,hitIds,visualScale,terrainBudget,width,profile));
     }
     private static void releaseBeam(ServerPlayer player,Spell spell,Vec3 start,Vec3 desired,float power,
-                                    java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,double width){
+                                    java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,double width,HollowProgression.Profile profile){
         var level=player.level();
         Vec3 end=FracturedTerrain.beam(player,start,desired,terrainBudget).end();
         float mobDamage = switch (spell) {
@@ -357,11 +358,11 @@ final class HuecoMagic {
             case KI_BLAST -> MagicNetwork.Effect.KI_BLAST;
             default -> MagicNetwork.Effect.CERO;
         };
-        if (spell == Spell.CERO && HollowMagic.sudo(player)) {
+        if (spell == Spell.CERO && profile == HollowProgression.Profile.SUDO) {
             MagicNetwork.effect(player, MagicNetwork.Effect.VASTO_CERO, start, stop, -visualScale);
         } else MagicNetwork.effect(player, effect, start, stop, visualScale);
         if (spell == Spell.CERO) HollowReiatsu.release(player, HollowReiatsu.Beat.CERO, start, stop);
         if (spell == Spell.CERO && (hit != null || stop.distanceToSqr(desired) > .04))
-            HollowReiatsu.detail(player,HollowReiatsu.Beat.CERO_CONTACT,stop,stop.add(stop.subtract(start).normalize()));
+            HollowReiatsu.techniqueDetail(player,profile,HollowReiatsu.Beat.CERO_CONTACT,stop,stop.add(stop.subtract(start).normalize()));
     }
 }

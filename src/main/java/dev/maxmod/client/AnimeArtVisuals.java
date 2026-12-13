@@ -109,6 +109,8 @@ final class AnimeArtVisuals {
     }
     static float supportWeight(MagicNetwork.Visual visual,Vec3 start,Vec3 end,float age,float fade){
         var e=visual.effect();
+        if(e==MagicNetwork.Effect.BALA && (visual.origin()==MagicNetwork.VisualOrigin.BALA_INCOMPLETE
+                || visual.origin()==MagicNetwork.VisualOrigin.BALA_REBIRTH)) return 1;
          if(adaptiveBeam(e))return beamVolumeWeight(start,start.lerp(end,beamReach(e,visual.scale(),age)));
         if(e==MagicNetwork.Effect.KI_DISK||e==MagicNetwork.Effect.DISK_CHARGE)
             return planeVolumeWeight(diskCenter(e,start,end,fade),UP);

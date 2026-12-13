@@ -100,7 +100,7 @@ final class HeavyKi {
             // Direction and modifiers are captured once; each release originates at the current caster.
             shot.pos = player.getEyePosition().add(0, -.17, 0);
             Vec3 aim = shot.velocity.normalize();
-            HollowReiatsu.detail(player, HollowReiatsu.Beat.BALA_MUZZLE,
+            HollowReiatsu.techniqueDetail(player, profile, HollowReiatsu.Beat.BALA_MUZZLE,
                     shot.pos.add(aim.scale(.29)), shot.pos.add(aim));
             add(player, shot);
             player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT,
@@ -278,10 +278,11 @@ final class HeavyKi {
         Vec3 start=AdvancedMagic.trace(player,eyes,hand);
         Vec3 direction = TargetLock.aim(player, start);
         double width = HollowProgression.technique(player,HollowBalance.Stat.GRAN_WIDTH);
+        var profile = HollowProgression.profile(player);
         CombatClashes.beam(player,Spell.GRAN_REY_CERO,start,start.add(direction.scale(GRAN_LENGTH)),
-                coneRadius(GRAN_LENGTH)*width*.55,56,true,()->granRelease(player,start,direction,width));
+                coneRadius(GRAN_LENGTH)*width*.55,56,true,()->granRelease(player,start,direction,width,profile));
     }
-    private static void granRelease(ServerPlayer player,Vec3 start,Vec3 direction,double width){
+    private static void granRelease(ServerPlayer player,Vec3 start,Vec3 direction,double width,HollowProgression.Profile profile){
         Vec3 tip = start;
         int budget = GRAN_CARVE_BUDGET;
         for (int step = 1; step <= GRAN_LENGTH; step++) {
@@ -302,7 +303,7 @@ final class HeavyKi {
         hitArea(player, Spell.GRAN_REY_CERO, start, tip, distance -> coneRadius(distance) * width, false, 56, new HashSet<>());
         MagicNetwork.effect(player, MagicNetwork.Effect.GRAN_CERO, start, tip, (float) (coneRadius(start.distanceTo(tip)) * width));
         HollowReiatsu.release(player, HollowReiatsu.Beat.GRAN_REY, start, tip);
-        HollowReiatsu.detail(player,HollowReiatsu.Beat.GRAN_CONTACT,tip,tip.add(tip.subtract(start).normalize()));
+        HollowReiatsu.techniqueDetail(player,profile,HollowReiatsu.Beat.GRAN_CONTACT,tip,tip.add(tip.subtract(start).normalize()));
         var level = player.level();
         level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.7f, .67f);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, tip.x, tip.y, tip.z, 42, 1.2, 1.2, 1.2, .095);
@@ -374,11 +375,11 @@ final class HeavyKi {
                         if (shot.volley != null) shot.volley.masteryAwarded = true;
                     }
                 }
-                HollowReiatsu.detail(player,HollowReiatsu.Beat.BALA_CONTACT,hit.getLocation(),hit.getLocation().add(shot.velocity.normalize()));
+                HollowReiatsu.techniqueDetail(player,shot.volley == null ? HollowProgression.Profile.ORDINARY : shot.volley.profile,HollowReiatsu.Beat.BALA_CONTACT,hit.getLocation(),hit.getLocation().add(shot.velocity.normalize()));
                 return false;
             }
             if (end.distanceToSqr(next) > .01) {
-                HollowReiatsu.detail(player,HollowReiatsu.Beat.BALA_CONTACT,end,end.add(shot.velocity.normalize()));
+                HollowReiatsu.techniqueDetail(player,shot.volley == null ? HollowProgression.Profile.ORDINARY : shot.volley.profile,HollowReiatsu.Beat.BALA_CONTACT,end,end.add(shot.velocity.normalize()));
                 return false;
             }
         }

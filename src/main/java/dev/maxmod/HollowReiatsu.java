@@ -13,7 +13,17 @@ public final class HollowReiatsu {
         MASK_CAST(0), ENTRY(1), FINISHER(2), SONIDO(3), GUARD(4), CERO(5), GRAN_REY(6), LANDING(7),
         BALA_MUZZLE(8), BALA_CONTACT(9), PESQUISA(10), PESQUISA_INCOMPLETE(11), PESQUISA_PRIMAL(12),
         CAJA_RETURN(13), POINT_BLANK(14), CERO_CONTACT(15), GRAN_CONTACT(16),
-        HIERRO_INCOMPLETE_FORM(17), HIERRO_PRIMAL_FORM(18), HIERRO_INCOMPLETE_HIT(19), HIERRO_PRIMAL_HIT(20);
+        HIERRO_INCOMPLETE_FORM(17), HIERRO_PRIMAL_FORM(18), HIERRO_INCOMPLETE_HIT(19), HIERRO_PRIMAL_HIT(20),
+        BALA_INCOMPLETE_MUZZLE(21),
+        BALA_PRIMAL_MUZZLE(22),
+        BALA_INCOMPLETE_CONTACT(23),
+        BALA_PRIMAL_CONTACT(24),
+        CERO_INCOMPLETE_CONTACT(25),
+        CERO_PRIMAL_CONTACT(26),
+        GRAN_INCOMPLETE_CONTACT(27),
+        GRAN_PRIMAL_CONTACT(28),
+        POINT_BLANK_INCOMPLETE(29),
+        POINT_BLANK_PRIMAL(30);
         public final int id;
         Beat(int id) { this.id = id; }
         public static Beat byId(int id) {
@@ -35,6 +45,30 @@ public final class HollowReiatsu {
 
     static void detail(ServerPlayer player, Beat beat, Vec3 start, Vec3 end) {
         MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_PRESSURE, start, end, beat.id);
+    }
+
+    /** Resolve the visual form from the originating cast, not the form at a delayed impact. */
+    static void techniqueDetail(ServerPlayer player, HollowProgression.Profile profile, Beat ordinary, Vec3 start, Vec3 end) {
+        Beat beat = switch (profile) {
+            case ORDINARY -> ordinary;
+            case SUDO -> switch (ordinary) {
+                case BALA_MUZZLE -> Beat.BALA_INCOMPLETE_MUZZLE;
+                case BALA_CONTACT -> Beat.BALA_INCOMPLETE_CONTACT;
+                case CERO_CONTACT -> Beat.CERO_INCOMPLETE_CONTACT;
+                case GRAN_CONTACT -> Beat.GRAN_INCOMPLETE_CONTACT;
+                case POINT_BLANK -> Beat.POINT_BLANK_INCOMPLETE;
+                default -> ordinary;
+            };
+            case VASTO -> switch (ordinary) {
+                case BALA_MUZZLE -> Beat.BALA_PRIMAL_MUZZLE;
+                case BALA_CONTACT -> Beat.BALA_PRIMAL_CONTACT;
+                case CERO_CONTACT -> Beat.CERO_PRIMAL_CONTACT;
+                case GRAN_CONTACT -> Beat.GRAN_PRIMAL_CONTACT;
+                case POINT_BLANK -> Beat.POINT_BLANK_PRIMAL;
+                default -> ordinary;
+            };
+        };
+        detail(player, beat, start, end);
     }
 
     static void pesquisa(ServerPlayer player, double radius) {

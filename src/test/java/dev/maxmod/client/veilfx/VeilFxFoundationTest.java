@@ -1364,8 +1364,8 @@ public final class VeilFxFoundationTest {
                     && layers.stream().anyMatch(n -> n.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_FLOW),
                     "Hierro native phase retains separate ink and flow " + phase);
         }
-        check(dev.maxmod.HollowReiatsu.Beat.byId(21) == null
-                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 21) == null,
+        check(dev.maxmod.HollowReiatsu.Beat.byId(31) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 31) == null,
                 "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
                 == Phase.BALA_INCOMPLETE_FLIGHT
@@ -1377,6 +1377,24 @@ public final class VeilFxFoundationTest {
                 && VeilFxNativeImpactLayers.defaults(Phase.BALA_INCOMPLETE_FLIGHT).size()==3
                 && VeilFxNativeImpactLayers.defaults(Phase.BALA_REBIRTH_FLIGHT).size()==3,
                 "Transformed Bala rejects unrelated effects and exposes three original geometry layers");
+        var hollowContacts = List.of(Phase.BALA_INCOMPLETE_MUZZLE,
+                Phase.BALA_PRIMAL_MUZZLE,
+                Phase.BALA_INCOMPLETE_CONTACT,
+                Phase.BALA_PRIMAL_CONTACT,
+                Phase.CERO_INCOMPLETE_CONTACT,
+                Phase.CERO_PRIMAL_CONTACT,
+                Phase.GRAN_INCOMPLETE_CONTACT,
+                Phase.GRAN_PRIMAL_CONTACT,
+                Phase.POINT_BLANK_INCOMPLETE,
+                Phase.POINT_BLANK_PRIMAL);
+        for (int i=0;i<hollowContacts.size();i++) {
+            Phase phase=hollowContacts.get(i);
+            check(dev.maxmod.HollowReiatsu.Beat.byId(21+i).id==21+i
+                    && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE,21+i)==phase
+                    && VeilFxMoveProfiles.phases(phase.spell).contains(phase)
+                    && VeilFxNativeImpactLayers.defaults(phase).size()==2,
+                    "Independent transformed Hollow technique contact/muzzle layers " + phase);
+        }
         check(VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, -7) == Phase.HOLLOW_INCOMPLETE_SWORD
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 11) == Phase.HOLLOW_PRIMAL_MELEE
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_MELEE, 16) == null,

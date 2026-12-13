@@ -375,7 +375,17 @@ public final class VeilFxMoveProfiles {
         HIERRO_INCOMPLETE_HIT(Spell.HIERRO,"Incomplete Vasto · guard contact",MagicNetwork.Effect.HOLLOW_PRESSURE,19,22,false),
         HIERRO_PRIMAL_HIT(Spell.HIERRO,"Rebirth · guard contact",MagicNetwork.Effect.HOLLOW_PRESSURE,20,22,false),
         BALA_INCOMPLETE_FLIGHT(Spell.BALA,"Incomplete Vasto · projectile",MagicNetwork.Effect.BALA,.23f,8,false),
-        BALA_REBIRTH_FLIGHT(Spell.BALA,"Rebirth · projectile",MagicNetwork.Effect.BALA,.23f,8,false);
+        BALA_REBIRTH_FLIGHT(Spell.BALA,"Rebirth · projectile",MagicNetwork.Effect.BALA,.23f,8,false),
+        BALA_INCOMPLETE_MUZZLE(Spell.BALA,"Incomplete Vasto · muzzle compression",MagicNetwork.Effect.HOLLOW_PRESSURE,21,22,false),
+        BALA_PRIMAL_MUZZLE(Spell.BALA,"Rebirth · muzzle compression",MagicNetwork.Effect.HOLLOW_PRESSURE,22,22,false),
+        BALA_INCOMPLETE_CONTACT(Spell.BALA,"Incomplete Vasto · projectile impact",MagicNetwork.Effect.HOLLOW_PRESSURE,23,22,false),
+        BALA_PRIMAL_CONTACT(Spell.BALA,"Rebirth · projectile impact",MagicNetwork.Effect.HOLLOW_PRESSURE,24,22,false),
+        CERO_INCOMPLETE_CONTACT(Spell.CERO,"Incomplete Vasto · beam impact",MagicNetwork.Effect.HOLLOW_PRESSURE,25,22,false),
+        CERO_PRIMAL_CONTACT(Spell.CERO,"Rebirth · beam impact",MagicNetwork.Effect.HOLLOW_PRESSURE,26,22,false),
+        GRAN_INCOMPLETE_CONTACT(Spell.GRAN_REY_CERO,"Incomplete Vasto · beam impact",MagicNetwork.Effect.HOLLOW_PRESSURE,27,22,false),
+        GRAN_PRIMAL_CONTACT(Spell.GRAN_REY_CERO,"Rebirth · beam impact",MagicNetwork.Effect.HOLLOW_PRESSURE,28,22,false),
+        POINT_BLANK_INCOMPLETE(Spell.POINT_BLANK_CERO,"Incomplete Vasto · target impact",MagicNetwork.Effect.HOLLOW_PRESSURE,29,22,false),
+        POINT_BLANK_PRIMAL(Spell.POINT_BLANK_CERO,"Rebirth · target impact",MagicNetwork.Effect.HOLLOW_PRESSURE,30,22,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -743,6 +753,16 @@ public final class VeilFxMoveProfiles {
                     case 16 -> Phase.GRAN_HOLLOW_CONTACT;
                     case 17 -> Phase.HIERRO_INCOMPLETE_FORM; case 18 -> Phase.HIERRO_PRIMAL_FORM;
                     case 19 -> Phase.HIERRO_INCOMPLETE_HIT; case 20 -> Phase.HIERRO_PRIMAL_HIT;
+                    case 21 -> Phase.BALA_INCOMPLETE_MUZZLE;
+                    case 22 -> Phase.BALA_PRIMAL_MUZZLE;
+                    case 23 -> Phase.BALA_INCOMPLETE_CONTACT;
+                    case 24 -> Phase.BALA_PRIMAL_CONTACT;
+                    case 25 -> Phase.CERO_INCOMPLETE_CONTACT;
+                    case 26 -> Phase.CERO_PRIMAL_CONTACT;
+                    case 27 -> Phase.GRAN_INCOMPLETE_CONTACT;
+                    case 28 -> Phase.GRAN_PRIMAL_CONTACT;
+                    case 29 -> Phase.POINT_BLANK_INCOMPLETE;
+                    case 30 -> Phase.POINT_BLANK_PRIMAL;
                     default -> null;
                 };
             }
@@ -870,7 +890,10 @@ public final class VeilFxMoveProfiles {
                 start = feet.add(facing.scale(3));
                 end = start.add(0,1.85,0);
             }
-            case BALA_HOLLOW_CONTACT, POINT_BLANK_HOLLOW_CONTACT, CERO_HOLLOW_CONTACT, GRAN_HOLLOW_CONTACT -> {
+            case BALA_INCOMPLETE_MUZZLE,BALA_PRIMAL_MUZZLE -> { start = start.add(facing.scale(.52)); end = start.add(facing); }
+            case BALA_HOLLOW_CONTACT, POINT_BLANK_HOLLOW_CONTACT, CERO_HOLLOW_CONTACT, GRAN_HOLLOW_CONTACT,
+                    BALA_INCOMPLETE_CONTACT,BALA_PRIMAL_CONTACT,CERO_INCOMPLETE_CONTACT,CERO_PRIMAL_CONTACT,
+                    GRAN_INCOMPLETE_CONTACT,GRAN_PRIMAL_CONTACT,POINT_BLANK_INCOMPLETE,POINT_BLANK_PRIMAL -> {
                 start = start.add(facing.scale(2.5));
                 end = start.add(facing);
             }

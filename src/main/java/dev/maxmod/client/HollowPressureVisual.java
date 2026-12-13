@@ -93,6 +93,10 @@ final class HollowPressureVisual {
             scanShell(out, at, at.distanceTo(end), beat, t, fade, luminous);
             return;
         }
+        if (beat.id >= Beat.BALA_INCOMPLETE_MUZZLE.id && beat.id <= Beat.POINT_BLANK_PRIMAL.id) {
+            techniqueBurst(out, beat, at, axis, side, up, t, fade, luminous);
+            return;
+        }
         boolean armor = beat == Beat.HIERRO_INCOMPLETE_FORM || beat == Beat.HIERRO_PRIMAL_FORM;
         boolean floor = beat == Beat.ENTRY || beat == Beat.LANDING || beat == Beat.CAJA_RETURN;
         boolean guard = beat == Beat.GUARD || beat == Beat.POINT_BLANK
@@ -120,6 +124,7 @@ final class HollowPressureVisual {
             case HIERRO_PRIMAL_FORM -> 1.22;
             case HIERRO_INCOMPLETE_HIT -> 1.42;
             case HIERRO_PRIMAL_HIT -> 1.87;
+            default -> throw new IllegalArgumentException("Unhandled pressure beat " + beat);
         };
         double radius = extent * (.17 + .83 * Math.pow(t, .68));
         Vec3 right = floor || armor ? new Vec3(1, 0, 0) : side;
@@ -162,6 +167,67 @@ final class HollowPressureVisual {
                 out.vertex(p, crown, 0, n*.22f); out.vertex(q, crown, 0, (n+1)*.22f);
                 out.vertex(r, shadow, 1, (n+1)*.22f); out.vertex(s, shadow, 1, n*.22f);
             }
+        }
+    }
+
+    /** Form-specific release compression and impact, anchored at the resolved event position. */
+    private static void techniqueBurst(SpellSurfaces.Writer out, Beat beat, Vec3 center, Vec3 axis,
+                                       Vec3 side, Vec3 up, float t, double opacity, boolean luminous) {
+        boolean primal = switch (beat) {
+            case BALA_PRIMAL_MUZZLE, BALA_PRIMAL_CONTACT, CERO_PRIMAL_CONTACT, GRAN_PRIMAL_CONTACT,
+                    POINT_BLANK_PRIMAL -> true;
+            default -> false;
+        };
+        boolean muzzle = beat == Beat.BALA_INCOMPLETE_MUZZLE || beat == Beat.BALA_PRIMAL_MUZZLE;
+        double size = switch (beat) {
+            case BALA_INCOMPLETE_MUZZLE, BALA_PRIMAL_MUZZLE -> .62;
+            case BALA_INCOMPLETE_CONTACT, BALA_PRIMAL_CONTACT -> 1.04;
+            case CERO_INCOMPLETE_CONTACT, CERO_PRIMAL_CONTACT -> 1.65;
+            case GRAN_INCOMPLETE_CONTACT, GRAN_PRIMAL_CONTACT -> 3.4;
+            case POINT_BLANK_INCOMPLETE, POINT_BLANK_PRIMAL -> 1.36;
+            default -> 1;
+        };
+        if (primal) size *= 1.32;
+        double growth = 1 - Math.pow(1-t, 2.6);
+        int rings = muzzle ? 2 : primal ? 4 : 3;
+        int segments = 28;
+        int edge = rgba(luminous ? (primal ? 0xffa0ad : 0xe93b62) : 0x170615, opacity * .88);
+        int dark = rgba(luminous ? 0x9e153a : 0x35091e, opacity * .32);
+        for (int ring = 0; ring < rings; ring++) {
+            double radius = size * (.12 + .88 * growth) * (1-ring*.16);
+            Vec3 origin = center.add(axis.scale(size*(muzzle ? .28 : .08)*ring*growth));
+            for (int j = 0; j < segments; j++) {
+                if (ring > 0 && (j + ring*3) % 11 == 0) continue;
+                double a = Math.TAU*j/segments + ring*.21 - t*.55;
+                double b = a + Math.TAU/segments;
+                double depth = size*(muzzle ? .12 : .35) * growth;
+                Vec3 p = rim(origin,side,up,axis,a,radius,depth,t,ring);
+                Vec3 q = rim(origin,side,up,axis,b,radius,depth,t,ring);
+                double width = radius*(luminous ? .034 : .20);
+                Vec3 innerQ = rim(origin,side,up,axis,b,radius-width,-depth*.55,t,ring);
+                Vec3 innerP = rim(origin,side,up,axis,a,radius-width,-depth*.55,t,ring);
+                out.vertex(p,edge,0,j*.15f);out.vertex(q,edge,0,(j+1)*.15f);
+                out.vertex(innerQ,dark,1,(j+1)*.15f);out.vertex(innerP,dark,1,j*.15f);
+            }
+        }
+        // Curved detached filaments: all geometry is cosmetic and independent of collision.
+        int streams = muzzle ? 6 : primal ? 13 : 9;
+        for (int i = 0; i < streams; i++) {
+            double a = i*2.399963 + t*.9;
+            Vec3 radial = side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+            Vec3 tangent = axis.cross(radial);
+            Vec3 root = center.add(radial.scale(size*growth*.34));
+            Vec3 middle = center.add(radial.scale(size*growth*.85))
+                    .add(axis.scale(size*(.18+.28*Math.sin(i*2.1))*growth));
+            Vec3 tip = middle.add(radial.scale(size*.24*growth)).add(tangent.scale(size*.17*growth));
+            double w = size*(luminous ? .018 : .075)*(1-t);
+            out.vertex(root.subtract(tangent.scale(w)),dark,0,0);
+            out.vertex(root.add(tangent.scale(w)),dark,1,0);
+            out.vertex(middle.add(tangent.scale(w*.65)),edge,1,.6f);
+            out.vertex(middle.subtract(tangent.scale(w*.65)),edge,0,.6f);
+            out.vertex(middle.subtract(tangent.scale(w*.65)),edge,0,.6f);
+            out.vertex(middle.add(tangent.scale(w*.65)),edge,1,.6f);
+            out.vertex(tip,edge & 0xffffff,1,1);out.vertex(tip,edge & 0xffffff,0,1);
         }
     }
 
