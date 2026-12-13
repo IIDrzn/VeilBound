@@ -850,7 +850,7 @@ public final class SpellVisuals {
         boolean studio(Active active){return preview!=null&&preview.visual()==active.effect();}
         float age(Active active){return studio(active)?preview.age():tick-active.startedAt()+partial;}
         float fresh(Active active){return studio(active)?preview.aura()?0:preview.age():tick-active.updatedAt()+partial;}
-        long clock(Active active){return studio(active)?0:tick%24000;}
+        long clock(Active active){if(!studio(active))return tick%24000;return switch(active.effect().effect()){case WIND_BARRIER,WIND_HEAD,MEGA_WIND_CHARGE->(long)preview.age();default->0;};}
     }
     private static final ContextKey<Frame> FRAME = new ContextKey<>(MaxMod.id("spell_visuals"));
 
@@ -1585,7 +1585,7 @@ public final class SpellVisuals {
             }
             case HR_PRESSURE,HR_STEP,HR_BRACE,HR_SHOCKWAVE -> HeavenlyAirVisual.draw(out,visual,start,end,time,fade,mask);
             case WIND_GUST, WIND_FUNNEL, WIND_BARRIER, WIND_STEP, WIND_HEAD, MEGA_WIND_CHARGE, WIND_PRESSURE_SPHERE, JET_STREAM_CURRENT ->
-                    wind(pose, out, visual, start, end, forward, side, up, time, fade, tick);
+                    wind(pose, out, visual, start, end, forward, side, up, time, fade, tick,mask);
             case LEGENDARY_RISE, INSTINCT_RISE -> ascended(pose, out, visual, start, time, fade);
             case LEGENDARY_AURA, INSTINCT_AURA -> { } // Hybrid art pass owns sustained auras.
             case ASCENDED_BREAK, TOUCH_BLAST, VAMPIRE_AWAKEN -> {
@@ -3726,7 +3726,7 @@ public final class SpellVisuals {
     }
 
     private static void wind(PoseStack.Pose pose, SpellSurfaces.Writer out, MagicNetwork.Visual visual,
-                             Vec3 start, Vec3 end, Vec3 forward, Vec3 side, Vec3 up, float time, float fade, long tick) {
+                             Vec3 start, Vec3 end, Vec3 forward, Vec3 side, Vec3 up, float time, float fade, long tick,int mask) {
         if (visual.effect() == MagicNetwork.Effect.JET_STREAM_CURRENT) {
             boolean advanced = visual.scale() < 0;
             double size = Math.abs(visual.scale());
@@ -3749,6 +3749,7 @@ public final class SpellVisuals {
         if (visual.effect() == MagicNetwork.Effect.MEGA_WIND_CHARGE) {
             double scale = visual.scale();
             for (int i = 0; i < 4; i++) {
+                if((mask&(i%2==0?1:2))==0)continue;
                 double pulse = Mth.frac((float) (time * .052 + i * .25));
                 ring(pose, out, start.add(0, pulse * (1 + scale * 5), 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
                         Y, (1 + scale * 5) * (.3 + pulse), shade(i % 2 == 0 ? 0xd9fff4 : 0x76cec9, fade * .81f));
@@ -3772,9 +3773,9 @@ public final class SpellVisuals {
                             : start.add(radial.scale(radiusAt)).add(0, t * height, 0);
                     if (previous != null) {
                         double width = radius * (.050 + .042 * Math.sin(t * Math.PI));
-                        strand(pose, out, previous, point, radial.cross(previous.subtract(point)).normalize(),
+                        if((mask&1)!=0)strand(pose, out, previous, point, radial.cross(previous.subtract(point)).normalize(),
                                 width, width, shade(stream % 2 == 0 ? 0xbcebe1 : 0xe3fff8, .5f * fade));
-                        if (segment % 3 != 0) tubeStroke(pose, out, previous, point, width * .2, width * .24,
+                        if ((mask&2)!=0 && segment % 3 != 0) tubeStroke(pose, out, previous, point, width * .2, width * .24,
                                 shade(0xf4fff9, .62f * fade));
                     }
                     previous = point;
@@ -3796,6 +3797,7 @@ public final class SpellVisuals {
         } else if (visual.effect() == MagicNetwork.Effect.WIND_BARRIER && visual.scale() < 0) {
             double radius = -visual.scale() * 1.42;
             for (int i = 0; i < 9; i++) {
+                if((mask&(i%3==0?1:2))==0)continue;
                 double angle = tick * .11 + i * 2.399963;
                 Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
                 Vec3 axis = new Vec3(-radial.z, 0, radial.x);
@@ -3806,6 +3808,7 @@ public final class SpellVisuals {
             }
         } else if (visual.effect() == MagicNetwork.Effect.WIND_BARRIER) {
             for (int i = 0; i < 5; i++) {
+                if((mask&(i<3?1:2))==0)continue;
                 double a = i * Math.TAU / 5;
                 Vec3 at = start.add(side.scale(.26 * Math.cos(a))).add(up.scale(.26 * Math.sin(a)));
                 ring(pose, out, at.add(forward.scale((i - 2) * .074)), side, up, forward,
