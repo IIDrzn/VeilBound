@@ -143,7 +143,15 @@ public final class VeilFxMoveProfiles {
         AIR_BARRIER_FRONT(Spell.AIR_BARRIER,"Forward barrier",MagicNetwork.Effect.WIND_BARRIER,1,60,true),
         AIR_BARRIER_SHELL(Spell.AIR_BARRIER,"Awakened shell",MagicNetwork.Effect.WIND_BARRIER,-1,60,true),
         AIR_VORTEX_HEAD(Spell.AIR_VORTEX,"Target vortex",MagicNetwork.Effect.WIND_HEAD,-.73f,60,true),
-        MEGA_TORNADO_CHARGE(Spell.MEGA_TORNADO,"Gathering wind",MagicNetwork.Effect.MEGA_WIND_CHARGE,.5f,60,false);
+        MEGA_TORNADO_CHARGE(Spell.MEGA_TORNADO,"Gathering wind",MagicNetwork.Effect.MEGA_WIND_CHARGE,.5f,60,false),
+        TORNADO_TRAVEL(Spell.TORNADO,"Traveling funnel",MagicNetwork.Effect.WIND_FUNNEL,3.3f,72,false),
+        TRI_TORNADO_TRAVEL(Spell.TRI_TORNADO,"Traveling funnel",MagicNetwork.Effect.WIND_FUNNEL,2,59,false),
+        MEGA_TORNADO_TRAVEL(Spell.MEGA_TORNADO,"Traveling mega funnel",MagicNetwork.Effect.WIND_FUNNEL,8.4f,125,false),
+        COLLAPSE_FUNNEL(Spell.ATMOSPHERIC_COLLAPSE,"Aftermath funnel",MagicNetwork.Effect.WIND_FUNNEL,2,200,false),
+        AIR_WALK_RING(Spell.AIR_WALK,"Foot air ring",MagicNetwork.Effect.WIND_STEP,1,13,false),
+        WIND_STEP_RING(Spell.WIND_STEP,"Pursuit air ring",MagicNetwork.Effect.WIND_STEP,1,13,false),
+        AIR_FIST_IMPACT(Spell.AIR_FIST,"Contact gust",MagicNetwork.Effect.WIND_GUST,.58f,13,false),
+        AIR_BARRIER_IMPACT(Spell.AIR_BARRIER,"Barrier contact gust",MagicNetwork.Effect.WIND_GUST,1,13,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,String label,MagicNetwork.Effect effect,float sampleScale,int duration,boolean aura){
@@ -209,6 +217,14 @@ public final class VeilFxMoveProfiles {
             case CERO_DOBLE->effect!=MagicNetwork.Effect.CERO_CHARGE?null:scale>0?Phase.DOBLE_CHARGE_ORANGE:scale<0?Phase.DOBLE_CHARGE_RED:Phase.DOBLE_CHARGE;
             case SPIRIT_CHARGE->effect==MagicNetwork.Effect.SPIRIT_ORB?Phase.SPIRIT_CHARGE:null;
             case SPIRIT_FLIGHT->effect==MagicNetwork.Effect.SPIRIT_ORB?Phase.SPIRIT_FLIGHT:null;
+            case TORNADO->effect==MagicNetwork.Effect.WIND_FUNNEL&&Float.isFinite(scale)&&scale>0?Phase.TORNADO_TRAVEL:null;
+            case TRI_TORNADO->effect==MagicNetwork.Effect.WIND_FUNNEL&&Float.isFinite(scale)&&scale>0?Phase.TRI_TORNADO_TRAVEL:null;
+            case MEGA_TORNADO->effect==MagicNetwork.Effect.WIND_FUNNEL&&Float.isFinite(scale)&&scale>0?Phase.MEGA_TORNADO_TRAVEL:null;
+            case COLLAPSE_AFTERMATH->effect==MagicNetwork.Effect.WIND_FUNNEL&&Float.isFinite(scale)&&scale>0?Phase.COLLAPSE_FUNNEL:null;
+            case AIR_WALK->effect==MagicNetwork.Effect.WIND_STEP&&Float.isFinite(scale)&&scale>0?Phase.AIR_WALK_RING:null;
+            case WIND_STEP->effect==MagicNetwork.Effect.WIND_STEP&&Float.isFinite(scale)&&scale>0?Phase.WIND_STEP_RING:null;
+            case AIR_FIST_CONTACT->effect==MagicNetwork.Effect.WIND_GUST&&Float.isFinite(scale)&&scale>0?Phase.AIR_FIST_IMPACT:null;
+            case AIR_BARRIER_CONTACT->effect==MagicNetwork.Effect.WIND_GUST&&Float.isFinite(scale)&&scale>0?Phase.AIR_BARRIER_IMPACT:null;
             case NONE->null;
         };
     }
@@ -222,6 +238,14 @@ public final class VeilFxMoveProfiles {
             case DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED->MagicNetwork.VisualOrigin.CERO_DOBLE;
             case SPIRIT_CHARGE->MagicNetwork.VisualOrigin.SPIRIT_CHARGE;
             case SPIRIT_FLIGHT->MagicNetwork.VisualOrigin.SPIRIT_FLIGHT;
+            case TORNADO_TRAVEL->MagicNetwork.VisualOrigin.TORNADO;
+            case TRI_TORNADO_TRAVEL->MagicNetwork.VisualOrigin.TRI_TORNADO;
+            case MEGA_TORNADO_TRAVEL->MagicNetwork.VisualOrigin.MEGA_TORNADO;
+            case COLLAPSE_FUNNEL->MagicNetwork.VisualOrigin.COLLAPSE_AFTERMATH;
+            case AIR_WALK_RING->MagicNetwork.VisualOrigin.AIR_WALK;
+            case WIND_STEP_RING->MagicNetwork.VisualOrigin.WIND_STEP;
+            case AIR_FIST_IMPACT->MagicNetwork.VisualOrigin.AIR_FIST_CONTACT;
+            case AIR_BARRIER_IMPACT->MagicNetwork.VisualOrigin.AIR_BARRIER_CONTACT;
             default->MagicNetwork.VisualOrigin.NONE;
         };
     }
@@ -239,7 +263,7 @@ public final class VeilFxMoveProfiles {
     }
     static Phase phase(MagicNetwork.Effect effect, float scale) {
         switch (effect) {
-            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB -> {return null;}
+            case KI_CHARGE,KI_BEAM,SWEEP_BEAM,DISK_CHARGE,KI_DISK,CERO_CHARGE,SPIRIT_ORB,WIND_FUNNEL,WIND_GUST,WIND_STEP -> {return null;}
             case CHIDORI_CHARGE,QUINCY_BOW -> {return heldPhase(effect,scale);}
             case WIND_BARRIER -> {return !Float.isFinite(scale)||scale==0?null:scale<0?Phase.AIR_BARRIER_SHELL:Phase.AIR_BARRIER_FRONT;}
             case WIND_HEAD -> {return Float.isFinite(scale)&&scale<0?Phase.AIR_VORTEX_HEAD:null;}
@@ -379,6 +403,15 @@ public final class VeilFxMoveProfiles {
             }
             case DRAGON_CHARGE -> {scale=.2f+Math.clamp(age/phase.duration,0,1)*.8f;end=start.add(facing.scale(scale));}
             case DRAGON_STRIKE,WHIP_TRAVEL -> end=start.add(facing.scale(7));
+            case TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL -> {
+                double progress=Math.clamp(age/phase.duration,0,1);
+                start=feet.add(facing.scale(2+progress*(phase==Phase.MEGA_TORNADO_TRAVEL?14:6)));
+                end=start.add(0,phase==Phase.MEGA_TORNADO_TRAVEL?23:phase==Phase.TORNADO_TRAVEL?7.8:5,0);
+            }
+            case AIR_WALK_RING -> {start=feet.add(0,-.12,0);end=feet.add(0,1,0);}
+            case WIND_STEP_RING -> {start=feet.add(0,.8,0);end=start.add(facing.scale(2));}
+            case AIR_FIST_IMPACT -> {start=feet.add(0,1.1,0).add(facing.scale(2));end=start.add(facing.scale(1.8));}
+            case AIR_BARRIER_IMPACT -> {start=feet.add(0,1.1,0).add(facing.scale(1.4));end=start.add(0,1,0);}
             case AIR_BARRIER_FRONT,AIR_BARRIER_SHELL -> {start=feet.add(0,p.getBbHeight()*.58,0);if(phase==Phase.AIR_BARRIER_FRONT)start=start.add(facing.scale(p.getScale()*.87));end=start.add(facing);}
             case AIR_VORTEX_HEAD -> {start=p.getEyePosition().add(facing.scale(3)).add(0,-.28,0);end=start.add(0,.86,0);}
             case MEGA_TORNADO_CHARGE -> {start=feet.add(facing.scale(2));end=start.add(0,5,0);scale=Math.clamp(age/phase.duration,0,1);}
@@ -438,7 +471,7 @@ public final class VeilFxMoveProfiles {
             default -> {}
         }
         var visual=new MagicNetwork.Visual(phase.effect,start,end,-1,scale,origin(phase),-1);
-        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,MEGA_TORNADO_CHARGE->true;default->false;};
+        boolean fresh=phase.aura||phase==Phase.GRAN_CHARGE||phase==Phase.SPECIAL_CHARGE||phase==Phase.FINAL_CHARGE||phase.effect==MagicNetwork.Effect.FUGA_CHARGE||phase.effect==MagicNetwork.Effect.HEIAN_FURNACE_CHARGE||phase==Phase.RAIGO_CHARGE||phase==Phase.DRAGON_CHARGE||switch(phase){case KAME_CHARGE,QUICK_KAME_CHARGE,DISC_CHARGE,QUICK_DISC_CHARGE,CERO_CHARGE,DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED,SPIRIT_CHARGE,SPIRIT_FLIGHT,DISC_FLIGHT,QUICK_DISC_FLIGHT,KAME_SWEEP,QUICK_KAME_CHANNEL,FIREBALL_FLIGHT,BLACK_FIREBALL_FLIGHT,MEGA_TORNADO_CHARGE,TORNADO_TRAVEL,TRI_TORNADO_TRAVEL,MEGA_TORNADO_TRAVEL,COLLAPSE_FUNNEL->true;default->false;};
         preview=new Preview(visual,draft,Math.clamp(age,0,phase.duration-.01f),phase.duration,fresh);
     }
     public static Preview rawPreview(){return VeilFxClient.studioAllowed()?preview:null;}
