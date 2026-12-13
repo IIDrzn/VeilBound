@@ -100,7 +100,7 @@ public final class VeilFxPhaseProjects {
         finally{Files.deleteIfExists(temp);}
     }
     public static String encode(Phase p,Project project){
-        var root=new JsonObject();root.addProperty("schema",8);root.addProperty("move",p.spell.name());
+        var root=new JsonObject();root.addProperty("schema",9);root.addProperty("move",p.spell.name());
         root.addProperty("phase",p.name());root.addProperty("original_visible",project.originalVisible);
         root.add("graph",JsonParser.parseString(VeilFxJson.encode(project.graph)));
         root.add("animation",GSON.toJsonTree(project.animation.keys()));
@@ -110,13 +110,14 @@ public final class VeilFxPhaseProjects {
         if(json.length()>524288)throw new IllegalArgumentException("Project too large");
         var root=JsonParser.parseString(json).getAsJsonObject();
         int schema=root.get("schema").getAsInt();
-        if((schema<1||schema>8)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
+        if((schema<1||schema>9)||!p.name().equals(root.get("phase").getAsString())||!p.spell.name().equals(root.get("move").getAsString()))throw new IllegalArgumentException("Wrong move or phase");
         var keys=root.getAsJsonArray("animation");if(keys.size()>VeilFxPoseClip.MAX_KEYS)throw new IllegalArgumentException("Too many animation keys");
         var list=new ArrayList<VeilFxPoseClip.Key>();
         for(var value:keys){var k=value.getAsJsonObject();list.add(new VeilFxPoseClip.Key(VeilFxPoseClip.Joint.valueOf(k.get("joint").getAsString()),VeilFxPoseClip.Axis.valueOf(k.get("axis").getAsString()),k.get("time").getAsDouble(),k.get("value").getAsDouble(),k.has("absolute")&&k.get("absolute").getAsBoolean()));}
         var graph=VeilFxJson.decode(GSON.toJson(root.get("graph")));
         if(VeilFxNativeImpactLayers.supports(p)&&(schema==1||schema==2&&(p==Phase.FIST_INITIAL||p==Phase.FIST_PENDING)||schema<4&&VeilFxNativeImpactLayers.hand(p)||schema<5&&VeilFxNativeImpactLayers.aura(p)||schema<6&&VeilFxNativeImpactLayers.vasto(p)))graph=VeilFxNativeImpactLayers.migrate(graph,p);
         if(schema<8)graph=VeilFxNativeImpactLayers.migrateShader(graph,p);
+        if(schema<9)graph=VeilFxNativeImpactLayers.migrateWindMaterial(graph,p);
         return new Project(graph,new VeilFxPoseClip(list),root.get("original_visible").getAsBoolean());
     }
     public static Project add(Project p,Template template){
