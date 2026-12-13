@@ -1070,6 +1070,7 @@ final class MagicCasting {
     }
 
     static void playPose(ServerPlayer player, Spell spell, MagicNetwork.CastPhase phase, int elapsed) {
+        if(!Speedster.handles(spell)&&(phase==MagicNetwork.CastPhase.START||phase==MagicNetwork.CastPhase.CHARGE))Speedster.resetCharge(player);
         if (phase == MagicNetwork.CastPhase.RELEASE || phase == MagicNetwork.CastPhase.CANCEL
                 || phase == MagicNetwork.CastPhase.CHANNEL) AccessoryEffects.endWindup(player, spell);
         if(!MeleeTechniques.handles(spell)&&spell!=Spell.BLACK_FLASH&&(phase==MagicNetwork.CastPhase.START||phase==MagicNetwork.CastPhase.CHARGE
