@@ -814,7 +814,7 @@ final class SpellbookScreen extends MatrixScreen {
     private void drawFormRadar(GuiGraphicsExtractor g,int x,int y,int w,dev.maxmod.FormBalance.Profile profile,int rank){
         var stat=profile.stats(rank);
         boolean speedProfile=profile.label().equals("God of Speed");
-        int cx=x+w/2,cy=y+(speedProfile?54:60),radius=20;
+        int cx=x+w/2,cy=y+60,radius=20;
         int[][] point=new int[5][2];
         for(int ring=1;ring<=5;ring++){
             for(int i=0;i<5;i++){double a=i*Math.PI*2/5;point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*ring/5d);point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*ring/5d);}
@@ -826,7 +826,7 @@ final class SpellbookScreen extends MatrixScreen {
             int lx=cx+(int)Math.round(Math.sin(a)*27),ly=cy-(int)Math.round(Math.cos(a)*27)-3;
             g.text(font,labels[i],lx-font.width(labels[i])/2,ly,MUTED,false);
             // Deliberately overshoot the shared five-point radar for this exceptional mobility profile.
-            double extent=speedProfile&&i==2?Math.min(1.75,stat.axis(i)/5d):stat.axis(i)/5d;
+            double extent=speedProfile&&i==2?Math.min(1.60,stat.axis(i)/5d):stat.axis(i)/5d;
             point[i][0]=cx+(int)Math.round(Math.sin(a)*radius*extent);
             point[i][1]=cy-(int)Math.round(Math.cos(a)*radius*extent);
         }
@@ -839,7 +839,7 @@ final class SpellbookScreen extends MatrixScreen {
             if(lo<=hi)g.fill((int)Math.ceil(lo),py,(int)Math.floor(hi)+1,py+1,0x50000000|profile.tier().color);
         }
         for(int i=0;i<5;i++){int[] a=point[i],b=point[(i+1)%5];radarLine(g,a[0],a[1],b[0],b[1],color);g.fill(a[0]-1,a[1]-1,a[0]+2,a[1]+2,color);}
-        g.text(font,String.format(Locale.ROOT,"M%d · %.2f pts",rank,stat.total()),x+4,y+84,color,false);
+        g.text(font,String.format(Locale.ROOT,"M%d · %.2f pts",rank,stat.total()),x+4,y+(speedProfile?89:84),color,false);
     }
     private static void radarLine(GuiGraphicsExtractor g,int x0,int y0,int x1,int y1,int color){
         int dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
