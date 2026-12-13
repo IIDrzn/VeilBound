@@ -119,9 +119,11 @@ final class PortalMaterials {
         private static final RenderPipeline VASTO_FLOW=emissionPipeline("vasto_awakening_flow","ENERGY_FLOW");
         private static final RenderPipeline EDITABLE_DEPTH=emissionPipeline("editable_depth","ENERGY_FLOW");
         private static final RenderPipeline EDITABLE_FUGA=emissionPipeline("editable_fuga","FUGA_FLAME");
+        private static final RenderPipeline EDITABLE_FLAME=emissionPipeline("editable_flame","FIRE_PLUME");
         private static final RenderPipeline EDITABLE_HEIAN=emissionPipeline("editable_heian","HEIAN_CRIMSON");
         private static final RenderType EDITABLE_DEPTH_LAYER=emissionLayer("editable_depth",EDITABLE_DEPTH,"effect/surfaces/aether","effect/surfaces/current");
         private static final RenderType EDITABLE_FUGA_LAYER=emissionLayer("editable_fuga",EDITABLE_FUGA,"effect/surfaces/ember","effect/surfaces/current");
+        private static final RenderType EDITABLE_FLAME_LAYER=emissionLayer("editable_flame",EDITABLE_FLAME,"effect/surfaces/ember","effect/surfaces/current");
         private static final RenderType EDITABLE_HEIAN_LAYER=emissionLayer("editable_heian",EDITABLE_HEIAN,"effect/surfaces/curse","effect/surfaces/current");
         private static final RenderType AURA_LAYER=emissionLayer("rose_flame",AURA,"effect/surfaces/ember","effect/surfaces/current");
         private static final RenderType FIST_LAYER=emissionLayer("divergent_fist",FIST,"effect/curse_wrap","effect/surfaces/curse");
@@ -159,6 +161,7 @@ final class PortalMaterials {
     static RenderType vastoFlowEmission(){return BloomVariants.VASTO_FLOW_LAYER;}
     static RenderType depthEmission(){return BloomVariants.EDITABLE_DEPTH_LAYER;}
     static RenderType fugaEmission(){return BloomVariants.EDITABLE_FUGA_LAYER;}
+    static RenderType flameEmission(){return BloomVariants.EDITABLE_FLAME_LAYER;}
     static RenderType heianEmission(){return BloomVariants.EDITABLE_HEIAN_LAYER;}
     private static RenderPipeline emissionPipeline(String name,String mode){
         var shader=MaxMod.id("core/portal_material");
@@ -225,6 +228,7 @@ final class PortalMaterials {
             event.registerPipeline(BloomVariants.VASTO_FLOW);
             event.registerPipeline(BloomVariants.EDITABLE_DEPTH);
             event.registerPipeline(BloomVariants.EDITABLE_FUGA);
+            event.registerPipeline(BloomVariants.EDITABLE_FLAME);
             event.registerPipeline(BloomVariants.EDITABLE_HEIAN);
             event.registerPipeline(BloomVariants.KAGUNE_FLESH);
             event.registerPipeline(BloomVariants.KAGUNE_CHITIN);
