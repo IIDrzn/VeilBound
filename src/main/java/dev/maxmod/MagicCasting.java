@@ -2026,7 +2026,9 @@ final class MagicCasting {
         } else {
             MagicNetwork.effect(owner, MagicNetwork.Effect.WATER_DRAW, start, impact, .45f * sizeBonus);
         }
+        boolean nativeFlight=fire&&!shot.heat.black()&&VeilFxNetwork.fireballParticles(level,VeilFxNetwork.FireballParticlePhase.FLIGHT,start,impact,shot.studioProgress(),0);
         for (int step = 1; step <= 4; step++) {
+            if(nativeFlight)break;
             Vec3 point = start.lerp(impact, step / 4.0);
             if (fire && shot.heat.black()) continue;
             if (fire) particle(level, point, dust(shot.spell, 1.45f), 3, .16);
@@ -2058,8 +2060,12 @@ final class MagicCasting {
                         shot.heat.scale() * shot.heat.damageMultiplier(), shot.pvpBudget);
             if (fire) MagicNetwork.studioEffect(level, MagicNetwork.Effect.ELEMENTAL_BURST, impact, impact.add(0, 1, 0), -1,
                     (shot.heat.black() ? -1 : 1) * projectileScale,MagicNetwork.VisualOrigin.FIREBALL_IMPACT,-1);
-            ring(level, impact, (fire ? 0.95 : 0.43) * shot.heat.scale(), shot.spell, fire ? 18 : 9);
-            particle(level, impact, fire ? shot.heat.black() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.LAVA : ParticleTypes.SPLASH, fire ? 9 : 13, 0.24);
+            double ringRadius=(fire ? 0.95 : 0.43)*shot.heat.scale();
+            boolean nativeImpact=fire&&VeilFxNetwork.fireballParticles(level,shot.heat.black()?VeilFxNetwork.FireballParticlePhase.BLACK_IMPACT:VeilFxNetwork.FireballParticlePhase.IMPACT,impact,impact,0,ringRadius);
+            if(!nativeImpact){
+                ring(level,impact,ringRadius,shot.spell,fire?18:9);
+                particle(level,impact,fire?shot.heat.black()?ParticleTypes.SOUL_FIRE_FLAME:ParticleTypes.LAVA:ParticleTypes.SPLASH,fire?9:13,.24);
+            }
             level.playSound(null, BlockPos.containing(impact), fire ? SoundEvents.FIRECHARGE_USE : SoundEvents.PLAYER_SPLASH,
                     SoundSource.PLAYERS, 0.6f, fire ? 0.72f : 1.55f);
             return null;

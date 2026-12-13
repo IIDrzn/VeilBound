@@ -544,9 +544,10 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private static String format(String label,double v){return label+" "+String.format(Locale.ROOT,"%.2f",v);}
     private void shape(int y){
         Node n=node();if(n.renderer().nativeParticle()){
-            slider("Spread X",y,0,8,n.width().sample(keyTime()),v->dimensions(0,v));
-            slider("Spread Y",y+19,0,8,n.height().sample(keyTime()),v->dimensions(1,v));
-            slider("Spread Z",y+38,0,8,n.depth().sample(keyTime()),v->dimensions(2,v));
+            boolean ring=n.renderer()==Renderer.NATIVE_PASS_PARTICLE_DUST_RING;
+            slider(ring?"Ring radius X":"Spread X",y,0,8,n.width().sample(keyTime()),v->dimensions(0,v));
+            if(!ring)slider("Spread Y",y+19,0,8,n.height().sample(keyTime()),v->dimensions(1,v));
+            slider(ring?"Ring radius Z":"Spread Z",y+38,0,8,n.depth().sample(keyTime()),v->dimensions(2,v));
             slider("Emission density",y+57,0,1,n.opacity().sample(keyTime()),v->dimensions(3,v));return;
         }
         slider("Width",y,0,8,n.width().sample(keyTime()),v->dimensions(0,v));
@@ -575,13 +576,13 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         var n=node();var look=n.nativeLook();var i=legacy.impact();
         if(n.renderer().nativeParticle()){
             slider("Count multiplier",y,0,2,look.strength(1),v->nativeLook(1,v));
-            slider("Spread multiplier",y+21,.5,2,look.reach(1),v->nativeLook(2,v));
-            if(n.renderer()==Renderer.NATIVE_PASS_PARTICLE_DUST){
+            slider(n.renderer()==Renderer.NATIVE_PASS_PARTICLE_DUST_RING?"Ring radius multiplier":"Spread multiplier",y+21,.5,2,look.reach(1),v->nativeLook(2,v));
+            if(n.renderer()==Renderer.NATIVE_PASS_PARTICLE_DUST||n.renderer()==Renderer.NATIVE_PASS_PARTICLE_DUST_RING){
                 slider("Dust size multiplier",y+42,.25,2,look.thickness(1),v->nativeLook(3,v));
                 btn(look.rgb()<0?"Dust tint: original":"Dust tint: #"+String.format(Locale.ROOT,"%06X",look.rgb()),rx+4,y+63,right-8,18,this::openColor);
             }
             btn("Reset particle material settings",rx+4,y+84,right-8,18,()->{modify(a->a.withNativeLook(NativeLook.INHERIT));rebuildWidgets();});
-            btn("Preview: approximate sprites",rx+4,y+105,right-8,18,()->{status="Native Minecraft particles are spawned during actual ordinary Fireball charging.";});return;
+            btn("Preview: approximate sprites",rx+4,y+105,right-8,18,()->{status="Native Minecraft particles are spawned during the corresponding Fireball phase.";});return;
         }
         boolean hand=n.renderer().nativeHand();
         boolean contact=n.renderer()==Renderer.NATIVE_INITIAL_STREAKS||n.renderer()==Renderer.NATIVE_PENDING_STREAKS;

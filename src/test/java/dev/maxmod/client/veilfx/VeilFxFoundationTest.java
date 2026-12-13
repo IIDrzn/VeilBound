@@ -246,7 +246,7 @@ public final class VeilFxFoundationTest {
         for(var fireballPhase:List.of(Phase.FIREBALL_FLIGHT,Phase.BLACK_FIREBALL_FLIGHT)){
             var fireball=VeilFxPhaseProjects.empty(fireballPhase);
             VeilFxPhaseProjects.validateStructure(fireballPhase,fireball);
-            check(fireball.graph().nodes().size()==5,"fireball core, shell, artwork and flame material");
+            check(fireball.graph().nodes().size()==(fireballPhase==Phase.FIREBALL_FLIGHT?7:5),"fireball original geometry plus applicable native particles");
             check(VeilFxNativeImpactLayers.unmodified(fireball.graph(),fireballPhase),"fireball inherited geometry");
             for(float size:new float[]{.4f,1,1.7f,4.5f}){
                 float signed=Math.copySign(size,fireballPhase.sampleScale);
@@ -537,7 +537,7 @@ public final class VeilFxFoundationTest {
             var project=VeilFxPhaseProjects.empty(fire);
             check(VeilFxNativeImpactLayers.unmodified(project.graph(),fire),"original fireball phase layers");
             check(VeilFxNativeImpactLayers.supports(fire,Renderer.NATIVE_PASS_SHADER),"native flame material");
-            check(VeilFxNativeImpactLayers.defaults(fire).size()==(fire==Phase.FIREBALL_BLACK_CHARGE?1:4),"actual native phase count");
+            check(VeilFxNativeImpactLayers.defaults(fire).size()==(fire==Phase.FIREBALL_BLACK_CHARGE?1:6),"actual native phase count");
             check(VeilFxPhaseProjects.decode(fire,VeilFxPhaseProjects.encode(fire,project)).equals(project),"fireball charge/impact roundtrip");
         }
         check(VeilFxMoveProfiles.authoredAge(MagicNetwork.Effect.BLACK_BURN,-.85f,MagicNetwork.VisualOrigin.FIREBALL_BLACK_CHARGE,.5f,Phase.FIREBALL_BLACK_CHARGE,0)==12,"normalized black charge");
@@ -581,6 +581,27 @@ public final class VeilFxFoundationTest {
         check(VeilFxPhaseProjects.decode(Phase.FIREBALL_CHARGE_POSE,oldJson.toString()).equals(chargeParticles),"schema 9 charge restores previously implicit particles");
         check(VeilFxPhaseProjects.decode(Phase.FIREBALL_CHARGE_POSE,VeilFxPhaseProjects.encode(Phase.FIREBALL_CHARGE_POSE,muted)).equals(muted),"schema 10 particle deletion survives");
         check(VeilFxNativeParticles.preview(chargeParticles,12).graph().nodes().stream().filter(n->n.renderer()==Renderer.EMITTER).count()==2,"bounded preview uses both layers");
+        for(var particlePhase:List.of(Phase.FIREBALL_FLIGHT,Phase.FIREBALL_IMPACT,Phase.BLACK_FIREBALL_IMPACT)){
+            var project=VeilFxPhaseProjects.empty(particlePhase);
+            var original=VeilFxNativeParticles.bursts(project,particlePhase,0);
+            check(original.size()==2,"actual Fireball particle groups "+particlePhase);
+            if(particlePhase==Phase.FIREBALL_FLIGHT){
+                check(original.stream().mapToInt(VeilFxNativeParticles.Burst::count).sum()==4,"flight per sample count");
+                check(original.stream().anyMatch(b->b.dust()&&b.size()==1.45f&&b.x()==.16),"original flight dust");
+            }else{
+                check(original.getFirst().ring()&&original.getFirst().count()==18&&original.getFirst().size()==1.1f,"original impact dust ring");
+                check(original.getLast().count()==9&&original.getLast().x()==.24,"original impact burst");
+                check(original.getLast().renderer()==(particlePhase==Phase.BLACK_FIREBALL_IMPACT?Renderer.NATIVE_PASS_PARTICLE_SOUL_FLAME:Renderer.NATIVE_PASS_PARTICLE_LAVA),"impact particle variant");
+            }
+            var graph=project.graph();
+            for(int i=graph.nodes().size()-1;i>=0;i--)if(graph.nodes().get(i).renderer().nativeParticle())graph=VeilFxGraphEdits.removeNode(graph,i);
+            var old=VeilFxPhaseProjects.withGraph(project,graph);
+            var oldSchema=com.google.gson.JsonParser.parseString(VeilFxPhaseProjects.encode(particlePhase,old)).getAsJsonObject();oldSchema.addProperty("schema",10);
+            check(VeilFxPhaseProjects.decode(particlePhase,oldSchema.toString()).equals(project),"schema 10 restores implicit particles");
+            check(VeilFxPhaseProjects.decode(particlePhase,VeilFxPhaseProjects.encode(particlePhase,old)).equals(old),"schema 11 particle deletion persists");
+            check(VeilFxNativeParticles.bursts(old,particlePhase,0).isEmpty(),"deleted native particles do not spawn");
+        }
+        check(VeilFxNativeParticles.bursts(VeilFxPhaseProjects.empty(Phase.BLACK_FIREBALL_FLIGHT),Phase.BLACK_FIREBALL_FLIGHT,0).isEmpty(),"black flight never invents particles");
         var oceanPhases=List.of(Phase.OCEAN_ORDINARY_GATHER,Phase.OCEAN_ORDINARY_COMPRESS,Phase.OCEAN_ORDINARY_RELEASE,Phase.OCEAN_LIQUID_GATHER,Phase.OCEAN_LIQUID_COMPRESS,Phase.OCEAN_LIQUID_RELEASE,Phase.OCEAN_LIQUID_AFTERMATH,Phase.OCEAN_VAPOR_GATHER,Phase.OCEAN_VAPOR_COMPRESS,Phase.OCEAN_VAPOR_RELEASE);
         for(var ocean:oceanPhases){
             var origin=VeilFxMoveProfiles.origin(ocean);

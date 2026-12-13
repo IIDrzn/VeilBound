@@ -44,23 +44,30 @@ public final class VeilFxNetwork {
     }
     private static void writeUuid(FriendlyByteBuf b,UUID id){b.writeBoolean(id!=null);if(id!=null)b.writeUUID(id);}
     private static UUID readUuid(FriendlyByteBuf b){return b.readBoolean()?b.readUUID():null;}
-    /** Cosmetic charge emission; dedicated servers retain vanilla particle packets. */
-    public record FireballParticles(Vec3 focus,float progress) implements CustomPacketPayload {
+    /** Actual producer identity, not inferred from color or radius. */
+    public enum FireballParticlePhase { CHARGE, FLIGHT, IMPACT, BLACK_IMPACT }
+    public record FireballParticles(FireballParticlePhase phase,Vec3 focus,Vec3 end,float progress,double radius) implements CustomPacketPayload {
         public static final Type<FireballParticles> TYPE=new Type<>(MaxMod.id("veilfx_fireball_particles"));
         public static final StreamCodec<FriendlyByteBuf,FireballParticles> CODEC=StreamCodec.of((b,e)->{
-            Vec3.STREAM_CODEC.encode(b,e.focus);b.writeFloat(e.progress);
-        },b->new FireballParticles(Vec3.STREAM_CODEC.decode(b),b.readFloat()));
+            b.writeEnum(e.phase);Vec3.STREAM_CODEC.encode(b,e.focus);Vec3.STREAM_CODEC.encode(b,e.end);
+            b.writeFloat(e.progress);b.writeDouble(e.radius);
+        },b->new FireballParticles(b.readEnum(FireballParticlePhase.class),Vec3.STREAM_CODEC.decode(b),Vec3.STREAM_CODEC.decode(b),b.readFloat(),b.readDouble()));
         public FireballParticles{
-            Objects.requireNonNull(focus);
-            if(!Double.isFinite(focus.x)||!Double.isFinite(focus.y)||!Double.isFinite(focus.z)
-                    ||Math.abs(focus.x)>32000000||Math.abs(focus.y)>32000000||Math.abs(focus.z)>32000000
-                    ||!Float.isFinite(progress)||progress<0||progress>1)throw new IllegalArgumentException("Invalid cosmetic particle emission");
+            Objects.requireNonNull(phase);
+            if(!validPoint(focus)||!validPoint(end)||!Float.isFinite(progress)||progress<0||progress>1
+                    ||!Double.isFinite(radius)||radius<0||radius>128)throw new IllegalArgumentException("Invalid cosmetic particle emission");
         }
+        private static boolean validPoint(Vec3 p){return p!=null&&Double.isFinite(p.x)&&Double.isFinite(p.y)&&Double.isFinite(p.z)
+                &&Math.abs(p.x)<=32000000&&Math.abs(p.y)<=32000000&&Math.abs(p.z)<=32000000;}
         @Override public Type<FireballParticles> type(){return TYPE;}
     }
     static boolean fireballParticles(net.minecraft.server.level.ServerLevel level,Vec3 at,float progress){
-        if(level.getServer().isDedicatedServer())return false;
-        PacketDistributor.sendToPlayersNear(level,null,at.x,at.y,at.z,32,new FireballParticles(at,progress));
+        return fireballParticles(level,FireballParticlePhase.CHARGE,at,at,progress,0);
+    }
+    static boolean fireballParticles(net.minecraft.server.level.ServerLevel level,FireballParticlePhase phase,Vec3 at,Vec3 end,float progress,double radius){
+        if(level.getServer().isDedicatedServer()||!Double.isFinite(radius)||radius<0||radius>128)return false;
+        Vec3 center=at.lerp(end,.5);
+        PacketDistributor.sendToPlayersNear(level,null,center.x,center.y,center.z,32+at.distanceTo(end)*.5+radius,new FireballParticles(phase,at,end,progress,radius));
         return true;
     }
     static void register(PayloadRegistrar registrar){
