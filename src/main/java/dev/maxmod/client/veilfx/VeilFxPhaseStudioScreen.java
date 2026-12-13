@@ -93,7 +93,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     private Tab tab=Tab.SHAPE;
     private int selected,offset,left,right,rx,mid,mw;
     private float age;
-    private boolean playing,original,solo,colorMode,channelMenu,viewportLayoutInitialized;
+    private boolean playing,original,solo,colorMode,channelMenu,viewportLayoutInitialized,cameraMenu;
     private Project soloSource,soloProject;
     private String soloId;
     private float colorH,colorS,colorV;
@@ -282,12 +282,21 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         }
         if(mw>=68){
             int w=(mw-6)/4;
+            if(cameraMenu){
+                var directions=VeilFxStudioCamera.Direction.values();for(int i=0;i<4;i++){var direction=directions[i];btn(direction.name(),mid+i*(w+2),27,w,18,()->{VeilFxStudioCamera.direction(direction);status=direction.name()+" inspection view";});}
+                btn("Top",mid,47,w,18,()->{VeilFxStudioCamera.direction(VeilFxStudioCamera.Direction.TOP);status="Top inspection view";});
+                btn("Home",mid+w+2,47,w,18,()->{VeilFxStudioCamera.reset();status="Player view reset";});
+                btn("Frame",mid+2*(w+2),47,w,18,this::frameSelection);
+                btn("Back",mid+3*(w+2),47,w,18,()->{cameraMenu=false;rebuildWidgets();});
+            }else{
             if(!templateBrowserActive()){btn("Undo",mid,27,w,18,this::undo);btn("Redo",mid+w+2,27,w,18,this::redo);}
             btn(loop?"Loop":"Once",mid+2*(w+2),27,w,18,()->{loop=!loop;rebuildWidgets();});btn("Frame selected (F); Home resets",mid+3*(w+2),27,w,18,this::frameSelection);
             btn(VeilFxStudioStage.active()?"World":"Stage",mid,47,w,18,()->{VeilFxStudioStage.set(!VeilFxStudioStage.active());status=VeilFxStudioStage.active()?"Dedicated stage; World restores terrain":"World camera restored";rebuildWidgets();});
             if(!templateBrowserActive())btn(widePreview?"Tracks":"Expand",mid+w+2,47,w,18,()->{widePreview=!widePreview;rebuildWidgets();});
             btn("Zoom in (+ / wheel)",mid+2*(w+2),47,w,18,()->VeilFxStudioCamera.zoomSteps(1));btn("Zoom out (- / wheel)",mid+3*(w+2),47,w,18,()->VeilFxStudioCamera.zoomSteps(-1));
-            if(!templateBrowserActive())btn(viewportTool.name(),mid,67,w*2+2,18,()->{viewportTool=Tool.values()[(viewportTool.ordinal()+1)%Tool.values().length];rebuildWidgets();});
+            }
+            if(!templateBrowserActive())btn(viewportTool.name(),mid,67,w,18,()->{viewportTool=Tool.values()[(viewportTool.ordinal()+1)%Tool.values().length];rebuildWidgets();});
+            btn(cameraMenu?"Tools":"View",mid+w+2,67,w,18,()->{cameraMenu=!cameraMenu;rebuildWidgets();});
             if(tracksVisible()){
                 btn("Time -",mid+2*(w+2),67,w,18,()->zoomTracks(2));btn("Time +",mid+3*(w+2),67,w,18,()->zoomTracks(.5));
                 int yy=trackTop()-18;
@@ -727,7 +736,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
     }
     private void exactPoseControls(int y){
         var axes=VeilFxPoseClip.Axis.values();
-        exactPoseTime=poseTime();exactPoseDirty=false;
+        exactPoseTime=Double.NaN;exactPoseDirty=false;
         for(int i=0;i<3;i++){
             final int row=i;var axis=axes[(translationMode?3:0)+i];
             var frame=VeilFxPlayerAnimation.nativeAt(phase,age);
@@ -736,6 +745,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             exactPoseValues[i]=String.format(Locale.ROOT,"%.4f",value);
             exactPoseFields[i]=field(exactPoseValues[i],axis.name(),rx+right/2,y+22+i*21,right/2-4,16,v->{exactPoseValues[row]=v;if(!syncingExactPose){playing=false;exactPoseDirty=true;}});
         }
+        syncExactPose();
         btn("Apply 3 exact keys",rx+4,y+89,right-8,18,()->{
             cancelCapture();playing=false;
             try{
@@ -831,9 +841,9 @@ public final class VeilFxPhaseStudioScreen extends Screen {
         double time=poseTime();
         if(exactPoseDirty&&exactPoseTime==time)return;
         if(exactPoseDirty){status="Playhead changed; unapplied exact values cleared";exactPoseDirty=false;}
-        exactPoseTime=time;
         var frame=VeilFxPlayerAnimation.nativeAt(phase,age);
-        if(hasNativeMotion(phase)&&frame==null&&reference().keys().isEmpty())return;
+        if(frame==null&&reference().keys().isEmpty()){exactPoseTime=Double.NaN;return;}
+        exactPoseTime=time;
         syncingExactPose=true;
         try{
             var axes=VeilFxPoseClip.Axis.values();
@@ -1051,7 +1061,7 @@ public final class VeilFxPhaseStudioScreen extends Screen {
             if(bone!=null){var p=bone.pose().origin();if(VeilFxStudioCamera.focus(new Vec3(p.x(),p.y(),p.z()),.65)){status="Framed "+joint.name();return;}}
         }else{
             var bounds=VeilFxPickCapture.bounds(phase,previewProject(),age,selected);
-            if(bounds!=null){var p=bounds.center();if(VeilFxStudioCamera.focus(new Vec3(p.x(),p.y(),p.z()),bounds.radius())){status="Framed "+node().id();return;}}
+            if(bounds!=null){var p=bounds.center();if(VeilFxStudioCamera.focus(new Vec3(p.x(),p.y(),p.z()),bounds.radius())){status=VeilFxStudioCamera.framingClipped()?"Centered; effect exceeds camera range":"Framed "+node().id();return;}}
             var anchor=anchors.stream().filter(a->a.index()==selected).findFirst().orElse(null);
             if(anchor!=null){var p=anchor.local().origin();if(VeilFxStudioCamera.focus(new Vec3(p.x(),p.y(),p.z()),1)){status="Framed layer anchor (no visible geometry)";return;}}
         }
