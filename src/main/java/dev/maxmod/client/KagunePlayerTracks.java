@@ -12,7 +12,7 @@ public final class KagunePlayerTracks {
         var sample=MagicClient.kagunePoseSample(owner,partial,speed);
         if(sample==null||sample.stage()<1||sample.stage()>8)return;
         var preview=KagunePreviewScreen.current(owner);
-        var clip=KaguneProfiles.render(owner,sample.stage()).pose(sample.phase());
+        var clip=KaguneProfiles.render(owner,sample.stage()).pose(sample.phase()); // Active move profile overrides the base form profile.
         if(preview==null&&clip.keys().isEmpty())return;
         ModelPart[] parts={head,body,right,left,rleg,lleg};
         if(preview!=null){

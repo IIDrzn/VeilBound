@@ -3,7 +3,7 @@
 ## 0.75.49 — technique variants
 - All eleven form/stage identities map to the existing Vault, Impale and Barrage spell IDs. Matrix labels and descriptions follow the live stage.
 - Vault uses individual form propulsion, collision-checked surface assistance and existing dodge accounting. Impale uses a server-side target sequence with contact, launch/reaction and form-specific ground/advance mechanics. Barrage uses bounded individual pulse sequences, shared PvP budgets and sequential terrain/blade effects. Dragon seeds share one pending mark per target per owner.
-- Thirty-three VeilFX phase IDs use the authoritative variant visual code, independent pose projects and existing Studio preview. Existing anatomy profiles remain shared across moves; per-variant appendage editing and sound tracks require additional editor integration. No new unlocks or spell IDs.
+- Thirty-three VeilFX phase IDs use the authoritative variant visual code, independent pose projects and existing Studio preview. Variant-specific anatomy profiles (schema 8) now inherit the base form until saved; the advanced Studio's Kagune anatomy preview opens the selected variant, with independent spline points, limb parameters, materials and player keys. Existing schema 1–7 imports remain supported. Per-variant sound-track authoring and arbitrary time-keyed appendage motion tracks still require further editor integration. No new unlocks or spell IDs.
 - Timings/damage provisional. Test actual hit cadence, contact, pose and network behavior in game. 
 
 ## 0.75.48 — stance controls and Kakuja

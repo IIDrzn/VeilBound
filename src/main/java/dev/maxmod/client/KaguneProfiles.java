@@ -118,15 +118,42 @@ public final class KaguneProfiles {
         public Limb at(int i){return i>=0&&i<limbs.size()?limbs.get(i):Limb.DEFAULT;}
     }
     private static void check(float f,float lo,float hi){if(!Float.isFinite(f)||f<lo||f>hi)throw new IllegalArgumentException("Visual value outside range");}
-    public static Profile defaults(int stage){return new Profile(Collections.nCopies(KaguneAnatomy.limbs(stage),Limb.DEFAULT),1,1,1,1);}
+    public static int variantKey(dev.maxmod.KaguneTechnique.Visual v){return 100+v.variant().ordinal()*3+v.slot();}
+    private static dev.maxmod.KaguneTechnique.Visual variant(int key){return key>=100?dev.maxmod.KaguneTechnique.visual(-key):null;}
+    public static int count(int key){
+        var v=variant(key);
+        if(v==null)return KaguneAnatomy.limbs(key);
+        return Math.max(v.variant().limbs,KaguneAnatomy.limbs(v.variant().shape.legacyAnatomy(v.variant().stage)));
+    }
+    public static Profile defaults(int stage){return new Profile(Collections.nCopies(count(stage),Limb.DEFAULT),1,1,1,1);}
     private static Path folder(){return Minecraft.getInstance().gameDirectory.toPath().resolve("config/veilfx");}
     private static Path file(){return folder().resolve("kagune-profiles.json");}
     public static synchronized Profile get(int stage){
-        load();return applied.getOrDefault(stage,defaults(stage));
+        load();
+        Profile p=applied.get(stage);if(p!=null)return p;
+        var v=variant(stage);
+        if(v==null)return defaults(stage);
+        var parent=get(v.variant().shape.legacyAnatomy(v.variant().stage));
+        var limbs=new ArrayList<Limb>();
+        for(int i=0;i<count(stage);i++)limbs.add(parent.at(i));
+        return new Profile(limbs,parent.strainCurve(),parent.strainShape(),parent.armor(),parent.vision(),parent.material(),parent.poses());
     }
     public static Profile render(int owner,int stage){
         var preview=KagunePreviewScreen.current(owner);
-        return preview==null?get(stage):preview.profile(stage);
+        if(preview!=null)return preview.profile(stage);
+        var draft=dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(owner);
+        if(draft!=null&&draft.phase().effect==dev.maxmod.MagicNetwork.Effect.KAGUNE_GROUND){
+            var v=dev.maxmod.KaguneTechnique.visual(draft.phase().sampleScale);
+            if(v!=null)return get(variantKey(v));
+        }
+        var game=Minecraft.getInstance();
+        if(game.level!=null&&game.getSingleplayerServer()!=null){
+            var sample=SpellVisuals.kaguneMove(owner,game.level.getGameTime(),0);
+            var live=MagicClient.tendrils(owner);
+            if(sample!=null&&live!=null&&sample.visual().variant().shape==live.shape()&&sample.visual().variant().stage==live.stage())
+                return get(variantKey(sample.visual()));
+        }
+        return get(stage);
     }
     private static void load(){
         if(loaded)return;loaded=true;
@@ -139,14 +166,14 @@ public final class KaguneProfiles {
     public static Map<Integer,Profile> decode(String json){
         if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");
         var root=JsonParser.parseString(json).getAsJsonObject();
-        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4&&schema!=5&&schema!=6&&schema!=7)throw new IllegalArgumentException("Unsupported schema");
+        int schema=root.get("schema").getAsInt();if(schema!=1&&schema!=2&&schema!=3&&schema!=4&&schema!=5&&schema!=6&&schema!=7&&schema!=8)throw new IllegalArgumentException("Unsupported schema");
         var forms=root.getAsJsonObject("forms");var next=new HashMap<Integer,Profile>();
-        if(forms.size()>8)throw new IllegalArgumentException("Too many forms");
+        if(forms.size()>(schema>=8?41:8))throw new IllegalArgumentException("Too many forms");
         for(var row:forms.entrySet()){
             int stage=Integer.parseInt(row.getKey());
-            if(stage<1||stage>8||!Integer.toString(stage).equals(row.getKey()))throw new IllegalArgumentException("Invalid form");
+            if((stage<1||stage>8)&&(schema<8||variant(stage)==null)||!Integer.toString(stage).equals(row.getKey()))throw new IllegalArgumentException("Invalid form");
             Profile p=GSON.fromJson(row.getValue(),Profile.class);
-            if(p.limbs().size()!=KaguneAnatomy.limbs(stage))throw new IllegalArgumentException("Invalid count");
+            if(p.limbs().size()!=count(stage))throw new IllegalArgumentException("Invalid count");
             next.put(stage,p);
         }
         if(next.isEmpty())throw new IllegalArgumentException("Empty profile");
@@ -159,7 +186,7 @@ public final class KaguneProfiles {
         return decode(Files.readString(path));
     }
     static String encode(Map<Integer,Profile> profiles){
-        var root=new com.google.gson.JsonObject();root.addProperty("schema",7);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
+        var root=new com.google.gson.JsonObject();root.addProperty("schema",8);root.add("forms",GSON.toJsonTree(new TreeMap<>(profiles)));
         String json=GSON.toJson(root);if(json.length()>MAX)throw new IllegalArgumentException("Profile exceeds limit");return json;
     }
     private static void write(Path path,Map<Integer,Profile> profiles)throws java.io.IOException{
@@ -175,10 +202,14 @@ public final class KaguneProfiles {
         catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("Kagune save rejected",ex);return false;}
     }
     static Path exchangeFolder(){return folder();}
-    static Map<Integer,Profile> all(Map<Integer,Profile> drafts){var all=new HashMap<Integer,Profile>();for(int i=1;i<=8;i++)all.put(i,drafts.getOrDefault(i,get(i)));return Map.copyOf(all);}
+    static Map<Integer,Profile> all(Map<Integer,Profile> drafts){
+        load();var all=new HashMap<Integer,Profile>(applied);
+        for(int i=1;i<=8;i++)all.putIfAbsent(i,get(i));
+        all.putAll(drafts);return Map.copyOf(all);
+    }
     public static boolean export(Map<Integer,Profile> drafts){
         if(!VeilFxClient.studioAllowed())return false;
-        try{var all=new HashMap<Integer,Profile>();for(int i=1;i<=8;i++)all.put(i,drafts.getOrDefault(i,get(i)));
+        try{var all=all(drafts);
             write(folder().resolve("exports/kagune-visual-profiles.json"),all);return true;}
         catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("Kagune export rejected",ex);return false;}
     }

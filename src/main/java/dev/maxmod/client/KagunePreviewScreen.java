@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 public final class KagunePreviewScreen extends Screen {
     private enum Mode { SUMMON, IDLE, RETRACT, GUARD, MOVE, STRIKE, IMPALE, VAULT }
     private final Screen parent;
+    private dev.maxmod.KaguneTechnique.Visual variant;
     private int stage=5,sanity=100,age=0;
     private Mode mode=Mode.SUMMON;
     private boolean playing=true,vision=true,longTendrils,originalMesh;
@@ -47,7 +48,7 @@ public final class KagunePreviewScreen extends Screen {
         V root=world(mat,Vec3.ZERO,camera);
         var basis=List.of(world(mat,new Vec3(1,0,0),camera).sub(root),world(mat,new Vec3(0,1,0),camera).sub(root),world(mat,new Vec3(0,0,1),camera).sub(root));
         var list=new ArrayList<Handle>();
-        for(int i=0;i<Math.min(limbs.length,KaguneAnatomy.limbs(screen.stage));i++)for(int j=1;j<limbs[i].length&&j<=5;j++)list.add(new Handle(null,i,j,world(mat,limbs[i][j],camera),basis));
+        for(int i=0;i<Math.min(limbs.length,screen.limbCount());i++)for(int j=1;j<limbs[i].length&&j<=5;j++)list.add(new Handle(null,i,j,world(mat,limbs[i][j],camera),basis));
         screen.splineHandles=List.copyOf(list);
     }
     private static V vec(Vec3 v){return new V(v.x,v.y,v.z);}
@@ -75,9 +76,11 @@ public final class KagunePreviewScreen extends Screen {
     private void putPose(double value,boolean absolute){try{poseEdit(poseClip().put(new Key(joint,axis,normalized(),value,absolute)));status="Pose key at "+age+"t";}catch(IllegalArgumentException ex){status=ex.getMessage();}}
     private String status="Edits are local until Save All";
     private boolean closeArmed;
-    KaguneProfiles.Profile profile(int id){return drafts.getOrDefault(id,KaguneProfiles.get(id));}
+    private int profileKey(){return variant==null?stage:KaguneProfiles.variantKey(variant);}
+    private int limbCount(){return KaguneProfiles.count(profileKey());}
+    KaguneProfiles.Profile profile(int id){int key=variant==null?id:profileKey();return drafts.getOrDefault(key,KaguneProfiles.get(key));}
     private boolean dirty(){return drafts.entrySet().stream().anyMatch(e->!e.getValue().equals(KaguneProfiles.get(e.getKey())));}
-    private void draft(KaguneProfiles.Profile value){drafts.put(stage,value);closeArmed=false;}
+    private void draft(KaguneProfiles.Profile value){drafts.put(profileKey(),value);closeArmed=false;}
     private KaguneProfiles.Curve curve(){return profile(stage).at(limb).curve(endingCurve);}
     private void setCurve(KaguneProfiles.Curve c){draft(profile(stage).limb(limb,profile(stage).at(limb).curve(endingCurve,c)));}
     private KagunePreviewScreen(Screen parent){super(Component.literal("VeilFX | Kagune anatomy"));this.parent=parent;}
@@ -86,6 +89,18 @@ public final class KagunePreviewScreen extends Screen {
         Minecraft.getInstance().setScreenAndShow(new KagunePreviewScreen(parent));
         VeilFxStudioCamera.begin();
         VeilFxStudioCamera.zoom(2.5);
+    }
+    public static void openVariant(Screen parent,dev.maxmod.KaguneTechnique.Visual variant){
+        if(variant==null){open(parent);return;}
+        if(!VeilFxClient.studioAllowed())return;
+        var screen=new KagunePreviewScreen(parent);
+        screen.variant=variant;var v=variant.variant();
+        screen.stage=v.shape.legacyAnatomy(v.stage);
+        screen.mode=variant.slot()==0?Mode.VAULT:variant.slot()==1?Mode.IMPALE:Mode.STRIKE;
+        screen.longTendrils=v==dev.maxmod.KaguneTechnique.REFINED;
+        screen.sanity=switch(v){case FOUR->75;case LARGE->50;case FRAYED->0;case CENTIPEDE_II->60;case CENTIPEDE_III->25;default->100;};
+        Minecraft.getInstance().setScreenAndShow(screen);
+        VeilFxStudioCamera.begin();VeilFxStudioCamera.zoom(2.5);
     }
     static KagunePreviewScreen current(int owner){
         var g=Minecraft.getInstance();
@@ -98,6 +113,7 @@ public final class KagunePreviewScreen extends Screen {
     boolean moving(){return mode==Mode.MOVE;}
     boolean originalMesh(){return originalMesh;}
     private String formName(){
+        if(variant!=null)return variant.variant().formName+" · "+variant.variant().name(switch(variant.slot()){case 0->dev.maxmod.Spell.KAGUNE_VAULT;case 1->dev.maxmod.Spell.KAGUNE_IMPALE;default->dev.maxmod.Spell.KAGUNE_BARRAGE;});
         if (stage <= 2) return dev.maxmod.KaguneForm.bloodStageName(dev.maxmod.KaguneForm.bloodStage(5, sanity));
         return stage == 6 && longTendrils ? "Refined Long Tendril Form" : KaguneAnatomy.name(stage);
     }
@@ -105,7 +121,7 @@ public final class KagunePreviewScreen extends Screen {
     public static MagicClient.DirectionalDodge vaultPreview(int owner){var p=current(owner);if(p==null||p.mode!=Mode.VAULT)return null;float t=(float)p.normalized(),in=KaguneMotion.ease(t/.20f),out=KaguneMotion.ease((1-t)/.35f);return new MagicClient.DirectionalDodge(dev.maxmod.Spell.KAGUNE_VAULT.ordinal(),1,0,t,in*out);}
     MagicClient.Pose impalePose(){return new MagicClient.Pose(dev.maxmod.Spell.KAGUNE_IMPALE,minecraft.level.getGameTime()-age,MagicNetwork.CastPhase.CHARGE);}
     boolean showVision(){return vision;}
-    private int duration(){return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->stage==8?KaguneMotion.SWORD_SWING_TICKS:stage==5?9:17;case GUARD->4;case IMPALE->20;case VAULT->12;default->40;};}
+    private int duration(){if(variant!=null&&(mode==Mode.STRIKE||mode==Mode.IMPALE||mode==Mode.VAULT))return variant.duration();return switch(mode){case SUMMON->KaguneMotion.duration(stage);case RETRACT->12;case STRIKE->stage==8?KaguneMotion.SWORD_SWING_TICKS:stage==5?9:17;case GUARD->4;case IMPALE->20;case VAULT->12;default->40;};}
     MagicClient.TendrilPose sample(boolean retract){
         if(retract!=(mode==Mode.RETRACT))return null;
         long now=minecraft.level.getGameTime();
@@ -117,6 +133,17 @@ public final class KagunePreviewScreen extends Screen {
             default -> MagicNetwork.TendrilMotion.NONE;
         };
         long formed=now-(mode==Mode.SUMMON?age:KaguneMotion.duration(stage)+5);
+        if(variant!=null){
+            var v=variant.variant();
+            int selected=limb;long at=now-age;
+            if(mode==Mode.STRIKE&&variant.slot()==2){
+                int pulse=age/Math.max(1,v.interval);
+                selected=pulse%v.limbs;at=now-age%v.interval;
+                if(v==dev.maxmod.KaguneTechnique.SINGLE||v==dev.maxmod.KaguneTechnique.FOUR||v==dev.maxmod.KaguneTechnique.MULTI)motion=MagicNetwork.TendrilMotion.BARRAGE;
+                if(pulse==v.pulses-1&&(v==dev.maxmod.KaguneTechnique.LARGE||v==dev.maxmod.KaguneTechnique.CENTIPEDE_II||v==dev.maxmod.KaguneTechnique.CENTIPEDE_III||v==dev.maxmod.KaguneTechnique.CLAW)){motion=MagicNetwork.TendrilMotion.SLAM;selected=-2;}
+            }else if(mode==Mode.IMPALE)selected=-2;
+            return new MagicClient.TendrilPose(retract?now+12-age:now+100,guarding,guarding?now-age:now-4,motion,at,selected,6,formed,v==dev.maxmod.KaguneTechnique.CENTIPEDE_III,moving(),false,v.shape,v.stage,sanity,0,formed,stage,drain,drain,now);
+        }
         if (stage <= 2) {
             int bloodStage = dev.maxmod.KaguneForm.bloodStage(5, sanity);
             return new MagicClient.TendrilPose(retract ? now + 12 - age : now + 100, guarding,
@@ -138,8 +165,8 @@ public final class KagunePreviewScreen extends Screen {
         poseSlider=null;axes=List.of();handles=List.of();
         if(width<380||height<260){btn("Reduce GUI scale to edit Kagune",6,8,width-12,this::onClose);return;}
         int panel=Math.min(150,width/3),x=6,r=width-panel-6,w=panel-8;
-        btn("‹ Form",x,27,w/2-1,()->{stage=stage==1?8:stage-1;age=0;limb=0;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});
-        btn("Form ›",x+w/2+1,27,w/2-1,()->{stage=stage==8?1:stage+1;age=0;limb=0;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});
+        btn("‹ Form",x,27,w/2-1,()->{variant=null;stage=stage==1?8:stage-1;age=0;limb=0;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});
+        btn("Form ›",x+w/2+1,27,w/2-1,()->{variant=null;stage=stage==8?1:stage+1;age=0;limb=0;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});
         int y=70;
         for(var m:Mode.values()){
             int yy=y;btn((m==mode?"● ":"")+m.name(),x,yy,w,()->{mode=m;age=0;playing=tab!=6;splineHandles=List.of();VeilFxRigCapture.clear();rebuildWidgets();});y+=20;
@@ -167,8 +194,8 @@ public final class KagunePreviewScreen extends Screen {
                 });
             }
         }else if(tab==1){
-            btn("‹ "+(limb+1),r,49,w/2-1,()->{limb=Math.floorMod(limb-1,KaguneAnatomy.limbs(stage));rebuildWidgets();});
-            btn((limb+1)+" / "+KaguneAnatomy.limbs(stage)+" ›",r+w/2+1,49,w/2-1,()->{limb=(limb+1)%KaguneAnatomy.limbs(stage);rebuildWidgets();});
+            btn("‹ "+(limb+1),r,49,w/2-1,()->{limb=Math.floorMod(limb-1,limbCount());rebuildWidgets();});
+            btn((limb+1)+" / "+limbCount()+" ›",r+w/2+1,49,w/2-1,()->{limb=(limb+1)%limbCount();rebuildWidgets();});
             String[] labels={"Length","Thickness","Spread","Lift","Summon delay"};
             float[] lo={.5f,.45f,.5f,-.35f,-5},hi={1.8f,1.8f,1.8f,.35f,5};
             for(int i=0;i<5;i++){final int c=i;slider(labels[i],r,70+i*20,w,lo[i],hi[i],profile(stage).at(limb).value(i),
@@ -177,11 +204,11 @@ public final class KagunePreviewScreen extends Screen {
             String[] labels={"Strain curve","Deformation","Armor coverage","Screen intensity"};
             float[] lo={.5f,0,0,0},hi={2,1.5f,1.5f,1};
             for(int i=0;i<4;i++){final int c=i;slider(labels[i],r,49+i*20,w,lo[i],hi[i],profile(stage).value(i),v->draft(profile(stage).change(c,v)));}
-            btn("Reset this form",r,130,w,()->{draft(KaguneProfiles.defaults(stage));rebuildWidgets();});
+            btn("Reset this form",r,130,w,()->{draft(KaguneProfiles.defaults(profileKey()));rebuildWidgets();});
             btn("Import JSON",r,150,w/2-1,()->importProfiles(false));
             btn("Import ZIP",r+w/2+1,150,w/2-1,()->importProfiles(true));
         }else if(tab==3){
-            btn("Limb "+(limb+1)+" / "+KaguneAnatomy.limbs(stage),r,49,w,()->{limb=(limb+1)%KaguneAnatomy.limbs(stage);rebuildWidgets();});
+            btn("Limb "+(limb+1)+" / "+limbCount(),r,49,w,()->{limb=(limb+1)%limbCount();rebuildWidgets();});
             btn(endingCurve?"Retraction keys":"Summon keys",r,69,w,()->{endingCurve=!endingCurve;mode=endingCurve?Mode.RETRACT:Mode.SUMMON;playing=false;age=0;rebuildWidgets();});
             btn("Prev key",r,89,w/2-1,()->seekKey(-1));
             btn("Next key",r+w/2+1,89,w/2-1,()->seekKey(1));
@@ -193,7 +220,7 @@ public final class KagunePreviewScreen extends Screen {
             btn("Delete key",r,149,w/2-1,()->{setCurve(curve().remove(keyTick/100f));rebuildWidgets();});
             btn("Reset keys",r+w/2+1,149,w/2-1,()->{setCurve(KaguneProfiles.Curve.DEFAULT);rebuildWidgets();});
         }else if(tab==4){
-            btn("Limb "+(limb+1)+" / "+KaguneAnatomy.limbs(stage),r,49,w,()->{limb=(limb+1)%KaguneAnatomy.limbs(stage);rebuildWidgets();});
+            btn("Limb "+(limb+1)+" / "+limbCount(),r,49,w,()->{limb=(limb+1)%limbCount();rebuildWidgets();});
             btn("Point "+point+" / 5",r,69,w,()->{point=point%5+1;rebuildWidgets();});
             String[] labels={"X offset","Y offset","Z offset","Radius"};
             for(int i=0;i<4;i++){final int c=i;slider(labels[i],r,89+i*19,w,i==3?.4f:-.65f,i==3?1.8f:.65f,

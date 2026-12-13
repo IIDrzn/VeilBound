@@ -96,7 +96,7 @@ public final class VeilFxMoveStudioScreen extends Screen {
         var phases=phases(selected);
         int base=y+53;
         boolean detailed=phase==Phase.FIST_DELAYED||phase==Phase.FIST_CRIMSON;
-        boolean compact=height<280;
+        boolean compact=height<280||phases.size()>6;
         int controls;
         if(compact){
             button("<",inspectorX+4,base,20,17,()->selectPhase(phases.get(Math.floorMod(phases.indexOf(phase)-1,phases.size()))));

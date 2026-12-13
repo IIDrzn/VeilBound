@@ -13,7 +13,7 @@ Created 2026-12-08 at source checkpoint `887fa9ce620bbb6e8abe50458b5bab93ec4bfdd
 ## P0 — Build, load, crash and save regressions
 
 - [ ] KAGUNE-22 — Test Vault, Impale and Barrage in all eleven forms (33 combinations), existing fragment and mastery identity, Matrix labels, active stage change, target movement, cancellation, PvP budget, guard/dodge and Dragon seed cap.
-- [ ] KAGUNE-23 — Open every variant in VeilFX, scrub all phases, save/reopen independent player pose and style, compare live effects and appendage timing. Dedicated variant anatomy/sound editing outstanding.
+- [ ] KAGUNE-23 — Open every variant in VeilFX, scrub all phases, save/reopen independent player pose and style, compare live effects and appendage timing. Check independent anatomy profile edits, inheritance, schema-8 ZIP/JSON roundtrip and old-profile imports; dedicated sound and arbitrary appendage-motion tracks outstanding.
 - [ ] KAGUNE-19 — Verify each Kagune empty-hand right-click action independently; H guard, shift-M1 launcher/slam and dodge pursuit, allied targets, line of sight, cooldown and death/form-end cleanup. Dragon delayed hit at 80 ticks, target moves before eruption and stance switches.
 - [ ] KAGUNE-20 — Space support walk, wall ascent/descent and ceiling on four large, six frayed, refined four and Centipede III; unsupported air, walls, feet and remote observers.
 - [ ] KAGUNE-21 — Lateral Sword idle from rear/side; claw palm down idle/slam, inward guard, grab and jump. Kakuja mask reference silhouette, red eye, asymmetric cheek, both perspectives.

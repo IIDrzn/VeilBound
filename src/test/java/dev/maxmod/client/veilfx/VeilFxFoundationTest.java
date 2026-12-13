@@ -1201,6 +1201,20 @@ public final class VeilFxFoundationTest {
     }
 
     private static void checkKaguneProgression() {
+        var codes=new java.util.HashSet<Float>();
+        for(var v:dev.maxmod.KaguneTechnique.values()){
+            check(dev.maxmod.KaguneTechnique.of(v.shape,v.stage)==v,"Kagune live stage lookup");
+            for(var spell:new Spell[]{Spell.KAGUNE_VAULT,Spell.KAGUNE_IMPALE,Spell.KAGUNE_BARRAGE}){
+                float scale=v.visualScale(spell);var decoded=dev.maxmod.KaguneTechnique.visual(scale);
+                check(codes.add(scale)&&decoded!=null&&decoded.variant()==v&&decoded.slot()==dev.maxmod.KaguneTechnique.slot(spell),"Kagune variant wire identity");
+                var phase=VeilFxMoveProfiles.kagunePhase(decoded);
+                check(phase.spell==spell&&phase.duration==decoded.duration()&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.KAGUNE_GROUND,scale)==phase,"Kagune editor phase mapping");
+                int key=dev.maxmod.client.KaguneProfiles.variantKey(decoded);
+                check(dev.maxmod.client.KaguneProfiles.defaults(key).limbs().size()>=v.limbs,"Kagune variant anatomy profile");
+            }
+        }
+        check(codes.size()==33,"All 33 Kagune variants");
+        check(dev.maxmod.KaguneTechnique.visual(-99)==null&&dev.maxmod.KaguneTechnique.visual(-133)==null,"Reject out-of-range variant codes");
         int[] expected = {1, 4, 4, 4, 6};
         for (int rank = 1; rank <= 5; rank++) {
             check(KaguneForm.bloodTendrils(rank, 100) == 1
