@@ -146,8 +146,8 @@ final class DisciplineAwakening {
                 Vec3 chest = at.add(0, player.getBbHeight() * .58, 0);
                 Vec3 current = player.getDeltaMovement().multiply(-1, 0, -1);
                 if (current.lengthSqr() < .01) current = player.getLookAngle().scale(-.18);
-                MagicNetwork.effect(player, MagicNetwork.Effect.WIND_STEP,
-                        chest, chest.add(current.scale(JetStream.advancedAppearance(player) ? 5 : 3)), .75f);
+                MagicNetwork.studioEffect(player, MagicNetwork.Effect.WIND_STEP,
+                        chest, chest.add(current.scale(JetStream.advancedAppearance(player) ? 5 : 3)), .75f, MagicNetwork.VisualOrigin.JET_STREAM_TRAIL,-1);
                 MagicNetwork.effect(player, MagicNetwork.Effect.JET_STREAM_CURRENT, chest,
                         chest.add(0, player.getBbHeight() * .54, 0),
                         player.getScale() * (JetStream.advancedAppearance(player) ? -1 : 1));
