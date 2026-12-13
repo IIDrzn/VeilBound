@@ -58,7 +58,7 @@ public final class SlotProgression {
     }
     static void updateAccessories(ServerPlayer p){
         var tag=data(p);int before=tag.getIntOr(ACCESSORIES,0),mask=before;
-        if(!p.isSpectator()&&!p.isCreative()&&!DimensionalGates.simulated(p)){
+        if(!p.isSpectator()&&!DimensionalGates.simulated(p)){
             if((mask&1)==0){
                 var inventory=p.getInventory();
                 for(int i=0;i<inventory.getContainerSize();i++)if(inventory.getItem(i).is(Items.IRON_INGOT)){mask|=1;break;}
@@ -68,7 +68,7 @@ public final class SlotProgression {
             if(dim==Level.END)mask|=4;
             if(dim==HuecoTravel.LEVEL)mask|=8;
             // Recover the mod's existing permanent Hueco Mundo discovery on upgraded saves.
-            if((mask&8)==0&&MatrixRecords.snapshot(p).discoveries().contains("dimension/hueco_mundo"))mask|=8;
+            if((mask&8)==0&&MatrixRecords.discovered(p,"dimension/hueco_mundo"))mask|=8;
         }
         if(mask!=before){
             tag.putInt(ACCESSORIES,mask);
