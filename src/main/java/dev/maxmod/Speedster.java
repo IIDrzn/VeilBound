@@ -141,7 +141,7 @@ public final class Speedster {
     public static boolean skipEntity(Entity e){
         return e.level() instanceof ServerLevel l&&!(e instanceof Player)&&!e.isPassenger()&&!e.isVehicle()&&!e.isRemoved()&&l.getGameTime()%FLASH_DIVISOR!=0&&slows(l,e.position());
     }
-    static boolean exempt(ServerPlayer p){return flashActive(p);}
+    static boolean exempt(ServerPlayer p){return flashActive(p); }
     static void syncVisual(ServerPlayer p){
         Accessories.syncSpeedster(p,(flashActive(p)?1:0)|(DisciplineAwakening.active(p,Spell.GOD_OF_SPEED)?2:0),color(p));
     }
@@ -175,7 +175,7 @@ public final class Speedster {
                     if(age%10==0)hit(p,a,a.target,3);
                     p.swing(age%4==0?net.minecraft.world.InteractionHand.MAIN_HAND:net.minecraft.world.InteractionHand.OFF_HAND);
                 }
-                if(age==duration-1){var push=a.target.position().subtract(p.position()).normalize();a.target.push(push.x*.8,.18,push.z*.8);}
+                if(age==duration-1){hit(p,a,a.target,4);var push=a.target.position().subtract(p.position()).normalize();a.target.push(push.x*.8,.18,push.z*.8);}
             }
             case LIGHTNING_THROW -> {
                 if(age>14){ACTIONS.remove(p);return;}
