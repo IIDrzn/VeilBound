@@ -797,6 +797,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         WindProgression.unlockAutomatic(player, book);
         IceMagic.unlock(player,book);
         SpatialMagic.unlock(player,book);
+        OriginPath.rewardQuests(player,book);
         WaterProgression.unlockPassives(player, book);
         EarthProgression.unlockPassive(player, book);
         StaticCharge.unlock(player, book);
@@ -856,6 +857,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
                 DisciplineStages.snapshot(player, book), enabledPassives, Dangai.hudTicks(player), Dangai.restorationPending(player)));
         CombatControls.sync(player);
         SpatialMagic.syncRecovery(player);
+        OriginPath.sync(player);
         MatrixRecords.progression(player, learned, mastery);
         FireProgression.sync(player);
         BloodVitality.sync(player);

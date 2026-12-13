@@ -1189,5 +1189,10 @@
   "item.maxmod.spatial_fold_spell": "Spatial Fold",
   "item.maxmod.rift_anchor_spell": "Rift Anchor",
   "item.maxmod.spatial_shear_spell": "Spatial Shear",
-  "item.maxmod.rift_gate_spell": "Rift Gate"
+  "item.maxmod.rift_gate_spell": "Rift Gate",
+  "item.maxmod.ember_instinct_spell": "Ember Instinct",
+  "item.maxmod.tidal_instinct_spell": "Tidal Instinct",
+  "item.maxmod.stone_instinct_spell": "Stone Instinct",
+  "item.maxmod.breeze_instinct_spell": "Breeze Instinct",
+  "item.maxmod.spark_instinct_spell": "Spark Instinct"
 }

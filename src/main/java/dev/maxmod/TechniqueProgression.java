@@ -162,6 +162,7 @@ public final class TechniqueProgression {
 
     public static String discipline(Spell spell) {
         if(spell.gumGum())return "Devil Fruit";
+        if(OriginPath.isPassive(spell))return "Origins";
         return switch (spell) {
             case LAVA_SUMMON, WATER_SUMMON, GUIDING_LIGHT, TILL_THE_WORLD -> "Transmutation";
             case WAYLIGHT, WATERLUNG, FEATHERFALL, PROSPECTOR, WAYMARK, RECALL, CLEANSE,

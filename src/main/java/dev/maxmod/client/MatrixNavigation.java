@@ -21,7 +21,8 @@ final class MatrixNavigation {
         QUESTS("Quests", "⚑"),
         HISTORY("History", "◷"),
         REWARDS("Rewards", "✦"),
-        SETTINGS("Settings", "⚙");
+        SETTINGS("Settings", "⚙"),
+        ORIGINS("Origin", "✧");
 
         final String label;
         final String icon;
@@ -85,6 +86,7 @@ final class MatrixNavigation {
             case QUESTS -> new MatrixCollectionScreen(this, section);
             case ARCHIVE, TITLES, HISTORY -> new MatrixRecordsScreen(this, section);
             case SETTINGS -> new MatrixSettingsScreen(this);
+            case ORIGINS -> new MatrixOriginScreen(this);
         };
     }
 }

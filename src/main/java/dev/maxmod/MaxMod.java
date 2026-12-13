@@ -717,6 +717,8 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(EyeMagic::lockEncounterTarget);
         NeoForge.EVENT_BUS.addListener(ElementalMagic::defend);
         NeoForge.EVENT_BUS.addListener(FireProgression::defend);
+        NeoForge.EVENT_BUS.addListener(OriginPath::defend);
+        NeoForge.EVENT_BUS.addListener(OriginPath::mine);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,FormRuntime::nativePower);
         NeoForge.EVENT_BUS.addListener(FormRuntime::defend);
         NeoForge.EVENT_BUS.addListener(FormRecovery::logout);

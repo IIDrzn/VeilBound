@@ -467,7 +467,7 @@ final class VeilCodexScreen extends MatrixScreen {
     }
 
     static boolean hidden(boolean known, Spell spell) {
-        if(spell.gumGum())return false;
+        if(spell.gumGum()||dev.maxmod.OriginPath.isPassive(spell))return false;
         return spell == Spell.BLACK_INFERNAL_MANIFESTATION || !known && !spell.hasScroll() && spell != Spell.FLAME_RESISTANCE && spell != Spell.INFERNAL_HEART
                 && spell != Spell.WIND_MOMENTUM && spell != Spell.AERODYNAMIC && spell != Spell.FEATHER_BODY && spell != Spell.JET_STREAM && spell != Spell.TEMPEST_SOVEREIGN && spell != Spell.ATMOSPHERIC_COLLAPSE && spell != Spell.WATER_VAPOR && spell != Spell.STEAM_ENGINE && spell != Spell.STEAM_SPLIT && spell != Spell.PRESSURE_RELEASE && spell != Spell.PRIMORDIAL_TIDE && spell != Spell.OCEANIC_COLLAPSE && spell != Spell.MINERAL_AFFINITY
                 && spell != Spell.GEOLOGICAL_AFFINITY && spell != Spell.STONE_SKIN

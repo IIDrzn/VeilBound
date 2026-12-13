@@ -306,7 +306,12 @@ public enum Spell {
     SPATIAL_FOLD("spatial_fold",0x9b8bdb,Tier.C,Category.UTILITY,140,"Fold a short stretch of visible space to a safe landing."),
     RIFT_ANCHOR("rift_anchor",0x83b9ec,Tier.B,Category.UTILITY,200,"Record a safe location in one of three persistent anchor slots. Sneak-cast to cycle slots."),
     SPATIAL_SHEAR("spatial_shear",0xb0a1ef,Tier.A,Category.COMBAT,320,"Send a narrow spatial fracture through visible space."),
-    RIFT_GATE("rift_gate",0xb9b3fa,Tier.S,Category.UTILITY,900,"Open a personal portal ahead to your selected, previously visited anchor. Walk into the aperture and sneak to cross; the anchor becomes your return point.");
+    RIFT_GATE("rift_gate",0xb9b3fa,Tier.S,Category.UTILITY,900,"Open a personal portal ahead to your selected, previously visited anchor. Walk into the aperture and sneak to cross; the anchor becomes your return point."),
+    EMBER_INSTINCT("ember_instinct",0xff8050,Tier.D,Category.PASSIVES,0,"Take 5% less fire damage."),
+    TIDAL_INSTINCT("tidal_instinct",0x55c8ed,Tier.D,Category.PASSIVES,0,"Take 10% less drowning damage."),
+    STONE_INSTINCT("stone_instinct",0xb49a77,Tier.D,Category.PASSIVES,0,"Mine stone and ores 5% faster with a pickaxe."),
+    BREEZE_INSTINCT("breeze_instinct",0xa9e6d5,Tier.D,Category.PASSIVES,0,"Take 10% less ordinary fall damage."),
+    SPARK_INSTINCT("spark_instinct",0xaaa7ff,Tier.D,Category.PASSIVES,0,"Take 10% less lightning damage.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -774,7 +779,7 @@ float damage(
 
     boolean unlockAllEligible() {
         if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
-        if(fullbringRequirement()>0||IceMagic.handles(this)||SpatialMagic.handles(this))return true;
+        if(fullbringRequirement()>0||IceMagic.handles(this)||SpatialMagic.handles(this)||OriginPath.isPassive(this))return true;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return true;
         return hasScroll() || switch (this) {
             case HAKAI, DIVINE_KI, SUPER_SAIYAN_ROSE, SUDO_VASTO_LORDE, GETSUGA_TENSHO, FULL_POWER_GETSUGA, BANKAI, RANSOTENGAI, STATIC_CHARGE, RAIGO, THUNDER_ASCENSION, LIGHTNING_CLOAK, GEOLOGICAL_AFFINITY, STONE_SKIN, MINERAL_AFFINITY, WIND_MOMENTUM, AERODYNAMIC, FEATHER_BODY, JET_STREAM, TEMPEST_SOVEREIGN, ATMOSPHERIC_COLLAPSE,
@@ -792,7 +797,7 @@ float damage(
     }
 
     public boolean hasScroll() {
-        if(IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
+        if(OriginPath.isPassive(this)||IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
         if(fullbringRequirement()>0)return false;
         if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge())return false;

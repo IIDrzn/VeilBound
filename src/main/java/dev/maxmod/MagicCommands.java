@@ -169,6 +169,7 @@ final class MagicCommands {
         root.then(DimensionalGates.commands());
         root.then(StarterQuest.commands());
         root.then(restrictionCommands("heavenlyrestriction"));
+        root.then(OriginPath.commands());
         root.then(DragonWishes.commands());
         root.then(Commands.literal("spatial").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException()))
                 .then(Commands.literal("anchors").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException())))

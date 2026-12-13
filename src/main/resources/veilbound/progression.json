@@ -1207,5 +1207,35 @@
       "m5": 250,
       "interval_ticks": 600
     }
+  },
+  "ember_instinct": {
+    "objective": "DISCOVER",
+    "requires": [
+      "fireball:15"
+    ]
+  },
+  "tidal_instinct": {
+    "objective": "DISCOVER",
+    "requires": [
+      "water_bullets:15"
+    ]
+  },
+  "stone_instinct": {
+    "objective": "DISCOVER",
+    "requires": [
+      "mud_wall:15"
+    ]
+  },
+  "breeze_instinct": {
+    "objective": "DISCOVER",
+    "requires": [
+      "air_gust:15"
+    ]
+  },
+  "spark_instinct": {
+    "objective": "DISCOVER",
+    "requires": [
+      "lightning_bolt:15"
+    ]
   }
 }

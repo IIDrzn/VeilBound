@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("103");
+        var registrar = event.registrar("104");
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -50,6 +50,8 @@ public final class MagicNetwork {
         registrar.playToServer(WishChoice.TYPE, WishChoice.CODEC, (choice, context) -> {
             if (context.player() instanceof ServerPlayer player) DragonWishes.choose(player,choice.nonce(),choice.wish(),choice.technique());
         });
+        registrar.playToClient(OriginStatus.TYPE,OriginStatus.CODEC,(status,context)->{if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);});
+        registrar.playToServer(OriginChoice.TYPE,OriginChoice.CODEC,(choice,context)->{if(context.player() instanceof ServerPlayer p)OriginPath.choose(p,choice.index());});
         registrar.playToClient(StarterStatus.TYPE,StarterStatus.CODEC,(status,context)->{
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(status);
         });
@@ -644,6 +646,16 @@ public final class MagicNetwork {
             (b,s)->b.writeUtf(s.dimension(),128).writeUtf(s.kind(),48).writeFloat(s.strength()).writeByte(s.mode()),
             b->new RegionalWeather(b.readUtf(128),b.readUtf(48),b.readFloat(),b.readUnsignedByte()));
         @Override public Type<RegionalWeather> type(){return TYPE;}
+    }
+    public record OriginStatus(int chosen) implements CustomPacketPayload {
+        static final Type<OriginStatus> TYPE=MagicNetwork.type("origin_status");
+        static final StreamCodec<FriendlyByteBuf,OriginStatus> CODEC=StreamCodec.of((b,s)->b.writeVarInt(s.chosen),b->new OriginStatus(b.readVarInt()));
+        @Override public Type<OriginStatus> type(){return TYPE;}
+    }
+    public record OriginChoice(int index) implements CustomPacketPayload {
+        static final Type<OriginChoice> TYPE=MagicNetwork.type("origin_choice");
+        static final StreamCodec<FriendlyByteBuf,OriginChoice> CODEC=StreamCodec.of((b,s)->b.writeVarInt(s.index),b->new OriginChoice(b.readVarInt()));
+        @Override public Type<OriginChoice> type(){return TYPE;}
     }
     public record StarterStatus(int phase,int retryTicks,boolean earned) implements CustomPacketPayload {
         static final Type<StarterStatus> TYPE=MagicNetwork.type("starter_status");

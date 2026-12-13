@@ -458,7 +458,8 @@ public final class MagicClient {
         lockHeld = LOCK.isDown();
         if (consumePress(PENDANT_BOW) && bowSlot == -1) startPendant(PENDANT_BOW);
         if (BOOK.consumeClick()) {
-            MatrixNavigation.open(MatrixNavigation.Section.TECHNIQUES);
+            MatrixNavigation.open(chosenOrigin==-1&&starterEarned()&&!restricted()&&!originPrompted?MatrixNavigation.Section.ORIGINS:MatrixNavigation.Section.TECHNIQUES);
+            originPrompted=true;
             return;
         }
         for (int i = 0; i < KEYS.length; i++) {
@@ -934,6 +935,7 @@ public final class MagicClient {
         GUM_STATUS.clear();HEIAN.clear();balanceForm=new MagicNetwork.BalanceFormStatus(-1,0,0);
         if (game.level == null) {
             starter=new MagicNetwork.StarterStatus(-1,0,false);
+            chosenOrigin=-2;originPrompted=false;
             CurtainRenderer.clear();
             GargantaRenderer.clear();
         }
@@ -1335,6 +1337,9 @@ public final class MagicClient {
         return Long.toString(tenths / 10) + (tenths % 10 == 0 ? "" : "." + tenths % 10);
     }
 
+    static int chosenOrigin=-2;
+    private static boolean originPrompted;
+    public static void receive(MagicNetwork.OriginStatus status){chosenOrigin=status.chosen()>=-1&&status.chosen()<dev.maxmod.OriginPath.values().length?status.chosen():-2;}
     private static MagicNetwork.StarterStatus starter = new MagicNetwork.StarterStatus(-1,0,false);
     static boolean starterUnlocked(){return starter.phase()==4;}
     static boolean starterEarned(){return starter.earned();}
