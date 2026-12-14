@@ -667,7 +667,7 @@ final class MagicCasting {
                 session.dobleProfile = HollowProgression.profile(player);
                 int baseWindup = spell == Spell.CERO_DOBLE && session.dobleProfile != HollowProgression.Profile.ORDINARY
                         ? HollowBalance.dobleCharge() : HollowProgression.chargeTime(player, spell, HuecoMagic.windup(spell));
-                session.remaining = AccessoryEffects.windup(player, spell, baseWindup);
+                session.remaining = AccessoryEffects.windup(player, spell, HollowInstinct.chargeTicks(baseWindup,HollowInstinct.cast(player,spell)));
                 if(spell==Spell.CERO||spell==Spell.CERO_DOBLE)level.playSound(null,player.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),SoundSource.PLAYERS,1f,Math.clamp(18f/Math.max(1,session.remaining),.5f,2f));
                 if (spell == Spell.CERO_DOBLE && session.dobleProfile != HollowProgression.Profile.ORDINARY) {
                     session.dobleRotation = HollowBalance.dobleSweep();
@@ -1193,6 +1193,7 @@ final class MagicCasting {
         if (session.pending == Spell.BLOOD_BEAM) stopBeam(player, session, player.level().getGameTime());
         else playPose(player, session.pending, MagicNetwork.CastPhase.CANCEL);
         if (session.pending == Spell.CERO_DOBLE) session.dobleHits = null;
+        HollowInstinct.cancelWindow(player);
         session.pending = null;
         session.grasped = null;
         session.whip = null;
@@ -1912,6 +1913,7 @@ final class MagicCasting {
                     } else if (rotation == session.dobleRotation) {
                         playPose(player, spell, MagicNetwork.CastPhase.RELEASE);
                     } else if (rotation >= session.dobleRotation + session.dobleRecovery) {
+                        if(session.dobleProfile==HollowProgression.Profile.SUPREME)HollowInstinct.dobleFinished(player,!session.dobleHits.isEmpty());
                         session.dobleHits = null;
                         session.pending = null;
                     }

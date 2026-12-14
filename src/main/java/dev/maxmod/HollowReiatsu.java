@@ -23,7 +23,7 @@ public final class HollowReiatsu {
         GRAN_INCOMPLETE_CONTACT(27),
         GRAN_PRIMAL_CONTACT(28),
         POINT_BLANK_INCOMPLETE(29),
-        POINT_BLANK_PRIMAL(30), BALA_STORM_MUZZLE(31), BALA_STORM_CONTACT(32), SPIRITUAL_PERCEPTION(33), ABSOLUTE_HIERRO_FORM(34), ABSOLUTE_HIERRO_HIT(35), ABSOLUTE_DEFLECT(36), OSCURAS_IMPACT(37), GRAN_SUPREME_CONTACT(38), POINT_BLANK_SUPREME(39), CAJA_SUPREME_RETURN(40);
+        POINT_BLANK_PRIMAL(30), BALA_STORM_MUZZLE(31), BALA_STORM_CONTACT(32), SPIRITUAL_PERCEPTION(33), ABSOLUTE_HIERRO_FORM(34), ABSOLUTE_HIERRO_HIT(35), ABSOLUTE_DEFLECT(36), OSCURAS_IMPACT(37), GRAN_SUPREME_CONTACT(38), POINT_BLANK_SUPREME(39), CAJA_SUPREME_RETURN(40), INSTINCT_MELEE_STEP(41), INSTINCT_AIR_STEP(42), INSTINCT_STEP_MELEE(43), INSTINCT_FINISHER(44), INSTINCT_STEP_BALA(45), INSTINCT_STEP_CERO(46), INSTINCT_DOBLE_GRAN(47), INSTINCT_MELEE_CAST(48);
         public final int id;
         Beat(int id) { this.id = id; }
         public static Beat byId(int id) {
@@ -106,6 +106,10 @@ public final class HollowReiatsu {
     }
 
     static void landed(LivingDamageEvent.Post event) {
+        if(event.getInflictedDamage()>0&&event.getSource().getDirectEntity() instanceof ServerPlayer supreme
+                &&event.getSource().is(DamageTypes.PLAYER_ATTACK)&&TrueVastoLorde.active(supreme)){
+            HollowInstinct.melee(supreme,event.getEntity());return;
+        }
         if (event.getInflictedDamage() > 0 && event.getSource().getEntity() instanceof ServerPlayer p
                 && event.getSource().is(DamageTypes.PLAYER_ATTACK) && HollowMagic.sudo(p)) {
             int combo = HollowMagic.confirmedMelee(p);

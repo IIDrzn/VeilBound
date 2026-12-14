@@ -1388,8 +1388,18 @@ public final class VeilFxFoundationTest {
         check(Spell.NEGACION.retired()&&!Spell.NEGACION.hasTechniqueFragment(),"Supreme Negacion does not restore retired progression");
         check(Phase.ABSOLUTE_DEFLECT.spell==Spell.TRUE_VASTO_LORDE&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE,36)==Phase.ABSOLUTE_DEFLECT,"Supreme Negacion retains stable form-owned visual mapping");
         check(VeilFxNativeImpactLayers.defaults(Phase.ABSOLUTE_DEFLECT).stream().anyMatch(n->n.renderer()==Renderer.NATIVE_VASTO_INK)&&VeilFxNativeImpactLayers.defaults(Phase.ABSOLUTE_DEFLECT).stream().anyMatch(n->n.renderer()==Renderer.NATIVE_VASTO_FLOW),"Supreme Negacion exposes membrane and edge layers");
-        check(dev.maxmod.HollowReiatsu.Beat.byId(41) == null
-                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 41) == null,
+        check(dev.maxmod.HollowInstinct.validTime(101,100,18)&&dev.maxmod.HollowInstinct.validTime(118,100,18)
+                &&!dev.maxmod.HollowInstinct.validTime(100,100,18)&&!dev.maxmod.HollowInstinct.validTime(119,100,18),"Instinct transition bounds");
+        check(dev.maxmod.HollowInstinct.chargeTicks(40,dev.maxmod.HollowInstinct.Link.DOBLE_GRAN)==30
+                &&dev.maxmod.HollowInstinct.chargeTicks(40,dev.maxmod.HollowInstinct.Link.MELEE_CAST)==34
+                &&dev.maxmod.HollowInstinct.chargeTicks(40,dev.maxmod.HollowInstinct.Link.NONE)==40,"Instinct changes windup only");
+        for(int beat=41;beat<=48;beat++){
+            var phase=VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE,beat);
+            check(dev.maxmod.HollowReiatsu.Beat.byId(beat)!=null&&phase!=null&&phase.spell==Spell.TRUE_VASTO_LORDE
+                    &&VeilFxNativeImpactLayers.defaults(phase).size()==2,"Independent Instinct pressure phase "+beat);
+        }
+        check(dev.maxmod.HollowReiatsu.Beat.byId(49) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 49) == null,
                 "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
                 == Phase.BALA_INCOMPLETE_FLIGHT

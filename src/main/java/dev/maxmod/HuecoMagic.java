@@ -142,6 +142,7 @@ final class HuecoMagic {
             case SUPREME -> 5;
         };
         MagicNetwork.effect(player, MagicNetwork.Effect.SONIDO, start, end, visualProfile);
+        if(profile==HollowProgression.Profile.SUPREME)HollowInstinct.sonido(player,start,end);
         HollowReiatsu.emit(player, HollowReiatsu.Beat.SONIDO, start, end);
         player.level().playSound(null, player.blockPosition(), MaxMod.SONIDO_SOUND.get(), SoundSource.PLAYERS, 1.08f, 1);
         return true;

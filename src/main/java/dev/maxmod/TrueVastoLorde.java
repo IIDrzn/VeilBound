@@ -115,7 +115,7 @@ final class TrueVastoLorde {
     }
     static void transfer(ServerPlayer p){Session f=FORMS.get(p);if(f!=null&&f.level()!=p.level())end(p);}
     static void end(ServerPlayer p){
-        GUARD_WINDOWS.remove(p);NEGACION_BUDGET.remove(p);
+        GUARD_WINDOWS.remove(p);NEGACION_BUDGET.remove(p);HollowInstinct.clear(p);
         if(FORMS.remove(p)==null)return;
         MagicCasting.interruptCast(p);FightingStyles.clearNativeCombo(p);MagicCasting.formEnded(p,FORM);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.Rebirth(p.getId(),0,0,false,false,true));

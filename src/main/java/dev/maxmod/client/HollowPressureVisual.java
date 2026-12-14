@@ -106,6 +106,7 @@ final class HollowPressureVisual {
         Beat beat = melee ? Beat.FINISHER : Beat.byId(Math.round(visual.scale()));
         if (beat == null) return;
         if(beat==Beat.ABSOLUTE_DEFLECT){negacion(out,at,axis,side,up,t,fade,luminous);return;}
+        if(beat.id>=Beat.INSTINCT_MELEE_STEP.id&&beat.id<=Beat.INSTINCT_MELEE_CAST.id){instinct(out,beat,at,end,axis,side,up,t,fade,luminous);return;}
         boolean scan = beat == Beat.PESQUISA || beat == Beat.PESQUISA_INCOMPLETE || beat == Beat.PESQUISA_PRIMAL || beat==Beat.SPIRITUAL_PERCEPTION;
         if (scan) {
             scanShell(out, at, at.distanceTo(end), beat, t, fade, luminous);
@@ -187,6 +188,31 @@ final class HollowPressureVisual {
                 int shadow = rgba(luminous ? 0x8e0d3a : 0x310921, falloff * .39);
                 out.vertex(p, crown, 0, n*.22f); out.vertex(q, crown, 0, (n+1)*.22f);
                 out.vertex(r, shadow, 1, (n+1)*.22f); out.vertex(s, shadow, 1, n*.22f);
+            }
+        }
+    }
+
+    /** Path-bound step ribbons or converging technique seams; no collision geometry. */
+    private static void instinct(SpellSurfaces.Writer out,Beat beat,Vec3 at,Vec3 end,Vec3 axis,Vec3 side,Vec3 up,float t,double fade,boolean luminous){
+        boolean step=beat==Beat.INSTINCT_MELEE_STEP||beat==Beat.INSTINCT_AIR_STEP;
+        boolean burst=beat==Beat.INSTINCT_FINISHER||beat==Beat.INSTINCT_STEP_MELEE;
+        double reach=step?Math.min(32,at.distanceTo(end)):burst?2.15:1.45;
+        double radius=(burst?.28+1.4*t:step?.52:.76*(1-t)+.13);
+        int tint=rgba(luminous?0xff789d:0x22061c,fade*(luminous?.86:.68));
+        int faint=rgba(luminous?0xa11149:0x440b30,fade*.24);
+        int streams=beat==Beat.INSTINCT_DOBLE_GRAN?8:step?4:6;
+        for(int strand=0;strand<streams;strand++){
+            for(int i=0;i<20;i++){
+                double a=i/20d,b=(i+1)/20d,theta=strand*Math.TAU/streams;
+                double r1=radius*(.70+.30*Math.sin(a*Math.PI)),r2=radius*(.70+.30*Math.sin(b*Math.PI));
+                double spin=step?1.4:burst?3.4:-2.1;
+                Vec3 radialA=side.scale(Math.cos(theta+a*spin+t)).add(up.scale(Math.sin(theta+a*spin+t)));
+                Vec3 radialB=side.scale(Math.cos(theta+b*spin+t)).add(up.scale(Math.sin(theta+b*spin+t)));
+                Vec3 p=at.add(axis.scale(reach*a*(step?1:burst?t:1-t))).add(radialA.scale(r1));
+                Vec3 q=at.add(axis.scale(reach*b*(step?1:burst?t:1-t))).add(radialB.scale(r2));
+                double w=luminous?.023:.11;
+                out.vertex(p,tint,0,(float)a);out.vertex(q,tint,0,(float)b);
+                out.vertex(q.subtract(radialB.scale(w)),faint,1,(float)b);out.vertex(p.subtract(radialA.scale(w)),faint,1,(float)a);
             }
         }
     }

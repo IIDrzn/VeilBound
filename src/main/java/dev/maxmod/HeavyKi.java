@@ -69,16 +69,18 @@ final class HeavyKi {
         final int entityId;
         final HollowProgression.Profile profile;
         final boolean masked;
+        final boolean instinct;
         final List<Shot> shots = new ArrayList<>(3);
         int next;
         long nextTick;
         boolean masteryAwarded;
 
-        BalaVolley(ServerPlayer player, HollowProgression.Profile profile, Vec3 start, Vec3 aim) {
+        BalaVolley(ServerPlayer player, HollowProgression.Profile profile, Vec3 start, Vec3 aim,boolean instinct) {
             owner = player.getUUID();
             entityId = player.getId();
             this.profile = profile;
             this.masked=HollowMagic.active(player);
+            this.instinct=instinct;
             int count = profile == HollowProgression.Profile.ORDINARY ? 1 : profile==HollowProgression.Profile.SUPREME?6:3;
             float damage = (float) (12 * HollowProgression.technique(player,HollowBalance.Stat.BALA_DAMAGE) / count);
             var budget = new PvPBalance.Cast(Spell.BALA);
@@ -108,14 +110,15 @@ final class HeavyKi {
             add(player, shot);
             player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT,
                     SoundSource.PLAYERS, .65f, 1.72f);
-            nextTick = player.level().getGameTime() + (profile==HollowProgression.Profile.SUPREME?2:BALA_INTERVAL);
+            nextTick = player.level().getGameTime() + (profile==HollowProgression.Profile.SUPREME?(instinct?1:2):BALA_INTERVAL);
             return next < shots.size();
         }
     }
 
     static void bala(ServerPlayer player) {
         Vec3 start = player.getEyePosition().add(0, -.17, 0);
-        var volley = new BalaVolley(player, HollowProgression.profile(player), start, TargetLock.aim(player, start));
+        boolean instinct=HollowInstinct.cast(player,Spell.BALA)==HollowInstinct.Link.STEP_BALA;
+        var volley = new BalaVolley(player, HollowProgression.profile(player), start, TargetLock.aim(player, start),instinct);
         if (volley.launch(player))
             BALA_VOLLEYS.computeIfAbsent(player.level(), level -> new ArrayList<>()).add(volley);
     }
