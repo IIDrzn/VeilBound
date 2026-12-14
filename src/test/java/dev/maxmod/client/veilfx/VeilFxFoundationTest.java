@@ -414,7 +414,8 @@ public final class VeilFxFoundationTest {
             check(VeilFxNativeImpactLayers.unmodified(p.graph(),phase),"pass defaults "+phase);
             check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,p)).equals(p),"pass project roundtrip "+phase);
         }
-        var front=dev.maxmod.GranReyPose.leg(true,1),rear=dev.maxmod.GranReyPose.leg(false,1);
+        var front=dev.maxmod.GranReyPose.leg(true,1);
+        var rear=dev.maxmod.GranReyPose.leg(false,1);
         var knee=front.point(new net.minecraft.world.phys.Vec3(0,.375,0));
         var foot=front.point(new net.minecraft.world.phys.Vec3(0,.75,0));
         check(knee.z<-.30&&foot.y-knee.y>.36,"Gran Rey front knee raised, shin vertical");
