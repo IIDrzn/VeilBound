@@ -1406,8 +1406,8 @@ public final class VeilFxFoundationTest {
                 &&dev.maxmod.HollowAnatomy.supremeHead(57)==0&&dev.maxmod.HollowAnatomy.supremeHead(96)==1,"Controlled anatomy shares staged entry clock");
         check(VeilFxPhaseProjects.nativeCastPhase(Phase.TRUE_VASTO_CONVERGENCE)==MagicNetwork.CastPhase.CHARGE
                 &&VeilFxPhaseProjects.nativeCastPhase(Phase.ABSOLUTE_RISE)==MagicNetwork.CastPhase.RELEASE,"Supreme cinematic exposes native pose tracks");
-        check(dev.maxmod.HollowReiatsu.Beat.byId(54) == null
-                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 54) == null,
+        check(dev.maxmod.HollowReiatsu.Beat.byId(56) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 56) == null,
                 "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
                 == Phase.BALA_INCOMPLETE_FLIGHT

@@ -69,6 +69,7 @@ final class MagicCasting {
         Vec3 afterstep;
         long afterstepUntil;
         boolean alternate;
+        boolean hornCero;
         boolean chargedFireball;
         FireProgression.Cast fireball = FireProgression.Cast.NORMAL;
         boolean blackFuga;
@@ -119,6 +120,19 @@ final class MagicCasting {
     static void consumeContacts(ServerLevel level, java.util.Set<Object> consumed) {
         var shots = SHOTS.get(level);
         if (shots != null) shots.removeIf(consumed::contains);
+    }
+
+    static void hornCero(ServerPlayer p){
+        if(!TrueVastoLorde.active(p)||!Spellbook.knows(p,Spell.CERO)||!CombatControls.valid(p)||CombatControls.guarding(p)
+                ||!FightingStyles.canDefend(p)||!relicAvailable(p)||!Fullbring.canCast(p,Spell.CERO)||!p.getMainHandItem().isEmpty()
+                ||!p.getOffhandItem().isEmpty()||p.isShiftKeyDown()||p.isPassenger()||CurtainVeils.noMagic(p)||accessoryCooldownRemaining(p,Spell.CERO)>0)return;
+        recover(p,Spell.CERO);
+        Session s=SESSIONS.get(p);long now=p.level().getGameTime();
+        s.pending=Spell.CERO;s.hornCero=true;s.alternate=false;s.sweeping=false;s.startedAt=now;
+        s.remaining=AccessoryEffects.windup(p,Spell.CERO,Math.max(12,HollowInstinct.chargeTicks(24,HollowInstinct.cast(p,Spell.CERO))));
+        s.releaseAt=now+s.remaining;s.dobleProfile=HollowProgression.Profile.SUPREME;
+        playPose(p,Spell.CERO,MagicNetwork.CastPhase.CHARGE);
+        p.level().playSound(null,p.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),SoundSource.PLAYERS,1f,.8f);
     }
 
     static void cast(ServerPlayer player, int slot) {
@@ -661,6 +675,7 @@ final class MagicCasting {
                 level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, .9f, .65f);
             }
             case CERO, GRAN_REY_CERO, CERO_DOBLE -> {
+                session.hornCero=false;
                 if (spell == Spell.GRAN_REY_CERO && !HeavyKi.canUseGranRey(player)) return;
                 session.pending = spell;
                 session.startedAt = now;
@@ -1193,6 +1208,7 @@ final class MagicCasting {
         if (session.pending == Spell.BLOOD_BEAM) stopBeam(player, session, player.level().getGameTime());
         else playPose(player, session.pending, MagicNetwork.CastPhase.CANCEL);
         if (session.pending == Spell.CERO_DOBLE) session.dobleHits = null;
+        session.hornCero=false;
         HollowInstinct.cancelWindow(player);
         session.pending = null;
         session.grasped = null;
@@ -1247,7 +1263,7 @@ final class MagicCasting {
         var session = SESSIONS.get(player);
         if (session == null) return;
         if (!Spellbook.alternateEquipped(player, Spell.FLASH_STEP)) session.afterstep = null;
-        if (session.pending == null || Spellbook.equipped(player, session.pending)
+        if (session.pending == null || session.hornCero&&session.pending==Spell.CERO&&TrueVastoLorde.active(player) || Spellbook.equipped(player, session.pending)
                 && (!session.alternate || Spellbook.alternateEquipped(player, session.pending))) return;
         interruptCast(player);
     }
@@ -1899,6 +1915,12 @@ final class MagicCasting {
             case CERO, GRAN_REY_CERO, CERO_DOBLE -> {
                 Spell spell = session.pending;
                 int windup = session.remaining;
+                if(spell==Spell.CERO&&session.hornCero){
+                    if(!TrueVastoLorde.active(player)||!CombatControls.valid(player)||!player.getMainHandItem().isEmpty()||!player.getOffhandItem().isEmpty()){interruptCast(player);break;}
+                    if(elapsed<windup)HuecoMagic.hornCharge(player,elapsed,windup);
+                    else if(now>=session.releaseAt){session.hornCero=false;session.pending=null;HuecoMagic.hornFire(player);playPose(player,spell,MagicNetwork.CastPhase.RELEASE);}
+                    break;
+                }
                 if (spell == Spell.CERO_DOBLE && session.dobleHits != null) {
                     int rotation = elapsed - windup;
                     if (HollowProgression.profile(player) != session.dobleProfile || player.isPassenger()) {

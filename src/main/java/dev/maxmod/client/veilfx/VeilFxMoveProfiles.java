@@ -446,7 +446,11 @@ public final class VeilFxMoveProfiles {
         ABSOLUTE_STEP(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · step compression",MagicNetwork.Effect.HOLLOW_PRESSURE,50,22,false),
         ABSOLUTE_CAST(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · cast pressure",MagicNetwork.Effect.HOLLOW_PRESSURE,51,22,false),
         ABSOLUTE_MELEE(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · contact pressure",MagicNetwork.Effect.HOLLOW_PRESSURE,52,22,false),
-        ABSOLUTE_RISE(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · controlled emergence",MagicNetwork.Effect.HOLLOW_PRESSURE,53,22,false);
+        ABSOLUTE_RISE(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · controlled emergence",MagicNetwork.Effect.HOLLOW_PRESSURE,53,22,false),
+        BALA_STORM_RIGHT(Spell.BALA,"Bala Storm · right hand",MagicNetwork.Effect.HOLLOW_PRESSURE,54,22,false),
+        BALA_STORM_LEFT(Spell.BALA,"Bala Storm · left hand",MagicNetwork.Effect.HOLLOW_PRESSURE,55,22,false),
+        HORN_CERO_CHARGE(Spell.TRUE_VASTO_LORDE,"Horn Cero · compression",MagicNetwork.Effect.VASTO_CERO_CHARGE,-1,24,false),
+        HORN_CERO_RELEASE(Spell.TRUE_VASTO_LORDE,"Horn Cero · release",MagicNetwork.Effect.VASTO_CERO,-.94f,20,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -577,6 +581,7 @@ public final class VeilFxMoveProfiles {
                 case GRAN_CHARGE->Float.isFinite(scale)&&scale>=0&&scale<=1?(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_CHARGE:Phase.GRAN_PRIMAL_CHARGE):null;
                 case GRAN_CERO->Float.isFinite(scale)&&scale>0?(origin==MagicNetwork.VisualOrigin.GRAN_INCOMPLETE?Phase.GRAN_INCOMPLETE_RELEASE:Phase.GRAN_PRIMAL_RELEASE):null;
                 default->null;};
+            case HORN_CERO->!Float.isFinite(scale)||scale>=0?null:switch(effect){case VASTO_CERO_CHARGE->Phase.HORN_CERO_CHARGE;case VASTO_CERO->Phase.HORN_CERO_RELEASE;default->null;};
             case CERO_OSCURAS->!Float.isFinite(scale)||scale>=0?null:switch(effect){case VASTO_CERO_CHARGE->Phase.OSCURAS_CHARGE;case VASTO_CERO->Phase.OSCURAS_RELEASE;default->null;};
             case BALA_STORM->effect==MagicNetwork.Effect.BALA&&Float.isFinite(scale)&&scale>0?Phase.BALA_STORM_FLIGHT:null;
             case BALA_INCOMPLETE,BALA_REBIRTH->effect==MagicNetwork.Effect.BALA&&Float.isFinite(scale)&&scale>0?(origin==MagicNetwork.VisualOrigin.BALA_INCOMPLETE?Phase.BALA_INCOMPLETE_FLIGHT:Phase.BALA_REBIRTH_FLIGHT):null;
@@ -718,6 +723,7 @@ public final class VeilFxMoveProfiles {
             case BALA_INCOMPLETE_FLIGHT->MagicNetwork.VisualOrigin.BALA_INCOMPLETE;
             case BALA_REBIRTH_FLIGHT->MagicNetwork.VisualOrigin.BALA_REBIRTH;
             case BALA_STORM_FLIGHT->MagicNetwork.VisualOrigin.BALA_STORM;
+            case HORN_CERO_CHARGE,HORN_CERO_RELEASE->MagicNetwork.VisualOrigin.HORN_CERO;
             case OSCURAS_CHARGE,OSCURAS_RELEASE->MagicNetwork.VisualOrigin.CERO_OSCURAS;
             case CERO_CHARGE->MagicNetwork.VisualOrigin.CERO;
             case DOBLE_CHARGE,DOBLE_CHARGE_ORANGE,DOBLE_CHARGE_RED->MagicNetwork.VisualOrigin.CERO_DOBLE;
@@ -870,7 +876,7 @@ public final class VeilFxMoveProfiles {
                     case 31 -> Phase.BALA_STORM_MUZZLE;case 32 -> Phase.BALA_STORM_CONTACT;case 33 -> Phase.SPIRITUAL_PERCEPTION;
                     case 34 -> Phase.ABSOLUTE_HIERRO_FORM;case 35 -> Phase.ABSOLUTE_HIERRO_HIT;case 36 -> Phase.ABSOLUTE_DEFLECT;case 37 -> Phase.OSCURAS_IMPACT;case 38 -> Phase.GRAN_SUPREME_CONTACT;case 39 -> Phase.POINT_BLANK_SUPREME_CONTACT;case 40 -> Phase.CAJA_SUPREME_RETURN;
                     case 41 -> Phase.INSTINCT_MELEE_STEP;case 42 -> Phase.INSTINCT_AIR_STEP;case 43 -> Phase.INSTINCT_STEP_MELEE;case 44 -> Phase.INSTINCT_FINISHER;case 45 -> Phase.INSTINCT_STEP_BALA;case 46 -> Phase.INSTINCT_STEP_CERO;case 47 -> Phase.INSTINCT_DOBLE_GRAN;case 48 -> Phase.INSTINCT_MELEE_CAST;
-                    case 49 -> Phase.ABSOLUTE_IDLE;case 50 -> Phase.ABSOLUTE_STEP;case 51 -> Phase.ABSOLUTE_CAST;case 52 -> Phase.ABSOLUTE_MELEE;case 53 -> Phase.ABSOLUTE_RISE;
+                    case 49 -> Phase.ABSOLUTE_IDLE;case 50 -> Phase.ABSOLUTE_STEP;case 51 -> Phase.ABSOLUTE_CAST;case 52 -> Phase.ABSOLUTE_MELEE;case 53 -> Phase.ABSOLUTE_RISE;case 54 -> Phase.BALA_STORM_RIGHT;case 55 -> Phase.BALA_STORM_LEFT;
                     default -> null;
                 };
             }
@@ -1002,6 +1008,8 @@ public final class VeilFxMoveProfiles {
                 start = feet.add(facing.scale(3));
                 end = start.add(0,1.85,0);
             }
+            case BALA_STORM_RIGHT,BALA_STORM_LEFT -> {start=dev.maxmod.HollowAnatomy.balaHand(p.getEyePosition(),p.getYRot(),facing,p.getScale(),phase==Phase.BALA_STORM_RIGHT);end=start.add(facing);}
+            case HORN_CERO_CHARGE,HORN_CERO_RELEASE -> {start=dev.maxmod.HollowAnatomy.supremeFocus(p.getEyePosition(),p.getXRot(),p.getYRot(),p.getScale());end=start.add(facing.scale(phase==Phase.HORN_CERO_CHARGE?1:27));if(phase==Phase.HORN_CERO_CHARGE)scale=-Math.clamp(age/phase.duration,.02f,1);}
             case BALA_INCOMPLETE_MUZZLE,BALA_PRIMAL_MUZZLE,BALA_STORM_MUZZLE -> { start = start.add(facing.scale(.52)); end = start.add(facing); }
             case BALA_HOLLOW_CONTACT, POINT_BLANK_HOLLOW_CONTACT, CERO_HOLLOW_CONTACT, GRAN_HOLLOW_CONTACT,
                     BALA_INCOMPLETE_CONTACT,BALA_PRIMAL_CONTACT,BALA_STORM_CONTACT,OSCURAS_IMPACT,CERO_INCOMPLETE_CONTACT,CERO_PRIMAL_CONTACT,

@@ -16,6 +16,14 @@ public final class HollowAnatomy {
 
     private HollowAnatomy() {}
 
+    public static Vec3 supremeFocus(Vec3 eyes,float pitch,float yaw,float scale){
+        return eyes.add(Vec3.directionFromRotation(pitch,yaw).scale((SUPREME_HORN_TIP_PIXELS+.75)*scale/16))
+                .add(Vec3.directionFromRotation(pitch-90,yaw).scale(.032*scale));
+    }
+    public static Vec3 balaHand(Vec3 eyes,float yaw,Vec3 aim,float scale,boolean right){
+        Vec3 side=Vec3.directionFromRotation(0,yaw-90);
+        return eyes.add(0,-.34*scale,0).add(side.scale((right?.38:-.38)*scale)).add(aim.scale(.62*scale));
+    }
     public static Vec3 rebirthFocus(Vec3 eyes, float pitch, float yaw, float scale) {
         Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
         Vec3 headUp = Vec3.directionFromRotation(pitch - 90, yaw);

@@ -20,7 +20,7 @@ final class VastoCeroVisual {
         charge(out,visual,center,axis,side,up,time,signedCharge,false);
     }
     static void charge(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 center,Vec3 axis,Vec3 side,Vec3 up,float time,float signedCharge,boolean emissionOnly){
-        if(visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS){
+        if((visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS||visual.origin()==MagicNetwork.VisualOrigin.HORN_CERO)){
             VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->oscurasCharge(out,center,axis,side,up,time,signedCharge,mask,emissionOnly));return;
         }
         VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->charge(out,center,axis,side,up,time,signedCharge,emissionOnly?mask&5:mask));
@@ -122,7 +122,7 @@ final class VastoCeroVisual {
         beam(out,visual,from,to,forward,side,up,time,signedWidth,false);
     }
     static void beam(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 from,Vec3 to,Vec3 forward,Vec3 side,Vec3 up,float time,float signedWidth,boolean emissionOnly){
-        if(visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS){
+        if((visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS||visual.origin()==MagicNetwork.VisualOrigin.HORN_CERO)){
             VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->oscurasBeam(out,from,to,forward,side,up,time,Math.abs(signedWidth),mask,emissionOnly));return;
         }
         VeilFxNativeDraw.draw(out,visual,from,side,up,forward,time,new Renderer[]{NATIVE_VASTO_BEAM_CORE,NATIVE_VASTO_BEAM_SHELL,NATIVE_VASTO_BEAM_RINGS},mask->beam(out,from,to,forward,side,up,time,signedWidth,emissionOnly?mask&5:mask));

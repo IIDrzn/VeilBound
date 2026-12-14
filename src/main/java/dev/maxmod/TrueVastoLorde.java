@@ -71,6 +71,7 @@ final class TrueVastoLorde {
         if(now<f.rise()){if((now-f.start())%6==0)aura(p,3);return;}
         if(now==f.rise()){
             MagicCasting.playPose(p,FORM,MagicNetwork.CastPhase.RELEASE);
+            HuecoMagic.sense(p);
             Vec3 at=p.position();HollowReiatsu.detail(p,HollowReiatsu.Beat.ABSOLUTE_RISE,at,at.add(0,2,0));
             p.level().playSound(null,p.blockPosition(),SoundEvents.WARDEN_ROAR,SoundSource.PLAYERS,1.4f,.73f);
         }
@@ -131,6 +132,7 @@ final class TrueVastoLorde {
     static void end(ServerPlayer p){
         GUARD_WINDOWS.remove(p);NEGACION_BUDGET.remove(p);HollowInstinct.clear(p);STILL.remove(p);
         if(FORMS.remove(p)==null)return;
+        if(!UtilityMagic.scanning(p,Spell.PESQUISA))MagicNetwork.sense(p,new int[0]);
         MagicCasting.interruptCast(p);FightingStyles.clearNativeCombo(p);MagicCasting.formEnded(p,FORM);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.Rebirth(p.getId(),0,0,false,false,true));
         MagicCasting.playPose(p,FORM,MagicNetwork.CastPhase.CANCEL);

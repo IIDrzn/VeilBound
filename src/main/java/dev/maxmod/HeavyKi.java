@@ -105,7 +105,12 @@ final class HeavyKi {
             // Direction and modifiers are captured once; each release originates at the current caster.
             shot.pos = player.getEyePosition().add(0, -.17, 0);
             Vec3 aim = shot.velocity.normalize();
-            HollowReiatsu.techniqueDetail(player, profile, HollowReiatsu.Beat.BALA_MUZZLE,
+            if(profile==HollowProgression.Profile.SUPREME){
+                boolean right=(next&1)==1;
+                Vec3 hand=HollowAnatomy.balaHand(player.getEyePosition(),player.getYRot(),aim,player.getScale(),right);
+                shot.pos=AdvancedMagic.trace(player,player.getEyePosition(),hand);
+                HollowReiatsu.detail(player,right?HollowReiatsu.Beat.BALA_STORM_RIGHT:HollowReiatsu.Beat.BALA_STORM_LEFT,shot.pos,shot.pos.add(aim));
+            }else HollowReiatsu.techniqueDetail(player, profile, HollowReiatsu.Beat.BALA_MUZZLE,
                     shot.pos.add(aim.scale(.29)), shot.pos.add(aim));
             add(player, shot);
             player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT,

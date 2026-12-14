@@ -140,6 +140,7 @@ final class HollowPressureVisual {
         if (fade < .015) return;
         Beat beat = melee ? Beat.FINISHER : Beat.byId(Math.round(visual.scale()));
         if (beat == null) return;
+        if(beat==Beat.BALA_STORM_RIGHT||beat==Beat.BALA_STORM_LEFT){techniqueBurst(out,Beat.BALA_STORM_MUZZLE,at,axis,side,up,t,fade,luminous);return;}
         if(beat==Beat.ABSOLUTE_DEFLECT){negacion(out,at,axis,side,up,t,fade,luminous);return;}
         if(beat.id>=Beat.INSTINCT_MELEE_STEP.id&&beat.id<=Beat.INSTINCT_MELEE_CAST.id){instinct(out,beat,at,end,axis,side,up,t,fade,luminous);return;}
         if(beat.id>=Beat.ABSOLUTE_IDLE.id&&beat.id<=Beat.ABSOLUTE_RISE.id){absolute(out,beat,at,end,axis,side,up,t,fade,luminous);return;}

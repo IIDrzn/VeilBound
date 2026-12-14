@@ -293,6 +293,21 @@ final class HuecoMagic {
                     SoundSource.PLAYERS, 1f, 1f);
     }
 
+    private static Vec3 hornFocus(ServerPlayer p){
+        Vec3 eyes=p.getEyePosition();
+        return AdvancedMagic.trace(p,eyes,HollowAnatomy.supremeFocus(eyes,p.getXRot(),p.getYRot(),p.getScale()));
+    }
+    static void hornCharge(ServerPlayer p,int age,int windup){
+        Vec3 at=hornFocus(p),aim=p.getLookAngle();float progress=Math.clamp(age/(float)Math.max(1,windup-1),.02f,1);
+        MagicNetwork.studioEffect(p,MagicNetwork.Effect.VASTO_CERO_CHARGE,at,at.add(aim),-progress,MagicNetwork.VisualOrigin.HORN_CERO,progress);
+    }
+    static void hornFire(ServerPlayer p){
+        Vec3 at=hornFocus(p),expected=HollowAnatomy.supremeFocus(p.getEyePosition(),p.getXRot(),p.getYRot(),p.getScale());
+        if(at.distanceToSqr(expected)>.015)return;
+        fireBeam(p,Spell.CERO,at,p.getLookAngle(),1,new java.util.HashSet<>(),(float)HollowProgression.profile(p).modifier(CERO_WIDTH),5,-1,true);
+        p.level().playSound(null,p.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),SoundSource.PLAYERS,1f,.85f);
+    }
+
     static void fire(ServerPlayer player, Spell spell, boolean alternate) {
         if (spell == Spell.BALA) {
             HeavyKi.bala(player);
@@ -330,16 +345,19 @@ final class HuecoMagic {
     }
     private static void fireBeam(ServerPlayer player, Spell spell, Vec3 start, Vec3 aim, float power,
                                  java.util.Set<Integer> hitIds, float visualScale, int terrainBudget,float sweepProgress) {
+        fireBeam(player,spell,start,aim,power,hitIds,visualScale,terrainBudget,sweepProgress,false);
+    }
+    private static void fireBeam(ServerPlayer player,Spell spell,Vec3 start,Vec3 aim,float power,java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,float sweepProgress,boolean horn){
         double range=AccessoryRolls.range(player,spell==Spell.KI_BLAST?18+Spellbook.rank(player,spell)*2:power<1?22:27);
         double width=(spell==Spell.KI_BLAST?.19+Spellbook.rank(player,spell)*.015:.40)*(spell==Spell.KI_BLAST?1:HollowProgression.technique(player,CERO_WIDTH));
         float base=switch(spell){case CERO->16;case CERO_DOBLE->11;case KI_BLAST->8;default->0;};
         Vec3 desired=start.add(aim.scale(range));
         var profile = HollowProgression.profile(player);
         CombatClashes.beam(player,spell,start,desired,width,base*power,(spell==Spell.CERO&&power>=1||spell==Spell.CERO_DOBLE&&visualScale==0),
-                ()->releaseBeam(player,spell,start,desired,power,hitIds,visualScale,terrainBudget,width,profile,sweepProgress));
+                ()->releaseBeam(player,spell,start,desired,power,hitIds,visualScale,terrainBudget,width,profile,sweepProgress,horn));
     }
     private static void releaseBeam(ServerPlayer player,Spell spell,Vec3 start,Vec3 desired,float power,
-                                    java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,double width,HollowProgression.Profile profile,float sweepProgress){
+                                    java.util.Set<Integer> hitIds,float visualScale,int terrainBudget,double width,HollowProgression.Profile profile,float sweepProgress,boolean horn){
         var level=player.level();
         Vec3 end=FracturedTerrain.beam(player,start,desired,terrainBudget).end();
         float mobDamage = switch (spell) {
@@ -376,7 +394,8 @@ final class HuecoMagic {
             case KI_BLAST -> MagicNetwork.Effect.KI_BLAST;
             default -> MagicNetwork.Effect.CERO;
         };
-        if(spell==Spell.CERO&&profile==HollowProgression.Profile.SUPREME){
+        if(horn){MagicNetwork.studioEffect(player,MagicNetwork.Effect.VASTO_CERO,start,stop,-(float)width,MagicNetwork.VisualOrigin.HORN_CERO,-1);}
+        else if(spell==Spell.CERO&&profile==HollowProgression.Profile.SUPREME){
             Vec3 muzzle=start.lerp(stop,Math.min(.8,1/Math.max(.01,start.distanceTo(stop))));
             MagicNetwork.studioEffect(player,MagicNetwork.Effect.VASTO_CERO,muzzle,stop,-(float)width,MagicNetwork.VisualOrigin.CERO_OSCURAS,-1);
         }else if (spell == Spell.CERO && profile == HollowProgression.Profile.SUDO) {

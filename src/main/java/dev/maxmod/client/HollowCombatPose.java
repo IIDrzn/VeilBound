@@ -21,6 +21,15 @@ public final class HollowCombatPose {
                 || !(level.getEntity(avatar.id) instanceof Player player)) return;
         long now = level.getGameTime();
         var studio = dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(avatar.id);
+        boolean throwPreview=studio!=null&&(studio.phase()==dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.BALA_STORM_RIGHT||studio.phase()==dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.BALA_STORM_LEFT);
+        if(throwPreview||studio==null&&MagicClient.trueVasto(avatar.id,now)&&MagicClient.guardBlend(avatar.id,avatar.partialTick)<=.01f&&MagicClient.directionalDodge(avatar.id,avatar.partialTick)==null&&MagicClient.clashPose(avatar.id)==null){
+            var cast=MagicClient.pose(avatar.id);
+            if(throwPreview||cast==null||cast.spell()==dev.maxmod.Spell.BALA){
+                float r=throwPreview?(studio.phase()==dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.BALA_STORM_RIGHT?Math.max(0,1-studio.age()/4):0):SpellVisuals.balaThrow(avatar.id,now,avatar.partialTick,54);
+                float l=throwPreview?(studio.phase()==dev.maxmod.client.veilfx.VeilFxMoveProfiles.Phase.BALA_STORM_LEFT?Math.max(0,1-studio.age()/4):0):SpellVisuals.balaThrow(avatar.id,now,avatar.partialTick,55);
+                if(r>0||l>0){model.body.yRot+=.20f*(l-r);throwArm(model.rightArm,r,1);throwArm(model.leftArm,l,-1);return;}
+            }
+        }
         if (studio != null && studio.phase().effect != MagicNetwork.Effect.HOLLOW_MELEE) return;
         if (studio == null && (MagicClient.trueVastoEntryAge(avatar.id,now,avatar.partialTick)>=0
                 || MagicClient.rebirthRemaining(avatar.id, now) > 0
@@ -57,6 +66,8 @@ public final class HollowCombatPose {
             model.leftArm.xRot += .21f;
         }
     }
+
+    private static void throwArm(ModelPart arm,float w,int sign){if(w<=0)return;arm.xRot=Mth.lerp(w,arm.xRot,-1.47f);arm.yRot=Mth.lerp(w,arm.yRot,-sign*.18f);arm.zRot=Mth.lerp(w,arm.zRot,sign*.22f);}
 
     private static void strike(PlayerModel model, HumanoidArm arm, SpellVisuals.HollowSwing attack) {
         int band = Math.round(Math.abs(attack.variant()));

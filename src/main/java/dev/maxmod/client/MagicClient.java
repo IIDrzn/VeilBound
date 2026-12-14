@@ -329,6 +329,13 @@ public final class MagicClient {
         if(event.isUseItem()&&game.level.dimension()==dev.maxmod.SpacePlanets.LEVEL&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND&&game.player.getMainHandItem().isEmpty()){
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.PlanetClick());event.setCanceled(true);event.setSwingHand(true);return;
         }
+        if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
+                &&trueVasto(game.player.getId(),game.level.getGameTime())&&trueVastoEntryAge(game.player.getId(),game.level.getGameTime(),0)<0
+                &&game.player.getMainHandItem().isEmpty()&&game.player.getOffhandItem().isEmpty()&&!game.player.isShiftKeyDown()
+                &&!(game.hitResult instanceof net.minecraft.world.phys.BlockHitResult&&game.hitResult.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK)){
+            if(!BLOCK.isDown()&&!hitstunned(game.player.getId()))send(MagicNetwork.Control.HORN_CERO);
+            event.setCanceled(true);event.setSwingHand(false);return;
+        }
         var kagune = TENDRILS.get(game.player.getId());
         if (event.isUseItem() && kagune != null && kagune.shape().usesSecondary()
                 && game.player.getMainHandItem().isEmpty()) {

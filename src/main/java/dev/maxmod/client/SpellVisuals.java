@@ -922,6 +922,10 @@ public final class SpellVisuals {
     }
     public record KaguneMoveSample(dev.maxmod.KaguneTechnique.Visual visual,float age) {}
     record HollowSwing(float variant, float age) {}
+    static float balaThrow(int owner,long now,float partial,int beat){
+        for(int i=EFFECTS.size()-1;i>=0;i--){var a=EFFECTS.get(i);if(a.effect().source()==owner&&a.effect().effect()==MagicNetwork.Effect.HOLLOW_PRESSURE&&a.effect().scale()==beat){float age=now-a.startedAt()+partial;return age>=0&&age<4?1-age/4:0;}}
+        return 0;
+    }
 
     static HollowSwing hollowSwing(int owner, long now, float partial) {
         for (int i = EFFECTS.size() - 1; i >= 0; i--) {
@@ -998,7 +1002,9 @@ public final class SpellVisuals {
                 Vec3 focus = wearer.getEyePosition(partial);
                 float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
                 float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
-                focus = partialForm ? focus.add(0, -.24, 0).add(aim)
+                focus = visual.origin()==MagicNetwork.VisualOrigin.HORN_CERO
+                        ? dev.maxmod.HollowAnatomy.supremeFocus(focus,pitch,yaw,wearer.getScale())
+                        : partialForm ? focus.add(0, -.24, 0).add(aim)
                         : dev.maxmod.HollowAnatomy.rebirthFocus(focus, pitch, yaw, wearer.getScale());
                 visual = new MagicNetwork.Visual(visual.effect(), focus, focus.add(aim), visual.source(), visual.scale(),visual.origin(),visual.studioProgress());
             }

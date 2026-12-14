@@ -101,14 +101,15 @@ final class UtilityMagic {
     static void tickScans(ServerPlayer player) {
         transferScans(player);
         Scans state = SCANS.get(player);
-        if (state == null) return;
+        boolean supreme=TrueVastoLorde.active(player)&&!Fullbring.sealed(player)&&!CurtainVeils.noMagic(player);
+        if (state == null){if(supreme&&Math.floorMod(player.level().getGameTime()+player.getId(),20)==0)HuecoMagic.sense(player);return;}
         if (state.level != player.level() || !player.isAlive() || player.isSpectator()) {
             SCANS.remove(player);
             return;
         }
         if (Math.floorMod(player.level().getGameTime() + player.getId(), 20) != 0) return;
         if (state.active.contains(Spell.PROSPECTOR)) prospect(player);
-        if (state.active.contains(Spell.PESQUISA)) HuecoMagic.sense(player);
+        if (supreme||state.active.contains(Spell.PESQUISA)) HuecoMagic.sense(player);
     }
 
     static boolean cast(ServerPlayer player, Spell spell) {
