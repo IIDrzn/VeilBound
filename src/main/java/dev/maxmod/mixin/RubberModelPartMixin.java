@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class RubberModelPartMixin {
     @Inject(method="compile(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V",at=@At("HEAD"),cancellable=true)
     private void veilbound$compileRubber(PoseStack.Pose pose,VertexConsumer out,int light,int overlay,int color,CallbackInfo ci){
-        if(RubberFormLayer.compile((ModelPart)(Object)this,pose,out,light,overlay,color))ci.cancel();
+        if(dev.maxmod.client.ArticulatedSkinMesh.compile((ModelPart)(Object)this,pose,out,light,overlay,color)
+                ||RubberFormLayer.compile((ModelPart)(Object)this,pose,out,light,overlay,color))ci.cancel();
     }
 }

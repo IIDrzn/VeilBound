@@ -17,6 +17,7 @@ abstract class PlayerJointBendMixin {
         model.body.skipDraw=false;model.jacket.skipDraw=false;
         model.rightArm.skipDraw=false;model.leftArm.skipDraw=false;
         model.rightSleeve.skipDraw=false;model.leftSleeve.skipDraw=false;
+        dev.maxmod.client.ArticulatedLimbVisuals.before(model);
         dev.maxmod.client.RubberLimbVisuals.before(model);
         CombatJointBends.before((PlayerModel)(Object)this);
     }
@@ -31,6 +32,7 @@ abstract class PlayerJointBendMixin {
         dev.maxmod.client.HollowCombatPose.apply((PlayerModel)(Object)this,state);
         dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;
+        dev.maxmod.client.ArticulatedLimbVisuals.apply(model,state);
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level != null && dev.maxmod.client.MagicClient.hasRebirthTorso(state.id, level.getGameTime(), state.partialTick))
             model.body.skipDraw = true;

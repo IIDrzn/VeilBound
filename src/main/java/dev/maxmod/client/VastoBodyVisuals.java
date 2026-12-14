@@ -157,7 +157,9 @@ public final class VastoBodyVisuals {
         Box fit = new Box(cube.minX, cube.minY, cube.minZ, cube.maxX, cube.maxY, cube.maxZ);
         stack.pushPose();
         part.translateAndRotate(stack);
-        collector.submitCustomGeometry(stack, SURFACE, (pose, out) -> draw.render(new Mesh(pose, out, light), fit));
+        var articulation=ArticulatedLimbVisuals.profile(part);
+        var bend=articulation==null?null:articulation.bend();
+        collector.submitCustomGeometry(stack, SURFACE, (pose, out) -> draw.render(new Mesh(pose, out, light,bend), fit));
         stack.popPose();
     }
 
@@ -311,7 +313,7 @@ public final class VastoBodyVisuals {
         }
     }
 
-    private record Mesh(PoseStack.Pose pose, VertexConsumer out, int light) {
+    private record Mesh(PoseStack.Pose pose, VertexConsumer out, int light,dev.maxmod.LimbArticulation bend) {
         void chestShell(Box box) {
             float x=box.minX, y=box.minY, z=box.minZ, X=box.maxX, Y=box.maxY, Z=box.maxZ;
             float cy=y+3.7f;
@@ -408,16 +410,32 @@ public final class VastoBodyVisuals {
                           float x3, float y3, float z3) {
             float u0 = (tile.u + .5f) / 128, u1 = (tile.u + tile.width - .5f) / 128;
             float v0 = (tile.v + .5f) / 128, v1 = (tile.v + tile.height - .5f) / 128;
+            if(bend!=null){
+                Vec3 p=new Vec3(x0,y0,z0),q=new Vec3(x1,y1,z1),r=new Vec3(x2,y2,z2),s=new Vec3(x3,y3,z3);
+                int rows=Math.clamp((int)Math.ceil(Math.max(Math.abs(y1-y0),Math.abs(y2-y3))*2),1,24);
+                int cols=Math.clamp((int)Math.ceil(Math.max(Math.abs(y3-y0),Math.abs(y2-y1))*2),1,24);
+                for(int row=0;row<rows;row++)for(int col=0;col<cols;col++){
+                    float a=col/(float)cols,b=(col+1f)/cols,c=row/(float)rows,d=(row+1f)/rows;
+                    bentVertex(normal,p,q,r,s,a,c,u0,u1,v0,v1);bentVertex(normal,p,q,r,s,a,d,u0,u1,v0,v1);
+                    bentVertex(normal,p,q,r,s,b,d,u0,u1,v0,v1);bentVertex(normal,p,q,r,s,b,c,u0,u1,v0,v1);
+                }
+                return;
+            }
             vertex(normal, x0, y0, z0, u0, v0);
             vertex(normal, x1, y1, z1, u0, v1);
             vertex(normal, x2, y2, z2, u1, v1);
             vertex(normal, x3, y3, z3, u1, v0);
         }
 
+        private void bentVertex(Direction normal,Vec3 p,Vec3 q,Vec3 r,Vec3 s,float a,float b,float u0,float u1,float v0,float v1){
+            Vec3 v=p.lerp(s,a).lerp(q.lerp(r,a),b);
+            vertex(normal,(float)v.x,(float)v.y,(float)v.z,u0+(u1-u0)*a,v0+(v1-v0)*b);
+        }
         private void vertex(Direction normal, float x, float y, float z, float u, float v) {
-            out.addVertex(pose, x / 16, y / 16, z / 16).setColor(0xffffffff).setUv(u, v)
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-                    .setNormal(pose, normal.getStepX(), normal.getStepY(), normal.getStepZ());
+            Vec3 p=new Vec3(x/16f,y/16f,z/16f),n=new Vec3(normal.getStepX(),normal.getStepY(),normal.getStepZ());
+            if(bend!=null){n=bend.normal(n,p.y);p=bend.point(p);}
+            out.addVertex(pose,(float)p.x,(float)p.y,(float)p.z).setColor(0xffffffff).setUv(u,v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);
         }
     }
 }

@@ -9,7 +9,16 @@ public final class GranReyPose {
     public static float lift(float p){return smooth(p/.14f);}
     public static float throwForward(float p){return smooth((p-.79f)/.21f);}
     public static float kneel(float progress){return smooth(progress/.14f);}
-    public static double drop(float weight){return .32*weight;}
+    public static LimbArticulation leg(boolean front,float weight){
+        double k=Math.clamp(weight,0,1);
+        return new LimbArticulation(.375,.75,(front?-1.30:.30)*k,(front?-.025:1.60)*k);
+    }
+    /** Shared root height derived from actual joint/foot clearance. Used by the
+     * renderer, Studio preview and server palm origin; no gameplay hitbox shift. */
+    public static double drop(float weight){
+        double bottom=Math.max(leg(true,weight).bottom(.125),leg(false,weight).bottom(.125));
+        return Math.clamp(.75-bottom,0,.40);
+    }
     public static float armPitch(float p,float pitch){
         float raised=-2.77f+pitch*.12f;
         float aimed=-1.55f+pitch;

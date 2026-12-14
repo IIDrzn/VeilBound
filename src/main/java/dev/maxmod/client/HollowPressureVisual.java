@@ -27,14 +27,16 @@ final class HollowPressureVisual {
                 double height = Math.clamp(end.y - at.y, .3, 5);
                 boolean masked=visual.scale()<0,supreme=visual.scale()>=2,entry=visual.scale()==3;
                 double strength=masked?.42+.06*Math.clamp(-visual.scale(),1,5):supreme?1:.77;
-                spiritualPressure(out,at,height,age,opacity,strength,luminous,entry);
+                spiritualPressure(out,at,height,age,opacity,strength,luminous,entry,supreme);
             }
         });
     }
 
     /** A vertically flowing, softly bounded pressure envelope. Distinct dark volume
      * and thin rising emission, not radial spike meshes or solid pink sheets. */
-    private static void spiritualPressure(SpellSurfaces.Writer out,Vec3 at,double height,float age,float opacity,double strength,boolean luminous,boolean entry){
+    private static void spiritualPressure(SpellSurfaces.Writer out,Vec3 at,double height,float age,float opacity,double strength,boolean luminous,boolean entry,boolean descending){
+        // Reverse the temporal field only for True Vasto. Entry progression keeps real age.
+        float flowAge=descending?-age:age;
         double gather=entry?dev.maxmod.HollowAnatomy.reveal(age,0,58):1;
         double release=entry?dev.maxmod.HollowAnatomy.reveal(age,78,100):0;
         double weight=opacity*strength*(entry?(.2+.8*gather):1);
@@ -47,20 +49,21 @@ final class HollowPressureVisual {
                     double a=k*Math.TAU/sides,b=(k+1)*Math.TAU/sides;
                     Vec3 p=pressurePoint(at,height,radius,a,v,age,shell,strength),q=pressurePoint(at,height,radius,b,v,age,shell,strength),
                             r=pressurePoint(at,height,radius,b,V,age,shell,strength),t=pressurePoint(at,height,radius,a,V,age,shell,strength);
-                    int c0=pressureColor(a,v,age,weight,luminous,shell),c1=pressureColor(b,v,age,weight,luminous,shell),
-                            c2=pressureColor(b,V,age,weight,luminous,shell),c3=pressureColor(a,V,age,weight,luminous,shell);
+                    int c0=pressureColor(a,v,flowAge,weight,luminous,shell),c1=pressureColor(b,v,flowAge,weight,luminous,shell),
+                            c2=pressureColor(b,V,flowAge,weight,luminous,shell),c3=pressureColor(a,V,flowAge,weight,luminous,shell);
                     out.vertex(p,c0,(float)k/sides,(float)v);out.vertex(q,c1,(float)(k+1)/sides,(float)v);
                     out.vertex(r,c2,(float)(k+1)/sides,(float)V);out.vertex(t,c3,(float)k/sides,(float)V);
                 }
             }
         }
-        // Wisps climb independently from the dense base, with soft alpha taper.
+        // Supreme wisps descend from the crown; ordinary/Rebirth retain upward motion.
         int streams=luminous?18:12;
         for(int k=0;k<streams;k++){
-            double theta=k*2.399963,phase=(age*.065+k*.381966)%1;
+            double theta=k*2.399963,cycle=age*.065+k*.381966,phase=cycle-Math.floor(cycle);
+            if(descending)phase=1-phase;
             for(int row=0;row<9;row++){
-                double u=row/9d,U=(row+1)/9d,v=phase+.33*u,V=phase+.33*U;
-                if(V>1.28)continue;
+                double u=row/9d,U=(row+1)/9d,v=phase+(descending?-.33:.33)*u,V=phase+(descending?-.33:.33)*U;
+                if(Math.min(v,V)<0||Math.max(v,V)>1.28)continue;
                 double envelope=Math.sin(Math.PI*u)*Math.max(0,1-v/1.3);
                 double next=Math.sin(Math.PI*U)*Math.max(0,1-V/1.3);
                 Vec3 p=pressurePoint(at,height,radius+.12,theta,v,age,1,strength),q=pressurePoint(at,height,radius+.12,theta,V,age,1,strength);

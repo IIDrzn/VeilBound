@@ -414,6 +414,14 @@ public final class VeilFxFoundationTest {
             check(VeilFxNativeImpactLayers.unmodified(p.graph(),phase),"pass defaults "+phase);
             check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,p)).equals(p),"pass project roundtrip "+phase);
         }
+        var front=dev.maxmod.GranReyPose.leg(true,1),rear=dev.maxmod.GranReyPose.leg(false,1);
+        var knee=front.point(new net.minecraft.world.phys.Vec3(0,.375,0));
+        var foot=front.point(new net.minecraft.world.phys.Vec3(0,.75,0));
+        check(knee.z<-.30&&foot.y-knee.y>.36,"Gran Rey front knee raised, shin vertical");
+        var rearKnee=rear.point(new net.minecraft.world.phys.Vec3(0,.375,0));
+        var rearFoot=rear.point(new net.minecraft.world.phys.Vec3(0,.75,0));
+        check(rearKnee.y>.34&&rearFoot.z-rearKnee.z>.36,"Gran Rey rear knee down, shin folded back");
+        check(dev.maxmod.GranReyPose.drop(0)==0&&dev.maxmod.GranReyPose.drop(1)>.20,"Kneeling root height from virtual foot clearance");
         for(var phase:List.of(Phase.RUPTURE_OPEN,Phase.RUPTURE_STABLE,Phase.RUPTURE_CLOSE)){
             var origin=VeilFxMoveProfiles.origin(phase);
             check(origin.rupture()&&origin.garganta()&&VeilFxMoveProfiles.taggedPhase(phase.effect,1,origin)==phase,"Independent Spatial Rupture provenance");

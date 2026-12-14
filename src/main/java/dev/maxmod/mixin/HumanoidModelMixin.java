@@ -479,14 +479,8 @@ abstract class HumanoidModelMixin {
                 head.xRot=Mth.lerp(hold,head.xRot,pitch*Mth.DEG_TO_RAD);
                 body.yRot=Mth.lerp(hold,body.yRot,0);
                 body.xRot=Mth.lerp(hold,body.xRot,.08f*gather);
-                if(player.onGround()){
-                    float k=hold*dev.maxmod.GranReyPose.kneel(p);
-                    ModelPart front=main==rightArm?leftLeg:rightLeg,rear=main==rightArm?rightLeg:leftLeg;
-                    front.xRot=Mth.lerp(k,front.xRot,-1.30f);
-                    rear.xRot=Mth.lerp(k,rear.xRot,1.04f);
-                    front.zRot=Mth.lerp(k,front.zRot,-sign*.15f);
-                    rear.zRot=Mth.lerp(k,rear.zRot,sign*.16f);
-                }
+                // Virtual knees are evaluated at PlayerModel RETURN; rigid hip
+                // rotation alone produced the straight-legged splits silhouette.
             }
             case BALA, CERO, CERO_DOBLE, KI_BLAST, SOLAR_FLARE, BLUE, DANKU, WATER_PRISON -> {
                 if (pose.spell() == Spell.CERO_DOBLE && pose.phase() == MagicNetwork.CastPhase.CHANNEL) {
