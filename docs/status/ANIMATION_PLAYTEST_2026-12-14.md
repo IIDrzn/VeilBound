@@ -74,3 +74,5 @@ Build: pull latest main and run the local development launcher. Tick only after 
 
 - [ ] Supersedes compact stretchy sweep: Refined Claw swings as one fixed-length articulated arm. Left/right M1, Demolition and slam rotate about the back and exterior hinge rather than lerping points toward a reach target; preserve original segment lengths and profile proportions. Check clearance with all camera angles, guard, movement and mirrored hands. Grasp, mobility and gameplay hit reach unchanged.
 - [ ] Supersedes tilted torch inventory model: Magic Redstone Torch uses Minecraft's actual vanilla torch sprite and generated item transform, with a transparent four-pixel green flame overlay. Compare exact size, alignment, silhouette and wood against ordinary torch in adjacent hotbar slots. Placed torch model unchanged.
+
+- [ ] Torch icon hotfix supersedes multi-layer overlay: one validated 16×16 RGBA sprite in the original item texture path, two-pixel-wide shaft and flame, vanilla torch proportions, green flame. No overlay dependency. Reload resources and compare adjacent hotbar slots; placed block models unchanged.

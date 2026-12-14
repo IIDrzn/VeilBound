@@ -1,7 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:block/torch",
-    "layer1": "maxmod:item/magic_torch_green_flame"
+    "layer0": "maxmod:item/magic_redstone_torch"
   }
 }
