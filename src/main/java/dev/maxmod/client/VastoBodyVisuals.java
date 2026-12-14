@@ -181,43 +181,31 @@ public final class VastoBodyVisuals {
 
     /** Separate controlled anatomy, following the native player joints. The central Hollow aperture stays uncovered. */
     private static void supremeTorso(Mesh mesh,Box fit){
-        float front=fit.minZ-.23f,rear=fit.maxZ+.23f;
+        float front=fit.minZ-.22f,rear=fit.maxZ+.22f;
         for(int sign:new int[]{-1,1}){
             for(int row=0;row<3;row++){
-                float y=2.3f+row*1.85f,x=sign*(2.65f+row*.17f);
-                mesh.tuft(x,y,front,sign*.91f,1.27f,-.28f,.73f,BONE_EDGE);
-                mesh.tuft(x,y+.23f,front-.12f,-sign*.68f,1.11f,-.08f,.48f,PALE_ARM_SIDE);
+                float y=5.15f+row*1.43f,x=sign*(2.65f+row*.13f);
+                mesh.tuft(x,y,front-.09f,sign*.46f,.86f,-.16f,.40f,BONE_EDGE);
             }
-            for(int row=0;row<3;row++)
-                mesh.tuft(sign*(1.65f+row*.52f),1.2f+row*.95f,rear,sign*(1.14f+row*.22f),-1.72f+row*.13f,1.0f,.74f,BONE_EDGE);
-            mesh.tuft(sign*3.22f,.62f,front,sign*1.35f,-1.48f,-.55f,.88f,BONE_EDGE);
+            mesh.tuft(sign*2.70f,3.55f,rear+.12f,sign*.40f,-1.14f,.34f,.51f,BONE_EDGE);
         }
-        for(int row=0;row<4;row++){
-            float y=5.8f+row*1.21f;
-            mesh.tuft(0,y,rear,0,1.18f,.78f,.70f-row*.08f,BONE_EDGE);
-        }
+        for(int row=0;row<4;row++)mesh.tuft(0,4.35f+row*1.36f,rear+.10f,0,.92f,.36f,.43f,BONE_EDGE);
     }
 
     private static void supremeArm(Mesh mesh,Box fit){
-        float x=(fit.minX+fit.maxX)*.5f,w=(fit.maxX-fit.minX)*.5f,front=fit.minZ-.22f,rear=fit.maxZ+.23f;
-        for(int row=0;row<3;row++){
-            float y=fit.maxY-6.4f+row*1.22f;
-            mesh.tuft(x,y,front,0,1.9f,-.49f,w*.84f,BONE_EDGE);
-            mesh.tuft(x,y,rear,0,-1.38f,.58f,w*.78f,PALE_ARM_SIDE);
-        }
-        for(int sign:new int[]{-1,1}){
-            float at=x+sign*(w-.22f);
-            mesh.tuft(at,fit.minY+.9f,rear,sign*.67f,-1.34f,.78f,.53f,BONE_EDGE);
-            mesh.tuft(at,fit.maxY-.32f,front,sign*.13f,1.32f,-.31f,.32f,BONE_EDGE);
+        float x=(fit.minX+fit.maxX)*.5f,w=(fit.maxX-fit.minX)*.5f,front=fit.minZ-.26f,rear=fit.maxZ+.26f;
+        // Upper forearm only: no intrusion into cuff, fingers or shoulder joint.
+        for(int row=0;row<2;row++){
+            float y=fit.maxY-8.1f+row*1.64f;
+            mesh.tuft(x,y,front,0,1.20f,-.22f,w*.62f,BONE_EDGE);
+            mesh.tuft(x,y,rear,0,1.12f,.22f,w*.62f,PALE_ARM_SIDE);
         }
     }
 
     private static void supremeLeg(Mesh mesh,Box fit){
-        float x=(fit.minX+fit.maxX)*.5f,w=(fit.maxX-fit.minX)*.5f,z=fit.minZ-.27f;
-        for(int row=0;row<3;row++){
-            float y=fit.maxY-4.7f+row*1.04f;
-            mesh.tuft(x,y,z,0,1.45f,-.38f,w*.72f,BONE_EDGE);
-        }
+        // The exposed ankle and cloak use different bands. No plates under flowing cloth.
+        float x=(fit.minX+fit.maxX)*.5f,w=(fit.maxX-fit.minX)*.5f,z=fit.minZ-.29f;
+        mesh.tuft(x,fit.maxY-1.58f,z,0,.78f,-.15f,w*.55f,BONE_EDGE);
     }
 
     private static void partialTorso(Mesh mesh, Box fit) {
@@ -288,27 +276,22 @@ public final class VastoBodyVisuals {
         }
     }
 
-    private static void hem(Mesh mesh,Box fit,int side,float time,float stride) {
+    private static void hem(Mesh mesh,Box fit,int side,float time,float stride){
         Box shell=fit.inflate(.17f);
-        // Match the actual cube bounds (also on slim models). Cloth stays above
-        // the ankle accents, with a modest outward-only flutter and no intersecting boxes.
-        float width=(shell.maxX-shell.minX)/3f;
-        float top=fit.minY+.10f;
-        float base=fit.maxY-3.65f;
-        float front=shell.minZ-.19f, rear=shell.maxZ+.19f;
-        for(int i=0;i<3;i++) {
-            float low=shell.minX+i*width+.025f, high=low+width-.05f;
-            float bottom=base-(i%2)*.92f;
-            if((side>0&&i==0)||(side<0&&i==2))bottom-=1.05f;
-            float flutter=.12f+.07f*(float)Math.sin(time*.18+i*.9+side)
-                    +.11f*Math.min(1,Math.abs(stride));
-            mesh.clothPanel(low,high,top,bottom,front,-flutter,COAT);
-            mesh.clothPanel(low,high,top,bottom+.18f,rear,flutter,COAT_EDGE);
+        float top=fit.minY+.10f,base=fit.maxY-3.05f;
+        float mid=(shell.minX+shell.maxX)*.5f,half=(shell.maxX-shell.minX)*.5f;
+        // Three independently tapered panels on each face, 12 articulated rows,
+        // with continuous UVs and outward-only waves like the Clad cloth.
+        for(int i=0;i<3;i++){
+            float left=mid-half+i*(2*half/3)+.025f,right=left+2*half/3-.05f;
+            float bottom=base-(i%2)*.80f;
+            if((side>0&&i==0)||(side<0&&i==2))bottom-=.85f;
+            mesh.flowPanel(left,right,top,bottom,shell.minZ-.22f,-1,time,stride,i,COAT);
+            mesh.flowPanel(left,right,top,bottom+.24f,shell.maxZ+.22f,1,time,stride,i+3,COAT_EDGE);
         }
-        // Exterior side surface stays outside the fitted leg; the inner legs
-        // remain separate so walking cannot make the two skirts fight for depth.
-        float x=side<0?shell.minX-.20f:shell.maxX+.20f;
-        mesh.sidePanel(x,top,base-.35f,shell.minZ-.08f,shell.maxZ+.08f,side,COAT_EDGE);
+        // The exterior side follows the leg and never crosses the inner seam.
+        float x=side<0?shell.minX-.23f:shell.maxX+.23f;
+        mesh.sidePanel(x,top,base-.45f,shell.minZ-.15f,shell.maxZ+.15f,side,COAT_EDGE);
     }
 
     private record Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
@@ -376,17 +359,32 @@ public final class VastoBodyVisuals {
             quad(caps, Direction.UP, x,Y,z, x,Y,Z, X,Y,Z, X,Y,z);
         }
 
-        void clothPanel(float left,float right,float top,float bottom,float z,float flare,Tile tile) {
-            float tip=(left+right)*.5f;
-            float notch=bottom-.42f;
-            Direction normal=flare<0?Direction.NORTH:Direction.SOUTH;
-            if(flare<0) {
-                quad(tile,normal,left,top,z,left,bottom,z+flare,tip,notch,z+flare,right,top,z);
-                quad(tile,normal,right,top,z,tip,notch,z+flare,right,bottom-.18f,z+flare,right,top,z);
-            } else {
-                quad(tile,normal,right,top,z,right,bottom-.18f,z+flare,tip,notch,z+flare,left,top,z);
-                quad(tile,normal,left,top,z,tip,notch,z+flare,left,bottom,z+flare,left,top,z);
+        void flowPanel(float left,float right,float top,float bottom,float z,int facing,float time,float stride,int index,Tile tile){
+            for(int row=0;row<12;row++){
+                float a=row/12f,b=(row+1)/12f;
+                Vec3 p=clothPoint(left,right,top,bottom,z,facing,time,stride,index,0,a),
+                        q=clothPoint(left,right,top,bottom,z,facing,time,stride,index,1,a),
+                        r=clothPoint(left,right,top,bottom,z,facing,time,stride,index,1,b),
+                        t=clothPoint(left,right,top,bottom,z,facing,time,stride,index,0,b);
+                Direction n=facing<0?Direction.NORTH:Direction.SOUTH;
+                if(facing<0){clothVertex(n,p,tile,0,a);clothVertex(n,t,tile,0,b);clothVertex(n,r,tile,1,b);clothVertex(n,q,tile,1,a);}
+                else{clothVertex(n,q,tile,1,a);clothVertex(n,r,tile,1,b);clothVertex(n,t,tile,0,b);clothVertex(n,p,tile,0,a);}
+                // Back of each panel is also textile, visible when the hem billows.
+                Direction reverse=n.getOpposite();
+                if(facing<0){clothVertex(reverse,q,tile,1,a);clothVertex(reverse,r,tile,1,b);clothVertex(reverse,t,tile,0,b);clothVertex(reverse,p,tile,0,a);}
+                else{clothVertex(reverse,p,tile,0,a);clothVertex(reverse,t,tile,0,b);clothVertex(reverse,r,tile,1,b);clothVertex(reverse,q,tile,1,a);}
             }
+        }
+        private Vec3 clothPoint(float left,float right,float top,float bottom,float z,int facing,float time,float stride,int index,float u,float v){
+            double wave=v*v*(.28+.22*Math.sin(time*.17-index*.72-v*5.4+u*.8)+.68*Math.min(1,Math.abs(stride)));
+            double flare=.12*v+.92*v*v+wave;
+            double taper=1-.38*Math.pow(v,5),mid=(left+right)*.5;
+            double x=mid+(left+(right-left)*u-mid)*taper+.09*v*v*Math.sin(time*.15+index);
+            double y=top+(bottom-top)*v-.45*Math.pow(v,6)*(u<.5?1-u:u);
+            return new Vec3(x,y,z+facing*flare);
+        }
+        private void clothVertex(Direction normal,Vec3 p,Tile tile,float u,float v){
+            vertex(normal,(float)p.x,(float)p.y,(float)p.z,(tile.u+.5f+u*(tile.width-1))/128,(tile.v+.5f+v*(tile.height-1))/128);
         }
 
         void sidePanel(float x,float top,float bottom,float front,float rear,int side,Tile tile) {

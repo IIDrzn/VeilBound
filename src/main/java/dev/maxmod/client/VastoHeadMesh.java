@@ -2,7 +2,6 @@ package dev.maxmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import dev.maxmod.MaxMod;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class VastoHeadMesh {
     private static final net.minecraft.client.renderer.rendertype.RenderType SURFACE =
-            RenderTypes.entityCutout(MaxMod.id("textures/entity/vasto_head_materials.png"));
+            RenderTypes.entityCutout(MaxMod.id("textures/entity/vasto_head_rework.png"));
     private static final int FULL_LIGHT = 0xf000f0;
     private static final double FACE_BACK = -4.067;
     private static final Vec3 FRONT = new Vec3(0, 0, -1);
@@ -23,12 +22,11 @@ final class VastoHeadMesh {
     private static final Vec3 RIGHT = new Vec3(1, 0, 0);
     private static final Vec3 TOP = new Vec3(0, -1, 0);
     private static final Vec3 BOTTOM = new Vec3(0, 1, 0);
-    private static final Uv BONE = new Uv(48, 0, 8, 8);
-    private static final Uv SHADE = new Uv(56, 0, 8, 8);
-    private static final Uv MANE_LIGHT = BONE;
-    private static final Uv MANE_SHADE = new Uv(56, 8, 8, 8);
-    private static final Uv FRACTURE = new Uv(48, 8, 8, 8);
-    private static final Uv CHISELED_BONE = new Uv(56, 8, 8, 8);
+    private static final Uv BONE = new Uv(72,0,8,8);
+    private static final Uv SHADE = new Uv(80,0,8,8);
+    private static final Uv FRACTURE = new Uv(72,8,8,8);
+    private static final Uv CHISELED_BONE = new Uv(80,8,8,8);
+    private static final Uv HORN_MARK = new Uv(96,0,16,24), SUPREME_HORN_MARK=new Uv(112,0,16,24);
 
     // A single 24px skull design; incomplete Sudō removes cells from the same art.
     private static final String[] FACE = {
@@ -60,24 +58,14 @@ final class VastoHeadMesh {
     private static final int[] BROKEN_EDGE = {19,19,18,19,18,17,17,16,17,16,15,15,14,15,14,14,13,14,12,12,11,11,11,10};
     private static final int FACE_COLUMNS=24;
     private static final double HORN_ROOT_X=3.72,HORN_ROOT_Y=-6.85,HORN_ROOT_Z=-3.18;
-    private static final List<Face> COMPLETE = mask(false);
-    private static final List<Face> SUPREME_SKULL = mask(false,false);
-    private static final List<Face> BROKEN = mask(true);
-    private static final List<Face> SUPREME_CREST=supremeCrest();
+    private static final List<Face> COMPLETE = mask(false,false);
+    private static final List<Face> SUPREME_SKULL = mask(false,true);
+    private static final List<Face> BROKEN = mask(true,false);
     private static final List<Face> LEFT_HORN = horn(-1, false, false);
     private static final List<Face> RIGHT_HORN = horn(1, false, false);
     private static final List<Face> INCOMPLETE_HORN = horn(-1, true, false);
     private static final List<Face> STUB = horn(1, true, true);
     private static final List<Face> SUPREME_LEFT=horn(-1,false,false,true),SUPREME_RIGHT=horn(1,false,false,true);
-    private static final List<Lock> MANE = List.of(
-            lock(-3.45,-6.7,1.85,-1,15,MANE_LIGHT),lock(3.45,-6.7,1.85,1,15,MANE_LIGHT),
-            lock(-3.05,-7.25,3.25,-1,20,MANE_SHADE),lock(3.05,-7.25,3.25,1,20,MANE_SHADE),
-            lock(-2.25,-7.45,3.9,-1,23,MANE_LIGHT),lock(2.25,-7.45,3.9,1,22,MANE_LIGHT),
-            lock(-1.25,-7.75,4.1,-1,24,MANE_LIGHT),lock(1.25,-7.75,4.1,1,23,MANE_SHADE),
-            lock(0,-7.8,4.35,0,23,MANE_LIGHT),
-            lock(-2.8,-7.85,3.9,-1,15,MANE_LIGHT),lock(2.8,-7.85,3.9,1,16,MANE_LIGHT),
-            lock(-.7,-8.0,4.55,-1,17,MANE_SHADE),lock(.7,-8.0,4.55,1,18,MANE_LIGHT));
-
     private VastoHeadMesh() {}
 
     static void submit(PoseStack stack, SubmitNodeCollector collector, ModelPart head, int light, float time,
@@ -85,13 +73,8 @@ final class VastoHeadMesh {
         stack.pushPose();
         head.translateAndRotate(stack);
         submitFaces(stack, collector, light, broken ? BROKEN : supreme ? SUPREME_SKULL : COMPLETE);
-        if(supreme&&!broken)submitFaces(stack,collector,light,SUPREME_CREST);
         submitHorn(stack, collector, light, broken ? INCOMPLETE_HORN : supreme?SUPREME_LEFT:LEFT_HORN, -1, reveal);
         submitHorn(stack, collector, light, broken ? STUB : supreme?SUPREME_RIGHT:RIGHT_HORN, 1, reveal);
-        if (!broken && !supreme && reveal > .18f) {
-            float settle = Math.clamp((reveal - .18f) / .82f, 0, 1);
-            for (Lock lock : MANE) lock.submit(stack, collector, light, time, settle);
-        }
         stack.popPose();
     }
 
@@ -116,53 +99,35 @@ final class VastoHeadMesh {
         });
     }
 
-    private static List<Face> supremeCrest(){
+    private static List<Face> mask(boolean broken,boolean supreme) {
         var faces=new ArrayList<Face>();
-        for(int sign:new int[]{-1,1}){
-            // Angular brow and temple ridges leave the original luminous eye cells exposed.
-            Vec3 a=new Vec3(sign*.52,-5.08,-4.66),b=new Vec3(sign*3.63,-5.72,-4.53),
-                    c=new Vec3(sign*3.72,-6.28,-4.15),d=new Vec3(sign*.92,-5.73,-4.77);
-            Vec3 ridge=new Vec3(sign*2.04,-5.55,-5.07);
-            polygon(faces,BONE,FRONT,a,b,ridge,ridge);
-            polygon(faces,CHISELED_BONE,FRONT,b,c,ridge,ridge);
-            polygon(faces,BONE,FRONT,c,d,ridge,ridge);
-            polygon(faces,CHISELED_BONE,FRONT,d,a,ridge,ridge);
-            box(faces,CHISELED_BONE,Math.min(sign*3.96,sign*4.45),-6.4,-3.82,Math.max(sign*3.96,sign*4.45),-3.1,1.1);
-        }
-        return List.copyOf(faces);
-    }
-
-    private static List<Face> mask(boolean broken) { return mask(broken,true); }
-
-    private static List<Face> mask(boolean broken,boolean mane) {
-        var faces = new ArrayList<Face>();
-        if (!broken) {
-            box(faces,BONE,-4.075,-8.12,-4.08,4.075,.10,4.09);
-            box(faces,BONE,-4.22,-7.85,-4.22,-3.90,-.35,1.8);
-            box(faces,BONE,3.90,-7.85,-4.22,4.22,-.35,1.8);
-            box(faces,BONE,-3.98,-8.26,-4.1,3.98,-8.03,-.74);
-            box(faces,SHADE,-2.67,-8.30,-4.09,-1.85,-8.26,-.76);
-            box(faces,SHADE,1.85,-8.30,-4.09,2.67,-8.26,-.76);
-        } else {
-            box(faces,BONE,-4.24,-7.85,-4.2,-3.90,-.35,1.8);
-            box(faces,BONE,3.85,-7.6,-3.8,4.15,-6.4,-.5);
-            box(faces,BONE,-3.98,-8.26,-4.1,.42,-8.03,-2.1);
-        }
-        if (!broken && mane) {
-            box(faces,MANE_SHADE,-4.18,-8.18,.5,4.18,.03,4.30);
-            box(faces,MANE_LIGHT,-4.05,-8.33,-.7,4.05,-7.98,4.32);
-            box(faces,MANE_LIGHT,-4.27,-7.82,-.65,-4.06,-1.9,3.9);
-            box(faces,MANE_LIGHT,4.06,-7.82,-.65,4.27,-1.9,3.9);
+        int tile=broken?1:supreme?2:0;
+        Uv wrap=new Uv(tile*24,24,24,20),crown=new Uv(tile*24,44,24,20);
+        if(!broken){
+            double x=-4.14,X=4.14,y=-8.18,Y=.12,z=-4.08,Z=4.16;
+            // One closed skull shell instead of overlapping cheek, crown and hair boxes.
+            quad(faces,FRONT,BONE,false,x,y,z,X,y,z,X,Y,z,x,Y,z);
+            quad(faces,BACK,wrap,false,X,y,Z,x,y,Z,x,Y,Z,X,Y,Z);
+            quad(faces,LEFT,wrap,false,x,y,Z,x,y,z,x,Y,z,x,Y,Z);
+            quad(faces,RIGHT,wrap,false,X,y,z,X,y,Z,X,Y,Z,X,Y,z);
+            quad(faces,TOP,crown,false,x,y,Z,X,y,Z,X,y,z,x,y,z);
+            quad(faces,BOTTOM,CHISELED_BONE,false,x,Y,z,X,Y,z,X,Y,Z,x,Y,Z);
+        }else{
+            // Keep the fractured side open to the native player head.
+            quad(faces,LEFT,wrap,false,-4.22,-8.1,1.75,-4.22,-8.1,-4.2,-4.22,-.2,-4.2,-4.22,-.2,1.75);
+            quad(faces,TOP,crown,false,-4.22,-8.22,1.75,.32,-8.22,1.75,.32,-8.22,-4.2,-4.22,-8.22,-4.2);
         }
         for(int row=0;row<FACE.length;row++) for(int col=0;col<FACE_COLUMNS;col++) {
             char cell=cell(row,col,broken);
             if(cell==' ')continue;
             double x=faceX(col),X=faceX(col+1),y=faceY(row),Y=faceY(row+1);
-            double a=depth(col,row),b=depth(col+1,row),c=depth(col+1,row+1),d=depth(col,row+1);
-            Uv art=new Uv(col+(broken?FACE_COLUMNS:0)+.5f,row+.5f,0,0);
+            double a=depth(col,row,supreme),b=depth(col+1,row,supreme),c=depth(col+1,row+1,supreme),d=depth(col,row+1,supreme);
+            Uv art=new Uv(col+tile*24+.5f,row+.5f,0,0);
+            double across=Math.abs(col-11.5),eyeY=10.2+.28*(6-across);
+            boolean eye=across>=3&&across<=8&&Math.abs(row-eyeY)<.68;
             // Shared grid vertices give cheekbones and brow depth with no seams
             // between texels; the narrow lower skull projects beyond the cube.
-            quad(faces,FRONT,art,cell=='o',x,y,a,X,y,b,X,Y,c,x,Y,d);
+            quad(faces,FRONT,art,eye,x,y,a,X,y,b,X,Y,c,x,Y,d);
             if(cell(row,col-1,broken)==' ')quad(faces,LEFT,CHISELED_BONE,false,x,y,-4.08,x,y,a,x,Y,d,x,Y,-4.08);
             if(cell(row,col+1,broken)==' ')quad(faces,RIGHT,broken?FRACTURE:CHISELED_BONE,false,X,y,b,X,y,-4.08,X,Y,-4.08,X,Y,c);
             if(cell(row-1,col,broken)==' ')quad(faces,TOP,BONE,false,x,y,-4.08,X,y,-4.08,X,y,b,x,y,a);
@@ -181,14 +146,14 @@ final class VastoHeadMesh {
     private static double faceX(int column){return column*8.64/FACE_COLUMNS-4.32;}
     private static double faceY(int row){return row*9.08/FACE.length-8.32;}
 
-    private static double depth(int column,int row) {
+    private static double depth(int column,int row,boolean supreme) {
         double across=Math.abs(column-FACE_COLUMNS*.5)/(FACE_COLUMNS*.5);
         double z=-4.18-.24*(1-across*across);
         // Pronounced brow, nasal bridge, tapered muzzle and chin, without pixel-height ridges.
         double brow=Math.max(0,1-Math.abs(row-10)/3d);
         double nose=Math.max(0,1-Math.abs(row-14)/5d)*Math.max(0,1-across*4);
         double muzzle=Math.max(0,1-Math.abs(row-18)/4d)*Math.max(0,1-across*1.7);
-        return z-.28*brow-.48*nose-.40*muzzle;
+        return z-(supreme?.39:.28)*brow-.48*nose-.40*muzzle;
     }
 
     /** Connected angular horn; the terminal taper points exactly along head-local -Z,
@@ -241,7 +206,7 @@ final class VastoHeadMesh {
                 Vec3 outward=a.add(b).add(c).add(d).scale(.25).subtract(middle);
                 Vec3 normal=b.subtract(a).cross(d.subtract(a)).normalize();
                 if(normal.dot(outward)<0)normal=normal.scale(-1);
-                polygon(faces,j==0||j==3?BONE:CHISELED_BONE,normal,a,b,c,d);
+                polygon(faces,j==0||j==3?(supreme?SUPREME_HORN_MARK:HORN_MARK):CHISELED_BONE,normal,a,b,c,d);
             }
         }
         for(int index:new int[]{0,rings.length-1}){
@@ -258,46 +223,9 @@ final class VastoHeadMesh {
         quad(faces,normal,uv,false,a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,d.x,d.y,d.z);
     }
 
-    private static Lock lock(double x,double y,double z,int bend,int height,Uv copper) {
-        var root=new ArrayList<Face>();var tail=new ArrayList<Face>();
-        double joint=height*.48;
-        // Two connected angular solid sections. Broader overlap at roots makes the mane
-        // read as hair mass rather than a handful of disconnected orange sticks.
-        hairSection(root,copper,new double[][]{{0,-.6,0,1.03,.75},{bend*.35,joint*.55,.35,1.16,.70},{bend*.65,joint,.9,.85,.52}});
-        hairSection(tail,copper,new double[][]{{bend*.65,-.16,.9,.88,.54},{bend*.95,(height-joint)*.52,1.25,.64,.38},{bend*1.75,height-joint,1.65,.05,.04}});
-        return new Lock(x,y,z,bend,joint,List.copyOf(root),List.copyOf(tail));
-    }
-
-    private static void hairSection(List<Face> faces,Uv uv,double[][] points) {
-        for(int i=0;i<points.length-1;i++) {
-            double[] a=points[i],b=points[i+1];
-            Vec3 A=new Vec3(a[0]-a[3],a[1],a[2]-a[4]), B=new Vec3(a[0]+a[3],a[1],a[2]-a[4]);
-            Vec3 C=new Vec3(b[0]+b[3],b[1],b[2]-b[4]), D=new Vec3(b[0]-b[3],b[1],b[2]-b[4]);
-            Vec3 E=A.add(0,0,a[4]*2),F=B.add(0,0,a[4]*2),G=C.add(0,0,b[4]*2),H=D.add(0,0,b[4]*2);
-            polygon(faces,uv,FRONT,A,B,C,D);polygon(faces,uv,BACK,F,E,H,G);
-            polygon(faces,uv,LEFT,E,A,D,H);polygon(faces,uv,RIGHT,B,F,G,C);
-        }
-    }
-
-    private record Lock(double x, double y, double z, int bend, double joint, List<Face> root, List<Face> tail) {
-        void submit(PoseStack stack, SubmitNodeCollector collector, int light, float time, float settle) {
-            stack.pushPose();
-            stack.translate(x / 16, y / 16, z / 16);
-            stack.mulPose(Axis.XP.rotation((float) (.25 + .04 * Math.sin(time * .11 + x) + .38 * (1 - settle))));
-            stack.mulPose(Axis.ZP.rotation((float) (-bend * .29 + .045 * Math.sin(time * .10 + x))));
-            stack.scale(1, .45f + .55f * settle, 1);
-            submitFaces(stack, collector, light, root);
-            stack.translate(0, joint / 16, 0);
-            stack.mulPose(Axis.XP.rotation((float) (.09 + .075 * Math.sin(time * .11 + x - .9))));
-            stack.mulPose(Axis.ZP.rotation((float) (-bend * .05 + .045 * Math.sin(time * .09 + x - 1.2))));
-            submitFaces(stack, collector, light, tail);
-            stack.popPose();
-        }
-    }
-
     private record Uv(float x, float y, float width, float height) {
-        float u(int corner) { return width == 0 ? x / 96 : (x + .5f + (width - 1f) * corner) / 96; }
-        float v(int corner) { return height == 0 ? y / 32 : (y + .5f + (height - 1f) * corner) / 32; }
+        float u(int corner) { return width == 0 ? x / 128 : (x + .5f + (width - 1f) * corner) / 128; }
+        float v(int corner) { return height == 0 ? y / 64 : (y + .5f + (height - 1f) * corner) / 64; }
     }
 
     private static void box(List<Face> faces, Uv uv, double x, double y, double z, double x1, double y1, double z1) {

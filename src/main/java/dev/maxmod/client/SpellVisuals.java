@@ -1021,7 +1021,7 @@ public final class SpellVisuals {
                     startedAt=tick-(long)cinematic;
                 }
                 visual = new MagicNetwork.Visual(visual.effect(), base, base.add(0, wearer.getBbHeight(), 0),
-                        visual.source(), visual.scale());
+                        visual.source(), visual.scale(),visual.origin(),visual.studioProgress());
             }
             if(visual.effect()==MagicNetwork.Effect.GRAN_CHARGE&&visual.source()>=0){
                 if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster)||!caster.isAlive()||caster.isInvisible())continue;

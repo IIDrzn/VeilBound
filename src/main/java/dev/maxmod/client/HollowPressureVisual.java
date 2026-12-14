@@ -25,89 +25,65 @@ final class HollowPressureVisual {
                 if (emissionOnly && !luminous) continue;
                 out.pickPrimitive(luminous ? NATIVE_VASTO_FLOW : NATIVE_VASTO_INK);
                 double height = Math.clamp(end.y - at.y, .3, 5);
-                boolean masked = visual.scale() < 0;
-                int rank = Math.clamp(Math.round(-visual.scale()), 1, 5);
-                boolean supreme=visual.scale()>=2;
-                boolean convergence=visual.scale()==3;
-                if(convergence){supremeConvergence(out,at,height,age,opacity,luminous);continue;}
-                int tongues = masked ? 3 + rank : supreme?15:9;
-                for (int tongue = 0; tongue < tongues; tongue++) {
-                    double angle = tongue * 2.399963 + age * (supreme?-.045:.08 + tongue % 3 * .013);
-                    Vec3 radial = side.scale(Math.cos(angle)).add(back.scale(Math.sin(angle)));
-                    Vec3 tangent = Y.cross(radial);
-                    double drift = .15 * Math.sin(age * .19 + tongue);
-                    Vec3 root = at.add(radial.scale((supreme?.66:.41) + tongue % 3 * .11)).add(0, .14 + (tongue % 3) * .19, 0);
-                    double length = height * (.43 + .21 * Math.sin(age*.16 + tongue*1.47));
-                    double width = (luminous ? .024 : .115) * (1 + tongue % 3 * .15);
-                    if (masked) {
-                        length *= .35 + rank * .07;
-                        width *= .65;
-                    }
-                    if(supreme)length*=1.22;
-                    Vec3 middle = root.add(radial.scale((convergence?-.32:.38) + drift)).add(tangent.scale(.15 + drift)).add(0,length*.57,0);
-                    Vec3 tip = middle.add(radial.scale(convergence?-.22:.15)).add(tangent.scale(drift+.17)).add(0,length*.50,0);
-                    int base = rgba(luminous ? 0xbb123b : 0x0f0613, opacity*(luminous ? .45 : .76));
-                    int flare = rgba(luminous ? 0xf95b78 : 0x24091d, opacity*(luminous ? .69 : .58));
-                    int vanish = luminous ? 0xf95b78 : 0x140617;
-                    out.vertex(root.subtract(tangent.scale(width)),base,0,0);
-                    out.vertex(root.add(tangent.scale(width)),base,1,0);
-                    out.vertex(middle.add(tangent.scale(width*.64)),flare,1,.53f);
-                    out.vertex(middle.subtract(tangent.scale(width*.64)),flare,0,.53f);
-                    out.vertex(middle.subtract(tangent.scale(width*.64)),flare,0,.53f);
-                    out.vertex(middle.add(tangent.scale(width*.64)),flare,1,.53f);
-                    out.vertex(tip,vanish,1,1);
-                    out.vertex(tip,vanish,0,1);
-                }
-                if(supreme){
-                    for(int ring=0;ring<3;ring++){
-                        double progress=(age*.045+ring/3d)%1,radius=convergence?2.5-1.9*progress:.75+2.4*progress;
-                        int tint=rgba(luminous?0xff4569:0x160512,opacity*(float)(1-progress)*(luminous?.52f:.63f));
-                        double width=luminous?.018:.10;
-                        for(int i=0;i<48;i++){
-                            double a=i*Math.TAU/48,b=(i+1)*Math.TAU/48;
-                            Vec3 ra=new Vec3(Math.cos(a),0,Math.sin(a)),rb=new Vec3(Math.cos(b),0,Math.sin(b));
-                            Vec3 center=at.add(0,.045+ring*.038,0);
-                            out.vertex(center.add(ra.scale(radius-width)),tint,0,0);out.vertex(center.add(rb.scale(radius-width)),tint,1,0);
-                            out.vertex(center.add(rb.scale(radius+width)),tint,1,1);out.vertex(center.add(ra.scale(radius+width)),tint,0,1);
-                        }
-                    }
-                }
+                boolean masked=visual.scale()<0,supreme=visual.scale()>=2,entry=visual.scale()==3;
+                double strength=masked?.42+.06*Math.clamp(-visual.scale(),1,5):supreme?1:.77;
+                spiritualPressure(out,at,height,age,opacity,strength,luminous,entry);
             }
         });
     }
 
-    private static void supremeConvergence(SpellSurfaces.Writer out,Vec3 at,double height,float age,float opacity,boolean luminous){
-        double gather=dev.maxmod.HollowAnatomy.reveal(age,0,58),open=dev.maxmod.HollowAnatomy.reveal(age,78,100);
-        double visible=dev.maxmod.HollowAnatomy.reveal(age,0,14)*(1-.60*open)*opacity;
-        int edge=rgba(luminous?0xff789d:0x18071c,visible*(luminous?.86:.75));
-        int inner=rgba(luminous?0x99113f:0x480d34,visible*.30);
-        for(int strand=0;strand<9;strand++){
-            double theta=strand*Math.TAU/9-age*.032;
-            for(int i=0;i<24;i++){
-                double a=i/24d,b=(i+1)/24d;
-                Vec3 p=convergencePoint(at,height,theta,a,gather,open),q=convergencePoint(at,height,theta,b,gather,open);
-                Vec3 sa=new Vec3(Math.cos(theta+a*3),0,Math.sin(theta+a*3)),sb=new Vec3(Math.cos(theta+b*3),0,Math.sin(theta+b*3));
-                double w=(luminous?.029:.17)*(.4+.6*Math.sin(a*Math.PI));
-                out.vertex(p,edge,0,(float)a);out.vertex(q,edge,0,(float)b);
-                out.vertex(q.add(sb.scale(w)),inner,1,(float)b);out.vertex(p.add(sa.scale(w)),inner,1,(float)a);
+    /** A vertically flowing, softly bounded pressure envelope. Distinct dark volume
+     * and thin rising emission, not radial spike meshes or solid pink sheets. */
+    private static void spiritualPressure(SpellSurfaces.Writer out,Vec3 at,double height,float age,float opacity,double strength,boolean luminous,boolean entry){
+        double gather=entry?dev.maxmod.HollowAnatomy.reveal(age,0,58):1;
+        double release=entry?dev.maxmod.HollowAnatomy.reveal(age,78,100):0;
+        double weight=opacity*strength*(entry?(.2+.8*gather):1);
+        double radius=.60+.14*strength+(entry?.58*(1-gather)+.44*release:0);
+        int shells=luminous?1:2, sides=40, rows=18;
+        for(int shell=0;shell<shells;shell++){
+            for(int row=0;row<rows;row++){
+                double v=row/(double)rows,V=(row+1d)/rows;
+                for(int k=0;k<sides;k++){
+                    double a=k*Math.TAU/sides,b=(k+1)*Math.TAU/sides;
+                    Vec3 p=pressurePoint(at,height,radius,a,v,age,shell,strength),q=pressurePoint(at,height,radius,b,v,age,shell,strength),
+                            r=pressurePoint(at,height,radius,b,V,age,shell,strength),t=pressurePoint(at,height,radius,a,V,age,shell,strength);
+                    int c0=pressureColor(a,v,age,weight,luminous,shell),c1=pressureColor(b,v,age,weight,luminous,shell),
+                            c2=pressureColor(b,V,age,weight,luminous,shell),c3=pressureColor(a,V,age,weight,luminous,shell);
+                    out.vertex(p,c0,(float)k/sides,(float)v);out.vertex(q,c1,(float)(k+1)/sides,(float)v);
+                    out.vertex(r,c2,(float)(k+1)/sides,(float)V);out.vertex(t,c3,(float)k/sides,(float)V);
+                }
             }
         }
-        for(int ring=0;ring<3;ring++){
-            double r=2.9-1.95*gather+open*2.2+ring*.26;
-            double y=.05+ring*.15;
-            for(int i=0;i<48;i++){
-                double a=i*Math.TAU/48+age*.025,b=a+Math.TAU/48;
-                Vec3 p=new Vec3(Math.cos(a),0,Math.sin(a)),q=new Vec3(Math.cos(b),0,Math.sin(b));
-                double w=luminous?.025:.12;
-                Vec3 base=at.add(0,y,0);
-                out.vertex(base.add(p.scale(r)),edge,0,0);out.vertex(base.add(q.scale(r)),edge,1,0);
-                out.vertex(base.add(q.scale(r-w)),inner,1,1);out.vertex(base.add(p.scale(r-w)),inner,0,1);
+        // Wisps climb independently from the dense base, with soft alpha taper.
+        int streams=luminous?18:12;
+        for(int k=0;k<streams;k++){
+            double theta=k*2.399963,phase=(age*.065+k*.381966)%1;
+            for(int row=0;row<9;row++){
+                double u=row/9d,U=(row+1)/9d,v=phase+.33*u,V=phase+.33*U;
+                if(V>1.28)continue;
+                double envelope=Math.sin(Math.PI*u)*Math.max(0,1-v/1.3);
+                double next=Math.sin(Math.PI*U)*Math.max(0,1-V/1.3);
+                Vec3 p=pressurePoint(at,height,radius+.12,theta,v,age,1,strength),q=pressurePoint(at,height,radius+.12,theta,V,age,1,strength);
+                Vec3 s=new Vec3(-Math.sin(theta),0,Math.cos(theta));double w=luminous?.017:.068;
+                int c=rgba(luminous?0xff476b:0x21081a,weight*envelope*(luminous?.53:.19));
+                int d=rgba(luminous?0xff8c9c:0x21081a,weight*next*(luminous?.53:.19));
+                out.vertex(p.subtract(s.scale(w*envelope)),c,0,(float)u);out.vertex(p.add(s.scale(w*envelope)),c,1,(float)u);
+                out.vertex(q.add(s.scale(w*next)),d,1,(float)U);out.vertex(q.subtract(s.scale(w*next)),d,0,(float)U);
             }
         }
     }
-    private static Vec3 convergencePoint(Vec3 at,double height,double theta,double t,double gather,double open){
-        double turn=theta+t*3,r=(2.3-1.48*gather)*(1-.78*t)+open*(.2+1.2*t);
-        return at.add(Math.cos(turn)*r,height*(.06+.96*t)+open*.55*t,Math.sin(turn)*r);
+    private static Vec3 pressurePoint(Vec3 at,double height,double radius,double angle,double v,float age,int shell,double strength){
+        double t=Math.clamp(v,0,1.3),width=radius*(.76+.32*Math.sin(Math.PI*Math.min(t,1))+.10*t);
+        double turbulence=(.055*Math.sin(angle*5+t*9-age*.14)+.035*Math.sin(angle*9-t*13+age*.10))*strength;
+        double r=width+turbulence+shell*.14;
+        return at.add(r*Math.cos(angle),height*(.015+1.20*t),r*Math.sin(angle));
+    }
+    private static int pressureColor(double angle,double v,float age,double weight,boolean luminous,int shell){
+        double envelope=Math.pow(Math.max(0,1-v),.80)*Math.min(1,.15+v*8);
+        double flow=.5+.5*Math.sin(angle*7+v*16-age*.24+.7*Math.sin(angle*3-v*9));
+        double streak=Math.pow(flow,luminous?11:2.8);
+        double alpha=weight*envelope*(luminous?.24*streak:(.035+.13*streak)/(shell+1));
+        return rgba(luminous?0xff315b:0x230819,alpha);
     }
 
     static void draw(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end, float age, float opacity) {
