@@ -414,6 +414,12 @@ public final class VeilFxFoundationTest {
             check(VeilFxNativeImpactLayers.unmodified(p.graph(),phase),"pass defaults "+phase);
             check(VeilFxPhaseProjects.decode(phase,VeilFxPhaseProjects.encode(phase,p)).equals(p),"pass project roundtrip "+phase);
         }
+        for(var phase:List.of(Phase.RUPTURE_OPEN,Phase.RUPTURE_STABLE,Phase.RUPTURE_CLOSE)){
+            var origin=VeilFxMoveProfiles.origin(phase);
+            check(origin.rupture()&&origin.garganta()&&VeilFxMoveProfiles.taggedPhase(phase.effect,1,origin)==phase,"Independent Spatial Rupture provenance");
+            check(VeilFxMoveProfiles.taggedPhase(phase.effect,0,origin)==null&&VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.CERO,1,origin)==null,"Reject unrelated or invalid rupture payload");
+            check(VeilFxNativeImpactLayers.defaults(phase).size()==3,"Rupture has separate depth, folds and luminous seam");
+        }
         check(VeilFxNativeImpactLayers.splitMask(15)==7&&VeilFxNativeImpactLayers.splitMask(1)==7&&VeilFxNativeImpactLayers.splitMask(2)==1&&VeilFxNativeImpactLayers.splitMask(4)==2&&VeilFxNativeImpactLayers.splitMask(8)==4,"aggregate and isolated primitive masks");
         for(var splitPhase:Phase.values())if(VeilFxNativeImpactLayers.splitSpatial(splitPhase)){
             var current=VeilFxPhaseProjects.empty(splitPhase);

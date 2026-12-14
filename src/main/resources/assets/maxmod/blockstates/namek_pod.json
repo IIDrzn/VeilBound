@@ -1,32 +1,62 @@
 {
   "variants": {
-    "facing=north,temporary=false": {
+    "facing=north,temporary=false,supreme=false": {
       "model": "maxmod:block/namek_pod"
     },
-    "facing=north,temporary=true": {
+    "facing=north,temporary=false,supreme=true": {
       "model": "maxmod:block/namek_pod"
     },
-    "facing=east,temporary=false": {
+    "facing=north,temporary=true,supreme=false": {
+      "model": "maxmod:block/namek_pod"
+    },
+    "facing=north,temporary=true,supreme=true": {
+      "model": "maxmod:block/namek_pod"
+    },
+    "facing=east,temporary=false,supreme=false": {
       "model": "maxmod:block/namek_pod",
       "y": 90
     },
-    "facing=east,temporary=true": {
+    "facing=east,temporary=false,supreme=true": {
       "model": "maxmod:block/namek_pod",
       "y": 90
     },
-    "facing=south,temporary=false": {
+    "facing=east,temporary=true,supreme=false": {
+      "model": "maxmod:block/namek_pod",
+      "y": 90
+    },
+    "facing=east,temporary=true,supreme=true": {
+      "model": "maxmod:block/namek_pod",
+      "y": 90
+    },
+    "facing=south,temporary=false,supreme=false": {
       "model": "maxmod:block/namek_pod",
       "y": 180
     },
-    "facing=south,temporary=true": {
+    "facing=south,temporary=false,supreme=true": {
       "model": "maxmod:block/namek_pod",
       "y": 180
     },
-    "facing=west,temporary=false": {
+    "facing=south,temporary=true,supreme=false": {
+      "model": "maxmod:block/namek_pod",
+      "y": 180
+    },
+    "facing=south,temporary=true,supreme=true": {
+      "model": "maxmod:block/namek_pod",
+      "y": 180
+    },
+    "facing=west,temporary=false,supreme=false": {
       "model": "maxmod:block/namek_pod",
       "y": 270
     },
-    "facing=west,temporary=true": {
+    "facing=west,temporary=false,supreme=true": {
+      "model": "maxmod:block/namek_pod",
+      "y": 270
+    },
+    "facing=west,temporary=true,supreme=false": {
+      "model": "maxmod:block/namek_pod",
+      "y": 270
+    },
+    "facing=west,temporary=true,supreme=true": {
       "model": "maxmod:block/namek_pod",
       "y": 270
     }

@@ -21,6 +21,7 @@ public final class GargantaGateBlock extends Block {
     private static final VoxelShape RIFT_EW = Block.box(4, 1, 0, 12, 16, 16);
     public static final BooleanProperty RETURN_GATE = BooleanProperty.create("return_gate");
     public static final BooleanProperty TEMPORARY = BooleanProperty.create("temporary");
+    public static final BooleanProperty SUPREME = BooleanProperty.create("supreme");
     static final int TEMPORARY_TICKS=200;
     private static final VoxelShape POD = net.minecraft.world.phys.shapes.Shapes.or(
             Block.box(3, 0, 3, 13, 31, 13), Block.box(0, 5, 0, 16, 29, 16),
@@ -30,7 +31,7 @@ public final class GargantaGateBlock extends Block {
     GargantaGateBlock(Properties properties, boolean namek) {
         super(properties);
         this.namek = namek;
-        registerDefaultState(stateDefinition.any().setValue(RETURN_GATE, false).setValue(TEMPORARY,false).setValue(FACING, net.minecraft.core.Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(RETURN_GATE, false).setValue(TEMPORARY,false).setValue(SUPREME,false).setValue(FACING, net.minecraft.core.Direction.NORTH));
     }
 
     public static boolean isGarganta(BlockState state) {
@@ -39,7 +40,7 @@ public final class GargantaGateBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(RETURN_GATE, FACING, TEMPORARY);
+        builder.add(RETURN_GATE, FACING, TEMPORARY, SUPREME);
     }
 
     @Override

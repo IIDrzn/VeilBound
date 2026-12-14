@@ -430,7 +430,10 @@ public final class VeilFxMoveProfiles {
         POINT_BLANK_SUPREME_CONTACT(Spell.POINT_BLANK_CERO,"Supreme · confirmed impact",MagicNetwork.Effect.HOLLOW_PRESSURE,39,22,false),
         HIERRO_PLATE_SUPREME(Spell.HIERRO,"Absolute Hierro · layered carapace",MagicNetwork.Effect.HOLLOW_WARD,1,110,false),
         CAJA_SUPREME_BIND(Spell.CAJA_NEGACION,"Supreme · spatial containment",MagicNetwork.Effect.CAJA_BIND,.68f,18,false),
-        CAJA_SUPREME_RETURN(Spell.CAJA_NEGACION,"Supreme · release seal",MagicNetwork.Effect.HOLLOW_PRESSURE,40,22,false);
+        CAJA_SUPREME_RETURN(Spell.CAJA_NEGACION,"Supreme · release seal",MagicNetwork.Effect.HOLLOW_PRESSURE,40,22,false),
+        RUPTURE_OPEN(Spell.GARGANTA_ECHO,"Spatial Rupture · opening",MagicNetwork.Effect.GATE_PORTAL,1,18,false),
+        RUPTURE_STABLE(Spell.GARGANTA_ECHO,"Spatial Rupture · stable",MagicNetwork.Effect.GATE_PORTAL,1,40,true),
+        RUPTURE_CLOSE(Spell.GARGANTA_ECHO,"Spatial Rupture · closing",MagicNetwork.Effect.GATE_PORTAL,1,14,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -547,6 +550,7 @@ public final class VeilFxMoveProfiles {
             case CAJA_SUPREME->effect==MagicNetwork.Effect.CAJA_BIND&&scale>0&&Float.isFinite(scale)?Phase.CAJA_SUPREME_BIND:null;
             case HIERRO_PLATE_SUPREME->effect==MagicNetwork.Effect.HOLLOW_WARD&&scale>0&&Float.isFinite(scale)?Phase.HIERRO_PLATE_SUPREME:null;
             case HIERRO_PLATE_ORDINARY,HIERRO_PLATE_INCOMPLETE,HIERRO_PLATE_REBIRTH->effect==MagicNetwork.Effect.HOLLOW_WARD&&scale>0&&Float.isFinite(scale)?switch(origin){case HIERRO_PLATE_ORDINARY->Phase.HIERRO_PLATE_ORDINARY;case HIERRO_PLATE_INCOMPLETE->Phase.HIERRO_PLATE_INCOMPLETE;default->Phase.HIERRO_PLATE_PRIMAL;}:null;
+            case RUPTURE_OPEN,RUPTURE_STABLE,RUPTURE_CLOSE->effect==MagicNetwork.Effect.GATE_PORTAL&&scale==1?switch(origin){case RUPTURE_OPEN->Phase.RUPTURE_OPEN;case RUPTURE_CLOSE->Phase.RUPTURE_CLOSE;default->Phase.RUPTURE_STABLE;}:null;
             case GARGANTA_OPEN,GARGANTA_STABLE,GARGANTA_CLOSE->effect==MagicNetwork.Effect.GATE_PORTAL&&scale==1?switch(origin){case GARGANTA_OPEN->Phase.GARGANTA_APERTURE_OPEN;case GARGANTA_CLOSE->Phase.GARGANTA_APERTURE_CLOSE;default->Phase.GARGANTA_APERTURE_STABLE;}:null;
             case POINT_BLANK_SUPREME->effect==MagicNetwork.Effect.CERO&&scale==-6?Phase.POINT_BLANK_SUPREME_BEAM:null;
             case POINT_BLANK_INCOMPLETE,POINT_BLANK_REBIRTH->effect==MagicNetwork.Effect.CERO&&scale==-6?(origin==MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE?Phase.POINT_BLANK_INCOMPLETE_BEAM:Phase.POINT_BLANK_PRIMAL_BEAM):null;
@@ -686,6 +690,9 @@ public final class VeilFxMoveProfiles {
             case GARGANTA_APERTURE_OPEN->MagicNetwork.VisualOrigin.GARGANTA_OPEN;
             case GARGANTA_APERTURE_STABLE->MagicNetwork.VisualOrigin.GARGANTA_STABLE;
             case GARGANTA_APERTURE_CLOSE->MagicNetwork.VisualOrigin.GARGANTA_CLOSE;
+            case RUPTURE_OPEN->MagicNetwork.VisualOrigin.RUPTURE_OPEN;
+            case RUPTURE_STABLE->MagicNetwork.VisualOrigin.RUPTURE_STABLE;
+            case RUPTURE_CLOSE->MagicNetwork.VisualOrigin.RUPTURE_CLOSE;
             case POINT_BLANK_INCOMPLETE_BEAM->MagicNetwork.VisualOrigin.POINT_BLANK_INCOMPLETE;
             case POINT_BLANK_PRIMAL_BEAM->MagicNetwork.VisualOrigin.POINT_BLANK_REBIRTH;
             case POINT_BLANK_SUPREME_BEAM->MagicNetwork.VisualOrigin.POINT_BLANK_SUPREME;
@@ -968,7 +975,7 @@ public final class VeilFxMoveProfiles {
                 end = start.add(0, phase == Phase.PESQUISA_HOLLOW_SCAN ? 27 : phase == Phase.PESQUISA_INCOMPLETE_SCAN ? 40.5 : phase==Phase.SPIRITUAL_PERCEPTION?67.5:54, 0);
             }
             case HIERRO_PLATE_ORDINARY,HIERRO_PLATE_INCOMPLETE,HIERRO_PLATE_PRIMAL,HIERRO_PLATE_SUPREME -> {start=feet;end=start.add(0,1,0);}
-            case GARGANTA_APERTURE_OPEN,GARGANTA_APERTURE_STABLE,GARGANTA_APERTURE_CLOSE -> {
+            case GARGANTA_APERTURE_OPEN,GARGANTA_APERTURE_STABLE,GARGANTA_APERTURE_CLOSE,RUPTURE_OPEN,RUPTURE_STABLE,RUPTURE_CLOSE -> {
                 start=feet.add(facing.scale(3)).add(0,23.0/32,0);end=start.subtract(facing);
             }
             case HIERRO_INCOMPLETE_FORM,HIERRO_PRIMAL_FORM,HIERRO_INCOMPLETE_HIT,HIERRO_PRIMAL_HIT,ABSOLUTE_HIERRO_FORM,ABSOLUTE_HIERRO_HIT,ABSOLUTE_DEFLECT -> {

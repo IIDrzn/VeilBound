@@ -49,6 +49,7 @@ final class HuecoTravel {
                     ||!level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP))continue;
             var gate=MaxMod.GARGANTA_GATE.get();
             if(!level.setBlockAndUpdate(pos,gate.defaultBlockState().setValue(GargantaGateBlock.TEMPORARY,true)
+                    .setValue(GargantaGateBlock.SUPREME,TrueVastoLorde.active(player))
                     .setValue(BlockStateProperties.HORIZONTAL_FACING,facing.getOpposite())))continue;
             level.scheduleTick(pos,gate,GargantaGateBlock.TEMPORARY_TICKS);
             level.playSound(null,pos,SoundEvents.ENDERMAN_TELEPORT,SoundSource.PLAYERS,.85f,.65f);
