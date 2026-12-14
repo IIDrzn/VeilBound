@@ -28,7 +28,7 @@ final class AscendedMagic {
     private static final net.minecraft.resources.Identifier TIRED = MaxMod.id("ultra_instinct_fatigue");
     private static final String SAVED_FATIGUE = "MaxModUltraInstinctFatigue";
     static final int LEGENDARY_ENTRY = 75;
-    static final int INSTINCT_ENTRY = 46;
+    static final int INSTINCT_ENTRY = 0;
     private static final Holder<Attribute>[] STATS = attributes();
     private static final int[] WINDOWS = {300, 260, 220, 177, 136};
 
@@ -77,7 +77,7 @@ final class AscendedMagic {
                 center, center.add(0, 6, 0));
         form.level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS,
                 1.4f, form.legendary() ? .51f : 1.5f);
-        MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.CHARGE);
+        if(form.legendary())MagicCasting.playPose(player, spell, MagicNetwork.CastPhase.CHARGE);
         return true;
     }
 

@@ -86,10 +86,12 @@ public final class KaguneModels {
                     Vec3[] swept=sweepPath(limbs[i][0],hand,step,motionAge,Math.min(3.8,reach*.90),false,0);
                     for(int j=1;j<6;j++)limbs[i][j]=limbs[i][j].lerp(swept[j],KaguneMotion.sweepWeight(motionAge));
                 }
-                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.CLAW_COMBO&&motionAge>=0&&motionAge<7){
+                if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.CLAW_COMBO&&motionAge>=0&&motionAge<13){
                     int phase=form.limb()==3?2:Math.floorMod(form.limb(),2),hand=left?1:-1;
-                    Vec3[] swept=sweepPath(limbs[i][0],hand,phase,motionAge*16/7,Math.min(4.0,reach*.9),false,0);
-                    double w=KaguneMotion.sweepWeight(motionAge*16/7);
+                    float swingAge=Math.min(9,motionAge*9/7);
+                    Vec3[] swept=sweepPath(limbs[i][0],hand,phase,swingAge,Math.min(4.0,reach*.9),false,0);
+                    // Carry the extension across the next beat; only recover if no new packet arrives.
+                    double w=(phase==0?KaguneMotion.ease((motionAge+1)/2.5f):1)*(1-KaguneMotion.ease((motionAge-7)/6f));
                     for(int j=1;j<6;j++)limbs[i][j]=limbs[i][j].lerp(swept[j],w);
                 }
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge<20){
@@ -203,8 +205,17 @@ public final class KaguneModels {
         Vec3 tip=new Vec3(Math.sin(theta)*radius+side*(blade?.11+rank*.15:0),y,-Math.cos(theta)*radius);
         Vec3 exterior=new Vec3(side*(blade?.76+rank*.28:1.10),.12,.65);
         Vec3 front=new Vec3(side*(blade?.89+rank*.30:1.20),step==2?Math.min(.2,y+.65):-.22,-1.12);
-        Vec3 wrist=front.lerp(tip,.72);
-        return new Vec3[]{root,root.add(side*.25,.04,.42),exterior,front,wrist,tip};
+        if(blade)return new Vec3[]{root,root.add(side*.25,.04,.42),exterior,front,front.lerp(tip,.72),tip};
+        // Moving shoulder corridor and elastic follow-through: each joint
+        // follows a delayed portion of the same sweep, not a fixed elbow.
+        double lag=KaguneMotion.ease((age-2)/8f);
+        double a=(step==0?-1.12+2.24*lag:step==1?1.12-2.24*lag:0)*-side;
+        double lift=step==2?y*.60:-.28-.19*Math.sin(t*Math.PI);
+        Vec3 shoulder=root.add(side*(.40+.10*Math.sin(a)),.02+.11*Math.sin(t*Math.PI),.53);
+        Vec3 bend=new Vec3(side*(1.15+.26*Math.cos(a)),lift*.35,.56+.20*Math.sin(a*side));
+        Vec3 lead=new Vec3(side*(1.35+.22*Math.cos(a)),lift,-.78-.26*Math.cos(a));
+        Vec3 wrist=lead.lerp(tip,.67).add(side*.15*Math.sin(t*Math.PI),-.20*Math.sin(t*Math.PI),-.13);
+        return new Vec3[]{root,shoulder,bend,lead,wrist,tip};
     }
     private static void dragonMorph(PoseStack stack,SubmitNodeCollector collector,int light,PlayerModel model,ModelPart arm,boolean left,boolean toSword,float age,float tick,KaguneProfiles.Profile profile){
         double progress=KaguneMotion.ease(age/18f),fuse=toSword?progress:1-progress;

@@ -36,8 +36,12 @@ final class CastJointPoses{
                 m.head.xRot=Mth.lerp(w,m.head.xRot,.07f);
                 m.body.xRot=Mth.lerp(w,m.body.xRot,.025f);
             }
-            case SUPER_SAIYAN,LEGENDARY_SUPER_SAIYAN,ULTRA_INSTINCT,SUPER_SAIYAN_ROSE -> {
-                int duration=switch(pose.spell()){case LEGENDARY_SUPER_SAIYAN->75;case ULTRA_INSTINCT->46;case SUPER_SAIYAN_ROSE->32;default->Spell.SAIYAN_WINDUP;};
+            case ULTRA_INSTINCT -> {
+                float nod=ease(age/3f)*(1-ease((age-9)/9f));
+                m.head.xRot=Mth.lerp(nod,m.head.xRot,.38f);
+            }
+            case SUPER_SAIYAN,LEGENDARY_SUPER_SAIYAN,SUPER_SAIYAN_ROSE -> {
+                int duration=switch(pose.spell()){case LEGENDARY_SUPER_SAIYAN->75;case SUPER_SAIYAN_ROSE->32;default->Spell.SAIYAN_WINDUP;};
                 if(studio!=null)duration=studio.phase().duration;
                 float progress=charge?Math.clamp(age/Math.max(1,duration),0,1):1;
                 if(!charge)w=1-ease(age/16f);

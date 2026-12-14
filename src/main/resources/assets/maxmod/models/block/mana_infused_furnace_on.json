@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/orientable",
   "textures": {
-    "top": "minecraft:block/blast_furnace_top",
-    "side": "minecraft:block/blast_furnace_side",
-    "front": "minecraft:block/blast_furnace_front",
+    "top": "maxmod:block/mana_furnace_top",
+    "side": "maxmod:block/mana_furnace_side",
+    "front": "maxmod:block/mana_furnace_front_on",
     "glow": "maxmod:block/mana_furnace_glow"
   },
   "elements": [
@@ -47,23 +47,23 @@
     },
     {
       "from": [
-        4,
-        4,
-        -0.02
+        0,
+        0,
+        -0.01
       ],
       "to": [
-        12,
-        8,
+        16,
+        16,
         0
       ],
       "shade": false,
       "faces": {
         "north": {
           "uv": [
-            4,
-            8,
-            12,
-            12
+            0,
+            0,
+            16,
+            16
           ],
           "texture": "#glow",
           "light_emission": 15

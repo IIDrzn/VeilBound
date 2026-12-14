@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/orientable",
   "textures": {
-    "top": "minecraft:block/blast_furnace_top",
-    "side": "minecraft:block/blast_furnace_side",
-    "front": "minecraft:block/blast_furnace_front"
+    "top": "maxmod:block/mana_furnace_top",
+    "side": "maxmod:block/mana_furnace_side",
+    "front": "maxmod:block/mana_furnace_front"
   }
 }

@@ -59,3 +59,12 @@ Build: pull latest main and run the local development launcher. Tick only after 
 - Existing external armor meshes and finger articulation are not part of this pass. Shrine uses a block-style hand seal, not individual fingers.
 - Claw Demolition now uses 3 normal or 6 enhanced contact beats rather than 4/8; nominal raw damage budget retained (24/44 before modifiers), actual PvP/mastery interaction requires playtesting.
 - Forest uses ground-path checks even on close targets. The animation timings and charge alignment are provisional.
+
+## Follow-up visual corrections
+- [ ] Refined Claw has elastic follow-through and continuous left/right/slam transitions without clipping.
+- [ ] Ultra Instinct activates without a charge phase; only the head tilts down and returns to neutral.
+- [ ] Mana Infused Furnace retains matching custom frame, sides and top across both states; only the front energy lights up.
+- [ ] Magic Redstone Torch uses vanilla wood shaft UVs with green cap, off/on.
+- [ ] Vow Severance Seal has the Binding Covenant silhouette in charcoal.
+- [ ] Magic Sensor inventory icon is tilted like other block models.
+- [ ] Magic Relay uses the same green-panel pattern in both states, dim when off and luminous when on.

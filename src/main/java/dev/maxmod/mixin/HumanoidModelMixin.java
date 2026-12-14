@@ -276,7 +276,8 @@ abstract class HumanoidModelMixin {
                 rightArm.zRot = 1.5708f;
                 leftArm.zRot = -1.5708f;
             }
-            case LEGENDARY_SUPER_SAIYAN, ULTRA_INSTINCT -> {
+            case ULTRA_INSTINCT -> { /* Calm head-only activation in CastJointPoses. */ }
+            case LEGENDARY_SUPER_SAIYAN -> {
                 float curl = charging ? 1 - Mth.clamp((elapsed - 47) / 22, 0, 1) : 0;
                 float shake = charging ? Mth.sin(elapsed * 1.7f) * .055f : 0;
                 body.xRot = Mth.lerp(blend, body.xRot, .34f * curl + shake);
