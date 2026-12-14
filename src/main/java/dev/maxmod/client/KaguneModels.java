@@ -44,6 +44,10 @@ public final class KaguneModels {
 
         boolean left = player.mainArm == HumanoidArm.LEFT;
         ModelPart arm = left ? model.leftArm : model.rightArm;
+        if(form.shape().dragon()&&form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.REFINE_MORPH&&motionAge>=0&&motionAge<18){
+            dragonMorph(stack,collector,light,model,arm,left,form.shape()==KaguneForm.DRAGON_BLADE,motionAge,tick,profile);
+            return;
+        }
         Vec3[][] limbs = switch (form.shape()) {
             case DRAGON_BLADE -> new Vec3[][]{backToArm(model.body, arm, left)};
             case DRAGON_GUARD -> new Vec3[6][];
@@ -63,24 +67,11 @@ public final class KaguneModels {
                     individual = form.limb()==-2?KaguneMotion.strikePulse(motionAge-i*.65f,14):i == Math.floorMod(form.limb(), 6) ? KaguneMotion.strikePulse(motionAge, 12f) : 0;
                 limbs[i] = swordFan(side, i / 2, tick, guard, individual, reach, spring, dodge);
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.SWIPE&&motionAge>=0&&motionAge<16){
-                    // All six roots remain fixed to the back. The blade tips share the
-                    // Claw sweep clock with small radial/height offsets to retain the fan.
-                    float angle=KaguneMotion.clawSweepAngle(form.limb(),motionAge)*(left?-1:1);
-                    double weight=KaguneMotion.sweepWeight(motionAge);
-                    int rank=i/2,step=Math.floorMod(form.limb(),3);
-                    Vec3 radial=new Vec3(Math.sin(angle+side*(.12+rank*.055)),0,-Math.cos(angle+side*(.12+rank*.055)));
-                    Vec3 tangent=new Vec3(-radial.z,0,radial.x);
-                    double radius=Math.min(3.8,reach*.85)-rank*.20;
-                    Vec3 root=limbs[i][0];
-                    Vec3 crown=root.add(radial.scale(radius-.72)).add(tangent.scale(side*(.28+rank*.16)))
-                            .add(0,(step==2?-.80+1.1*KaguneMotion.ease(motionAge/9):-.35)+rank*.26,0);
-                    Vec3 tip=crown.add(radial.scale(.48)).add(0,step==2?.17:0,0);
-                    for(int j=1;j<5;j++){
-                        double t=j/4d;
-                        Vec3 swept=root.lerp(crown,t).add(side*.43*Math.sin(Math.PI*t),-.38*Math.sin(Math.PI*t),.44*Math.sin(Math.PI*t));
-                        limbs[i][j]=limbs[i][j].lerp(swept,weight);
-                    }
-                    limbs[i][5]=limbs[i][5].lerp(tip,weight);
+                    int step=Math.floorMod(form.limb(),3),rank=i/2;
+                    float age=motionAge-rank*.65f;
+                    Vec3[] swept=sweepPath(limbs[i][0],side,step,age,Math.min(3.6,reach*.8)-rank*.24,true,rank);
+                    double weight=KaguneMotion.sweepWeight(age);
+                    for(int j=1;j<6;j++)limbs[i][j]=limbs[i][j].lerp(swept[j],weight);
                 }
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.BLADE_SHOT&&form.limb()==i&&motionAge<7){
                     Vec3 muzzle=dev.maxmod.KaguneAnchors.bladeMuzzle(i);
@@ -91,31 +82,15 @@ public final class KaguneModels {
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.SLAM || form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP ? motionAge : -1,
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP);
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.SWIPE&&motionAge>=0&&motionAge<16){
-                    // Keep the palm extended across successive left/right/heavy sweeps.
                     int step=Math.floorMod(form.limb(),3),hand=left?1:-1;
-                    float angle=KaguneMotion.clawSweepAngle(step,motionAge)*(-hand);
-                    double recovery=1-KaguneMotion.ease((motionAge-10)/6);
-                    double enter=KaguneMotion.ease((motionAge+2)/3);
-                    double radius=Math.min(3.8,reach*.90)*(step==2?1.12:1);
-                    Vec3 root=limbs[i][0];
-                    Vec3 tip=root.add(Math.sin(angle)*radius,step==2?-.55+.85*KaguneMotion.ease(motionAge/9):-.45,-Math.cos(angle)*radius);
-                    for(int j=1;j<6;j++){
-                        double t=j/5d;
-                        Vec3 swept=root.lerp(tip,t).add(hand*.55*Math.sin(Math.PI*t),-.56*Math.sin(Math.PI*t),.42*Math.sin(Math.PI*t));
-                        limbs[i][j]=limbs[i][j].lerp(swept,enter*recovery);
-                    }
+                    Vec3[] swept=sweepPath(limbs[i][0],hand,step,motionAge,Math.min(3.8,reach*.90),false,0);
+                    for(int j=1;j<6;j++)limbs[i][j]=limbs[i][j].lerp(swept[j],KaguneMotion.sweepWeight(motionAge));
                 }
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.CLAW_COMBO&&motionAge>=0&&motionAge<7){
-                    double t=motionAge/7.0,weight=Math.sin(Math.PI*t);
-                    int phase=Math.floorMod(form.limb(),4);
-                    Vec3 root=limbs[i][0];
-                    Vec3 tip=switch(phase){
-                        case 0->new Vec3(2.8-5.6*t,.1,-3.2);
-                        case 1->new Vec3(-2.8+5.6*t,.15,-3.2);
-                        case 2->new Vec3(.3,1.25-4.4*t,-2.8);
-                        default->new Vec3(.2,-2.9+6.1*t,-2.6);
-                    };
-                    for(int j=1;j<6;j++){double u=j/5d;limbs[i][j]=limbs[i][j].lerp(root.lerp(tip,u).add(side*.7*Math.sin(Math.PI*u),-.22*Math.sin(Math.PI*u),0),weight);}
+                    int phase=form.limb()==3?2:Math.floorMod(form.limb(),2),hand=left?1:-1;
+                    Vec3[] swept=sweepPath(limbs[i][0],hand,phase,motionAge*16/7,Math.min(4.0,reach*.9),false,0);
+                    double w=KaguneMotion.sweepWeight(motionAge*16/7);
+                    for(int j=1;j<6;j++)limbs[i][j]=limbs[i][j].lerp(swept[j],w);
                 }
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.GRAB&&motionAge<20){
                     var victim=level.getEntity(form.limb());var owner=level.getEntity(player.id);
@@ -218,6 +193,57 @@ public final class KaguneModels {
         }
     }
 
+    /** Fixed exterior back/shoulder corridor, then an arc entirely in front.
+     * No linear interpolation from the spine through the chest. */
+    private static Vec3[] sweepPath(Vec3 root,int side,int step,float age,double radius,boolean blade,int rank){
+        double t=KaguneMotion.ease((age-1)/8f);
+        double theta=(step==0?-1.12+2.24*t:step==1?1.12-2.24*t:0);
+        if(!blade)theta*= -side;
+        double y=step==2?-2.15+3.0*KaguneMotion.ease((age-4)/5f):-.22+rank*.19;
+        Vec3 tip=new Vec3(Math.sin(theta)*radius+side*(blade?.11+rank*.15:0),y,-Math.cos(theta)*radius);
+        Vec3 exterior=new Vec3(side*(blade?.76+rank*.28:1.10),.12,.65);
+        Vec3 front=new Vec3(side*(blade?.89+rank*.30:1.20),step==2?Math.min(.2,y+.65):-.22,-1.12);
+        Vec3 wrist=front.lerp(tip,.72);
+        return new Vec3[]{root,root.add(side*.25,.04,.42),exterior,front,wrist,tip};
+    }
+    private static void dragonMorph(PoseStack stack,SubmitNodeCollector collector,int light,PlayerModel model,ModelPart arm,boolean left,boolean toSword,float age,float tick,KaguneProfiles.Profile profile){
+        double progress=KaguneMotion.ease(age/18f),fuse=toSword?progress:1-progress;
+        Vec3[] merged=backToArm(model.body,arm,left);
+        var material=profile.material();
+        Vec3[][] paths=new Vec3[6][];
+        for(int i=0;i<6;i++){
+            int side=i%2==0?-1:1,rank=i/2;
+            Vec3[] fan=swordFan(side,rank,tick,0,0,3,0,null);
+            paths[i]=new Vec3[6];
+            for(int j=0;j<6;j++){
+                double spread=(1-fuse)*.10*(i-2.5)*Math.sin(Math.PI*j/5);
+                paths[i][j]=fan[j].lerp(merged[j],fuse).add(spread,0,0);
+            }
+        }
+        stack.pushPose();model.body.translateAndRotate(stack);
+        collector.submitCustomGeometry(stack,KaguneMesh.SOLID,(pose,output)->{
+            var mesh=new KaguneMesh(pose,output,light,material);
+            backArmor(mesh,profile.armor(),!toSword);
+            for(int i=0;i<6;i++){
+                Vec3[] path=paths[i];double size=Math.max(.015,1-fuse);
+                if(size>.04){
+                    tendon(mesh,path,.12*size,material,profile.at(i),5);
+                    crossSword(mesh,path[4],path[5].subtract(path[4]).normalize(),(1.54-i/2*.19)*size,.26*size,material.aspect());
+                }
+            }
+            if(fuse>.02)tendon(mesh,merged,.235*fuse,material,profile.at(0),5);
+        });
+        submitChannels(collector,stack,material,tick,(writer,emission,intensity)->{
+            for(int i=0;i<6;i++){
+                Vec3[] path=paths[i];double size=1-fuse;
+                if(size>.04)swordChannels(writer,path[4],path[5].subtract(path[4]).normalize(),(1.54-i/2*.19)*size,.26*size,material.aspect(),tick+i*3,(float)size,emission,intensity);
+            }
+        });
+        stack.popPose();
+        float blade=KaguneMotion.ease((float)((fuse-.58)/.42));
+        if(blade>.015f){stack.pushPose();arm.translateAndRotate(stack);submitArmSword(stack,collector,light,profile,blade,tick);stack.popPose();}
+    }
+
     /** Camera-space portions of the guard retain an open view down the middle. */
     static void guard(RenderHandEvent event, KaguneForm shape, float amount) {
         var player = Minecraft.getInstance().player;
@@ -257,7 +283,9 @@ public final class KaguneModels {
         var profile = KaguneProfiles.render(player.getId(), form.anatomy());
         float partial = game.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float age = game.level.getGameTime() - form.stageAt() + partial;
-        float open = growth(profile.at(0), age, true);
+        float open = form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.REFINE_MORPH
+                ?KaguneMotion.ease((KaguneMotion.ease((game.level.getGameTime()-form.motionAt()+partial)/18f)-.58f)/.42f)
+                :growth(profile.at(0), age, true);
         if (open < .015f) return;
         float tick = game.level.getGameTime() % 24_000 + partial;
         stack.pushPose();

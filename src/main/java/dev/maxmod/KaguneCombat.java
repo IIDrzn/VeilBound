@@ -468,6 +468,7 @@ final class KaguneCombat {
         var barrage=new Barrage(player,variant,focus);
         barrage.attack.enhanced=variant.shape.refined()&&BloodMagic.spendRefinement(player);
         BARRAGES.put(player,barrage);
+        if(variant==KaguneTechnique.REFINED)BloodMagic.motion(player,MagicNetwork.TendrilMotion.PILLAR,-((barrage.total()-1)*variant.interval+16),8);
         variantVisual(player,variant,Spell.KAGUNE_BARRAGE,focus,barrage.attack.enhanced);
         pulse(player,barrage);
         return true;
@@ -500,8 +501,8 @@ final class KaguneCombat {
         if(attack.enhanced)BloodMagic.spendRefinement(player);
         IMPALES.put(player,new ImpaleSequence(player.level(),variant,target,attack,player.level().getGameTime()));
         variantVisual(player,variant,Spell.KAGUNE_IMPALE,target.getBoundingBox().getCenter(),attack.enhanced);
-        BloodMagic.motion(player,variant==KaguneTechnique.CLAW?MagicNetwork.TendrilMotion.GRAB:MagicNetwork.TendrilMotion.PIERCER,
-                variant==KaguneTechnique.CLAW?target.getId():variant.limbs>1?-2:0,(float)reach);
+        BloodMagic.motion(player,variant==KaguneTechnique.LARGE?MagicNetwork.TendrilMotion.PILLAR:variant==KaguneTechnique.CLAW?MagicNetwork.TendrilMotion.GRAB:MagicNetwork.TendrilMotion.PIERCER,
+                variant==KaguneTechnique.LARGE?-24:variant==KaguneTechnique.CLAW?target.getId():variant.limbs>1?-2:0,(float)reach);
         return true;
     }
     private static boolean tickImpale(ServerPlayer player,ImpaleSequence move,long now){
@@ -546,7 +547,7 @@ final class KaguneCombat {
                     MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,root,center.add(0,1.5,0),3);
                 }
             }
-            BloodMagic.motion(player,MagicNetwork.TendrilMotion.PIERCER,v.limbs>1?-2:0,(float)eye.distanceTo(center));
+            if(v!=KaguneTechnique.LARGE)BloodMagic.motion(player,MagicNetwork.TendrilMotion.PIERCER,v.limbs>1?-2:0,(float)eye.distanceTo(center));
             if(attack.hit(player,target,eye,damage,true,false)){
                 FightingStyles.techniqueCombo(player,target,false);
                 if(v==KaguneTechnique.CLAW||v==KaguneTechnique.FRAYED||v==KaguneTechnique.CENTIPEDE_III)return false;
@@ -597,7 +598,8 @@ final class KaguneCombat {
     private static boolean refinedAttack(ServerPlayer player,HitCast attack,double range,float damage,boolean heavy,boolean repeat){
         LivingEntity target=aimedVictim(player,range,.65);
         Vec3 eye=player.getEyePosition();
-        if(target!=null&&player.distanceToSqr(target)<=KaguneInstinct.CLOSE_RANGE*KaguneInstinct.CLOSE_RANGE){
+        boolean forest=attack.spell==Spell.KAGUNE_BARRAGE;
+        if(!forest&&target!=null&&player.distanceToSqr(target)<=KaguneInstinct.CLOSE_RANGE*KaguneInstinct.CLOSE_RANGE){
             int limb=BloodMagic.nextAppendage(player,4);
             BloodMagic.motion(player,attack.enhanced&&attack.spell==Spell.KAGUNE_IMPALE?MagicNetwork.TendrilMotion.REFINE_CONVERGE:MagicNetwork.TendrilMotion.REFINED_WHIP,target.getId()*4+limb,(float)eye.distanceTo(target.getBoundingBox().getCenter()));
             return attack.hit(player,target,eye,damage,heavy,repeat);
@@ -610,7 +612,7 @@ final class KaguneCombat {
         var next=new GroundAttack(player,start,site,attack.enhanced?4.6f:3.4f,damage,attack,false);
         next.follow=lockedVictim(player,range);next.range=range;next.repeat=repeat;
         attacks.add(next);tunnelVisual(player,next);
-        BloodMagic.motion(player,MagicNetwork.TendrilMotion.PILLAR,BloodMagic.nextAppendage(player,4),(float)start.distanceTo(site));
+        if(!forest)BloodMagic.motion(player,MagicNetwork.TendrilMotion.PILLAR,BloodMagic.nextAppendage(player,4),(float)start.distanceTo(site));
         return true;
     }
     private static boolean jab(ServerPlayer player, HitCast attack, double reach, double width, float damage,
@@ -809,7 +811,7 @@ final class KaguneCombat {
             case CLAW -> {
                 b.clawContact=i;
                 b.clawContactAt=player.level().getGameTime()+3;
-                BloodMagic.motion(player,MagicNetwork.TendrilMotion.CLAW_COMBO,i%4,b.attack.enhanced?8:6);
+                BloodMagic.motion(player,MagicNetwork.TendrilMotion.CLAW_COMBO,last?3:i%2,b.attack.enhanced?8:6);
             }
             case LARGE,CENTIPEDE_II,CENTIPEDE_III,SWORD,CENTIPEDE_I,FRAYED -> {
                 boolean slam=last&&(v==KaguneTechnique.LARGE||v==KaguneTechnique.CENTIPEDE_II||v==KaguneTechnique.CENTIPEDE_III||v==KaguneTechnique.CLAW);
@@ -847,7 +849,7 @@ final class KaguneCombat {
                     MagicNetwork.effect(player,MagicNetwork.Effect.KAGUNE_GROUND,site,tip,height);
                     attack.reaction="launcher";
                     for(var t:victims(player,site,attack.enhanced?2.0:1.55,height))attack.hit(player,t,site,7,false,true);
-                    BloodMagic.motion(player,MagicNetwork.TendrilMotion.PILLAR,i%4,8);
+                    // Forest owns one continuous burrow pose, not a new dive per pillar.
                 }
             }
         }
@@ -858,7 +860,7 @@ final class KaguneCombat {
         boolean last=phase==b.total()-1;
         phase%=4;
         var attack=b.attack;
-        attack.reaction=phase==2?"launcher":last?"slam":"light";
+        attack.reaction=last?"slam":"light";
         var target=aimedVictim(player,b.attack.enhanced?8:6,1.1);
         if(target!=null)attack.hit(player,target,player.getEyePosition(),last?9:5,last,true);
         else {

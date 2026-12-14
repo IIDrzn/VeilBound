@@ -1813,7 +1813,7 @@ public final class MagicClient {
         TendrilPose old = TENDRILS.get(form.entityId());
         long guardChanged = old == null ? now - 4 : old.guarding() == form.guarding() ? old.guardChanged() : now;
         boolean sameShape = old != null && old.shape() == form.shape();
-        boolean refinedSwitch=old!=null&&old.shape().refined()&&form.shape().refined()&&!sameShape;
+        boolean refinedSwitch=old!=null&&!sameShape&&(old.shape().refined()&&form.shape().refined()||old.shape().dragon()&&form.shape().dragon()&&form.motion()==MagicNetwork.TendrilMotion.REFINE_MORPH);
         boolean sameStage = sameShape && old.stage() == form.stage();
         boolean sameMotion = sameShape && (form.motion() == MagicNetwork.TendrilMotion.NONE || form.motion() == MagicNetwork.TendrilMotion.MANIFEST && old.stage() != form.stage() && now-old.motionAt()<17);
         boolean local = game.player != null && game.player.getId() == form.entityId();
@@ -2126,7 +2126,7 @@ public final class MagicClient {
                 int limb=sample.slot()==1?-2:pulse%v.limbs;
                 var motion=sample.slot()==0?MagicNetwork.TendrilMotion.POUNCE:sample.slot()==1?MagicNetwork.TendrilMotion.PIERCER:
                     v==dev.maxmod.KaguneTechnique.SWORD||v.shape==dev.maxmod.KaguneForm.CENTIPEDE||v==dev.maxmod.KaguneTechnique.CLAW?MagicNetwork.TendrilMotion.SWIPE:MagicNetwork.TendrilMotion.BARRAGE;
-                if(sample.slot()==2&&v==dev.maxmod.KaguneTechnique.CLAW){motion=MagicNetwork.TendrilMotion.CLAW_COMBO;limb=pulse%4;}
+                if(sample.slot()==2&&v==dev.maxmod.KaguneTechnique.CLAW){motion=MagicNetwork.TendrilMotion.CLAW_COMBO;limb=pulse>=v.pulses+(sample.enhanced()?4:0)-1?3:pulse%2;}
                 long at=now-(sample.slot()==2?age%v.interval:age);
                 int sanity=switch(v){case SINGLE,CENTIPEDE_I->100;case FOUR->75;case LARGE->50;case CENTIPEDE_II->60;case CENTIPEDE_III->25;case FRAYED->0;default->100;};
                 return new TendrilPose(now+100,false,now-5,motion,at,limb,6,now-100,v==dev.maxmod.KaguneTechnique.CENTIPEDE_III,false,false,v.shape,v.stage,sanity,v.stage,now-100,v.shape.legacyAnatomy(v.stage),100-sanity,100-sanity,now);

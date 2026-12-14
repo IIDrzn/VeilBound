@@ -247,9 +247,10 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 spring=centipedeSpring(points[0],0,0);
                 if(form.motion()==MagicNetwork.TendrilMotion.JUMP)push=1-KaguneMotion.ease((motionAge-3)/9f);
             }
-            if(refinedTendrils&&!supportMotion&&guard<.1f&&form.motion()!=MagicNetwork.TendrilMotion.JUMP){
+            boolean largeBurrow=blood&&form.stage()==KaguneForm.BLOOD_LARGE&&form.motion()==MagicNetwork.TendrilMotion.PILLAR&&form.limb()<0;
+            if((refinedTendrils||largeBurrow)&&!supportMotion&&guard<.1f&&form.motion()!=MagicNetwork.TendrilMotion.JUMP){
                 float burrow=switch(form.motion()){
-                    case PILLAR->KaguneMotion.ease(motionAge/2f)*(1-KaguneMotion.ease((motionAge-8)/7f));
+                    case PILLAR->{float duration=form.limb()<0?-form.limb():15;yield KaguneMotion.ease(motionAge/4f)*(1-KaguneMotion.ease((motionAge-duration+7)/7f));}
                     default->0;
                 };
                 if(burrow>0){
@@ -257,7 +258,11 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
                     double reach=Math.clamp(form.reach(),1.2,5);
                     for(int j=1;j<points.length;j++){
                         double t=j/5d;
-                        Vec3 underground=root.add(side*.48*Math.sin(t*Math.PI*.8),2.65*t,-reach*t*.65);
+                        // Exit the back downwards, then bend beneath the floor.
+                        // Do not take a diagonal path through the torso.
+                        double down=2.45*KaguneMotion.ease((float)Math.min(1,t*2.4));
+                        double advance=reach*.8*KaguneMotion.ease((float)Math.max(0,(t-.43)/.57));
+                        Vec3 underground=root.add(side*(.27+.22*(i/2))*Math.sin(t*Math.PI*.8),down,.48*Math.sin(Math.PI*t)-advance);
                         points[j]=points[j].lerp(underground,burrow);
                     }
                     lashScale*=1-burrow;

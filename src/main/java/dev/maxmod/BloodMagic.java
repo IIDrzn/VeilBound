@@ -227,7 +227,7 @@ final class BloodMagic {
         }
         current.shape = next;
         current.lastAppendage = -1;
-        publish(player,current,next.refined()?MagicNetwork.TendrilMotion.REFINE_MORPH:MagicNetwork.TendrilMotion.MANIFEST);
+        publish(player,current,(next.refined()||next.dragon())?MagicNetwork.TendrilMotion.REFINE_MORPH:MagicNetwork.TendrilMotion.MANIFEST);
         sound(player, MaxMod.KAGUNE_SHELL_SOUND.get(), .55f, kagunePitch(current));
         return true;
     }
