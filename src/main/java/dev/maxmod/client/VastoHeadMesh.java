@@ -61,6 +61,7 @@ final class VastoHeadMesh {
     private static final int FACE_COLUMNS=24;
     private static final double HORN_ROOT_X=3.72,HORN_ROOT_Y=-6.85,HORN_ROOT_Z=-3.18;
     private static final List<Face> COMPLETE = mask(false);
+    private static final List<Face> SUPREME_SKULL = mask(false,false);
     private static final List<Face> BROKEN = mask(true);
     private static final List<Face> SUPREME_CREST=supremeCrest();
     private static final List<Face> LEFT_HORN = horn(-1, false, false);
@@ -77,22 +78,19 @@ final class VastoHeadMesh {
             lock(-2.8,-7.85,3.9,-1,15,MANE_LIGHT),lock(2.8,-7.85,3.9,1,16,MANE_LIGHT),
             lock(-.7,-8.0,4.55,-1,17,MANE_SHADE),lock(.7,-8.0,4.55,1,18,MANE_LIGHT));
 
-    private static final List<Lock> SUPREME_MANE=List.of(lock(-3.75,-7.65,3.6,-1,25,MANE_LIGHT),lock(3.75,-7.65,3.6,1,25,MANE_LIGHT),lock(-1.55,-8.1,4.65,-1,27,MANE_SHADE),lock(1.55,-8.1,4.65,1,27,MANE_LIGHT),lock(0,-8.2,4.95,0,28,MANE_LIGHT));
-
     private VastoHeadMesh() {}
 
     static void submit(PoseStack stack, SubmitNodeCollector collector, ModelPart head, int light, float time,
                        boolean broken, float reveal,boolean supreme) {
         stack.pushPose();
         head.translateAndRotate(stack);
-        submitFaces(stack, collector, light, broken ? BROKEN : COMPLETE);
+        submitFaces(stack, collector, light, broken ? BROKEN : supreme ? SUPREME_SKULL : COMPLETE);
         if(supreme&&!broken)submitFaces(stack,collector,light,SUPREME_CREST);
         submitHorn(stack, collector, light, broken ? INCOMPLETE_HORN : supreme?SUPREME_LEFT:LEFT_HORN, -1, reveal);
         submitHorn(stack, collector, light, broken ? STUB : supreme?SUPREME_RIGHT:RIGHT_HORN, 1, reveal);
-        if (!broken && reveal > .18f) {
+        if (!broken && !supreme && reveal > .18f) {
             float settle = Math.clamp((reveal - .18f) / .82f, 0, 1);
             for (Lock lock : MANE) lock.submit(stack, collector, light, time, settle);
-            if(supreme)for(Lock lock:SUPREME_MANE)lock.submit(stack,collector,light,time,settle);
         }
         stack.popPose();
     }
@@ -134,7 +132,9 @@ final class VastoHeadMesh {
         return List.copyOf(faces);
     }
 
-    private static List<Face> mask(boolean broken) {
+    private static List<Face> mask(boolean broken) { return mask(broken,true); }
+
+    private static List<Face> mask(boolean broken,boolean mane) {
         var faces = new ArrayList<Face>();
         if (!broken) {
             box(faces,BONE,-4.075,-8.12,-4.08,4.075,.10,4.09);
@@ -148,7 +148,7 @@ final class VastoHeadMesh {
             box(faces,BONE,3.85,-7.6,-3.8,4.15,-6.4,-.5);
             box(faces,BONE,-3.98,-8.26,-4.1,.42,-8.03,-2.1);
         }
-        if (!broken) {
+        if (!broken && mane) {
             box(faces,MANE_SHADE,-4.18,-8.18,.5,4.18,.03,4.30);
             box(faces,MANE_LIGHT,-4.05,-8.33,-.7,4.05,-7.98,4.32);
             box(faces,MANE_LIGHT,-4.27,-7.82,-.65,-4.06,-1.9,3.9);
