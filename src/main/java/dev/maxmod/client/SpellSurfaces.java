@@ -7,6 +7,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.maxmod.MagicNetwork;
 import dev.maxmod.MagicNetwork.Visual;
 import dev.maxmod.MaxMod;
 import dev.maxmod.Spell;

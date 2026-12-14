@@ -1783,7 +1783,7 @@ public final class SpellVisuals {
         if (scale <= 0) return;
         var cues=new java.util.ArrayList<dev.maxmod.client.veilfx.VeilFxCinematics.Cue>();
         if (game.player != null) {
-            float trueAge=MagicClient.trueVastoEntryAge(game.player.getId(),game.level.getGameTime(),event.getPartialTick());
+            float trueAge=MagicClient.trueVastoEntryAge(game.player.getId(),game.level.getGameTime(),(float)event.getPartialTick());
             if(trueAge>=0){
                 double surge=Math.max(0,1-Math.abs(trueAge-100)/16);
                 cues.add(new dev.maxmod.client.veilfx.VeilFxCinematics.Cue(10,Math.sin(trueAge*.25)*.55*surge*scale,.75*Math.sin(trueAge*.37)*surge*scale,0,0));
