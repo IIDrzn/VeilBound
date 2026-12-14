@@ -22,7 +22,7 @@
       "model": "maxmod:block/garganta_gate"
     },
     "facing=north,return_gate=false,temporary=true,supreme=true": {
-      "model": "maxmod:block/garganta_gate"
+      "model": "maxmod:block/garganta_temporary"
     },
     "facing=east,return_gate=true,temporary=false,supreme=false": {
       "model": "maxmod:block/garganta_return",
@@ -53,7 +53,7 @@
       "y": 90
     },
     "facing=east,return_gate=false,temporary=true,supreme=true": {
-      "model": "maxmod:block/garganta_gate",
+      "model": "maxmod:block/garganta_temporary",
       "y": 90
     },
     "facing=south,return_gate=true,temporary=false,supreme=false": {
@@ -85,7 +85,7 @@
       "y": 180
     },
     "facing=south,return_gate=false,temporary=true,supreme=true": {
-      "model": "maxmod:block/garganta_gate",
+      "model": "maxmod:block/garganta_temporary",
       "y": 180
     },
     "facing=west,return_gate=true,temporary=false,supreme=false": {
@@ -117,7 +117,7 @@
       "y": 270
     },
     "facing=west,return_gate=false,temporary=true,supreme=true": {
-      "model": "maxmod:block/garganta_gate",
+      "model": "maxmod:block/garganta_temporary",
       "y": 270
     }
   }

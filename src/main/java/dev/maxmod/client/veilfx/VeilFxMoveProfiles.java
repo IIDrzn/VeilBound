@@ -997,7 +997,7 @@ public final class VeilFxMoveProfiles {
             }
             case HIERRO_PLATE_ORDINARY,HIERRO_PLATE_INCOMPLETE,HIERRO_PLATE_PRIMAL,HIERRO_PLATE_SUPREME -> {start=feet;end=start.add(0,1,0);}
             case GARGANTA_APERTURE_OPEN,GARGANTA_APERTURE_STABLE,GARGANTA_APERTURE_CLOSE,RUPTURE_OPEN,RUPTURE_STABLE,RUPTURE_CLOSE -> {
-                start=feet.add(facing.scale(3)).add(0,23.0/32,0);end=start.subtract(facing);
+                start=feet.add(facing.scale(3)).add(0,dev.maxmod.client.GargantaRenderer.portalCenterHeight(origin(phase).rupture()),0);end=start.subtract(facing);
             }
             case HIERRO_INCOMPLETE_FORM,HIERRO_PRIMAL_FORM,HIERRO_INCOMPLETE_HIT,HIERRO_PRIMAL_HIT,ABSOLUTE_HIERRO_FORM,ABSOLUTE_HIERRO_HIT,ABSOLUTE_DEFLECT -> {
                 start = feet.add(0,.9,0);

@@ -99,10 +99,11 @@ public final class GargantaRenderer {
             return;
         }
         for (var chunk : GATES.values()) for (BlockPos pos : chunk) {
-            Vec3 center = Vec3.atBottomCenterOf(pos).add(0, 23.0 / 32, 0).subtract(camera);
-            if (center.lengthSqr() > 96 * 96) continue;
             BlockState state = level.getBlockState(pos);
             if (!GargantaGateBlock.isGarganta(state)) continue;
+            boolean supreme=state.getValue(GargantaGateBlock.SUPREME);
+            Vec3 center = Vec3.atBottomCenterOf(pos).add(0,portalCenterHeight(supreme),0).subtract(camera);
+            if (center.lengthSqr() > 96 * 96) continue;
             Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
             Vec3 front = new Vec3(facing.getStepX(), 0, facing.getStepZ());
             if (center.dot(front) > 0) front = front.reverse();
@@ -110,7 +111,6 @@ public final class GargantaRenderer {
             int tint = SpellDepth.color(state.getValue(GargantaGateBlock.RETURN_GATE) ? 0x442b43 : 0x223b57, .98f);
             boolean temporary=state.getValue(GargantaGateBlock.TEMPORARY);
             float age=level.getGameTime()-BORN.getOrDefault(pos,level.getGameTime()-30)+event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            boolean supreme=state.getValue(GargantaGateBlock.SUPREME);
             var origin=supreme?(temporary&&age<18?MagicNetwork.VisualOrigin.RUPTURE_OPEN:MagicNetwork.VisualOrigin.RUPTURE_STABLE)
                     :(temporary&&age<18?MagicNetwork.VisualOrigin.GARGANTA_OPEN:MagicNetwork.VisualOrigin.GARGANTA_STABLE);
             Vec3 world=center.add(camera);
@@ -122,7 +122,7 @@ public final class GargantaRenderer {
         for (var entry : CLOSING.entrySet()) {
             var pos = entry.getKey();
             var ending = entry.getValue();
-            Vec3 center = Vec3.atBottomCenterOf(pos).add(0,23.0/32,0).subtract(camera);
+            Vec3 center = Vec3.atBottomCenterOf(pos).add(0,portalCenterHeight(ending.supreme()),0).subtract(camera);
             if (center.lengthSqr() > 96 * 96) continue;
             Vec3 normal = new Vec3(ending.facing().getStepX(),0,ending.facing().getStepZ());
             if (center.dot(normal) > 0) normal = normal.reverse();
@@ -148,9 +148,9 @@ public final class GargantaRenderer {
                 if(gate.visual().origin().rupture()){
                     Vec3 up=new Vec3(0,1,0);
                     VeilFxNativeDraw.raw(gate.visual(),gate.center(),gate.center().add(normal),age,NATIVE_PASS_DEPTH,()->
-                        SpellDepth.lens(pose,out,gate.center(),up,gate.across(),1.24*spread,.63*Math.max(.025,open),1.35,SpellDepth.color(0x281326,.98f)));
+                        SpellDepth.lens(pose,out,gate.center(),up,gate.across(),RUPTURE_HALF_HEIGHT*spread,.63*Math.max(.025,open),1.35,SpellDepth.color(0x281326,.98f)));
                     VeilFxNativeDraw.raw(gate.visual(),gate.center(),gate.center().add(normal),age,NATIVE_PASS_ACCENT,()->{
-                        for(int side:new int[]{-1,1})SpellDepth.lens(pose,out,gate.center().add(normal.scale(side*.075)),up,gate.across(),1.12*spread,.43*open,1.9,SpellDepth.color(0x59243f,(float)(.60*open)));
+                        for(int side:new int[]{-1,1})SpellDepth.lens(pose,out,gate.center().add(normal.scale(side*.075)),up,gate.across(),.87*spread,.43*open,1.9,SpellDepth.color(0x59243f,(float)(.60*open)));
                     });
                     continue;
                 }
@@ -172,6 +172,8 @@ public final class GargantaRenderer {
                 });
         }
     }
+    public static double portalCenterHeight(boolean supreme){return supreme?1.0:23.0/32;}
+    private static final double RUPTURE_HALF_HEIGHT=.96;
     private static boolean stable(MagicNetwork.VisualOrigin o){return o==MagicNetwork.VisualOrigin.GARGANTA_STABLE||o==MagicNetwork.VisualOrigin.RUPTURE_STABLE;}
     private static boolean closing(MagicNetwork.VisualOrigin o){return o==MagicNetwork.VisualOrigin.GARGANTA_CLOSE||o==MagicNetwork.VisualOrigin.RUPTURE_CLOSE;}
     private static void drawRuptureEdge(com.mojang.blaze3d.vertex.PoseStack.Pose pose,com.mojang.blaze3d.vertex.VertexConsumer out,Opening gate){
@@ -193,7 +195,7 @@ public final class GargantaRenderer {
     private static Vec3 rupturePoint(Opening gate,Vec3 normal,int side,double angle,double spread,double open,double rim){
         double wave=1+.10*Math.sin(angle*17)+.045*Math.sin(angle*31+side);
         double width=Math.max(.025,.63*open)*wave+rim*Math.sin(angle);
-        return gate.center().add(0,Math.cos(angle)*1.24*spread,0).add(gate.across().scale(side*Math.sin(angle)*width))
+        return gate.center().add(0,Math.cos(angle)*RUPTURE_HALF_HEIGHT*spread,0).add(gate.across().scale(side*Math.sin(angle)*width))
                 .add(normal.scale(.045*Math.sin(angle*11+side)+rim));
     }
     private static double smooth(double p){p=Math.clamp(p,0,1);return p*p*(3-2*p);}
