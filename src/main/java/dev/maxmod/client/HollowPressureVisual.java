@@ -105,6 +105,7 @@ final class HollowPressureVisual {
         if (fade < .015) return;
         Beat beat = melee ? Beat.FINISHER : Beat.byId(Math.round(visual.scale()));
         if (beat == null) return;
+        if(beat==Beat.ABSOLUTE_DEFLECT){negacion(out,at,axis,side,up,t,fade,luminous);return;}
         boolean scan = beat == Beat.PESQUISA || beat == Beat.PESQUISA_INCOMPLETE || beat == Beat.PESQUISA_PRIMAL || beat==Beat.SPIRITUAL_PERCEPTION;
         if (scan) {
             scanShell(out, at, at.distanceTo(end), beat, t, fade, luminous);
@@ -186,6 +187,35 @@ final class HollowPressureVisual {
                 int shadow = rgba(luminous ? 0x8e0d3a : 0x310921, falloff * .39);
                 out.vertex(p, crown, 0, n*.22f); out.vertex(q, crown, 0, (n+1)*.22f);
                 out.vertex(r, shadow, 1, (n+1)*.22f); out.vertex(s, shadow, 1, n*.22f);
+            }
+        }
+    }
+
+    /** A short-lived, segmented spatial membrane at the confirmed projectile contact. */
+    private static void negacion(SpellSurfaces.Writer out,Vec3 at,Vec3 axis,Vec3 side,Vec3 up,float t,double fade,boolean luminous){
+        double growth=1-Math.pow(1-t,3),radius=.28+.84*growth;
+        int edge=rgba(luminous?0xffa3bd:0x200a23,fade*.94);
+        int shade=rgba(luminous?0xbd184e:0x430d34,fade*.38);
+        for(int shell=0;shell<2;shell++){
+            double r=radius*(1-shell*.27),depth=.13+shell*.13;
+            Vec3 center=at.add(axis.scale((shell==0?-.12:.12)*growth));
+            for(int facet=0;facet<6;facet++){
+                double a=facet*Math.TAU/6+t*.36+shell*.22,b=a+Math.TAU/6;
+                Vec3 p=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                Vec3 q=side.scale(Math.cos(b)).add(up.scale(Math.sin(b)));
+                Vec3 outerP=center.add(p.scale(r)).add(axis.scale(-depth));
+                Vec3 outerQ=center.add(q.scale(r)).add(axis.scale(-depth));
+                double inner=r*(luminous?.945:.48);
+                Vec3 innerP=center.add(p.scale(inner)).add(axis.scale(depth));
+                Vec3 innerQ=center.add(q.scale(inner)).add(axis.scale(depth));
+                out.vertex(outerP,edge,0,0);out.vertex(outerQ,edge,1,0);
+                out.vertex(innerQ,shade,1,1);out.vertex(innerP,shade,0,1);
+                if(shell==0){
+                    Vec3 tip=center.add(p.scale(r*(1+.55*t))).add(axis.scale(.46*growth));
+                    Vec3 offset=q.subtract(p).normalize().scale(luminous?.016:.06);
+                    out.vertex(outerP.subtract(offset),edge,0,0);out.vertex(outerP.add(offset),edge,1,0);
+                    out.vertex(tip,shade&0xffffff,1,1);out.vertex(tip,shade&0xffffff,0,1);
+                }
             }
         }
     }

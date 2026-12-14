@@ -18,6 +18,8 @@ final class TrueVastoLorde {
     private record Session(ServerLevel level,long start,long rise,long end){}
     private static final WeakHashMap<ServerPlayer,Session> FORMS=new WeakHashMap<>();
     private static final WeakHashMap<net.minecraft.world.entity.projectile.Projectile,Long> DEFLECTED=new WeakHashMap<>();
+    private static final WeakHashMap<ServerPlayer,java.util.ArrayDeque<Long>> NEGACION_BUDGET=new WeakHashMap<>();
+    private static final int NEGACION_WINDOW=20, NEGACION_LIMIT=4;
     private record GuardWindow(ServerLevel level,java.util.UUID attacker,long earliest,long latest){}
     private static final WeakHashMap<ServerPlayer,GuardWindow> GUARD_WINDOWS=new WeakHashMap<>();
     private TrueVastoLorde(){}
@@ -87,28 +89,33 @@ final class TrueVastoLorde {
             }
         }
     }
-    /** Disrupt only nearby incoming projectiles from eligible hostile mobs. No ownership transfer or player projectiles. */
+    /** Supreme Negacion is intrinsic to the controlled form. The old technique stays retired. */
     private static void interfere(ServerPlayer p){
+        if(!active(p))return;
         long now=p.level().getGameTime();
+        var budget=NEGACION_BUDGET.computeIfAbsent(p,ignored->new java.util.ArrayDeque<>());
+        while(!budget.isEmpty()&&now-budget.peekFirst()>=NEGACION_WINDOW)budget.removeFirst();
+        int available=Math.min(2,NEGACION_LIMIT-budget.size());
+        if(available<=0)return;
         var incoming=p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,p.getBoundingBox().inflate(3),shot->
                 shot.isAlive()&&shot.getOwner() instanceof Mob mob&&mob instanceof Enemy&&AdvancedMagic.canHit(p,mob)
                 &&p.hasLineOfSight(shot)&&shot.distanceToSqr(p)<9&&shot.getDeltaMovement().lengthSqr()>.04
                 &&shot.getDeltaMovement().dot(p.getBoundingBox().getCenter().subtract(shot.position()))>0
                 &&DEFLECTED.getOrDefault(shot,Long.MIN_VALUE)<now-40);
         incoming.sort(java.util.Comparator.comparingDouble(q->q.distanceToSqr(p)));
-        for(int i=0;i<Math.min(2,incoming.size());i++){
+        for(int i=0;i<Math.min(available,incoming.size());i++){
             var shot=incoming.get(i);Vec3 from=shot.position(),velocity=shot.getDeltaMovement();
             Vec3 away=from.subtract(p.getBoundingBox().getCenter()).normalize();
             Vec3 tangent=velocity.subtract(away.scale(velocity.dot(away)));
             // Remove part of inward momentum, without reflecting a projectile at its owner.
             shot.setDeltaMovement(tangent.scale(.75).add(away.scale(Math.min(.18,velocity.length()*.20))));
-            shot.hurtMarked=true;DEFLECTED.put(shot,now);
+            shot.hurtMarked=true;DEFLECTED.put(shot,now);budget.addLast(now);
             HollowReiatsu.detail(p,HollowReiatsu.Beat.ABSOLUTE_DEFLECT,from,from.add(away));
         }
     }
     static void transfer(ServerPlayer p){Session f=FORMS.get(p);if(f!=null&&f.level()!=p.level())end(p);}
     static void end(ServerPlayer p){
-        GUARD_WINDOWS.remove(p);
+        GUARD_WINDOWS.remove(p);NEGACION_BUDGET.remove(p);
         if(FORMS.remove(p)==null)return;
         MagicCasting.interruptCast(p);FightingStyles.clearNativeCombo(p);MagicCasting.formEnded(p,FORM);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.Rebirth(p.getId(),0,0,false,false,true));

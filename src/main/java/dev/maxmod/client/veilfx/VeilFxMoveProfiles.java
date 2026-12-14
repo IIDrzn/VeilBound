@@ -414,7 +414,7 @@ public final class VeilFxMoveProfiles {
         SPIRITUAL_PERCEPTION(Spell.PESQUISA,"Supreme · Spiritual Perception",MagicNetwork.Effect.HOLLOW_PRESSURE,33,22,false),
         ABSOLUTE_HIERRO_FORM(Spell.HIERRO,"Supreme · Absolute Hierro formation",MagicNetwork.Effect.HOLLOW_PRESSURE,34,22,false),
         ABSOLUTE_HIERRO_HIT(Spell.HIERRO,"Supreme · Absolute Hierro guard",MagicNetwork.Effect.HOLLOW_PRESSURE,35,22,false),
-        ABSOLUTE_DEFLECT(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · projectile disruption",MagicNetwork.Effect.HOLLOW_PRESSURE,36,22,false),
+        ABSOLUTE_DEFLECT(Spell.TRUE_VASTO_LORDE,"Supreme Negación · projectile interference",MagicNetwork.Effect.HOLLOW_PRESSURE,36,22,false),
         PHANTOM_SONIDO(Spell.SONIDO,"Supreme · Phantom Sonido",MagicNetwork.Effect.SONIDO,5,18,false),
         OSCURAS_CHARGE(Spell.CERO,"Supreme · Cero Oscuras compression",MagicNetwork.Effect.VASTO_CERO_CHARGE,-1,18,false),
         OSCURAS_RELEASE(Spell.CERO,"Supreme · Cero Oscuras release",MagicNetwork.Effect.VASTO_CERO,-.94f,20,false),

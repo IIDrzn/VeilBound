@@ -1385,6 +1385,9 @@ public final class VeilFxFoundationTest {
                     && layers.stream().anyMatch(n -> n.renderer() == VeilFxGraph.Renderer.NATIVE_VASTO_FLOW),
                     "Hierro native phase retains separate ink and flow " + phase);
         }
+        check(Spell.NEGACION.retired()&&!Spell.NEGACION.hasTechniqueFragment(),"Supreme Negacion does not restore retired progression");
+        check(Phase.ABSOLUTE_DEFLECT.spell==Spell.TRUE_VASTO_LORDE&&VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE,36)==Phase.ABSOLUTE_DEFLECT,"Supreme Negacion retains stable form-owned visual mapping");
+        check(VeilFxNativeImpactLayers.defaults(Phase.ABSOLUTE_DEFLECT).stream().anyMatch(n->n.renderer()==Renderer.NATIVE_VASTO_INK)&&VeilFxNativeImpactLayers.defaults(Phase.ABSOLUTE_DEFLECT).stream().anyMatch(n->n.renderer()==Renderer.NATIVE_VASTO_FLOW),"Supreme Negacion exposes membrane and edge layers");
         check(dev.maxmod.HollowReiatsu.Beat.byId(41) == null
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 41) == null,
                 "Unknown Hollow beat remains rejected");
