@@ -1341,10 +1341,19 @@ public final class MagicClient {
 
     static boolean vastoAppearance(int entityId, long now) {
         var form = REBIRTHS.get(entityId);
-        return form != null && now >= form.riseAt() - (form.supreme()?36:14) && now < form.expires();
+        return supremePreviewAge(entityId)>=0||form != null && now >= form.riseAt() - (form.supreme()?dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS:14) && now < form.expires();
     }
 
-    static boolean trueVasto(int entityId,long now){var form=REBIRTHS.get(entityId);return form!=null&&form.supreme()&&now<form.expires();}
+    static boolean trueVasto(int entityId,long now){var form=REBIRTHS.get(entityId);return supremePreviewAge(entityId)>=0||form!=null&&form.supreme()&&now<form.expires();}
+    public static float trueVastoEntryAge(int entityId,long now,float partial){
+        var form=REBIRTHS.get(entityId);if(form==null||!form.supreme()||now>=form.expires())return -1;
+        float age=now-form.riseAt()+dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS+partial;
+        return age>=0&&age<dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS+dev.maxmod.HollowAnatomy.SUPREME_SETTLE_TICKS?age:-1;
+    }
+    private static float supremePreviewAge(int entityId){
+        var p=dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(entityId);if(p==null)return -1;
+        return switch(p.phase()){case TRUE_VASTO_CONVERGENCE->p.age();case ABSOLUTE_RISE->dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS+p.age();case TRUE_VASTO_AURA->dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS+dev.maxmod.HollowAnatomy.SUPREME_SETTLE_TICKS;default->-1;};
+    }
     public static final int SUDO_REVEAL_TICKS = 23;
     public static final int SUDO_MASK_REVEAL_TICK = 9;
 
@@ -1364,9 +1373,14 @@ public final class MagicClient {
     private static float vastoReveal(int entityId, long now, float partialTick, int from, int to) {
         var preview = sudoRevealPreview(entityId);
         if (preview != null) return Mth.clamp((preview.age() - from) / (to - from), 0, 1);
+        float supremePreview=supremePreviewAge(entityId);
+        if(supremePreview>=0)return from==0?dev.maxmod.HollowAnatomy.supremeBody(supremePreview):dev.maxmod.HollowAnatomy.supremeHead(supremePreview);
         if (!vastoAppearance(entityId, now)) return 0;
         var form = REBIRTHS.get(entityId);
-        if(form.supreme())return Mth.clamp((now-form.riseAt()+36+partialTick-from)/(to-from+12),0,1);
+        if(form.supreme()){
+            float age=now-form.riseAt()+dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS+partialTick;
+            return from==0?dev.maxmod.HollowAnatomy.supremeBody(age):dev.maxmod.HollowAnatomy.supremeHead(age);
+        }
         return form.sudo() ? Mth.clamp((now - form.riseAt() + partialTick - from) / (to - from), 0, 1) : 1;
     }
 
@@ -1380,6 +1394,7 @@ public final class MagicClient {
 
     static boolean incompleteVasto(int entityId) {
         if (sudoRevealPreview(entityId) != null) return true;
+        if(supremePreviewAge(entityId)>=0)return false;
         var form = REBIRTHS.get(entityId);
         return form != null && form.sudo();
     }

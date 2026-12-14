@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Separate controlled Supreme lifecycle. The survival grant stays closed until the arsenal is complete. */
 final class TrueVastoLorde {
-    static final int ENTRY=100;
+    static final int ENTRY=HollowAnatomy.SUPREME_ENTRY_TICKS;
     private static final Spell FORM=Spell.TRUE_VASTO_LORDE;
     private static final Spell[] PREREQUISITES={Spell.HOLLOWFICATION,Spell.SUDO_VASTO_LORDE,Spell.CERO,Spell.GRAN_REY_CERO,Spell.SONIDO,Spell.HIERRO};
     private record Session(ServerLevel level,long start,long rise,long end){}

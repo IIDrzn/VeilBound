@@ -22,7 +22,8 @@ public final class HollowCombatPose {
         long now = level.getGameTime();
         var studio = dev.maxmod.client.veilfx.VeilFxPhaseProjects.previewForOwner(avatar.id);
         if (studio != null && studio.phase().effect != MagicNetwork.Effect.HOLLOW_MELEE) return;
-        if (studio == null && (MagicClient.rebirthRemaining(avatar.id, now) > 0
+        if (studio == null && (MagicClient.trueVastoEntryAge(avatar.id,now,avatar.partialTick)>=0
+                || MagicClient.rebirthRemaining(avatar.id, now) > 0
                 || MagicClient.sudoRevealAge(avatar.id, now, avatar.partialTick) >= 0
                 || SpellVisuals.vastoChargeProgress(avatar.id) > 0
                 || SpellVisuals.sudoCeroChargeProgress(avatar.id) > 0
@@ -31,6 +32,8 @@ public final class HollowCombatPose {
         var attack = studio != null ? new SpellVisuals.HollowSwing(studio.phase().sampleScale, studio.age())
                 : SpellVisuals.hollowSwing(avatar.id, now, avatar.partialTick);
         if (attack != null) {
+            var cast=MagicClient.pose(avatar.id);
+            if(studio==null&&MagicClient.trueVasto(avatar.id,now)&&cast!=null&&cast.spell()!=dev.maxmod.Spell.TRUE_VASTO_LORDE)return;
             strike(model, avatar.mainArm, attack);
         } else if (MagicClient.hollowMaskRank(avatar.id, now) > 0) {
             mask(model, avatar.mainArm, player.getMainHandItem().is(ItemTags.SWORDS),

@@ -29,6 +29,7 @@ final class HollowPressureVisual {
                 int rank = Math.clamp(Math.round(-visual.scale()), 1, 5);
                 boolean supreme=visual.scale()>=2;
                 boolean convergence=visual.scale()==3;
+                if(convergence){supremeConvergence(out,at,height,age,opacity,luminous);continue;}
                 int tongues = masked ? 3 + rank : supreme?15:9;
                 for (int tongue = 0; tongue < tongues; tongue++) {
                     double angle = tongue * 2.399963 + age * (supreme?-.045:.08 + tongue % 3 * .013);
@@ -73,6 +74,40 @@ final class HollowPressureVisual {
                 }
             }
         });
+    }
+
+    private static void supremeConvergence(SpellSurfaces.Writer out,Vec3 at,double height,float age,float opacity,boolean luminous){
+        double gather=dev.maxmod.HollowAnatomy.reveal(age,0,58),open=dev.maxmod.HollowAnatomy.reveal(age,78,100);
+        double visible=dev.maxmod.HollowAnatomy.reveal(age,0,14)*(1-.60*open)*opacity;
+        int edge=rgba(luminous?0xff789d:0x18071c,visible*(luminous?.86:.75));
+        int inner=rgba(luminous?0x99113f:0x480d34,visible*.30);
+        for(int strand=0;strand<9;strand++){
+            double theta=strand*Math.TAU/9-age*.032;
+            for(int i=0;i<24;i++){
+                double a=i/24d,b=(i+1)/24d;
+                Vec3 p=convergencePoint(at,height,theta,a,gather,open),q=convergencePoint(at,height,theta,b,gather,open);
+                Vec3 sa=new Vec3(Math.cos(theta+a*3),0,Math.sin(theta+a*3)),sb=new Vec3(Math.cos(theta+b*3),0,Math.sin(theta+b*3));
+                double w=(luminous?.029:.17)*(.4+.6*Math.sin(a*Math.PI));
+                out.vertex(p,edge,0,(float)a);out.vertex(q,edge,0,(float)b);
+                out.vertex(q.add(sb.scale(w)),inner,1,(float)b);out.vertex(p.add(sa.scale(w)),inner,1,(float)a);
+            }
+        }
+        for(int ring=0;ring<3;ring++){
+            double r=2.9-1.95*gather+open*2.2+ring*.26;
+            double y=.05+ring*.15;
+            for(int i=0;i<48;i++){
+                double a=i*Math.TAU/48+age*.025,b=a+Math.TAU/48;
+                Vec3 p=new Vec3(Math.cos(a),0,Math.sin(a)),q=new Vec3(Math.cos(b),0,Math.sin(b));
+                double w=luminous?.025:.12;
+                Vec3 base=at.add(0,y,0);
+                out.vertex(base.add(p.scale(r)),edge,0,0);out.vertex(base.add(q.scale(r)),edge,1,0);
+                out.vertex(base.add(q.scale(r-w)),inner,1,1);out.vertex(base.add(p.scale(r-w)),inner,0,1);
+            }
+        }
+    }
+    private static Vec3 convergencePoint(Vec3 at,double height,double theta,double t,double gather,double open){
+        double turn=theta+t*3,r=(2.3-1.48*gather)*(1-.78*t)+open*(.2+1.2*t);
+        return at.add(Math.cos(turn)*r,height*(.06+.96*t)+open*.55*t,Math.sin(turn)*r);
     }
 
     static void draw(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end, float age, float opacity) {

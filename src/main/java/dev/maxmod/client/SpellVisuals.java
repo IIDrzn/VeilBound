@@ -1009,6 +1009,11 @@ public final class SpellVisuals {
                 if (isMask ? MagicClient.hollowMaskRank(visual.source(), tick) == 0
                         || MagicClient.sheddingHollowMask(visual.source(), tick) : visual.scale()>=2?!MagicClient.trueVasto(visual.source(),tick):!MagicClient.reborn(visual.source(), tick)) continue;
                 Vec3 base = wearer.getPosition(partial);
+                if(visual.scale()==3){
+                    float cinematic=MagicClient.trueVastoEntryAge(visual.source(),tick,0);
+                    if(cinematic<0||cinematic>=dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS)continue;
+                    startedAt=tick-(long)cinematic;
+                }
                 visual = new MagicNetwork.Visual(visual.effect(), base, base.add(0, wearer.getBbHeight(), 0),
                         visual.source(), visual.scale());
             }
@@ -1778,6 +1783,11 @@ public final class SpellVisuals {
         if (scale <= 0) return;
         var cues=new java.util.ArrayList<dev.maxmod.client.veilfx.VeilFxCinematics.Cue>();
         if (game.player != null) {
+            float trueAge=MagicClient.trueVastoEntryAge(game.player.getId(),game.level.getGameTime(),event.getPartialTick());
+            if(trueAge>=0){
+                double surge=Math.max(0,1-Math.abs(trueAge-100)/16);
+                cues.add(new dev.maxmod.client.veilfx.VeilFxCinematics.Cue(10,Math.sin(trueAge*.25)*.55*surge*scale,.75*Math.sin(trueAge*.37)*surge*scale,0,0));
+            }
             long left = MagicClient.rebirthRemaining(game.player.getId(), game.level.getGameTime());
             if (left > 0) {
                 double age = dev.maxmod.HollowRebirth.ENTRY_TICKS - left + event.getPartialTick();

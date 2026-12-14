@@ -1402,6 +1402,10 @@ public final class VeilFxFoundationTest {
             var phase=VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE,beat);
             check(dev.maxmod.HollowReiatsu.Beat.byId(beat)!=null&&phase!=null&&phase.spell==Spell.TRUE_VASTO_LORDE&&VeilFxNativeImpactLayers.defaults(phase).size()==2,"Absolute Reiatsu phase "+beat);
         }
+        check(dev.maxmod.HollowAnatomy.supremeBody(37)==0&&dev.maxmod.HollowAnatomy.supremeBody(82)==1
+                &&dev.maxmod.HollowAnatomy.supremeHead(57)==0&&dev.maxmod.HollowAnatomy.supremeHead(96)==1,"Controlled anatomy shares staged entry clock");
+        check(VeilFxPhaseProjects.nativeCastPhase(Phase.TRUE_VASTO_CONVERGENCE)==MagicNetwork.CastPhase.CHARGE
+                &&VeilFxPhaseProjects.nativeCastPhase(Phase.ABSOLUTE_RISE)==MagicNetwork.CastPhase.RELEASE,"Supreme cinematic exposes native pose tracks");
         check(dev.maxmod.HollowReiatsu.Beat.byId(54) == null
                 && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 54) == null,
                 "Unknown Hollow beat remains rejected");

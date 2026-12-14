@@ -120,6 +120,14 @@ abstract class HumanoidModelMixin {
             return;
         }
         }
+        float trueAge=studio==null?MagicClient.trueVastoEntryAge(avatar.id,game.level.getGameTime(),avatar.partialTick):switch(studio.phase()){
+            case TRUE_VASTO_CONVERGENCE->studio.age();case ABSOLUTE_RISE->dev.maxmod.HollowAnatomy.SUPREME_ENTRY_TICKS+studio.age();default->-1;
+        };
+        var current=MagicClient.pose(avatar.id);
+        if(trueAge>=0&&(studio!=null||current==null||current.spell()==Spell.TRUE_VASTO_LORDE)){
+            dev.maxmod.client.TrueVastoPose.apply(trueAge,studio==null?avatar.walkAnimationSpeed:0,studio!=null||player.onGround(),body,head,rightArm,leftArm,rightLeg,leftLeg);
+            return;
+        }
         if (maxmod$sudoVastoPose(avatar, player, studio, game.level.getGameTime())) return;
         float vastoCharge = studio == null ? dev.maxmod.client.SpellVisuals.vastoChargeProgress(avatar.id)
                 : studio.phase() == Phase.VASTO_CHARGE
