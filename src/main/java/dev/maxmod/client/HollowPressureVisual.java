@@ -49,15 +49,15 @@ final class HollowPressureVisual {
                     double a=k*Math.TAU/sides,b=(k+1)*Math.TAU/sides;
                     Vec3 p=pressurePoint(at,height,radius,a,v,age,shell,strength),q=pressurePoint(at,height,radius,b,v,age,shell,strength),
                             r=pressurePoint(at,height,radius,b,V,age,shell,strength),t=pressurePoint(at,height,radius,a,V,age,shell,strength);
-                    int c0=pressureColor(a,v,flowAge,weight,luminous,shell),c1=pressureColor(b,v,flowAge,weight,luminous,shell),
-                            c2=pressureColor(b,V,flowAge,weight,luminous,shell),c3=pressureColor(a,V,flowAge,weight,luminous,shell);
+                    int c0=pressureColor(a,v,flowAge,weight,luminous,shell,descending),c1=pressureColor(b,v,flowAge,weight,luminous,shell,descending),
+                            c2=pressureColor(b,V,flowAge,weight,luminous,shell,descending),c3=pressureColor(a,V,flowAge,weight,luminous,shell,descending);
                     out.vertex(p,c0,(float)k/sides,(float)v);out.vertex(q,c1,(float)(k+1)/sides,(float)v);
                     out.vertex(r,c2,(float)(k+1)/sides,(float)V);out.vertex(t,c3,(float)k/sides,(float)V);
                 }
             }
         }
         // Supreme wisps descend from the crown; ordinary/Rebirth retain upward motion.
-        int streams=luminous?18:12;
+        int streams=descending?18:luminous?18:12;
         for(int k=0;k<streams;k++){
             double theta=k*2.399963,cycle=age*.065+k*.381966,phase=cycle-Math.floor(cycle);
             if(descending)phase=1-phase;
@@ -67,9 +67,15 @@ final class HollowPressureVisual {
                 double envelope=Math.sin(Math.PI*u)*Math.max(0,1-v/1.3);
                 double next=Math.sin(Math.PI*U)*Math.max(0,1-V/1.3);
                 Vec3 p=pressurePoint(at,height,radius+.12,theta,v,age,1,strength),q=pressurePoint(at,height,radius+.12,theta,V,age,1,strength);
-                Vec3 s=new Vec3(-Math.sin(theta),0,Math.cos(theta));double w=luminous?.017:.068;
-                int c=rgba(luminous?0xff476b:0x21081a,weight*envelope*(luminous?.53:.19));
-                int d=rgba(luminous?0xff8c9c:0x21081a,weight*next*(luminous?.53:.19));
+                Vec3 s=new Vec3(-Math.sin(theta),0,Math.cos(theta));
+                // Match dark and red streams in Supreme, so a thin red seam
+                // runs inside each wider near-black streak, not pink haze.
+                double w=descending?(luminous?.023:.086):(luminous?.017:.068);
+                int startTint=descending?(luminous?0xff080e:0x050204):(luminous?0xff476b:0x21081a);
+                int endTint=descending?(luminous?0xc90910:0x080205):(luminous?0xff8c9c:0x21081a);
+                double intensity=descending?(luminous?.86:.74):(luminous?.53:.19);
+                int c=rgba(startTint,weight*envelope*intensity);
+                int d=rgba(endTint,weight*next*intensity);
                 out.vertex(p.subtract(s.scale(w*envelope)),c,0,(float)u);out.vertex(p.add(s.scale(w*envelope)),c,1,(float)u);
                 out.vertex(q.add(s.scale(w*next)),d,1,(float)U);out.vertex(q.subtract(s.scale(w*next)),d,0,(float)U);
             }
@@ -81,12 +87,12 @@ final class HollowPressureVisual {
         double r=width+turbulence+shell*.14;
         return at.add(r*Math.cos(angle),height*(.015+1.20*t),r*Math.sin(angle));
     }
-    private static int pressureColor(double angle,double v,float age,double weight,boolean luminous,int shell){
+    private static int pressureColor(double angle,double v,float age,double weight,boolean luminous,int shell,boolean supreme){
         double envelope=Math.pow(Math.max(0,1-v),.80)*Math.min(1,.15+v*8);
         double flow=.5+.5*Math.sin(angle*7+v*16-age*.24+.7*Math.sin(angle*3-v*9));
         double streak=Math.pow(flow,luminous?11:2.8);
-        double alpha=weight*envelope*(luminous?.24*streak:(.035+.13*streak)/(shell+1));
-        return rgba(luminous?0xff315b:0x230819,alpha);
+        double alpha=weight*envelope*(supreme?(luminous?.37*streak:(.025+.29*streak)/(shell+1)):(luminous?.24*streak:(.035+.13*streak)/(shell+1)));
+        return rgba(supreme?(luminous?0xec0712:0x060205):(luminous?0xff315b:0x230819),alpha);
     }
 
     static void draw(SpellSurfaces.Writer out, MagicNetwork.Visual visual, Vec3 at, Vec3 end, float age, float opacity) {

@@ -62,8 +62,8 @@ public final class VastoBodyVisuals {
             return;
         }
         if (reveal >= TORSO_START) section(stack, collector, model.body, light, (mesh,fit)->{torso(mesh,fit);if(supreme)supremeTorso(mesh,fit);});
-        if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, fit) -> {arm(mesh, fit, true);if(supreme)supremeArm(mesh,fit);});
-        if (showArm(reveal, false)) section(stack, collector, model.leftArm, light, (mesh, fit) -> {arm(mesh, fit, false);if(supreme)supremeArm(mesh,fit);});
+        if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, fit) -> arm(mesh, fit, true));
+        if (showArm(reveal, false)) section(stack, collector, model.leftArm, light, (mesh, fit) -> arm(mesh, fit, false));
         if (reveal >= COAT_START) {
             drawLeg(stack, collector, model.rightLeg, light, time, -1);
             drawLeg(stack, collector, model.leftLeg, light, time, 1);
@@ -86,7 +86,7 @@ public final class VastoBodyVisuals {
         boolean supreme=MagicClient.trueVasto(player.getId(),tick);
         section(stack, collector, part, light, (mesh, fit) -> {
             if (incomplete) partialArm(mesh, fit, dark);
-            else {arm(mesh, fit, dark);if(supreme)supremeArm(mesh,fit);}
+            else arm(mesh, fit, dark);
         });
     }
 
@@ -192,16 +192,6 @@ public final class VastoBodyVisuals {
             mesh.tuft(sign*2.70f,3.55f,rear+.12f,sign*.40f,-1.14f,.34f,.51f,BONE_EDGE);
         }
         for(int row=0;row<4;row++)mesh.tuft(0,4.35f+row*1.36f,rear+.10f,0,.92f,.36f,.43f,BONE_EDGE);
-    }
-
-    private static void supremeArm(Mesh mesh,Box fit){
-        float x=(fit.minX+fit.maxX)*.5f,w=(fit.maxX-fit.minX)*.5f,front=fit.minZ-.26f,rear=fit.maxZ+.26f;
-        // Upper forearm only: no intrusion into cuff, fingers or shoulder joint.
-        for(int row=0;row<2;row++){
-            float y=fit.maxY-8.1f+row*1.64f;
-            mesh.tuft(x,y,front,0,1.20f,-.22f,w*.62f,BONE_EDGE);
-            mesh.tuft(x,y,rear,0,1.12f,.22f,w*.62f,PALE_ARM_SIDE);
-        }
     }
 
     private static void supremeLeg(Mesh mesh,Box fit){
