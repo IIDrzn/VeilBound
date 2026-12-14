@@ -31,10 +31,12 @@ abstract class PlayerRendererMixin {
     private void veilBound$restoreRubberHand(PoseStack stack, net.minecraft.client.renderer.SubmitNodeCollector collector,
                                    int light, net.minecraft.resources.Identifier texture,
                                    net.minecraft.client.model.geom.ModelPart arm, boolean sleeve, CallbackInfo callback) {
+        dev.maxmod.client.ArticulatedLimbVisuals.clearHand(arm);
         dev.maxmod.client.RubberLimbVisuals.restoreHand(arm);
         if((Object)this instanceof AvatarRenderer<?> renderer){
             var model=renderer.getModel();
             var outer=arm==model.rightArm?model.rightSleeve:model.leftSleeve;
+            dev.maxmod.client.ArticulatedLimbVisuals.clearHand(outer);
             dev.maxmod.client.RubberLimbVisuals.restoreHand(outer);
             var local=net.minecraft.client.Minecraft.getInstance().player;
             boolean heian=local!=null&&MagicClient.heian(local.getId())>.35f;

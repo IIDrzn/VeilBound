@@ -906,6 +906,12 @@ public final class SpellVisuals {
         return found;
     }
 
+    static double kiChargeRadius(int entity){
+        var level=Minecraft.getInstance().level;if(level==null)return .16;
+        long now=level.getGameTime();
+        for(int i=EFFECTS.size()-1;i>=0;i--){var a=EFFECTS.get(i);if(a.effect().effect()==MagicNetwork.Effect.KI_CHARGE&&a.effect().source()==entity&&now-a.updatedAt()<a.lifetime())return Math.max(.07,a.effect().start().distanceTo(a.effect().end()));}
+        return .16;
+    }
     public static float granChargeProgress(int entity){
         var level=Minecraft.getInstance().level;
         if(level==null)return 0;
@@ -1026,6 +1032,11 @@ public final class SpellVisuals {
                 }
                 visual = new MagicNetwork.Visual(visual.effect(), base, base.add(0, wearer.getBbHeight(), 0),
                         visual.source(), visual.scale(),visual.origin(),visual.studioProgress());
+            }
+            if(visual.effect()==MagicNetwork.Effect.KI_CHARGE&&visual.source()>=0&&game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.player.Player caster){
+                double r=visual.start().distanceTo(visual.end());
+                Vec3 at=dev.maxmod.KiChargePose.kameWorld(caster.getPosition(partial),Mth.rotLerp(partial,caster.yBodyRotO,caster.yBodyRot),r,caster.getScale(),caster.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT);
+                visual=new MagicNetwork.Visual(visual.effect(),at,at.add(r,0,0),visual.source(),visual.scale(),visual.origin(),visual.studioProgress());
             }
             if(visual.effect()==MagicNetwork.Effect.GRAN_CHARGE&&visual.source()>=0){
                 if(!(game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster)||!caster.isAlive()||caster.isInvisible())continue;
@@ -2048,9 +2059,20 @@ public final class SpellVisuals {
             case GRAN_CHARGE -> granGather(pose,out,start,start.distanceTo(end),time,visual.scale(),visual.origin(),mask);
             case KI_CHARGE -> {
                 double radius=Math.max(.07,start.distanceTo(end));
-                // Small spatial core only. The camera-facing art owns the
-                // rounded silhouette and animated internal energy.
-                solidOrb(pose,out,start,radius*.28,false,shade(0xe7faff,fade));
+                if((mask&1)!=0){pickCore(out);solidOrb(pose,out,start,radius*(.28+.04*Math.sin(time*.62)),false,shade(0xe7faff,fade));}
+                if((mask&2)!=0){
+                    pickDetail(out);
+                    for(int stream=0;stream<6;stream++){
+                        double theta=stream*Math.TAU/6-time*.18;
+                        Vec3 prior=null;
+                        for(int j=0;j<=14;j++){
+                            double t=j/14d,r=radius*(1.12-.88*t),a=theta+t*2.2;
+                            Vec3 next=start.add(side.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r)).add(forward.scale(radius*.34*Math.sin(theta+t*3)));
+                            if(prior!=null)tubeStroke(pose,out,prior,next,radius*.019,radius*.012,shade(0x8cddff,fade*(float)Math.sin(Math.PI*t)));
+                            prior=next;
+                        }
+                    }
+                }
             }
             case DISK_CHARGE, KI_DISK -> disc(pose,out,AnimeArtVisuals.diskCenter(visual.effect(),start,end,fade),
                     Math.max(.23,visual.scale()),time,mask);

@@ -254,7 +254,7 @@ abstract class HumanoidModelMixin {
             case SENBONZAKURA_KAGEYOSHI -> pose.phase() == MagicNetwork.CastPhase.START ? Spell.SENBONZAKURA_WINDUP + 3 : 18;
             default -> 17;
         };
-        if (pose.spell() == Spell.ULTRA_INSTINCT) return;
+        // Instinct uses the articulated concentration track at the final player pose.
         float blend = charging || pose.spell() == Spell.REVERSE_CURSED_TECHNIQUE ? Mth.clamp(elapsed / 6, 0, 1) : Mth.clamp((fadeAt - elapsed) / 5, 0, 1);
         if (blend <= 0) return;
         ModelPart main = player.getMainArm() == HumanoidArm.RIGHT ? rightArm : leftArm;

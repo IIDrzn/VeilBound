@@ -1049,8 +1049,8 @@ public final class VeilFxMoveProfiles {
             case KAME_RELEASE,KAME_SWEEP,QUICK_KAME_RELEASE,QUICK_KAME_CHANNEL -> end=start.add(facing.scale(24));
             case KAME_CHARGE,QUICK_KAME_CHARGE -> {
                 double progress=Math.clamp(age/phase.duration,0,1),radius=phase==Phase.KAME_CHARGE?.16+progress*.5:.13+progress*.15;
-                Vec3 front=Vec3.directionFromRotation(0,p.yBodyRot);
-                start=feet.add(-front.z*(.55+radius),.92,front.x*(.55+radius)).add(front.scale(.35));end=start.add(radius,0,0);scale=(float)radius;
+                start=dev.maxmod.KiChargePose.kameWorld(feet,p.yBodyRot,radius,p.getScale(),p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT);
+                end=start.add(radius,0,0);scale=(float)radius;
             }
             case DISC_CHARGE,QUICK_DISC_CHARGE -> {
                 double progress=Math.clamp(age/phase.duration,0,1),radius=phase==Phase.DISC_CHARGE?.36+progress*1.64:.36+progress*.55;

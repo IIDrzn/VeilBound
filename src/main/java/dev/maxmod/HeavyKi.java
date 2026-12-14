@@ -151,9 +151,7 @@ final class HeavyKi {
     }
 
     static Vec3 hip(ServerPlayer player, double orbRadius) {
-        Vec3 front = Vec3.directionFromRotation(0, player.yBodyRot);
-        double separation = .55 + orbRadius;
-        return player.position().add(-front.z * separation, .92, front.x * separation).add(front.scale(.35));
+        return KiChargePose.kameWorld(player.position(),player.yBodyRot,orbRadius,player.getScale(),player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT);
     }
 
     private static MagicNetwork.VisualOrigin visualOrigin(Spell spell){

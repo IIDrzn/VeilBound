@@ -30,9 +30,9 @@ abstract class PlayerJointBendMixin {
             dev.maxmod.client.FormMeleePose.finalKaguneSword((PlayerModel)(Object)this,state);
         }
         dev.maxmod.client.HollowCombatPose.apply((PlayerModel)(Object)this,state);
-        dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply((PlayerModel)(Object)this,state);
         PlayerModel model=(PlayerModel)(Object)this;
         dev.maxmod.client.ArticulatedLimbVisuals.apply(model,state);
+        dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply(model,state);
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level != null && dev.maxmod.client.MagicClient.hasRebirthTorso(state.id, level.getGameTime(), state.partialTick))
             model.body.skipDraw = true;
