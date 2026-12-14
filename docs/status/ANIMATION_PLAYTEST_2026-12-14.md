@@ -71,3 +71,6 @@ Build: pull latest main and run the local development launcher. Tick only after 
 
 - [ ] Refined Claw swipes use compact 2.25–2.40 block visual sweep radius caps rather than 3.8–4.0; normal thrust and slam are shortened too, while movement/target-grasp paths and gameplay reach remain intact.
 - [ ] Magic Redstone Torch inventory uses the same lit 3D model as the placed torch, including vanilla wood UVs, green cap and centered larger GUI transform; no stale flat sprite. Inspect hotbar, creative tab and item frame.
+
+- [ ] Supersedes compact stretchy sweep: Refined Claw swings as one fixed-length articulated arm. Left/right M1, Demolition and slam rotate about the back and exterior hinge rather than lerping points toward a reach target; preserve original segment lengths and profile proportions. Check clearance with all camera angles, guard, movement and mirrored hands. Grasp, mobility and gameplay hit reach unchanged.
+- [ ] Supersedes tilted torch inventory model: Magic Redstone Torch uses Minecraft's actual vanilla torch sprite and generated item transform, with a transparent four-pixel green flame overlay. Compare exact size, alignment, silhouette and wood against ordinary torch in adjacent hotbar slots. Placed torch model unchanged.
