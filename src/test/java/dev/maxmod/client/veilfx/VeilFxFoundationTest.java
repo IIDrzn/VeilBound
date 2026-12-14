@@ -1398,8 +1398,12 @@ public final class VeilFxFoundationTest {
             check(dev.maxmod.HollowReiatsu.Beat.byId(beat)!=null&&phase!=null&&phase.spell==Spell.TRUE_VASTO_LORDE
                     &&VeilFxNativeImpactLayers.defaults(phase).size()==2,"Independent Instinct pressure phase "+beat);
         }
-        check(dev.maxmod.HollowReiatsu.Beat.byId(49) == null
-                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 49) == null,
+        for(int beat=49;beat<=53;beat++){
+            var phase=VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE,beat);
+            check(dev.maxmod.HollowReiatsu.Beat.byId(beat)!=null&&phase!=null&&phase.spell==Spell.TRUE_VASTO_LORDE&&VeilFxNativeImpactLayers.defaults(phase).size()==2,"Absolute Reiatsu phase "+beat);
+        }
+        check(dev.maxmod.HollowReiatsu.Beat.byId(54) == null
+                && VeilFxMoveProfiles.phase(MagicNetwork.Effect.HOLLOW_PRESSURE, 54) == null,
                 "Unknown Hollow beat remains rejected");
         check(VeilFxMoveProfiles.taggedPhase(MagicNetwork.Effect.BALA,.23f,MagicNetwork.VisualOrigin.BALA_INCOMPLETE)
                 == Phase.BALA_INCOMPLETE_FLIGHT

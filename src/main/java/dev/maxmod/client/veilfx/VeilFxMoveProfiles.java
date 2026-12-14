@@ -441,7 +441,12 @@ public final class VeilFxMoveProfiles {
         INSTINCT_STEP_BALA(Spell.TRUE_VASTO_LORDE,"Instinct · step to Bala",MagicNetwork.Effect.HOLLOW_PRESSURE,45,22,false),
         INSTINCT_STEP_CERO(Spell.TRUE_VASTO_LORDE,"Instinct · step to Cero",MagicNetwork.Effect.HOLLOW_PRESSURE,46,22,false),
         INSTINCT_DOBLE_GRAN(Spell.TRUE_VASTO_LORDE,"Instinct · Doble to Gran Rey",MagicNetwork.Effect.HOLLOW_PRESSURE,47,22,false),
-        INSTINCT_MELEE_CAST(Spell.TRUE_VASTO_LORDE,"Instinct · melee to technique",MagicNetwork.Effect.HOLLOW_PRESSURE,48,22,false);
+        INSTINCT_MELEE_CAST(Spell.TRUE_VASTO_LORDE,"Instinct · melee to technique",MagicNetwork.Effect.HOLLOW_PRESSURE,48,22,false),
+        ABSOLUTE_IDLE(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · atmospheric distortion",MagicNetwork.Effect.HOLLOW_PRESSURE,49,22,false),
+        ABSOLUTE_STEP(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · step compression",MagicNetwork.Effect.HOLLOW_PRESSURE,50,22,false),
+        ABSOLUTE_CAST(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · cast pressure",MagicNetwork.Effect.HOLLOW_PRESSURE,51,22,false),
+        ABSOLUTE_MELEE(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · contact pressure",MagicNetwork.Effect.HOLLOW_PRESSURE,52,22,false),
+        ABSOLUTE_RISE(Spell.TRUE_VASTO_LORDE,"Absolute Reiatsu · controlled emergence",MagicNetwork.Effect.HOLLOW_PRESSURE,53,22,false);
         public final Spell spell;public final String label;public final MagicNetwork.Effect effect;
         public final float sampleScale;public final int duration;public final boolean aura;
         Phase(Spell spell,dev.maxmod.KaguneTechnique variant){
@@ -865,6 +870,7 @@ public final class VeilFxMoveProfiles {
                     case 31 -> Phase.BALA_STORM_MUZZLE;case 32 -> Phase.BALA_STORM_CONTACT;case 33 -> Phase.SPIRITUAL_PERCEPTION;
                     case 34 -> Phase.ABSOLUTE_HIERRO_FORM;case 35 -> Phase.ABSOLUTE_HIERRO_HIT;case 36 -> Phase.ABSOLUTE_DEFLECT;case 37 -> Phase.OSCURAS_IMPACT;case 38 -> Phase.GRAN_SUPREME_CONTACT;case 39 -> Phase.POINT_BLANK_SUPREME_CONTACT;case 40 -> Phase.CAJA_SUPREME_RETURN;
                     case 41 -> Phase.INSTINCT_MELEE_STEP;case 42 -> Phase.INSTINCT_AIR_STEP;case 43 -> Phase.INSTINCT_STEP_MELEE;case 44 -> Phase.INSTINCT_FINISHER;case 45 -> Phase.INSTINCT_STEP_BALA;case 46 -> Phase.INSTINCT_STEP_CERO;case 47 -> Phase.INSTINCT_DOBLE_GRAN;case 48 -> Phase.INSTINCT_MELEE_CAST;
+                    case 49 -> Phase.ABSOLUTE_IDLE;case 50 -> Phase.ABSOLUTE_STEP;case 51 -> Phase.ABSOLUTE_CAST;case 52 -> Phase.ABSOLUTE_MELEE;case 53 -> Phase.ABSOLUTE_RISE;
                     default -> null;
                 };
             }
@@ -975,7 +981,7 @@ public final class VeilFxMoveProfiles {
             end=start.add(facing.scale(kagune.slot()==0?kagune.variant().probe:5.0));
         }
         switch (phase) {
-            case HOLLOW_REIATSU_ENTRY,HOLLOW_REIATSU_LANDING -> {
+            case HOLLOW_REIATSU_ENTRY,HOLLOW_REIATSU_LANDING,ABSOLUTE_IDLE,ABSOLUTE_RISE -> {
                 start = feet.add(0,.10,0);
                 end = start.add(0,1,0);
             }
@@ -991,7 +997,7 @@ public final class VeilFxMoveProfiles {
                 start = feet.add(0,.9,0);
                 end = start.add(facing);
             }
-            case HOLLOW_REIATSU_STEP,INSTINCT_MELEE_STEP,INSTINCT_AIR_STEP -> { start = feet; end = feet.add(facing.scale(6)); }
+            case HOLLOW_REIATSU_STEP,INSTINCT_MELEE_STEP,INSTINCT_AIR_STEP,ABSOLUTE_STEP -> { start = feet; end = feet.add(facing.scale(6)); }
             case CAJA_HOLLOW_BIND, CAJA_HOLLOW_RETURN,CAJA_SUPREME_BIND,CAJA_SUPREME_RETURN -> {
                 start = feet.add(facing.scale(3));
                 end = start.add(0,1.85,0);

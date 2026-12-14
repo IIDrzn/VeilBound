@@ -107,6 +107,7 @@ final class HollowPressureVisual {
         if (beat == null) return;
         if(beat==Beat.ABSOLUTE_DEFLECT){negacion(out,at,axis,side,up,t,fade,luminous);return;}
         if(beat.id>=Beat.INSTINCT_MELEE_STEP.id&&beat.id<=Beat.INSTINCT_MELEE_CAST.id){instinct(out,beat,at,end,axis,side,up,t,fade,luminous);return;}
+        if(beat.id>=Beat.ABSOLUTE_IDLE.id&&beat.id<=Beat.ABSOLUTE_RISE.id){absolute(out,beat,at,end,axis,side,up,t,fade,luminous);return;}
         boolean scan = beat == Beat.PESQUISA || beat == Beat.PESQUISA_INCOMPLETE || beat == Beat.PESQUISA_PRIMAL || beat==Beat.SPIRITUAL_PERCEPTION;
         if (scan) {
             scanShell(out, at, at.distanceTo(end), beat, t, fade, luminous);
@@ -188,6 +189,32 @@ final class HollowPressureVisual {
                 int shadow = rgba(luminous ? 0x8e0d3a : 0x310921, falloff * .39);
                 out.vertex(p, crown, 0, n*.22f); out.vertex(q, crown, 0, (n+1)*.22f);
                 out.vertex(r, shadow, 1, (n+1)*.22f); out.vertex(s, shadow, 1, n*.22f);
+            }
+        }
+    }
+
+    /** Curved pressure shells, expanding through space without changing terrain or collision. */
+    private static void absolute(SpellSurfaces.Writer out,Beat beat,Vec3 at,Vec3 end,Vec3 axis,Vec3 side,Vec3 up,float t,double fade,boolean luminous){
+        boolean ground=beat==Beat.ABSOLUTE_IDLE||beat==Beat.ABSOLUTE_RISE;
+        boolean step=beat==Beat.ABSOLUTE_STEP;
+        double radius=switch(beat){case ABSOLUTE_IDLE->3.4;case ABSOLUTE_RISE->4.8;case ABSOLUTE_STEP->1.1;case ABSOLUTE_CAST->1.8;default->1.15;};
+        int shells=beat==Beat.ABSOLUTE_RISE?5:3;
+        double growth=1-Math.pow(1-t,2);
+        Vec3 right=ground?new Vec3(1,0,0):side,vertical=ground?new Vec3(0,0,1):up;
+        for(int ring=0;ring<shells;ring++){
+            double r=radius*(.22+.78*growth)*(1-ring*.13);
+            Vec3 center=ground?at.add(0,.08+ring*.24,0):step?at.lerp(end,Math.min(1,t+ring*.19)):at.add(axis.scale(ring*.35*growth));
+            int edge=rgba(luminous?0xff779c:0x1a061c,fade*(1-ring*.13)*(luminous?.67:.45));
+            int inner=rgba(luminous?0x9b134b:0x451039,fade*.07);
+            double w=luminous?.026:.15;
+            for(int i=0;i<40;i++){
+                if((i+ring*3)%13==0)continue;
+                double a=i*Math.TAU/40,b=(i+1)*Math.TAU/40;
+                Vec3 p=right.scale(Math.cos(a)).add(vertical.scale(Math.sin(a))),q=right.scale(Math.cos(b)).add(vertical.scale(Math.sin(b)));
+                Vec3 x=center.add(p.scale(r*(1+.055*Math.sin(a*9+t*7)))).add(axis.scale(.10*Math.sin(a*5+t*9)));
+                Vec3 y=center.add(q.scale(r*(1+.055*Math.sin(b*9+t*7)))).add(axis.scale(.10*Math.sin(b*5+t*9)));
+                out.vertex(x,edge,0,(float)a);out.vertex(y,edge,0,(float)b);
+                out.vertex(y.subtract(q.scale(w)),inner,1,(float)b);out.vertex(x.subtract(p.scale(w)),inner,1,(float)a);
             }
         }
     }

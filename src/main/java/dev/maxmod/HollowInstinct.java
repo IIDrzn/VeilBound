@@ -49,6 +49,8 @@ public final class HollowInstinct {
         if(s.lastMelee==Long.MIN_VALUE||now-s.lastMelee>34||!target.getUUID().equals(s.target))s.count=0;
         s.lastMelee=now;s.target=target.getUUID();s.count=s.count%3+1;
         HollowReiatsu.melee(p,true,s.count);
+        Vec3 contact=target.getBoundingBox().getCenter();
+        HollowReiatsu.detail(p,HollowReiatsu.Beat.ABSOLUTE_MELEE,contact,contact.add(p.getLookAngle()));
         if(s.count==3){
             Vec3 at=target.getBoundingBox().getCenter();
             cue(p,HollowReiatsu.Beat.INSTINCT_FINISHER,at,at.add(p.getLookAngle()));

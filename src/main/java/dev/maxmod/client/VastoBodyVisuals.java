@@ -50,7 +50,7 @@ public final class VastoBodyVisuals {
     private VastoBodyVisuals() {}
 
     static void draw(PoseStack stack, SubmitNodeCollector collector, PlayerModel model,
-                     int light, float time, float reveal, boolean incomplete) {
+                     int light, float time, float reveal, boolean incomplete,boolean supreme) {
         if (incomplete) {
             if (reveal >= TORSO_START) section(stack, collector, model.body, light, VastoBodyVisuals::partialTorso);
             if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, box) -> partialArm(mesh, box, true));
@@ -61,12 +61,13 @@ public final class VastoBodyVisuals {
             }
             return;
         }
-        if (reveal >= TORSO_START) section(stack, collector, model.body, light, VastoBodyVisuals::torso);
-        if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, fit) -> arm(mesh, fit, true));
-        if (showArm(reveal, false)) section(stack, collector, model.leftArm, light, (mesh, fit) -> arm(mesh, fit, false));
+        if (reveal >= TORSO_START) section(stack, collector, model.body, light, (mesh,fit)->{torso(mesh,fit);if(supreme)supremeTorso(mesh,fit);});
+        if (showArm(reveal, true)) section(stack, collector, model.rightArm, light, (mesh, fit) -> {arm(mesh, fit, true);if(supreme)supremeArm(mesh,fit);});
+        if (showArm(reveal, false)) section(stack, collector, model.leftArm, light, (mesh, fit) -> {arm(mesh, fit, false);if(supreme)supremeArm(mesh,fit);});
         if (reveal >= COAT_START) {
             drawLeg(stack, collector, model.rightLeg, light, time, -1);
             drawLeg(stack, collector, model.leftLeg, light, time, 1);
+            if(supreme){section(stack,collector,model.rightLeg,light,VastoBodyVisuals::supremeLeg);section(stack,collector,model.leftLeg,light,VastoBodyVisuals::supremeLeg);}
         }
     }
 
@@ -82,9 +83,10 @@ public final class VastoBodyVisuals {
         boolean dark = part.x < 0;
         if (!showArm(MagicClient.vastoBodyReveal(player.getId(), tick, partialTick), dark)) return;
         boolean incomplete = MagicClient.incompleteVasto(player.getId());
+        boolean supreme=MagicClient.trueVasto(player.getId(),tick);
         section(stack, collector, part, light, (mesh, fit) -> {
             if (incomplete) partialArm(mesh, fit, dark);
-            else arm(mesh, fit, dark);
+            else {arm(mesh, fit, dark);if(supreme)supremeArm(mesh,fit);}
         });
     }
 
@@ -175,6 +177,47 @@ public final class VastoBodyVisuals {
         mesh.box(new Box(-.78f,10.4f,-2.68f,.78f,11.8f,-2.18f),BONE_EDGE);
         mesh.box(new Box(-1.28f,11.28f,-2.58f,-.38f,14.2f,-2.18f),SASH);
         mesh.box(new Box(.35f,11.27f,-2.60f,1.15f,13.65f,-2.20f),SASH);
+    }
+
+    /** Separate controlled anatomy, following the native player joints. The central Hollow aperture stays uncovered. */
+    private static void supremeTorso(Mesh mesh,Box fit){
+        float front=fit.minZ-.23f,rear=fit.maxZ+.23f;
+        for(int sign:new int[]{-1,1}){
+            for(int row=0;row<3;row++){
+                float y=2.3f+row*1.85f,x=sign*(2.65f+row*.17f);
+                mesh.tuft(x,y,front,sign*.91f,1.27f,-.28f,.73f,BONE_EDGE);
+                mesh.tuft(x,y+.23f,front-.12f,-sign*.68f,1.11f,-.08f,.48f,PALE_ARM_SIDE);
+            }
+            for(int row=0;row<3;row++)
+                mesh.tuft(sign*(1.65f+row*.52f),1.2f+row*.95f,rear,sign*(1.14f+row*.22f),-1.72f+row*.13f,1.0f,.74f,BONE_EDGE);
+            mesh.tuft(sign*3.22f,.62f,front,sign*1.35f,-1.48f,-.55f,.88f,BONE_EDGE);
+        }
+        for(int row=0;row<4;row++){
+            float y=5.8f+row*1.21f;
+            mesh.tuft(0,y,rear,0,1.18f,.78f,.70f-row*.08f,BONE_EDGE);
+        }
+    }
+
+    private static void supremeArm(Mesh mesh,Box fit){
+        float x=(fit.minX+fit.maxX)*.5f,w=(fit.maxX-fit.minX)*.5f,front=fit.minZ-.22f,rear=fit.maxZ+.23f;
+        for(int row=0;row<3;row++){
+            float y=fit.maxY-6.4f+row*1.22f;
+            mesh.tuft(x,y,front,0,1.9f,-.49f,w*.84f,BONE_EDGE);
+            mesh.tuft(x,y,rear,0,-1.38f,.58f,w*.78f,PALE_ARM_SIDE);
+        }
+        for(int sign:new int[]{-1,1}){
+            float at=x+sign*(w-.22f);
+            mesh.tuft(at,fit.minY+.9f,rear,sign*.67f,-1.34f,.78f,.53f,BONE_EDGE);
+            mesh.tuft(at,fit.maxY-.32f,front,sign*.13f,1.32f,-.31f,.32f,BONE_EDGE);
+        }
+    }
+
+    private static void supremeLeg(Mesh mesh,Box fit){
+        float x=(fit.minX+fit.maxX)*.5f,w=(fit.maxX-fit.minX)*.5f,z=fit.minZ-.27f;
+        for(int row=0;row<3;row++){
+            float y=fit.maxY-4.7f+row*1.04f;
+            mesh.tuft(x,y,z,0,1.45f,-.38f,w*.72f,BONE_EDGE);
+        }
     }
 
     private static void partialTorso(Mesh mesh, Box fit) {

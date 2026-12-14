@@ -36,6 +36,13 @@ public final class HollowCombatPose {
             mask(model, avatar.mainArm, player.getMainHandItem().is(ItemTags.SWORDS),
                     MagicClient.hollowMaskAge(avatar.id, now) + avatar.partialTick,
                     MagicClient.sheddingHollowMask(avatar.id, now));
+        } else if (MagicClient.trueVasto(avatar.id,now)&&MagicClient.vastoBodyReveal(avatar.id,now,avatar.partialTick)>=1&&MagicClient.pose(avatar.id)==null
+                && MagicClient.guardBlend(avatar.id,avatar.partialTick)<=.01f) {
+            float stride=Mth.clamp(avatar.walkAnimationSpeed,0,1);
+            model.body.xRot+=.055f+.12f*stride;
+            model.head.xRot-=.045f;
+            model.rightArm.zRot+=.13f;model.leftArm.zRot-=.13f;
+            model.rightArm.xRot+=.09f;model.leftArm.xRot+=.09f;
         } else if (MagicClient.reborn(avatar.id, now) && MagicClient.pose(avatar.id) == null
                 && MagicClient.guardBlend(avatar.id, avatar.partialTick) <= .01f) {
             float stride = Mth.clamp(avatar.walkAnimationSpeed, 0, 1);

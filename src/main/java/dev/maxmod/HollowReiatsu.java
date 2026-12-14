@@ -23,7 +23,7 @@ public final class HollowReiatsu {
         GRAN_INCOMPLETE_CONTACT(27),
         GRAN_PRIMAL_CONTACT(28),
         POINT_BLANK_INCOMPLETE(29),
-        POINT_BLANK_PRIMAL(30), BALA_STORM_MUZZLE(31), BALA_STORM_CONTACT(32), SPIRITUAL_PERCEPTION(33), ABSOLUTE_HIERRO_FORM(34), ABSOLUTE_HIERRO_HIT(35), ABSOLUTE_DEFLECT(36), OSCURAS_IMPACT(37), GRAN_SUPREME_CONTACT(38), POINT_BLANK_SUPREME(39), CAJA_SUPREME_RETURN(40), INSTINCT_MELEE_STEP(41), INSTINCT_AIR_STEP(42), INSTINCT_STEP_MELEE(43), INSTINCT_FINISHER(44), INSTINCT_STEP_BALA(45), INSTINCT_STEP_CERO(46), INSTINCT_DOBLE_GRAN(47), INSTINCT_MELEE_CAST(48);
+        POINT_BLANK_PRIMAL(30), BALA_STORM_MUZZLE(31), BALA_STORM_CONTACT(32), SPIRITUAL_PERCEPTION(33), ABSOLUTE_HIERRO_FORM(34), ABSOLUTE_HIERRO_HIT(35), ABSOLUTE_DEFLECT(36), OSCURAS_IMPACT(37), GRAN_SUPREME_CONTACT(38), POINT_BLANK_SUPREME(39), CAJA_SUPREME_RETURN(40), INSTINCT_MELEE_STEP(41), INSTINCT_AIR_STEP(42), INSTINCT_STEP_MELEE(43), INSTINCT_FINISHER(44), INSTINCT_STEP_BALA(45), INSTINCT_STEP_CERO(46), INSTINCT_DOBLE_GRAN(47), INSTINCT_MELEE_CAST(48), ABSOLUTE_IDLE(49), ABSOLUTE_STEP(50), ABSOLUTE_CAST(51), ABSOLUTE_MELEE(52), ABSOLUTE_RISE(53);
         public final int id;
         Beat(int id) { this.id = id; }
         public static Beat byId(int id) {
@@ -34,11 +34,17 @@ public final class HollowReiatsu {
     private HollowReiatsu() {}
 
     static void emit(ServerPlayer player, Beat beat, Vec3 start, Vec3 end) {
+        if(TrueVastoLorde.active(player)){
+            Beat supreme=switch(beat){case SONIDO->Beat.ABSOLUTE_STEP;case CERO,GRAN_REY->Beat.ABSOLUTE_CAST;default->null;};
+            if(supreme!=null)detail(player,supreme,start,end);
+            return;
+        }
         if (beat == Beat.MASK_CAST ? !HollowMagic.active(player) : !HollowMagic.sudo(player)) return;
         MagicNetwork.effect(player, MagicNetwork.Effect.HOLLOW_PRESSURE, start, end, beat.id);
     }
 
     static void release(ServerPlayer player, Beat beat, Vec3 start, Vec3 end) {
+        if(TrueVastoLorde.active(player)){emit(player,beat,start,end);return;}
         if (HollowMagic.active(player)) emit(player, Beat.MASK_CAST, start, end);
         else emit(player, beat, start, end);
     }

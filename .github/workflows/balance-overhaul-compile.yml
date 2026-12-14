@@ -16,7 +16,16 @@ jobs:
           distribution: temurin
           java-version: '25'
       - name: Compile Veilbound and check VeilFX foundation
-        run: bash ./gradlew --no-daemon veilFxTest
+        shell: bash
+        run: bash ./gradlew --no-daemon veilFxTest 2>&1 | tee veilfx-ci.log
+      - name: Preserve compile diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veilfx-ci-diagnostics-${{ github.sha }}
+          path: veilfx-ci.log
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload tested development JAR
         uses: actions/upload-artifact@v4
         with:

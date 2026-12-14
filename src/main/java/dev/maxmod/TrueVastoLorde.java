@@ -17,6 +17,8 @@ final class TrueVastoLorde {
     private static final Spell[] PREREQUISITES={Spell.HOLLOWFICATION,Spell.SUDO_VASTO_LORDE,Spell.CERO,Spell.GRAN_REY_CERO,Spell.SONIDO,Spell.HIERRO};
     private record Session(ServerLevel level,long start,long rise,long end){}
     private static final WeakHashMap<ServerPlayer,Session> FORMS=new WeakHashMap<>();
+    private record Still(Vec3 anchor,long since,long lastPulse){}
+    private static final WeakHashMap<ServerPlayer,Still> STILL=new WeakHashMap<>();
     private static final WeakHashMap<net.minecraft.world.entity.projectile.Projectile,Long> DEFLECTED=new WeakHashMap<>();
     private static final WeakHashMap<ServerPlayer,java.util.ArrayDeque<Long>> NEGACION_BUDGET=new WeakHashMap<>();
     private static final int NEGACION_WINDOW=20, NEGACION_LIMIT=4;
@@ -69,14 +71,26 @@ final class TrueVastoLorde {
         if(now<f.rise()){if((now-f.start())%6==0)aura(p,3);return;}
         if(now==f.rise()){
             MagicCasting.playPose(p,FORM,MagicNetwork.CastPhase.RELEASE);
-            Vec3 at=p.position();HollowReiatsu.detail(p,HollowReiatsu.Beat.ENTRY,at,at.add(0,2,0));
+            Vec3 at=p.position();HollowReiatsu.detail(p,HollowReiatsu.Beat.ABSOLUTE_RISE,at,at.add(0,2,0));
             p.level().playSound(null,p.blockPosition(),SoundEvents.WARDEN_ROAR,SoundSource.PLAYERS,1.4f,.73f);
         }
         if((now-f.rise())%6==0)aura(p,2);
         if((now-f.rise())%10==0)pressure(p);
+        idlePressure(p,now);
         if((now-f.rise())%4==0)interfere(p);
     }
     private static void aura(ServerPlayer p,float scale){Vec3 at=p.position();MagicNetwork.effect(p,MagicNetwork.Effect.REBIRTH_AURA,at,at.add(0,p.getBbHeight(),0),scale);}
+    private static void idlePressure(ServerPlayer p,long now){
+        Vec3 at=p.position();
+        Still s=STILL.get(p);
+        if(s==null||s.anchor().distanceToSqr(at)>.0225||!p.onGround()){
+            STILL.put(p,new Still(at,now,now));return;
+        }
+        if(now-s.since()>=16&&now-s.lastPulse()>=30){
+            HollowReiatsu.detail(p,HollowReiatsu.Beat.ABSOLUTE_IDLE,at,at.add(0,1,0));
+            STILL.put(p,new Still(s.anchor(),s.since(),now));
+        }
+    }
     private static void pressure(ServerPlayer p){
         var targets=p.level().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(7),m->m instanceof Enemy&&m.isAlive()
                 &&m.distanceToSqr(p)<=49&&AdvancedMagic.canHit(p,m)&&p.hasLineOfSight(m));
@@ -115,7 +129,7 @@ final class TrueVastoLorde {
     }
     static void transfer(ServerPlayer p){Session f=FORMS.get(p);if(f!=null&&f.level()!=p.level())end(p);}
     static void end(ServerPlayer p){
-        GUARD_WINDOWS.remove(p);NEGACION_BUDGET.remove(p);HollowInstinct.clear(p);
+        GUARD_WINDOWS.remove(p);NEGACION_BUDGET.remove(p);HollowInstinct.clear(p);STILL.remove(p);
         if(FORMS.remove(p)==null)return;
         MagicCasting.interruptCast(p);FightingStyles.clearNativeCombo(p);MagicCasting.formEnded(p,FORM);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new MagicNetwork.Rebirth(p.getId(),0,0,false,false,true));

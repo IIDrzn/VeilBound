@@ -66,7 +66,7 @@ public final class RebornHollowLayer extends RenderLayer<AvatarRenderState, Play
         float time = state.ageInTicks;
         boolean incomplete = MagicClient.incompleteVasto(state.id);
         if (headReveal > 0) VastoHeadMesh.submit(stack, collector, model.head, light, time, incomplete, headReveal,MagicClient.trueVasto(state.id,now));
-        if (bodyReveal > 0) VastoBodyVisuals.draw(stack, collector, model, light, time, bodyReveal, incomplete);
+        if (bodyReveal > 0) VastoBodyVisuals.draw(stack, collector, model, light, time, bodyReveal, incomplete,MagicClient.trueVasto(state.id,now));
     }
 
     private static void drawDiscoveryFace(PoseStack.Pose pose, VertexConsumer out, int light) {
