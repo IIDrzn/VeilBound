@@ -128,6 +128,7 @@ abstract class HumanoidModelMixin {
             dev.maxmod.client.TrueVastoPose.apply(trueAge,studio==null?avatar.walkAnimationSpeed:0,studio!=null||player.onGround(),body,head,rightArm,leftArm,rightLeg,leftLeg);
             return;
         }
+        if(studio==null?dev.maxmod.client.SpellVisuals.hornCeroCharging(avatar.id):studio.phase()==Phase.HORN_CERO_CHARGE||studio.phase()==Phase.HORN_CERO_RELEASE)return;
         if (maxmod$sudoVastoPose(avatar, player, studio, game.level.getGameTime())) return;
         float vastoCharge = studio == null ? dev.maxmod.client.SpellVisuals.vastoChargeProgress(avatar.id)
                 : studio.phase() == Phase.VASTO_CHARGE

@@ -131,7 +131,10 @@ final class MagicCasting {
         s.pending=Spell.CERO;s.hornCero=true;s.alternate=false;s.sweeping=false;s.startedAt=now;
         s.remaining=AccessoryEffects.windup(p,Spell.CERO,Math.max(12,HollowInstinct.chargeTicks(24,HollowInstinct.cast(p,Spell.CERO))));
         s.releaseAt=now+s.remaining;s.dobleProfile=HollowProgression.Profile.SUPREME;
-        playPose(p,Spell.CERO,MagicNetwork.CastPhase.CHARGE);
+        // Intrinsic horn cast: no ordinary Cero hand-pose packets.
+        Speedster.resetCharge(p);FightingStyles.interrupt(p);
+        syncAccessoryCooldown(p,Spell.CERO);
+        HuecoMagic.hornCharge(p,0,s.remaining);
         p.level().playSound(null,p.blockPosition(),MaxMod.CERO_CHARGE_SOUND.get(),SoundSource.PLAYERS,1f,.8f);
     }
 
@@ -1918,7 +1921,7 @@ final class MagicCasting {
                 if(spell==Spell.CERO&&session.hornCero){
                     if(!TrueVastoLorde.active(player)||!CombatControls.valid(player)||!player.getMainHandItem().isEmpty()||!player.getOffhandItem().isEmpty()){interruptCast(player);break;}
                     if(elapsed<windup)HuecoMagic.hornCharge(player,elapsed,windup);
-                    else if(now>=session.releaseAt){session.hornCero=false;session.pending=null;HuecoMagic.hornFire(player);playPose(player,spell,MagicNetwork.CastPhase.RELEASE);}
+                    else if(now>=session.releaseAt){session.hornCero=false;session.pending=null;HuecoMagic.hornFire(player);AccessoryEffects.endWindup(player,spell);AbilityTitles.release(player,spell);syncAccessoryCooldown(player,spell);}
                     break;
                 }
                 if (spell == Spell.CERO_DOBLE && session.dobleHits != null) {

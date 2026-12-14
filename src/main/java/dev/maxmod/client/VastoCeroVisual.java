@@ -20,7 +20,10 @@ final class VastoCeroVisual {
         charge(out,visual,center,axis,side,up,time,signedCharge,false);
     }
     static void charge(SpellSurfaces.Writer out,MagicNetwork.Visual visual,Vec3 center,Vec3 axis,Vec3 side,Vec3 up,float time,float signedCharge,boolean emissionOnly){
-        if((visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS||visual.origin()==MagicNetwork.VisualOrigin.HORN_CERO)){
+        if(visual.origin()==MagicNetwork.VisualOrigin.HORN_CERO){
+            VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->hornCharge(out,center,axis,side,up,time,signedCharge,mask,emissionOnly));return;
+        }
+        if(visual.origin()==MagicNetwork.VisualOrigin.CERO_OSCURAS){
             VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->oscurasCharge(out,center,axis,side,up,time,signedCharge,mask,emissionOnly));return;
         }
         VeilFxNativeDraw.draw(out,visual,center,side,up,axis,time,new Renderer[]{NATIVE_VASTO_ORB,NATIVE_VASTO_INTAKE,NATIVE_VASTO_SPARKS},mask->charge(out,center,axis,side,up,time,signedCharge,emissionOnly?mask&5:mask));
@@ -232,6 +235,61 @@ final class VastoCeroVisual {
                 }
             }
         });
+    }
+
+    /** Horn-only charge: expanding dark core, moving helical surface currents,
+     * inward compression streams and orbiting sparks. Continuous age drives the
+     * geometry independently of refreshed server progress samples. */
+    private static void hornCharge(SpellSurfaces.Writer out,Vec3 at,Vec3 axis,Vec3 side,Vec3 up,float age,float signed,int mask,boolean emission){
+        double progress=smooth(Math.abs(signed));
+        double radius=(.075+.41*progress)*(1+.065*Math.sin(age*.87)+.035*Math.sin(age*1.73));
+        if((mask&1)!=0){
+            out.pickPrimitive(NATIVE_VASTO_ORB);
+            for(int i=0;i<16;i++)for(int j=0;j<36;j++){
+                double a=i*Math.PI/16,b=(i+1)*Math.PI/16,u=j*Math.TAU/36,v=(j+1)*Math.TAU/36;
+                if(!emission)sphereQuad(out,at,axis,side,up,radius*.92,a,b,u,v,color(0x09030c,.98));
+                double phase=u*3+a*5-age*.60+.46*Math.sin(a*7+age*.25);
+                double alpha=Math.pow(.5+.5*Math.sin(phase),4);
+                if(alpha>.07){
+                    double r=radius*(1.025+.055*Math.sin(phase+age*.33));
+                    Vec3 p=spherePoint(at,axis,radial(side,up,u),r,a),q=spherePoint(at,axis,radial(side,up,v),r,a),
+                         t=spherePoint(at,axis,radial(side,up,v),r,b),w=spherePoint(at,axis,radial(side,up,u),r,b);
+                    int tint=color(alpha>.73?HOT:RED,alpha*(.35+.64*progress));
+                    float tex=(float)(age*.055+j/36d);
+                    out.vertex(p,tint,tex,i/16f);out.vertex(q,tint,tex+1/36f,i/16f);
+                    out.vertex(t,tint,tex+1/36f,(i+1)/16f);out.vertex(w,tint,tex,(i+1)/16f);
+                }
+            }
+        }
+        if((mask&2)!=0){
+            out.pickPrimitive(NATIVE_VASTO_INTAKE);
+            for(int stream=0;stream<10;stream++){
+                double phase=(age*.095+stream*.618034)%1,theta=stream*2.399963+age*.29;
+                for(int j=0;j<14;j++){
+                    double a=j/14d,b=(j+1)/14d;
+                    Vec3 p=hornIntake(at,axis,side,up,theta,phase,a,radius),q=hornIntake(at,axis,side,up,theta,phase,b,radius);
+                    double fade=Math.sin(Math.PI*a),next=Math.sin(Math.PI*b);
+                    strand(out,p,q,axis,radius*(emission?.025:.065)*fade,radius*(emission?.025:.065)*next,
+                        color(emission?HOT:INK_RED,fade*(.20+.65*progress)),color(emission?RED:INK_RED,next*(.20+.65*progress)));
+                }
+            }
+        }
+        if((mask&4)!=0){
+            out.pickPrimitive(NATIVE_VASTO_SPARKS);
+            for(int orbit=0;orbit<3;orbit++)for(int j=0;j<32;j++){
+                double a=j*Math.TAU/32+age*(orbit%2==0?.25:-.29)+orbit,b=a+Math.TAU/32;
+                double gate=Math.pow(.5+.5*Math.sin(a*2-age*.35+orbit),3);
+                if(gate<.07)continue;
+                double r=radius*(1.17+orbit*.20);
+                Vec3 p=at.add(radial(side,up,a).scale(r)).add(axis.scale(r*.57*Math.sin(a+orbit*1.4)));
+                Vec3 q=at.add(radial(side,up,b).scale(r)).add(axis.scale(r*.57*Math.sin(b+orbit*1.4)));
+                strand(out,p,q,axis,radius*.025,radius*.021,color(HOT,gate*(.4+.5*progress)),color(RED,gate*.57));
+            }
+        }
+    }
+    private static Vec3 hornIntake(Vec3 at,Vec3 axis,Vec3 side,Vec3 up,double theta,double phase,double t,double radius){
+        double angle=theta+2.6*t+phase*1.7,reach=radius*(1+2.4*(1-t)*(1-.52*phase));
+        return at.add(radial(side,up,angle).scale(reach)).add(axis.scale(radius*(1-t)*Math.sin(theta+phase*2)*1.6));
     }
 
     /** Supreme Cero uses an occluding dark nucleus and luminous boundary, never an emissive black core. */

@@ -26,7 +26,8 @@ final class VastoHeadMesh {
     private static final Uv SHADE = new Uv(80,0,8,8);
     private static final Uv FRACTURE = new Uv(72,8,8,8);
     private static final Uv CHISELED_BONE = new Uv(80,8,8,8);
-    private static final Uv HORN_MARK = new Uv(96,0,16,24), SUPREME_HORN_MARK=new Uv(112,0,16,24);
+    // Sample the original approved face atlas rather than repainting its face.
+    private static final Uv GOLD_EYE=new Uv(40.5f,10.5f,0,0);
 
     // A single 24px skull design; incomplete Sudō removes cells from the same art.
     private static final String[] FACE = {
@@ -102,7 +103,7 @@ final class VastoHeadMesh {
     private static List<Face> mask(boolean broken,boolean supreme) {
         var faces=new ArrayList<Face>();
         int tile=broken?1:supreme?2:0;
-        Uv wrap=new Uv(tile*24,24,24,20),crown=new Uv(tile*24,44,24,20);
+        Uv wrap=BONE;
         if(!broken){
             double x=-4.14,X=4.14,y=-8.18,Y=.12,z=-4.08,Z=4.16;
             // One closed skull shell instead of overlapping cheek, crown and hair boxes.
@@ -110,12 +111,12 @@ final class VastoHeadMesh {
             quad(faces,BACK,wrap,false,X,y,Z,x,y,Z,x,Y,Z,X,Y,Z);
             quad(faces,LEFT,wrap,false,x,y,Z,x,y,z,x,Y,z,x,Y,Z);
             quad(faces,RIGHT,wrap,false,X,y,z,X,y,Z,X,Y,Z,X,Y,z);
-            quad(faces,TOP,crown,false,x,y,Z,X,y,Z,X,y,z,x,y,z);
+            crown(faces,tile,broken,supreme);
             quad(faces,BOTTOM,CHISELED_BONE,false,x,Y,z,X,Y,z,X,Y,Z,x,Y,Z);
         }else{
             // Keep the fractured side open to the native player head.
             quad(faces,LEFT,wrap,false,-4.22,-8.1,1.75,-4.22,-8.1,-4.2,-4.22,-.2,-4.2,-4.22,-.2,1.75);
-            quad(faces,TOP,crown,false,-4.22,-8.22,1.75,.32,-8.22,1.75,.32,-8.22,-4.2,-4.22,-8.22,-4.2);
+            crown(faces,tile,broken,supreme);
         }
         for(int row=0;row<FACE.length;row++) for(int col=0;col<FACE_COLUMNS;col++) {
             char cell=cell(row,col,broken);
@@ -125,15 +126,36 @@ final class VastoHeadMesh {
             Uv art=new Uv(col+tile*24+.5f,row+.5f,0,0);
             double across=Math.abs(col-11.5),eyeY=10.2+.28*(6-across);
             boolean eye=across>=3&&across<=8&&Math.abs(row-eyeY)<.68;
+            if(eye)art=GOLD_EYE;
             // Shared grid vertices give cheekbones and brow depth with no seams
             // between texels; the narrow lower skull projects beyond the cube.
             quad(faces,FRONT,art,eye,x,y,a,X,y,b,X,Y,c,x,Y,d);
             if(cell(row,col-1,broken)==' ')quad(faces,LEFT,CHISELED_BONE,false,x,y,-4.08,x,y,a,x,Y,d,x,Y,-4.08);
             if(cell(row,col+1,broken)==' ')quad(faces,RIGHT,broken?FRACTURE:CHISELED_BONE,false,X,y,b,X,y,-4.08,X,Y,-4.08,X,Y,c);
-            if(cell(row-1,col,broken)==' ')quad(faces,TOP,BONE,false,x,y,-4.08,X,y,-4.08,X,y,b,x,y,a);
+            if(row>0&&cell(row-1,col,broken)==' ')quad(faces,TOP,BONE,false,x,y,-4.08,X,y,-4.08,X,y,b,x,y,a);
             if(cell(row+1,col,broken)==' ')quad(faces,BOTTOM,CHISELED_BONE,false,x,Y,d,X,Y,c,X,Y,-4.08,x,Y,-4.08);
         }
         return List.copyOf(faces);
+    }
+
+    /** Crown UVs are taken directly from the uppermost face texels.
+     * Each strip joins the real front grid vertex, then ends on bare bone.
+     * Nothing continues onto the sides or nape. */
+    private static void crown(List<Face> faces,int tile,boolean broken,boolean supreme){
+        int columns=broken?13:FACE_COLUMNS;
+        double back=broken?1.75:4.16;
+        for(int col=0;col<columns;col++){
+            double x=faceX(col),X=faceX(col+1);
+            double a=depth(col,0,supreme),b=depth(col+1,0,supreme);
+            boolean attached=cell(0,col,broken)!=' ';
+            Uv seam=attached?new Uv(tile*24+col+.5f,.5f,0,0):BONE;
+            double end=broken?-.15:1.65+.22*Math.cos((col-11.5)*.48);
+            double top=faceY(0),rearY=broken?-8.22:-8.18;
+            // Continuous piece from the forehead edge onto the crown; no overlapping top plate.
+            quad(faces,TOP,seam,false,x,top,a,X,top,b,X,top,-2.15,x,top,-2.15);
+            quad(faces,TOP,seam,false,x,top,-2.15,X,top,-2.15,X,rearY,end,x,rearY,end);
+            quad(faces,TOP,BONE,false,x,rearY,end,X,rearY,end,X,rearY,back,x,rearY,back);
+        }
     }
 
     private static char cell(int row,int col,boolean broken) {
@@ -206,7 +228,7 @@ final class VastoHeadMesh {
                 Vec3 outward=a.add(b).add(c).add(d).scale(.25).subtract(middle);
                 Vec3 normal=b.subtract(a).cross(d.subtract(a)).normalize();
                 if(normal.dot(outward)<0)normal=normal.scale(-1);
-                polygon(faces,j==0||j==3?(supreme?SUPREME_HORN_MARK:HORN_MARK):CHISELED_BONE,normal,a,b,c,d);
+                polygon(faces,j==0||j==3?BONE:CHISELED_BONE,normal,a,b,c,d);
             }
         }
         for(int index:new int[]{0,rings.length-1}){

@@ -31,7 +31,7 @@ public final class HollowCombatPose {
             }
         }
         if (studio != null && studio.phase().effect != MagicNetwork.Effect.HOLLOW_MELEE) return;
-        if (studio == null && (MagicClient.trueVastoEntryAge(avatar.id,now,avatar.partialTick)>=0
+        if (studio == null && (SpellVisuals.hornCeroCharging(avatar.id)||MagicClient.trueVastoEntryAge(avatar.id,now,avatar.partialTick)>=0
                 || MagicClient.rebirthRemaining(avatar.id, now) > 0
                 || MagicClient.sudoRevealAge(avatar.id, now, avatar.partialTick) >= 0
                 || SpellVisuals.vastoChargeProgress(avatar.id) > 0

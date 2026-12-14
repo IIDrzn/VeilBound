@@ -303,6 +303,7 @@ final class HuecoMagic {
     }
     static void hornFire(ServerPlayer p){
         Vec3 at=hornFocus(p),expected=HollowAnatomy.supremeFocus(p.getEyePosition(),p.getXRot(),p.getYRot(),p.getScale());
+        MagicNetwork.studioEffect(p,MagicNetwork.Effect.VASTO_CERO_CHARGE,at,at.add(p.getLookAngle()),0,MagicNetwork.VisualOrigin.HORN_CERO,-1);
         if(at.distanceToSqr(expected)>.015)return;
         fireBeam(p,Spell.CERO,at,p.getLookAngle(),1,new java.util.HashSet<>(),(float)HollowProgression.profile(p).modifier(CERO_WIDTH),5,-1,true);
         p.level().playSound(null,p.blockPosition(),MaxMod.CERO_RELEASE_SOUND.get(),SoundSource.PLAYERS,1f,.85f);

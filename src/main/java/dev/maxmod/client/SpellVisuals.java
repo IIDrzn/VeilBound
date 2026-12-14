@@ -915,9 +915,13 @@ public final class SpellVisuals {
         return 0;
     }
 
+    public static boolean hornCeroCharging(int entity){
+        var level=Minecraft.getInstance().level;if(level==null)return false;long now=level.getGameTime();
+        return EFFECTS.stream().anyMatch(a->a.effect().source()==entity&&a.effect().origin()==MagicNetwork.VisualOrigin.HORN_CERO&&a.effect().effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE&&now-a.updatedAt()<a.lifetime());
+    }
     public static float sudoCeroChargeProgress(int entity){
         var level=Minecraft.getInstance().level;if(level==null)return 0;long now=level.getGameTime();
-        for(var entry:EFFECTS)if(entry.effect().source()==entity&&entry.effect().effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE&&entry.effect().scale()<0&&now-entry.updatedAt()<entry.lifetime())return Math.clamp(-entry.effect().scale(),0,1);
+        for(var entry:EFFECTS)if(entry.effect().source()==entity&&entry.effect().effect()==MagicNetwork.Effect.VASTO_CERO_CHARGE&&entry.effect().origin()!=MagicNetwork.VisualOrigin.HORN_CERO&&entry.effect().scale()<0&&now-entry.updatedAt()<entry.lifetime())return Math.clamp(-entry.effect().scale(),0,1);
         return 0;
     }
     public record KaguneMoveSample(dev.maxmod.KaguneTechnique.Visual visual,float age) {}
