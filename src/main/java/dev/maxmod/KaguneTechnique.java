@@ -8,7 +8,7 @@ public enum KaguneTechnique {
     CENTIPEDE_I(KaguneForm.CENTIPEDE,1,1,"Centipede I","Coiled Pounce","Centipede Pierce","Triple Sweep",1.52,0.78,4.9,3,7,"Coiled tail pounce","Segmented tail thrust","Three successive sweeps"),
     CENTIPEDE_II(KaguneForm.CENTIPEDE,2,2,"Centipede II","Twin Pounce","Twin Convergence","Twin Tail Cataclysm",1.78,0.85,5.5,5,5,"Twin tail propulsion","Two tails converge and launch","Alternating tails and twin slam"),
     CENTIPEDE_III(KaguneForm.CENTIPEDE,3,6,"Centipede III","Kakuja Traversal","Kakuja Capture","Kakuja Onslaught",1.95,0.63,6,9,4,"Six-limb traversal dodge","Tendril restraint and tail convergence","Interleaved tendril and tail attacks"),
-    CLAW(KaguneForm.REFINED_CLAW,1,1,"Refined Claw","Claw Propulsion","Crushing Grasp","Claw Demolition",1.7,0.65,5.3,4,7,"Directional claw propulsion","Capture, lift and release","Sweep, reverse, rise and slam"),
+    CLAW(KaguneForm.REFINED_CLAW,1,1,"Refined Claw","Claw Propulsion","Crushing Grasp","Claw Demolition",1.7,0.65,5.3,3,7,"Directional claw propulsion","Capture, lift and release","Left sweep, right sweep and slam"),
     REFINED(KaguneForm.REFINED_TENDRIL,1,4,"Refined Tendrils","Surface Traversal","Subterranean Pierce","Kagune Forest",1.65,0.55,5.7,8,3,"Pull toward a nearby surface","Tunneling ground spike","Sequential targeted pillars"),
     MULTI(KaguneForm.DRAGON_GUARD,1,6,"Multi Sword","Blade Propulsion","Sixfold Convergence","Blade Dominion",1.8,0.38,5.8,12,3,"Six blades propel the avatar","Six blades converge","Successive ranged blade waves"),
     SWORD(KaguneForm.DRAGON_BLADE,1,1,"Sword Form","Piercing Advance","Dragon Thrust","Dragon Severance",2.15,0.16,6.4,4,8,"Rapid lateral-blade advance","Wind up and advance into thrust","Four-phase sword combination");
@@ -31,7 +31,7 @@ public enum KaguneTechnique {
     public float visualScale(Spell spell,boolean enhanced){return enhanced&&(this==CLAW||this==REFINED)?-200-(this==CLAW?0:3)-slot(spell):visualScale(spell);}
     public record Visual(KaguneTechnique variant,int slot,boolean enhanced){
         public Visual(KaguneTechnique v,int slot){this(v,slot,false);}
-        public int duration(){return variant.duration(slot)+(enhanced&&slot==2?4*variant.interval:0);}
+        public int duration(){return variant.duration(slot)+(enhanced&&slot==2?(variant==CLAW?3:4)*variant.interval:0);}
     }
     public static Visual visual(float scale){if(!Float.isFinite(scale)||scale!=Math.rint(scale))return null;int code=(int)(-scale)-100;
         int enhancedCode=(int)(-scale)-200;

@@ -1210,6 +1210,10 @@ public final class SpellVisuals {
             }
             if(visual.effect()==MagicNetwork.Effect.DIVINE_CHARGE && game.level.getEntity(visual.source()) instanceof net.minecraft.world.entity.LivingEntity caster){
                 var cast=MagicClient.pose(visual.source());
+                if(caster instanceof net.minecraft.world.entity.player.Player p&&cast!=null&&cast.spell()==Spell.BLACK_KAMEHAMEHA&&cast.phase()==MagicNetwork.CastPhase.CHARGE){
+                    Vec3 at=dev.maxmod.KiChargePose.kameWorld(p.getPosition(partial),Mth.rotLerp(partial,p.yBodyRotO,p.yBodyRot),.8,p.getScale(),p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT);
+                    visual=new MagicNetwork.Visual(visual.effect(),at,at.add(p.getViewVector(partial)),visual.source(),visual.scale(),visual.origin(),visual.studioProgress());
+                }
                 // The player hand layer supplies these charges; use the old world origin for unknown/nonplayer casters.
                 if(caster instanceof net.minecraft.world.entity.player.Player && cast!=null && cast.phase()==MagicNetwork.CastPhase.CHARGE
                         &&(cast.spell()==Spell.HAKAI||cast.spell()==Spell.GOD_SPLIT_CUT||cast.spell()==Spell.DIVINE_RIFT))continue;

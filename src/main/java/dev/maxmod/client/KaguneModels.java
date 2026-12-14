@@ -199,7 +199,7 @@ public final class KaguneModels {
         double t=KaguneMotion.ease((age-1)/8f);
         double theta=(step==0?-1.12+2.24*t:step==1?1.12-2.24*t:0);
         if(!blade)theta*= -side;
-        double y=step==2?-2.15+3.0*KaguneMotion.ease((age-4)/5f):-.22+rank*.19;
+        double y=step==2?-2.15+3.0*KaguneMotion.ease((age-2.4f)/4.4f):-.22+rank*.19;
         Vec3 tip=new Vec3(Math.sin(theta)*radius+side*(blade?.11+rank*.15:0),y,-Math.cos(theta)*radius);
         Vec3 exterior=new Vec3(side*(blade?.76+rank*.28:1.10),.12,.65);
         Vec3 front=new Vec3(side*(blade?.89+rank*.30:1.20),step==2?Math.min(.2,y+.65):-.22,-1.12);

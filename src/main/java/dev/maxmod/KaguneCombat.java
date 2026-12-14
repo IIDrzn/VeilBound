@@ -339,7 +339,7 @@ final class KaguneCombat {
         final HitCast remoteAttack=new HitCast(Spell.KAGUNE_DRAGON,false);
         final KaguneTechnique variant;
         final Vec3 focus;
-        int total(){return variant.pulses+(attack.enhanced?4:0);}
+        int total(){return variant.pulses+(attack.enhanced?(variant==KaguneTechnique.CLAW?3:4):0);}
         int pulses;
         int clawContact=-1;
         long clawContactAt;
@@ -811,7 +811,7 @@ final class KaguneCombat {
             case CLAW -> {
                 b.clawContact=i;
                 b.clawContactAt=player.level().getGameTime()+3;
-                BloodMagic.motion(player,MagicNetwork.TendrilMotion.CLAW_COMBO,last?3:i%2,b.attack.enhanced?8:6);
+                BloodMagic.motion(player,MagicNetwork.TendrilMotion.CLAW_COMBO,i%3==2?3:i%3,b.attack.enhanced?8:6);
             }
             case LARGE,CENTIPEDE_II,CENTIPEDE_III,SWORD,CENTIPEDE_I,FRAYED -> {
                 boolean slam=last&&(v==KaguneTechnique.LARGE||v==KaguneTechnique.CENTIPEDE_II||v==KaguneTechnique.CENTIPEDE_III||v==KaguneTechnique.CLAW);
@@ -836,7 +836,7 @@ final class KaguneCombat {
             case REFINED -> {
                 double reach=attack.enhanced?18:15;
                 if(lockedVictim(player,reach)!=null||aimedVictim(player,KaguneInstinct.CLOSE_RANGE,.65)!=null){
-                    refinedAttack(player,attack,reach,last?9:5,last,true);
+                    refinedAttack(player,attack,reach,damage,slam,true);
                     break;
                 }
                 double angle=i*2.399963;
@@ -858,11 +858,12 @@ final class KaguneCombat {
     private static void clawContact(ServerPlayer player,Barrage b){
         int phase=b.clawContact;b.clawContact=-1;
         boolean last=phase==b.total()-1;
-        phase%=4;
+        boolean slam=phase%3==2;
         var attack=b.attack;
-        attack.reaction=last?"slam":"light";
+        attack.reaction=slam?"slam":"light";
+        float damage=last?9:b.attack.enhanced?7:7.5f;
         var target=aimedVictim(player,b.attack.enhanced?8:6,1.1);
-        if(target!=null)attack.hit(player,target,player.getEyePosition(),last?9:5,last,true);
+        if(target!=null)attack.hit(player,target,player.getEyePosition(),damage,slam,true);
         else {
             Vec3 origin=player.position().add(0,.95,0);
             for(var victim:player.level().getEntitiesOfClass(LivingEntity.class,new AABB(origin,origin).inflate(6,3,6),
@@ -870,10 +871,10 @@ final class KaguneCombat {
                 Vec3 offset=victim.getBoundingBox().getCenter().subtract(origin);
                 if(offset.lengthSqr()<=36&&facing(player).dot(offset.normalize())>=-.1
                         &&AdvancedMagic.traceAttack(player,origin,victim.getBoundingBox().getCenter()).distanceToSqr(victim.getBoundingBox().getCenter())<.16)
-                    attack.hit(player,victim,origin,last?9:5,last,true);
+                    attack.hit(player,victim,origin,damage,slam,true);
             }
         }
-        if(last)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(3)));
+        if(slam)MagicNetwork.effect(player,MagicNetwork.Effect.CENTIPEDE_SLAM,player.position(),player.position().add(facing(player).scale(3)));
     }
 
     static int beginDragon(ServerPlayer player) {
@@ -1047,6 +1048,7 @@ final class KaguneCombat {
             if (shape != barrage.variant.shape || player.level() != barrage.level || !usable(player)
                     || !Spellbook.equipped(player, Spell.KAGUNE_BARRAGE)) {
                 BARRAGES.remove(player);
+                if(barrage.variant==KaguneTechnique.REFINED)BloodMagic.motion(player,MagicNetwork.TendrilMotion.PILLAR,-1,0);
             } else {
                 if(barrage.clawContact>=0&&now>=barrage.clawContactAt)clawContact(player,barrage);
                 if(barrage.pulses<barrage.total()&&now>=barrage.started+barrage.pulses*barrage.variant.interval)pulse(player,barrage);
@@ -1066,9 +1068,10 @@ final class KaguneCombat {
 
     /** Only interrupt active attack sequences; placed traps and remote seeds survive a dodge. */
     static void cancelForDodge(ServerPlayer player) {
-        BARRAGES.remove(player);
+        var barrage=BARRAGES.remove(player);
         SECONDARY.remove(player);
-        IMPALES.remove(player);
+        var impale=IMPALES.remove(player);
+        if(barrage!=null&&barrage.variant==KaguneTechnique.REFINED||impale!=null&&impale.variant()==KaguneTechnique.LARGE)BloodMagic.motion(player,MagicNetwork.TendrilMotion.PILLAR,-1,0);
     }
 
     static void end(ServerPlayer player) {

@@ -852,3 +852,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] HOL-73-24 — inspect all three skulls from front/side/rear/top, broken exposed skin, horn stripes at all angles, absence of mane on Rebirth and True Vasto. Check Supreme brow/collar, arm cuffs, ankle and cloak during sprint/flight/casts and first person; pressure should be vertically flowing and translucent, not rigid spikes. Compare Studio aura scrub and legacy bloom. No visual acceptance until rendered.
 
 - [ ] HOL-73-25 — Gran Rey grounded ordinary/Incomplete/Rebirth/True Vasto: front foot planted, raised knee, rear shin folded backward, no splits, smooth entry/release and mirrored main hand, consistent palm charge origin, Studio scrub, cancel and airborne fallback, skin and outer pants (classic/slim), Vasto cloak/ankle intersections, vanilla armor compatibility. True Vasto aura currents descend while Rebirth rises. Source assertions pending CI.
+
+- [ ] ANIM-2026-12-14 — Complete [Kagune, Ki and Shrine animation playtest checklist](ANIMATION_PLAYTEST_2026-12-14.md). Includes prior Hollow regression and build gate.

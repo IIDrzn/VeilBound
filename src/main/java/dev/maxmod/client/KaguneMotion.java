@@ -39,7 +39,7 @@ public final class KaguneMotion {
     /** Each accepted M1 uses the native combo phase; swing end feeds into the reverse arc. */
     public static float clawSweepAngle(int step,float age){
         float t=ease((age-1)/8f);
-        return switch(Math.floorMod(step,3)){case 0->-1.12f+2.24f*t;case 1->1.12f-2.24f*t;default->-1.12f+2.24f*t;};
+        return switch(Math.floorMod(step,3)){case 0->-1.12f+2.24f*t;case 1->1.12f-2.24f*t;default->0;};
     }
     public static float sweepWeight(float age){return ease((age+2)/3)*(1-ease((age-10)/6));}
     private static float mix(float a,float b,float t){return Mth.lerp(t,a,b);}

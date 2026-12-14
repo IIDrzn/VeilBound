@@ -2126,8 +2126,10 @@ public final class MagicClient {
                 int limb=sample.slot()==1?-2:pulse%v.limbs;
                 var motion=sample.slot()==0?MagicNetwork.TendrilMotion.POUNCE:sample.slot()==1?MagicNetwork.TendrilMotion.PIERCER:
                     v==dev.maxmod.KaguneTechnique.SWORD||v.shape==dev.maxmod.KaguneForm.CENTIPEDE||v==dev.maxmod.KaguneTechnique.CLAW?MagicNetwork.TendrilMotion.SWIPE:MagicNetwork.TendrilMotion.BARRAGE;
-                if(sample.slot()==2&&v==dev.maxmod.KaguneTechnique.CLAW){motion=MagicNetwork.TendrilMotion.CLAW_COMBO;limb=pulse>=v.pulses+(sample.enhanced()?4:0)-1?3:pulse%2;}
-                long at=now-(sample.slot()==2?age%v.interval:age);
+                if(sample.slot()==2&&v==dev.maxmod.KaguneTechnique.CLAW){motion=MagicNetwork.TendrilMotion.CLAW_COMBO;limb=pulse%3==2?3:pulse%3;}
+                boolean burrow=sample.slot()==1&&v==dev.maxmod.KaguneTechnique.LARGE||sample.slot()==2&&v==dev.maxmod.KaguneTechnique.REFINED;
+                if(burrow){motion=MagicNetwork.TendrilMotion.PILLAR;limb=-sample.duration();}
+                long at=now-(sample.slot()==2&&!burrow?age%v.interval:age);
                 int sanity=switch(v){case SINGLE,CENTIPEDE_I->100;case FOUR->75;case LARGE->50;case CENTIPEDE_II->60;case CENTIPEDE_III->25;case FRAYED->0;default->100;};
                 return new TendrilPose(now+100,false,now-5,motion,at,limb,6,now-100,v==dev.maxmod.KaguneTechnique.CENTIPEDE_III,false,false,v.shape,v.stage,sanity,v.stage,now-100,v.shape.legacyAnatomy(v.stage),100-sanity,100-sanity,now);
             }

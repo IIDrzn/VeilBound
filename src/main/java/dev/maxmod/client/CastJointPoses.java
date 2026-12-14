@@ -30,7 +30,7 @@ final class CastJointPoses{
                 w=release?1-ease((age-5)/10f):in;
                 for(boolean right:new boolean[]{true,false}){
                     if(incomplete&&right!=main)continue;
-                    double x=(right?-1:1)*(incomplete?.085:.065);
+                    double x=(right?-1:1)*(incomplete?.085:.125);
                     reach(m,right,slim,new Vec3(x,.20,-.43),new Vec3(right?-1:1,.9,.25),w);
                 }
                 m.head.xRot=Mth.lerp(w,m.head.xRot,.07f);
@@ -51,7 +51,7 @@ final class CastJointPoses{
             }
             case KAMEHAMEHA,KAMEHAMEHA_QUICK,BLACK_KAMEHAMEHA -> {
                 if(!charge&&!release&&pose.phase()!=MagicNetwork.CastPhase.START)return;
-                double radius=studio==null?SpellVisuals.kiChargeRadius(state.id):studio.phase().duration<=24?.13+.15*age/studio.phase().duration:.16+.50*age/studio.phase().duration;
+                double radius=pose.spell()==Spell.BLACK_KAMEHAMEHA?.8:studio==null?SpellVisuals.kiChargeRadius(state.id):studio.phase().duration<=24?.13+.15*age/studio.phase().duration:.16+.50*age/studio.phase().duration;
                 for(boolean right:new boolean[]{true,false}){
                     Vec3 target=release?new Vec3(right?-.13:.13,.18,-.64):KiChargePose.kameHand(radius,p.getScale(),main,right);
                     reach(m,right,slim,target,new Vec3(right?-1:1,.65,.35),w);

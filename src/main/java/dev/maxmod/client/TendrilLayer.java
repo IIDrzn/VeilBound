@@ -145,7 +145,8 @@ public final class TendrilLayer extends RenderLayer<AvatarRenderState, PlayerMod
         Vec3 feet = entity == null ? null : entity.getPosition(partialTick);
         double horizontal = entity == null ? 0 : Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
         boolean moving = preview!=null?preview.moving():horizontal > .018 || form.climbing() && entity != null && Math.abs(entity.getY() - entity.yo) > .02;
-        boolean supportMotion = form.shape().extendedMovement(form.stage()) && form.striding();
+        boolean heldBurrow=form.motion()==MagicNetwork.TendrilMotion.PILLAR&&form.limb()<0&&motionAge<-form.limb();
+        boolean supportMotion = form.shape().extendedMovement(form.stage()) && form.striding()&&!heldBurrow;
         boolean floorAligned = (form.alternate() && !form.evolved() && !refinedTendrils || supportMotion) && preview==null;
         int count = form.limbCount();
         int centipedes = form.centipedeCount();
