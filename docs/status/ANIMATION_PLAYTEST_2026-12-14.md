@@ -68,3 +68,6 @@ Build: pull latest main and run the local development launcher. Tick only after 
 - [ ] Vow Severance Seal has the Binding Covenant silhouette in charcoal.
 - [ ] Magic Sensor inventory icon is tilted like other block models.
 - [ ] Magic Relay uses the same green-panel pattern in both states, dim when off and luminous when on.
+
+- [ ] Refined Claw swipes use compact 2.25–2.40 block visual sweep radius caps rather than 3.8–4.0; normal thrust and slam are shortened too, while movement/target-grasp paths and gameplay reach remain intact.
+- [ ] Magic Redstone Torch inventory uses the same lit 3D model as the placed torch, including vanilla wood UVs, green cap and centered larger GUI transform; no stale flat sprite. Inspect hotbar, creative tab and item frame.

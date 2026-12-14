@@ -83,13 +83,13 @@ public final class KaguneModels {
                         form.motion() == dev.maxmod.MagicNetwork.TendrilMotion.JUMP);
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.SWIPE&&motionAge>=0&&motionAge<16){
                     int step=Math.floorMod(form.limb(),3),hand=left?1:-1;
-                    Vec3[] swept=sweepPath(limbs[i][0],hand,step,motionAge,Math.min(3.8,reach*.90),false,0);
+                    Vec3[] swept=sweepPath(limbs[i][0],hand,step,motionAge,Math.min(2.25,reach*.62),false,0);
                     for(int j=1;j<6;j++)limbs[i][j]=limbs[i][j].lerp(swept[j],KaguneMotion.sweepWeight(motionAge));
                 }
                 if(form.motion()==dev.maxmod.MagicNetwork.TendrilMotion.CLAW_COMBO&&motionAge>=0&&motionAge<13){
                     int phase=form.limb()==3?2:Math.floorMod(form.limb(),2),hand=left?1:-1;
                     float swingAge=Math.min(9,motionAge*9/7);
-                    Vec3[] swept=sweepPath(limbs[i][0],hand,phase,swingAge,Math.min(4.0,reach*.9),false,0);
+                    Vec3[] swept=sweepPath(limbs[i][0],hand,phase,swingAge,Math.min(2.40,reach*.62),false,0);
                     // Carry the extension across the next beat; only recover if no new packet arrives.
                     double w=(phase==0?KaguneMotion.ease((motionAge+1)/2.5f):1)*(1-KaguneMotion.ease((motionAge-7)/6f));
                     for(int j=1;j<6;j++)limbs[i][j]=limbs[i][j].lerp(swept[j],w);
@@ -201,7 +201,7 @@ public final class KaguneModels {
         double t=KaguneMotion.ease((age-1)/8f);
         double theta=(step==0?-1.12+2.24*t:step==1?1.12-2.24*t:0);
         if(!blade)theta*= -side;
-        double y=step==2?-2.15+3.0*KaguneMotion.ease((age-2.4f)/4.4f):-.22+rank*.19;
+        double y=step==2?(blade?-2.15+3.0*KaguneMotion.ease((age-2.4f)/4.4f):-1.65+2.4*KaguneMotion.ease((age-2.4f)/4.4f)):-.22+rank*.19;
         Vec3 tip=new Vec3(Math.sin(theta)*radius+side*(blade?.11+rank*.15:0),y,-Math.cos(theta)*radius);
         Vec3 exterior=new Vec3(side*(blade?.76+rank*.28:1.10),.12,.65);
         Vec3 front=new Vec3(side*(blade?.89+rank*.30:1.20),step==2?Math.min(.2,y+.65):-.22,-1.12);
@@ -337,14 +337,14 @@ public final class KaguneModels {
         for (int i = 1; i < path.length; i++) {
             double t = i / 5d;
             Vec3 strike = root.add(side * (1.23 * Math.sin(t * 2.45) + .18 * t), -.52 * Math.sin(t * 2.22),
-                    -Math.min(reach * .8, 4.1) * t);
+                    -Math.min(reach * .62, 2.40) * t);
             Vec3 brace = root.add(side * (1.08 * Math.sin(t * 2.42)), -.46 * t, -1.10 * t);
             if (slamAge >= 0 && slamAge < 15) {
                 double raise = jump ? 1 : KaguneMotion.ease(slamAge / 4f);
                 double impact = jump ? 1 : KaguneMotion.ease((slamAge - 4f) / 4f);
                 double recovery = 1 - KaguneMotion.ease((slamAge - (jump ? 2f : 9f)) / (jump ? 9f : 6f));
-                Vec3 overhead = root.add(side * .64 * t, -2.50 * t, -.50 * t);
-                Vec3 ground = root.add(side * .45 * t, (jump ? 2.5 : 1.75) * t, jump ? .30 * t : -Math.min(reach,3.0)*t);
+                Vec3 overhead = root.add(side * .64 * t, -1.90 * t, -.50 * t);
+                Vec3 ground = root.add(side * .45 * t, (jump ? 2.5 : 1.75) * t, jump ? .30 * t : -Math.min(reach,2.15)*t);
                 path[i] = path[i].lerp(overhead.lerp(ground, impact), raise * recovery);
             } else path[i] = path[i].lerp(strike, hit);
             path[i] = path[i].lerp(brace, guard).lerp(root.lerp(vaultPoint(root, side, dodge), t), spring);
