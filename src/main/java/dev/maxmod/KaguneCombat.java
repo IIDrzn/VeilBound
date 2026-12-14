@@ -836,7 +836,7 @@ final class KaguneCombat {
             case REFINED -> {
                 double reach=attack.enhanced?18:15;
                 if(lockedVictim(player,reach)!=null||aimedVictim(player,KaguneInstinct.CLOSE_RANGE,.65)!=null){
-                    refinedAttack(player,attack,reach,damage,slam,true);
+                    refinedAttack(player,attack,reach,last?9:5,last,true);
                     break;
                 }
                 double angle=i*2.399963;
