@@ -60,6 +60,7 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
                 }
             });stack.popPose();
         }
+        aura(stack,collector,age,reveal,f.stage(),f.heat());
         if(f.stage()!=2)return;
         if(f.extremeAge()>=0)extreme(stack,collector,f.extremeAge()+tick-f.received()+state.ageInTicks-Math.floor(state.ageInTicks));
         stack.pushPose();model.body.translateAndRotate(stack);
@@ -86,6 +87,28 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
             var glow=new SpellSurfaces.Writer(pose,vertices,0);
             box(glow,-.027,-.377,-.282,.027,-.333,-.27,0xffffe2a1);
         });stack.popPose();
+    }
+    private static void aura(PoseStack stack,SubmitNodeCollector collector,double age,double reveal,int stage,int heat){
+        if(reveal<.01)return;
+        stack.pushPose();
+        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,(float)age*.02f);
+            int inner=heat>=90?0xfffff7dc:0xffffdc91, outer=0xffff8b30;
+            double radius=(stage==2?.74:.48)*reveal;
+            int count=stage==2?48:24;
+            for(int i=0;i<count;i++){
+                double a=i*Math.TAU/count+age*.035,b=(i+1)*Math.TAU/count+age*.035;
+                Vec3 from=new Vec3(Math.cos(a)*radius,.98+.035*Math.sin(a*4+age*.15),Math.sin(a)*radius);
+                Vec3 to=new Vec3(Math.cos(b)*radius,.98+.035*Math.sin(b*4+age*.15),Math.sin(b)*radius);
+                QuincyBowLayer.segment(out,from,to,.018,.018,i%3==0?inner:outer);
+                if(i%4==0){
+                    double height=(stage==2?.35:.18)*(.7+.3*Math.sin(age*.14+i));
+                    Vec3 tip=from.add(Math.cos(a)*.10,-height,Math.sin(a)*.10);
+                    QuincyBowLayer.segment(out,from,tip,.045,.004,inner);
+                }
+            }
+        });
+        stack.popPose();
     }
     private static void extreme(PoseStack stack,SubmitNodeCollector collector,double age){
         if(age<0||age>=82)return;
