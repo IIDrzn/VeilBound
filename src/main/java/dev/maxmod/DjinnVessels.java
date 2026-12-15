@@ -188,6 +188,16 @@ public final class DjinnVessels {
                 return 1;
             }));
         }
+        // Canonical command name; keep the original melting command for saved test scripts.
+        equip.then(Commands.literal("saiqa").executes(ctx -> {
+            var player = ctx.getSource().getPlayerOrException();
+            if (!AmonWeaponEquip.equip(player, AmonWeaponEquip.Stance.MELTING)) {
+                ctx.getSource().sendFailure(Component.literal("Creative rehearsal only: hold your Amon vessel or active sword."));
+                return 0;
+            }
+            ctx.getSource().sendSuccess(() -> Component.literal("Amon Weapon Equip: Amol Saiqa"), false);
+            return 1;
+        }));
         root.then(equip);
         root.then(Commands.literal("heat").then(Commands.literal("set")
                 .then(Commands.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, AmonHeat.MAX))
