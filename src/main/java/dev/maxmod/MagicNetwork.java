@@ -40,6 +40,7 @@ public final class MagicNetwork {
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
         AmonForm.register(registrar);
+        AmonEquipCycle.register(registrar);
         AmonVisualNetwork.register(registrar);
         MatrixLoadouts.register(registrar);
         MatrixRecords.register(registrar);
