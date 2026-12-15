@@ -10,7 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 
 /** Slot capacity is permanent progression, distinct from technique ownership and item storage. */
 public final class SlotProgression {
-    private static final String LEGACY_TIER="VeilAbilitySlotTier", ABILITIES="VeilAbilitySlotTiers", ACCESSORIES="VeilAccessorySlots";
+    private static final String LEGACY_TIER="VeilAbilitySlotTier", ABILITIES="VeilAbilitySlotTiers", ACCESSORIES="VeilAccessorySlots", DEVELOPER_SLOTS="VeilDeveloperSlots";
     private SlotProgression(){}
     private static CompoundTag data(ServerPlayer p){
         var tag=p.getPersistentData().getCompoundOrEmpty("PlayerPersisted");
@@ -48,6 +48,7 @@ public final class SlotProgression {
         return abilityRequirement(slot)+" · "+Integer.bitCount(mask)+"/"+slot+" earned. Remaining tiers: "+String.join(", ",remaining);
     }
     static int abilityMask(ServerPlayer p){
+        if(data(p).getBooleanOr(DEVELOPER_SLOTS,false))return (1<<Spell.SLOT_COUNT)-1;
         boolean origin=OriginPath.selected(Spellbook.data(p))!=null||HeavenlyRestriction.active(p);
         return abilityMask(origin,earnedTiers(data(p)));
     }
@@ -64,6 +65,15 @@ public final class SlotProgression {
     public static boolean hasFreeAccessory(Player p,java.util.function.IntPredicate empty){
         for(int i=0;i<Accessories.COUNT;i++)if(accessoryUnlocked(p,i)&&empty.test(i))return true;
         return false;
+    }
+    /** Operator-only callers explicitly unlock capacity, without selecting an origin or changing a vow. */
+    static void developerUnlockAll(ServerPlayer p){
+        var tag=data(p);
+        tag.putBoolean(DEVELOPER_SLOTS,true);
+        tag.putInt(ABILITIES,15);
+        tag.putInt(ACCESSORIES,(1<<Accessories.COUNT)-1);
+        sync(p);
+        Accessories.pouch(p).setChanged();
     }
     static void updateAbilities(ServerPlayer p,BitSet learned){
         var tag=data(p);int previous=abilityMask(p);
