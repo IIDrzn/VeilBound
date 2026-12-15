@@ -405,7 +405,8 @@ final class SpellbookScreen extends MatrixScreen {
                 net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
                         new dev.maxmod.MagicNetwork.PassiveChoice(selected.ordinal(),
                                 !MagicClient.enabledPassives.get(selected.ordinal())));
-            } else if (dev.maxmod.FormColors.supports(selected)) MagicClient.cycleFormColor(selected);
+            } else if (selected==Spell.DJINN_EQUIP_AMON) MagicClient.cycleAmonStart();
+            else if (dev.maxmod.FormColors.supports(selected)) MagicClient.cycleFormColor(selected);
             else selectedAlternate = !selectedAlternate;
             refreshRows();
         }) {
@@ -498,7 +499,8 @@ final class SpellbookScreen extends MatrixScreen {
             AlternateCast alternate = selected == null ? null : AlternateCast.forSpell(selected);
             boolean color = dev.maxmod.FormColors.supports(selected);
             boolean passive = selected != null && selected.toggleablePassive();
-            castMode.visible = passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : selected == Spell.FLOWING_RED_SCALES
+            boolean amon=selected==Spell.DJINN_EQUIP_AMON && MagicClient.knows(selected);
+            castMode.visible = amon || passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : selected == Spell.FLOWING_RED_SCALES
                     ? selected.disciplineMasteryRank(MagicClient.masteryUses(selected)) == 5 : selected == Spell.HEILIG_BOGEN || AlternateCast.kaguneStanceOrTrap(selected) || selected.masteryRank(MagicClient.masteryUses(selected)) == 3)
                     && (!selected.blackFlameAlternate() || selected == Spell.FIREBALL
                             || MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT));
@@ -506,6 +508,10 @@ final class SpellbookScreen extends MatrixScreen {
             if (passive) {
                 castMode.setMessage(Component.literal(MagicClient.enabledPassives.get(selected.ordinal()) ? "Passive enabled" : "Passive disabled"));
                 castMode.setTooltip(Tooltip.create(Component.literal("Toggle this learned passive")));
+            } else if (amon) {
+                selectedAlternate=false;
+                castMode.setMessage(Component.literal(font.plainSubstrByWidth("Start · "+dev.maxmod.AmonEquipCycle.label(MagicClient.amonStart()),121)));
+                castMode.setTooltip(Tooltip.create(Component.literal("Alt Cast: choose the first unlocked Djinn Equip stage. Normal cast equips/restores; sneak-cast advances; sneak + back switches swords in Partial/Full Equip.")));
             } else if (color) {
                 castMode.setMessage(Component.literal("Color · " + dev.maxmod.FormColors.name(selected,MagicClient.formColor(selected))));
                 castMode.setTooltip(Tooltip.create(Component.literal("Cycle form color")));
