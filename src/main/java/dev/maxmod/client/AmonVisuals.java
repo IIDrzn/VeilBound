@@ -1,0 +1,162 @@
+package dev.maxmod.client;
+
+import dev.maxmod.AmonVisualNetwork;
+import dev.maxmod.MaxMod;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.context.ContextKey;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+/** Amon-specific animated volumetric flame ribbons and inscribed magical formations. */
+@EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
+public final class AmonVisuals {
+    private record Active(AmonVisualNetwork.Visual v,ClientLevel level,long start,int duration){}
+    private record Sample(AmonVisualNetwork.Visual v,Vec3 from,Vec3 to,double age,int duration){}
+    private static final ContextKey<List<Sample>> FRAME=new ContextKey<>(MaxMod.id("amon_visuals"));
+    private static final List<Active> ACTIVE=new ArrayList<>();
+    private AmonVisuals(){}
+    public static void receive(AmonVisualNetwork.Visual v){
+        var level=Minecraft.getInstance().level;if(level==null)return;
+        if(v.kind()<0||v.kind()>6||!Float.isFinite(v.width())||v.width()<0||v.width()>12)return;
+        if(v.kind()==AmonVisualNetwork.WARD){
+            ACTIVE.removeIf(a->a.v.source()==v.source()&&a.v.kind()==v.kind());
+            if(v.width()==0)return;
+        }
+        int duration=switch(v.kind()){
+            case AmonVisualNetwork.FLAME->16;
+            case AmonVisualNetwork.VORTEX->30;
+            case AmonVisualNetwork.ABSORB->24;
+            case AmonVisualNetwork.WARD->12;
+            case AmonVisualNetwork.EXTREME->25;
+            case AmonVisualNetwork.EQUIP->24;
+            default->10;
+        };
+        if(ACTIVE.size()>=96)ACTIVE.remove(0);
+        ACTIVE.add(new Active(v,level,level.getGameTime(),duration));
+    }
+    @SubscribeEvent public static void extract(ExtractLevelRenderStateEvent event){
+        var level=Minecraft.getInstance().level;if(level==null){ACTIVE.clear();return;}
+        long now=level.getGameTime();float partial=event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        ACTIVE.removeIf(a->a.level()!=level||now-a.start()>=a.duration());
+        Vec3 camera=event.getCamera().position();
+        var samples=new ArrayList<Sample>();
+        for(var a:ACTIVE){
+            var v=a.v();
+            Vec3 start=v.start(),end=v.end();
+            if(v.kind()==AmonVisualNetwork.WARD){
+                var e=level.getEntity(v.source());if(e==null||!e.isAlive())continue;
+                Vec3 delta=e.position().subtract(start);start=start.add(delta);end=end.add(delta);
+            }
+            if(start.distanceToSqr(camera)>160*160&&end.distanceToSqr(camera)>160*160)continue;
+            samples.add(new Sample(v,start.subtract(camera),end.subtract(camera),now-a.start()+partial,a.duration()));
+        }
+        event.getRenderState().setRenderData(FRAME,List.copyOf(samples));
+    }
+    @SubscribeEvent public static void submit(SubmitCustomGeometryEvent event){
+        var frame=event.getLevelRenderState().getRenderData(FRAME);if(frame==null||frame.isEmpty())return;
+        for(var s:frame){
+            SpellGeometry.submit(event.getSubmitNodeCollector(),event.getPoseStack(),PortalMaterials.FLAME,(pose,vertices)->{
+                draw(new SpellSurfaces.Writer(pose,vertices,(float)s.age()*.035f),s,false);
+            });
+        }
+        if(!dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())return;
+        for(var s:frame)SpellGeometry.submitEmission(event.getSubmitNodeCollector(),event.getPoseStack(),PortalMaterials.flameEmission(),(pose,vertices)->{
+            draw(new SpellSurfaces.Writer(pose,vertices,(float)s.age()*.035f),s,true);
+        });
+    }
+    private static void draw(SpellSurfaces.Writer w,Sample s,boolean glow){
+        var v=s.v();double t=Math.clamp(s.age()/s.duration(),0,1);
+        double fade=v.kind()==AmonVisualNetwork.WARD?.92:smooth(t/.12)*smooth((1-t)/.35);
+        int hot=v.heat()>=90?0xfff5dc:v.heat()>=65?0xffd886:0xffb850;
+        int ember=0xe45415;
+        Vec3 a=s.from(),b=s.to();
+        double radius=v.width();
+        switch(v.kind()){
+            case AmonVisualNetwork.FLAME -> stream(w,a,b,radius,t,fade,hot,ember,3,glow,false);
+            case AmonVisualNetwork.VORTEX -> stream(w,a,b,radius,t,fade,hot,ember,6,glow,true);
+            case AmonVisualNetwork.EXTREME -> {
+                stream(w,a,b,radius,t,fade,hot,ember,7,glow,true);
+                Vec3 axis=b.subtract(a).normalize(),side=axis.cross(new Vec3(0,1,0)).normalize();
+                if(side.lengthSqr()<.01)side=new Vec3(1,0,0);
+                Vec3 up=side.cross(axis).normalize();
+                Vec3 center=a.lerp(b,smooth(t));
+                ring(w,center,side,up,radius*(.45+.55*t),.07,fade,hot,glow);
+            }
+            case AmonVisualNetwork.ABSORB -> {
+                Vec3 target=b;for(int j=0;j<6;j++){
+                    double angle=j*Math.TAU/6+s.age()*.14;
+                    Vec3 source=a.add(Math.cos(angle)*radius*(1-t*.8),.35+Math.sin(angle*2)*.25,Math.sin(angle)*radius*(1-t*.8));
+                    stream(w,source,target,.18,t,fade,hot,ember,2,glow,false);
+                }
+                ring(w,a,new Vec3(1,0,0),new Vec3(0,0,1),radius*(1-t*.75),.035,fade,hot,glow);
+            }
+            case AmonVisualNetwork.WARD,AmonVisualNetwork.WARD_IMPACT,AmonVisualNetwork.EQUIP -> {
+                double r=radius*(v.kind()==AmonVisualNetwork.WARD_IMPACT?1+t*.4:1);
+                Vec3 x=new Vec3(1,0,0),z=new Vec3(0,0,1);
+                ring(w,a.add(0,.18,0),x,z,r,.065,fade,hot,glow);
+                if(v.kind()!=AmonVisualNetwork.EQUIP){
+                    ring(w,a.add(0,1.4,0),x,z,r*.95,.035,fade,hot,glow);
+                    for(int j=0;j<12;j++){
+                        double angle=j*Math.TAU/12+s.age()*.06;
+                        Vec3 base=a.add(Math.cos(angle)*r,.18,Math.sin(angle)*r);
+                        Vec3 top=a.add(Math.cos(angle+.36)*r*.95,1.75+.25*Math.sin(j+s.age()*.3),Math.sin(angle+.36)*r*.95);
+                        ribbon(w,base,top,.22,fade,hot,ember,glow);
+                    }
+                }else for(int j=0;j<10;j++){
+                    double angle=j*Math.TAU/10+s.age()*.1;
+                    Vec3 base=a.add(Math.cos(angle)*r,.2,Math.sin(angle)*r);
+                    Vec3 tip=a.add(Math.cos(angle+.6)*r*.45,1.9,Math.sin(angle+.6)*r*.45);
+                    ribbon(w,base,tip,.15,fade,hot,ember,glow);
+                }
+            }
+        }
+    }
+    private static void stream(SpellSurfaces.Writer w,Vec3 from,Vec3 to,double radius,double t,double fade,int hot,int ember,int bands,boolean glow,boolean twist){
+        Vec3 axis=to.subtract(from).normalize();if(axis.lengthSqr()<.001)return;
+        Vec3 side=axis.cross(new Vec3(0,1,0)).normalize();if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+        Vec3 up=side.cross(axis).normalize();double extent=smooth(t/.27);
+        int segments=twist?32:20;
+        for(int j=0;j<bands;j++){
+            double seed=j*Math.TAU/bands;
+            for(int i=0;i<segments;i++){
+                double u=i/(double)segments,v=(i+1.0)/segments;
+                double a=u*extent,b=v*extent;
+                double wa=radius*(.12+.88*a),wb=radius*(.12+.88*b);
+                double angle=seed+(twist?8:2)*a-t*7, next=seed+(twist?8:2)*b-t*7;
+                Vec3 p=from.lerp(to,a).add(side.scale(Math.cos(angle)*wa*.74)).add(up.scale(Math.sin(angle)*wa*.74));
+                Vec3 q=from.lerp(to,b).add(side.scale(Math.cos(next)*wb*.74)).add(up.scale(Math.sin(next)*wb*.74));
+                double width=(glow?.14:.39)*wb*(.55+.45*Math.sin(v*Math.PI));
+                Vec3 normal=side.scale(Math.cos(next)).add(up.scale(Math.sin(next)));
+                quad(w,p.add(normal.scale(width)),p.subtract(normal.scale(width)),q.subtract(normal.scale(width)),q.add(normal.scale(width)),color(glow?hot:j%3==0?hot:ember,fade*(glow?.8:.78)),(float)u,(float)v);
+            }
+        }
+    }
+    private static void ribbon(SpellSurfaces.Writer w,Vec3 a,Vec3 b,double width,double alpha,int hot,int ember,boolean glow){
+        Vec3 axis=b.subtract(a).normalize();Vec3 x=axis.cross(new Vec3(0,0,1)).normalize();if(x.lengthSqr()<.001)x=new Vec3(1,0,0);
+        Vec3 y=axis.cross(x).normalize();
+        for(Vec3 n:List.of(x,y)){
+            double r=width*(glow?.45:1);
+            quad(w,a.add(n.scale(r)),a.subtract(n.scale(r)),b.subtract(n.scale(r*.08)),b.add(n.scale(r*.08)),color(glow?hot:ember,alpha),0,1);
+        }
+    }
+    private static void ring(SpellSurfaces.Writer w,Vec3 c,Vec3 x,Vec3 y,double r,double width,double alpha,int hot,boolean glow){
+        for(int i=0;i<64;i++){
+            double a=i*Math.TAU/64,b=(i+1)*Math.TAU/64;
+            Vec3 u=x.scale(Math.cos(a)).add(y.scale(Math.sin(a))),v=x.scale(Math.cos(b)).add(y.scale(Math.sin(b)));
+            double d=width*(glow?.45:1);
+            quad(w,c.add(u.scale(r-d)),c.add(u.scale(r+d)),c.add(v.scale(r+d)),c.add(v.scale(r-d)),color(hot,alpha),(float)i/64,(i+1f)/64);
+        }
+    }
+    private static int color(int rgb,double alpha){return ((int)(Math.clamp(alpha,0,1)*255)<<24)|rgb;}
+    private static void quad(SpellSurfaces.Writer w,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int col,float u,float v){
+        w.vertex(a,col,u,0);w.vertex(b,col,u,.52f);w.vertex(c,col,v,.52f);w.vertex(d,col,v,0);
+    }
+    private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
+}
