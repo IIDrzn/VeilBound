@@ -190,7 +190,7 @@
   "item.maxmod.black_whip_spell": "Black Whip",
   "message.maxmod.cooldowns_reset": "Reset all spell cooldowns and rearmed Mugetsu for %s.",
   "message.maxmod.mugetsu_spent": "You have already used Mugetsu in this life.",
-  "message.maxmod.unlock_all": "Learned %1$s new spells, granted mastery, and unlocked Twin Anchor for %2$s.",
+  "message.maxmod.unlock_all": "Unlocked %1$s new techniques, perfected applicable masteries (M5), and opened all ability and accessory slots for %2$s.",
   "subtitle.maxmod.flash_step": "Flash Step",
   "subtitle.maxmod.mugetsu": "Mugetsu slash",
   "death.attack.maxmod.mugetsu": "%1$s was cut down by %2$s's Mugetsu",
