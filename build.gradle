@@ -257,3 +257,5 @@ tasks.register('djinnRankTest', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 tasks.named('veilFxTest') { dependsOn tasks.named('djinnRankTest') }
+
+apply from: 'gradle/amon-fragment-icons.gradle'
