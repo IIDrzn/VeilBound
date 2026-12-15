@@ -290,7 +290,7 @@ final class MagicCasting {
             session.updraft = false;
         }
         if (spell.djinn()) {
-            if (session.pending == null && AmonCombat.castMatrix(player,spell,(controls&16)!=0||player.isShiftKeyDown())) AbilityTitles.release(player,spell);
+            if (session.pending == null && AmonCombat.castMatrix(player,spell,(controls&16)!=0||player.isShiftKeyDown(),(controls&2)!=0)) AbilityTitles.release(player,spell);
             return;
         }
         boolean airborneBeforeCast = !player.onGround();
