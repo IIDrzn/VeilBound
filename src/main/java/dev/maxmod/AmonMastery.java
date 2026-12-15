@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** Independent, death-persistent mastery by Djinn stable ID, not by weapon or item instance. */
 final class AmonMastery {
     private static final String KEY = "djinn_mastery";
-    static final int MAX = 250;
+    static final int MAX = DjinnRank.MAX;
     private AmonMastery() {}
     private static CompoundTag root(ServerPlayer p) {
         var extras = ExtrasData.get(p);
@@ -26,26 +26,15 @@ final class AmonMastery {
     static boolean discovered(ServerPlayer p, DjinnVessels.Djinn djinn) {
         return record(p, djinn).getBooleanOr("discovered", false);
     }
-    static int rankFor(int credits) {
-        if (credits >= 250) return 5;
-        if (credits >= 120) return 4;
-        if (credits >= 50) return 3;
-        if (credits >= 15) return 2;
-        return 1;
-    }
-    static int creditsFor(int rank) {
-        return switch (rank) { case 1 -> 0; case 2 -> 15; case 3 -> 50; case 4 -> 120; case 5 -> 250;
-            default -> throw new IllegalArgumentException("Invalid Djinn mastery rank"); };
-    }
     static int credits(ServerPlayer p, DjinnVessels.Djinn djinn) {
         return Math.clamp(record(p, djinn).getIntOr("credits", 0), 0, MAX);
     }
     static int rank(ServerPlayer p, DjinnVessels.Djinn djinn) {
-        return discovered(p, djinn) ? rankFor(credits(p, djinn)) : 0;
+        return discovered(p, djinn) ? DjinnRank.rankFor(credits(p, djinn)) : 0;
     }
     static boolean setRank(ServerPlayer p, DjinnVessels.Djinn djinn, int rank) {
         if (!p.isCreative() || !discovered(p, djinn) || rank < 1 || rank > 5) return false;
-        record(p, djinn).putInt("credits", creditsFor(rank));
+        record(p, djinn).putInt("credits", DjinnRank.creditsFor(rank));
         return true;
     }
     /** Production callers must supply a successful qualifying outcome. Creative casts never train mastery. */
