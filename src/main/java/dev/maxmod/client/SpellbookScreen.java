@@ -144,7 +144,7 @@ final class SpellbookScreen extends MatrixScreen {
                     g.fill(x, y, x + getWidth(), y + 18, focused ? 0xff352e44 : 0xff211d2f);
                     g.fill(x, y, x + 2, y + 18, active ? color : 0xff52465d);
                     if (active) g.item(MagicClient.icon(spell), x + 6, y + 1);
-                    String name = spell.school().label + " · " + MagicClient.spellName(spell).getString();
+                    String name = spell.schoolLabel() + " · " + MagicClient.spellName(spell).getString();
                     boolean favorite = MatrixTheme.get().favorites.contains(spell.id);
                     g.text(font, font.plainSubstrByWidth(name, favorite ? 170 : 182), x + 28, y + 1, active ? PAPER : 0xffa193a4, false);
                     if (favorite) g.text(font, "★", x + 201, y + 1, GOLD, false);
@@ -247,7 +247,7 @@ final class SpellbookScreen extends MatrixScreen {
         var values=new java.util.ArrayList<String>();
         values.add("All schools");
         values.addAll(Arrays.stream(Spell.values()).filter(spell->visibleIn(spell,Spell.Category.COMBAT)||visibleIn(spell,Spell.Category.UTILITY)||visibleIn(spell,Spell.Category.TOGGLES)||visibleIn(spell,Spell.Category.FORMS)||visibleIn(spell,Spell.Category.DODGE)||(dev.maxmod.PlayerClass.ENABLED&&visibleIn(spell,Spell.Category.CLASS)))
-                .map(spell->spell.school().label).distinct().sorted().toList());
+                .map(spell->spell.schoolLabel()).distinct().sorted().toList());
         disciplineChoices=values;
         disciplineOffset=Math.clamp(disciplineOffset,0,Math.max(0,values.size()-disciplineCount()));
         for(int i=0;i<disciplines.length;i++){
@@ -272,7 +272,7 @@ final class SpellbookScreen extends MatrixScreen {
 
     private java.util.List<String> filters() {
         return Arrays.stream(Spell.values()).filter(spell -> visibleIn(spell, category))
-                .flatMap(spell -> java.util.stream.Stream.of(spell.school().label, spell.element().label))
+                .flatMap(spell -> java.util.stream.Stream.of(spell.schoolLabel(), spell.element().label))
                 .distinct().sorted().toList();
     }
 
@@ -285,7 +285,7 @@ final class SpellbookScreen extends MatrixScreen {
 
     private static Spell[] spellsFor(Spell.Category category, String filter) {
         return Arrays.stream(Spell.values()).filter(spell -> visibleIn(spell,category))
-                .filter(spell -> filter == null || filter.equals(spell.school().label)
+                .filter(spell -> filter == null || filter.equals(spell.schoolLabel())
                         || filter.equals(spell.element().label) && !(filter.equals(Spell.School.GRAVITY.label) && spell.school()==Spell.School.CURSE))
                 .sorted(Comparator.comparing(spell -> spell.tier)).toArray(Spell[]::new);
     }
@@ -490,7 +490,7 @@ final class SpellbookScreen extends MatrixScreen {
             row.active = spell != null && MagicClient.knows(spell);
             if (spell != null && !row.getMessage().equals(MagicClient.spellName(spell))) {
                 row.setMessage(MagicClient.spellName(spell));
-                row.setTooltip(Tooltip.create(Component.literal((spell.school().label.equals(spell.element().label) ? spell.school().label : spell.school().label + " · " + spell.element().label)
+                row.setTooltip(Tooltip.create(Component.literal((spell.schoolLabel().equals(spell.element().label) ? spell.schoolLabel() : spell.schoolLabel() + " · " + spell.element().label)
                         + "\n" + MagicClient.spellDescription(spell) + "\n" + TechniqueProgression.forSpell(spell).objective().label + (compactTechniques()?inspectorTooltip(spell):""))));
             }
         }
@@ -746,7 +746,7 @@ final class SpellbookScreen extends MatrixScreen {
         g.item(MagicClient.icon(spell),x+4,y+3);
         g.text(font,font.plainSubstrByWidth(MagicClient.spellName(spell).getString(),w-26),x+23,y+4,PAPER,false);
         var form=formProfile(spell);
-        g.text(font,(form==null?spell.tier:form.tier()).name()+" · "+font.plainSubstrByWidth(spell.school().label,w-38),x+23,y+14,MUTED,false);
+        g.text(font,(form==null?spell.tier:form.tier()).name()+" · "+font.plainSubstrByWidth(spell.schoolLabel(),w-38),x+23,y+14,MUTED,false);
         if(form!=null){
             if(previewCount(spell)>1||liveProfile(spell)!=null)g.text(font,font.plainSubstrByWidth(form.label()+(previewCount(spell)>1?" ▸":""),w-8),x+4,y+21,GOLD,false);
             drawFormRadar(g,x,y,w,form,formRank(spell,rank));return;
