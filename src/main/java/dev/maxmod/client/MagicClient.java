@@ -1172,7 +1172,7 @@ public final class MagicClient {
         if(!knows(Spell.DJINN_EQUIP_AMON))return;
         int max=dev.maxmod.AmonEquipCycle.highest(Spell.DJINN_EQUIP_AMON.disciplineMasteryRank(masteryUses(Spell.DJINN_EQUIP_AMON)));
         if(max<1)return;
-        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new dev.maxmod.AmonEquipCycle.Preference(amonStart()%max+1));
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new dev.maxmod.AmonEquipCycle.PreferenceChoice(amonStart()%max+1));
     }
     public static int speedsterPaletteIndex(){return formColor(Spell.SPEED_BARRAGE);}
     static int formColor(Spell spell) { return FORM_COLORS.getOrDefault(spell, 0); }
