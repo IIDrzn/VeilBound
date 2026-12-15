@@ -69,6 +69,7 @@ final class AmonWeaponEquip {
         } else {
             if (DjinnVessels.djinn(held) != DjinnVessels.Djinn.AMON || !DjinnVessels.owned(player, held)
                     || held.getCount() != 1 || proxy(held)) return false;
+            AmonMastery.discover(player, DjinnVessels.Djinn.AMON);
             var token = UUID.randomUUID();
             var equipped = stance.create(token);
             state.original = held.copy();
@@ -131,7 +132,26 @@ final class AmonWeaponEquip {
                 && p.containerMenu.getCarried().isEmpty()) restore(p);
     }
 
-    private static void sampleHeat(ServerPlayer p, State state) {
+    static boolean active(ServerPlayer p) { return allowed(p) && valid(p.getMainHandItem(), state(p)); }
+    static int heat(ServerPlayer p) { return active(p) ? state(p).heat : 0; }
+    static boolean canPreview(ServerPlayer p) {
+        var held = p.getMainHandItem();
+        if (!allowed(p) || !MagicCasting.relicAvailable(p)) return false;
+        if (active(p)) return true;
+        return state(p).original.isEmpty() && DjinnVessels.djinn(held) == DjinnVessels.Djinn.AMON && DjinnVessels.owned(p, held);
+    }
+
+    static boolean absorb(ServerPlayer p) {
+        if (!active(p)) return false;
+        var state = state(p);
+        int before = state.heat;
+        sampleHeat(p, state, true);
+        applyHeatModel(p, state);
+        return state.heat > before;
+    }
+
+    private static void sampleHeat(ServerPlayer p, State state) { sampleHeat(p, state, false); }
+    private static void sampleHeat(ServerPlayer p, State state, boolean deliberate) {
         var level = p.level();
         var center = p.blockPosition();
         boolean fire = false, lava = false;
@@ -142,7 +162,9 @@ final class AmonWeaponEquip {
             fire |= block.is(net.minecraft.world.level.block.Blocks.FIRE)
                     || block.is(net.minecraft.world.level.block.Blocks.SOUL_FIRE);
         }
-        state.heat = AmonHeat.sample(state.heat, fire, lava);
+        if (deliberate) {
+            if (fire || lava) state.heat = AmonHeat.clamp(state.heat + (lava ? 24 : 12));
+        } else state.heat = AmonHeat.sample(state.heat, fire, lava);
     }
 
     private static void applyHeatModel(ServerPlayer p, State state) {
@@ -175,7 +197,8 @@ final class AmonWeaponEquip {
         var state = state(p);
         if (state.original.isEmpty()) return "No active Amon Weapon Equip.";
         if (!valid(p.getMainHandItem(), state)) return "Original vessel held for recovery; free an inventory slot.";
-        return "Amon | " + (p.getMainHandItem().is(MaxMod.AMON_MELTING.get()) ? Stance.MELTING.label : Stance.ROYAL.label)
+        return "Amon | M" + AmonMastery.rank(p, DjinnVessels.Djinn.AMON) + " | "
+                + (p.getMainHandItem().is(MaxMod.AMON_MELTING.get()) ? Stance.MELTING.label : Stance.ROYAL.label)
                 + " | heat: " + AmonHeat.stage(state.heat).label + " (" + state.heat + "/100)"
                 + " | original vessel: " + state.original.getHoverName().getString();
     }
