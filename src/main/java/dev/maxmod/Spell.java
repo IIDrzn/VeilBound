@@ -338,7 +338,9 @@ public enum Spell {
     AMOL_BERKA("amol_berka",0xffab51,Tier.B,Category.UTILITY,160,"Manifest a rotating defensive flame ward."),
     AMON_THERMAL_ABSORPTION("amon_thermal_absorption",0xffc76b,Tier.A,Category.UTILITY,100,"Absorb nearby compatible heat into Amon's equipped blade."),
     AMON_ROYAL_SWORD("amon_royal_sword",0xffdf85,Tier.A,Category.TOGGLES,0,"Manifest Amon's curved Royal Sword; recast to restore the vessel."),
-    AMOL_DHERRSAIQA("amol_dherrsaiqa",0xff8042,Tier.S,Category.COMBAT,300,"Release an expanding vortex of concentrated heat.");
+    AMOL_DHERRSAIQA("amol_dherrsaiqa",0xff8042,Tier.S,Category.COMBAT,300,"Release an expanding vortex of concentrated heat."),
+    DJINN_EQUIP_AMON("djinn_equip_amon",0xffce78,Tier.SS,Category.FORMS,4800,"Enter Full Djinn Equip at M5; sneak-cast Amol Saiqa at M4 for Partial Equip."),
+    AMOL_AL_BADOR_SAIQA("amol_al_bador_saiqa",0xffb640,Tier.SS,Category.ULTIMATES,1200,"While fully equipped, summon Amon's colossal flame avatar and release Extreme Magic.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -428,7 +430,7 @@ public enum Spell {
     /** Relic-powered technique family; deliberately separate from elemental Fire mechanics. */
     public boolean djinn() {
         return switch (this) {
-            case AMON_FLAME, AMOL_SAIQA, AMOL_BERKA, AMON_THERMAL_ABSORPTION, AMON_ROYAL_SWORD, AMOL_DHERRSAIQA -> true;
+            case AMON_FLAME, AMOL_SAIQA, AMOL_BERKA, AMON_THERMAL_ABSORPTION, AMON_ROYAL_SWORD, AMOL_DHERRSAIQA, DJINN_EQUIP_AMON, AMOL_AL_BADOR_SAIQA -> true;
             default -> false;
         };
     }
@@ -525,7 +527,7 @@ public enum Spell {
     public Element element() {
         return switch (this) {
             case RED_COUNTER,BLUE_IMPACT -> Element.GRAVITY;
-            case FLAME_FIST, AMON_FLAME, AMOL_SAIQA, AMOL_BERKA, AMON_THERMAL_ABSORPTION, AMON_ROYAL_SWORD, AMOL_DHERRSAIQA -> Element.FIRE;
+            case FLAME_FIST, AMON_FLAME, AMOL_SAIQA, AMOL_BERKA, AMON_THERMAL_ABSORPTION, AMON_ROYAL_SWORD, AMOL_DHERRSAIQA, DJINN_EQUIP_AMON, AMOL_AL_BADOR_SAIQA -> Element.FIRE;
             case METEOR_COMBINATION -> Element.KI;
             case CHIDORI, KIRIN, RAIGO -> Element.LIGHTNING;
             case BLUE, REVERSAL_RED, INFINITY, HOLLOW_PURPLE, ULTIMATE_PLANETARY_BALL, ENLIGHTENMENT -> Element.GRAVITY;
