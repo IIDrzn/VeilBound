@@ -150,13 +150,14 @@ public final class AmonVisuals {
         for(int i=0;i<64;i++){
             double a=i*Math.TAU/64,b=(i+1)*Math.TAU/64;
             Vec3 u=x.scale(Math.cos(a)).add(y.scale(Math.sin(a))),v=x.scale(Math.cos(b)).add(y.scale(Math.sin(b)));
-            double d=width*(glow?.45:1);
-            quad(w,c.add(u.scale(r-d)),c.add(u.scale(r+d)),c.add(v.scale(r+d)),c.add(v.scale(r-d)),color(hot,alpha),(float)i/64,(i+1f)/64);
+            double d=width*(glow?.45:1);int col=color(hot,alpha);
+            w.vertex(c.add(u.scale(r-d)),col,(float)i/64,.12f);w.vertex(c.add(u.scale(r+d)),col,(float)i/64,.42f);
+            w.vertex(c.add(v.scale(r+d)),col,(i+1f)/64,.42f);w.vertex(c.add(v.scale(r-d)),col,(i+1f)/64,.12f);
         }
     }
     private static int color(int rgb,double alpha){return ((int)(Math.clamp(alpha,0,1)*255)<<24)|rgb;}
     private static void quad(SpellSurfaces.Writer w,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int col,float u,float v){
-        w.vertex(a,col,u,0);w.vertex(b,col,u,.52f);w.vertex(c,col,v,.52f);w.vertex(d,col,v,0);
+        w.vertex(a,col,0,u);w.vertex(b,col,1,u);w.vertex(c,col,1,v);w.vertex(d,col,0,v);
     }
     private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
 }
