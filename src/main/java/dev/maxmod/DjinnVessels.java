@@ -135,9 +135,36 @@ public final class DjinnVessels {
             }));
         }
         root.then(bind).then(give);
+        var equip = Commands.literal("equip");
+        for (var stance : AmonWeaponEquip.Stance.values()) {
+            equip.then(Commands.literal(stance.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
+                var player = ctx.getSource().getPlayerOrException();
+                if (!AmonWeaponEquip.equip(player, stance)) {
+                    ctx.getSource().sendFailure(Component.literal("Creative rehearsal only: hold your Amon vessel or active sword, close inventory screens and finish incompatible actions."));
+                    return 0;
+                }
+                ctx.getSource().sendSuccess(() -> Component.literal("Amon Weapon Equip: " + stance.label), false);
+                return 1;
+            }));
+        }
+        root.then(equip);
+        root.then(Commands.literal("restore").executes(ctx -> {
+            var player = ctx.getSource().getPlayerOrException();
+            if (player.containerMenu != player.inventoryMenu || !player.containerMenu.getCarried().isEmpty()
+                    || !AmonWeaponEquip.restore(player)) {
+                ctx.getSource().sendFailure(Component.literal("No restorable vessel, inventory busy or full; the original remains in escrow if present."));
+                return 0;
+            }
+            ctx.getSource().sendSuccess(() -> Component.literal("Original Metal Vessel restored."), false);
+            return 1;
+        }));
         root.then(Commands.literal("status").executes(ctx -> {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
             ItemStack held = player.getMainHandItem();
+            if (AmonWeaponEquip.proxy(held)) {
+                ctx.getSource().sendSuccess(() -> Component.literal(AmonWeaponEquip.report(player)), false);
+                return 1;
+            }
             Djinn kind = djinn(held);
             if (kind == null) {
                 ctx.getSource().sendFailure(Component.literal(isMetalVessel(held)
