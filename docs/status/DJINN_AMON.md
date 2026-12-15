@@ -1,6 +1,6 @@
 # Amon — Metal Vessel implementation checkpoint
 
-Status: **IN PROGRESS — binding, two real sword-type creative rehearsals and environmental heat source committed; full build and Minecraft verification outstanding.** This is not a complete Djinn discipline.
+Status: **IN PROGRESS — binding, weapon equip, environmental heat, independent mastery and four command-driven combat rehearsals committed; full build and Minecraft verification outstanding.** This is not a complete Djinn discipline.
 
 ## Approved scope (2026-12-14)
 
@@ -44,3 +44,17 @@ Source landed through f5299e44:
 - [ ] DJINN-AMON-07: Deposit/withdraw dormant vessel in Matrix relic vault; ensure active proxies cannot be deposited and existing relics/accessories remain unaffected.
 
 Next: full compile and resolve any 26.2 API errors; implement independent persistent Djinn mastery, actual fragment/cast registrations and eight approved techniques, replace preview-only activation with lifecycle-safe production equip, implement Amon heat interaction with compatible techniques, partial/full equip and Extreme Magic. No SSS or survival dungeon acquisition added here.
+
+## Continuation — mastery and active combat rehearsal
+
+Source through 5a85b3da:
+- Persistent Djinn discovery and independent mastery keyed by stable Djinn ID, using PlayerPersisted extras; M1/M2/M3/M4/M5 thresholds 0/15/50/120/250. Existing owned vessels are discovered when held. Creative/operator `/veil djinn mastery amon` and `/veil djinn mastery amon 5`. Qualifying practice helper excludes Creative, simulations and training dummies; no survival combat acquisition yet. Existing Matrix relics explicitly excluded from binding.
+- Four Creative/operator rehearsals under `/veil djinn cast <technique>`: `amon_flame` M1 (short forward cone, can use dormant vessel); `amol_berka` M2 (equipped, three-second rotating ward with two 50% projectile reductions); `amon_thermal_absorption` M3 (equipped, deliberate environmental heat gain of 12 fire or 24 lava if heat can increase); `amol_dherrsaiqa` M4 (equipped, longer expanding vortex). Damage is capped through the existing PvP cast budget, uses compatible target and barrier traces, and incorporates the heat multiplier. Rehearsal geometry uses bounded colored particle patterns only; it is not production VeilFX. Cooldowns stored independently of stance in persistent player extras. Berka clears on restore/logout/invalid state/expiry. All provisional balance values; no survival access or ability slot bypass claimed.
+- Isolated DjinnRankTest executed successfully against copied matching source using local JDK 21. Added Gradle regression task to veilFxTest. Full project JDK 25 compile and runtime remain unverified.
+
+Additional checks:
+- [ ] DJINN-AMON-08: Hold an old and a newly bound vessel, inspect discovery and mastery, set M1–M5, swap vessels and stances, relog/death, confirm rank follows player/Djinn and no Creative credit gain.
+- [ ] DJINN-AMON-09: Equip Amon in Creative, set M5, run all four cast commands; test low-rank rejection, dormant flame, cooldown persistence between stances and logout, denied foreign vessel/Heavenly Restriction/locked states, target/ally/party/curtain/domain/wall boundaries and bounded PvP hit budget. Compare damage at heat 0 and 100.
+- [ ] DJINN-AMON-10: Berka blocks at most two projectile hits within 60 ticks and not melee; restore, leave Creative, log out, switch dimension and expire; no stale ward. Absorption only accepts nearby supported environmental sources and cannot exceed 100. Inspect temporary rehearsal visuals; production quality not accepted.
+
+Next: verify full compile; audit exhaustive Spell/School switches, fragment generation and Matrix sync, implement production technique entries and normal keybind routing, replace rehearsal geometry with dedicated VeilFX and animation, then implement partial/full equip and Extreme Magic. SSS stays deferred.
