@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 @EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
 public final class AmonVisuals {
     private record Active(AmonVisualNetwork.Visual v,ClientLevel level,long start,int duration){}
-    private record Sample(AmonVisualNetwork.Visual v,Vec3 from,Vec3 to,double age,int duration){}
+    private record Sample(AmonVisualNetwork.Visual v,Vec3 from,Vec3 to,double age,int duration,double phase){}
     private static final ContextKey<List<Sample>> FRAME=new ContextKey<>(MaxMod.id("amon_visuals"));
     private static final List<Active> ACTIVE=new ArrayList<>();
     private AmonVisuals(){}
@@ -55,7 +55,7 @@ public final class AmonVisuals {
                 Vec3 delta=e.position().subtract(start);start=start.add(delta);end=end.add(delta);
             }
             if(start.distanceToSqr(camera)>160*160&&end.distanceToSqr(camera)>160*160)continue;
-            samples.add(new Sample(v,start.subtract(camera),end.subtract(camera),now-a.start()+partial,a.duration()));
+            samples.add(new Sample(v,start.subtract(camera),end.subtract(camera),now-a.start()+partial,a.duration(),(now%24000)+partial));
         }
         event.getRenderState().setRenderData(FRAME,List.copyOf(samples));
     }
@@ -104,9 +104,10 @@ public final class AmonVisuals {
                 if(v.kind()!=AmonVisualNetwork.EQUIP){
                     ring(w,a.add(0,1.4,0),x,z,r*.95,.035,fade,hot,glow);
                     for(int j=0;j<12;j++){
-                        double angle=j*Math.TAU/12+s.age()*.06;
+                        double clock=v.kind()==AmonVisualNetwork.WARD?s.phase():s.age();
+                        double angle=j*Math.TAU/12+clock*.06;
                         Vec3 base=a.add(Math.cos(angle)*r,.18,Math.sin(angle)*r);
-                        Vec3 top=a.add(Math.cos(angle+.36)*r*.95,1.75+.25*Math.sin(j+s.age()*.3),Math.sin(angle+.36)*r*.95);
+                        Vec3 top=a.add(Math.cos(angle+.36)*r*.95,1.75+.25*Math.sin(j+clock*.3),Math.sin(angle+.36)*r*.95);
                         ribbon(w,base,top,.22,fade,hot,ember,glow);
                     }
                 }else for(int j=0;j<10;j++){
