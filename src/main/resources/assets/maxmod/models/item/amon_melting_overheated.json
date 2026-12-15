@@ -1,6 +1,6 @@
 {
   "parent": "maxmod:item/amon_melting",
   "textures": {
-    "sigil": "minecraft:block/white_concrete"
+    "sigil": "maxmod:item/amon/overheated"
   }
 }
