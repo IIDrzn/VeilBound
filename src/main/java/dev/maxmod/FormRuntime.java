@@ -56,6 +56,7 @@ final class FormRuntime {
         }
         else if (GumGumProgression.gear(p)>1) {form=Spell.GUM_GEARS;stage=GumGumProgression.gear(p);}
         else if (SaiyanMagic.active(p)) form=Spell.SUPER_SAIYAN;
+        if (form==null && AmonForm.stage(p)>0) {form=Spell.DJINN_EQUIP_AMON;stage=AmonForm.stage(p);}
         if (form==null) return null;
         var profile=FormBalance.profile(form,stage);
         return profile==null?null:new Active(form,stage,profile.stats(form.disciplineMasteryRank(Spellbook.masteryCredits(p,form))));
