@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /** Pose-attached procedural rehearsal meshes. Final anime material and silhouette acceptance is separate. */
 @EventBusSubscriber(modid=MaxMod.ID,value=Dist.CLIENT)
 public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerModel> {
-    private record Frame(int stage,int age,int heat,long received,net.minecraft.client.multiplayer.ClientLevel level) {}
+    private record Frame(int stage,int age,int heat,int extremeAge,long received,net.minecraft.client.multiplayer.ClientLevel level) {}
     private static final Map<Integer,Frame> FRAMES=new HashMap<>();
     private static final net.minecraft.client.renderer.rendertype.RenderType SOLID=RenderTypes.entityCutout(MaxMod.id("textures/effect/surfaces/white.png"));
     private AmonFormLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
@@ -30,7 +30,7 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
         var level=Minecraft.getInstance().level;
         if(level==null)return;
         if(v.stage()<1||v.stage()>2){FRAMES.remove(v.entity());return;}
-        FRAMES.put(v.entity(),new Frame(v.stage(),v.age(),Math.clamp(v.heat(),0,100),level.getGameTime(),level));
+        FRAMES.put(v.entity(),new Frame(v.stage(),v.age(),Math.clamp(v.heat(),0,100),v.extremeAge(),level.getGameTime(),level));
     }
     @SubscribeEvent public static void register(EntityRenderersEvent.AddLayers event){
         for(var skin:event.getSkins()){
@@ -61,10 +61,11 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
             });stack.popPose();
         }
         if(f.stage()!=2)return;
+        if(f.extremeAge()>=0)extreme(stack,collector,f.extremeAge()+tick-f.received()+state.ageInTicks-Math.floor(state.ageInTicks));
         stack.pushPose();model.body.translateAndRotate(stack);
         collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
             var out=new SpellSurfaces.Writer(pose,vertices,0,light);
-            box(out,-.255,.02,-.142,.255,.65*reveal,.142,0xffeee5cf);
+            if(reveal>.04)box(out,-.255,.02,-.142,.255,.65*reveal,.142,0xffeee5cf);
             box(out,-.265,.61,-.16,.265,.69,.16,0xffb98537);
             for(int i=0;i<6;i++){
                 double a=i*Math.TAU/6;
@@ -85,6 +86,53 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
             var glow=new SpellSurfaces.Writer(pose,vertices,0);
             box(glow,-.027,-.377,-.282,.027,-.333,-.27,0xffffe2a1);
         });stack.popPose();
+    }
+    private static void extreme(PoseStack stack,SubmitNodeCollector collector,double age){
+        if(age<0||age>=82)return;
+        double reveal=smooth(age/32)*smooth((82-age)/12);
+        if(reveal<.01)return;
+        // Amon's giant avatar rises behind the player, gathers a blade, then sweeps it.
+        stack.pushPose();
+        stack.translate(0,-.5,.9);
+        stack.scale((float)reveal,(float)reveal,(float)reveal);
+        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
+            var out=new SpellSurfaces.Writer(pose,vertices,(float)age*.04f);
+            int orange=0xffff7e27, amber=0xffffbc48, pale=0xffffe8a5;
+            Vec3 waist=new Vec3(0,.4,.15), chest=new Vec3(0,-2.1,.2),head=new Vec3(0,-3.15,.16);
+            QuincyBowLayer.segment(out,waist,chest,.45,.91,orange);
+            QuincyBowLayer.segment(out,chest,head,.75,.42,amber);
+            QuincyBowLayer.segment(out,head,head.add(0,-.85,.02),.42,.02,pale);
+            double swing=smooth((age-49)/13);
+            Vec3 left=new Vec3(-.78,-2.15,.2),right=new Vec3(.78,-2.15,.2);
+            Vec3 hilt=new Vec3(1.5-3*swing,-2.65+1.4*swing,-.85);
+            QuincyBowLayer.segment(out,left,new Vec3(-1.25,-1.5,-.32),.37,.25,amber);
+            QuincyBowLayer.segment(out,new Vec3(-1.25,-1.5,-.32),hilt,.25,.19,orange);
+            QuincyBowLayer.segment(out,right,hilt,.37,.19,pale);
+            Vec3 tip=hilt.add(new Vec3(Math.sin(swing*Math.PI)*-2.8,-4.1*(1-swing)+.2*swing,-3.5*swing));
+            QuincyBowLayer.segment(out,hilt,tip,.31,.035,orange);
+            QuincyBowLayer.segment(out,hilt,tip,.17,.01,pale);
+            Vec3 tangent=tip.subtract(hilt).normalize();
+            Vec3 across=tangent.cross(new Vec3(0,0,1)).normalize();
+            if(across.lengthSqr()<.01)across=new Vec3(1,0,0);
+            Vec3 core=head.add(0,.05,-.39);
+            box(out,core.x-.11,core.y-.045,core.z-.03,core.x+.11,core.y+.045,core.z+.03,pale);
+            // Angular flame tongues follow the avatar, rather than opaque rectangular particles.
+            for(int i=0;i<12;i++){
+                double a=i*Math.TAU/12+age*.035;
+                Vec3 from=new Vec3(Math.cos(a)*.73,-1.65+Math.sin(a)*.12,.2+Math.sin(a)*.58);
+                Vec3 to=from.add(Math.cos(a)*.6,-.8-.22*Math.sin(age*.2+i),Math.sin(a)*.45);
+                QuincyBowLayer.segment(out,from,to,.18,.008,i%3==0?pale:amber);
+            }
+            // Wide luminous disc with inscribed radial spokes behind the upper body.
+            for(int i=0;i<48;i++){
+                double a=i*Math.TAU/48+age*.012,b=(i+1)*Math.TAU/48+age*.012;
+                Vec3 v=new Vec3(Math.cos(a)*2.4,-1.95+Math.sin(a)*2.4,1.0);
+                Vec3 w=new Vec3(Math.cos(b)*2.4,-1.95+Math.sin(b)*2.4,1.0);
+                QuincyBowLayer.segment(out,v,w,.028,.028,amber);
+                if(i%4==0)QuincyBowLayer.segment(out,v,v.add(-Math.cos(a)*.24,-Math.sin(a)*.24,0),.035,.016,pale);
+            }
+        });
+        stack.popPose();
     }
     private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     private static void box(SpellSurfaces.Writer out,double x,double y,double z,double X,double Y,double Z,int c){
