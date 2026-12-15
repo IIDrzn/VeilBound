@@ -854,3 +854,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] HOL-73-25 — Gran Rey grounded ordinary/Incomplete/Rebirth/True Vasto: front foot planted, raised knee, rear shin folded backward, no splits, smooth entry/release and mirrored main hand, consistent palm charge origin, Studio scrub, cancel and airborne fallback, skin and outer pants (classic/slim), Vasto cloak/ankle intersections, vanilla armor compatibility. True Vasto aura currents descend while Rebirth rises. Source assertions pending CI.
 
 - [ ] ANIM-2026-12-14 — Complete [Kagune, Ki and Shrine animation playtest checklist](ANIMATION_PLAYTEST_2026-12-14.md). Includes prior Hollow regression and build gate.
+
+- [ ] DJINN-AMON-01–03 — [Metal Vessel binding playtest](DJINN_AMON.md): operator give/bind/status, original item components, ownership, persistence, full inventory and invalid-item/rebind rejection. Binding source only; build and gameplay not verified. Weapon Equip and combat remain outstanding.
