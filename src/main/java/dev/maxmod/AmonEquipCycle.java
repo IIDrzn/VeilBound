@@ -72,10 +72,11 @@ public final class AmonEquipCycle {
     private static int migrateSlots(CompoundTag slots){
         int keep=-1,first=0;
         // Keep the canonical slot if one exists, otherwise preserve the first legacy slot.
-        for(int i=0;i<Spell.SLOT_COUNT;i++)if(slots.getStringOr("slot"+i,"").equals(Spell.DJINN_EQUIP_AMON.id)){keep=i;break;}
+        for(int i=0;i<Spell.SLOT_COUNT;i++)if(slots.getStringOr("slot"+i,"").equals(Spell.DJINN_EQUIP_AMON.id)){keep=i;first=4;slots.remove("alternate"+i);break;}
         for(int i=0;i<Spell.SLOT_COUNT;i++){
             String key="slot"+i,id=slots.getStringOr(key,"");
             int stage=id.equals(Spell.AMOL_SAIQA.id)?1:id.equals(Spell.AMON_ROYAL_SWORD.id)?2:0;
+            if(id.equals(Spell.DJINN_EQUIP_AMON.id)&&i!=keep){slots.remove(key);slots.remove("alternate"+i);continue;}
             if(stage==0)continue;
             if(first==0)first=stage;
             if(keep<0){keep=i;slots.putString(key,Spell.DJINN_EQUIP_AMON.id);slots.remove("alternate"+i);}
