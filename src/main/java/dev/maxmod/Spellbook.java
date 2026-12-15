@@ -832,7 +832,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         var formClocks=new it.unimi.dsi.fastutil.ints.IntArrayList();
         for(Spell form:Spell.values())if(FormRecovery.managed(form)){
             boolean active=activeForm!=null&&(activeForm.spell()==form||FireProgression.isForm(activeForm.spell())&&FireProgression.isForm(form));
-            formClocks.add(form.ordinal());formClocks.add(active?0:FormRecovery.remaining(player,form));
+            formClocks.add(form.ordinal());formClocks.add(form==Spell.DJINN_EQUIP_AMON?AmonCombat.remaining(player,form):active?0:FormRecovery.remaining(player,form));
         }
         PacketDistributor.sendToPlayer(player,new MagicNetwork.CooldownClock(formClocks.toIntArray()));
         for (Spell form : new Spell[]{Spell.SUSANO_FORM, Spell.VOLLSTANDIG,Spell.SPEED_BARRAGE})
