@@ -1,0 +1,90 @@
+// Amon's six relic-powered Technique Fragments. Independent glyphs on a shared faceted crystal.
+def amonFragmentRoot = layout.buildDirectory.dir('generated/amonFragmentIcons')
+def amonFragmentArt = [
+    amon_flame: ['flame',0xff9b36],
+    amol_saiqa: ['straight',0xe8b065],
+    amol_berka: ['ward',0xffab51],
+    amon_thermal_absorption: ['absorb',0xffc76b],
+    amon_royal_sword: ['curved',0xffdf85],
+    amol_dherrsaiqa: ['vortex',0xff8042]
+]
+def amonFragmentTask=tasks.register('generateAmonFragments') {
+    inputs.property('revision',1)
+    inputs.property('art',amonFragmentArt.toString())
+    outputs.dir(amonFragmentRoot)
+    doLast {
+        def root=amonFragmentRoot.get().asFile
+        def mix={int a,int b,double t ->
+            int rr=(int)Math.round(((a>>16)&255)*(1-t)+((b>>16)&255)*t)
+            int gg=(int)Math.round(((a>>8)&255)*(1-t)+((b>>8)&255)*t)
+            int bb=(int)Math.round((a&255)*(1-t)+(b&255)*t)
+            (rr<<16)|(gg<<8)|bb
+        }
+        amonFragmentArt.each { id,spec ->
+            int hue=spec[1] as int, ink=0x15131e, pale=0xffedc5
+            def img=new java.awt.image.BufferedImage(32,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g=img.createGraphics()
+            try {
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
+                def poly={List pts,int c ->
+                    g.setColor(new java.awt.Color(c))
+                    g.fillPolygon(pts.collect{it[0] as int} as int[],pts.collect{it[1] as int} as int[],pts.size())
+                }
+                def verts=[[16,2],[27,8],[28,20],[17,30],[5,24],[4,11]]
+                poly(verts,mix(ink,hue,.26d))
+                def inset=[[16,4],[25,9],[26,19],[17,28],[7,23],[6,12]]
+                def shades=[.87d,.48d,.32d,.57d,.42d,.78d]
+                for(int i=0;i<6;i++) poly([[16,16],inset[i],inset[(i+1)%6]],mix(ink,hue,shades[i]))
+                poly([[15,7],[23,11],[23,21],[17,25],[9,21],[9,12]],mix(ink,hue,.16d))
+                g.setStroke(new java.awt.BasicStroke(1.5f,java.awt.BasicStroke.CAP_ROUND,java.awt.BasicStroke.JOIN_ROUND))
+                def line={int x1,int y1,int x2,int y2,int c ->
+                    g.setColor(new java.awt.Color(c));g.drawLine(x1,y1,x2,y2)
+                }
+                switch(spec[0]) {
+                    case 'flame':
+                        poly([[16,8],[20,14],[19,16],[22,18],[19,23],[13,23],[10,19],[13,13],[14,17]],hue)
+                        poly([[16,15],[19,20],[16,22],[13,20]],pale)
+                        break
+                    case 'straight':
+                        poly([[16,8],[19,19],[13,19]],pale)
+                        poly([[16,9],[17,18],[15,18]],ink)
+                        line(11,20,21,20,hue);line(16,20,16,24,pale)
+                        break
+                    case 'ward':
+                        g.setColor(new java.awt.Color(hue));g.drawOval(9,10,14,12)
+                        g.setColor(new java.awt.Color(pale));g.drawArc(11,12,10,8,20,140);g.drawArc(11,12,10,8,200,140)
+                        poly([[16,13],[19,16],[16,20],[13,16]],pale)
+                        break
+                    case 'absorb':
+                        for(int i=0;i<4;i++){
+                            double a=i*Math.PI/2
+                            int x=(int)Math.round(16+7*Math.cos(a)),y=(int)Math.round(16+7*Math.sin(a))
+                            int u=(int)Math.round(16+3*Math.cos(a)),v=(int)Math.round(16+3*Math.sin(a))
+                            line(x,y,u,v,hue)
+                            line(u,v,(int)Math.round(u+3*Math.cos(a+.7)),(int)Math.round(v+3*Math.sin(a+.7)),pale)
+                            line(u,v,(int)Math.round(u+3*Math.cos(a-.7)),(int)Math.round(v+3*Math.sin(a-.7)),pale)
+                        }
+                        poly([[16,13],[19,16],[16,19],[13,16]],pale)
+                        break
+                    case 'curved':
+                        poly([[22,8],[20,13],[17,16],[20,18],[16,21],[12,20],[13,16],[17,14]],pale)
+                        poly([[20,11],[17,15],[18,18],[15,19],[14,17]],ink)
+                        line(11,21,17,23,hue);line(13,22,10,25,pale)
+                        break
+                    case 'vortex':
+                        for(int i=0;i<2;i++){
+                            g.setColor(new java.awt.Color(i==0?hue:pale))
+                            g.drawArc(9+i*2,9+i*2,14-i*4,14-i*4,35+i*180,270)
+                        }
+                        poly([[16,13],[19,16],[16,19],[13,16]],pale)
+                        break
+                }
+            } finally { g.dispose() }
+            def out=new File(root,'assets/maxmod/textures/item/'+id+'_spell.png')
+            out.parentFile.mkdirs()
+            javax.imageio.ImageIO.write(img,'png',out)
+        }
+    }
+}
+sourceSets.main.resources.srcDir(amonFragmentRoot)
+tasks.named('processResources') { dependsOn amonFragmentTask }
