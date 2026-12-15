@@ -259,3 +259,5 @@ tasks.register('djinnRankTest', JavaExec) {
 tasks.named('veilFxTest') { dependsOn tasks.named('djinnRankTest') }
 
 apply from: 'gradle/amon-fragment-icons.gradle'
+
+apply from: 'gradle/amon-weapon-materials.gradle'
