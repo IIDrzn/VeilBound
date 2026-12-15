@@ -1,0 +1,140 @@
+package dev.maxmod;
+
+import java.util.UUID;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+
+/** Server-authoritative Metal Vessel item binding. Djinn identity is independent of the base item. */
+public final class DjinnVessels {
+    private static final String DJINN = "veilbound_metal_vessel_djinn";
+    private static final String OWNER = "veilbound_metal_vessel_owner";
+    private static final String INSTANCE = "veilbound_metal_vessel_instance";
+    private static final String VERSION = "veilbound_metal_vessel_version";
+
+    // Third-party weapon compatibility must be explicitly opted in after auditing relic exclusions.
+    public static final TagKey<Item> ELIGIBLE = TagKey.create(Registries.ITEM, MaxMod.id("metal_vessel_eligible"));
+    public static final TagKey<Item> EXCLUDED = TagKey.create(Registries.ITEM, MaxMod.id("metal_vessel_excluded"));
+
+    public enum Djinn {
+        AMON("amon", "Amon");
+
+        public final String id;
+        public final String label;
+
+        Djinn(String id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+    }
+
+    private DjinnVessels() {}
+
+    private static CompoundTag data(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    }
+
+    /** Treat malformed/unknown bindings as occupied too, so a future or damaged vessel is not overwritten. */
+    public static boolean isMetalVessel(ItemStack stack) {
+        return !stack.isEmpty() && data(stack).contains(DJINN);
+    }
+
+    public static Djinn djinn(ItemStack stack) {
+        if (!isMetalVessel(stack)) return null;
+        String id = data(stack).getStringOr(DJINN, "");
+        for (Djinn djinn : Djinn.values()) if (djinn.id.equals(id)) return djinn;
+        return null;
+    }
+
+    public static boolean owned(ServerPlayer player, ItemStack stack) {
+        return djinn(stack) != null
+                && data(stack).read(OWNER, UUIDUtil.CODEC).filter(player.getUUID()::equals).isPresent()
+                && data(stack).read(INSTANCE, UUIDUtil.CODEC).isPresent();
+    }
+
+    public static boolean eligible(ItemStack stack) {
+        if (stack.isEmpty() || stack.getCount() != 1 || isMetalVessel(stack)
+                || stack.is(MaxMod.ASAUCHI.get()) || stack.is(EXCLUDED)) return false;
+        boolean vanilla = "minecraft".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace());
+        boolean supportedWeapon = stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES)
+                || stack.is(Items.BOW) || stack.is(Items.TRIDENT);
+        return vanilla ? supportedWeapon : stack.is(ELIGIBLE);
+    }
+
+    /** Changes only the vessel-specific CustomData keys; retains the original item and every other component. */
+    static boolean bind(ServerPlayer player, ItemStack stack, Djinn djinn) {
+        if (player.isSpectator() || !eligible(stack)) return false;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.putString(DJINN, djinn.id);
+            tag.store(OWNER, UUIDUtil.CODEC, player.getUUID());
+            tag.store(INSTANCE, UUIDUtil.CODEC, UUID.randomUUID());
+            tag.putInt(VERSION, 1);
+        });
+        player.getInventory().setChanged();
+        return true;
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> commands() {
+        var root = Commands.literal("djinn")
+                .requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
+        var bind = Commands.literal("bind");
+        var give = Commands.literal("give");
+        for (Djinn kind : Djinn.values()) {
+            bind.then(Commands.literal(kind.id).executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                ItemStack held = player.getMainHandItem();
+                if (!bind(player, held, kind)) {
+                    ctx.getSource().sendFailure(Component.literal(
+                            "Hold one eligible unbound weapon. Existing relics and Metal Vessels cannot be bound."));
+                    return 0;
+                }
+                ctx.getSource().sendSuccess(() -> Component.literal(kind.label + " bound to ")
+                        .append(held.getHoverName()), false);
+                return 1;
+            }));
+            give.then(Commands.literal(kind.id).executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                if (player.isSpectator()) return 0;
+                ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
+                if (!bind(player, sword, kind)) return 0;
+                if (!player.getInventory().add(sword)) {
+                    ctx.getSource().sendFailure(Component.literal("Inventory full; no test vessel was awarded."));
+                    return 0;
+                }
+                player.getInventory().setChanged();
+                ctx.getSource().sendSuccess(() -> Component.literal("Granted " + kind.label + " test Metal Vessel (netherite sword)."), false);
+                return 1;
+            }));
+        }
+        root.then(bind).then(give);
+        root.then(Commands.literal("status").executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            ItemStack held = player.getMainHandItem();
+            Djinn kind = djinn(held);
+            if (kind == null) {
+                ctx.getSource().sendFailure(Component.literal(isMetalVessel(held)
+                        ? "Unknown or damaged Metal Vessel binding." : "Hold a bound Metal Vessel."));
+                return 0;
+            }
+            ctx.getSource().sendSuccess(() -> Component.literal(kind.label + " | dormant | "
+                    + (owned(player, held) ? "owner confirmed" : "not your vessel") + " | ")
+                    .append(held.getHoverName()), false);
+            return 1;
+        }));
+        return root;
+    }
+}
