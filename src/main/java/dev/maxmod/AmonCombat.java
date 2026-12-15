@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/** Operator/Creative combat rehearsal only. Final Matrix cast wiring and VeilFX are not yet connected. */
+/** Creative combat rehearsal shared by operator commands and Matrix keybinds. Production VeilFX remains outstanding. */
 final class AmonCombat {
     enum Technique {
         FLAME("amon_flame", "Amon's Flame", 1, Spell.Tier.D, 40, false),
@@ -24,6 +24,7 @@ final class AmonCombat {
         final int rank, cooldown;
         final Spell.Tier tier;
         final boolean equipped;
+        Spell spell() { return Spell.valueOf(switch(this){case FLAME -> "AMON_FLAME"; case BERKA -> "AMOL_BERKA"; case ABSORPTION -> "AMON_THERMAL_ABSORPTION"; case DHERRSAIQA -> "AMOL_DHERRSAIQA";}); }
         Technique(String id, String label, int rank, Spell.Tier tier, int cooldown, boolean equipped) {
             this.id=id; this.label=label; this.rank=rank; this.tier=tier; this.cooldown=cooldown; this.equipped=equipped;
         }
@@ -39,6 +40,38 @@ final class AmonCombat {
     static int remaining(ServerPlayer p, Technique t) {
         if (Spellbook.noCooldowns(p)) return 0;
         return (int)Math.clamp(ExtrasData.get(p).getLongOr("djinn_ready_" + t.id, 0)-now(p),0,Integer.MAX_VALUE);
+    }
+    static int requiredRank(Spell spell) {
+        if (spell == Spell.AMOL_SAIQA) return 2;
+        if (spell == Spell.AMON_ROYAL_SWORD) return 3;
+        for (var t : Technique.values()) if (t.spell() == spell) return t.rank;
+        return Integer.MAX_VALUE;
+    }
+    static int remaining(ServerPlayer p, Spell spell) {
+        for (var t : Technique.values()) if (t.spell() == spell) return remaining(p,t);
+        return 0;
+    }
+    static void syncRecovery(ServerPlayer p) {
+        var clocks = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        for (var t : Technique.values()) {
+            clocks.add(t.spell().ordinal()); clocks.add(remaining(p,t));
+        }
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new MagicNetwork.CooldownClock(clocks.toIntArray()));
+    }
+    static void resetRecovery(ServerPlayer p) {
+        for (var t : Technique.values()) ExtrasData.get(p).remove("djinn_ready_"+t.id);
+        syncRecovery(p);
+    }
+    static boolean castMatrix(ServerPlayer p, Spell spell) {
+        if (!Spellbook.knows(p,spell) || !available(p)) return false;
+        if (spell == Spell.AMOL_SAIQA || spell == Spell.AMON_ROYAL_SWORD) {
+            var stance = spell == Spell.AMOL_SAIQA ? AmonWeaponEquip.Stance.MELTING : AmonWeaponEquip.Stance.ROYAL;
+            boolean success = AmonWeaponEquip.matches(p,stance) ? AmonWeaponEquip.restore(p) : AmonWeaponEquip.equip(p,stance);
+            if (success) Speedster.resetCharge(p);
+            return success;
+        }
+        for (var t : Technique.values()) if (t.spell() == spell) return cast(p,t);
+        return false;
     }
     static boolean cast(ServerPlayer p, Technique t) {
         if (!available(p) || t.equipped && !AmonWeaponEquip.active(p) || remaining(p,t)>0
@@ -61,6 +94,7 @@ final class AmonCombat {
             if (!Spellbook.noCooldowns(p)) ExtrasData.get(p).putLong("djinn_ready_"+t.id,now(p)+t.cooldown);
             p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             Speedster.resetCharge(p);
+            syncRecovery(p);
         }
         return accepted;
     }
