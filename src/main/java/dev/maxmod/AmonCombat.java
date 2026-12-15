@@ -19,18 +19,27 @@ final class AmonCombat {
         FLAME("amon_flame", "Amon's Flame", 1, Spell.Tier.D, 40, false),
         BERKA("amol_berka", "Amol Berka", 2, Spell.Tier.B, 160, true),
         ABSORPTION("amon_thermal_absorption", "Thermal Absorption", 3, Spell.Tier.A, 100, true),
-        DHERRSAIQA("amol_dherrsaiqa", "Amol Dherrsaiqa", 4, Spell.Tier.S, 300, true);
+        DHERRSAIQA("amol_dherrsaiqa", "Amol Dherrsaiqa", 4, Spell.Tier.S, 300, true),
+        EXTREME("amol_al_bador_saiqa", "Amol Al-Bador Saiqa", 5, Spell.Tier.SS, 1200, true);
         final String id, label;
         final int rank, cooldown;
         final Spell.Tier tier;
         final boolean equipped;
-        Spell spell() { return switch(this){case FLAME -> Spell.AMON_FLAME; case BERKA -> Spell.AMOL_BERKA; case ABSORPTION -> Spell.AMON_THERMAL_ABSORPTION; case DHERRSAIQA -> Spell.AMOL_DHERRSAIQA;}; }
+        Spell spell() { return switch(this){case FLAME -> Spell.AMON_FLAME; case BERKA -> Spell.AMOL_BERKA; case ABSORPTION -> Spell.AMON_THERMAL_ABSORPTION; case DHERRSAIQA -> Spell.AMOL_DHERRSAIQA; case EXTREME -> Spell.AMOL_AL_BADOR_SAIQA;}; }
         Technique(String id, String label, int rank, Spell.Tier tier, int cooldown, boolean equipped) {
             this.id=id; this.label=label; this.rank=rank; this.tier=tier; this.cooldown=cooldown; this.equipped=equipped;
         }
     }
     private record Ward(ServerLevel level, long end, int charges) {}
     private static final Map<ServerPlayer, Ward> WARDS = new WeakHashMap<>();
+    private record Extreme(ServerLevel level, long start, Vec3 anchor, Vec3 direction, boolean released) {}
+    private static final Map<ServerPlayer,Extreme> EXTREMES=new WeakHashMap<>();
+    private static final int EXTREME_RELEASE=60, EXTREME_END=82;
+    static void cancelExtreme(ServerPlayer p){EXTREMES.remove(p);}
+    static int extremeAge(ServerPlayer p){
+        var e=EXTREMES.get(p);
+        return e==null||e.level()!=p.level()?-1:(int)Math.clamp(p.level().getGameTime()-e.start(),0,EXTREME_END);
+    }
     private AmonCombat() {}
     private static long now(ServerPlayer p) { return p.level().getServer().overworld().getGameTime(); }
     private static boolean available(ServerPlayer p) {
@@ -42,6 +51,7 @@ final class AmonCombat {
         return (int)Math.clamp(ExtrasData.get(p).getLongOr("djinn_ready_" + t.id, 0)-now(p),0,Integer.MAX_VALUE);
     }
     static int requiredRank(Spell spell) {
+        if (spell == Spell.DJINN_EQUIP_AMON) return 5;
         if (spell == Spell.AMOL_SAIQA) return 2;
         if (spell == Spell.AMON_ROYAL_SWORD) return 3;
         for (var t : Technique.values()) if (t.spell() == spell) return t.rank;
@@ -71,8 +81,10 @@ final class AmonCombat {
         for (var t : Technique.values()) ExtrasData.get(p).remove("djinn_ready_"+t.id);
         syncRecovery(p);
     }
-    static boolean castMatrix(ServerPlayer p, Spell spell) {
-        if (!Spellbook.knows(p,spell) || !available(p)) return false;
+    static boolean castMatrix(ServerPlayer p, Spell spell, boolean sneak) {
+        if (!Spellbook.knows(p,spell) || !available(p) || EXTREMES.containsKey(p)) return false;
+        if (spell == Spell.DJINN_EQUIP_AMON) return form(p,2);
+        if (spell == Spell.AMOL_SAIQA && sneak) return form(p,1);
         if (spell == Spell.AMOL_SAIQA || spell == Spell.AMON_ROYAL_SWORD) {
             var stance = spell == Spell.AMOL_SAIQA ? AmonWeaponEquip.Stance.MELTING : AmonWeaponEquip.Stance.ROYAL;
             boolean success = AmonWeaponEquip.matches(p,stance) ? AmonWeaponEquip.restore(p) : AmonWeaponEquip.equip(p,stance);
@@ -82,8 +94,16 @@ final class AmonCombat {
         for (var t : Technique.values()) if (t.spell() == spell) return cast(p,t);
         return false;
     }
+    static boolean form(ServerPlayer p,int stage) {
+        if (!available(p) || EXTREMES.containsKey(p)
+                || AmonMastery.rank(p,DjinnVessels.Djinn.AMON)<(stage==2?5:4)) return false;
+        if (!AmonWeaponEquip.active(p) && !AmonWeaponEquip.equip(p,AmonWeaponEquip.Stance.MELTING)) return false;
+        boolean result=AmonForm.toggle(p,stage);
+        if(result)Speedster.resetCharge(p);
+        return result;
+    }
     static boolean cast(ServerPlayer p, Technique t) {
-        if (!available(p) || t.equipped && !AmonWeaponEquip.active(p) || remaining(p,t)>0
+        if (!available(p) || EXTREMES.containsKey(p) || t.equipped && !AmonWeaponEquip.active(p) || remaining(p,t)>0
                 || AmonMastery.rank(p,DjinnVessels.Djinn.AMON)<t.rank) return false;
         boolean accepted = switch(t) {
             case FLAME -> { sweep(p,t,8,0.95,5,false); yield true; }
@@ -98,17 +118,25 @@ final class AmonCombat {
                 yield true;
             }
             case DHERRSAIQA -> { sweep(p,t,14,2.4,18,true); yield true; }
+            case EXTREME -> {
+                if(AmonForm.stage(p)!=2)yield false;
+                EXTREMES.put(p,new Extreme(p.level(),p.level().getGameTime(),p.position(),p.getLookAngle().normalize(),false));
+                yield true;
+            }
         };
         if (accepted) {
             if (!Spellbook.noCooldowns(p)) ExtrasData.get(p).putLong("djinn_ready_"+t.id,now(p)+Spellbook.cooldown(p,t.spell()));
-            p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            if(t!=Technique.EXTREME)p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             Speedster.resetCharge(p);
             syncRecovery(p);
         }
         return accepted;
     }
     private static void sweep(ServerPlayer p, Technique t, double range, double radius, float base, boolean vortex) {
-        Vec3 start = p.getEyePosition().add(0,-0.25,0), dir = p.getLookAngle().normalize();
+        sweep(p,t,range,radius,base,vortex,p.getLookAngle().normalize());
+    }
+    private static void sweep(ServerPlayer p, Technique t, double range, double radius, float base, boolean vortex, Vec3 dir) {
+        Vec3 start = p.getEyePosition().add(0,-0.25,0);
         Vec3 end = AdvancedMagic.traceAttack(p,start,start.add(dir.scale(range)));
         double reach = end.distanceTo(start);
         if (reach < 0.1) return;
@@ -123,13 +151,14 @@ final class AmonCombat {
             if (center.distanceToSqr(start.add(dir.scale(Math.min(reach,along)))) > Math.pow(width+target.getBbWidth()/2,2)) continue;
             Vec3 clear = AdvancedMagic.traceAttack(p,start,center);
             if (clear.distanceToSqr(center)>0.2) continue;
-            if (budget.hit(p.level(),target,p.damageSources().playerAttack(p),amount) && target instanceof Enemy && !credited) {
+            float scaled=amount*FormRuntime.techniquePower(p,t.spell(),target);
+            if (budget.hit(p.level(),target,p.damageSources().playerAttack(p),scaled) && target instanceof Enemy && !credited) {
                 AmonMastery.practice(p,DjinnVessels.Djinn.AMON);
                 credited = true;
             }
         }
         // Dedicated rehearsal geometry, not final VeilFX. Bounded particles per activation.
-        spiral(p,start,end,radius,vortex?42:22);
+        spiral(p,start,end,radius,t==Technique.EXTREME?64:vortex?42:22);
     }
     private static void spiral(ServerPlayer p, Vec3 from, Vec3 to, double width, int steps) {
         Vec3 axis = to.subtract(from).normalize();
@@ -159,12 +188,25 @@ final class AmonCombat {
     }
     static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        tickExtreme(p);
         Ward ward=WARDS.get(p);
         if(ward==null)return;
         if(!p.isAlive()||!AmonWeaponEquip.active(p)||ward.level()!=p.level()||p.level().getGameTime()>=ward.end()){
             WARDS.remove(p);return;
         }
         if(p.tickCount%5==0)ring(p,p.tickCount);
+    }
+    private static void tickExtreme(ServerPlayer p){
+        var e=EXTREMES.get(p);if(e==null)return;
+        if(!p.isAlive()||e.level()!=p.level()||AmonForm.stage(p)!=2||!CombatControls.valid(p)
+                ||p.position().distanceToSqr(e.anchor())>4){cancelExtreme(p);return;}
+        long age=p.level().getGameTime()-e.start();
+        if(age>=EXTREME_END){cancelExtreme(p);return;}
+        if(age>=EXTREME_RELEASE&&!e.released()){
+            EXTREMES.put(p,new Extreme(e.level(),e.start(),e.anchor(),e.direction(),true));
+            sweep(p,Technique.EXTREME,22,5,34,true,e.direction());
+            p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
     }
     static void defend(LivingIncomingDamageEvent event) {
         if(event.isCanceled()||!(event.getEntity() instanceof ServerPlayer p)||!(event.getSource().getDirectEntity() instanceof Projectile))return;
@@ -177,6 +219,6 @@ final class AmonCombat {
     }
     static void clearWard(ServerPlayer p) { WARDS.remove(p); }
     static void clear(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        if(event.getEntity() instanceof ServerPlayer p)clearWard(p);
+        if(event.getEntity() instanceof ServerPlayer p){clearWard(p);cancelExtreme(p);}
     }
 }
