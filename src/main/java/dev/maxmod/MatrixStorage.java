@@ -45,6 +45,8 @@ public final class MatrixStorage {
     public static boolean accepts(Vault vault, ItemStack stack) {
         if (stack.isEmpty() || vault == Vault.REWARDS) return false;
         if (vault == Vault.ACCESSORIES) return Accessories.accepts(stack);
+        if (AmonWeaponEquip.proxy(stack)) return false;
+        if (DjinnVessels.isMetalVessel(stack)) return true;
         if (stack.getItem() instanceof BankaiMedallionItem || stack.getItem() instanceof AsauchiItem) return true;
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id.getNamespace().equals(MaxMod.ID) && RELICS.contains(id.getPath());
