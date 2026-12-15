@@ -46,6 +46,10 @@ public final class AmonEquipCycle {
     private static boolean enter(ServerPlayer p,int stage){
         if(stage<1||stage>highest(rank(p)))return false;
         if(stage<=2)return AmonWeaponEquip.equip(p,stage==1?AmonWeaponEquip.Stance.MELTING:AmonWeaponEquip.Stance.ROYAL);
+        if(AmonForm.stage(p)==0 && FormRecovery.remaining(p,Spell.DJINN_EQUIP_AMON)>0){
+            p.sendSystemMessage(Component.literal("Djinn body form recovering. Weapon Equip remains available."),true);
+            return false;
+        }
         return AmonCombat.form(p,stage-2);
     }
     static void migrate(ServerPlayer p,CompoundTag book){
@@ -96,6 +100,7 @@ public final class AmonEquipCycle {
                 if(StarterQuest.allowed(p)&&Spellbook.knows(p,Spell.DJINN_EQUIP_AMON)&&v.stage>=1&&v.stage<=highest(rank(p)))
                     ExtrasData.get(p).putInt(START,v.stage);
                 sync(p);
+                AmonCombat.syncRecovery(p);
             }
         });
         registrar.playToClient(Preference.TYPE,Preference.CODEC,(v,c)->{
