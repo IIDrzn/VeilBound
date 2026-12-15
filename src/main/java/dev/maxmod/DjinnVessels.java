@@ -162,6 +162,20 @@ public final class DjinnVessels {
                             })));
         }
         root.then(mastery);
+        var cast = Commands.literal("cast");
+        for (var technique : AmonCombat.Technique.values()) {
+            cast.then(Commands.literal(technique.id).executes(ctx -> {
+                var player = ctx.getSource().getPlayerOrException();
+                if (!AmonCombat.cast(player, technique)) {
+                    ctx.getSource().sendFailure(Component.literal("Amon rehearsal unavailable: check vessel, Creative mode, mastery M"
+                            + technique.rank + ", incompatible actions and cooldown (" + AmonCombat.remaining(player, technique) + " ticks)."));
+                    return 0;
+                }
+                ctx.getSource().sendSuccess(() -> Component.literal("Cast " + technique.label), false);
+                return 1;
+            }));
+        }
+        root.then(cast);
         var equip = Commands.literal("equip");
         for (var stance : AmonWeaponEquip.Stance.values()) {
             equip.then(Commands.literal(stance.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
