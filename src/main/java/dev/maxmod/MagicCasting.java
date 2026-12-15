@@ -1701,6 +1701,7 @@ final class MagicCasting {
                 if(Speedster.shared(spell)){slots.add(Speedster.sharedRemaining(player));continue;}
                 if(spell==Spell.RIFT_GATE){slots.add(SpatialMagic.recovery(player));continue;}
                 if(spell==Spell.HEIAN_ERA){slots.add(HeianSupreme.remaining(player));continue;}
+                if(spell.djinn()){slots.add(AmonCombat.remaining(player,spell));continue;}
                 if(FormRecovery.managed(spell)){var form=FormRuntime.active(player);slots.add(form!=null&&(form.spell()==spell||FireProgression.isForm(form.spell())&&FireProgression.isForm(spell))?0:Math.max(FormRecovery.remaining(player,spell),(int)Math.max(0,session.readyAt[spell.ordinal()]-now)));continue;}
                 slots.add(session.dashReserves.contains(spell) || spell == Spell.SONIDO && session.sonidoReserve
                         || spell == Spell.FLASH_STEP && session.bankaiStep
