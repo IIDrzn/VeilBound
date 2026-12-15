@@ -169,9 +169,13 @@ final class AmonWeaponEquip {
             fire |= block.is(net.minecraft.world.level.block.Blocks.FIRE)
                     || block.is(net.minecraft.world.level.block.Blocks.SOUL_FIRE);
         }
+        int form = AmonForm.stage(p);
         if (deliberate) {
-            if (fire || lava) state.heat = AmonHeat.clamp(state.heat + (lava ? 24 : 12));
-        } else state.heat = AmonHeat.sample(state.heat, fire, lava);
+            if (fire || lava) state.heat = AmonHeat.clamp(state.heat + (lava ? 24 : 12) * (form + 2) / 2);
+        } else {
+            int sampled = AmonHeat.sample(state.heat, fire, lava);
+            state.heat = AmonHeat.clamp(sampled + (fire || lava ? form * (lava ? 2 : 1) : 0));
+        }
     }
 
     private static void applyHeatModel(ServerPlayer p, State state) {
