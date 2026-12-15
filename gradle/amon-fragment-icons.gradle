@@ -6,10 +6,12 @@ def amonFragmentArt = [
     amol_berka: ['ward',0xffab51],
     amon_thermal_absorption: ['absorb',0xffc76b],
     amon_royal_sword: ['curved',0xffdf85],
-    amol_dherrsaiqa: ['vortex',0xff8042]
+    amol_dherrsaiqa: ['vortex',0xff8042],
+    djinn_equip_amon: ['equip',0xffce78],
+    amol_al_bador_saiqa: ['extreme',0xffb640]
 ]
 def amonFragmentTask=tasks.register('generateAmonFragments') {
-    inputs.property('revision',1)
+    inputs.property('revision',2)
     inputs.property('art',amonFragmentArt.toString())
     outputs.dir(amonFragmentRoot)
     doLast {
@@ -70,6 +72,18 @@ def amonFragmentTask=tasks.register('generateAmonFragments') {
                         poly([[22,8],[20,13],[17,16],[20,18],[16,21],[12,20],[13,16],[17,14]],pale)
                         poly([[20,11],[17,15],[18,18],[15,19],[14,17]],ink)
                         line(11,21,17,23,hue);line(13,22,10,25,pale)
+                        break
+                    case 'equip':
+                        poly([[16,7],[21,10],[21,15],[19,18],[22,23],[10,23],[13,18],[11,15],[11,10]],pale)
+                        poly([[13,11],[19,11],[19,17],[13,17]],ink)
+                        poly([[16,11],[18,13],[16,15],[14,13]],hue)
+                        line(10,21,22,21,hue)
+                        break
+                    case 'extreme':
+                        g.setColor(new java.awt.Color(hue));g.drawOval(7,7,18,18)
+                        poly([[16,6],[18,17],[14,17]],pale)
+                        line(12,18,20,18,pale);line(16,18,16,25,hue)
+                        line(9,16,12,12,hue);line(23,16,20,12,hue)
                         break
                     case 'vortex':
                         for(int i=0;i<2;i++){
