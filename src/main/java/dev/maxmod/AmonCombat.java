@@ -97,6 +97,9 @@ final class AmonCombat {
     static boolean form(ServerPlayer p,int stage) {
         if (!available(p) || EXTREMES.containsKey(p)
                 || AmonMastery.rank(p,DjinnVessels.Djinn.AMON)<(stage==2?5:4)) return false;
+        var other=FormRuntime.active(p);
+        if(other!=null && other.spell()!=Spell.DJINN_EQUIP_AMON)return false;
+        if(AmonForm.stage(p)==0 && FormRecovery.remaining(p,Spell.DJINN_EQUIP_AMON)>0)return false;
         if (!AmonWeaponEquip.active(p) && !AmonWeaponEquip.equip(p,AmonWeaponEquip.Stance.MELTING)) return false;
         boolean result=AmonForm.toggle(p,stage);
         if(result)Speedster.resetCharge(p);
@@ -136,6 +139,10 @@ final class AmonCombat {
         sweep(p,t,range,radius,base,vortex,p.getLookAngle().normalize());
     }
     private static void sweep(ServerPlayer p, Technique t, double range, double radius, float base, boolean vortex, Vec3 dir) {
+        if(AmonForm.stage(p)>0){
+            double coverage=FormRuntime.coverage(p);
+            range*=coverage;radius*=coverage;
+        }
         Vec3 start = p.getEyePosition().add(0,-0.25,0);
         Vec3 end = AdvancedMagic.traceAttack(p,start,start.add(dir.scale(range)));
         double reach = end.distanceTo(start);
