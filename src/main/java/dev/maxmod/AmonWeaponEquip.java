@@ -31,7 +31,7 @@ final class AmonWeaponEquip {
     private static final String TOKEN = "amon_equip_token";
 
     enum Stance {
-        MELTING("Sword of Melting"), ROYAL("Royal Sword");
+        MELTING("Amol Saiqa"), ROYAL("Royal Sword");
         final String label;
         Stance(String label) { this.label = label; }
         ItemStack create(UUID token) {
