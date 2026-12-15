@@ -68,6 +68,8 @@ final class Spellbook {
         if(restricted)return HeavenlyRestriction.knows(player,spell);
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if (spell.djinn()) return player.isCreative() && AmonMastery.rank(player,DjinnVessels.Djinn.AMON) >= AmonCombat.requiredRank(spell);
+        // Explicit operator rehearsal unlock, not a survival acquisition or form-state override.
+        if (player.isCreative() && data(player).getBooleanOr("developer_all_techniques",false) && spell.hasTechniqueFragment()) return true;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
         if(spell==Spell.TRUE_VASTO_LORDE)return TrueVastoLorde.unlocked(player);
@@ -416,14 +418,18 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static int unlockAll(ServerPlayer player) {
+        var previouslyKnown = java.util.EnumSet.noneOf(Spell.class);
+        for (Spell spell : Spell.values()) if (knows(player,spell)) previouslyKnown.add(spell);
         StarterQuest.developerUnlock(player);
+        SlotProgression.developerUnlockAll(player);
         int learned = unlockRestrictionTechniques(player);
         // Restricted players can only unlock and use their own discipline.
         // Do not mutate their inactive ordinary progression or relic state.
         if (HeavenlyRestriction.active(player)) {
             sync(player);
-            return learned;
+            return countNewlyKnown(player,previouslyKnown);
         }
+        AmonMastery.unlockAll(player);
         GumGumProgression.debugUnlock(player);
         HeianSupreme.debugUnlock(player);
         if(player.isCreative())TrueVastoLorde.debugUnlock(player);
@@ -434,6 +440,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         book.putBoolean(Spell.INFINITE_VOID.id, true);
         book.putBoolean("shrine_domain_command_unlock", true);
         if (player.isCreative()) {
+            book.putBoolean("developer_all_techniques",true);
             EyeMagic.debugUnlock(player);
             ExtrasData.get(player).putBoolean("black_flame", true);
         }
@@ -458,12 +465,24 @@ static int cooldown(ServerPlayer player, Spell spell) {
             if (fire != Spell.BLACK_INFERNAL_MANIFESTATION || ElementalMagic.blackFlame(player))
                 progress.putInt(fire.id, fire.perfectedGoal());
         }
+        // Perfect all current non-retired technique masteries, including controller-gated
+        // skills omitted by the ordinary unlock list. Djinn use their independent record.
+        for (Spell spell : Spell.values()) {
+            if (spell.retired() || spell.category == Spell.Category.CLASS || spell.djinn()) continue;
+            progress.putInt(spell.id,Math.max(progress.getIntOr(spell.id,0),spell.perfectedGoal()));
+        }
         book.put("mastery", progress);
         book.putBoolean("twin_anchor", true);
         SoulReaperAwakening.unlockForTesting(player);
         for(BankaiRelics.Kind kind:BankaiRelics.Kind.values())BankaiRelics.setMastery(player,kind,5);
         sync(player);
-        return learned;
+        return countNewlyKnown(player,previouslyKnown);
+    }
+
+    private static int countNewlyKnown(ServerPlayer player, java.util.EnumSet<Spell> previous) {
+        int count=0;
+        for (Spell spell : Spell.values()) if (!previous.contains(spell) && knows(player,spell)) count++;
+        return count;
     }
 
     static boolean rebirthAwakened(ServerPlayer player) {
