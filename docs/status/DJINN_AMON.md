@@ -58,3 +58,10 @@ Additional checks:
 - [ ] DJINN-AMON-10: Berka blocks at most two projectile hits within 60 ticks and not melee; restore, leave Creative, log out, switch dimension and expire; no stale ward. Absorption only accepts nearby supported environmental sources and cannot exceed 100. Inspect temporary rehearsal visuals; production quality not accepted.
 
 Next: verify full compile; audit exhaustive Spell/School switches, fragment generation and Matrix sync, implement production technique entries and normal keybind routing, replace rehearsal geometry with dedicated VeilFX and animation, then implement partial/full equip and Extreme Magic. SSS stays deferred.
+
+## User reference correction — 2026-12-15
+
+- The first Weapon Equip is now displayed as **Amol Saiqa**, not Sword of Melting. Existing `amon_melting` item/model IDs, stance enum and `/veil djinn equip melting` command remain compatible; `/veil djinn equip saiqa` is the canonical alias.
+- Rebuilt both in-game model silhouettes from the supplied appearance references: Amol Saiqa uses a straight tapered black blade, narrow pale edges, small flame seal, dark crossguard and red-wrapped grip; Royal Sword uses a recurved black blade, broad upper belly, scalloped inner edge, pointed tip, hooked guard and flame/circular seal. Heat variants inherit the corrected geometry and recolor the seal; the base engraving uses fixed model light emission. No gameplay balance changes.
+- Source structural checks passed for both base models, all eight item-model links, heat inheritance, element bounds and texture variable references. No full Minecraft build or rendered appearance verification in this session; these remain static model resources rather than the final procedural/animated VeilFX renderer.
+- [ ] DJINN-AMON-11: Equip `saiqa` and `royal`; compare first/third person and inventory silhouettes with the supplied anime images, check grip alignment, clipping, both faces of the seal, four heat stages, and retained original vessel restoration. Verify `melting` still works and no missing-model resources appear.
