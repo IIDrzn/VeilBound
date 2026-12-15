@@ -24,7 +24,8 @@ def amonMaterialTask=tasks.register('generateAmonWeaponMaterials'){
                 int r=(int)Math.round(((lo>>16)&255)*(1-t)+((hi>>16)&255)*t)
                 int g=(int)Math.round(((lo>>8)&255)*(1-t)+((hi>>8)&255)*t)
                 int b=(int)Math.round((lo&255)*(1-t)+(hi&255)*t)
-                image.setRGB(x,y,0xff000000|(r<<16)|(g<<8)|b)
+                int argb = Integer.MIN_VALUE | 0x7f000000 | (r << 16) | (g << 8) | b
+                image.setRGB(x, y, argb)
             }
             def out=new File(amonMaterialRoot.get().asFile,"assets/maxmod/textures/item/amon/"+name+".png")
             out.parentFile.mkdirs();javax.imageio.ImageIO.write(image,'png',out)
