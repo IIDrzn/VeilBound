@@ -148,6 +148,18 @@ public final class DjinnVessels {
             }));
         }
         root.then(equip);
+        root.then(Commands.literal("heat").then(Commands.literal("set")
+                .then(Commands.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, AmonHeat.MAX))
+                        .executes(ctx -> {
+                            var player = ctx.getSource().getPlayerOrException();
+                            int value = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "value");
+                            if (!AmonWeaponEquip.setHeat(player, value)) {
+                                ctx.getSource().sendFailure(Component.literal("Equip Amon in Creative first."));
+                                return 0;
+                            }
+                            ctx.getSource().sendSuccess(() -> Component.literal("Amon heat: " + AmonHeat.stage(value).label), false);
+                            return 1;
+                        }))));
         root.then(Commands.literal("restore").executes(ctx -> {
             var player = ctx.getSource().getPlayerOrException();
             if (player.containerMenu != player.inventoryMenu || !player.containerMenu.getCarried().isEmpty()
