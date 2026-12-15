@@ -136,6 +136,9 @@ final class AmonWeaponEquip {
     }
 
     static boolean active(ServerPlayer p) { return allowed(p) && valid(p.getMainHandItem(), state(p)); }
+    static boolean matches(ServerPlayer p, Stance stance) {
+        return active(p) && p.getMainHandItem().is(stance == Stance.MELTING ? MaxMod.AMON_MELTING.get() : MaxMod.AMON_ROYAL.get());
+    }
     static int heat(ServerPlayer p) { return active(p) ? state(p).heat : 0; }
     static boolean canPreview(ServerPlayer p) {
         var held = p.getMainHandItem();
