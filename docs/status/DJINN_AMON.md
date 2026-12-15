@@ -1,6 +1,6 @@
 # Amon — Metal Vessel implementation checkpoint
 
-Status: **IN PROGRESS — binding source committed; build and playtest unverified.** This is not a complete Djinn discipline or playable combat implementation.
+Status: **IN PROGRESS — binding, two real sword-type creative rehearsals and environmental heat source committed; full build and Minecraft verification outstanding.** This is not a complete Djinn discipline.
 
 ## Approved scope (2026-12-14)
 
@@ -27,3 +27,20 @@ Status: **IN PROGRESS — binding source committed; build and playtest unverifie
 - [ ] DJINN-AMON-01: With operator access run `/veil djinn give amon`, hold awarded netherite sword, run `/veil djinn status`; tooltip identifies Amon and dormant state. Verify full inventory refuses rather than dropping or silently deleting the grant.
 - [ ] DJINN-AMON-02: Name, enchant and damage an ordinary sword; hold it and run `/veil djinn bind amon`. Confirm unchanged damage, enchantments, name, attributes and existing custom data; save/reload and transfer dimension, verify binding stays. Repeat on vanilla axe, trident and bow.
 - [ ] DJINN-AMON-03: Reject rebinding, empty hand, ineligible blocks, Asauchi/other unapproved mod items and spectator execution; non-operator cannot use commands. Another player holding a bound item reports not your vessel. No survival acquisition through these commands.
+
+## Continuation — Weapon Equip and heat rehearsal
+
+Source landed through f5299e44:
+- Two distinct registered sword item types (not a cosmetic bow override), Sword of Melting and Royal Sword, with different base attack speed and damage. Preliminary modeled black/gold blade geometry and distinct heat-state item model resources. Production procedural geometry, animated reconstruction, custom attack animations, parallax, bloom and anime silhouette acceptance remain outstanding.
+- Creative/operator commands: hold owned Amon vessel, `/veil djinn equip melting` or `/veil djinn equip royal`; switch directly between stances; `/veil djinn restore` restores the exact original item. `/veil djinn status` shows active stance and heat. Original weapon is escrowed in a persistent copy-on-death server attachment; preview swords contain only a token, not the original item. Invalid or abandoned proxies are scrubbed; no recovery loss intended if inventory is full. Dormant vessels now qualify for Matrix relic storage; active proxies do not.
+- Environmental heat rehearsal: every second while equipped, sample fire/lava within a three-block sphere without loading chunks or modifying blocks. Fire +4, lava +8 (strongest only), otherwise -2, bounded 0–100. Thresholds 25/65/90. `/veil djinn heat set <0..100>` previews states; switching stance retains heat, restoration clears it. Model resources recolor blade engravings and request element light emission; actual rendering/bloom not verified. Enhancement function 1.0/1.10/1.20/1.30 is not yet connected to ability damage. All numbers provisional.
+- Pure AmonHeatTest passed with copied matching Java source in the available local JDK 21; Gradle task added to existing veilFxTest suite. No full repository build, Minecraft 26.2/JDK 25 compile, CI success or visual/runtime verification available in this session.
+
+## Additional manual checks (after successful build)
+
+- [ ] DJINN-AMON-04: Creative operator binds an enchanted named damaged bow, equips melting, confirms actual sword behavior rather than drawing a bow, switches royal, restores, checks original exact components. Repeat axe/trident/sword. Check unauthorized and foreign vessels, Heavenly Restriction, seals and incompatible casts.
+- [ ] DJINN-AMON-05: Switch hotbar, drop preview sword, move it into chest, open containers, duplicate preview in Creative, change game mode, die/relog, travel dimensions and test full inventory; verify one original item recovered, orphan proxies cannot recover any original or attack, and pending recovery remains accessible after space frees. These are high-priority data-integrity checks.
+- [ ] DJINN-AMON-06: Run heat set 0/25/65/90/100 in both stances; compare model transitions, inspect first/third-person, GUI, actual emission and clipping. Test natural gain near fire/lava and decay away; no terrain consumption or new HUD. Confirm heat persists when switching stances and resets on restore.
+- [ ] DJINN-AMON-07: Deposit/withdraw dormant vessel in Matrix relic vault; ensure active proxies cannot be deposited and existing relics/accessories remain unaffected.
+
+Next: full compile and resolve any 26.2 API errors; implement independent persistent Djinn mastery, actual fragment/cast registrations and eight approved techniques, replace preview-only activation with lifecycle-safe production equip, implement Amon heat interaction with compatible techniques, partial/full equip and Extreme Magic. No SSS or survival dungeon acquisition added here.
