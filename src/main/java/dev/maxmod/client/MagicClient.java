@@ -1067,6 +1067,7 @@ public final class MagicClient {
             MatrixNotifications.clear();
             disciplineStages = new int[0];
             alternates = 0;
+            amonStart=1;
             sealed = false;
             mugetsuSpent = false;
             dangaiEnds = 0;
@@ -1164,6 +1165,15 @@ public final class MagicClient {
         if (dev.maxmod.FormColors.supports(spell)) FORM_COLORS.put(spell, packet.color());
     }
 
+    private static int amonStart=1;
+    public static void receive(dev.maxmod.AmonEquipCycle.Preference packet){updateLevel(Minecraft.getInstance());amonStart=packet.stage();}
+    static int amonStart(){return dev.maxmod.AmonEquipCycle.starting(amonStart,Spell.DJINN_EQUIP_AMON.disciplineMasteryRank(masteryUses(Spell.DJINN_EQUIP_AMON)));}
+    static void cycleAmonStart(){
+        if(!knows(Spell.DJINN_EQUIP_AMON))return;
+        int max=dev.maxmod.AmonEquipCycle.highest(Spell.DJINN_EQUIP_AMON.disciplineMasteryRank(masteryUses(Spell.DJINN_EQUIP_AMON)));
+        if(max<1)return;
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new dev.maxmod.AmonEquipCycle.Preference(amonStart()%max+1));
+    }
     public static int speedsterPaletteIndex(){return formColor(Spell.SPEED_BARRAGE);}
     static int formColor(Spell spell) { return FORM_COLORS.getOrDefault(spell, 0); }
 
