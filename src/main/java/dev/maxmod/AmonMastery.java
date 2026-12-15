@@ -21,7 +21,10 @@ final class AmonMastery {
         return record;
     }
     static void discover(ServerPlayer p, DjinnVessels.Djinn djinn) {
-        record(p, djinn).putBoolean("discovered", true);
+        var entry = record(p, djinn);
+        if (entry.getBooleanOr("discovered", false)) return;
+        entry.putBoolean("discovered", true);
+        Spellbook.sync(p);
     }
     static boolean discovered(ServerPlayer p, DjinnVessels.Djinn djinn) {
         return record(p, djinn).getBooleanOr("discovered", false);
@@ -35,6 +38,7 @@ final class AmonMastery {
     static boolean setRank(ServerPlayer p, DjinnVessels.Djinn djinn, int rank) {
         if (!p.isCreative() || !discovered(p, djinn) || rank < 1 || rank > 5) return false;
         record(p, djinn).putInt("credits", DjinnRank.creditsFor(rank));
+        Spellbook.sync(p);
         return true;
     }
     /** Production callers must supply a successful qualifying outcome. Creative casts never train mastery. */
@@ -47,6 +51,7 @@ final class AmonMastery {
         if (before >= MAX || now - record.getLongOr("last_practice", now - 600) < 600) return false;
         record.putLong("last_practice", now);
         record.putInt("credits", before + 1);
+        Spellbook.sync(p);
         return true;
     }
 }
