@@ -67,6 +67,7 @@ final class Spellbook {
         if(!HeavenlyRestriction.permits(restricted,spell))return false;
         if(restricted)return HeavenlyRestriction.knows(player,spell);
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
+        if (spell.djinn()) return player.isCreative() && AmonMastery.rank(player,DjinnVessels.Djinn.AMON) >= AmonCombat.requiredRank(spell);
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
         if(spell==Spell.HEIAN_ERA)return HeianSupreme.unlocked(player);
         if(spell==Spell.TRUE_VASTO_LORDE)return TrueVastoLorde.unlocked(player);
@@ -165,6 +166,7 @@ final class Spellbook {
     }
 
     static int masteryCredits(ServerPlayer player, Spell spell) {
+        if (spell.djinn()) return AmonMastery.credits(player,DjinnVessels.Djinn.AMON);
         var mastery = data(player).getCompoundOrEmpty("mastery");
         if (FireProgression.isForm(spell))
             return Math.max(mastery.getIntOr(Spell.INFERNAL_MANIFESTATION.id, 0),
@@ -874,7 +876,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
             if (knows(player, spell) && (!spell.creativeOnly() || player.isCreative())) {
                 learned.set(spell.ordinal());
                 if (passiveEnabled(player, spell)) enabledPassives.set(spell.ordinal());
-                mastery[spell.ordinal()] = Math.clamp(FireProgression.isForm(spell) ? masteryCredits(player, spell)
+                mastery[spell.ordinal()] = Math.clamp(FireProgression.isForm(spell) || spell.djinn() ? masteryCredits(player, spell)
                         : progress.getIntOr(spell.id, 0), 0, spell.perfectedGoal());
             }
         }
@@ -896,6 +898,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
                 DisciplineStages.snapshot(player, book), enabledPassives, Dangai.hudTicks(player), Dangai.restorationPending(player)));
         CombatControls.sync(player);
         Speedster.syncRecovery(player);
+        AmonCombat.syncRecovery(player);
         Speedster.syncVisual(player);
         SpatialMagic.syncRecovery(player);
         OriginPath.sync(player);
