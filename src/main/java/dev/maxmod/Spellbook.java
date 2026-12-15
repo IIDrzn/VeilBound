@@ -67,6 +67,7 @@ final class Spellbook {
         if(!HeavenlyRestriction.permits(restricted,spell))return false;
         if(restricted)return HeavenlyRestriction.knows(player,spell);
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
+        if (AmonEquipCycle.legacy(spell)) return false;
         if (spell.djinn()) return player.isCreative() && AmonMastery.rank(player,DjinnVessels.Djinn.AMON) >= AmonCombat.requiredRank(spell);
         // Explicit operator rehearsal unlock, not a survival acquisition or form-state override.
         if (player.isCreative() && data(player).getBooleanOr("developer_all_techniques",false) && spell.hasTechniqueFragment()) return true;
@@ -821,6 +822,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static void sync(ServerPlayer player) {
+        AmonEquipCycle.migrate(player,data(player));
         if(HeavenlyRestriction.active(player))HeavenlyRestriction.enforce(player);
         HeianSupreme.sync(player);
         PacketDistributor.sendToPlayer(player, new MagicNetwork.CooldownClock(new int[]{
@@ -914,6 +916,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         CombatControls.sync(player);
         Speedster.syncRecovery(player);
         AmonCombat.syncRecovery(player);
+        AmonEquipCycle.sync(player);
         Speedster.syncVisual(player);
         SpatialMagic.syncRecovery(player);
         OriginPath.sync(player);
