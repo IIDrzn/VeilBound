@@ -1061,6 +1061,7 @@ final class MagicCasting {
     }
 
     static void refundAccessoryCooldown(ServerPlayer player, Spell spell, int ticks) {
+        if(spell != null && spell.djinn()){ AmonCombat.reduceRecovery(player,spell,ticks); return; }
         if(Speedster.shared(spell)){if(ticks>0)Speedster.reduceShared(player,ticks,true);return;}
         Session session = SESSIONS.get(player);
         if (session == null || ticks <= 0 || accessoryCooldownRemaining(player, spell) <= 0) return;
