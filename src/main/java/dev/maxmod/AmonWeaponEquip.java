@@ -201,7 +201,7 @@ final class AmonWeaponEquip {
 
     static void attack(AttackEntityEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && proxy(p.getMainHandItem())
-                && (!allowed(p) || !valid(p.getMainHandItem(), state(p)))) event.setCanceled(true);
+                && (!allowed(p) || !valid(p.getMainHandItem(), state(p)) || AmonCombat.extremeBusy(p))) event.setCanceled(true);
     }
 
     static String report(ServerPlayer p) {
