@@ -176,6 +176,20 @@ public final class DjinnVessels {
             }));
         }
         root.then(cast);
+        var form = Commands.literal("form");
+        for(int stage=1;stage<=2;stage++){
+            final int selected=stage;
+            form.then(Commands.literal(stage==1?"partial":"full").executes(ctx->{
+                var player=ctx.getSource().getPlayerOrException();
+                if(!AmonCombat.form(player,selected)){
+                    ctx.getSource().sendFailure(Component.literal("Amon form unavailable: hold your owned vessel, use Creative, meet mastery and recovery requirements, and end other forms."));
+                    return 0;
+                }
+                ctx.getSource().sendSuccess(()->Component.literal("Amon form: "+(AmonForm.stage(player)==0?"ended":selected==1?"Partial":"Full")),false);
+                return 1;
+            }));
+        }
+        root.then(form);
         var equip = Commands.literal("equip");
         for (var stance : AmonWeaponEquip.Stance.values()) {
             equip.then(Commands.literal(stance.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
