@@ -88,6 +88,16 @@ public final class DjinnVessels {
         return true;
     }
 
+    /** Derived tooltip, rather than overwriting the base weapon's name or lore. */
+    static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (!isMetalVessel(stack)) return;
+        Djinn kind = djinn(stack);
+        event.getToolTip().add(Component.literal(kind == null ? "Metal Vessel — Unknown Djinn"
+                : "Metal Vessel — " + kind.label).withStyle(net.minecraft.ChatFormatting.GOLD));
+        event.getToolTip().add(Component.literal("Dormant").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
     static LiteralArgumentBuilder<CommandSourceStack> commands() {
         var root = Commands.literal("djinn")
                 .requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
