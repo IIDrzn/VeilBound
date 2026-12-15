@@ -35,6 +35,15 @@ final class AmonMastery {
     static int rank(ServerPlayer p, DjinnVessels.Djinn djinn) {
         return discovered(p, djinn) ? DjinnRank.rankFor(credits(p, djinn)) : 0;
     }
+    /** Explicit operator unlockall: discover and perfect every registered Djinn without granting an item. */
+    static void unlockAll(ServerPlayer p) {
+        for (var djinn : DjinnVessels.Djinn.values()) {
+            var entry = record(p,djinn);
+            entry.putBoolean("discovered",true);
+            entry.putInt("credits",MAX);
+        }
+    }
+
     static boolean setRank(ServerPlayer p, DjinnVessels.Djinn djinn, int rank) {
         if (!p.isCreative() || !discovered(p, djinn) || rank < 1 || rank > 5) return false;
         record(p, djinn).putInt("credits", DjinnRank.creditsFor(rank));
