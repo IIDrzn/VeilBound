@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** Partial (S) and full (SS) stages of one Djinn form. Creative rehearsal only. */
 public final class AmonForm {
-    private record State(ServerLevel level, long start, long end, int stage) {}
+    private record State(ServerLevel level, long start, long end, int stage,long visualStart) {}
     private static final Map<ServerPlayer,State> FORMS=new WeakHashMap<>();
     private AmonForm() {}
     private static boolean eligible(ServerPlayer p) {
@@ -39,12 +39,12 @@ public final class AmonForm {
         if(old!=null){
             if(stage(p)==0){end(p);return false;}
             // No extra duration or recovery reset from changing stage.
-            FORMS.put(p,new State(old.level,old.start,old.end,requested));
+            FORMS.put(p,new State(old.level,old.start,old.end,requested,p.level().getGameTime()));
         }else{
             if(FormRecovery.remaining(p,Spell.DJINN_EQUIP_AMON)>0)return false;
             long now=p.level().getGameTime();
             int duration=Spellbook.duration(p,Spell.DJINN_EQUIP_AMON,1500);
-            FORMS.put(p,new State(p.level(),now,now+duration,requested));
+            FORMS.put(p,new State(p.level(),now,now+duration,requested,now));
             FormRecovery.reserve(p,Spell.DJINN_EQUIP_AMON);
         }
         publish(p);
@@ -72,7 +72,7 @@ public final class AmonForm {
         if(s==null)return;
         long now=p.level().getGameTime();
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new Visual(p.getId(),s.stage,
-                (int)Math.clamp(now-s.start,0,Integer.MAX_VALUE),AmonWeaponEquip.heat(p),AmonCombat.extremeAge(p)));
+                (int)Math.clamp(now-s.visualStart,0,Integer.MAX_VALUE),AmonWeaponEquip.heat(p),AmonCombat.extremeAge(p)));
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent event){if(event.getEntity() instanceof ServerPlayer p)end(p);}
     public record Visual(int entity,int stage,int age,int heat,int extremeAge) implements CustomPacketPayload {
