@@ -1,0 +1,35 @@
+// Purpose-built metal and grip surfaces for Amon's in-game item models.
+def amonMaterialRoot=layout.buildDirectory.dir('generated/amonWeaponMaterials')
+def amonMaterialTask=tasks.register('generateAmonWeaponMaterials'){
+    inputs.property('revision',1)
+    outputs.dir(amonMaterialRoot)
+    doLast {
+        def palette=[
+            face:[0x11141b,0x343a45], facet:[0x252a34,0x626a76],
+            bevel:[0x242731,0x78828c], edge:[0x626b79,0xe2e8ef],
+            guard:[0x151923,0x464d5b], grip:[0x0d1017,0x262a35],
+            wrap:[0x441a23,0x962e36], sigil:[0x9a9ba4,0xeeeeef],
+            heated:[0xf06416,0xffb65b], superheated:[0xffbb3a,0xffedb5],
+            overheated:[0xffdeac,0xfff8eb]
+        ]
+        palette.each { name,colors ->
+            int lo=colors[0] as int,hi=colors[1] as int
+            def image=new java.awt.image.BufferedImage(32,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            for(int y=0;y<32;y++)for(int x=0;x<32;x++){
+                double u=x/31d,v=y/31d
+                double shine=Math.exp(-Math.pow((u-.32-.10*v)/.18,2))
+                double t=name in ['face','facet','bevel','edge','guard'] ? .12+.66*shine+.13*(1-v) : .18+.63*(1-Math.abs(2*u-1))
+                if(name=='grip'||name=='wrap')t*=.85+.15*Math.sin((x+y)*Math.PI/4)
+                t=Math.max(0,Math.min(1,t))
+                int r=(int)Math.round(((lo>>16)&255)*(1-t)+((hi>>16)&255)*t)
+                int g=(int)Math.round(((lo>>8)&255)*(1-t)+((hi>>8)&255)*t)
+                int b=(int)Math.round((lo&255)*(1-t)+(hi&255)*t)
+                image.setRGB(x,y,0xff000000|(r<<16)|(g<<8)|b)
+            }
+            def out=new File(amonMaterialRoot.get().asFile,"assets/maxmod/textures/item/amon/"+name+".png")
+            out.parentFile.mkdirs();javax.imageio.ImageIO.write(image,'png',out)
+        }
+    }
+}
+sourceSets.main.resources.srcDir(amonMaterialRoot)
+tasks.named('processResources'){dependsOn amonMaterialTask}
