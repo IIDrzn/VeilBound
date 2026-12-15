@@ -689,6 +689,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(MagicCommands::register);
         NeoForge.EVENT_BUS.addListener(MagicCasting::tick);
         NeoForge.EVENT_BUS.addListener(BankaiRelics::logout);
+        NeoForge.EVENT_BUS.addListener(DjinnVessels::tooltip);
         NeoForge.EVENT_BUS.addListener(BankaiRelics::defend);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, BankaiRelics::melee);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, CurtainVeils::damage);
