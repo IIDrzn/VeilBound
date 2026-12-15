@@ -422,7 +422,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         for (Spell spell : Spell.values()) if (knows(player,spell)) previouslyKnown.add(spell);
         StarterQuest.developerUnlock(player);
         SlotProgression.developerUnlockAll(player);
-        int learned = unlockRestrictionTechniques(player);
+        unlockRestrictionTechniques(player);
         // Restricted players can only unlock and use their own discipline.
         // Do not mutate their inactive ordinary progression or relic state.
         if (HeavenlyRestriction.active(player)) {
@@ -435,8 +435,6 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if(player.isCreative())TrueVastoLorde.debugUnlock(player);
         CompoundTag book = data(player);
         CompoundTag progress = book.getCompoundOrEmpty("mastery");
-        if (!knows(player, Spell.INFINITE_VOID)) learned++;
-        if (!knows(player, Spell.SHRINE_DOMAIN)) learned++;
         book.putBoolean(Spell.INFINITE_VOID.id, true);
         book.putBoolean("shrine_domain_command_unlock", true);
         if (player.isCreative()) {
@@ -453,11 +451,9 @@ static int cooldown(ServerPlayer player, Spell spell) {
             if (spell.fullbringRequirement() > fullbringStage(player) && !player.isCreative()) continue;
             if (!book.getBooleanOr(spell.id, false)) {
                 book.putBoolean(spell.id, true);
-                learned++;
             }
             progress.putInt(spell.id, spell.perfectedGoal());
         }
-        if (!knows(player, Spell.FUGA)) learned++;
         book.putBoolean("fuga_command_unlock", true);
         progress.putInt(Spell.FUGA.id, Spell.FUGA.perfectedGoal());
         for(Spell shrine:new Spell[]{Spell.CLEAVE,Spell.DISMANTLE,Spell.SHRINE_DOMAIN})progress.putInt(shrine.id,shrine.perfectedGoal());
