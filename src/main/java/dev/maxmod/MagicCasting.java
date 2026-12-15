@@ -289,7 +289,7 @@ final class MagicCasting {
             session.updraft = false;
         }
         if (spell.djinn()) {
-            if (session.pending == null && AmonCombat.castMatrix(player,spell)) AbilityTitles.release(player,spell);
+            if (session.pending == null && AmonCombat.castMatrix(player,spell,(controls&16)!=0||player.isShiftKeyDown())) AbilityTitles.release(player,spell);
             return;
         }
         boolean airborneBeforeCast = !player.onGround();
@@ -1317,6 +1317,8 @@ final class MagicCasting {
     }
 
     static void clearLife(ServerPlayer player) {
+        AmonForm.end(player);
+        AmonCombat.cancelExtreme(player);
         Speedster.clear(player);
         FormRuntime.clear(player);
         TrueVastoLorde.end(player);
@@ -1375,6 +1377,8 @@ final class MagicCasting {
     }
 
     private static void stopMagic(ServerPlayer player, boolean seal) {
+        AmonForm.end(player);
+        AmonCombat.cancelExtreme(player);
         DisciplineAwakening.end(player,Spell.FLOWING_RED_SCALES);
         FormRuntime.clear(player);
         TrueVastoLorde.end(player);
