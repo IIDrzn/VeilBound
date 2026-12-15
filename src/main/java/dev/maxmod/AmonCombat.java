@@ -2,7 +2,6 @@ package dev.maxmod;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -115,11 +114,11 @@ final class AmonCombat {
             case BERKA -> {
                 if (WARDS.containsKey(p)) yield false;
                 WARDS.put(p,new Ward(p.level(),p.level().getGameTime()+60,2));
-                ring(p,0); yield true;
+                wardVisual(p,1.5); yield true;
             }
             case ABSORPTION -> {
                 if (!AmonWeaponEquip.absorb(p)) yield false;
-                spiral(p,p.position().add(0,0.7,0),p.getEyePosition(),1.3,18);
+                AmonVisualNetwork.send(p,AmonVisualNetwork.ABSORB,p.position(),p.getEyePosition(),1.3);
                 yield true;
             }
             case DHERRSAIQA -> { sweep(p,t,14,2.4,18,true); yield true; }
@@ -166,34 +165,7 @@ final class AmonCombat {
                 credited = true;
             }
         }
-        // Dedicated rehearsal geometry, not final VeilFX. Bounded particles per activation.
-        spiral(p,start,end,radius,t==Technique.EXTREME?64:vortex?42:22);
-    }
-    private static void spiral(ServerPlayer p, Vec3 from, Vec3 to, double width, int steps) {
-        Vec3 axis = to.subtract(from).normalize();
-        if (axis.lengthSqr()<0.001) return;
-        Vec3 ref = Math.abs(axis.y)>0.95 ? new Vec3(1,0,0) : new Vec3(0,1,0);
-        Vec3 a = axis.cross(ref).normalize(), b=axis.cross(a).normalize();
-        int color=0xff932a;
-        for(int i=0;i<steps;i++){
-            double u=(i+1.0)/steps, angle=u*Math.PI*5, r=width*(0.15+0.85*u);
-            Vec3 center=from.lerp(to,u);
-            Vec3 delta=a.scale(Math.cos(angle)*r).add(b.scale(Math.sin(angle)*r));
-            dust(p,center.add(delta),color,0.85f);
-            dust(p,center.subtract(delta),0xffdf87,0.65f);
-        }
-    }
-    private static void dust(ServerPlayer p, Vec3 v, int color, float size) {
-        p.level().sendParticles(new DustParticleOptions(color,size),v.x,v.y,v.z,1,0,0,0,0);
-    }
-    private static void ring(ServerPlayer p, int phase) {
-        Vec3 center=p.position().add(0,0.9,0);
-        for(int i=0;i<24;i++){
-            double angle=i*Math.PI/12+phase*0.12;
-            double y=0.65*Math.sin(angle*3+phase*0.09);
-            Vec3 point=center.add(Math.cos(angle)*1.5,y,Math.sin(angle)*1.5);
-            dust(p,point,i%3==0?0xffe7a4:0xff8f2c,0.85f);
-        }
+        AmonVisualNetwork.send(p,t==Technique.EXTREME?AmonVisualNetwork.EXTREME:vortex?AmonVisualNetwork.VORTEX:AmonVisualNetwork.FLAME,start,end,radius);
     }
     static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
@@ -201,9 +173,9 @@ final class AmonCombat {
         Ward ward=WARDS.get(p);
         if(ward==null)return;
         if(!p.isAlive()||!AmonWeaponEquip.active(p)||ward.level()!=p.level()||p.level().getGameTime()>=ward.end()){
-            WARDS.remove(p);return;
+            clearWard(p);return;
         }
-        if(p.tickCount%5==0)ring(p,p.tickCount);
+        if(p.tickCount%5==0)wardVisual(p,1.5);
     }
     private static void tickExtreme(ServerPlayer p){
         var e=EXTREMES.get(p);if(e==null)return;
@@ -222,11 +194,12 @@ final class AmonCombat {
         Ward ward=WARDS.get(p);
         if(ward==null||!AmonWeaponEquip.active(p)||ward.level()!=p.level()||p.level().getGameTime()>=ward.end())return;
         event.setAmount(event.getAmount()*0.5f);
-        if(ward.charges()<=1)WARDS.remove(p);
+        if(ward.charges()<=1)clearWard(p);
         else WARDS.put(p,new Ward(ward.level(),ward.end(),ward.charges()-1));
-        ring(p,p.tickCount);
+        AmonVisualNetwork.send(p,AmonVisualNetwork.WARD_IMPACT,p.position(),p.getEyePosition(),1.5);
     }
-    static void clearWard(ServerPlayer p) { WARDS.remove(p); }
+    static void clearWard(ServerPlayer p) { if(WARDS.remove(p)!=null)wardVisual(p,0); }
+    private static void wardVisual(ServerPlayer p,double radius){AmonVisualNetwork.send(p,AmonVisualNetwork.WARD,p.position(),p.getEyePosition(),radius);}
     static void clear(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         if(event.getEntity() instanceof ServerPlayer p){clearWard(p);cancelExtreme(p);}
     }
