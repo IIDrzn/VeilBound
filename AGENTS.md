@@ -38,6 +38,8 @@ Do not require atomic requirement IDs, per-feature audit reports, exhaustive sou
 
 ## 4. Implementation quality
 
+- Follow the binding [Form Compatibility Standard](docs/overhaul/FORM_COMPATIBILITY_STANDARD.md): cross-discipline casting by default, contextual variants on stable IDs, narrowly scoped restrictions, one primary form, and persistent presets. Gum Gum is the implementation reference; audit existing exceptions.
+
 - Complete the approved gameplay, recipes, acquisition, mastery, persistence, networking, migrations, UI and relevant multiplayer behavior. Do not leave core features as stubs, placeholder handlers or temporary survival bypasses.
 - Produce the actual required models, textures, animations, shaders, procedural geometry, emissivity, materials, ability variants and Matrix integration within the responsible discipline phase. Do not postpone production assets until phases 18–20.
 - The actual Divergent Fist implementation is the applicable visual quality floor. Use the corresponding shared rendering standards and technique-specific blueprints. Preserve dark non-additive materials and genuine emissive contributions where required. Claim bloom, dynamic lighting or distortion only when supported by the implementation; use the specified fallback where necessary.
