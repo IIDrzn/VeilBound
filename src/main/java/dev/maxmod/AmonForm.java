@@ -54,7 +54,7 @@ public final class AmonForm {
         if(FORMS.remove(p)==null)return;
         AmonCombat.cancelExtreme(p);
         MagicCasting.formEnded(p,Spell.DJINN_EQUIP_AMON);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new Visual(p.getId(),0,0,0));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new Visual(p.getId(),0,0,0,-1));
     }
     static void tick(PlayerTickEvent.Post event) {
         if(!(event.getEntity() instanceof ServerPlayer p))return;
@@ -72,14 +72,14 @@ public final class AmonForm {
         if(s==null)return;
         long now=p.level().getGameTime();
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new Visual(p.getId(),s.stage,
-                (int)Math.clamp(now-s.start,0,Integer.MAX_VALUE),AmonWeaponEquip.heat(p)));
+                (int)Math.clamp(now-s.start,0,Integer.MAX_VALUE),AmonWeaponEquip.heat(p),AmonCombat.extremeAge(p)));
     }
     static void logout(PlayerEvent.PlayerLoggedOutEvent event){if(event.getEntity() instanceof ServerPlayer p)end(p);}
-    public record Visual(int entity,int stage,int age,int heat) implements CustomPacketPayload {
+    public record Visual(int entity,int stage,int age,int heat,int extremeAge) implements CustomPacketPayload {
         static final Type<Visual> TYPE=new Type<>(MaxMod.id("amon_form_visual"));
         static final StreamCodec<RegistryFriendlyByteBuf,Visual> CODEC=StreamCodec.of(
-                (b,v)->b.writeVarInt(v.entity).writeVarInt(v.stage).writeVarInt(v.age).writeVarInt(v.heat),
-                b->new Visual(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt()));
+                (b,v)->b.writeVarInt(v.entity).writeVarInt(v.stage).writeVarInt(v.age).writeVarInt(v.heat).writeVarInt(v.extremeAge),
+                b->new Visual(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt()));
         @Override public Type<Visual> type(){return TYPE;}
     }
     static void register(PayloadRegistrar registrar){
