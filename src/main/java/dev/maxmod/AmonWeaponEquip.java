@@ -78,6 +78,7 @@ final class AmonWeaponEquip {
             player.setItemInHand(InteractionHand.MAIN_HAND, equipped);
         }
         applyHeatModel(player, state);
+        AmonVisualNetwork.send(player,AmonVisualNetwork.EQUIP,player.position(),player.getEyePosition(),.65);
         player.getInventory().setChanged();
         return true;
     }
