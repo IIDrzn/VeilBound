@@ -1,6 +1,6 @@
 {
   "parent": "maxmod:item/amon_royal",
   "textures": {
-    "sigil": "minecraft:block/yellow_concrete"
+    "sigil": "maxmod:item/amon/superheated"
   }
 }
