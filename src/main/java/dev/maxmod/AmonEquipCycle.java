@@ -93,9 +93,15 @@ public final class AmonEquipCycle {
         static final StreamCodec<FriendlyByteBuf,Preference> CODEC=StreamCodec.of((b,v)->b.writeVarInt(v.stage),b->new Preference(b.readVarInt()));
         @Override public Type<Preference> type(){return TYPE;}
     }
+    /** Serverbound selection request; distinct ID from the authoritative clientbound preference. */
+    public record PreferenceChoice(int stage) implements CustomPacketPayload{
+        static final Type<PreferenceChoice> TYPE=new Type<>(MaxMod.id("amon_equip_preference_choice"));
+        static final StreamCodec<FriendlyByteBuf,PreferenceChoice> CODEC=StreamCodec.of((b,v)->b.writeVarInt(v.stage),b->new PreferenceChoice(b.readVarInt()));
+        @Override public Type<PreferenceChoice> type(){return TYPE;}
+    }
     static void sync(ServerPlayer p){PacketDistributor.sendToPlayer(p,new Preference(preferred(p)));}
     static void register(PayloadRegistrar registrar){
-        registrar.playToServer(Preference.TYPE,Preference.CODEC,(v,c)->{
+        registrar.playToServer(PreferenceChoice.TYPE,PreferenceChoice.CODEC,(v,c)->{
             if(c.player() instanceof ServerPlayer p){
                 if(StarterQuest.allowed(p)&&Spellbook.knows(p,Spell.DJINN_EQUIP_AMON)&&v.stage>=1&&v.stage<=highest(rank(p)))
                     ExtrasData.get(p).putInt(START,v.stage);
