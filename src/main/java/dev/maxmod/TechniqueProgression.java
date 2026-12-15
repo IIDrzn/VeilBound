@@ -161,6 +161,7 @@ public final class TechniqueProgression {
     }
 
     public static String discipline(Spell spell) {
+        if(spell.djinn())return spell.schoolLabel();
         if(spell.gumGum())return "Devil Fruit";
         if(OriginPath.isPassive(spell))return "Origins";
         return switch (spell) {
