@@ -237,3 +237,13 @@ tasks.register('shrineVisualStageTest', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 tasks.named('veilFxTest') { dependsOn tasks.named('shrineVisualStageTest') }
+
+// Amon-specific heat regression checks, independent of world simulation.
+tasks.register('amonHeatTest', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'dev.maxmod.AmonHeatTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.named('veilFxTest') { dependsOn tasks.named('amonHeatTest') }
