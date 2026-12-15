@@ -1219,4 +1219,11 @@
 ,
   "item.maxmod.amon_melting": "Amol Saiqa",
   "item.maxmod.amon_royal": "Amon — Royal Sword"
+,
+  "item.maxmod.amon_flame_spell": "Amon's Flame",
+  "item.maxmod.amol_saiqa_spell": "Amol Saiqa",
+  "item.maxmod.amol_berka_spell": "Amol Berka",
+  "item.maxmod.amon_thermal_absorption_spell": "Thermal Absorption",
+  "item.maxmod.amon_royal_sword_spell": "Amon's Royal Sword",
+  "item.maxmod.amol_dherrsaiqa_spell": "Amol Dherrsaiqa"
 }
