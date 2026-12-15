@@ -91,6 +91,7 @@ final class AmonWeaponEquip {
         } else if (!MatrixStorage.returnToInventory(player.getInventory(), state.original)) {
             return false;
         }
+        AmonCombat.clearWard(player);
         state.original = ItemStack.EMPTY;
         state.token = null;
         state.heat = 0;
@@ -120,6 +121,8 @@ final class AmonWeaponEquip {
         if (!(event.getEntity() instanceof ServerPlayer p) || !p.isAlive()) return;
         var state = state(p);
         var held = p.getMainHandItem();
+        if (p.tickCount % 20 == 0 && DjinnVessels.djinn(held) == DjinnVessels.Djinn.AMON
+                && DjinnVessels.owned(p, held)) AmonMastery.discover(p, DjinnVessels.Djinn.AMON);
         if (allowed(p) && valid(held, state)) {
             scrub(p, held);
             if (p.tickCount % 20 == 0) sampleHeat(p, state);
