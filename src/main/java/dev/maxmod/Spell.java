@@ -332,7 +332,13 @@ public enum Spell {
     REFINED_KAGUNE("refined_kagune",0xb92d53,Tier.SS,Category.FORMS,4800,"Manifest heavy claws or long, fast tendrils. Sneak-cast to enter or switch stances."),
     KAGUNE_DRAGON("kagune_dragon",0xde405d,Tier.SSS,Category.FORMS,36000,"Awaken with a tunneling Dragon attack. Sneak-cast to switch between Multi Sword Form and Sword Form."),
     KAGUNE_BARRAGE("kagune_barrage",0xe54870,Tier.A,Category.COMBAT,160,"Unleash a rush, sweep, spike field, or precise jab depending on your active Kagune."),
-    TRUE_VASTO_LORDE("true_vasto_lorde",0xc41e44,Tier.SSS,Category.FORMS,36000,"Controlled perfected Hollow form. Development preview until the Supreme arsenal is complete.");
+    TRUE_VASTO_LORDE("true_vasto_lorde",0xc41e44,Tier.SSS,Category.FORMS,36000,"Controlled perfected Hollow form. Development preview until the Supreme arsenal is complete."),
+    AMON_FLAME("amon_flame",0xff9b36,Tier.D,Category.COMBAT,40,"Release Amon's concentrated heat from an owned Metal Vessel."),
+    AMOL_SAIQA("amol_saiqa",0xe8b065,Tier.B,Category.TOGGLES,0,"Manifest Amol Saiqa; recast to restore the original vessel."),
+    AMOL_BERKA("amol_berka",0xffab51,Tier.B,Category.UTILITY,160,"Manifest a rotating defensive flame ward."),
+    AMON_THERMAL_ABSORPTION("amon_thermal_absorption",0xffc76b,Tier.A,Category.UTILITY,100,"Absorb nearby compatible heat into Amon's equipped blade."),
+    AMON_ROYAL_SWORD("amon_royal_sword",0xffdf85,Tier.A,Category.TOGGLES,0,"Manifest Amon's curved Royal Sword; recast to restore the vessel."),
+    AMOL_DHERRSAIQA("amol_dherrsaiqa",0xff8042,Tier.S,Category.COMBAT,300,"Release an expanding vortex of concentrated heat.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;
@@ -418,6 +424,15 @@ public enum Spell {
 
         Category(String label) { this.label = label; }
     }
+
+    /** Relic-powered technique family; deliberately separate from elemental Fire mechanics. */
+    public boolean djinn() {
+        return switch (this) {
+            case AMON_FLAME, AMOL_SAIQA, AMOL_BERKA, AMON_THERMAL_ABSORPTION, AMON_ROYAL_SWORD, AMOL_DHERRSAIQA -> true;
+            default -> false;
+        };
+    }
+    public String schoolLabel() { return djinn() ? "Djinn — Amon" : school().label; }
 
     public enum School {
         FIRE("Fire"), EARTH("Earth"), LAVA("Lava"), GRAVITY("Gravity"), SHARINGAN("Sharingan"),
@@ -510,7 +525,7 @@ public enum Spell {
     public Element element() {
         return switch (this) {
             case RED_COUNTER,BLUE_IMPACT -> Element.GRAVITY;
-            case FLAME_FIST -> Element.FIRE;
+            case FLAME_FIST, AMON_FLAME, AMOL_SAIQA, AMOL_BERKA, AMON_THERMAL_ABSORPTION, AMON_ROYAL_SWORD, AMOL_DHERRSAIQA -> Element.FIRE;
             case METEOR_COMBINATION -> Element.KI;
             case CHIDORI, KIRIN, RAIGO -> Element.LIGHTNING;
             case BLUE, REVERSAL_RED, INFINITY, HOLLOW_PURPLE, ULTIMATE_PLANETARY_BALL, ENLIGHTENMENT -> Element.GRAVITY;
@@ -721,7 +736,7 @@ float damage(
     }
 
     boolean usesStandardDisciplineRanks() {
-        return school()==School.SPEEDSTER || SpatialMagic.handles(this) || HeavenlyRestriction.handles(this) || MeleeTechniques.handles(this) || gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
+        return djinn() || school()==School.SPEEDSTER || SpatialMagic.handles(this) || HeavenlyRestriction.handles(this) || MeleeTechniques.handles(this) || gumGum() || this == BANKAI || this == GETSUGA_TENSHO || this == FULL_POWER_GETSUGA || this == BLUE || this == REVERSAL_RED || (school() == School.WIND && this != FEATHERFALL && this != AEGIS_STEP) || FireProgression.usesFireRanks(this)
                 || KiProgression.usesKiRanks(this) || WaterProgression.usesWaterRanks(this)
                 || EarthProgression.usesRanks(this) || WindTechniques.usesWindRanks(this)
                 || BloodTechniques.usesBloodRanks(this) || this == BLOOD_REGENERATION || HollowProgression.usesRanks(this)
@@ -804,7 +819,7 @@ float damage(
     }
 
     boolean unlockAllEligible() {
-        if (retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
+        if (djinn() || retired() || this == SENBONZAKURA_KAGEYOSHI || category == Category.CLASS) return false;
         if(school()==School.SPEEDSTER||fullbringRequirement()>0||IceMagic.handles(this)||SpatialMagic.handles(this)||OriginPath.isPassive(this))return true;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge()
                 ||this==REFINED_KAGUNE||this==KAGUNE_DRAGON||this==KAGUNE_BARRAGE)return true;
@@ -836,7 +851,7 @@ float damage(
     }
 
     public boolean hasScroll() {
-        if(school()==School.SPEEDSTER||OriginPath.isPassive(this)||IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
+        if(djinn()||school()==School.SPEEDSTER||OriginPath.isPassive(this)||IceMagic.handles(this)||HeavenlyRestriction.handles(this)||SpatialMagic.handles(this)&&this!=SPATIAL_FOLD)return false;
         if(fullbringRequirement()>0)return false;
         if (tier == Tier.SSS) return false;
         if(MeleeTechniques.handles(this)||this==HEIAN_ERA||this==CURSED_INCANTATION||gumGum()||advancedDodge()
@@ -849,7 +864,7 @@ float damage(
                 && this != STEAM_SPLIT && this != PRESSURE_RELEASE && this != PRIMORDIAL_TIDE && this != OCEANIC_COLLAPSE && this != GEOLOGICAL_AFFINITY && this != STONE_SKIN && this != MINERAL_AFFINITY && this != STATIC_CHARGE  && this != LIGHTNING_CLOAK && category != Category.CLASS;
     }
 
-    public boolean creativeOnly() { return this == HOLLOW_REHEARSAL; }
+    public boolean creativeOnly() { return this == HOLLOW_REHEARSAL || djinn(); }
 
     public int fullbringRequirement() {
         return switch (this) {
