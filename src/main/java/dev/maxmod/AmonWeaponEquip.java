@@ -73,8 +73,10 @@ final class AmonWeaponEquip {
             var equipped = stance.create(token);
             state.original = held.copy();
             state.token = token;
+            state.heat = 0;
             player.setItemInHand(InteractionHand.MAIN_HAND, equipped);
         }
+        applyHeatModel(player, state);
         player.getInventory().setChanged();
         return true;
     }
@@ -90,6 +92,7 @@ final class AmonWeaponEquip {
         }
         state.original = ItemStack.EMPTY;
         state.token = null;
+        state.heat = 0;
         player.getInventory().setChanged();
         scrub(player, ItemStack.EMPTY);
         return true;
@@ -118,12 +121,49 @@ final class AmonWeaponEquip {
         var held = p.getMainHandItem();
         if (allowed(p) && valid(held, state)) {
             scrub(p, held);
+            if (p.tickCount % 20 == 0) sampleHeat(p, state);
+            applyHeatModel(p, state);
             return;
         }
         // Delete invalid or abandoned proxies first to free their slots for the real item.
         scrub(p, ItemStack.EMPTY);
         if (!state.original.isEmpty() && p.containerMenu == p.inventoryMenu
                 && p.containerMenu.getCarried().isEmpty()) restore(p);
+    }
+
+    private static void sampleHeat(ServerPlayer p, State state) {
+        var level = p.level();
+        var center = p.blockPosition();
+        boolean fire = false, lava = false;
+        for (var pos : net.minecraft.core.BlockPos.betweenClosed(center.offset(-3,-3,-3), center.offset(3,3,3))) {
+            if (pos.distSqr(center) > 9 || !level.isInWorldBounds(pos) || !level.hasChunkAt(pos)) continue;
+            if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)) { lava = true; break; }
+            var block = level.getBlockState(pos);
+            fire |= block.is(net.minecraft.world.level.block.Blocks.FIRE)
+                    || block.is(net.minecraft.world.level.block.Blocks.SOUL_FIRE);
+        }
+        state.heat = AmonHeat.sample(state.heat, fire, lava);
+    }
+
+    private static void applyHeatModel(ServerPlayer p, State state) {
+        var held = p.getMainHandItem();
+        if (!valid(held, state)) return;
+        String name = held.is(MaxMod.AMON_MELTING.get()) ? "amon_melting" : "amon_royal";
+        var stage = AmonHeat.stage(state.heat);
+        var model = MaxMod.id(stage == AmonHeat.Stage.DORMANT ? name
+                : name + "_" + stage.name().toLowerCase(java.util.Locale.ROOT));
+        if (!model.equals(held.get(DataComponents.ITEM_MODEL))) {
+            held.set(DataComponents.ITEM_MODEL, model);
+            p.getInventory().setChanged();
+        }
+    }
+
+    static boolean setHeat(ServerPlayer p, int value) {
+        var state = state(p);
+        if (!allowed(p) || !valid(p.getMainHandItem(), state)) return false;
+        state.heat = AmonHeat.clamp(value);
+        applyHeatModel(p, state);
+        return true;
     }
 
     static void attack(AttackEntityEvent event) {
@@ -136,16 +176,19 @@ final class AmonWeaponEquip {
         if (state.original.isEmpty()) return "No active Amon Weapon Equip.";
         if (!valid(p.getMainHandItem(), state)) return "Original vessel held for recovery; free an inventory slot.";
         return "Amon | " + (p.getMainHandItem().is(MaxMod.AMON_MELTING.get()) ? Stance.MELTING.label : Stance.ROYAL.label)
+                + " | heat: " + AmonHeat.stage(state.heat).label + " (" + state.heat + "/100)"
                 + " | original vessel: " + state.original.getHoverName().getString();
     }
 
     private static final class State implements ValueIOSerializable {
         ItemStack original = ItemStack.EMPTY;
         UUID token;
+        int heat;
         @Override public void serialize(ValueOutput output) {
             var items = output.list("original", ItemStack.CODEC);
             if (!original.isEmpty()) items.add(original);
             if (token != null) output.putString("token", token.toString());
+            output.putInt("heat", AmonHeat.clamp(heat));
         }
         @Override public void deserialize(ValueInput input) {
             original = ItemStack.EMPTY;
@@ -154,6 +197,7 @@ final class AmonWeaponEquip {
             }
             try { token = UUID.fromString(input.getStringOr("token", "")); }
             catch (IllegalArgumentException ignored) { token = null; }
+            heat = original.isEmpty() ? 0 : AmonHeat.clamp(input.getIntOr("heat", 0));
         }
     }
 }
