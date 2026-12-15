@@ -132,7 +132,8 @@ final class AmonCombat {
         else WARDS.put(p,new Ward(ward.level(),ward.end(),ward.charges()-1));
         ring(p,p.tickCount);
     }
+    static void clearWard(ServerPlayer p) { WARDS.remove(p); }
     static void clear(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        if(event.getEntity() instanceof ServerPlayer p)WARDS.remove(p);
+        if(event.getEntity() instanceof ServerPlayer p)clearWard(p);
     }
 }
