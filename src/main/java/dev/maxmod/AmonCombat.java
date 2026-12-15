@@ -24,7 +24,7 @@ final class AmonCombat {
         final int rank, cooldown;
         final Spell.Tier tier;
         final boolean equipped;
-        Spell spell() { return Spell.valueOf(switch(this){case FLAME -> "AMON_FLAME"; case BERKA -> "AMOL_BERKA"; case ABSORPTION -> "AMON_THERMAL_ABSORPTION"; case DHERRSAIQA -> "AMOL_DHERRSAIQA";}); }
+        Spell spell() { return switch(this){case FLAME -> Spell.AMON_FLAME; case BERKA -> Spell.AMOL_BERKA; case ABSORPTION -> Spell.AMON_THERMAL_ABSORPTION; case DHERRSAIQA -> Spell.AMOL_DHERRSAIQA;}; }
         Technique(String id, String label, int rank, Spell.Tier tier, int cooldown, boolean equipped) {
             this.id=id; this.label=label; this.rank=rank; this.tier=tier; this.cooldown=cooldown; this.equipped=equipped;
         }
@@ -57,6 +57,15 @@ final class AmonCombat {
             clocks.add(t.spell().ordinal()); clocks.add(remaining(p,t));
         }
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new MagicNetwork.CooldownClock(clocks.toIntArray()));
+    }
+    static void reduceRecovery(ServerPlayer p, Spell spell, int ticks) {
+        if (ticks <= 0) return;
+        for (var t : Technique.values()) if (t.spell() == spell) {
+            int left = remaining(p,t);
+            if (left > 0) ExtrasData.get(p).putLong("djinn_ready_"+t.id,now(p)+Math.max(0,left-ticks));
+            syncRecovery(p);
+            return;
+        }
     }
     static void resetRecovery(ServerPlayer p) {
         for (var t : Technique.values()) ExtrasData.get(p).remove("djinn_ready_"+t.id);
@@ -91,7 +100,7 @@ final class AmonCombat {
             case DHERRSAIQA -> { sweep(p,t,14,2.4,18,true); yield true; }
         };
         if (accepted) {
-            if (!Spellbook.noCooldowns(p)) ExtrasData.get(p).putLong("djinn_ready_"+t.id,now(p)+t.cooldown);
+            if (!Spellbook.noCooldowns(p)) ExtrasData.get(p).putLong("djinn_ready_"+t.id,now(p)+Spellbook.cooldown(p,t.spell()));
             p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             Speedster.resetCharge(p);
             syncRecovery(p);
