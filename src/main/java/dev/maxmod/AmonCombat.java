@@ -51,19 +51,20 @@ final class AmonCombat {
         return (int)Math.clamp(ExtrasData.get(p).getLongOr("djinn_ready_" + t.id, 0)-now(p),0,Integer.MAX_VALUE);
     }
     static int requiredRank(Spell spell) {
-        if (spell == Spell.DJINN_EQUIP_AMON) return 5;
+        if (spell == Spell.DJINN_EQUIP_AMON) return 2;
         if (spell == Spell.AMOL_SAIQA) return 2;
         if (spell == Spell.AMON_ROYAL_SWORD) return 3;
         for (var t : Technique.values()) if (t.spell() == spell) return t.rank;
         return Integer.MAX_VALUE;
     }
     static int remaining(ServerPlayer p, Spell spell) {
-        if(spell==Spell.DJINN_EQUIP_AMON)return AmonForm.stage(p)>0?0:FormRecovery.remaining(p,spell);
+        if(spell==Spell.DJINN_EQUIP_AMON)return AmonEquipCycle.active(p)>0?0:FormRecovery.remaining(p,spell);
         for (var t : Technique.values()) if (t.spell() == spell) return remaining(p,t);
         return 0;
     }
     static void syncRecovery(ServerPlayer p) {
         var clocks = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        clocks.add(Spell.DJINN_EQUIP_AMON.ordinal());clocks.add(remaining(p,Spell.DJINN_EQUIP_AMON));
         for (var t : Technique.values()) {
             clocks.add(t.spell().ordinal()); clocks.add(remaining(p,t));
         }
@@ -82,14 +83,11 @@ final class AmonCombat {
         for (var t : Technique.values()) ExtrasData.get(p).remove("djinn_ready_"+t.id);
         syncRecovery(p);
     }
-    static boolean castMatrix(ServerPlayer p, Spell spell, boolean sneak) {
+    static boolean castMatrix(ServerPlayer p, Spell spell, boolean sneak, boolean switchSword) {
         if (!Spellbook.knows(p,spell) || !available(p) || EXTREMES.containsKey(p)) return false;
-        if (spell == Spell.DJINN_EQUIP_AMON) return form(p,2);
-        if (spell == Spell.AMOL_SAIQA && sneak) return form(p,1);
-        if (spell == Spell.AMOL_SAIQA || spell == Spell.AMON_ROYAL_SWORD) {
-            var stance = spell == Spell.AMOL_SAIQA ? AmonWeaponEquip.Stance.MELTING : AmonWeaponEquip.Stance.ROYAL;
-            boolean success = AmonWeaponEquip.matches(p,stance) ? AmonWeaponEquip.restore(p) : AmonWeaponEquip.equip(p,stance);
-            if (success) Speedster.resetCharge(p);
+        if (spell == Spell.DJINN_EQUIP_AMON) {
+            boolean success=AmonEquipCycle.cast(p,sneak,switchSword);
+            if(success){Speedster.resetCharge(p);syncRecovery(p);}
             return success;
         }
         for (var t : Technique.values()) if (t.spell() == spell) return cast(p,t);
@@ -101,7 +99,7 @@ final class AmonCombat {
         var other=FormRuntime.active(p);
         if(other!=null && other.spell()!=Spell.DJINN_EQUIP_AMON)return false;
         if(AmonForm.stage(p)==0 && FormRecovery.remaining(p,Spell.DJINN_EQUIP_AMON)>0)return false;
-        if (!AmonWeaponEquip.active(p) && !AmonWeaponEquip.equip(p,AmonWeaponEquip.Stance.MELTING)) return false;
+        if (!AmonWeaponEquip.active(p) && !AmonWeaponEquip.equip(p,AmonEquipCycle.sword(p))) return false;
         boolean result=AmonForm.toggle(p,stage);
         if(result)Speedster.resetCharge(p);
         return result;
