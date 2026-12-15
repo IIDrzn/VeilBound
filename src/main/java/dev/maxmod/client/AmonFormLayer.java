@@ -46,116 +46,209 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
         double reveal=smooth(age/24);
         var model=getParentModel();
         for(var arm:java.util.List.of(model.rightArm,model.leftArm)){
+            boolean right=arm==model.rightArm;
             stack.pushPose();arm.translateAndRotate(stack);
             collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
                 var out=new SpellSurfaces.Writer(pose,vertices,0,light);
-                double end=.77*reveal;
-                if(end>.02){
-                    box(out,-.137,-.08,-.137,.137,end,.137,0xff22232b);
-                    int gold=f.heat()>=90?0xfffff4d4:f.heat()>=65?0xffffd66c:0xffdc8f38;
-                    for(int i=0;i<3;i++){
-                        double y=.08+i*.22;if(y>end)break;
-                        box(out,-.142,y,-.142,.142,Math.min(end,y+.026),.142,gold);
-                    }
-                }
+                armArmor(out,reveal,age,right,f.heat(),f.stage());
             });stack.popPose();
         }
-        aura(stack,collector,age,reveal,f.stage(),f.heat());
-        if(f.stage()!=2)return;
-        if(f.extremeAge()>=0)extreme(stack,collector,f.extremeAge()+tick-f.received()+state.ageInTicks-Math.floor(state.ageInTicks));
-        stack.pushPose();model.body.translateAndRotate(stack);
-        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
-            var out=new SpellSurfaces.Writer(pose,vertices,0,light);
-            if(reveal>.04)box(out,-.255,.02,-.142,.255,.65*reveal,.142,0xffeee5cf);
-            box(out,-.265,.61,-.16,.265,.69,.16,0xffb98537);
-            for(int i=0;i<6;i++){
-                double a=i*Math.TAU/6;
-                Vec3 from=new Vec3(Math.cos(a)*.25,.67,Math.sin(a)*.15);
-                Vec3 to=new Vec3(Math.cos(a)*(.36+.035*Math.sin(age*.12+i)),.67+.58*reveal,Math.sin(a)*.25);
-                QuincyBowLayer.segment(out,from,to,.125,.075,0xfff4e8c7);
+        if(f.stage()==2){
+            stack.pushPose();model.body.translateAndRotate(stack);
+            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->garments(new SpellSurfaces.Writer(pose,vertices,0,light),reveal,age));
+            stack.popPose();
+            stack.pushPose();model.head.translateAndRotate(stack);
+            collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->head(new SpellSurfaces.Writer(pose,vertices,0,light),reveal,age));
+            collector.submitCustomGeometry(stack,SpellSurfaces.WHITE.layer,(pose,vertices)->eye(new SpellSurfaces.Writer(pose,vertices,0),reveal));
+            stack.popPose();
+        }
+        // Animated shader material, not opaque colored tubes.
+        SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,vertices)->aura(new SpellSurfaces.Writer(pose,vertices,(float)age*.035f),age,reveal,f.stage(),f.heat(),false));
+        boolean bloom=dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy();
+        if(bloom)SpellGeometry.submitEmission(collector,stack,PortalMaterials.flameEmission(),(pose,vertices)->aura(new SpellSurfaces.Writer(pose,vertices,(float)age*.035f),age,reveal,f.stage(),f.heat(),true));
+        if(f.stage()==2&&f.extremeAge()>=0){
+            double cast=f.extremeAge()+tick-f.received()+state.ageInTicks-Math.floor(state.ageInTicks);
+            if(cast<82){
+                SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,vertices)->avatar(new SpellSurfaces.Writer(pose,vertices,(float)cast*.035f),cast,false));
+                if(bloom)SpellGeometry.submitEmission(collector,stack,PortalMaterials.flameEmission(),(pose,vertices)->avatar(new SpellSurfaces.Writer(pose,vertices,(float)cast*.035f),cast,true));
             }
-        });stack.popPose();
-        stack.pushPose();model.head.translateAndRotate(stack);
-        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
-            var out=new SpellSurfaces.Writer(pose,vertices,0,light);
-            for(int i=0;i<9;i++){
-                double x=(i-4)*.057;
-                Vec3 from=new Vec3(x,-.46,.16),to=new Vec3(x*1.2,.22*reveal,.35+.06*Math.sin(age*.14+i));
-                QuincyBowLayer.segment(out,from,to,.085,.018,0xffe6c987);
-            }
-            box(out,-.057,-.39,-.272,.057,-.32,-.252,0xffb37b2e);
-            var glow=new SpellSurfaces.Writer(pose,vertices,0);
-            box(glow,-.027,-.377,-.282,.027,-.333,-.27,0xffffe2a1);
-        });stack.popPose();
+        }
     }
-    private static void aura(PoseStack stack,SubmitNodeCollector collector,double age,double reveal,int stage,int heat){
-        if(reveal<.01)return;
-        stack.pushPose();
-        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
-            var out=new SpellSurfaces.Writer(pose,vertices,(float)age*.02f);
-            int inner=heat>=90?0xfffff7dc:0xffffdc91, outer=0xffff8b30;
-            double radius=(stage==2?.74:.48)*reveal;
-            int count=stage==2?48:24;
-            for(int i=0;i<count;i++){
-                double a=i*Math.TAU/count+age*.035,b=(i+1)*Math.TAU/count+age*.035;
-                Vec3 from=new Vec3(Math.cos(a)*radius,.98+.035*Math.sin(a*4+age*.15),Math.sin(a)*radius);
-                Vec3 to=new Vec3(Math.cos(b)*radius,.98+.035*Math.sin(b*4+age*.15),Math.sin(b)*radius);
-                QuincyBowLayer.segment(out,from,to,.018,.018,i%3==0?inner:outer);
-                if(i%4==0){
-                    double height=(stage==2?.35:.18)*(.7+.3*Math.sin(age*.14+i));
-                    Vec3 tip=from.add(Math.cos(a)*.10,-height,Math.sin(a)*.10);
-                    QuincyBowLayer.segment(out,from,tip,.045,.004,inner);
-                }
-            }
-        });
-        stack.popPose();
+    private static void armArmor(SpellSurfaces.Writer w,double reveal,double age,boolean right,int heat,int stage){
+        double end=.62*reveal;
+        if(end<.015)return;
+        int dark=0xff1c2028,steel=0xff414651,gold=heat>=90?0xfffff3ca:heat>=65?0xffe2a1:0xffbb893e;
+        double side=right?-1:1;
+        // Octagonal sleeves with tapered shoulders, overlapping plates and fitted wrists.
+        double[] y={-.095,.02,.16,.34,.48,.62};
+        double[] radius={.145,.164,.146,.136,.145,.132};
+        for(int i=0;i<y.length-1;i++){
+            if(y[i]>=end)break;
+            double next=Math.min(end,y[i+1]);
+            oct(w,new Vec3(0,y[i],0),new Vec3(0,next,0),radius[i],radius[i+1],dark,steel);
+        }
+        for(int i=0;i<3;i++){
+            double a=.065+i*.17;
+            if(a+.06>end)break;
+            oct(w,new Vec3(0,a,0),new Vec3(0,a+.025,0),.161,.155,gold,gold);
+            Vec3 p=new Vec3(side*.095,a+.025,-.127),q=new Vec3(side*.045,a+.105,-.143);
+            strip(w,p,q,.018,gold);
+            strip(w,q,new Vec3(side*.109,a+.14,-.127),.014,gold);
+        }
+        if(end>.54)oct(w,new Vec3(0,.535,0),new Vec3(0,.62,0),.15,.142,gold,steel);
     }
-    private static void extreme(PoseStack stack,SubmitNodeCollector collector,double age){
-        if(age<0||age>=82)return;
-        double reveal=smooth(age/32)*smooth((82-age)/12);
-        if(reveal<.01)return;
-        // Amon's giant avatar rises behind the player, gathers a blade, then sweeps it.
-        stack.pushPose();
-        stack.translate(0,-.5,.9);
-        stack.scale((float)reveal,(float)reveal,(float)reveal);
-        collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
-            var out=new SpellSurfaces.Writer(pose,vertices,(float)age*.04f);
-            int orange=0xffff7e27, amber=0xffffbc48, pale=0xffffe8a5;
-            Vec3 waist=new Vec3(0,.4,.15), chest=new Vec3(0,-2.1,.2),head=new Vec3(0,-3.15,.16);
-            QuincyBowLayer.segment(out,waist,chest,.45,.91,orange);
-            QuincyBowLayer.segment(out,chest,head,.75,.42,amber);
-            QuincyBowLayer.segment(out,head,head.add(0,-.85,.02),.42,.02,pale);
-            double swing=smooth((age-49)/13);
-            Vec3 left=new Vec3(-.78,-2.15,.2),right=new Vec3(.78,-2.15,.2);
-            Vec3 hilt=new Vec3(1.5-3*swing,-2.65+1.4*swing,-.85);
-            QuincyBowLayer.segment(out,left,new Vec3(-1.25,-1.5,-.32),.37,.25,amber);
-            QuincyBowLayer.segment(out,new Vec3(-1.25,-1.5,-.32),hilt,.25,.19,orange);
-            QuincyBowLayer.segment(out,right,hilt,.37,.19,pale);
-            Vec3 tip=hilt.add(new Vec3(Math.sin(swing*Math.PI)*-2.8,-4.1*(1-swing)+.2*swing,-3.5*swing));
-            QuincyBowLayer.segment(out,hilt,tip,.31,.035,orange);
-            QuincyBowLayer.segment(out,hilt,tip,.17,.01,pale);
-            Vec3 tangent=tip.subtract(hilt).normalize();
-            Vec3 across=tangent.cross(new Vec3(0,0,1)).normalize();
-            if(across.lengthSqr()<.01)across=new Vec3(1,0,0);
-            Vec3 core=head.add(0,.05,-.39);
-            box(out,core.x-.11,core.y-.045,core.z-.03,core.x+.11,core.y+.045,core.z+.03,pale);
-            // Angular flame tongues follow the avatar, rather than opaque rectangular particles.
-            for(int i=0;i<12;i++){
-                double a=i*Math.TAU/12+age*.035;
-                Vec3 from=new Vec3(Math.cos(a)*.73,-1.65+Math.sin(a)*.12,.2+Math.sin(a)*.58);
-                Vec3 to=from.add(Math.cos(a)*.6,-.8-.22*Math.sin(age*.2+i),Math.sin(a)*.45);
-                QuincyBowLayer.segment(out,from,to,.18,.008,i%3==0?pale:amber);
-            }
-            // Wide luminous disc with inscribed radial spokes behind the upper body.
-            for(int i=0;i<48;i++){
-                double a=i*Math.TAU/48+age*.012,b=(i+1)*Math.TAU/48+age*.012;
-                Vec3 v=new Vec3(Math.cos(a)*2.4,-1.95+Math.sin(a)*2.4,1.0);
-                Vec3 w=new Vec3(Math.cos(b)*2.4,-1.95+Math.sin(b)*2.4,1.0);
-                QuincyBowLayer.segment(out,v,w,.028,.028,amber);
-                if(i%4==0)QuincyBowLayer.segment(out,v,v.add(-Math.cos(a)*.24,-Math.sin(a)*.24,0),.035,.016,pale);
-            }
-        });
-        stack.popPose();
+    private static void garments(SpellSurfaces.Writer w,double reveal,double age){
+        int ivory=0xffe9dfc7,shadow=0xffa79b86,gold=0xffb88b3f,black=0xff25212a;
+        if(reveal<.04)return;
+        // Fitted layered tabard: dark undercloth and split ivory folds, not a cubic torso shell.
+        for(int sign:new int[]{-1,1}){
+            Vec3 top=new Vec3(sign*.06,.015,-.144),outer=new Vec3(sign*.244,.14,-.142);
+            Vec3 waist=new Vec3(sign*.15,.57,-.151),middle=new Vec3(sign*.012,.57,-.158);
+            quad(w,top,outer,waist,middle,ivory);
+            quad(w,outer,new Vec3(sign*.249,.14,.13),new Vec3(sign*.15,.57,.13),waist,shadow);
+            strip(w,top,middle,.023,gold);strip(w,outer,waist,.015,gold);
+            // Back sash and two independent hanging cloth panels.
+            Vec3 p=new Vec3(sign*.23,.60,.145),q=new Vec3(sign*.07,.60,.145);
+            double len=.58*reveal;
+            Vec3 bottom=new Vec3(sign*.29,.60+len,.20+.03*Math.sin(age*.15+sign));
+            Vec3 inner=new Vec3(sign*.055,.60+len*.92,.185);
+            quad(w,p,q,inner,bottom,ivory);strip(w,p,bottom,.017,gold);
+            Vec3 f1=new Vec3(sign*.22,.61,-.158),f2=new Vec3(sign*.025,.61,-.158);
+            Vec3 f3=new Vec3(sign*.07,.61+len*.81,-.21),f4=new Vec3(sign*.29,.61+len,-.24);
+            quad(w,f1,f2,f3,f4,ivory);strip(w,f1,f4,.019,gold);
+            strip(w,f2,f3,.009,shadow);
+        }
+        box(w,-.257,.55,-.163,.257,.62,.158,black);
+        box(w,-.25,.554,-.17,.25,.581,.17,gold);
+        box(w,-.075,.551,-.183,.075,.626,-.168,gold);
+    }
+    private static void head(SpellSurfaces.Writer w,double reveal,double age){
+        if(reveal<.04)return;
+        int pale=0xffeacb89,shade=0xffae7b42,white=0xfff8e4ad,gold=0xffbe8e42;
+        // Sculpted cap and swept individual tapered locks, rooted on the posed head.
+        for(int j=0;j<11;j++){
+            double a=Math.PI*(.04+.92*j/10);
+            double x=.23*Math.cos(a),z=.17+.095*Math.sin(a);
+            Vec3 root=new Vec3(x,-.46,z),mid=new Vec3(x*1.12,-.10,z+.095);
+            Vec3 tip=new Vec3(x*1.35,.48*reveal,z+.17+.03*Math.sin(age*.12+j));
+            lock(w,root,mid,tip,.060+.017*Math.sin(a),j%3==0?white:pale,shade);
+        }
+        for(int j=0;j<7;j++){
+            double x=(j-3)*.074;
+            Vec3 root=new Vec3(x,-.46,.02),mid=new Vec3(x+.025,-.51,-.17);
+            Vec3 tip=new Vec3(x*.91+.02,-.37-.045*Math.sin(j*1.8),-.279);
+            lock(w,root,mid,tip,.065,pale,shade);
+        }
+        // Forehead jewelry sits above the skin and leaves ordinary eyes uncovered.
+        Vec3 c=new Vec3(0,-.328,-.266);
+        for(int i=0;i<24;i++){
+            double a=i*Math.TAU/24,b=(i+1)*Math.TAU/24;
+            Vec3 p=c.add(.065*Math.cos(a),.040*Math.sin(a),0),q=c.add(.065*Math.cos(b),.040*Math.sin(b),0);
+            strip(w,p,q,.012,gold);
+        }
+    }
+    private static void eye(SpellSurfaces.Writer w,double reveal){
+        if(reveal<.5)return;
+        Vec3 c=new Vec3(0,-.328,-.282);
+        for(int i=0;i<24;i++){
+            double a=i*Math.TAU/24,b=(i+1)*Math.TAU/24;
+            Vec3 p=c.add(.052*Math.cos(a),.027*Math.sin(a),0),q=c.add(.052*Math.cos(b),.027*Math.sin(b),0);
+            quad(w,c,p,q,c,0xffffdf91);
+        }
+        quad(w,c.add(-.01,-.022,-.002),c.add(.01,-.022,-.002),c.add(.01,.022,-.002),c.add(-.01,.022,-.002),0xff4a210e);
+    }
+    private static void aura(SpellSurfaces.Writer w,double age,double reveal,int stage,int heat,boolean glow){
+        if(reveal<.015)return;
+        int hot=heat>=90?0xfff8db:0xffd48c;
+        double r=(stage==2?.83:.47)*reveal, y=.99;
+        for(int i=0;i<64;i++){
+            double a=i*Math.TAU/64,b=(i+1)*Math.TAU/64;
+            Vec3 p=new Vec3(Math.cos(a)*r,y,Math.sin(a)*r),q=new Vec3(Math.cos(b)*r,y,Math.sin(b)*r);
+            double width=glow?.025:.075;
+            Vec3 u=new Vec3(Math.cos(a)*width,0,Math.sin(a)*width),v=new Vec3(Math.cos(b)*width,0,Math.sin(b)*width);
+            surface(w,p.subtract(u),p.add(u),q.add(v),q.subtract(v),rgba(hot,.8*reveal),i/64f,(i+1)/64f);
+        }
+        int n=stage==2?18:8;
+        for(int i=0;i<n;i++){
+            double a=i*Math.TAU/n+age*.018;
+            Vec3 base=new Vec3(Math.cos(a)*r,y,Math.sin(a)*r);
+            double h=(stage==2?.56:.29)*(.65+.35*Math.sin(age*.16+i*1.37));
+            Vec3 tip=base.add(Math.cos(a+.4)*.15,-h,Math.sin(a+.4)*.15);
+            flame(w,base,tip,(glow?.046:.13)*reveal,rgba(glow?hot:0xf68b22,.8*reveal));
+        }
+    }
+    private static void avatar(SpellSurfaces.Writer w,double age,boolean glow){
+        double reveal=smooth(age/28)*smooth((82-age)/12);
+        if(reveal<.015)return;
+        // Root behind the player in avatar coordinates. Separate anatomy, flame crown,
+        // articulated arms and a coherent blade silhouette.
+        int orange=rgba(0xf07618,reveal*.78),gold=rgba(0xffb646,reveal*.94),hot=rgba(0xffe9ac,reveal);
+        Vec3 root=new Vec3(0,-.2,.85),waist=root.add(0,-.2*reveal,.10),chest=root.add(0,-2.0*reveal,0);
+        Vec3 head=chest.add(0,-.91*reveal,0);
+        if(!glow){
+            oct(w,waist,chest,.38*reveal,.86*reveal,orange,gold);
+            oct(w,chest,head,.70*reveal,.37*reveal,gold,orange);
+            oct(w,head,head.add(0,-.46*reveal,0),.37*reveal,.25*reveal,gold,hot);
+        }
+        for(int i=0;i<9;i++){
+            double a=i*Math.TAU/9;
+            Vec3 p=head.add(Math.cos(a)*.33*reveal,-.16*reveal,Math.sin(a)*.3*reveal);
+            flame(w,p,p.add(Math.cos(a)*.23*reveal,-(.55+.2*Math.sin(age*.2+i))*reveal,Math.sin(a)*.25*reveal),.16*reveal,glow?hot:gold);
+        }
+        double swing=smooth((age-47)/13);
+        Vec3 hilt=chest.add((1.5-3*swing)*reveal,(-.5+1.4*swing)*reveal,-1.1*reveal);
+        for(int sign:new int[]{-1,1}){
+            Vec3 shoulder=chest.add(sign*.75*reveal,0,0);
+            Vec3 elbow=shoulder.lerp(hilt,.52).add(sign*.36*reveal,.28*reveal,.04);
+            oct(w,shoulder,elbow,.29*reveal,.22*reveal,glow?hot:gold,orange);
+            oct(w,elbow,hilt,.22*reveal,.145*reveal,glow?hot:orange,gold);
+        }
+        Vec3 tip=hilt.add(-Math.sin(swing*Math.PI)*3.2*reveal,(-3.8*(1-swing)+.15*swing)*reveal,-4.6*swing*reveal);
+        Vec3 axis=tip.subtract(hilt).normalize(),side=axis.cross(new Vec3(0,0,1)).normalize();
+        if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+        Vec3 base=hilt.lerp(tip,.14),point=hilt.lerp(tip,.96);
+        double width=(glow?.15:.42)*reveal;
+        surface(w,base.add(side.scale(width)),base.subtract(side.scale(width)),point,point,glow?hot:gold,0,1);
+        flame(w,hilt,tip,width,hot);
+        Vec3 center=chest.add(0,-.05,.63);
+        for(int i=0;i<72;i++){
+            double a=i*Math.TAU/72+age*.008,b=(i+1)*Math.TAU/72+age*.008;
+            double radius=2.30*reveal;
+            Vec3 p=center.add(Math.cos(a)*radius,Math.sin(a)*radius,0),q=center.add(Math.cos(b)*radius,Math.sin(b)*radius,0);
+            strip(w,p,q,.035*reveal,hot);
+            if(i%6==0)strip(w,p,center.add(Math.cos(a)*(radius-.26*reveal),Math.sin(a)*(radius-.26*reveal),0),.028*reveal,hot);
+        }
+    }
+    private static int rgba(int rgb,double a){return ((int)(Math.clamp(a,0,1)*255)<<24)|rgb;}
+    private static void lock(SpellSurfaces.Writer w,Vec3 a,Vec3 b,Vec3 c,double r,int color,int shade){
+        oct(w,a,b,r,r*.75,color,shade);oct(w,b,c,r*.75,.006,color,shade);
+    }
+    private static void oct(SpellSurfaces.Writer w,Vec3 a,Vec3 b,double r,double R,int color,int shade){
+        Vec3 axis=b.subtract(a).normalize();if(axis.lengthSqr()<.001)return;
+        Vec3 x=axis.cross(new Vec3(0,0,1)).normalize();if(x.lengthSqr()<.001)x=new Vec3(1,0,0);
+        Vec3 y=axis.cross(x).normalize();
+        for(int i=0;i<8;i++){
+            double u=i*Math.TAU/8,v=(i+1)*Math.TAU/8;
+            Vec3 p=x.scale(Math.cos(u)).add(y.scale(Math.sin(u))),q=x.scale(Math.cos(v)).add(y.scale(Math.sin(v)));
+            quad(w,a.add(p.scale(r)),a.add(q.scale(r)),b.add(q.scale(R)),b.add(p.scale(R)),i%3==0?shade:color);
+        }
+    }
+    private static void strip(SpellSurfaces.Writer w,Vec3 a,Vec3 b,double r,int c){
+        if(r<=0)return;
+        Vec3 d=b.subtract(a),n=new Vec3(-d.y,d.x,0).normalize().scale(r);
+        if(n.lengthSqr()<.000001)n=new Vec3(r,0,0);
+        quad(w,a.add(n),a.subtract(n),b.subtract(n),b.add(n),c);
+    }
+    private static void flame(SpellSurfaces.Writer w,Vec3 a,Vec3 b,double r,int c){
+        Vec3 d=b.subtract(a).normalize(),x=d.cross(new Vec3(0,0,1)).normalize();
+        if(x.lengthSqr()<.001)x=new Vec3(1,0,0);
+        Vec3 y=d.cross(x).normalize();
+        for(Vec3 n:java.util.List.of(x,y)){
+            surface(w,a.add(n.scale(r)),a.subtract(n.scale(r)),b.subtract(n.scale(r*.07)),b.add(n.scale(r*.07)),c,0,1);
+        }
+    }
+    private static void surface(SpellSurfaces.Writer w,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float u,float v){
+        w.vertex(a,color,u,0);w.vertex(b,color,u,.6f);w.vertex(c,color,v,.6f);w.vertex(d,color,v,0);
     }
     private static double smooth(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     private static void box(SpellSurfaces.Writer out,double x,double y,double z,double X,double Y,double Z,int c){
