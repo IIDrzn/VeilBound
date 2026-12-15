@@ -36,6 +36,7 @@ final class AmonCombat {
     private static final Map<ServerPlayer,Extreme> EXTREMES=new WeakHashMap<>();
     private static final int EXTREME_RELEASE=60, EXTREME_END=82;
     static void cancelExtreme(ServerPlayer p){EXTREMES.remove(p);}
+    static boolean extremeBusy(ServerPlayer p){return EXTREMES.containsKey(p);}
     static int extremeAge(ServerPlayer p){
         var e=EXTREMES.get(p);
         return e==null||e.level()!=p.level()?-1:(int)Math.clamp(p.level().getGameTime()-e.start(),0,EXTREME_END);
@@ -58,6 +59,7 @@ final class AmonCombat {
         return Integer.MAX_VALUE;
     }
     static int remaining(ServerPlayer p, Spell spell) {
+        if(spell==Spell.DJINN_EQUIP_AMON)return AmonForm.stage(p)>0?0:FormRecovery.remaining(p,spell);
         for (var t : Technique.values()) if (t.spell() == spell) return remaining(p,t);
         return 0;
     }
