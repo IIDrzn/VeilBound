@@ -143,6 +143,7 @@ final class MagicCasting {
     }
 
     static void cast(ServerPlayer player, int slot, int controls) {
+        if(AmonCombat.extremeBusy(player))return;
         if(slot==Spell.SLOT_COUNT&&!CombatControls.castingDodge(player))return;
         if(CombatFlow.stunned(player)||!FightingStyles.canDefend(player))return;
         if(CombatControls.guarding(player)&&!HeianSupreme.guardCast(player,Spellbook.bound(player,slot),controls))return;
