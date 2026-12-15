@@ -248,6 +248,13 @@ public final class MaxMod {
     static final DeferredItem<AsauchiItem> ASAUCHI = ITEMS.registerItem("asauchi", AsauchiItem::new,
             props -> props.sword(net.minecraft.world.item.ToolMaterial.IRON, 3, -2.4f)
                     .component(net.minecraft.core.component.DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE));
+    // Separate actual sword item types for Weapon Equip; never offered as ordinary creative inventory items.
+    static final DeferredItem<Item> AMON_MELTING = ITEMS.registerSimpleItem("amon_melting", props -> props
+            .sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 5, -2.8f)
+            .component(net.minecraft.core.component.DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE));
+    static final DeferredItem<Item> AMON_ROYAL = ITEMS.registerSimpleItem("amon_royal", props -> props
+            .sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 3, -1.8f)
+            .component(net.minecraft.core.component.DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE));
     public static final DeferredItem<Item> DISGRACED_MARK = ITEMS.registerSimpleItem("disgraced_mark", props -> props.stacksTo(1));
     public static final DeferredItem<Item> QUINCY_PENDANT = ITEMS.registerSimpleItem("quincy_pendant", props -> props.stacksTo(1));
     public static final DeferredItem<Item> AFTERIMAGE_ANKLET = ITEMS.registerSimpleItem("afterimage_anklet", props -> props.stacksTo(1));
@@ -620,7 +627,7 @@ public final class MaxMod {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, HollowBalance.VISUALS, "veilbound-hollow-visuals.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, CurseBalance.VISUALS, "veilbound-curse-visuals.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, BloodVitality.VISUALS, "veilbound-blood-visuals.toml");
-        for(var register:java.util.List.<DeferredRegister<?>>of(BLOCKS,ITEMS,EFFECTS,ENTITIES,STRUCTURES,SOUNDS,BLOCK_ENTITIES,CREATIVE_TABS,Accessories.TYPES,MatrixStorage.TYPES)){
+        for(var register:java.util.List.<DeferredRegister<?>>of(BLOCKS,ITEMS,EFFECTS,ENTITIES,STRUCTURES,SOUNDS,BLOCK_ENTITIES,CREATIVE_TABS,Accessories.TYPES,MatrixStorage.TYPES,AmonWeaponEquip.TYPES)){
             for(var entry:register.getEntries()){
                 var original=entry.getId();
                 String alias=original.getNamespace().equals("veil")?ID:"veil";
@@ -631,6 +638,7 @@ public final class MaxMod {
         ITEMS.register(bus);
         Accessories.TYPES.register(bus);
         MatrixStorage.TYPES.register(bus);
+        AmonWeaponEquip.TYPES.register(bus);
         CREATIVE_TABS.register(bus);
         EFFECTS.register(bus);
         POTIONS.register(bus);
@@ -690,6 +698,8 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(MagicCasting::tick);
         NeoForge.EVENT_BUS.addListener(BankaiRelics::logout);
         NeoForge.EVENT_BUS.addListener(DjinnVessels::tooltip);
+        NeoForge.EVENT_BUS.addListener(AmonWeaponEquip::tick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, AmonWeaponEquip::attack);
         NeoForge.EVENT_BUS.addListener(BankaiRelics::defend);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, BankaiRelics::melee);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, CurtainVeils::damage);
