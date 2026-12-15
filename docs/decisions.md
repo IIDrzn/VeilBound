@@ -66,3 +66,7 @@ Register a technique-specific physical fragment for active Matrix techniques, pr
 
 ## Automatic mastery unlocks — 2026-12-13 (supersedes mastery fragment redemption)
 User clarified that mastery should directly unlock techniques, with no additional claim or consumption step. All 34 converted mastery routes now grant ownership on their existing qualifying checks. Previously earned pending fragments are migrated to learned ownership using their persisted eligibility flags; old items and registry IDs remain intact. Fragment artwork stays in presets, HUD, and Codex. Crafted/found fragments and distinct origin, trial, relic, wish and other acquisition paths retain their existing rules. No balance thresholds changed.
+
+## 2026-12-15 — Universal form compatibility
+
+User approved the [Form Compatibility Standard](overhaul/FORM_COMPATIBILITY_STANDARD.md). All transformations permit otherwise available cross-discipline abilities by default, with contextual variants and explicitly justified individual restrictions. One primary transformation remains active at a time; preset bindings persist. Heavenly Restriction and approved temporary control/action restrictions retain their distinct rules. This supersedes conflicting blanket form-only casting restrictions within its scope; existing controllers must be audited. No Amon redesign concept is approved by this amendment.
