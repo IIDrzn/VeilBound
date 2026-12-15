@@ -60,7 +60,8 @@ final class AmonWeaponEquip {
     }
 
     static boolean equip(ServerPlayer player, Stance stance) {
-        if (!allowed(player) || !MagicCasting.relicAvailable(player)) return false;
+        if (!allowed(player) || !MagicCasting.relicAvailable(player) || AmonCombat.extremeBusy(player)) return false;
+        if (AmonMastery.rank(player,DjinnVessels.Djinn.AMON)<(stance==Stance.ROYAL?3:2)) return false;
         var state = state(player);
         var held = player.getMainHandItem();
         if (!state.original.isEmpty()) {
@@ -77,6 +78,7 @@ final class AmonWeaponEquip {
             state.heat = 0;
             player.setItemInHand(InteractionHand.MAIN_HAND, equipped);
         }
+        AmonEquipCycle.rememberSword(player,stance);
         applyHeatModel(player, state);
         AmonVisualNetwork.send(player,AmonVisualNetwork.EQUIP,player.position(),player.getEyePosition(),.65);
         player.getInventory().setChanged();
