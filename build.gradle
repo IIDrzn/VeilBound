@@ -247,3 +247,13 @@ tasks.register('amonHeatTest', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 tasks.named('veilFxTest') { dependsOn tasks.named('amonHeatTest') }
+
+// Independent Djinn mastery thresholds.
+tasks.register('djinnRankTest', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'dev.maxmod.DjinnRankTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.named('veilFxTest') { dependsOn tasks.named('djinnRankTest') }
