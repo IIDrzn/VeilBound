@@ -109,6 +109,10 @@ public final class DjinnVessels {
             give.then(Commands.literal(kind.id).executes(ctx -> {
                 ServerPlayer player = ctx.getSource().getPlayerOrException();
                 if (player.isSpectator()) return 0;
+                if (player.getInventory().getFreeSlot() < 0) {
+                    ctx.getSource().sendFailure(Component.literal("Inventory full; no test vessel was awarded."));
+                    return 0;
+                }
                 ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
                 if (!bind(player, sword, kind)) return 0;
                 if (!player.getInventory().add(sword)) {
