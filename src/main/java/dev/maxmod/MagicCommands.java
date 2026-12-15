@@ -148,6 +148,7 @@ final class MagicCommands {
         root.then(restrictionCommands("heavenlyrestriction"));
         root.then(OriginPath.commands());
         root.then(DragonWishes.commands());
+        root.then(DjinnVessels.commands());
         root.then(Commands.literal("spatial").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException()))
                 .then(Commands.literal("anchors").executes(ctx->SpatialMagic.report(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("select").then(Commands.argument("slot",IntegerArgumentType.integer(1,SpatialMagic.ANCHOR_COUNT))
