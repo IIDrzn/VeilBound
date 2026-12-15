@@ -39,6 +39,7 @@ public final class MagicNetwork {
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
         BankaiRelics.register(registrar);
+        AmonForm.register(registrar);
         MatrixLoadouts.register(registrar);
         MatrixRecords.register(registrar);
         registrar.playToClient(RegionalWeather.TYPE,RegionalWeather.CODEC,(status,context)->{
