@@ -58,7 +58,7 @@ final class AmonCombat {
         return Integer.MAX_VALUE;
     }
     static int remaining(ServerPlayer p, Spell spell) {
-        if(spell==Spell.DJINN_EQUIP_AMON)return AmonEquipCycle.active(p)>0?0:FormRecovery.remaining(p,spell);
+        if(spell==Spell.DJINN_EQUIP_AMON)return AmonEquipCycle.active(p)>0||AmonEquipCycle.preferred(p)<=2?0:FormRecovery.remaining(p,spell);
         for (var t : Technique.values()) if (t.spell() == spell) return remaining(p,t);
         return 0;
     }
