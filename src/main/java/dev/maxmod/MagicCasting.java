@@ -288,6 +288,10 @@ final class MagicCasting {
             session.afterstep = null;
             session.updraft = false;
         }
+        if (spell.djinn()) {
+            if (session.pending == null && AmonCombat.castMatrix(player,spell)) AbilityTitles.release(player,spell);
+            return;
+        }
         boolean airborneBeforeCast = !player.onGround();
         if (spell == Spell.FLASH_STEP && alternate && session.afterstep != null && now < session.afterstepUntil
                 && session.pending == null) {
@@ -1049,6 +1053,7 @@ final class MagicCasting {
         recover(player,spell);return true;
     }
     static int accessoryCooldownRemaining(ServerPlayer player, Spell spell) {
+        if(spell != null && spell.djinn()) return AmonCombat.remaining(player,spell);
         if(Speedster.shared(spell))return Speedster.sharedRemaining(player);
         Session session = SESSIONS.get(player);
         return session == null || session.level != player.level() || Spellbook.noCooldowns(player) ? 0
@@ -1152,6 +1157,7 @@ final class MagicCasting {
 
     /** Survival consumable: clear recovery timers without cancelling active casts or forms. */
     static void potionCooldowns(ServerPlayer player){
+        AmonCombat.resetRecovery(player);
         Speedster.clearRecovery(player);
         FormRecovery.clear(player);
         BankaiRelics.resetRecoveryOnly(player);
@@ -1164,6 +1170,7 @@ final class MagicCasting {
         HeianSupreme.sync(player);
     }
     static void resetCooldowns(ServerPlayer player) {
+        AmonCombat.resetRecovery(player);
         HeavenlyMotion.clear(player);
         HeavenlySupreme.clear(player);
         HeavenlyReflexes.clear(player);
