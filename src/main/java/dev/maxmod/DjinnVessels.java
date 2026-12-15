@@ -68,7 +68,9 @@ public final class DjinnVessels {
 
     public static boolean eligible(ItemStack stack) {
         if (stack.isEmpty() || stack.getCount() != 1 || isMetalVessel(stack)
-                || stack.is(MaxMod.ASAUCHI.get()) || stack.is(EXCLUDED)) return false;
+                || stack.is(MaxMod.ASAUCHI.get()) || stack.is(EXCLUDED)
+                || MatrixStorage.accepts(MatrixStorage.Vault.RELICS, stack)
+                || AmonWeaponEquip.proxy(stack)) return false;
         boolean vanilla = "minecraft".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace());
         boolean supportedWeapon = stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES)
                 || stack.is(Items.BOW) || stack.is(Items.TRIDENT);
@@ -112,6 +114,7 @@ public final class DjinnVessels {
                             "Hold one eligible unbound weapon. Existing relics and Metal Vessels cannot be bound."));
                     return 0;
                 }
+                AmonMastery.discover(player, kind);
                 ctx.getSource().sendSuccess(() -> Component.literal(kind.label + " bound to ")
                         .append(held.getHoverName()), false);
                 return 1;
@@ -130,11 +133,35 @@ public final class DjinnVessels {
                     return 0;
                 }
                 player.getInventory().setChanged();
+                AmonMastery.discover(player, kind);
                 ctx.getSource().sendSuccess(() -> Component.literal("Granted " + kind.label + " test Metal Vessel (netherite sword)."), false);
                 return 1;
             }));
         }
         root.then(bind).then(give);
+        var mastery = Commands.literal("mastery");
+        for (Djinn kind : Djinn.values()) {
+            mastery.then(Commands.literal(kind.id)
+                    .executes(ctx -> {
+                        var player = ctx.getSource().getPlayerOrException();
+                        ctx.getSource().sendSuccess(() -> Component.literal(kind.label + " mastery M"
+                                + AmonMastery.rank(player, kind) + " | " + AmonMastery.credits(player, kind)
+                                + "/" + AmonMastery.MAX), false);
+                        return 1;
+                    })
+                    .then(Commands.argument("rank", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 5))
+                            .executes(ctx -> {
+                                var player = ctx.getSource().getPlayerOrException();
+                                int rank = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "rank");
+                                if (!AmonMastery.setRank(player, kind, rank)) {
+                                    ctx.getSource().sendFailure(Component.literal("Discover the Djinn and enter Creative to preview mastery."));
+                                    return 0;
+                                }
+                                ctx.getSource().sendSuccess(() -> Component.literal(kind.label + " mastery set to M" + rank), false);
+                                return 1;
+                            })));
+        }
+        root.then(mastery);
         var equip = Commands.literal("equip");
         for (var stance : AmonWeaponEquip.Stance.values()) {
             equip.then(Commands.literal(stance.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
@@ -183,7 +210,8 @@ public final class DjinnVessels {
                         ? "Unknown or damaged Metal Vessel binding." : "Hold a bound Metal Vessel."));
                 return 0;
             }
-            ctx.getSource().sendSuccess(() -> Component.literal(kind.label + " | dormant | "
+            if (owned(player, held)) AmonMastery.discover(player, kind);
+            ctx.getSource().sendSuccess(() -> Component.literal(kind.label + " | M" + AmonMastery.rank(player, kind) + " | dormant | "
                     + (owned(player, held) ? "owner confirmed" : "not your vessel") + " | ")
                     .append(held.getHoverName()), false);
             return 1;
