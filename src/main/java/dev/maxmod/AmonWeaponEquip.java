@@ -91,6 +91,7 @@ final class AmonWeaponEquip {
         } else if (!MatrixStorage.returnToInventory(player.getInventory(), state.original)) {
             return false;
         }
+        AmonForm.end(player);
         AmonCombat.clearWard(player);
         state.original = ItemStack.EMPTY;
         state.token = null;
