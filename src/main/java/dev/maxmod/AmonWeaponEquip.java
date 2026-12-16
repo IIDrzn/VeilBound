@@ -154,14 +154,13 @@ final class AmonWeaponEquip {
     static boolean absorb(ServerPlayer p) {
         if (!active(p)) return false;
         var state = state(p);
-        int before = state.heat;
-        sampleHeat(p, state, true);
+        boolean compatibleSource = sampleHeat(p, state, true);
         applyHeatModel(p, state);
-        return state.heat > before;
+        return compatibleSource;
     }
 
     private static void sampleHeat(ServerPlayer p, State state) { sampleHeat(p, state, false); }
-    private static void sampleHeat(ServerPlayer p, State state, boolean deliberate) {
+    private static boolean sampleHeat(ServerPlayer p, State state, boolean deliberate) {
         var level = p.level();
         var center = p.blockPosition();
         boolean fire = false, lava = false;
@@ -179,6 +178,7 @@ final class AmonWeaponEquip {
             int sampled = AmonHeat.sample(state.heat, fire, lava);
             state.heat = AmonHeat.clamp(sampled + (fire || lava ? form * (lava ? 2 : 1) : 0));
         }
+        return fire || lava;
     }
 
     private static void applyHeatModel(ServerPlayer p, State state) {

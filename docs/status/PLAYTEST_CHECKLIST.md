@@ -856,3 +856,5 @@ CI compile, VeilFX tests, celestial static and packaged JAR checks passed. All S
 - [ ] ANIM-2026-12-14 — Complete [Kagune, Ki and Shrine animation playtest checklist](ANIMATION_PLAYTEST_2026-12-14.md). Includes prior Hollow regression and build gate.
 
 - [ ] DJINN-AMON-01–12 — [Metal Vessel and Amon rehearsal](DJINN_AMON.md): binding, escrow recovery, both corrected sword stances, relic storage, heat states, independent mastery, six Matrix technique fragments and keybinds, PvP/ward/cooldown lifecycle and preliminary visual inspection. Source asset/ordinal checks passed; full build/runtime unverified. Production transformation forms, VFX and survival acquisition remain outstanding.
+
+- [ ] DJINN-AMON-14 — At heat 100, cast Thermal Absorption near loaded fire/lava: accepted, visual and ordinary cooldown apply, heat stays at 100. Without a compatible source, reject and do not consume recovery. Check all equipped stages; verify passive decay unchanged. Source-only; compile and runtime pending.
