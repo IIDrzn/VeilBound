@@ -197,6 +197,12 @@ final class AmonWeaponEquip {
         }
     }
 
+    /** Called exactly at a compatible external technique's committed activation/release. */
+    static void externalFireCommitted(ServerPlayer p,Spell spell){
+        if(spell==null||spell.djinn()||spell.retired()||spell.passive()||spell.category==Spell.Category.FORMS
+                ||spell.element()!=Spell.Element.FIRE||!active(p))return;
+        gainSaturation(p,AmonHeat.externalFireGain(spell.tier.name()));
+    }
     static void gainSaturation(ServerPlayer p,int amount){
         if(!active(p)||amount<=0)return;
         var s=state(p);

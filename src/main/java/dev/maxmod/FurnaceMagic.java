@@ -39,6 +39,7 @@ final class FurnaceMagic {
         boolean fueled=supreme&&ClosedDomains.consumeFurnaceFuel(player);
         SHOTS.put(player, new Arrow(player.level(), from, aim, supreme?26:17, black,
                 DisciplineAwakening.active(player, Spell.SHRINE_MANIFESTATION),supreme,chantPower,fueled,HeianSynergy.reserveFurnace(player),CombatInteractions.budget(player,Spell.FUGA,supreme?80:40)));
+        AmonWeaponEquip.externalFireCommitted(player,Spell.FUGA);
         player.level().playSound(null,player.blockPosition(),SoundEvents.BLAZE_SHOOT,SoundSource.PLAYERS,2f,.68f);
         player.level().playSound(null,player.blockPosition(),SoundEvents.FIRECHARGE_USE,SoundSource.PLAYERS,1.5f,.54f);
     }

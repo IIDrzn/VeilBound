@@ -14,12 +14,13 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
-/** Stationary and personal Berka geometry. Uses the legacy ward lifetime and radius.
- * Contact damage tuning is intentionally pending user approval. */
+/** Stationary and personal Berka geometry with approved duration and contact damage. */
 final class AmonBarrier {
     private static final double RADIUS=1.5, HEIGHT=1.75;
-    private static final int LIFETIME=60;
-    private record Wall(ServerLevel level,long end,Vec3 origin,Vec3 front,boolean personal){}
+    private static final int STATIONARY_TICKS=120, PERSONAL_TICKS=60, CONTACT_INTERVAL=20;
+    private static final float CONTACT_DAMAGE=4;
+    private record Wall(ServerLevel level,long end,Vec3 origin,Vec3 front,boolean personal,
+                        PvPBalance.Cast budget,Map<java.util.UUID,Long> nextContact){}
     private static final Map<ServerPlayer,Wall> WALLS=new WeakHashMap<>();
     private AmonBarrier(){}
     static boolean cast(ServerPlayer p,boolean personal){
@@ -27,7 +28,8 @@ final class AmonBarrier {
         Vec3 front=Vec3.directionFromRotation(0,p.getYRot());
         Vec3 origin=personal?p.position():AdvancedMagic.trace(p,p.position().add(0,.18,0),p.position().add(front.scale(RADIUS)).add(0,.18,0)).add(0,-.18,0);
         if(!personal&&origin.distanceToSqr(p.position())<.01)return false;
-        var wall=new Wall(p.level(),p.level().getGameTime()+LIFETIME,origin,front,personal);
+        var wall=new Wall(p.level(),p.level().getGameTime()+(personal?PERSONAL_TICKS:STATIONARY_TICKS),origin,front,personal,
+                new PvPBalance.Cast(Spell.AMOL_BERKA),new java.util.HashMap<>());
         WALLS.put(p,wall);publish(p,wall,RADIUS);return true;
     }
     private static Vec3 origin(ServerPlayer p,Wall w){return w.personal?p.position():w.origin;}
@@ -117,6 +119,16 @@ final class AmonBarrier {
             if(away.lengthSqr()<1e-8||!p.hasLineOfSight(target))continue;
             // Existing Fire Palm push impulse; no newly tuned knockback value.
             target.push(away.x*.24,.08,away.z*.24);
+            long now=p.level().getGameTime();
+            if(now>=w.nextContact.getOrDefault(target.getUUID(),Long.MIN_VALUE)){
+                // At most one contact hit per target per second, even after exiting and reentering.
+                w.nextContact.put(target.getUUID(),now+CONTACT_INTERVAL);
+                if(w.budget.hit(p.level(),target,p.damageSources().playerAttack(p),CONTACT_DAMAGE)){
+                    if(target instanceof Enemy)Spellbook.practice(p,Spell.AMOL_BERKA);
+                    Vec3 at=target.getBoundingBox().getCenter();
+                    AmonVisualNetwork.send(p,AmonVisualNetwork.WARD_IMPACT,at,at.add(0,1,0),RADIUS);
+                }
+            }
         }
         if(p.tickCount%5==0)publish(p,w,RADIUS);
     }

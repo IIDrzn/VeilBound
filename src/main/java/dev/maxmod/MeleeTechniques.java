@@ -90,6 +90,7 @@ final class MeleeTechniques {
                 net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
             at=obstruction.getType()==net.minecraft.world.phys.HitResult.Type.MISS?end:obstruction.getLocation();
         }
+        AmonWeaponEquip.externalFireCommitted(p,m.spell);
         MagicCasting.playPose(p,m.spell,MagicNetwork.CastPhase.RELEASE);
         var profile=HollowProgression.profile(p);
         if(m.spell==Spell.POINT_BLANK_CERO){

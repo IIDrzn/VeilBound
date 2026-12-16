@@ -5,6 +5,12 @@ final class AmonHeat {
     static final int MAX = 100;
     static final int BLADE_GAIN=2, FLAME_GAIN=8, BERKA_GAIN=5;
     static final int DHERRSAIQA_MIN=50, DHERRSAIQA_DRAIN=3, WARRIOR_MIN=75, WARRIOR_DRAIN=5, PHOENIX_COST=100;
+    static int externalFireGain(String effectiveTier){
+        return switch(effectiveTier){
+            case "D" -> 4;case "C" -> 6;case "B" -> 8;case "A" -> 12;case "S" -> 18;case "SS" -> 25;
+            default -> 0; // No SSS amount approved.
+        };
+    }
     static int drain(int value,int amount){return clamp(clamp(value)-Math.clamp(amount,0,MAX));}
     static int gain(int value,int amount){return clamp(clamp(value)+Math.clamp(amount,0,MAX));}
     static boolean dherrsaiqaReady(int value){return clamp(value)>=DHERRSAIQA_MIN;}

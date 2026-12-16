@@ -55,6 +55,7 @@ final class ExplosiveTouch {
         charge.item().shrink(1);
         if (charge.drop() != null && charge.item().isEmpty()) charge.drop().discard();
         explode(player, charge.level(), charge.location(), false);
+        AmonWeaponEquip.externalFireCommitted(player,Spell.EXPLOSIVE_TOUCH);
         MagicCasting.recover(player, Spell.EXPLOSIVE_TOUCH);
         Spellbook.practice(player, Spell.EXPLOSIVE_TOUCH);
         return true;
@@ -156,6 +157,7 @@ final class ExplosiveTouch {
         if (impact.at() > impact.level().getGameTime()) return;
         IMPACTS.remove(player);
         explode(player, impact.level(), impact.target().getBoundingBox().getCenter(), true);
+        AmonWeaponEquip.externalFireCommitted(player,Spell.EXPLOSIVE_TOUCH);
         Spellbook.practice(player, Spell.EXPLOSIVE_TOUCH);
     }
 

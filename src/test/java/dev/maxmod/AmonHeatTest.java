@@ -7,6 +7,9 @@ public final class AmonHeatTest {
     }
     public static void main(String[] args) {
         check(AmonHeat.clamp(-1) == 0 && AmonHeat.clamp(101) == 100, "heat clamps");
+        String[] tiers={"D","C","B","A","S","SS","SSS"};
+        int[] gains={4,6,8,12,18,25,0};
+        for(int i=0;i<tiers.length;i++)check(AmonHeat.externalFireGain(tiers[i])==gains[i],"external fire tier "+tiers[i]);
         check(AmonHeat.BLADE_GAIN==2&&AmonHeat.FLAME_GAIN==8&&AmonHeat.BERKA_GAIN==5,"approved generation");
         check(AmonHeat.gain(99,8)==100&&AmonHeat.gain(10,5)==15&&AmonHeat.gain(10,-5)==10,"bounded gain");
         check(!AmonHeat.dherrsaiqaReady(49)&&AmonHeat.dherrsaiqaReady(50)&&AmonHeat.dherrsaiqaReady(100),"approved activation threshold");

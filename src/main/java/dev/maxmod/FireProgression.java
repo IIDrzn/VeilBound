@@ -160,16 +160,7 @@ final class FireProgression {
             setHeat(player, heat(player) - cast.cost());
             sync(player);
         }
-        // Committed Fire moves use their effective registry tier; the equipped Amon vessel is checked server-side.
-        AmonWeaponEquip.gainSaturation(player,switch(spell.tier){
-            case D -> 4;
-            case C -> 6;
-            case B -> 8;
-            case A -> 12;
-            case S -> 18;
-            case SS -> 25;
-            case SSS -> 0; // No approved SSS amount.
-        });
+        AmonWeaponEquip.externalFireCommitted(player,spell);
         if (cast.awakened()) Spellbook.practice(player, Spell.INFERNAL_MANIFESTATION);
     }
 
