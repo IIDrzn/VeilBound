@@ -94,3 +94,14 @@ Implemented only the explicit at-cap absorption behavior: an equipped vessel wit
 - Full Djinn Equip grants temporary creative-style flight in Survival, with grant ownership and cleanup on end/logout/invalid form. No new flight engine.
 - Temporary operator-spawned dungeon: /veil gate amon creates an existing-style gate in the Overworld. Enter in Survival holding an eligible unbound main-hand weapon, then bind Amon on successful transfer and mark the room cleared. No ordinary wave rewards; exit via /veil gate exit. Natural spawn rule not selected. Survival Matrix casting enabled and actual equipment-stage tiers used for slot milestones.
 - Approved but not yet implemented: Berka wall blocks projectiles, damages enemies on contact and prevents passage; Dherrsaiqa sustained M1 enhancement (duration/dismissal clarification pending); warrior Susanoo-like active manifestation and stronger Phoenix finisher; all contextual movesets and production VeilFX. Pending flight/absorption/portal/migration compilation and playtest. No SSS.
+
+## 2026-12-16 — Follow-up design decisions (approved; not implementation evidence)
+
+- Berka: projectile interception, enemy contact damage and pushback away from the flame wall; no rigid enemy stop.
+- Dherrsaiqa: sustained weapon/M1 enhancement reliant on the Amon-specific thermal resource; precise threshold/upkeep/exit behavior pending.
+- Extreme Magic: warrior behind player, mirrors M1, allows movement but locks other ability casting; stronger Phoenix finisher follows the player's aim. Do not add a separate skill ID or SSS.
+- Temporary Amon gate stays command-spawned via the existing registered command. No natural spawn rule.
+- Distinguish Amon's thermal resource from ordinary Fire heat; name pending. Each ability generates distinct amounts, including fire moves cast with the Amon weapon in the main hand. Exact amounts, eligibility, and heat-dependent tuning require approval before changes. Dormant reset remains approved.
+- Creative-style flight remains interim; shared Flight Engine added to expansion schedule for future design approval.
+
+Previous gameplay commit d85ae461: GitHub Actions compile workflow 49725391020 reported failure; job logs returned 404, no step summaries. Build and manual acceptance unverified; resolve actual build failure before claiming a playable package. This checkpoint records decisions only, not completed combat or visual changes. Mandatory question-before-decision standard now in AGENTS.md section 2A.

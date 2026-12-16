@@ -74,3 +74,19 @@ User approved the [Form Compatibility Standard](overhaul/FORM_COMPATIBILITY_STAN
 ## 2026-12-15 — Amon contextual equipment cycle
 
 User approved consolidation of Amol Saiqa, Royal Sword, Partial Djinn Equip and Full Djinn Equip into one Matrix technique, `djinn_equip_amon`. Unlock stages at M2/M3/M4/M5 respectively. Normal cast enters the selected starting stage; sneak-cast advances one unlocked stage (no reset of an ongoing primary form's duration); normal recast restores the dormant vessel. Alt Cast in the Matrix selects the persistent starting stage, limited by mastery. Either sword is compatible with Partial/Full Equip; use sneak + backward cast to switch sword stance without replacing the body form. Legacy sword technique IDs/items and explicit rehearsal commands remain; migrate preset and saved-loadout bindings to one canonical technique. Do not add the two undecided replacement abilities without approval. Preserve independent Djinn mastery, existing combat handlers and Extreme Magic's Full Equip requirement. This approval does not authorize unrelated form or gameplay redesign.
+
+## 2026-12-16 — Ask before making design decisions
+
+User explicitly directed that asking questions become a development standard. AGENTS.md section 2A and Shared Standards are binding: ask before choosing unspecified gameplay, balance, progression, acquisition, interaction, controls, or visual-design decisions; continue independently approved work and do not ask again about settled matters. This supersedes older automatic-advancement language where it might permit unapproved design choices.
+
+## 2026-12-16 — Shared flight engine scheduling
+
+User requested a flight engine be added to the development schedule. It is queued for design, with placement relative to existing expansion priorities and detailed flight-engine behavior awaiting approval. Full Djinn Equip uses temporary creative-style flight in the interim. No flight engine implementation or replacement of existing flight systems authorized by scheduling alone.
+
+## 2026-12-16 — Amon rework follow-up decisions
+
+- Amol Berka blocks projectiles and damages enemies on contact; enemies are pushed away from the wall rather than hard-stopped.
+- Amol Dherrsaiqa's sustained sword enhancement depends on Amon's heat-like mechanic. Exact activation threshold, upkeep/depletion behavior, dismissal and numerical values await approval.
+- Extreme Magic flame warrior manifests behind the player, mirrors ordinary M1 attacks, permits player movement, and blocks other ability casts while active. This is an explicitly approved narrow action-lock exception to the general form-compatibility rule. Phoenix is the stronger finisher, directed by player aim. Shared registered technique and cooldown remain; duration, exit/recast and balance details not yet specified.
+- Temporary Amon portal dungeons remain command-spawned; do not add natural generation.
+- Amon's vessel resource must be distinct from ordinary Fire heat. Consider a distinct name; final name and tuning await approval. Each ability generates a different amount of this resource, and fire moves used with the Amon weapon in the main hand generate it too. Exact fire eligibility and per-move amounts require confirmation; no universal energy system. Preserve the approved reset to zero on returning to dormant vessel and other settled requirements unless explicitly revised.

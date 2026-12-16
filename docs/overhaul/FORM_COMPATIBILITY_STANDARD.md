@@ -9,7 +9,7 @@ Applies to all current and future Veilbound primary transformations. This is a b
 5. **One primary transformation.** Do not stack primary form profiles, stat budgets or auras. Form switching must respect existing recovery and cleanup requirements. Equipment manifestations, passives and ordinary toggles are not automatically primary transformations; preserve approved compatibility.
 6. **Preset stability.** Entering, switching or leaving a form does not erase, replace or silently unbind a technique. Retain learned ownership, mastery, fragment icon and preset identity; resolve temporary usability at cast time.
 
-Exceptions: Heavenly Restriction retains its approved foundational vow and discipline rules; temporary cinematic/action locks, autonomous Hollow Rebirth, magic suppression, seals, and other approved non-form gameplay restrictions retain their intended behavior. These are not justification for disabling ordinary cross-discipline casting in unrelated forms.
+Exceptions: Amon's approved Extreme Magic flame warrior is a narrow active-action exception: movement and ordinary M1 attacks remain available; other ability casts are blocked while the manifestation is active. Heavenly Restriction retains its approved foundational vow and discipline rules; temporary cinematic/action locks, autonomous Hollow Rebirth, magic suppression, seals, and other approved non-form gameplay restrictions retain their intended behavior. These are not justification for disabling ordinary cross-discipline casting in unrelated forms.
 
 ## Implementation and acceptance
 

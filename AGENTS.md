@@ -4,7 +4,7 @@
 
 Build the approved Veilbound overhaul into playable Minecraft content. Prioritize the user-directed expansion queue, starting with Space; preserve outstanding Core Philosophy Audit remediation and address explicit bug-fix requests and build/save blockers. The user performs manual gameplay, progression, balance and visual acceptance testing and supplies feedback for later fixes.
 
-These instructions replace older development-process requirements for exhaustive audits, atomic requirement tracking, repeated builds, mandatory rendered evidence and user approval between phases. They do not override approved gameplay, acquisition, balance, asset or visual requirements.
+These instructions replace older development-process requirements for exhaustive audits, atomic requirement tracking, repeated builds, mandatory rendered evidence and routine user approval between phases. They do not override approved gameplay, acquisition, balance, asset or visual requirements. The user-approval-before-design-decisions standard below (2026-12-16) is binding and supersedes conflicting workflow language.
 
 ## 1A. Current highest-priority initiative — expansion queue (user-directed 2026-12-12)
 
@@ -24,6 +24,13 @@ The [Core Philosophy Audit roadmap](docs/status/CORE_PHILOSOPHY_AUDIT.md) remain
 - Preserve stable registry IDs, legitimate player progression, existing worlds and unspecified behavior. Do not invent gameplay requirements. Explicit approved amendments override older conflicting requirements within their scope.
 - No new universal energy system, no Steal, no restoration of obsolete class selection, class XP, class levels or class-gated progression. Preserve independent Quincy and the approved Soul Reaper / Fullbring rules, including later amendments.
 - `docs/reference/legacy/` is historical only. `CLASS_SYSTEM_DRAFT.md` and `OVERHAUL_CHECKLIST.md` are not implementation authority. Consult them only when needed for a specific regression or migration question. Do not delete working source solely because its historical documentation is obsolete.
+
+## 2A. Mandatory user approval before new decisions (2026-12-16)
+
+- Before implementing a new or materially changed gameplay, balance, acquisition, progression, interaction, visual-design or player-facing control decision that is not explicitly authorized, ask the user first. Do not convert a brainstorm, suggested default, assumption or unanswered question into a requirement.
+- Inspect existing source and approved specifications before asking; retain settled rules and do not ask the user to repeat answered questions. Group genuine unresolved decisions into concise, specific questions. Present alternatives or proposed values as proposals, not implemented decisions.
+- Continue clearly specified independent work, source audits, ordinary bug fixes restoring approved behavior, and necessary technical implementation using existing standards. Do not require approval of routine implementation details that do not change the approved player-facing result. If an issue requires a new design decision, defer that part until the user answers; do not silently select an option.
+- Record explicit answers in the decisions register and applicable feature specification/checkpoint. Report remaining decisions, implementation status and verification limitations separately. Automatic phase advancement does not authorize unresolved design choices.
 
 ## 3. Efficient implementation workflow
 
@@ -73,7 +80,7 @@ When these criteria are met:
 
 Manual testing, screenshots and user sign-off are not prerequisites for advancement. Do not stop solely to request approval. Do not call an untested phase fully verified; record manual verification separately when the user provides it. Do not advance past a genuinely incomplete or blocked phase by marking it complete prematurely.
 
-If a blocker is encountered, first complete independent work within the active phase. Ask the user only for an essential missing decision, material unresolved specification conflict, destructive/data-loss risk or external dependency that cannot reasonably be resolved. Do not repeatedly attempt an unchanged failing operation. Report the exact blocker and next useful action.
+If a blocker is encountered, first complete independent work within the active phase. Ask the user for unresolved design decisions under section 2A, material specification conflicts, destructive/data-loss risks or external dependencies that cannot reasonably be resolved. Do not repeatedly attempt an unchanged failing operation. Report the exact blocker and next useful action.
 
 ## 7. Continuation and usage efficiency
 

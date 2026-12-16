@@ -2,6 +2,10 @@
 
 Read once per working context, then retrieve relevant sections only. AGENTS.md governs execution/advancement. Decisions register governs gameplay conflicts. The original approved phase documents and amendments remain the source of truth; the compact edition does not change approved values or mechanics.
 
+## User approval before new design decisions — 2026-12-16
+
+Follow AGENTS.md section 2A across all disciplines and shared systems. Ask before selecting an unspecified player-facing mechanic, tuning value, acquisition rule, progression gate, control, or visual-design change. Preserve explicit existing decisions; group unresolved questions and continue only the independently approved work. Record the user's answers before implementing dependent behavior. Routine technical execution and fixes restoring already approved behavior do not require redundant sign-off.
+
 ## Gameplay, progression and migration
 - Vanilla Progression++; no obsolete class selection, class XP, class levels, class gates, generic grind currency, new universal energy system or energy HUD. Preserve only real existing internal mechanics and authorized discipline-specific resources. Remove Steal globally, preserving unrelated relics. Keep Quincy independent of Soul Reaper. Use current Soul Reaper/Fullbring amendments for sealing and restoration.
 - Preserve legitimate saves, worlds, UUIDs, existing IDs, earned unlocks/mastery, independent disciplines, item data, cooldowns, tiers and unspecified mechanics. New presentation terms: Technique Fragments (physical technique-specific items, existing IDs), Veil Matrix (former Spellbook), Veil Codex (progression), Veil Archive (knowledge). JEI owns comprehensive crafting recipe presentation. Do not create duplicate entries based on alternate names.

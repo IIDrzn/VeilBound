@@ -13,6 +13,10 @@ User-directed priority order, 2026-12-12. This governs expansion sequencing, not
 | 7 | NPC/entity overhaul and world integration | QUEUED — proposed order; targeted fixes may occur earlier |
 | 8 | Further Minecraft survival integration and endgame | PLANNING — further scope approval needed |
 
+## Scheduled addition — Shared Flight Engine (2026-12-16)
+
+**QUEUED — design approval pending; priority placement not yet assigned.** User requested a reusable flight engine soon. Keep existing expansion order until the user specifies where this addition belongs. Existing flight controllers and the interim creative-style Full Djinn Equip flight remain unchanged by this scheduling entry. Before implementation, ask about shared controls, flight profiles, movement/animation behavior, compatibility and migration of existing flight techniques. No new flight engine or gameplay behavior is approved solely by this queue entry.
+
 ## 1. Space — first in line
 
 Implement the remaining approved [Celestial Ascension Space scope](../celestial-ascension.md) as a cohesive playable expansion. Preserve the existing Ki Flight ascent, safe Earth return, independent celestial generation, Super Dragon Ball 5% chance per 4096×4096 region and randomized 24-hour respawn inside its original region; preserve wishes and existing save data. Do not reintroduce a Dragon Ball radar.
