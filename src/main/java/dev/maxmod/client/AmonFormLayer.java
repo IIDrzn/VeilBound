@@ -35,6 +35,12 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
         var level=Minecraft.getInstance().level;var f=COMBAT.get(entity);
         return level!=null&&f!=null&&f.level()==level&&level.getGameTime()-f.received()<=20;
     }
+    static float swingProgress(int entity,float partial){
+        var level=Minecraft.getInstance().level;var f=COMBAT.get(entity);
+        if(level==null||f==null||f.level()!=level||level.getGameTime()-f.received()>20||f.swingAge()<0)return -1;
+        float age=f.swingAge()+level.getGameTime()-f.received()+partial;
+        return age>=0&&age<12?age/12f:-1;
+    }
     private static final net.minecraft.client.renderer.rendertype.RenderType SOLID=RenderTypes.entityCutout(MaxMod.id("textures/effect/surfaces/white.png"));
     private AmonFormLayer(AvatarRenderer<AbstractClientPlayer> renderer){super(renderer);}
     public static void receive(AmonForm.Visual v){
@@ -63,7 +69,11 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
                 SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,vertices)->avatar(new SpellSurfaces.Writer(pose,vertices,(float)elapsed*.035f),elapsed,swing,false));
                 if(bloom)SpellGeometry.submitEmission(collector,stack,PortalMaterials.flameEmission(),(pose,vertices)->avatar(new SpellSurfaces.Writer(pose,vertices,(float)elapsed*.035f),elapsed,swing,true));
             }else{
-                var model=getParentModel();stack.pushPose();model.rightArm.translateAndRotate(stack);
+                var model=getParentModel();stack.pushPose();
+                var arm=state.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?model.rightArm:model.leftArm;
+                arm.translateAndRotate(stack);
+                var cube=arm.getRandomCube(net.minecraft.util.RandomSource.create(0));
+                stack.translate((cube.minX+cube.maxX)/32.0,(cube.maxY-.5)/16.0,(cube.minZ+cube.maxZ)/32.0);
                 SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,vertices)->swordVortex(new SpellSurfaces.Writer(pose,vertices,(float)elapsed*.035f),elapsed,false));
                 if(bloom)SpellGeometry.submitEmission(collector,stack,PortalMaterials.flameEmission(),(pose,vertices)->swordVortex(new SpellSurfaces.Writer(pose,vertices,(float)elapsed*.035f),elapsed,true));
                 stack.popPose();
@@ -83,7 +93,10 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
             collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->{
                 var out=new SpellSurfaces.Writer(pose,vertices,0,light);
                 armArmor(out,reveal,right,f.heat(),f.stage(),halfX,halfY*2,halfZ);
-            });stack.popPose();
+            });
+            SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,vertices)->limbFlame(new SpellSurfaces.Writer(pose,vertices,(float)age*.035f),age,reveal,right,f.stage(),halfX,halfY*2,halfZ,false));
+            if(dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())SpellGeometry.submitEmission(collector,stack,PortalMaterials.flameEmission(),(pose,vertices)->limbFlame(new SpellSurfaces.Writer(pose,vertices,(float)age*.035f),age,reveal,right,f.stage(),halfX,halfY*2,halfZ,true));
+            stack.popPose();
         }
         if(f.stage()==2){
             stack.pushPose();model.body.translateAndRotate(stack);
@@ -93,6 +106,12 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
             collector.submitCustomGeometry(stack,SOLID,(pose,vertices)->head(new SpellSurfaces.Writer(pose,vertices,0,light),reveal,age));
             collector.submitCustomGeometry(stack,SpellSurfaces.WHITE.layer,(pose,vertices)->eye(new SpellSurfaces.Writer(pose,vertices,0),reveal));
             stack.popPose();
+        }
+        // Full Equip owns a vertical flame mantle, while Partial retains compact limb flames.
+        if(f.stage()==2&&f.extremeAge()>=0&&f.extremeAge()<60){
+            double charge=Math.clamp((f.extremeAge()+tick-f.received()+state.partialTick)/60.0,0,1);
+            SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,vertices)->phoenixCharge(new SpellSurfaces.Writer(pose,vertices,(float)age*.035f),age,charge,false));
+            if(dev.maxmod.client.veilfx.VeilFxBloom.prepareLegacy())SpellGeometry.submitEmission(collector,stack,PortalMaterials.flameEmission(),(pose,vertices)->phoenixCharge(new SpellSurfaces.Writer(pose,vertices,(float)age*.035f),age,charge,true));
         }
         // Animated shader material, not opaque colored tubes.
         SpellGeometry.submit(collector,stack,PortalMaterials.FLAME,(pose,vertices)->aura(new SpellSurfaces.Writer(pose,vertices,(float)age*.035f),age,reveal,f.stage(),f.heat(),false));
@@ -191,8 +210,32 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
         }
         quad(w,c.add(-.01,-.022,-.002),c.add(.01,-.022,-.002),c.add(.01,.022,-.002),c.add(-.01,.022,-.002),0xff4a210e);
     }
+    private static void limbFlame(SpellSurfaces.Writer w,double age,double reveal,boolean right,int stage,double hx,double length,double hz,boolean glow){
+        if(reveal<.04)return;
+        double side=right?-1:1,energy=stage==2?1:.52;
+        for(int i=0;i<5;i++){
+            double u=(i+.5)/5.0;
+            Vec3 root=new Vec3(side*(hx+.035),length*u,-hz*.60);
+            Vec3 mid=root.add(side*.08*energy*reveal,.12*energy,0);
+            Vec3 tip=mid.add(side*(.10+.04*Math.sin(age*.18+i))*energy*reveal,.21*energy*reveal,.11*energy);
+            flame(w,root,mid,(glow?.018:.058)*reveal,rgba(glow?0xffebae:0xe65a18,.86*reveal));
+            flame(w,mid,tip,(glow?.025:.075)*reveal,rgba(glow?0xfff5db:0xffad38,.94*reveal));
+        }
+    }
+    private static void phoenixCharge(SpellSurfaces.Writer w,double age,double charge,boolean glow){
+        double r=1.65*smooth(charge),alpha=smooth(charge*3);
+        if(r<.015)return;
+        Vec3 c=new Vec3(0,-1.18,.53);
+        for(int i=0;i<72;i++){
+            double a=i*Math.TAU/72+age*.025,b=(i+1)*Math.TAU/72+age*.025;
+            Vec3 p=c.add(Math.cos(a)*r,0,Math.sin(a)*r),q=c.add(Math.cos(b)*r,0,Math.sin(b)*r);
+            strip(w,p,q,(glow?.018:.045)*alpha,rgba(0xffd58a,alpha));
+            if(i%6==0)flame(w,p,p.add(0,-.32*charge,0),(glow?.035:.09)*alpha,rgba(glow?0xfff4c4:0xe85b14,alpha));
+        }
+    }
     private static void aura(SpellSurfaces.Writer w,double age,double reveal,int stage,int heat,boolean glow){
         if(reveal<.015)return;
+        if(stage==2){mantle(w,age,reveal,heat,glow);return;}
         int hot=heat>=90?0xfff8db:0xffd48c;
         double r=(stage==2?.83:.47)*reveal, y=.99;
         for(int i=0;i<64;i++){
@@ -209,6 +252,34 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
             double h=(stage==2?.56:.29)*(.65+.35*Math.sin(age*.16+i*1.37));
             Vec3 tip=base.add(Math.cos(a+.4)*.15,-h,Math.sin(a+.4)*.15);
             flame(w,base,tip,(glow?.046:.13)*reveal,rgba(glow?hot:0xf68b22,.8*reveal));
+        }
+    }
+    private static void mantle(SpellSurfaces.Writer w,double age,double reveal,int heat,boolean glow){
+        Vec3 center=new Vec3(0,.30,.53);
+        int core=heat>=90?0xfff6dd:0xffdf8b;
+        double r=1.15*reveal;
+        for(int band=0;band<3;band++){
+            double radius=r*(.77+.115*band),thickness=(glow?.020:.076)*reveal;
+            for(int i=0;i<96;i++){
+                double a=i*Math.TAU/96,b=(i+1)*Math.TAU/96;
+                double wobble=.022*Math.sin(a*7+age*.17+band);
+                double next=.022*Math.sin(b*7+age*.17+band);
+                Vec3 u=new Vec3(Math.cos(a),Math.sin(a),0),v=new Vec3(Math.cos(b),Math.sin(b),0);
+                Vec3 p=center.add(u.scale(radius+wobble)).add(0,0,band*.075);
+                Vec3 q=center.add(v.scale(radius+next)).add(0,0,band*.075);
+                int color=rgba(glow?core:band==0?0xe65c19:0xffae39,(band==2?.93:.70)*reveal);
+                surface(w,p.subtract(u.scale(thickness)),p.add(u.scale(thickness)),q.add(v.scale(thickness)),q.subtract(v.scale(thickness)),color,i/96f,(i+1)/96f);
+            }
+        }
+        for(int i=0;i<28;i++){
+            double angle=i*Math.TAU/28+age*.009;
+            Vec3 outward=new Vec3(Math.cos(angle),Math.sin(angle),0),tangent=new Vec3(-Math.sin(angle),Math.cos(angle),0);
+            Vec3 root=center.add(outward.scale(r*.93)).add(0,0,.12);
+            double length=(.22+.13*Math.sin(age*.16+i*1.6))*reveal;
+            Vec3 mid=root.add(outward.scale(length*.57)).add(tangent.scale(.08*reveal));
+            Vec3 tip=root.add(outward.scale(length)).add(tangent.scale(.17*reveal)).add(0,0,.10*reveal);
+            flame(w,root,mid,(glow?.028:.098)*reveal,rgba(glow?core:0xe95a17,.84*reveal));
+            flame(w,mid,tip,(glow?.022:.075)*reveal,rgba(glow?core:0xffbe45,.92*reveal));
         }
     }
     private static void avatar(SpellSurfaces.Writer w,double age,double swingAge,boolean glow){
@@ -259,8 +330,9 @@ public final class AmonFormLayer extends RenderLayer<AvatarRenderState,PlayerMod
             double u=i/32.0,v=(i+1)/32.0;
             double angle=band*Math.TAU/6+u*10-age*.22,next=band*Math.TAU/6+v*10-age*.22;
             double r=(.10+.32*Math.sin(Math.PI*u))*reveal,R=(.10+.32*Math.sin(Math.PI*v))*reveal;
-            Vec3 a=new Vec3(Math.cos(angle)*r,.70+u*2.1*reveal,Math.sin(angle)*r);
-            Vec3 b=new Vec3(Math.cos(next)*R,.70+v*2.1*reveal,Math.sin(next)*R);
+            // Follow the held blade's local forward axis from the posed wrist, not the forearm.
+            Vec3 a=new Vec3(Math.cos(angle)*r,Math.sin(angle)*r,-u*2.1*reveal);
+            Vec3 b=new Vec3(Math.cos(next)*R,Math.sin(next)*R,-v*2.1*reveal);
             flame(w,a,b,(glow?.035:.10)*reveal,rgba(glow?0xffeed0:band%2==0?0xffb646:0xe85b14,reveal));
         }
     }

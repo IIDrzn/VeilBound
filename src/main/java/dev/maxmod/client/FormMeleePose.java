@@ -34,7 +34,10 @@ public final class FormMeleePose {
         boolean guardian=SpellVisuals.guardianMeleeActive(state.id,now);
         boolean scythe=DivineScytheLayer.active(state.id)&&player.getMainHandItem().isEmpty();
         boolean bankai=BankaiRelicLayer.active(state.id)&&dev.maxmod.BankaiMedallionItem.sustained(player.getMainHandItem());
-        if(!guardian&&!scythe&&!bankai&&form==null)return;
+        if(!guardian&&!scythe&&!bankai&&form==null){
+            if(cast==null)AmonSwordPose.apply(model,state,player);
+            return;
+        }
         // Never replace explicit ability charge/release poses, entry cinematics, or guards.
         if(cast!=null&&!(scythe&&cast.spell()==Spell.DIVINE_ENERGY_SCYTHE)
             &&!(guardian&&cast.spell()==Spell.SUSANO_FORM&&(cast.phase()==MagicNetwork.CastPhase.RELEASE||cast.phase()==MagicNetwork.CastPhase.SLAM)))return;

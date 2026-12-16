@@ -263,10 +263,9 @@ final class AmonCombat {
         sweep(p,t,range,radius,base,vortex,dir,new PvPBalance.Cast(t.tier),AmonWeaponEquip.heat(p));
     }
     private static boolean sweep(ServerPlayer p, Technique t, double range, double radius, float base, boolean vortex, Vec3 dir,PvPBalance.Cast budget,int saturation) {
-        if(AmonForm.stage(p)>0){
-            double coverage=FormRuntime.coverage(p);
-            range*=coverage;radius*=coverage;
-        }
+        // All compatible primary forms contribute their existing shared coverage.
+        double coverage=FormRuntime.coverage(p);
+        range*=coverage;radius*=coverage;
         Vec3 start = p.getEyePosition().add(0,-0.25,0);
         Vec3 end = AdvancedMagic.traceAttack(p,start,start.add(dir.scale(range)));
         double reach = end.distanceTo(start);

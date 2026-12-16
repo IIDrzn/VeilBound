@@ -24,13 +24,14 @@ public final class AmonVisuals {
     private AmonVisuals(){}
     public static void receive(AmonVisualNetwork.Visual v){
         var level=Minecraft.getInstance().level;if(level==null)return;
-        if(v.kind()<0||v.kind()>8||!Float.isFinite(v.width())||v.width()<0||v.width()>12)return;
+        if(v.kind()<0||v.kind()>AmonVisualNetwork.FULL_FLAME||!Float.isFinite(v.width())||v.width()<0||v.width()>12)return;
         if(v.kind()==AmonVisualNetwork.WARD||v.kind()==AmonVisualNetwork.WALL){
             ACTIVE.removeIf(a->a.v.source()==v.source()&&a.v.kind()==v.kind());
             if(v.width()==0)return;
         }
         int duration=switch(v.kind()){
-            case AmonVisualNetwork.FLAME->16;
+            case AmonVisualNetwork.FLAME,AmonVisualNetwork.SAIQA_FLAME,AmonVisualNetwork.ROYAL_FLAME,
+                    AmonVisualNetwork.PARTIAL_FLAME,AmonVisualNetwork.FULL_FLAME->16;
             case AmonVisualNetwork.VORTEX->30;
             case AmonVisualNetwork.ABSORB->24;
             case AmonVisualNetwork.WARD,AmonVisualNetwork.WALL->12;
@@ -80,7 +81,14 @@ public final class AmonVisuals {
         Vec3 a=s.from(),b=s.to();
         double radius=v.width();
         switch(v.kind()){
-            case AmonVisualNetwork.FLAME -> stream(w,a,b,radius,t,fade,hot,ember,3,glow,false);
+            case AmonVisualNetwork.FLAME -> {
+                stream(w,a,b,radius,t,fade,hot,ember,5,glow,false);
+                stream(w,a,b,radius*.50,t,fade,0xffe1a4,hot,3,glow,true);
+            }
+            case AmonVisualNetwork.SAIQA_FLAME -> thermalWave(w,a,b,radius,t,fade,hot,ember,1,glow);
+            case AmonVisualNetwork.ROYAL_FLAME -> thermalWave(w,a,b,radius,t,fade,hot,ember,2,glow);
+            case AmonVisualNetwork.PARTIAL_FLAME -> thermalWave(w,a,b,radius,t,fade,hot,ember,3,glow);
+            case AmonVisualNetwork.FULL_FLAME -> thermalWave(w,a,b,radius,t,fade,0xfff5d8,hot,4,glow);
             case AmonVisualNetwork.VORTEX -> stream(w,a,b,radius,t,fade,hot,ember,6,glow,true);
             case AmonVisualNetwork.EXTREME -> {
                 stream(w,a,b,radius,t,fade,hot,ember,7,glow,true);
@@ -153,6 +161,48 @@ public final class AmonVisuals {
                 }
             }
         }
+    }
+    /**
+     * Stage-authored wave meshes, bounded by the existing server trace and radius.
+     * This is presentation only: no extra damage, range or contact is introduced.
+     */
+    private static void thermalWave(SpellSurfaces.Writer w,Vec3 from,Vec3 to,double radius,double t,double fade,int hot,int ember,int stage,boolean glow){
+        Vec3 forward=to.subtract(from).normalize();
+        if(forward.lengthSqr()<.001)return;
+        Vec3 side=forward.cross(new Vec3(0,1,0)).normalize();
+        if(side.lengthSqr()<.001)side=new Vec3(1,0,0);
+        Vec3 up=side.cross(forward).normalize();
+        double reach=smooth(t/.32);
+        int layers=stage==1?4:stage==2?2:stage==3?5:6;
+        for(int layer=0;layer<layers;layer++){
+            double travel=Math.clamp(reach-layer*.055,0,1);
+            if(travel<=.001)continue;
+            double width=radius*(.35+.65*travel)*(1-layer*.065);
+            double body=stage==2?.17:stage==1?.36:stage==3?.44:.50;
+            for(int j=0;j<48;j++){
+                double u=j/48d,v=(j+1)/48d;
+                Vec3 p=wavePoint(from,to,side,up,width,travel,u,stage,t,layer);
+                Vec3 q=wavePoint(from,to,side,up,width,travel,v,stage,t,layer);
+                double a=width*body*Math.sin(Math.PI*u),b=width*body*Math.sin(Math.PI*v);
+                double thickness=glow?.22:1;
+                int color=color(glow?hot:layer==0?hot:ember,fade*(layer==0?.94:.55));
+                Vec3 pTop=p.add(up.scale(a*thickness)),pBottom=p.subtract(up.scale(a*thickness));
+                Vec3 qTop=q.add(up.scale(b*thickness)),qBottom=q.subtract(up.scale(b*thickness));
+                quad(w,pTop,pBottom,qBottom,qTop,color,(float)u,(float)v);
+                // Depth along the traveling direction, instead of a flat billboard.
+                double depth=width*(glow?.05:.16);
+                quad(w,pTop,qTop,qTop.subtract(forward.scale(depth)),pTop.subtract(forward.scale(depth)),color,(float)u,(float)v);
+                quad(w,pBottom.subtract(forward.scale(depth)),qBottom.subtract(forward.scale(depth)),qBottom,pBottom,color,(float)u,(float)v);
+            }
+        }
+        if(stage>=3)stream(w,from,to,radius*.56,t,fade,hot,ember,stage==4?5:3,glow,true);
+    }
+    private static Vec3 wavePoint(Vec3 from,Vec3 to,Vec3 side,Vec3 up,double width,double travel,double u,int stage,double t,int layer){
+        double across=2*u-1,curve=1-across*across;
+        double along=travel*(.68+.32*curve);
+        double rise=stage==2?across*.34:stage==3?across*.18:0;
+        double ripple=Math.sin(u*Math.TAU*3+t*9-layer)*.06*curve;
+        return from.lerp(to,along).add(side.scale(across*width)).add(up.scale(width*(rise+ripple)));
     }
     private static void stream(SpellSurfaces.Writer w,Vec3 from,Vec3 to,double radius,double t,double fade,int hot,int ember,int bands,boolean glow,boolean twist){
         Vec3 axis=to.subtract(from).normalize();if(axis.lengthSqr()<.001)return;
