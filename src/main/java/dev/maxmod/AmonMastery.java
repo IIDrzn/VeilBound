@@ -44,6 +44,7 @@ final class AmonMastery {
         }
     }
 
+    static void setCredits(ServerPlayer p,DjinnVessels.Djinn djinn,int credits){record(p,djinn).putInt("credits",Math.clamp(credits,0,MAX));}
     static boolean setRank(ServerPlayer p, DjinnVessels.Djinn djinn, int rank) {
         if (!p.isCreative() || !discovered(p, djinn) || rank < 1 || rank > 5) return false;
         record(p, djinn).putInt("credits", DjinnRank.creditsFor(rank));

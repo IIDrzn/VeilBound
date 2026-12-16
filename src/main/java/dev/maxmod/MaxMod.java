@@ -703,6 +703,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(AmonForm::tick);
         NeoForge.EVENT_BUS.addListener(AmonForm::logout);
         NeoForge.EVENT_BUS.addListener(AmonCombat::defend);
+        NeoForge.EVENT_BUS.addListener(AmonWeaponEquip::bladeHit);
         NeoForge.EVENT_BUS.addListener(AmonCombat::clear);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, AmonWeaponEquip::attack);
         NeoForge.EVENT_BUS.addListener(BankaiRelics::defend);

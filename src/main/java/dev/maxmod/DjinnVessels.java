@@ -167,7 +167,7 @@ public final class DjinnVessels {
             cast.then(Commands.literal(technique.id).executes(ctx -> {
                 var player = ctx.getSource().getPlayerOrException();
                 if (!AmonCombat.cast(player, technique)) {
-                    ctx.getSource().sendFailure(Component.literal("Amon rehearsal unavailable: check vessel, Creative mode, mastery M"
+                    ctx.getSource().sendFailure(Component.literal("Amon rehearsal unavailable: check vessel, mastery M"
                             + technique.rank + ", incompatible actions and cooldown (" + AmonCombat.remaining(player, technique) + " ticks)."));
                     return 0;
                 }
@@ -182,7 +182,7 @@ public final class DjinnVessels {
             form.then(Commands.literal(stage==1?"partial":"full").executes(ctx->{
                 var player=ctx.getSource().getPlayerOrException();
                 if(!AmonCombat.form(player,selected)){
-                    ctx.getSource().sendFailure(Component.literal("Amon form unavailable: hold your owned vessel, use Creative, meet mastery and recovery requirements, and end other forms."));
+                    ctx.getSource().sendFailure(Component.literal("Amon form unavailable: hold your owned vessel, meet mastery and recovery requirements, and end other forms."));
                     return 0;
                 }
                 ctx.getSource().sendSuccess(()->Component.literal("Amon form: "+(AmonForm.stage(player)==0?"ended":selected==1?"Partial":"Full")),false);
@@ -195,7 +195,7 @@ public final class DjinnVessels {
             equip.then(Commands.literal(stance.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
                 var player = ctx.getSource().getPlayerOrException();
                 if (!AmonWeaponEquip.equip(player, stance)) {
-                    ctx.getSource().sendFailure(Component.literal("Creative rehearsal only: hold your Amon vessel or active sword, close inventory screens and finish incompatible actions."));
+                    ctx.getSource().sendFailure(Component.literal("Hold your Amon vessel or active sword, close inventory screens and finish incompatible actions."));
                     return 0;
                 }
                 ctx.getSource().sendSuccess(() -> Component.literal("Amon Weapon Equip: " + stance.label), false);
@@ -206,7 +206,7 @@ public final class DjinnVessels {
         equip.then(Commands.literal("saiqa").executes(ctx -> {
             var player = ctx.getSource().getPlayerOrException();
             if (!AmonWeaponEquip.equip(player, AmonWeaponEquip.Stance.MELTING)) {
-                ctx.getSource().sendFailure(Component.literal("Creative rehearsal only: hold your Amon vessel or active sword."));
+                ctx.getSource().sendFailure(Component.literal("Hold your Amon vessel or active sword."));
                 return 0;
             }
             ctx.getSource().sendSuccess(() -> Component.literal("Amon Weapon Equip: Amol Saiqa"), false);

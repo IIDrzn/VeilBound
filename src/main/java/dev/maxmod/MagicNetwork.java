@@ -143,6 +143,7 @@ public final class MagicNetwork {
             if(FMLEnvironment.getDist().isClient())MagicClient.receive(choice);
         });
         registrar.playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
+            if((input.spell==-7||input.spell==-8)&&context.player() instanceof ServerPlayer p){AmonCombat.absorptionInput(p,input.slot,input.spell==-7);return;}
             if (context.player() instanceof ServerPlayer player && StarterQuest.allowed(player)
                     && (!ClosedDomains.locked(player) || input.spell != -5 && input.spell != -4)
                     && (!TemporalMagic.locked(player) || input.spell == -2 || input.spell == -5 || input.spell == -4)) {

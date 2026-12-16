@@ -79,7 +79,7 @@ public final class SlotProgression {
         var tag=data(p);int previous=abilityMask(p);
         int tiers=earnedTiers(tag);
         for(Spell spell:Spell.values())if(learned.get(spell.ordinal())&&!spell.passive()&&!spell.creativeOnly()&&!spell.retired())
-            tiers|=tierBit(spell.tier.ordinal());
+            tiers|=spell==Spell.DJINN_EQUIP_AMON?tierBit(Spell.Tier.B.ordinal()) | (AmonEquipCycle.rank(p)>=3?tierBit(Spell.Tier.A.ordinal()):0) | (AmonEquipCycle.rank(p)>=4?tierBit(Spell.Tier.S.ordinal()):0) | (AmonEquipCycle.rank(p)>=5?tierBit(Spell.Tier.SS.ordinal()):0):tierBit(spell.tier.ordinal());
         tag.putInt(ABILITIES,tiers);
         sync(p);
         int added=abilityMask(p)&~previous;

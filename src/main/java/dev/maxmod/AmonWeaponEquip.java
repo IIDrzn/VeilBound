@@ -53,7 +53,7 @@ final class AmonWeaponEquip {
                 .read(TOKEN, UUIDUtil.CODEC).filter(state.token::equals).isPresent();
     }
     private static boolean allowed(ServerPlayer p) {
-        return p.isCreative() && p.isAlive() && !p.isSpectator()
+        return p.isAlive() && !p.isSpectator()
                 && !HeavenlyRestriction.active(p) && !Fullbring.sealed(p)
                 && !TemporalMagic.locked(p) && !CurtainVeils.noMagic(p)
                 && p.containerMenu == p.inventoryMenu && p.containerMenu.getCarried().isEmpty();
@@ -96,6 +96,7 @@ final class AmonWeaponEquip {
         }
         AmonForm.end(player);
         AmonCombat.clearWard(player);
+        AmonCombat.endAbsorption(player);
         state.original = ItemStack.EMPTY;
         state.token = null;
         state.heat = 0;
@@ -194,17 +195,46 @@ final class AmonWeaponEquip {
         }
     }
 
+    static void generatedHeat(ServerPlayer p){
+        if(!active(p))return;
+        var s=state(p);
+        // Existing fire-source increment and body-form enhancement, no second heat scale.
+        s.heat=AmonHeat.clamp(AmonHeat.sample(s.heat,true,false)+AmonForm.stage(p));
+        applyHeatModel(p,s);
+    }
     static boolean setHeat(ServerPlayer p, int value) {
         var state = state(p);
-        if (!allowed(p) || !valid(p.getMainHandItem(), state)) return false;
+        if (!p.isCreative() || !allowed(p) || !valid(p.getMainHandItem(), state)) return false;
         state.heat = AmonHeat.clamp(value);
         applyHeatModel(p, state);
         return true;
     }
 
+    private record BladeContact(net.minecraft.server.level.ServerLevel level,int tick,UUID target){}
+    private static final java.util.Map<ServerPlayer,BladeContact> CONTACTS=new java.util.WeakHashMap<>();
+    private static boolean ownedBlade(ServerPlayer p){
+        var held=p.getMainHandItem();
+        return active(p)||DjinnVessels.djinn(held)==DjinnVessels.Djinn.AMON&&DjinnVessels.owned(p,held);
+    }
     static void attack(AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && proxy(p.getMainHandItem())
-                && (!allowed(p) || !valid(p.getMainHandItem(), state(p)) || AmonCombat.extremeBusy(p))) event.setCanceled(true);
+        if(!(event.getEntity() instanceof ServerPlayer p))return;
+        CONTACTS.remove(p);
+        var held=p.getMainHandItem();
+        if(proxy(held)&&(!allowed(p)||!valid(held,state(p))||AmonCombat.extremeBusy(p))){event.setCanceled(true);return;}
+        if(!event.isCanceled()&&allowed(p)&&ownedBlade(p)&&MagicCasting.relicAvailable(p)
+                &&event.getTarget() instanceof net.minecraft.world.entity.monster.Enemy)
+            CONTACTS.put(p,new BladeContact(p.level(),p.tickCount,event.getTarget().getUUID()));
+    }
+    static void bladeHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
+        if(event.getInflictedDamage()<=0||!(event.getSource().getDirectEntity() instanceof ServerPlayer p)
+                ||!event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK))return;
+        var c=CONTACTS.get(p);
+        if(c==null||c.level()!=p.level()||c.tick()!=p.tickCount||!c.target().equals(event.getEntity().getUUID()))return;
+        CONTACTS.remove(p);
+        if(allowed(p)&&ownedBlade(p)){
+            AmonMastery.discover(p,DjinnVessels.Djinn.AMON);
+            AmonMastery.practice(p,DjinnVessels.Djinn.AMON);
+        }
     }
 
     static String report(ServerPlayer p) {

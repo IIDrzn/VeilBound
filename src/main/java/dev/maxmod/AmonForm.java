@@ -17,7 +17,17 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public final class AmonForm {
     private record State(ServerLevel level, long start, long end, int stage,long visualStart) {}
     private static final Map<ServerPlayer,State> FORMS=new WeakHashMap<>();
+    private static final String FLIGHT_GRANT="amon_temporary_flight";
     private AmonForm() {}
+    private static void flight(ServerPlayer p,boolean full){
+        var abilities=p.getAbilities();var extras=ExtrasData.get(p);
+        if(full&&!p.isCreative()&&!p.isSpectator()){
+            if(!abilities.mayfly){extras.putBoolean(FLIGHT_GRANT,true);abilities.mayfly=true;p.onUpdateAbilities();}
+        }else if(extras.getBooleanOr(FLIGHT_GRANT,false)){
+            extras.remove(FLIGHT_GRANT);
+            if(!p.isCreative()&&!p.isSpectator()){abilities.mayfly=false;abilities.flying=false;p.resetFallDistance();p.onUpdateAbilities();}
+        }
+    }
     private static boolean eligible(ServerPlayer p) {
         return AmonWeaponEquip.active(p) && CombatControls.valid(p)
                 && !BankaiRelics.active(p) && !HollowRebirth.active(p) && !HollowRebirth.entering(p)
@@ -47,10 +57,12 @@ public final class AmonForm {
             FORMS.put(p,new State(p.level(),now,now+duration,requested,now));
             FormRecovery.reserve(p,Spell.DJINN_EQUIP_AMON);
         }
+        flight(p,requested==2);
         publish(p);
         return true;
     }
     static void end(ServerPlayer p) {
+        flight(p,false);
         if(FORMS.remove(p)==null)return;
         AmonCombat.cancelExtreme(p);
         MagicCasting.formEnded(p,Spell.DJINN_EQUIP_AMON);
@@ -59,12 +71,13 @@ public final class AmonForm {
     static void tick(PlayerTickEvent.Post event) {
         if(!(event.getEntity() instanceof ServerPlayer p))return;
         var s=FORMS.get(p);
-        if(s==null)return;
+        if(s==null){flight(p,false);return;}
         var active=FormRuntime.active(p);
         if(stage(p)==0 || active==null || active.spell()!=Spell.DJINN_EQUIP_AMON
                 || AmonMastery.rank(p,DjinnVessels.Djinn.AMON)<(s.stage==2?5:4)){
             end(p);return;
         }
+        flight(p,s.stage==2);
         if(p.tickCount%5==0)publish(p);
     }
     private static void publish(ServerPlayer p){

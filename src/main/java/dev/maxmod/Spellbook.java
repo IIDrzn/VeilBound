@@ -68,7 +68,7 @@ final class Spellbook {
         if(restricted)return HeavenlyRestriction.knows(player,spell);
         if (spell.retired() || spell == Spell.SENBONZAKURA_KAGEYOSHI) return false;
         if (AmonEquipCycle.legacy(spell)) return false;
-        if (spell.djinn()) return player.isCreative() && AmonMastery.rank(player,DjinnVessels.Djinn.AMON) >= AmonCombat.requiredRank(spell);
+        if (spell.djinn()) return AmonMastery.rank(player,DjinnVessels.Djinn.AMON) >= AmonCombat.requiredRank(spell);
         // Explicit operator rehearsal unlock, not a survival acquisition or form-state override.
         if (player.isCreative() && data(player).getBooleanOr("developer_all_techniques",false) && spell.hasTechniqueFragment()) return true;
         if(MeleeTechniques.handles(spell))return MeleeTechniques.unlocked(player,spell);
@@ -144,6 +144,7 @@ final class Spellbook {
             case 5 -> spell.perfectedGoal();
             default -> throw new IllegalArgumentException("Mastery rank must be between 1 and 5");
         };
+        if(spell==Spell.DJINN_EQUIP_AMON){AmonMastery.setCredits(player,DjinnVessels.Djinn.AMON,next);return true;}
         var mastery = book.getCompoundOrEmpty("mastery");
         mastery.putInt(spell.id, next);
         book.put("mastery", mastery);
@@ -169,7 +170,7 @@ final class Spellbook {
     }
 
     static int masteryCredits(ServerPlayer player, Spell spell) {
-        if (spell.djinn()) return AmonMastery.credits(player,DjinnVessels.Djinn.AMON);
+        if (spell==Spell.DJINN_EQUIP_AMON) return AmonMastery.credits(player,DjinnVessels.Djinn.AMON);
         var mastery = data(player).getCompoundOrEmpty("mastery");
         if (FireProgression.isForm(spell))
             return Math.max(mastery.getIntOr(Spell.INFERNAL_MANIFESTATION.id, 0),
@@ -314,7 +315,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
     }
 
     static void practice(ServerPlayer player, Spell spell) {
-        if (spell == Spell.KAMUI || DimensionalGates.simulated(player)) return; // Kamui uses qualifying time, not cast count.
+        if (spell==Spell.DJINN_EQUIP_AMON || spell == Spell.KAMUI || DimensionalGates.simulated(player)) return; // Kamui uses qualifying time, not cast count.
         if (player.isCreative() || player.isSpectator() || TrainingDummy.practicing(player)
                 || (!knows(player, spell) && !(spell == Spell.SENBONZAKURA_KAGEYOSHI && BankaiRelics.practicingSenbon(player)))) return;
         if (KiProfiles.ordinary(spell)) {
@@ -465,7 +466,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         // Perfect all current non-retired technique masteries, including controller-gated
         // skills omitted by the ordinary unlock list. Djinn use their independent record.
         for (Spell spell : Spell.values()) {
-            if (spell.retired() || spell.category == Spell.Category.CLASS || spell.djinn()) continue;
+            if (spell.retired() || spell.category == Spell.Category.CLASS || AmonEquipCycle.legacy(spell) || spell==Spell.DJINN_EQUIP_AMON) continue;
             progress.putInt(spell.id,Math.max(progress.getIntOr(spell.id,0),spell.perfectedGoal()));
         }
         book.put("mastery", progress);

@@ -866,7 +866,7 @@ float damage(
                 && this != STEAM_SPLIT && this != PRESSURE_RELEASE && this != PRIMORDIAL_TIDE && this != OCEANIC_COLLAPSE && this != GEOLOGICAL_AFFINITY && this != STONE_SKIN && this != MINERAL_AFFINITY && this != STATIC_CHARGE  && this != LIGHTNING_CLOAK && category != Category.CLASS;
     }
 
-    public boolean creativeOnly() { return this == HOLLOW_REHEARSAL || djinn(); }
+    public boolean creativeOnly() { return this == HOLLOW_REHEARSAL; }
 
     public int fullbringRequirement() {
         return switch (this) {

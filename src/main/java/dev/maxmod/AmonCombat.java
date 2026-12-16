@@ -31,6 +31,11 @@ final class AmonCombat {
     }
     private record Ward(ServerLevel level, long end, int charges) {}
     private static final Map<ServerPlayer, Ward> WARDS = new WeakHashMap<>();
+    private static final class Absorption {
+        final ServerLevel level; final int slot; long heartbeat,next; boolean absorbed;
+        Absorption(ServerPlayer p,int slot){level=p.level();this.slot=slot;heartbeat=next=now(p);}
+    }
+    private static final Map<ServerPlayer,Absorption> ABSORPTIONS=new WeakHashMap<>();
     private record Extreme(ServerLevel level, long start, Vec3 anchor, Vec3 direction, boolean released) {}
     private static final Map<ServerPlayer,Extreme> EXTREMES=new WeakHashMap<>();
     private static final int EXTREME_RELEASE=60, EXTREME_END=82;
@@ -80,18 +85,61 @@ final class AmonCombat {
         }
     }
     static void resetRecovery(ServerPlayer p) {
+        ABSORPTIONS.remove(p);
         for (var t : Technique.values()) ExtrasData.get(p).remove("djinn_ready_"+t.id);
         syncRecovery(p);
     }
-    static boolean castMatrix(ServerPlayer p, Spell spell, boolean sneak, boolean switchSword) {
+    static boolean castMatrix(ServerPlayer p, Spell spell, boolean sneak, boolean switchSword, int slot) {
         if (!Spellbook.knows(p,spell) || !available(p) || EXTREMES.containsKey(p)) return false;
         if (spell == Spell.DJINN_EQUIP_AMON) {
             boolean success=AmonEquipCycle.cast(p,sneak,switchSword);
             if(success){Speedster.resetCharge(p);syncRecovery(p);}
             return success;
         }
+        if(spell==Spell.AMON_THERMAL_ABSORPTION)return startAbsorption(p,slot);
         for (var t : Technique.values()) if (t.spell() == spell) return cast(p,t);
         return false;
+    }
+    private static boolean startAbsorption(ServerPlayer p,int slot){
+        if(slot<0||slot>=Spell.SLOT_COUNT||!available(p)||!AmonWeaponEquip.active(p)
+                ||remaining(p,Technique.ABSORPTION)>0||ABSORPTIONS.containsKey(p))return false;
+        ABSORPTIONS.put(p,new Absorption(p,slot));
+        tickAbsorption(p);
+        Speedster.resetCharge(p);
+        return true;
+    }
+    static void absorptionInput(ServerPlayer p,int slot,boolean held){
+        var state=ABSORPTIONS.get(p);
+        if(state==null||state.slot!=slot)return;
+        if(!held){endAbsorption(p);return;}
+        if(Spellbook.bound(p,slot)==Spell.AMON_THERMAL_ABSORPTION)state.heartbeat=now(p);
+        else endAbsorption(p);
+    }
+    private static void reserveAbsorption(ServerPlayer p){
+        if(!Spellbook.noCooldowns(p))ExtrasData.get(p).putLong("djinn_ready_"+Technique.ABSORPTION.id,now(p)+Spellbook.cooldown(p,Spell.AMON_THERMAL_ABSORPTION));
+    }
+    static void endAbsorption(ServerPlayer p){
+        var state=ABSORPTIONS.remove(p);
+        if(state==null||!state.absorbed)return;
+        reserveAbsorption(p);
+        syncRecovery(p);
+    }
+    private static void tickAbsorption(ServerPlayer p){
+        var state=ABSORPTIONS.get(p);
+        if(state==null)return;
+        long time=now(p);
+        if(state.level!=p.level()||time-state.heartbeat>12||!available(p)||!AmonWeaponEquip.active(p)
+                ||Spellbook.bound(p,state.slot)!=Spell.AMON_THERMAL_ABSORPTION||!Spellbook.knows(p,Spell.AMON_THERMAL_ABSORPTION)){
+            endAbsorption(p);return;
+        }
+        if(time<state.next)return;
+        state.next=time+20;
+        if(AmonWeaponEquip.absorb(p)){
+            state.absorbed=true;
+            reserveAbsorption(p);
+            Spellbook.practice(p,Spell.AMON_THERMAL_ABSORPTION);
+            AmonVisualNetwork.send(p,AmonVisualNetwork.ABSORB,p.position(),p.getEyePosition(),1.3);
+        }else if(state.absorbed)reserveAbsorption(p);
     }
     static boolean form(ServerPlayer p,int stage) {
         if (!available(p) || EXTREMES.containsKey(p)
@@ -105,7 +153,7 @@ final class AmonCombat {
         return result;
     }
     static boolean cast(ServerPlayer p, Technique t) {
-        if (!available(p) || EXTREMES.containsKey(p) || t.equipped && !AmonWeaponEquip.active(p) || remaining(p,t)>0
+        if (!available(p) || EXTREMES.containsKey(p) || ABSORPTIONS.containsKey(p) || t.equipped && !AmonWeaponEquip.active(p) || remaining(p,t)>0
                 || AmonMastery.rank(p,DjinnVessels.Djinn.AMON)<t.rank) return false;
         boolean accepted = switch(t) {
             case FLAME -> { sweep(p,t,8,0.95,5,false); yield true; }
@@ -127,6 +175,8 @@ final class AmonCombat {
             }
         };
         if (accepted) {
+            if(t==Technique.FLAME||t==Technique.BERKA||t==Technique.DHERRSAIQA)AmonWeaponEquip.generatedHeat(p);
+            if(t==Technique.ABSORPTION)Spellbook.practice(p,t.spell());
             if (!Spellbook.noCooldowns(p)) ExtrasData.get(p).putLong("djinn_ready_"+t.id,now(p)+Spellbook.cooldown(p,t.spell()));
             if(t!=Technique.EXTREME)p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             Speedster.resetCharge(p);
@@ -159,7 +209,7 @@ final class AmonCombat {
             if (clear.distanceToSqr(center)>0.2) continue;
             float scaled=amount*FormRuntime.techniquePower(p,t.spell(),target);
             if (budget.hit(p.level(),target,p.damageSources().playerAttack(p),scaled) && target instanceof Enemy && !credited) {
-                AmonMastery.practice(p,DjinnVessels.Djinn.AMON);
+                Spellbook.practice(p,t.spell());
                 credited = true;
             }
         }
@@ -167,6 +217,7 @@ final class AmonCombat {
     }
     static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        tickAbsorption(p);
         tickExtreme(p);
         Ward ward=WARDS.get(p);
         if(ward==null)return;
@@ -184,6 +235,7 @@ final class AmonCombat {
         if(age>=EXTREME_RELEASE&&!e.released()){
             EXTREMES.put(p,new Extreme(e.level(),e.start(),e.anchor(),e.direction(),true));
             sweep(p,Technique.EXTREME,22,5,34,true,e.direction());
+            AmonWeaponEquip.generatedHeat(p);
             p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         }
     }
@@ -192,6 +244,7 @@ final class AmonCombat {
         Ward ward=WARDS.get(p);
         if(ward==null||!AmonWeaponEquip.active(p)||ward.level()!=p.level()||p.level().getGameTime()>=ward.end())return;
         event.setAmount(event.getAmount()*0.5f);
+        Spellbook.practice(p,Spell.AMOL_BERKA);
         if(ward.charges()<=1)clearWard(p);
         else WARDS.put(p,new Ward(ward.level(),ward.end(),ward.charges()-1));
         AmonVisualNetwork.send(p,AmonVisualNetwork.WARD_IMPACT,p.position(),p.getEyePosition(),1.5);
@@ -199,6 +252,6 @@ final class AmonCombat {
     static void clearWard(ServerPlayer p) { if(WARDS.remove(p)!=null)wardVisual(p,0); }
     private static void wardVisual(ServerPlayer p,double radius){AmonVisualNetwork.send(p,AmonVisualNetwork.WARD,p.position(),p.getEyePosition(),radius);}
     static void clear(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        if(event.getEntity() instanceof ServerPlayer p){clearWard(p);cancelExtreme(p);}
+        if(event.getEntity() instanceof ServerPlayer p){clearWard(p);cancelExtreme(p);endAbsorption(p);}
     }
 }

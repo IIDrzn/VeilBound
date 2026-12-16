@@ -63,6 +63,7 @@ public final class MagicClient {
     private static KeyMapping pendantInput;
     private static boolean pendantUseHeld;
     private static int healingSlot = -1;
+    private static int amonAbsorptionSlot = -1;
     private static Spell favored;
     private static dev.maxmod.VowKind vowKind;
     private static MagicNetwork.VowReveal revealedVow;
@@ -465,6 +466,11 @@ public final class MagicClient {
         HOLLOW_MASKS.values().removeIf(state -> state.until() <= now);
         if (consumePress(BANKAI_ALTERNATE) && game.gui.screen() == null && BankaiRelicLayer.active(game.player.getId()))
             send(MagicNetwork.Control.BANKAI_ALTERNATE);
+        if(amonAbsorptionSlot>=0){
+            boolean held=KEYS[amonAbsorptionSlot].isDown()&&spell(amonAbsorptionSlot)==Spell.AMON_THERMAL_ABSORPTION&&game.gui.screen()==null&&game.isWindowActive()&&!motionLocked();
+            if(!held||now%5==0)net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(amonAbsorptionSlot,held?-7:-8));
+            if(!held)amonAbsorptionSlot=-1;
+        }
         if (healingSlot >= 0 && (!KEYS[healingSlot].isDown() || game.gui.screen() != null || !game.isWindowActive())) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(healingSlot, -5));
             healingSlot = -1;
@@ -554,6 +560,7 @@ public final class MagicClient {
                         | (game.options.keyLeft.isDown() ? 4 : 0) | (game.options.keyRight.isDown() ? 8 : 0) | (game.player.isShiftKeyDown() ? 16 : 0);
                 net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i, -2, controls));
                 if(spell(i)==Spell.CRESCENT_FANG){FULLBRING_BLAST_HELD[i]=KEYS[i].isDown();if(!FULLBRING_BLAST_HELD[i])net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i,-6));}
+                if(spell(i)==Spell.AMON_THERMAL_ABSORPTION){amonAbsorptionSlot=i;if(!KEYS[i].isDown()){net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.Input(i,-8));amonAbsorptionSlot=-1;}}
                 if (spell(i) == Spell.REVERSE_CURSED_TECHNIQUE) healingSlot = i;
                 if (spell(i) == Spell.HEILIG_BOGEN && !alternate(i) && bowSlot != Accessories.PENDANT_BOW_SLOT) {
                     bowSlot = i;
@@ -1120,7 +1127,7 @@ public final class MagicClient {
         SpellVisuals.clear();
         DivineScytheLayer.clear();
         FullbringManifestLayer.clear();
-        Arrays.fill(CAST_HELD, false);Arrays.fill(FULLBRING_BLAST_HELD,false);badgeGuardSent=false;
+        Arrays.fill(CAST_HELD, false);Arrays.fill(FULLBRING_BLAST_HELD,false);badgeGuardSent=false;amonAbsorptionSlot=-1;
         bowSlot = -1;
         pendantInput = null;
         pendantUseHeld = false;
