@@ -689,6 +689,8 @@ final class ExpansionMagic {
         Vec3 wind = WindTechniques.barrierHit(level, attacker, start, end);
         if (wind != null && (closest == null || start.distanceToSqr(wind) < start.distanceToSqr(closest)))
             closest = wind;
+        Vec3 amon=AmonBarrier.barrierHit(level,attacker,start,end);
+        if(amon!=null&&(closest==null||start.distanceToSqr(amon)<start.distanceToSqr(closest)))closest=amon;
         if (cues && closest != null) shieldImpact(level, closest);
         return closest;
     }

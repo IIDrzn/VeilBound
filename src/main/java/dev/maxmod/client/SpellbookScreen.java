@@ -500,7 +500,7 @@ final class SpellbookScreen extends MatrixScreen {
             boolean color = dev.maxmod.FormColors.supports(selected);
             boolean passive = selected != null && selected.toggleablePassive();
             boolean amon=selected==Spell.DJINN_EQUIP_AMON && MagicClient.knows(selected);
-            castMode.visible = amon || passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : selected == Spell.FLOWING_RED_SCALES
+            castMode.visible = amon || passive || color || alternate != null && (selected == Spell.INFERNAL_MANIFESTATION ? MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT) : (selected == Spell.FLOWING_RED_SCALES || selected == Spell.AMOL_AL_BADOR_SAIQA)
                     ? selected.disciplineMasteryRank(MagicClient.masteryUses(selected)) == 5 : selected == Spell.HEILIG_BOGEN || AlternateCast.kaguneStanceOrTrap(selected) || selected.masteryRank(MagicClient.masteryUses(selected)) == 3)
                     && (!selected.blackFlameAlternate() || selected == Spell.FIREBALL
                             || MagicClient.knows(Spell.BLACK_FLAME_ATTUNEMENT));

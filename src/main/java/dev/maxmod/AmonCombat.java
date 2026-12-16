@@ -29,8 +29,7 @@ final class AmonCombat {
             this.id=id; this.label=label; this.rank=rank; this.tier=tier; this.cooldown=cooldown; this.equipped=equipped;
         }
     }
-    private record Ward(ServerLevel level, long end, int charges) {}
-    private static final Map<ServerPlayer, Ward> WARDS = new WeakHashMap<>();
+
     private static final class Absorption {
         final ServerLevel level; final int slot; long heartbeat,next; boolean absorbed;
         Absorption(ServerPlayer p,int slot){level=p.level();this.slot=slot;heartbeat=next=now(p);}
@@ -181,11 +180,7 @@ final class AmonCombat {
                 || AmonMastery.rank(p,DjinnVessels.Djinn.AMON)<t.rank) return false;
         boolean accepted = switch(t) {
             case FLAME -> { sweep(p,t,8,0.95,5,false); yield true; }
-            case BERKA -> {
-                if (WARDS.containsKey(p)) yield false;
-                WARDS.put(p,new Ward(p.level(),p.level().getGameTime()+60,2));
-                wardVisual(p,1.5); yield true;
-            }
+            case BERKA -> AmonBarrier.cast(p,alternate);
             case ABSORPTION -> {
                 if (!AmonWeaponEquip.absorb(p)) yield false;
                 AmonVisualNetwork.send(p,AmonVisualNetwork.ABSORB,p.position(),p.getEyePosition(),1.3);
@@ -199,7 +194,7 @@ final class AmonCombat {
             case EXTREME -> {
                 if(AmonForm.stage(p)!=2||sustainedMelee(p))yield false;
                 if(alternate){
-                    if(Spellbook.rank(p,t.spell())<5||AmonWeaponEquip.heat(p)<AmonHeat.PHOENIX_COST)yield false;
+                    if(t.spell().disciplineMasteryRank(Spellbook.masteryCredits(p,t.spell()))<5||AmonWeaponEquip.heat(p)<AmonHeat.PHOENIX_COST)yield false;
                     EXTREMES.put(p,new Extreme(p.level(),now(p)));
                 }else{
                     if(AmonWeaponEquip.heat(p)<AmonHeat.WARRIOR_MIN)yield false;
@@ -305,12 +300,7 @@ final class AmonCombat {
         tickSustained(p);
         if(sustainedMelee(p)&&p.tickCount%5==0)AmonForm.publishCombat(p);
         tickExtreme(p);
-        Ward ward=WARDS.get(p);
-        if(ward==null)return;
-        if(!p.isAlive()||!AmonWeaponEquip.active(p)||ward.level()!=p.level()||p.level().getGameTime()>=ward.end()){
-            clearWard(p);return;
-        }
-        if(p.tickCount%5==0)wardVisual(p,1.5);
+        AmonBarrier.tick(p);
     }
     private static void tickExtreme(ServerPlayer p){
         var e=EXTREMES.get(p);if(e==null)return;
@@ -351,18 +341,7 @@ final class AmonCombat {
         }
         if(age>=EXTREME_END)cancelExtreme(p);
     }
-    static void defend(LivingIncomingDamageEvent event) {
-        if(event.isCanceled()||!(event.getEntity() instanceof ServerPlayer p)||!(event.getSource().getDirectEntity() instanceof Projectile))return;
-        Ward ward=WARDS.get(p);
-        if(ward==null||!AmonWeaponEquip.active(p)||ward.level()!=p.level()||p.level().getGameTime()>=ward.end())return;
-        event.setAmount(event.getAmount()*0.5f);
-        Spellbook.practice(p,Spell.AMOL_BERKA);
-        if(ward.charges()<=1)clearWard(p);
-        else WARDS.put(p,new Ward(ward.level(),ward.end(),ward.charges()-1));
-        AmonVisualNetwork.send(p,AmonVisualNetwork.WARD_IMPACT,p.position(),p.getEyePosition(),1.5);
-    }
-    static void clearWard(ServerPlayer p) { if(WARDS.remove(p)!=null)wardVisual(p,0); }
-    private static void wardVisual(ServerPlayer p,double radius){AmonVisualNetwork.send(p,AmonVisualNetwork.WARD,p.position(),p.getEyePosition(),radius);}
+    static void clearWard(ServerPlayer p){AmonBarrier.clear(p);}
     static void clear(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         if(event.getEntity() instanceof ServerPlayer p){clearWard(p);cancelExtreme(p);endAbsorption(p);endSustained(p);}
     }

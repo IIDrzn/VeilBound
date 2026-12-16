@@ -24,8 +24,8 @@ public final class AmonVisuals {
     private AmonVisuals(){}
     public static void receive(AmonVisualNetwork.Visual v){
         var level=Minecraft.getInstance().level;if(level==null)return;
-        if(v.kind()<0||v.kind()>7||!Float.isFinite(v.width())||v.width()<0||v.width()>12)return;
-        if(v.kind()==AmonVisualNetwork.WARD){
+        if(v.kind()<0||v.kind()>8||!Float.isFinite(v.width())||v.width()<0||v.width()>12)return;
+        if(v.kind()==AmonVisualNetwork.WARD||v.kind()==AmonVisualNetwork.WALL){
             ACTIVE.removeIf(a->a.v.source()==v.source()&&a.v.kind()==v.kind());
             if(v.width()==0)return;
         }
@@ -33,7 +33,7 @@ public final class AmonVisuals {
             case AmonVisualNetwork.FLAME->16;
             case AmonVisualNetwork.VORTEX->30;
             case AmonVisualNetwork.ABSORB->24;
-            case AmonVisualNetwork.WARD->12;
+            case AmonVisualNetwork.WARD,AmonVisualNetwork.WALL->12;
             case AmonVisualNetwork.EXTREME->25;
             case AmonVisualNetwork.PHOENIX->22;
             case AmonVisualNetwork.EQUIP->24;
@@ -74,7 +74,7 @@ public final class AmonVisuals {
     }
     private static void draw(SpellSurfaces.Writer w,Sample s,boolean glow){
         var v=s.v();double t=Math.clamp(s.age()/s.duration(),0,1);
-        double fade=v.kind()==AmonVisualNetwork.WARD?.92:smooth(t/.12)*smooth((1-t)/.35);
+        double fade=(v.kind()==AmonVisualNetwork.WARD||v.kind()==AmonVisualNetwork.WALL)?.92:smooth(t/.12)*smooth((1-t)/.35);
         int hot=v.heat()>=90?0xfff5dc:v.heat()>=65?0xffd886:0xffb850;
         int ember=0xe45415;
         Vec3 a=s.from(),b=s.to();
@@ -116,6 +116,21 @@ public final class AmonVisuals {
                     stream(w,source,target,.18,t,fade,hot,ember,2,glow,false);
                 }
                 ring(w,a,new Vec3(1,0,0),new Vec3(0,0,1),radius*(1-t*.75),.035,fade,hot,glow);
+            }
+            case AmonVisualNetwork.WALL -> {
+                Vec3 axis=b.subtract(a).multiply(1,0,1).normalize(),side=new Vec3(-axis.z,0,axis.x);
+                if(side.lengthSqr()<.01)break;
+                for(int j=0;j<12;j++){
+                    double u=j/11.0*2-1,phase=s.phase()*.16+j;
+                    Vec3 root=a.add(side.scale(u*radius));
+                    Vec3 mid=root.add(0,.88,0).add(axis.scale(.11*Math.sin(phase)));
+                    Vec3 top=root.add(0,1.75,0).add(axis.scale(.14*Math.cos(phase)));
+                    ribbon(w,root,mid,.20,fade,hot,ember,glow);
+                    ribbon(w,mid,top,.18,fade,hot,ember,glow);
+                }
+                Vec3 left=a.subtract(side.scale(radius)),right=a.add(side.scale(radius));
+                ribbon(w,left.add(0,.18,0),right.add(0,.18,0),.10,fade,hot,ember,glow);
+                ribbon(w,left.add(0,1.40,0),right.add(0,1.40,0),.08,fade,hot,ember,glow);
             }
             case AmonVisualNetwork.WARD,AmonVisualNetwork.WARD_IMPACT,AmonVisualNetwork.EQUIP -> {
                 double r=radius*(v.kind()==AmonVisualNetwork.WARD_IMPACT?1+t*.4:1);

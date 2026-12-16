@@ -741,7 +741,7 @@ static int cooldown(ServerPlayer player, Spell spell) {
         if(alternate&&spell==Spell.FLOWING_RED_SCALES&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         if(alternate&&spell==Spell.REVERSAL_RED&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         if (alternate && spell == Spell.CENTIPEDE) return false;
-        if(alternate&&spell==Spell.AMOL_AL_BADOR_SAIQA&&rank(player,spell)<5)return false;
+        if(alternate&&spell==Spell.AMOL_AL_BADOR_SAIQA&&spell.disciplineMasteryRank(masteryCredits(player,spell))<5)return false;
         return spell != null && !spell.passive() && knows(player, spell)
                 && (!spell.creativeOnly() || player.isCreative())
                 && (!alternate || spell == Spell.INFERNAL_MANIFESTATION && ElementalMagic.blackFlame(player) || spell != Spell.INFERNAL_MANIFESTATION && AlternateCast.forSpell(spell) != null

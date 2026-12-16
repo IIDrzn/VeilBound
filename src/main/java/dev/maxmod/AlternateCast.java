@@ -36,6 +36,7 @@ public enum AlternateCast {
     REFINED_STANCE(Spell.REFINED_KAGUNE, "Switch Refined stance", "Enter long tendrils or switch between claws and tendrils while active."),
     DRAGON_STANCE(Spell.KAGUNE_DRAGON, "Switch Dragon stance", "Switch between Multi Sword Form and Sword Form after the awakening attack."),
     KAGUNE_TRAP(Spell.KAGUNE_IMPALE, "Tunneling Trap", "Use Refined Kagune’s long-tendril stance to arm a ground spike trap."),
+    AMON_BERKA_PERSONAL(Spell.AMOL_BERKA,"Personal Flame Barrier","Form a circular defensive flame wall around yourself."),
     AMON_DHERRSAIQA_RELEASE(Spell.AMOL_DHERRSAIQA,"Thermal Wave","Release the sword vortex as a ranged wave."),
     AMON_PHOENIX(Spell.AMOL_AL_BADOR_SAIQA,"Six-Winged Phoenix","Mastery 5; spend 100% Thermal Saturation on a directed finisher.");
 
