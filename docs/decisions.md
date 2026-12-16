@@ -105,3 +105,7 @@ User confirmed Dherrsaiqa entry at 50% Thermal Saturation, upkeep 3 percentage p
 ## 2026-12-16 — Berka damage/duration and cross-discipline fire
 
 User approved Berka contact damage of 4 HP per second, stationary lifetime six seconds, personal lifetime three seconds. Existing enemy pushback, projectile interception and shared PvP budget apply. User also approved fire-element techniques outside the Fire discipline generating Thermal Saturation, including Fuga, while the Amon blade is equipped in the main hand. Use the already approved effective-tier amounts, at actual commit/release, without double-crediting Amon's native moves or Fire commits. SSS amount is still unspecified. User did not answer the proposed 50% incoming-fire reduction and conversion rule for held absorption; do not assume approval of that rule.
+
+## 2026-12-16 — Held Thermal Absorption mitigation approved
+
+User confirmed holding Thermal Absorption reduces compatible incoming fire damage by 50% and converts the absorbed damage to Thermal Saturation. Direct conversion implementation is 1 percentage point per absorbed HP, fractions accumulated within the current channel, cap 100, no banking beyond cap. Existing environment absorption, held binding, mastery, recovery and invalidation rules retained. Non-fire and invulnerability-bypassing damage not absorbed. The direct conversion interpretation is disclosed; no extra multiplier selected.

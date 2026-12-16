@@ -703,6 +703,7 @@ public final class MaxMod {
         NeoForge.EVENT_BUS.addListener(AmonForm::tick);
         NeoForge.EVENT_BUS.addListener(AmonForm::logout);
         NeoForge.EVENT_BUS.addListener(AmonBarrier::defend);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,AmonCombat::absorbIncoming);
         NeoForge.EVENT_BUS.addListener(AmonBarrier::intercept);
         NeoForge.EVENT_BUS.addListener(AmonBarrier::projectileTravel);
         NeoForge.EVENT_BUS.addListener(AmonWeaponEquip::bladeHit);

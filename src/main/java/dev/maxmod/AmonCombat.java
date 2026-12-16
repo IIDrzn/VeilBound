@@ -31,7 +31,7 @@ final class AmonCombat {
     }
 
     private static final class Absorption {
-        final ServerLevel level; final int slot; long heartbeat,next; boolean absorbed;
+        final ServerLevel level; final int slot; long heartbeat,next; boolean absorbed; double fractionalGain;
         Absorption(ServerPlayer p,int slot){level=p.level();this.slot=slot;heartbeat=next=now(p);}
     }
     private static final Map<ServerPlayer,Absorption> ABSORPTIONS=new WeakHashMap<>();
@@ -145,12 +145,54 @@ final class AmonCombat {
         reserveAbsorption(p);
         syncRecovery(p);
     }
+    private static boolean validAbsorption(ServerPlayer p,Absorption state){
+        return state!=null&&state.level==p.level()&&now(p)-state.heartbeat<=12&&available(p)
+                &&AmonWeaponEquip.active(p)&&Spellbook.bound(p,state.slot)==Spell.AMON_THERMAL_ABSORPTION
+                &&Spellbook.knows(p,Spell.AMON_THERMAL_ABSORPTION)&&!extremeBusy(p);
+    }
+    // Some fire-element attacks share a generic magic damage type. Preserve their
+    // existing damage rules and attach fire provenance only to the synchronous hit.
+    private record FireHit(LivingEntity target,net.minecraft.world.damagesource.DamageSource source){}
+    private static final ThreadLocal<FireHit> FIRE_HIT=new ThreadLocal<>();
+    static boolean fireHit(LivingEntity target,net.minecraft.world.damagesource.DamageSource source,java.util.function.BooleanSupplier hit){
+        FireHit previous=FIRE_HIT.get();
+        FIRE_HIT.set(new FireHit(target,source));
+        try{return hit.getAsBoolean();}
+        finally{if(previous==null)FIRE_HIT.remove();else FIRE_HIT.set(previous);}
+    }
+    static boolean damageFire(ServerPlayer attacker,LivingEntity target,PvPBalance.Cast budget,float amount){
+        var source=attacker.damageSources().playerAttack(attacker);
+        return fireHit(target,source,()->budget.hit(attacker.level(),target,source,amount));
+    }
+    static void absorbIncoming(LivingIncomingDamageEvent event){
+        if(event.isCanceled()||!(event.getEntity() instanceof ServerPlayer p))return;
+        var state=ABSORPTIONS.get(p);
+        if(!validAbsorption(p,state))return;
+        var source=event.getSource();
+        var marked=FIRE_HIT.get();
+        if(source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return;
+        if(!source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)&&!source.is(ElementalMagic.BLACK_FLAME_DAMAGE)
+                &&!(marked!=null&&marked.target==p&&marked.source==source))return;
+        float absorbed=AmonHeat.absorbedDamage(event.getAmount());
+        if(absorbed<=0)return;
+        event.setAmount(event.getAmount()-absorbed);
+        // Direct conversion: one point per absorbed HP. Accumulate fractions
+        // within the held channel; never bank excess above the existing cap.
+        double total=state.fractionalGain+absorbed;
+        int room=AmonHeat.MAX-AmonWeaponEquip.heat(p);
+        int gain=(int)Math.min(room,Math.floor(total));
+        AmonWeaponEquip.gainSaturation(p,gain);
+        state.fractionalGain=total>=room?0:total-gain;
+        state.absorbed=true;
+        reserveAbsorption(p);
+        Spellbook.practice(p,Spell.AMON_THERMAL_ABSORPTION);
+        AmonVisualNetwork.send(p,AmonVisualNetwork.ABSORB,p.position(),p.getEyePosition(),1.3);
+    }
     private static void tickAbsorption(ServerPlayer p){
         var state=ABSORPTIONS.get(p);
         if(state==null)return;
         long time=now(p);
-        if(state.level!=p.level()||time-state.heartbeat>12||!available(p)||!AmonWeaponEquip.active(p)
-                ||Spellbook.bound(p,state.slot)!=Spell.AMON_THERMAL_ABSORPTION||!Spellbook.knows(p,Spell.AMON_THERMAL_ABSORPTION)){
+        if(!validAbsorption(p,state)){
             endAbsorption(p);return;
         }
         if(time<state.next)return;
@@ -240,7 +282,7 @@ final class AmonCombat {
             Vec3 clear = AdvancedMagic.traceAttack(p,start,center);
             if (clear.distanceToSqr(center)>0.2) continue;
             float scaled=amount*FormRuntime.techniquePower(p,t.spell(),target);
-            if(budget.hit(p.level(),target,p.damageSources().playerAttack(p),scaled)){
+            if(damageFire(p,target,budget,scaled)){
                 landed=true;
                 if(target instanceof Enemy&&!credited){Spellbook.practice(p,t.spell());credited=true;}
             }
@@ -331,7 +373,7 @@ final class AmonCombat {
                     if(contact.distanceToSqr(center)>Math.pow(radius+target.getBbWidth()/2,2)||e.contacted.contains(target.getUUID()))continue;
                     if(AdvancedMagic.traceAttack(p,contact,center).distanceToSqr(center)>.2)continue;
                     float damage=(float)(34*AmonHeat.multiplier(AmonHeat.PHOENIX_COST))*FormRuntime.techniquePower(p,Spell.AMOL_AL_BADOR_SAIQA,target);
-                    if(e.budget.hit(p.level(),target,p.damageSources().playerAttack(p),damage)){
+                    if(damageFire(p,target,e.budget,damage)){
                         e.contacted.add(target.getUUID());
                         if(target instanceof Enemy)Spellbook.practice(p,Spell.AMOL_AL_BADOR_SAIQA);
                     }

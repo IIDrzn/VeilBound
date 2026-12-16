@@ -123,7 +123,7 @@ final class AmonBarrier {
             if(now>=w.nextContact.getOrDefault(target.getUUID(),Long.MIN_VALUE)){
                 // At most one contact hit per target per second, even after exiting and reentering.
                 w.nextContact.put(target.getUUID(),now+CONTACT_INTERVAL);
-                if(w.budget.hit(p.level(),target,p.damageSources().playerAttack(p),CONTACT_DAMAGE)){
+                if(AmonCombat.damageFire(p,target,w.budget,CONTACT_DAMAGE)){
                     if(target instanceof Enemy)Spellbook.practice(p,Spell.AMOL_BERKA);
                     Vec3 at=target.getBoundingBox().getCenter();
                     AmonVisualNetwork.send(p,AmonVisualNetwork.WARD_IMPACT,at,at.add(0,1,0),RADIUS);

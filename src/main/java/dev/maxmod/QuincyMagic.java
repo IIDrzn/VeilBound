@@ -597,7 +597,8 @@ final class QuincyMagic {
         if(!AdvancedMagic.canHit(player,target))return false;
         var source=AdvancedMagic.damage(player.level(),HuecoMagic.CERO_DAMAGE,player,origin);
         float amount=spell.damage(player,strength,target);
-        return budget==null?target.hurtServer(player.level(),source,amount):budget.hit(player.level(),target,source,amount);
+        java.util.function.BooleanSupplier apply=()->budget==null?target.hurtServer(player.level(),source,amount):budget.hit(player.level(),target,source,amount);
+        return spell.element()==Spell.Element.FIRE?AmonCombat.fireHit(target,source,apply):apply.getAsBoolean();
     }
 
     static void tell(ServerPlayer player, String key, Object... args) {

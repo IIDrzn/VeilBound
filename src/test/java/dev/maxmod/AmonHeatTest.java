@@ -7,6 +7,7 @@ public final class AmonHeatTest {
     }
     public static void main(String[] args) {
         check(AmonHeat.clamp(-1) == 0 && AmonHeat.clamp(101) == 100, "heat clamps");
+        check(AmonHeat.absorbedDamage(10)==5&&AmonHeat.absorbedDamage(3)==1.5f&&AmonHeat.absorbedDamage(0)==0&&AmonHeat.absorbedDamage(-1)==0&&AmonHeat.absorbedDamage(Float.NaN)==0,"approved 50% fire absorption");
         String[] tiers={"D","C","B","A","S","SS","SSS"};
         int[] gains={4,6,8,12,18,25,0};
         for(int i=0;i<tiers.length;i++)check(AmonHeat.externalFireGain(tiers[i])==gains[i],"external fire tier "+tiers[i]);

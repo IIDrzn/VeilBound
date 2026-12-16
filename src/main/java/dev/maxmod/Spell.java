@@ -336,7 +336,7 @@ public enum Spell {
     AMON_FLAME("amon_flame",0xff9b36,Tier.D,Category.COMBAT,40,"Release Amon's concentrated heat from an owned Metal Vessel."),
     AMOL_SAIQA("amol_saiqa",0xe8b065,Tier.B,Category.TOGGLES,0,"Manifest Amol Saiqa; recast to restore the original vessel."),
     AMOL_BERKA("amol_berka",0xffab51,Tier.B,Category.UTILITY,160,"Manifest a six-second stationary flame wall that blocks projectiles, repels enemies and deals 4 HP per second of contact. Alternate Cast surrounds you for three seconds."),
-    AMON_THERMAL_ABSORPTION("amon_thermal_absorption",0xffc76b,Tier.A,Category.UTILITY,100,"Absorb nearby compatible heat into Amon's equipped blade."),
+    AMON_THERMAL_ABSORPTION("amon_thermal_absorption",0xffc76b,Tier.A,Category.UTILITY,100,"Hold to absorb nearby heat and halve incoming compatible fire damage, converting the absorbed HP into Thermal Saturation."),
     AMON_ROYAL_SWORD("amon_royal_sword",0xffdf85,Tier.A,Category.TOGGLES,0,"Manifest Amon's curved Royal Sword; recast to restore the vessel."),
     AMOL_DHERRSAIQA("amol_dherrsaiqa",0xff8042,Tier.S,Category.COMBAT,300,"At 50% Thermal Saturation, sustain an enlarged flame sword with M1 attacks; drains 3% per second. Recast to dismiss. Alternate releases a thermal wave."),
     DJINN_EQUIP_AMON("djinn_equip_amon",0xffce78,Tier.SS,Category.FORMS,4800,"Choose the starting stage in Alt Cast. Cast to equip or restore; sneak-cast to advance; sneak + back casts switch swords in Partial or Full Equip."),

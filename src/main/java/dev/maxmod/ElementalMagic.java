@@ -792,7 +792,9 @@ final class ElementalMagic {
         var damageSource=AdvancedMagic.damage(player.level(),source,player,at);
         float amount=spell.damage(player,base*scale,victim,supreme);
         if(budget==null&&black&&fire&&victim instanceof ServerPlayer)budget=new PvPBalance.Cast(supreme&&TechniqueBalance.supremeVariant(spell)?Spell.Tier.SSS:spell.tier);
-        if(!(budget==null?victim.hurtServer(player.level(),damageSource,amount):budget.hit(player.level(),victim,damageSource,amount)))return false;
+        final var castBudget=budget;
+        java.util.function.BooleanSupplier apply=()->castBudget==null?victim.hurtServer(player.level(),damageSource,amount):castBudget.hit(player.level(),victim,damageSource,amount);
+        if(!(fire?AmonCombat.fireHit(victim,damageSource,apply):apply.getAsBoolean()))return false;
         if(spell.school()==Spell.School.BLOOD)BloodResonance.mark(player,victim);
         if (fire) {
             ignite(player, victim, black, scale,budget);

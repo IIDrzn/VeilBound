@@ -5,6 +5,7 @@ final class AmonHeat {
     static final int MAX = 100;
     static final int BLADE_GAIN=2, FLAME_GAIN=8, BERKA_GAIN=5;
     static final int DHERRSAIQA_MIN=50, DHERRSAIQA_DRAIN=3, WARRIOR_MIN=75, WARRIOR_DRAIN=5, PHOENIX_COST=100;
+    static float absorbedDamage(float incoming){return Float.isFinite(incoming)&&incoming>0?incoming*.5f:0;}
     static int externalFireGain(String effectiveTier){
         return switch(effectiveTier){
             case "D" -> 4;case "C" -> 6;case "B" -> 8;case "A" -> 12;case "S" -> 18;case "SS" -> 25;

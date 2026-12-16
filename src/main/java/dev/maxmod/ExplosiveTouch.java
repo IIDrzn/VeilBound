@@ -173,7 +173,7 @@ final class ExplosiveTouch {
             double distance = at.distanceTo(target.getBoundingBox().getCenter());
             if (distance > radius || ExpansionMagic.shielded(level, player, at, target)) continue;
             var source = AdvancedMagic.damage(level, HuecoMagic.CERO_DAMAGE, player, at);
-            boolean landed = target.hurtServer(level, source, Spell.EXPLOSIVE_TOUCH.damage(player, (float) (17 - distance * 1.65), target));
+            boolean landed = AmonCombat.fireHit(target,source,()->target.hurtServer(level, source, Spell.EXPLOSIVE_TOUCH.damage(player, (float) (17 - distance * 1.65), target)));
             if (landed) {
                 Vec3 push = target.position().subtract(at).normalize().scale(.36);
                 target.push(push.x, .13, push.z);
