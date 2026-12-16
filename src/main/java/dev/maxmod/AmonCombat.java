@@ -175,7 +175,9 @@ final class AmonCombat {
             }
         };
         if (accepted) {
-            if(t==Technique.FLAME||t==Technique.BERKA||t==Technique.DHERRSAIQA)AmonWeaponEquip.generatedHeat(p);
+            if(t==Technique.FLAME)AmonWeaponEquip.gainSaturation(p,AmonHeat.FLAME_GAIN);
+            if(t==Technique.BERKA)AmonWeaponEquip.gainSaturation(p,AmonHeat.BERKA_GAIN);
+            if(t==Technique.DHERRSAIQA)AmonWeaponEquip.generatedHeat(p);
             if(t==Technique.ABSORPTION)Spellbook.practice(p,t.spell());
             if (!Spellbook.noCooldowns(p)) ExtrasData.get(p).putLong("djinn_ready_"+t.id,now(p)+Spellbook.cooldown(p,t.spell()));
             if(t!=Technique.EXTREME)p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);

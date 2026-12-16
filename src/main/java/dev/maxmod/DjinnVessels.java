@@ -213,7 +213,7 @@ public final class DjinnVessels {
             return 1;
         }));
         root.then(equip);
-        root.then(Commands.literal("heat").then(Commands.literal("set")
+        for(String resourceCommand:new String[]{"heat","saturation"})root.then(Commands.literal(resourceCommand).then(Commands.literal("set")
                 .then(Commands.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, AmonHeat.MAX))
                         .executes(ctx -> {
                             var player = ctx.getSource().getPlayerOrException();
@@ -222,7 +222,7 @@ public final class DjinnVessels {
                                 ctx.getSource().sendFailure(Component.literal("Equip Amon in Creative first."));
                                 return 0;
                             }
-                            ctx.getSource().sendSuccess(() -> Component.literal("Amon heat: " + AmonHeat.stage(value).label), false);
+                            ctx.getSource().sendSuccess(() -> Component.literal("Amon Thermal Saturation: " + AmonHeat.stage(value).label + " (" + value + "/100)"), false);
                             return 1;
                         }))));
         root.then(Commands.literal("restore").executes(ctx -> {

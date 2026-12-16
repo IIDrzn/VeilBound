@@ -195,12 +195,15 @@ final class AmonWeaponEquip {
         }
     }
 
-    static void generatedHeat(ServerPlayer p){
-        if(!active(p))return;
+    static void gainSaturation(ServerPlayer p,int amount){
+        if(!active(p)||amount<=0)return;
         var s=state(p);
-        // Existing fire-source increment and body-form enhancement, no second heat scale.
-        s.heat=AmonHeat.clamp(AmonHeat.sample(s.heat,true,false)+AmonForm.stage(p));
+        s.heat=AmonHeat.gain(s.heat,amount);
         applyHeatModel(p,s);
+    }
+    // Retain existing provisional gain for the two unfinished techniques until their values are approved.
+    static void generatedHeat(ServerPlayer p){
+        gainSaturation(p,4+AmonForm.stage(p));
     }
     static boolean setHeat(ServerPlayer p, int value) {
         var state = state(p);
@@ -222,7 +225,7 @@ final class AmonWeaponEquip {
         var held=p.getMainHandItem();
         if(proxy(held)&&(!allowed(p)||!valid(held,state(p))||AmonCombat.extremeBusy(p))){event.setCanceled(true);return;}
         if(!event.isCanceled()&&allowed(p)&&ownedBlade(p)&&MagicCasting.relicAvailable(p)
-                &&event.getTarget() instanceof net.minecraft.world.entity.monster.Enemy)
+                &&event.getTarget() instanceof net.minecraft.world.entity.LivingEntity target&&AdvancedMagic.canHit(p,target))
             CONTACTS.put(p,new BladeContact(p.level(),p.tickCount,event.getTarget().getUUID()));
     }
     static void bladeHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
@@ -233,7 +236,8 @@ final class AmonWeaponEquip {
         CONTACTS.remove(p);
         if(allowed(p)&&ownedBlade(p)){
             AmonMastery.discover(p,DjinnVessels.Djinn.AMON);
-            AmonMastery.practice(p,DjinnVessels.Djinn.AMON);
+            if(event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)AmonMastery.practice(p,DjinnVessels.Djinn.AMON);
+            gainSaturation(p,AmonHeat.BLADE_GAIN);
         }
     }
 
@@ -243,7 +247,7 @@ final class AmonWeaponEquip {
         if (!valid(p.getMainHandItem(), state)) return "Original vessel held for recovery; free an inventory slot.";
         return "Amon | M" + AmonMastery.rank(p, DjinnVessels.Djinn.AMON) + " | "
                 + (p.getMainHandItem().is(MaxMod.AMON_MELTING.get()) ? Stance.MELTING.label : Stance.ROYAL.label)
-                + " | heat: " + AmonHeat.stage(state.heat).label + " (" + state.heat + "/100)"
+                + " | Thermal Saturation: " + AmonHeat.stage(state.heat).label + " (" + state.heat + "/100)"
                 + " | original vessel: " + state.original.getHoverName().getString();
     }
 

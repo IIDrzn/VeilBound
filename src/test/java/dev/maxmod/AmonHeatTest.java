@@ -7,6 +7,9 @@ public final class AmonHeatTest {
     }
     public static void main(String[] args) {
         check(AmonHeat.clamp(-1) == 0 && AmonHeat.clamp(101) == 100, "heat clamps");
+        check(AmonHeat.BLADE_GAIN==2&&AmonHeat.FLAME_GAIN==8&&AmonHeat.BERKA_GAIN==5,"approved generation");
+        check(AmonHeat.gain(99,8)==100&&AmonHeat.gain(10,5)==15&&AmonHeat.gain(10,-5)==10,"bounded gain");
+        check(!AmonHeat.dherrsaiqaReady(49)&&AmonHeat.dherrsaiqaReady(50)&&AmonHeat.dherrsaiqaReady(100),"approved activation threshold");
         int[] levels = {0, 24, 25, 64, 65, 89, 90, 100};
         AmonHeat.Stage[] expected = {AmonHeat.Stage.DORMANT, AmonHeat.Stage.DORMANT,
                 AmonHeat.Stage.HEATED, AmonHeat.Stage.HEATED, AmonHeat.Stage.SUPERHEATED,

@@ -2,13 +2,13 @@
 
 ## 1. Primary objective
 
-Build the approved Veilbound overhaul into playable Minecraft content. Prioritize the user-directed expansion queue, starting with Space; preserve outstanding Core Philosophy Audit remediation and address explicit bug-fix requests and build/save blockers. The user performs manual gameplay, progression, balance and visual acceptance testing and supplies feedback for later fixes.
+Build the approved Veilbound overhaul into playable Minecraft content. Prioritize the current Amon rework and then the Shared Flight Engine (user-directed 2026-12-16); subsequently resume the existing expansion queue; preserve outstanding Core Philosophy Audit remediation and address explicit bug-fix requests and build/save blockers. The user performs manual gameplay, progression, balance and visual acceptance testing and supplies feedback for later fixes.
 
 These instructions replace older development-process requirements for exhaustive audits, atomic requirement tracking, repeated builds, mandatory rendered evidence and routine user approval between phases. They do not override approved gameplay, acquisition, balance, asset or visual requirements. The user-approval-before-design-decisions standard below (2026-12-16) is binding and supersedes conflicting workflow language.
 
 ## 1A. Current highest-priority initiative — expansion queue (user-directed 2026-12-12)
 
-Follow [EXPANSION_QUEUE.md](docs/status/EXPANSION_QUEUE.md) as the active expansion sequence: Space first, then supernatural weather, Ice, Heavenly Restriction, then the remaining queue. This user-directed reprioritization supersedes the older audit-first ordering and ordinary phase advancement for expansion work. Resume Space from actual source and the approved celestial scope. Do not treat brainstormed details as finalized requirements or mark unfinished prior initiatives complete.
+Follow [EXPANSION_QUEUE.md](docs/status/EXPANSION_QUEUE.md) as the active expansion sequence. Latest user direction (2026-12-16): finish Amon, then the Shared Flight Engine as the next major priority; resume the remaining expansion queue afterward. Preserve outstanding Space acceptance and supernatural weather, Ice, Heavenly Restriction and later work. This user-directed reprioritization supersedes the older audit-first ordering and ordinary phase advancement for expansion work. Resume Space from actual source and the approved celestial scope. Do not treat brainstormed details as finalized requirements or mark unfinished prior initiatives complete.
 
 ### Retained Core Philosophy Audit (approved 2026-12-08)
 

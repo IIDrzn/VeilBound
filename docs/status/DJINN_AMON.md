@@ -105,3 +105,9 @@ Implemented only the explicit at-cap absorption behavior: an equipped vessel wit
 - Creative-style flight remains interim; shared Flight Engine added to expansion schedule for future design approval.
 
 Previous gameplay commit d85ae461: GitHub Actions compile workflow 49725391020 reported failure; job logs returned 404, no step summaries. Build and manual acceptance unverified; resolve actual build failure before claiming a playable package. This checkpoint records decisions only, not completed combat or visual changes. Mandatory question-before-decision standard now in AGENTS.md section 2A.
+
+## 2026-12-16 — Thermal Saturation and next priority
+
+Approved and source changes: resource presentation now Thermal Saturation (legacy saved key and /veil djinn heat set retained; /veil djinn saturation set added). Confirmed valid melee hit +2 while Weapon Equip active, accepted Flame +8, accepted Berka +5. Ordinary Fire discipline move commits now grant D/C/B/A/S/SS +4/6/8/12/18/25 by effective tier while an owned Amon sword is actively equipped. Existing environmental/absorption gains and cap/reset retained. Fire Heat stays independent. No SSS value or non-Fire-element expansion inferred. Old instant Dherrsaiqa/Extreme provisional gains unchanged pending replacement. Pure resource test assertions added; not executed in this connector environment.
+
+Approved, not yet gameplay implemented: sustained Dherrsaiqa entry requires 50%; Flame Warrior drains resource. Drain rates and precise exit behavior require approval. Phoenix cost and fire-element eligibility beyond existing Fire discipline moves unresolved. Full visual/animation rework, Berka wall, active magical absorption, sustained modes and Phoenix remain outstanding. Flight Engine next after Amon, design pending. Build/runtime unverified; prior compile workflow failed with logs unavailable.

@@ -15,7 +15,7 @@ User-directed priority order, 2026-12-12. This governs expansion sequencing, not
 
 ## Scheduled addition — Shared Flight Engine (2026-12-16)
 
-**QUEUED — design approval pending; priority placement not yet assigned.** User requested a reusable flight engine soon. Keep existing expansion order until the user specifies where this addition belongs. Existing flight controllers and the interim creative-style Full Djinn Equip flight remain unchanged by this scheduling entry. Before implementation, ask about shared controls, flight profiles, movement/animation behavior, compatibility and migration of existing flight techniques. No new flight engine or gameplay behavior is approved solely by this queue entry.
+**NEXT PRIORITY — immediately after the current Amon rework (user-confirmed 2026-12-16); design approval pending.** Resume the existing expansion order after the Flight Engine. No previously queued feature is removed. Existing flight controllers and the interim creative-style Full Djinn Equip flight remain unchanged by this scheduling entry. Before implementation, ask about shared controls, flight profiles, movement/animation behavior, compatibility and migration of existing flight techniques. No new flight engine or gameplay behavior is approved solely by this queue entry.
 
 ## 1. Space — first in line
 
@@ -49,4 +49,4 @@ Spatial: portal networks, anchors and dimension hopping; preserve Kamui, Gargant
 
 ## Completion and continuation
 
-Start with Space. Read actual source and the approved scope; implement related systems together, maintain stable registry IDs and save compatibility, update skill catalog/workbook and cumulative playtest checklist where applicable, run relevant build checks, and record source/build/manual acceptance separately. Do not mark queued work implemented based on this document. Advance to weather only after the Space phase's implementation criteria are met, unless the user changes priorities. No automatic background execution.
+Finish the active Amon rework, then the Shared Flight Engine, then resume the existing expansion queue. Read actual source and the approved scope; implement related systems together, maintain stable registry IDs and save compatibility, update skill catalog/workbook and cumulative playtest checklist where applicable, run relevant build checks, and record source/build/manual acceptance separately. Do not mark queued work implemented based on this document. Advance to weather only after the Space phase's implementation criteria are met, unless the user changes priorities. No automatic background execution.

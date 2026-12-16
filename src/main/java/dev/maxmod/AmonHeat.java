@@ -1,8 +1,13 @@
 package dev.maxmod;
 
-/** Bounded Amon-only heat model. Heat is an enhancement, never a cast prerequisite. */
+/** Thermal Saturation, the bounded Amon-only vessel resource, independent of Fire Heat. Ordinary casting is not gated. */
 final class AmonHeat {
     static final int MAX = 100;
+    static final int BLADE_GAIN=2, FLAME_GAIN=8, BERKA_GAIN=5;
+    // Entry threshold for the approved sustained Dherrsaiqa rework; its lifecycle is still pending.
+    static final int DHERRSAIQA_MIN=50;
+    static int gain(int value,int amount){return clamp(clamp(value)+Math.clamp(amount,0,MAX));}
+    static boolean dherrsaiqaReady(int value){return clamp(value)>=DHERRSAIQA_MIN;}
     enum Stage {
         DORMANT("Dormant"), HEATED("Heated"), SUPERHEATED("Superheated"), OVERHEATED("Overheated");
         final String label;
