@@ -185,6 +185,7 @@ public final class MagicNetwork {
             if (HollowRebirth.controls(player)) return;
             if(HeavenlyRestriction.active(player))return;
             if (CombatClashes.busy(player)) return;
+            if(AmonCombat.extremeBusy(player)&&input.control()!=Control.AMON_SWING&&input.control()!=Control.LOCK)return;
             if (ClosedDomains.locked(player) || ClosedDomains.forming(player)) return;
             if (input.control() == Control.PENDANT_DRAW) {
                 QuincyMagic.drawPendant(player);
@@ -194,7 +195,7 @@ public final class MagicNetwork {
             if (GravityMagic.infinity(player) && input.control() != Control.LOCK) return;
             if (input.control() != Control.LOCK && input.control() != Control.EXIT_BAT && CurtainVeils.noMagic(player)) return;
             if(switch(input.control()){
-                case BANKAI_SWING,SUSANOO_SWING,VASTO_SWING,VASTO_CERO,LASH,SWORD_SWING,SCYTHE_SWING,KAGUNE_SECONDARY,HORN_CERO -> true;
+                case BANKAI_SWING,SUSANOO_SWING,VASTO_SWING,VASTO_CERO,LASH,SWORD_SWING,SCYTHE_SWING,KAGUNE_SECONDARY,HORN_CERO,AMON_SWING -> true;
                 default -> false;
             }&&(!CombatControls.valid(player)||CombatControls.guarding(player)||MeleeTechniques.busy(player)||!MagicCasting.relicAvailable(player)))return;
             switch (input.control()) {
@@ -203,6 +204,7 @@ public final class MagicNetwork {
                 case BANKAI_ALTERNATE -> BankaiRelics.alternate(player);
                 case KAMUI_TARGET -> EyeMagic.sendTarget(player);
                 case SUSANOO_SWING -> EyeMagic.swing(player);
+                case AMON_SWING -> AmonCombat.swing(player);
                 case EXIT_BAT -> VampireMagic.land(player);
                 case INSTINCT_STEP -> AscendedMagic.stepBehind(player);
                 case VASTO_SWING, VASTO_CERO -> { } // Reserved legacy input ordinals.
@@ -592,7 +594,7 @@ public final class MagicNetwork {
     }
 
     public enum Control { LOCK, JUMP, GUARD, LOWER_GUARD, LASH, SWORD_SWING, VASTO_SWING, VASTO_CERO, INSTINCT_STEP, EXIT_BAT,
-        KAMUI_TARGET, SUSANOO_SWING, PENDANT_DRAW, BANKAI_SWING, BANKAI_ALTERNATE, SCYTHE_SWING, KAGUNE_SECONDARY, HORN_CERO }
+        KAMUI_TARGET, SUSANOO_SWING, PENDANT_DRAW, BANKAI_SWING, BANKAI_ALTERNATE, SCYTHE_SWING, KAGUNE_SECONDARY, HORN_CERO, AMON_SWING }
 
     public record PhaseStatus(boolean phasing, boolean susanoo, boolean floorSupport) implements CustomPacketPayload {
         public PhaseStatus(boolean phasing) { this(phasing, false, true); }

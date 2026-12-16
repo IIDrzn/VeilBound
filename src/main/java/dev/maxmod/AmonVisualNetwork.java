@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** Dedicated Amon visual events; gameplay remains authoritative in AmonCombat. */
 public final class AmonVisualNetwork {
-    public static final int FLAME=0, VORTEX=1, ABSORB=2, WARD=3, EXTREME=4, EQUIP=5, WARD_IMPACT=6;
+    public static final int FLAME=0, VORTEX=1, ABSORB=2, WARD=3, EXTREME=4, EQUIP=5, WARD_IMPACT=6, PHOENIX=7;
     private AmonVisualNetwork(){}
     public record Visual(int kind,int source,Vec3 start,Vec3 end,float width,int heat) implements CustomPacketPayload {
         static final Type<Visual> TYPE=new Type<>(MaxMod.id("amon_visual"));

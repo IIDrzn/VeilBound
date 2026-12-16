@@ -97,6 +97,7 @@ final class AmonWeaponEquip {
         AmonForm.end(player);
         AmonCombat.clearWard(player);
         AmonCombat.endAbsorption(player);
+        AmonCombat.endSustained(player);
         state.original = ItemStack.EMPTY;
         state.token = null;
         state.heat = 0;
@@ -176,7 +177,8 @@ final class AmonWeaponEquip {
         if (deliberate) {
             if (fire || lava) state.heat = AmonHeat.clamp(state.heat + (lava ? 24 : 12) * (form + 2) / 2);
         } else {
-            int sampled = AmonHeat.sample(state.heat, fire, lava);
+            // The approved upkeep rate replaces ambient decay during sustained modes; preserve environmental gains.
+            int sampled = !fire&&!lava&&(AmonCombat.sustainedMelee(p)||AmonCombat.chargingPhoenix(p))?state.heat:AmonHeat.sample(state.heat, fire, lava);
             state.heat = AmonHeat.clamp(sampled + (fire || lava ? form * (lava ? 2 : 1) : 0));
         }
         return fire || lava;
@@ -201,9 +203,9 @@ final class AmonWeaponEquip {
         s.heat=AmonHeat.gain(s.heat,amount);
         applyHeatModel(p,s);
     }
-    // Retain existing provisional gain for the two unfinished techniques until their values are approved.
-    static void generatedHeat(ServerPlayer p){
-        gainSaturation(p,4+AmonForm.stage(p));
+    static boolean spendSaturation(ServerPlayer p,int amount){
+        if(!active(p)||amount<0||state(p).heat<amount)return false;
+        var s=state(p);s.heat=AmonHeat.drain(s.heat,amount);applyHeatModel(p,s);return true;
     }
     static boolean setHeat(ServerPlayer p, int value) {
         var state = state(p);
@@ -223,7 +225,7 @@ final class AmonWeaponEquip {
         if(!(event.getEntity() instanceof ServerPlayer p))return;
         CONTACTS.remove(p);
         var held=p.getMainHandItem();
-        if(proxy(held)&&(!allowed(p)||!valid(held,state(p))||AmonCombat.extremeBusy(p))){event.setCanceled(true);return;}
+        if(proxy(held)&&(!allowed(p)||!valid(held,state(p))||AmonCombat.extremeBusy(p)||AmonCombat.sustainedMelee(p))){event.setCanceled(true);return;}
         if(!event.isCanceled()&&allowed(p)&&ownedBlade(p)&&MagicCasting.relicAvailable(p)
                 &&event.getTarget() instanceof net.minecraft.world.entity.LivingEntity target&&AdvancedMagic.canHit(p,target))
             CONTACTS.put(p,new BladeContact(p.level(),p.tickCount,event.getTarget().getUUID()));

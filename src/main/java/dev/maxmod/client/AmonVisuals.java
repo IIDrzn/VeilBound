@@ -24,7 +24,7 @@ public final class AmonVisuals {
     private AmonVisuals(){}
     public static void receive(AmonVisualNetwork.Visual v){
         var level=Minecraft.getInstance().level;if(level==null)return;
-        if(v.kind()<0||v.kind()>6||!Float.isFinite(v.width())||v.width()<0||v.width()>12)return;
+        if(v.kind()<0||v.kind()>7||!Float.isFinite(v.width())||v.width()<0||v.width()>12)return;
         if(v.kind()==AmonVisualNetwork.WARD){
             ACTIVE.removeIf(a->a.v.source()==v.source()&&a.v.kind()==v.kind());
             if(v.width()==0)return;
@@ -35,6 +35,7 @@ public final class AmonVisuals {
             case AmonVisualNetwork.ABSORB->24;
             case AmonVisualNetwork.WARD->12;
             case AmonVisualNetwork.EXTREME->25;
+            case AmonVisualNetwork.PHOENIX->22;
             case AmonVisualNetwork.EQUIP->24;
             default->10;
         };
@@ -88,6 +89,25 @@ public final class AmonVisuals {
                 Vec3 up=side.cross(axis).normalize();
                 Vec3 center=a.lerp(b,smooth(t));
                 ring(w,center,side,up,radius*(.45+.55*t),.07,fade,hot,glow);
+            }
+            case AmonVisualNetwork.PHOENIX -> {
+                Vec3 axis=b.subtract(a).normalize(),side=axis.cross(new Vec3(0,1,0)).normalize();
+                if(side.lengthSqr()<.01)side=new Vec3(1,0,0);
+                Vec3 up=side.cross(axis).normalize(),center=a.lerp(b,t);
+                double span=radius*fade;
+                ribbon(w,center.subtract(axis.scale(span)),center.add(axis.scale(span)),span*.21,fade,0xfff4d0,ember,glow);
+                for(int pair=0;pair<3;pair++)for(int sign:new int[]{-1,1}){
+                    double flap=Math.sin(s.age()*.4-pair*.8);
+                    Vec3 root=center.subtract(axis.scale(pair*span*.34));
+                    Vec3 joint=root.add(side.scale(sign*span*(.58+.13*pair))).add(up.scale(span*(.22+flap*.16)));
+                    Vec3 tip=joint.add(side.scale(sign*span*.55)).subtract(axis.scale(span*.38)).add(up.scale(span*(.15+flap*.23)));
+                    ribbon(w,root,joint,span*.26,fade,hot,ember,glow);ribbon(w,joint,tip,span*.20,fade,0xfff4d0,ember,glow);
+                    for(int feather=0;feather<5;feather++){
+                        Vec3 base=joint.lerp(tip,feather/5.0);
+                        ribbon(w,base,base.subtract(axis.scale(span*(.65-feather*.055))),span*.10,fade,hot,ember,glow);
+                    }
+                }
+                for(int tail=0;tail<5;tail++)ribbon(w,center.subtract(axis.scale(span*.50)),center.subtract(axis.scale(span*1.8)).add(side.scale((tail-2)*span*.20)),span*.13,fade,hot,ember,glow);
             }
             case AmonVisualNetwork.ABSORB -> {
                 Vec3 target=b;for(int j=0;j<6;j++){

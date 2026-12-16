@@ -143,6 +143,7 @@ final class MagicCasting {
     }
 
     static void cast(ServerPlayer player, int slot, int controls) {
+        if(AmonCombat.dismiss(player,Spellbook.bound(player,slot)))return;
         if(AmonCombat.extremeBusy(player))return;
         if(slot==Spell.SLOT_COUNT&&!CombatControls.castingDodge(player))return;
         if(CombatFlow.stunned(player)||!FightingStyles.canDefend(player))return;

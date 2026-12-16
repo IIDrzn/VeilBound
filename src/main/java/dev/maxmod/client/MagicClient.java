@@ -289,6 +289,7 @@ public final class MagicClient {
     private static MagicNetwork.Control specialAttack(Minecraft game){
         if(game.player==null||game.level==null)return null;
         int id=game.player.getId();
+        if(AmonFormLayer.specialMelee(id))return MagicNetwork.Control.AMON_SWING;
         if(BankaiRelicLayer.active(id)&&dev.maxmod.BankaiMedallionItem.sustained(game.player.getMainHandItem()))return MagicNetwork.Control.BANKAI_SWING;
         if(susanoo)return MagicNetwork.Control.SUSANOO_SWING;
         if(TENDRILS.get(id)!=null)return MagicNetwork.Control.LASH;

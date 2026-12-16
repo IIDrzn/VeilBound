@@ -95,7 +95,20 @@ public final class AmonForm {
                 b->new Visual(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt()));
         @Override public Type<Visual> type(){return TYPE;}
     }
+    static void publishCombat(ServerPlayer p){
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,new CombatVisual(p.getId(),AmonCombat.sustainedMode(p),AmonCombat.sustainedAge(p),AmonCombat.swingAge(p)));
+    }
+    public record CombatVisual(int entity,int mode,int age,int swingAge) implements CustomPacketPayload {
+        static final Type<CombatVisual> TYPE=new Type<>(MaxMod.id("amon_combat_visual"));
+        static final StreamCodec<RegistryFriendlyByteBuf,CombatVisual> CODEC=StreamCodec.of(
+            (b,v)->b.writeVarInt(v.entity).writeVarInt(v.mode).writeVarInt(v.age).writeVarInt(v.swingAge),
+            b->new CombatVisual(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt()));
+        @Override public Type<CombatVisual> type(){return TYPE;}
+    }
     static void register(PayloadRegistrar registrar){
+        registrar.playToClient(CombatVisual.TYPE,CombatVisual.CODEC,(v,c)->{
+            if(FMLEnvironment.getDist().isClient())dev.maxmod.client.AmonFormLayer.receiveCombat(v);
+        });
         registrar.playToClient(Visual.TYPE,Visual.CODEC,(v,c)->{
             if(FMLEnvironment.getDist().isClient())dev.maxmod.client.AmonFormLayer.receive(v);
         });

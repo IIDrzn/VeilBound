@@ -338,9 +338,9 @@ public enum Spell {
     AMOL_BERKA("amol_berka",0xffab51,Tier.B,Category.UTILITY,160,"Manifest a rotating defensive flame ward."),
     AMON_THERMAL_ABSORPTION("amon_thermal_absorption",0xffc76b,Tier.A,Category.UTILITY,100,"Absorb nearby compatible heat into Amon's equipped blade."),
     AMON_ROYAL_SWORD("amon_royal_sword",0xffdf85,Tier.A,Category.TOGGLES,0,"Manifest Amon's curved Royal Sword; recast to restore the vessel."),
-    AMOL_DHERRSAIQA("amol_dherrsaiqa",0xff8042,Tier.S,Category.COMBAT,300,"Release an expanding vortex of concentrated heat."),
+    AMOL_DHERRSAIQA("amol_dherrsaiqa",0xff8042,Tier.S,Category.COMBAT,300,"At 50% Thermal Saturation, sustain an enlarged flame sword with M1 attacks; drains 3% per second. Recast to dismiss. Alternate releases a thermal wave."),
     DJINN_EQUIP_AMON("djinn_equip_amon",0xffce78,Tier.SS,Category.FORMS,4800,"Choose the starting stage in Alt Cast. Cast to equip or restore; sneak-cast to advance; sneak + back casts switch swords in Partial or Full Equip."),
-    AMOL_AL_BADOR_SAIQA("amol_al_bador_saiqa",0xffb640,Tier.SS,Category.ULTIMATES,1200,"While fully equipped, summon Amon's colossal flame avatar and release Extreme Magic.");
+    AMOL_AL_BADOR_SAIQA("amol_al_bador_saiqa",0xffb640,Tier.SS,Category.ULTIMATES,1200,"Full Equip: at 75% Thermal Saturation, manifest a warrior behind you; M1 attacks, movement allowed, other casts locked; drains 5% per second. Recast to dismiss. M5 alternate Phoenix consumes 100%.");
 
     public static final int DIRECT_PURPLE_WINDUP = 60;
     public static final int DIRECT_PURPLE_RADIUS = 8;

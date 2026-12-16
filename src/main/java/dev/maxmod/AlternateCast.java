@@ -35,7 +35,9 @@ public enum AlternateCast {
     RED_SCALES_STACK(Spell.FLOWING_RED_SCALES,"Flowing Red Scales: Stack","Mastery 5. Sneak-cast or bind this alternate to enter Stack; stronger burst stats and higher Vitality upkeep."),
     REFINED_STANCE(Spell.REFINED_KAGUNE, "Switch Refined stance", "Enter long tendrils or switch between claws and tendrils while active."),
     DRAGON_STANCE(Spell.KAGUNE_DRAGON, "Switch Dragon stance", "Switch between Multi Sword Form and Sword Form after the awakening attack."),
-    KAGUNE_TRAP(Spell.KAGUNE_IMPALE, "Tunneling Trap", "Use Refined Kagune’s long-tendril stance to arm a ground spike trap.");
+    KAGUNE_TRAP(Spell.KAGUNE_IMPALE, "Tunneling Trap", "Use Refined Kagune’s long-tendril stance to arm a ground spike trap."),
+    AMON_DHERRSAIQA_RELEASE(Spell.AMOL_DHERRSAIQA,"Thermal Wave","Release the sword vortex as a ranged wave."),
+    AMON_PHOENIX(Spell.AMOL_AL_BADOR_SAIQA,"Six-Winged Phoenix","Mastery 5; spend 100% Thermal Saturation on a directed finisher.");
 
     public static boolean kaguneStanceOrTrap(Spell spell) {
         return spell == Spell.REFINED_KAGUNE || spell == Spell.KAGUNE_DRAGON || spell == Spell.KAGUNE_IMPALE;
