@@ -123,6 +123,19 @@ public final class MagicClient {
     private static final Map<Integer, Long> SAIYAN = new HashMap<>();
     private static boolean divergentFist;
     private static long flightUntil;
+    private static final Map<Integer,MagicNetwork.FlightState> FLIGHT_STATES=new HashMap<>();
+    private static int flightKeys;
+    public static void receive(MagicNetwork.FlightState state){
+        if(state.active())FLIGHT_STATES.put(state.entity(),state);else FLIGHT_STATES.remove(state.entity());
+    }
+    public static MagicNetwork.FlightState flightState(int entity){return FLIGHT_STATES.get(entity);}
+    public static Vec3 flightVelocity(net.minecraft.client.player.LocalPlayer p){
+        var state=flightState(p.getId());
+        if(state==null)return p.getDeltaMovement();
+        var target=lockedTarget(Minecraft.getInstance());
+        Vec3 direction=target==null?null:target.getBoundingBox().getCenter().add(0,target.getBbHeight()*.22,0).subtract(p.getEyePosition());
+        return dev.maxmod.FlightMotion.step(p.getDeltaMovement(),p.getLookAngle(),p.getYRot(),direction,flightKeys,state.overdrive());
+    }
     private static boolean noCooldowns;
     private record MaskState(int rank,long start,long until,boolean removing){}
     private record PrimalFacing(float oldYaw, float oldPitch, float yaw, float pitch, long at) {}
@@ -413,10 +426,20 @@ public final class MagicClient {
             // Align once BEFORE vanilla movement consumes yaw. A/D then use
             // vanilla tangential movement naturally; no second input remapping.
             if(event.getEntity()==game.player&&ownsLockLook())faceLockedTarget(game);
+            if(event.getEntity()==game.player&&flightState(game.player.getId())!=null){
+                var keys=input.keyPresses;
+                flightKeys=(keys.forward()?1:0)|(keys.backward()?2:0)|(keys.left()?4:0)|(keys.right()?8:0)
+                        |(keys.jump()?16:0)|(keys.shift()?32:0)|(keys.sprint()?64:0);
+                net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.FlightInput(flightKeys));
+            }
             return;
         }
         ((dev.maxmod.mixin.ClientInputAccessor) input).maxmod$setMoveVector(net.minecraft.world.phys.Vec2.ZERO);
         var keys = input.keyPresses;
+        if(flightState(event.getEntity().getId())!=null){
+            flightKeys=0;
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.FlightInput(0));
+        }
         input.keyPresses = new net.minecraft.world.entity.player.Input(false, false, false, false, false, keys.shift(), false);
     }
 
@@ -1120,6 +1143,7 @@ public final class MagicClient {
         primalFacing = null;
         hollowUntil = 0;
         flightUntil = 0;
+        FLIGHT_STATES.clear();flightKeys=0;
         blackFlashArmed = false;
         sensedUntil = 0;
         spiritualUntil = 0;
@@ -1628,6 +1652,7 @@ public final class MagicClient {
                 HOLLOW_MASKS.remove(cast.entityId());
                 hollowUntil = 0;
                 flightUntil = 0;
+                FLIGHT_STATES.remove(cast.entityId());flightKeys=0;
                 vollstandigUntil = 0;
                 instinct = false; legendary = false;
                 sensedUntil = 0;

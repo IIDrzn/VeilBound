@@ -16,6 +16,16 @@ abstract class GravityTravelMixin {
         Vec3 axis = ((RotatedGravity) player).veilBound$gravityAxis();
         if (!player.isLocalPlayer()) return;
         var game = net.minecraft.client.Minecraft.getInstance();
+        if(player instanceof net.minecraft.client.player.LocalPlayer local
+                &&dev.maxmod.client.MagicClient.flightState(player.getId())!=null
+                &&!player.isFallFlying()&&!player.isPassenger()&&axis==null){
+            if(dev.maxmod.client.MagicClient.motionLocked()){callback.cancel();return;}
+            Vec3 velocity=dev.maxmod.client.MagicClient.flightVelocity(local);
+            player.setDeltaMovement(velocity);
+            player.move(net.minecraft.world.entity.MoverType.SELF,velocity);
+            player.resetFallDistance();
+            callback.cancel();return;
+        }
         if (axis != null) RotatedGravity.travel(player, input, axis, game.options.keyJump.isDown());
         else if (player.hasEffect(dev.maxmod.MaxMod.AIR_WALKING) && !player.getAbilities().flying
                 && !player.isPassenger() && !player.isFallFlying()) {

@@ -85,6 +85,27 @@ abstract class PlayerRendererMixin {
         var game = net.minecraft.client.Minecraft.getInstance();
         if (game.level == null || !(game.level.getEntity(state.id) instanceof AbstractClientPlayer player)
                 || state.isPassenger || state.isVisuallySwimming || state.isFallFlying) return;
+        var flight=MagicClient.flightState(state.id);
+        if(flight!=null&&!player.onGround()){
+            var motion=player.getDeltaMovement();
+            float speed=(float)motion.length();
+            float pitch;
+            float bank=0;
+            if(flight.target()>=0){
+                pitch=-player.getViewXRot(state.partialTick);
+                var right=net.minecraft.world.phys.Vec3.directionFromRotation(0,player.getViewYRot(state.partialTick)+90);
+                bank=(float)Math.clamp(motion.dot(right)*24,-30,30);
+            }else{
+                float blend=Math.clamp(speed/.9f,0f,1f);
+                pitch=(90-player.getViewXRot(state.partialTick))*blend;
+                var right=net.minecraft.world.phys.Vec3.directionFromRotation(0,player.getViewYRot(state.partialTick)+90);
+                bank=(float)Math.clamp(motion.dot(right)*30,-45,45);
+            }
+            stack.translate(0,.9,0);
+            stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(pitch));
+            stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(bank));
+            stack.translate(0,-.9,0);
+        }
         var clash = MagicClient.clashPose(state.id);
         if (clash != null && MagicClient.gravityAxis(state.id) == null) {
             float targetYaw = dev.maxmod.client.ClashPresentation.yaw(clash, player, yaw);

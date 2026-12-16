@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LivingFlightMixin {
     @Inject(method = "updateFallFlying", at = @At("HEAD"), cancellable = true)
     private void maxmod$keepKiGlide(CallbackInfo callback) {
-        if ((Object) this instanceof ServerPlayer player && player.isFallFlying() && KiMagic.maintainsGlide(player)) callback.cancel();
+        // Magical flight no longer overrides vanilla Elytra maintenance.
     }
 }

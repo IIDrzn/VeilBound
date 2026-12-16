@@ -34,7 +34,13 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("130");
+        var registrar = event.registrar("131");
+        registrar.playToServer(FlightInput.TYPE,FlightInput.CODEC,(input,context)->{
+            if(context.player() instanceof ServerPlayer p)KiMagic.controls(p,input.keys());
+        });
+        registrar.playToClient(FlightState.TYPE,FlightState.CODEC,(state,context)->{
+            if(FMLEnvironment.getDist().isClient())MagicClient.receive(state);
+        });
         VeilFxNetwork.register(registrar);
         MatrixStorage.register(registrar);
         registrar.playToServer(PlanetClick.TYPE,PlanetClick.CODEC,(click,context)->{if(context.player() instanceof ServerPlayer p)SpacePlanets.collect(p);});
@@ -604,6 +610,20 @@ public final class MagicNetwork {
                 (buf, status) -> buf.writeBoolean(status.phasing).writeBoolean(status.susanoo).writeBoolean(status.floorSupport),
                 buf -> new PhaseStatus(buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
         @Override public Type<PhaseStatus> type() { return TYPE; }
+    }
+
+    public record FlightInput(int keys) implements CustomPacketPayload {
+        static final Type<FlightInput> TYPE=MagicNetwork.type("flight_input");
+        static final StreamCodec<FriendlyByteBuf,FlightInput> CODEC=StreamCodec.of(
+                (b,s)->b.writeByte(s.keys),b->new FlightInput(b.readUnsignedByte()));
+        @Override public Type<FlightInput> type(){return TYPE;}
+    }
+    public record FlightState(int entity,boolean active,boolean overdrive,int target) implements CustomPacketPayload {
+        static final Type<FlightState> TYPE=MagicNetwork.type("flight_state");
+        static final StreamCodec<FriendlyByteBuf,FlightState> CODEC=StreamCodec.of(
+                (b,s)->b.writeVarInt(s.entity).writeBoolean(s.active).writeBoolean(s.overdrive).writeVarInt(s.target),
+                b->new FlightState(b.readVarInt(),b.readBoolean(),b.readBoolean(),b.readVarInt()));
+        @Override public Type<FlightState> type(){return TYPE;}
     }
 
     public record RiseInput(boolean jump) implements CustomPacketPayload {

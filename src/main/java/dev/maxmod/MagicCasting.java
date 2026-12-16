@@ -655,8 +655,6 @@ final class MagicCasting {
             }
             case KI_FLIGHT -> {
                 if (!KiMagic.beginFlight(player, alternate)) return;
-                AscendedMagic.end(player);
-                QuincyMagic.endForm(player);
             }
             case SOLAR_FLARE -> KiMagic.solarFlare(player);
             case DANKU, INSTANT_TRANSMISSION, BOOGIE_WOOGIE, WATER_PRISON, BLUE -> {

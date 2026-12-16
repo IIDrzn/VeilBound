@@ -17,6 +17,16 @@ public final class KiMagic {
     private static final Map<ServerPlayer, ServerLevel> DESCENTS = new WeakHashMap<>();
 
     private KiMagic() {}
+    private record Controls(int keys,long tick) {}
+    private static final Map<ServerPlayer,Controls> INPUTS=new WeakHashMap<>();
+    public static boolean active(ServerPlayer p){return FLIGHTS.containsKey(p)&&FLIGHTS.get(p).level==p.level();}
+    static void controls(ServerPlayer p,int keys){
+        if(active(p))INPUTS.put(p,new Controls(keys&127,p.level().getGameTime()));
+    }
+    private static void sync(ServerPlayer p,boolean active,boolean overdrive,int target){
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,
+                new MagicNetwork.FlightState(p.getId(),active,overdrive,target));
+    }
 
     private record Flight(ServerLevel level, Vec3 origin, long start, int duration, boolean overdrive, int rank) {
         boolean expired(long now) { return duration >= 0 && now - start >= duration; }
@@ -25,10 +35,6 @@ public final class KiMagic {
     static boolean beginFlight(ServerPlayer player) { return beginFlight(player, false); }
 
     static boolean beginFlight(ServerPlayer player, boolean overdrive) {
-        if (UtilityMagic.combatTagged(player)) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.maxmod.utility.combat"), true);
-            return false;
-        }
         if (GravityShrine.restricted(player) || player.isPassenger() || player.isFallFlying() || player.isInWater()) return false;
         DESCENTS.remove(player);
         FLIGHTS.put(player, new Flight(player.level(), player.position(), player.level().getGameTime(),
@@ -38,7 +44,7 @@ public final class KiMagic {
         Vec3 look = player.getLookAngle();
         player.setDeltaMovement(look.x * .46, player.onGround() ? .58 : Math.max(.14, look.y * .46), look.z * .46);
         player.hurtMarked = true;
-        if (!player.onGround()) player.startFallFlying();
+        sync(player,true,overdrive,-1);
 
         return true;
     }
@@ -50,7 +56,8 @@ public final class KiMagic {
                 && player.position().distanceToSqr(flight.origin) >= 32 * 32) {
             Spellbook.practice(player, Spell.KI_FLIGHT);
         }
-        player.stopFallFlying();
+        INPUTS.remove(player);
+        sync(player,false,false,-1);
         if (player.isAlive() && !player.isSpectator() && !player.onGround()) {
             Vec3 motion = player.getDeltaMovement();
             player.setDeltaMovement(motion.x, Math.min(-.10, motion.y), motion.z);
@@ -68,7 +75,8 @@ public final class KiMagic {
     }
 
     static void clearLife(ServerPlayer player) {
-        if (FLIGHTS.remove(player) != null) player.stopFallFlying();
+        if (FLIGHTS.remove(player) != null) sync(player,false,false,-1);
+        INPUTS.remove(player);
         DESCENTS.remove(player);
     }
 
@@ -82,10 +90,10 @@ public final class KiMagic {
         Flight flight=FLIGHTS.get(player);
         if(flight==null||flight.level!=player.level()||!maintainsGlide(player)||GravityShrine.restricted(player)
                 ||flight.expired(player.level().getGameTime())||(player.level().dimension()!=net.minecraft.world.level.Level.OVERWORLD&&!SpacePlanets.visitingPlanet(player))
-                ||player.getY()<player.level().getMaxY()-1||player.getLookAngle().y<=.82||player.getDeltaMovement().y<=0)return false;
+                ||TargetLock.target(player)!=null||player.getY()<player.level().getMaxY()-1||player.getLookAngle().y<=.82||player.getDeltaMovement().y<=0)return false;
         boolean practiced=player.position().distanceToSqr(flight.origin)>=32*32;
         if(!(SpacePlanets.visitingPlanet(player)?SpacePlanets.leavePlanet(player):SpacePlanets.ascend(player)))return false;
-        FLIGHTS.remove(player);DESCENTS.remove(player);player.stopFallFlying();
+        FLIGHTS.remove(player);DESCENTS.remove(player);INPUTS.remove(player);sync(player,false,false,-1);
         if(practiced)Spellbook.practice(player,Spell.KI_FLIGHT);
         MagicCasting.formEnded(player,Spell.KI_FLIGHT);MagicCasting.playPose(player,Spell.KI_FLIGHT,MagicNetwork.CastPhase.CANCEL);
         player.setDeltaMovement(Vec3.ZERO);player.resetFallDistance();return true;
@@ -101,11 +109,13 @@ public final class KiMagic {
         long age = Math.max(0,before-old.start);
         if (old.expired(before) || !player.isAlive() || player.isSpectator()
                 || GravityShrine.restricted(player) || player.isPassenger() || player.isInWater()
-                || UtilityMagic.combatTagged(player) || CurtainVeils.noMagic(player)) {
+                || CurtainVeils.noMagic(player)) {
             endFlight(player);
             return;
         }
         FLIGHTS.put(player,new Flight(player.level(),player.position(),now-age,old.duration,old.overdrive,old.rank));
+        INPUTS.remove(player);
+        sync(player,true,old.overdrive,-1);
         int remaining = old.duration < 0 ? Integer.MAX_VALUE : (int)Math.max(1,old.duration-age);
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                 new MagicNetwork.Cast(player.getId(),Spell.KI_FLIGHT.ordinal(),MagicNetwork.CastPhase.START,-remaining));
@@ -124,21 +134,18 @@ public final class KiMagic {
         }
         long elapsed = player.level().getGameTime() - flight.start;
         if (GravityShrine.restricted(player) || flight.expired(player.level().getGameTime()) || player.isPassenger() || player.isInWater() || player.onGround() && elapsed > 6
-                || UtilityMagic.combatTagged(player)) {
+                || player.isFallFlying() || CurtainVeils.noMagic(player)) {
             endFlight(player);
             return;
         }
         if (player.onGround()) return;
-        if (!player.isFallFlying()) player.startFallFlying();
-        Vec3 look = player.getLookAngle();
-        double carry = flight.overdrive ? .81 : .5;
-        Vec3 velocity = player.getDeltaMovement().scale(carry).add(look.scale(flight.overdrive ? .64 : .85));
-        if (!flight.overdrive && flight.rank >= 1 && player.isShiftKeyDown()) {
-            velocity = flight.rank >= 2 ? player.getDeltaMovement().multiply(.18, 0, .18).add(0, .025, 0)
-                    : velocity.multiply(.38, 1, .38);
-        }
-        double cap = flight.overdrive ? 2.85 : 1.7;
-        player.setDeltaMovement(velocity.lengthSqr() > cap * cap ? velocity.normalize().scale(cap) : velocity);
+        var target=TargetLock.target(player);
+        if(elapsed%5==0)sync(player,true,flight.overdrive,target==null?-1:target.getId());
+        if(TemporalMagic.locked(player)||CombatFlow.stunned(player)||HollowRebirth.controls(player))return;
+        var controls=INPUTS.get(player);
+        int keys=controls!=null&&player.level().getGameTime()-controls.tick<=8?controls.keys:0;
+        Vec3 direction=target==null?null:target.getBoundingBox().getCenter().add(0,target.getBbHeight()*.22,0).subtract(player.getEyePosition());
+        player.setDeltaMovement(FlightMotion.step(player.getDeltaMovement(),player.getLookAngle(),player.getYRot(),direction,keys,flight.overdrive));
         player.hurtMarked = true;
         player.resetFallDistance();
         if (elapsed % 12 == 0) UtilityMagic.personalTrail(player, player.position().add(0, .3, 0), Spell.KI_FLIGHT.color);

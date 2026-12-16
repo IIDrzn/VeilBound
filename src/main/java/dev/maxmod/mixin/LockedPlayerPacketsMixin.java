@@ -28,7 +28,7 @@ abstract class LockedPlayerPacketsMixin {
 
     @Inject(method = "tickPlayer", at = @At("HEAD"))
     private void maxmod$avoidFloatingKick(CallbackInfoReturnable<Boolean> ci) {
-        if (TemporalMagic.locked(player)||dev.maxmod.CombatFlow.airborne(player)||dev.maxmod.HollowRebirth.controls(player)) {
+        if (TemporalMagic.locked(player)||dev.maxmod.KiMagic.active(player)||dev.maxmod.CombatFlow.airborne(player)||dev.maxmod.HollowRebirth.controls(player)) {
             clientIsFloating = false;
             clientVehicleIsFloating = false;
         }
