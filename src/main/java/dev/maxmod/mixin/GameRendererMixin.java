@@ -23,6 +23,7 @@ abstract class GameRendererMixin {
     private void veilBound$stableLockView(CallbackInfo callback){
         var game=net.minecraft.client.Minecraft.getInstance();
         if(dev.maxmod.client.DebugFreeCamera.active()||dev.maxmod.client.veilfx.VeilFxStudioCamera.active()){callback.cancel();return;}
+        if(game.player!=null&&dev.maxmod.client.MagicClient.flightState(game.player.getId())!=null){callback.cancel();return;}
         if(dev.maxmod.client.MagicClient.ownsLockLook()
                 &&game.options.getCameraType()==net.minecraft.client.CameraType.FIRST_PERSON)callback.cancel();
     }

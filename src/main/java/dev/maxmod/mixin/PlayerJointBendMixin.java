@@ -33,6 +33,7 @@ abstract class PlayerJointBendMixin {
         PlayerModel model=(PlayerModel)(Object)this;
         dev.maxmod.client.ArticulatedLimbVisuals.apply(model,state);
         dev.maxmod.client.veilfx.VeilFxPlayerAnimation.apply(model,state);
+        dev.maxmod.client.FlightPose.apply(model,state);
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level != null && dev.maxmod.client.MagicClient.hasRebirthTorso(state.id, level.getGameTime(), state.partialTick))
             model.body.skipDraw = true;

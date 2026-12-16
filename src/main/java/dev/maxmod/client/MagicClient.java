@@ -125,13 +125,21 @@ public final class MagicClient {
     private static long flightUntil;
     private static final Map<Integer,MagicNetwork.FlightState> FLIGHT_STATES=new HashMap<>();
     private static int flightKeys;
+    private static long flightLiftEnd;
+    public static int flightKeys(int id){var game=Minecraft.getInstance();var s=flightState(id);return game.player!=null&&game.player.getId()==id?flightKeys:s==null?0:s.keys();}
     public static void receive(MagicNetwork.FlightState state){
         if(state.active())FLIGHT_STATES.put(state.entity(),state);else FLIGHT_STATES.remove(state.entity());
+        var game=Minecraft.getInstance();
+        if(game.player!=null&&game.level!=null&&state.entity()==game.player.getId()){
+            flightLiftEnd=state.active()?game.level.getGameTime()+state.takeoff():0;
+        }
     }
     public static MagicNetwork.FlightState flightState(int entity){return FLIGHT_STATES.get(entity);}
     public static Vec3 flightVelocity(net.minecraft.client.player.LocalPlayer p){
         var state=flightState(p.getId());
         if(state==null)return p.getDeltaMovement();
+        int remaining=(int)(flightLiftEnd-p.level().getGameTime());
+        if(remaining>0)return new Vec3(0,dev.maxmod.FlightMotion.lift(Math.max(0,12-remaining)),0);
         var target=lockedTarget(Minecraft.getInstance());
         Vec3 direction=target==null?null:target.getBoundingBox().getCenter().add(0,target.getBbHeight()*.22,0).subtract(p.getEyePosition());
         return dev.maxmod.FlightMotion.step(p.getDeltaMovement(),p.getLookAngle(),p.getYRot(),direction,flightKeys,state.overdrive());
@@ -766,6 +774,7 @@ public final class MagicClient {
         LockLook aim=lockAim(game,target,1f,game.player.getEyePosition());
         game.player.setYRot(game.player.getYRot()+Mth.wrapDegrees(aim.yaw()-game.player.getYRot()));
         game.player.setXRot(Mth.clamp(aim.pitch(),-90f,90f));
+        if(flightState(game.player.getId())!=null){game.player.setYHeadRot(game.player.getYRot());game.player.setYBodyRot(game.player.getYRot());}
     }
 
     private static dev.maxmod.FightingStyle fightingStyle=dev.maxmod.FightingStyle.UNARMED;
@@ -1143,7 +1152,7 @@ public final class MagicClient {
         primalFacing = null;
         hollowUntil = 0;
         flightUntil = 0;
-        FLIGHT_STATES.clear();flightKeys=0;
+        FLIGHT_STATES.clear();flightKeys=0;flightLiftEnd=0;
         blackFlashArmed = false;
         sensedUntil = 0;
         spiritualUntil = 0;

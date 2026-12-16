@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Camera.class)
 abstract class GravityCameraMixin {
     @Shadow private Entity entity;
+    @Shadow @org.spongepowered.asm.mixin.Final private org.joml.Quaternionf rotation;
     @Shadow protected abstract void setPosition(Vec3 position);
     @Shadow protected abstract void setRotation(float yaw,float pitch);
     @Shadow public abstract Vec3 position();
@@ -46,6 +47,10 @@ abstract class GravityCameraMixin {
                         net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,entity));
                 setPosition(hit.getType()==net.minecraft.world.phys.HitResult.Type.MISS?desired:hit.getLocation().lerp(eye,.12));
             }
+        }
+        if(entity==game.player&&game.player!=null&&orbit==null){
+            float roll=dev.maxmod.client.FlightPose.cameraRoll(game.player);
+            if(Math.abs(roll)>.01f)rotation.rotateZ((float)Math.toRadians(roll));
         }
         MagicClient.captureLockCamera(position(),yRot(),xRot(),partial);
     }

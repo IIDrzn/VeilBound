@@ -34,7 +34,7 @@ public final class MagicNetwork {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("131");
+        var registrar = event.registrar("132");
         registrar.playToServer(FlightInput.TYPE,FlightInput.CODEC,(input,context)->{
             if(context.player() instanceof ServerPlayer p)KiMagic.controls(p,input.keys());
         });
@@ -618,11 +618,11 @@ public final class MagicNetwork {
                 (b,s)->b.writeByte(s.keys),b->new FlightInput(b.readUnsignedByte()));
         @Override public Type<FlightInput> type(){return TYPE;}
     }
-    public record FlightState(int entity,boolean active,boolean overdrive,int target) implements CustomPacketPayload {
+    public record FlightState(int entity,boolean active,boolean overdrive,int target,int takeoff,int keys) implements CustomPacketPayload {
         static final Type<FlightState> TYPE=MagicNetwork.type("flight_state");
         static final StreamCodec<FriendlyByteBuf,FlightState> CODEC=StreamCodec.of(
-                (b,s)->b.writeVarInt(s.entity).writeBoolean(s.active).writeBoolean(s.overdrive).writeVarInt(s.target),
-                b->new FlightState(b.readVarInt(),b.readBoolean(),b.readBoolean(),b.readVarInt()));
+                (b,s)->b.writeVarInt(s.entity).writeBoolean(s.active).writeBoolean(s.overdrive).writeVarInt(s.target).writeByte(s.takeoff).writeByte(s.keys),
+                b->new FlightState(b.readVarInt(),b.readBoolean(),b.readBoolean(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte()));
         @Override public Type<FlightState> type(){return TYPE;}
     }
 
